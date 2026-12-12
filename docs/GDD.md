@@ -17,3 +17,4 @@
 | Squad Follow / Hold / Charge + barks | playable (Stage 2) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.5 |
 | Saber hitbox + dummy HP + impact-core juice + KayKit loco | playable (Stage 2b) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.6 + §1.6 |
 | Full combat / ability juice (trails, reward reveal, ranged) | later | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.6 |
+| Open-world regions / chunk streaming / minimap key | idea | [`architecture/OPEN-WORLD-REGIONS.md`](./architecture/OPEN-WORLD-REGIONS.md) |

@@ -14,6 +14,7 @@
 | Play-feel ADR | `docs/decisions/ADR-002-play-feel-reference.md` |
 | Asset sourcing | `docs/art/asset-sourcing.md` |
 | Provenance | `docs/art/asset-manifest.json` |
+| Open-world regions (Stage 3+) | `docs/architecture/OPEN-WORLD-REGIONS.md` |
 
 ## Vendor kits (`refs/assets/` — role folders; payloads gitignored)
 
