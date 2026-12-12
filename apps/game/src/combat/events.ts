@@ -20,7 +20,7 @@ export type CombatEvent =
       z: number;
       dirX: number;
       dirZ: number;
-      /** First contact after a Charge order (heavier read than an ally tick). */
+      /** Charge contact / stagger weight — not juice hitstop (see main event drain). */
       heavy: boolean;
     }
   | {

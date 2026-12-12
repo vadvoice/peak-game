@@ -160,6 +160,8 @@ export async function createEnemy(
   const visual = SkeletonUtils.clone(template);
   enableShadows(visual);
   fitHeightFeetOnGround(visual, CONFIG.world.allyHeight);
+  /** Uniform scale from fitHeight — never reset to 1 (that restores raw KayKit size). */
+  const visualBaseScale = visual.scale.x;
   visual.position.y -= capsuleHeight / 2;
   hideNamed(visual, 'Knight_Cape');
   // Cold slate hostile tint (shift toward blue-grey).
@@ -195,11 +197,6 @@ export async function createEnemy(
     telegraph.visible = active;
     const mat = telegraph.material as THREE.MeshBasicMaterial;
     mat.opacity = active ? 0.15 + progress * 0.55 : 0;
-    // Squash the visual slightly during windup for capsule-era telegraph DNA.
-    const squash = active ? 1 - progress * 0.12 : 1;
-    visual.scale.y = squash;
-    visual.scale.x = 1 + (1 - squash) * 0.5;
-    visual.scale.z = 1 + (1 - squash) * 0.5;
     for (const matFlash of flashMaterials) {
       if (active) {
         matFlash.emissive.setHex(0xff2200);
@@ -210,10 +207,9 @@ export async function createEnemy(
 
   const clearTelegraph = (): void => {
     setTelegraph(false, 0);
-    visual.scale.set(1, 1, 1);
     for (const mat of flashMaterials) {
       mat.emissive.setHex(0x000000);
-      mat.emissiveIntensity = 1;
+      mat.emissiveIntensity = 0;
     }
   };
 
@@ -544,7 +540,7 @@ export async function createEnemy(
       mesh.visible = true;
       mesh.position.set(brain.homeX, y, brain.homeZ);
       ring.visible = true;
-      visual.scale.set(1, 1, 1);
+      visual.scale.setScalar(visualBaseScale);
     },
   };
 

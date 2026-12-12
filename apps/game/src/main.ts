@@ -301,18 +301,18 @@ async function boot(): Promise<void> {
           if (ev.source === 'hetman') playMiss();
           break;
         case 'hit': {
-          const playerInvolved = ev.source === 'hetman' || ev.heavy;
+          const fromHetman = ev.source === 'hetman';
           juice.emitImpact({
             x: ev.x,
             y: ev.y,
             z: ev.z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
-            tier: ev.source === 'hetman' || ev.heavy ? 'medium' : 'light',
+            tier: fromHetman ? 'medium' : 'light',
             target: ev.target,
-            playerInvolved,
+            playerInvolved: fromHetman,
           });
-          if (ev.source === 'hetman' || ev.heavy) playMeleeImpact();
+          if (fromHetman) playMeleeImpact();
           else playLightImpact();
           break;
         }

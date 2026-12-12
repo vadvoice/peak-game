@@ -226,7 +226,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       if (f.remaining <= 0) {
         for (const mat of f.target.flashMaterials) {
           mat.emissive.copy(BLACK);
-          mat.emissiveIntensity = 1;
+          mat.emissiveIntensity = 0;
         }
         flashes.splice(i, 1);
       }
