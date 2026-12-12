@@ -1,0 +1,86 @@
+# --- Temporary artifacts ---
+.tmp_frames/
+.tmp_video_audio.wav
+.tmp_*
+refs/assets/_downloads/
+
+# --- Vendor kit payloads (local only; restore via refs/assets/README.md) ---
+refs/assets/characters/**
+refs/assets/animations/**
+refs/assets/environment/**
+refs/assets/nature/**
+refs/assets/props/**
+!refs/assets/characters/.gitkeep
+!refs/assets/animations/.gitkeep
+!refs/assets/environment/.gitkeep
+!refs/assets/nature/.gitkeep
+!refs/assets/props/.gitkeep
+
+# --- Third-party play captures (copyright; keep local only) ---
+refs/inspiration/play/**
+!refs/inspiration/play/.gitkeep
+!refs/inspiration/play/README.md
+
+# --- Local agent overrides ---
+CLAUDE.local.md
+.claude/settings.local.json
+
+# --- OS ---
+.DS_Store
+**/.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+# --- Nested vendor git (if re-cloned) ---
+refs/assets/**/.git/
+
+# --- Secrets ---
+.env
+.env.*
+
+# --- Node / browser toolchain (game/) ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# --- Build outputs ---
+dist/
+build/
+out/
+*.local
+
+# --- Vite ---
+game/.vite/
+vite.config.*.timestamp-*
+
+# --- TypeScript ---
+*.tsbuildinfo
+
+# --- Test / coverage ---
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+blob-report/
+
+# --- Bundlers / caches ---
+.cache/
+.parcel-cache/
+.turbo/
+.eslintcache
+.stylelintcache
+
+# --- Editors ---
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Logs ---
+logs/
+*.log
