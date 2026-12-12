@@ -152,7 +152,7 @@
     },
     "license": "OFL-1.1",
     "ai_generated": false,
-    "notes": "Accent titles/toasts only — not body UI. License: apps/game/public/fonts/OFL-Monomakh.txt"
+    "notes": "Accent titles/toasts only \u2014 not body UI. License: apps/game/public/fonts/OFL-Monomakh.txt"
   },
   {
     "id": "shipped-hetman-barbarian",
@@ -160,7 +160,7 @@
     "role": "character-hetman",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — Barbarian",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Barbarian",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -174,7 +174,7 @@
     "role": "character-ally",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — Knight",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Knight",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -188,7 +188,7 @@
     "role": "animation-locomotion",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Character Animations 1.1 — Rig_Medium MovementBasic",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium MovementBasic",
       "url": "https://kaylousberg.itch.io/kaykit-animations",
       "author": "Kay Lousberg"
     },
@@ -202,7 +202,7 @@
     "role": "animation-idle",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Character Animations 1.1 — Rig_Medium General",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium General",
       "url": "https://kaylousberg.itch.io/kaykit-animations",
       "author": "Kay Lousberg"
     },
@@ -216,7 +216,7 @@
     "role": "environment-palisade",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Medieval Hexagon Pack — fence_wood_straight",
+      "name": "KayKit Medieval Hexagon Pack \u2014 fence_wood_straight",
       "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
       "author": "Kay Lousberg"
     },
@@ -230,7 +230,7 @@
     "role": "environment-palisade-gate",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Medieval Hexagon Pack — fence_wood_straight_gate",
+      "name": "KayKit Medieval Hexagon Pack \u2014 fence_wood_straight_gate",
       "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
       "author": "Kay Lousberg"
     },
@@ -244,7 +244,7 @@
     "role": "environment-atlas",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Medieval Hexagon Pack — atlas",
+      "name": "KayKit Medieval Hexagon Pack \u2014 atlas",
       "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
       "author": "Kay Lousberg"
     },
@@ -258,7 +258,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — tree_oak_fall",
+      "name": "Kenney Nature Kit \u2014 tree_oak_fall",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -272,7 +272,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — tree_thin_fall",
+      "name": "Kenney Nature Kit \u2014 tree_thin_fall",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -286,7 +286,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — rock_smallA",
+      "name": "Kenney Nature Kit \u2014 rock_smallA",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -300,7 +300,7 @@
     "role": "environment-building",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Medieval Builder Pack — house",
+      "name": "KayKit Medieval Builder Pack \u2014 house",
       "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
       "author": "Kay Lousberg"
     },
@@ -314,7 +314,7 @@
     "role": "environment-building",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Medieval Builder Pack — watchtower",
+      "name": "KayKit Medieval Builder Pack \u2014 watchtower",
       "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
       "author": "Kay Lousberg"
     },
@@ -328,7 +328,7 @@
     "role": "environment-prop",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Medieval Builder Pack — well",
+      "name": "KayKit Medieval Builder Pack \u2014 well",
       "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
       "author": "Kay Lousberg"
     },
@@ -342,7 +342,7 @@
     "role": "environment-foliage",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — grass",
+      "name": "Kenney Nature Kit \u2014 grass",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -356,7 +356,7 @@
     "role": "environment-foliage",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — grass_large",
+      "name": "Kenney Nature Kit \u2014 grass_large",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -370,7 +370,7 @@
     "role": "environment-foliage",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — grass_leafs",
+      "name": "Kenney Nature Kit \u2014 grass_leafs",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -384,7 +384,7 @@
     "role": "environment-foliage",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — plant_bush",
+      "name": "Kenney Nature Kit \u2014 plant_bush",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -398,7 +398,7 @@
     "role": "environment-foliage",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — plant_bushLarge",
+      "name": "Kenney Nature Kit \u2014 plant_bushLarge",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -412,7 +412,7 @@
     "role": "environment-verge",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — fence_simple",
+      "name": "Kenney Nature Kit \u2014 fence_simple",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -426,7 +426,7 @@
     "role": "environment-verge",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — fence_simpleLow",
+      "name": "Kenney Nature Kit \u2014 fence_simpleLow",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -440,7 +440,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — tree_cone_fall",
+      "name": "Kenney Nature Kit \u2014 tree_cone_fall",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -454,7 +454,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — tree_fat_fall",
+      "name": "Kenney Nature Kit \u2014 tree_fat_fall",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -468,7 +468,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — tree_tall_fall",
+      "name": "Kenney Nature Kit \u2014 tree_tall_fall",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -482,7 +482,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — tree_simple_fall",
+      "name": "Kenney Nature Kit \u2014 tree_simple_fall",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -496,7 +496,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — tree_detailed_fall",
+      "name": "Kenney Nature Kit \u2014 tree_detailed_fall",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -510,7 +510,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — rock_largeA",
+      "name": "Kenney Nature Kit \u2014 rock_largeA",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -524,7 +524,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — rock_smallB",
+      "name": "Kenney Nature Kit \u2014 rock_smallB",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -538,7 +538,7 @@
     "role": "environment-prop",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — Barrel",
+      "name": "Quaternius Fantasy Props \u2014 Barrel",
       "url": "https://quaternius.com/",
       "author": "Quaternius"
     },
@@ -552,7 +552,7 @@
     "role": "environment-prop",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — Crate_Wooden",
+      "name": "Quaternius Fantasy Props \u2014 Crate_Wooden",
       "url": "https://quaternius.com/",
       "author": "Quaternius"
     },
@@ -566,7 +566,7 @@
     "role": "environment-prop",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Medieval Village — Prop_Wagon",
+      "name": "Quaternius Medieval Village \u2014 Prop_Wagon",
       "url": "https://quaternius.com/",
       "author": "Quaternius"
     },
@@ -580,7 +580,7 @@
     "role": "environment-atlas",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — furniture trim atlas",
+      "name": "Quaternius Fantasy Props \u2014 furniture trim atlas",
       "url": "https://quaternius.com/",
       "author": "Quaternius"
     },
@@ -594,12 +594,236 @@
     "role": "environment-atlas",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Medieval Village — wood trim atlas",
+      "name": "Quaternius Medieval Village \u2014 wood trim atlas",
       "url": "https://quaternius.com/",
       "author": "Quaternius"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Shared with Normal/Roughness for Prop_Wagon."
+  },
+  {
+    "id": "shipped-sfx-whoosh_a",
+    "path": "apps/game/public/audio/sfx/whoosh_a.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #485277 \u2014 Wooden Stick Swing 1_2",
+      "url": "https://freesound.org/s/485277/",
+      "author": "Joao_Janz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-whoosh_b",
+    "path": "apps/game/public/audio/sfx/whoosh_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #683101 \u2014 quick woosh",
+      "url": "https://freesound.org/s/683101/",
+      "author": "florianreichelt"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-impact_a",
+    "path": "apps/game/public/audio/sfx/impact_a.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326862 \u2014 Sword_Clash (57).wav",
+      "url": "https://freesound.org/s/326862/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-impact_b",
+    "path": "apps/game/public/audio/sfx/impact_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #616492 \u2014 clank.wav",
+      "url": "https://freesound.org/s/616492/",
+      "author": "Empiremonkey"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-hurt",
+    "path": "apps/game/public/audio/sfx/hurt.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #321810 \u2014 Blocking Arm With Hand",
+      "url": "https://freesound.org/s/321810/",
+      "author": "mmasonghi"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-windup",
+    "path": "apps/game/public/audio/sfx/windup.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #529019 \u2014 Anime_drama_shing_sword_2.wav",
+      "url": "https://freesound.org/s/529019/",
+      "author": "Euphrosyyn"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-death",
+    "path": "apps/game/public/audio/sfx/death.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #502553 \u2014 goblin-fall.mp3",
+      "url": "https://freesound.org/s/502553/",
+      "author": "Kneeling"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-victory",
+    "path": "apps/game/public/audio/sfx/victory.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #675698 \u2014 S32-03 Two tone foghorn.wav",
+      "url": "https://freesound.org/s/675698/",
+      "author": "craigsmith"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-rig-medium-combat-melee",
+    "path": "apps/game/public/models/animations/Rig_Medium_CombatMelee.glb",
+    "role": "animation-melee",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium CombatMelee",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "1H slash/chop clips for Stage 2c. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-sword-1handed",
+    "path": "apps/game/public/models/weapons/sword_1handed.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 sword_1handed",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With sword_1handed.bin + knight_texture.png. Scale: scale-table.json."
+  },
+  {
+    "id": "shipped-flag-blue",
+    "path": "apps/game/public/models/environment/flag_blue.gltf",
+    "role": "environment-objective",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack \u2014 flag_blue",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Gate objective banner (pre-capture). Shares hexagons_medieval.png."
+  },
+  {
+    "id": "shipped-flag-red",
+    "path": "apps/game/public/models/environment/flag_red.gltf",
+    "role": "environment-objective",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack \u2014 flag_red",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Gate objective banner (captured). Shares hexagons_medieval.png."
+  },
+  {
+    "id": "shipped-fx-splat-0",
+    "path": "apps/game/public/textures/fx/splat_0.png",
+    "role": "vfx-splat",
+    "source": {
+      "kind": "procedural",
+      "name": "Stage 2c splat alpha map 0",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
+  },
+  {
+    "id": "shipped-fx-splat-1",
+    "path": "apps/game/public/textures/fx/splat_1.png",
+    "role": "vfx-splat",
+    "source": {
+      "kind": "procedural",
+      "name": "Stage 2c splat alpha map 1",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
+  },
+  {
+    "id": "shipped-fx-splat-2",
+    "path": "apps/game/public/textures/fx/splat_2.png",
+    "role": "vfx-splat",
+    "source": {
+      "kind": "procedural",
+      "name": "Stage 2c splat alpha map 2",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
+  },
+  {
+    "id": "shipped-fx-splat-3",
+    "path": "apps/game/public/textures/fx/splat_3.png",
+    "role": "vfx-splat",
+    "source": {
+      "kind": "procedural",
+      "name": "Stage 2c splat alpha map 3",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
   }
 ]
