@@ -44,7 +44,14 @@ export function createDummies(
         .setFriction(0.6)
         .setRestitution(0.1)
         .setCollisionGroups(
-          groups(Layers.DUMMY, Layers.GROUND | Layers.PLAYER | Layers.DUMMY | Layers.PROP),
+          groups(
+            Layers.DUMMY,
+            Layers.GROUND |
+              Layers.PLAYER |
+              Layers.DUMMY |
+              Layers.PROP |
+              Layers.ALLY,
+          ),
         ),
       body,
     );
