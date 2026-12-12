@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Stage 2b in progress (2026-12-12)** — Stage 2 squad playable; combat readability (saber damage, §1.6 impact-core juice, KayKit idle/walk/run) shipping on greybox before villages.  
+> Status: **Stage 2b in progress (2026-12-12)** — Stage 2 squad playable; combat readability (saber damage, §1.6 impact-core juice, KayKit idle/walk/run) shipping on greybox before villages. **P0 scale contract** (1 unit = 1 m) locked in `@peak/game-config` before Stage 3.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -424,7 +424,7 @@ Stage 1 uses a **hand-authored greybox strip**. Later world gen should still loo
 | Villages | Modular kits (izba, fence, well, church silhouette) placed by rules, not 1:1 maps |
 | Nav | Bake/load per-chunk NavMesh for Yuka when exploration AI exists |
 
-Player-supplied art replaces kits later; keep scales/pivots in `docs/art/asset-manifest.json`.
+Player-supplied art replaces kits later; keep numeric scales in `packages/game-config/src/scale-table.json` (manifest notes point there).
 
 ### 3.6 Recommendation summary
 
@@ -513,8 +513,23 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | 1 | Hetman move/jump + follow camera + foggy greybox + knockback + Arsenal/Monomakh HP stub |
 | 2 | Tight Follow squad (≤10) + Hold/Charge + English order barks + SFX |
 | **2b** | **Combat readability (still greybox)** — saber hitbox + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run |
+| **P0** | **Scale contract (blocking before villages)** — 1 unit = 1 m; `CONFIG.world` + `scale-table.json`; debug ruler |
 | 3 | Village hubs + hire flow + chunked open-map traversal |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
+
+### 4.4b P0 — Scale contract (1 unit = 1 m)
+
+**Goal:** One meter language for people, props, and colliders so Stage 3 kits are not authored against dollhouse/giant proportions.
+
+| ID | Requirement |
+| --- | --- |
+| P0-01 | `CONFIG.world` holds `humanHeight` / `allyHeight` / `fenceHeight` / canopy band / `rockHeight` / `doorClearance` (`metersPerUnit = 1`) |
+| P0-02 | Kit natives + `runtimeScale` + gate/palisade collider half-extents in `packages/game-config/src/scale-table.json` |
+| P0-03 | `fitHeight` / `placeProp` in `loadGltf.ts`; characters use `world.humanHeight` / `allyHeight` |
+| P0-04 | Test-chunk fence/trees/rocks + Rapier gate colliders derived from the table (no magic `5.5` / `1.2–1.6`) |
+| P0-05 | Debug scale ruler (1 m / 2 m posts + silhouette); toggle with `` ` `` |
+
+**Acceptance:** Standing next to fence/tree/rock, proportions feel intentional; ruler posts match world meters; capsule totals ≈ human/ally heights.
 
 ### 4.5 Stage 2 — Squad Follow / Orders
 

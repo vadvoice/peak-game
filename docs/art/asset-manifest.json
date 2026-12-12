@@ -166,7 +166,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Stage 1 theme-wedge Hetman body. Kit: kaykit-adventurers-2.0-free."
+    "notes": "Stage 1 theme-wedge Hetman body. Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
   },
   {
     "id": "shipped-ally-knight",
@@ -180,7 +180,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Stage 2b Follow squad bodies (SkeletonUtils clones). Kit: kaykit-adventurers-2.0-free."
+    "notes": "Stage 2b Follow squad bodies (SkeletonUtils clones). Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
   },
   {
     "id": "shipped-rig-medium-movement-basic",
@@ -222,7 +222,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "With fence_wood_straight.bin + hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0."
+    "notes": "With fence_wood_straight.bin + hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0. Scale: see packages/game-config/src/scale-table.json."
   },
   {
     "id": "shipped-fence-wood-straight-gate",
@@ -236,7 +236,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "With fence_wood_straight_gate.bin + shared hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0."
+    "notes": "With fence_wood_straight_gate.bin + shared hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0. Scale: see packages/game-config/src/scale-table.json."
   },
   {
     "id": "shipped-hexagons-medieval-atlas",
@@ -264,7 +264,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Amber-tintable fall tree. Kit: kenney-nature-kit."
+    "notes": "Amber-tintable fall tree. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
   },
   {
     "id": "shipped-tree-thin-fall",
@@ -278,7 +278,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Amber-tintable fall tree. Kit: kenney-nature-kit."
+    "notes": "Amber-tintable fall tree. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
   },
   {
     "id": "shipped-rock-small-a",
@@ -292,6 +292,6 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Path-verge rock. Kit: kenney-nature-kit."
+    "notes": "Path-verge rock. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
   }
 ]
