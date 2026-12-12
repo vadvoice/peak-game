@@ -132,6 +132,40 @@ export type SpawnConfig = {
   hetman: Vec3;
 };
 
+/**
+ * Meter-language world scale (1 unit = 1 m).
+ * Visual heights for people / props; capsules stay in player/party but must match.
+ */
+export type WorldScaleConfig = {
+  /** Must be 1 — documents the unit contract. */
+  metersPerUnit: number;
+  /** Hetman / player visual height (KayKit squat band ~1.55–1.7). */
+  humanHeight: number;
+  /** Ally visual height. */
+  allyHeight: number;
+  /** Palisade / wood fence top height. */
+  fenceHeight: number;
+  /** Nature tree canopy height band. */
+  treeCanopyMin: number;
+  treeCanopyMax: number;
+  /** Path-verge rock height. */
+  rockHeight: number;
+  /** Minimum clear opening height at gates. */
+  doorClearance: number;
+  /** Debug ruler post heights. */
+  rulerPosts: readonly number[];
+};
+
+/** Keys on WorldScaleConfig that are height targets (meters). */
+export type WorldHeightKey =
+  | 'humanHeight'
+  | 'allyHeight'
+  | 'fenceHeight'
+  | 'treeCanopyMin'
+  | 'treeCanopyMax'
+  | 'rockHeight'
+  | 'doorClearance';
+
 export type GameConfig = {
   player: PlayerConfig;
   camera: CameraConfig;
@@ -145,4 +179,5 @@ export type GameConfig = {
   party: PartyConfig;
   orders: OrdersConfig;
   spawn: SpawnConfig;
+  world: WorldScaleConfig;
 };

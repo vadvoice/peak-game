@@ -9,6 +9,16 @@ export type { DevPortKey } from './ports';
 export { Layers } from './layers';
 export type { LayerId } from './layers';
 export { assertGameConfig } from './validate';
+export {
+  SCALE_TABLE,
+  runtimeScaleFor,
+  targetHeightFor,
+} from './scaleTable';
+export type {
+  ScaleAssetEntry,
+  ScaleColliderEntry,
+  ScaleTable,
+} from './scaleTable';
 export type {
   CameraConfig,
   CombatConfig,
@@ -24,4 +34,6 @@ export type {
   PlayerConfig,
   SpawnConfig,
   Vec3,
+  WorldHeightKey,
+  WorldScaleConfig,
 } from './types';

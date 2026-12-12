@@ -108,6 +108,18 @@ export const CONFIG = {
   spawn: {
     hetman: { x: 0, y: 1.5, z: 10 },
   },
+  /** 1 unit = 1 m. People + env target heights; see scale-table.json for kit natives. */
+  world: {
+    metersPerUnit: 1,
+    humanHeight: 1.6,
+    allyHeight: 1.4,
+    fenceHeight: 3.0,
+    treeCanopyMin: 5.0,
+    treeCanopyMax: 8.0,
+    rockHeight: 0.9,
+    doorClearance: 2.1,
+    rulerPosts: [1, 2],
+  },
 } as const satisfies GameConfig;
 
 /** Hireable slots = party max minus Hetman. */

@@ -1,8 +1,11 @@
+import { SCALE_TABLE } from './scaleTable';
 import type { GameConfig } from './types';
 
 function fail(message: string): never {
   throw new Error(`@peak/game-config: ${message}`);
 }
+
+const CAPSULE_HEIGHT_EPS = 0.05;
 
 /** Runtime range checks for tunables (fail-fast at import). */
 export function assertGameConfig(config: GameConfig): void {
@@ -19,6 +22,7 @@ export function assertGameConfig(config: GameConfig): void {
     party,
     orders,
     spawn,
+    world,
   } = config;
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
@@ -127,5 +131,84 @@ export function assertGameConfig(config: GameConfig): void {
 
   if (!Number.isFinite(spawn.hetman.x + spawn.hetman.y + spawn.hetman.z)) {
     fail('spawn.hetman must be finite');
+  }
+
+  if (world.metersPerUnit !== 1) {
+    fail('world.metersPerUnit must be 1 (1 unit = 1 m)');
+  }
+  if (!(world.humanHeight >= 1.4 && world.humanHeight <= 1.9)) {
+    fail('world.humanHeight out of KayKit squat band');
+  }
+  if (!(world.allyHeight > 0 && world.allyHeight <= world.humanHeight)) {
+    fail('world.allyHeight must be in (0, humanHeight]');
+  }
+  if (!(world.fenceHeight > world.humanHeight)) {
+    fail('world.fenceHeight must exceed humanHeight');
+  }
+  if (!(world.treeCanopyMin > world.fenceHeight)) {
+    fail('world.treeCanopyMin must exceed fenceHeight');
+  }
+  if (!(world.treeCanopyMax >= world.treeCanopyMin)) {
+    fail('world.treeCanopyMax must be >= treeCanopyMin');
+  }
+  if (!(world.rockHeight > 0 && world.rockHeight < world.humanHeight)) {
+    fail('world.rockHeight must be in (0, humanHeight)');
+  }
+  if (!(world.doorClearance > world.humanHeight)) {
+    fail('world.doorClearance must exceed humanHeight');
+  }
+  if (world.rulerPosts.length < 1) fail('world.rulerPosts must be non-empty');
+  for (const h of world.rulerPosts) {
+    if (!(h > 0)) fail('world.rulerPosts entries must be > 0');
+  }
+
+  const hetmanCapsule =
+    player.capsuleHalfHeight * 2 + player.capsuleRadius * 2;
+  if (Math.abs(hetmanCapsule - world.humanHeight) > CAPSULE_HEIGHT_EPS) {
+    fail(
+      `player capsule total (${hetmanCapsule}) must ≈ world.humanHeight (${world.humanHeight})`,
+    );
+  }
+  const allyCapsule = party.capsuleHalfHeight * 2 + party.capsuleRadius * 2;
+  if (Math.abs(allyCapsule - world.allyHeight) > CAPSULE_HEIGHT_EPS) {
+    fail(
+      `party capsule total (${allyCapsule}) must ≈ world.allyHeight (${world.allyHeight})`,
+    );
+  }
+
+  const requiredAssets = [
+    'shipped-hetman-barbarian',
+    'shipped-ally-knight',
+    'shipped-fence-wood-straight',
+    'shipped-fence-wood-straight-gate',
+    'shipped-tree-oak-fall',
+    'shipped-tree-thin-fall',
+    'shipped-rock-small-a',
+  ] as const;
+  for (const id of requiredAssets) {
+    const asset = SCALE_TABLE.assets[id];
+    if (!asset) {
+      fail(`scale-table missing asset "${id}"`);
+    }
+    if (!(asset.nativeHeight > 0 && asset.runtimeScale > 0)) {
+      fail(
+        `scale-table asset "${id}" needs nativeHeight/runtimeScale — run apps/game/scripts/measure-native-heights.mjs`,
+      );
+    }
+  }
+  const requiredColliders = [
+    'gate-wing-left',
+    'gate-wing-right',
+    'gate-lintel',
+    'gate-floor',
+    'palisade-left',
+    'palisade-right',
+  ] as const;
+  for (const id of requiredColliders) {
+    const c = SCALE_TABLE.colliders[id];
+    if (!c) fail(`scale-table missing collider "${id}"`);
+    if (!(c.halfExtents[0] > 0 && c.halfExtents[1] > 0 && c.halfExtents[2] > 0)) {
+      fail(`scale-table collider "${id}" halfExtents must be > 0`);
+    }
   }
 }

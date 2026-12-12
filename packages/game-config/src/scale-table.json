@@ -1,0 +1,139 @@
+{
+  "assets": {
+    "shipped-hetman-barbarian": {
+      "path": "apps/game/public/models/characters/Barbarian.glb",
+      "nativeHeight": 2.3978,
+      "targetKey": "humanHeight",
+      "runtimeScale": 0.6673,
+      "notes": "native Y=2.3978m → humanHeight=1.6m (scale 0.6673)"
+    },
+    "shipped-ally-knight": {
+      "path": "apps/game/public/models/characters/Knight.glb",
+      "nativeHeight": 2.5431,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.5505,
+      "notes": "native Y=2.5431m → allyHeight=1.4m (scale 0.5505)"
+    },
+    "shipped-fence-wood-straight": {
+      "path": "apps/game/public/models/environment/fence_wood_straight.gltf",
+      "nativeHeight": 0.55,
+      "targetKey": "fenceHeight",
+      "runtimeScale": 5.4544,
+      "notes": "native Y=0.55m → fenceHeight=3m (scale 5.4544)"
+    },
+    "shipped-fence-wood-straight-gate": {
+      "path": "apps/game/public/models/environment/fence_wood_straight_gate.gltf",
+      "nativeHeight": 0.65,
+      "targetKey": "fenceHeight",
+      "runtimeScale": 4.6154,
+      "notes": "native Y=0.65m → fenceHeight=3m (scale 4.6154)"
+    },
+    "shipped-tree-oak-fall": {
+      "path": "apps/game/public/models/nature/tree_oak_fall.glb",
+      "nativeHeight": 1.2262,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 4.0775,
+      "notes": "native Y=1.2262m → treeCanopyMin=5m (scale 4.0775)"
+    },
+    "shipped-tree-thin-fall": {
+      "path": "apps/game/public/models/nature/tree_thin_fall.glb",
+      "nativeHeight": 1.4903,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 3.355,
+      "notes": "native Y=1.4903m → treeCanopyMin=5m (scale 3.355)"
+    },
+    "shipped-rock-small-a": {
+      "path": "apps/game/public/models/nature/rock_smallA.glb",
+      "nativeHeight": 0.1912,
+      "targetKey": "rockHeight",
+      "runtimeScale": 4.7065,
+      "notes": "native Y=0.1912m → rockHeight=0.9m (scale 4.7065)"
+    }
+  },
+  "colliders": {
+    "gate-wing-left": {
+      "halfExtents": [
+        2.204,
+        1.5,
+        0.273
+      ],
+      "position": [
+        -3.2,
+        1.5,
+        -24
+      ],
+      "rotationY": 0,
+      "notes": "from fence AABB @ scale 5.4544"
+    },
+    "gate-wing-right": {
+      "halfExtents": [
+        2.204,
+        1.5,
+        0.273
+      ],
+      "position": [
+        3.2,
+        1.5,
+        -24
+      ],
+      "rotationY": 0,
+      "notes": "from fence AABB @ scale 5.4544"
+    },
+    "gate-lintel": {
+      "halfExtents": [
+        3.779,
+        0.36,
+        0.273
+      ],
+      "position": [
+        0,
+        2.64,
+        -24
+      ],
+      "rotationY": 0,
+      "notes": "from gate/fence AABB @ scale 4.6154"
+    },
+    "gate-floor": {
+      "halfExtents": [
+        1.75,
+        0.25,
+        2
+      ],
+      "position": [
+        0,
+        0.25,
+        -22
+      ],
+      "rotationY": 0,
+      "notes": "approach slab under gate opening"
+    },
+    "palisade-left": {
+      "halfExtents": [
+        0.45,
+        1.26,
+        4
+      ],
+      "position": [
+        -7,
+        1.26,
+        -20
+      ],
+      "rotationY": 0.1,
+      "notes": "from fence AABB @ scale 5.4544"
+    },
+    "palisade-right": {
+      "halfExtents": [
+        0.45,
+        1.26,
+        4
+      ],
+      "position": [
+        7,
+        1.26,
+        -20
+      ],
+      "rotationY": -0.1,
+      "notes": "from fence AABB @ scale 5.4544"
+    }
+  }
+}
