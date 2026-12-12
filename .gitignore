@@ -39,6 +39,7 @@ refs/assets/**/.git/
 # --- Secrets ---
 .env
 .env.*
+!.env.example
 
 # --- Node / browser toolchain (game/) ---
 node_modules/
