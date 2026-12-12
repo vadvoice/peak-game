@@ -1,16 +1,13 @@
-import { DEV_PORTS } from '@peak/game-config';
+import devPorts from '@peak/game-config/dev-ports.json' with { type: 'json' };
 import { defineConfig } from 'vite';
 
 export default defineConfig({
   server: {
-    port: DEV_PORTS.game,
+    port: devPorts.game,
     strictPort: true,
     open: false,
   },
   build: {
     target: 'es2022',
-  },
-  optimizeDeps: {
-    exclude: ['@peak/game-config'],
   },
 });

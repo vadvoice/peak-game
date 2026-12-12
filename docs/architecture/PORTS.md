@@ -9,6 +9,6 @@ Reserved for **peak-game** workspace processes on `localhost`. Keep other lab ap
 | **3502** | Admin UI (future) | Reserved |
 | **3503–3505** | Spare (tooling, preview, websocket helper, etc.) | Reserved |
 
-Source of truth for tooling: `DEV_PORTS` in `@peak/game-config` (`packages/game-config/src/ports.ts`).
+**Source of truth:** [`packages/game-config/dev-ports.json`](../../packages/game-config/dev-ports.json) (`DEV_PORTS` re-export in `@peak/game-config`). Vite imports the JSON subpath so Node never loads the TS package entry from `vite.config.ts`.
 
 Run the game: `pnpm --filter @peak/game dev` → [http://localhost:3500](http://localhost:3500).

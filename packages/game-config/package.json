@@ -8,7 +8,8 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
-    }
+    },
+    "./dev-ports.json": "./dev-ports.json"
   },
   "scripts": {
     "check-types": "tsc --noEmit -p tsconfig.json"
