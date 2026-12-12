@@ -1,4 +1,4 @@
-/** Procedural SFX with optional decoded sample overrides under /audio/sfx/. */
+/** Punchy one-shots from /audio/sfx/ (CC0); oscillator fallback if decode fails. */
 
 let ctx: AudioContext | null = null;
 const buffers = new Map<string, AudioBuffer>();
@@ -159,7 +159,16 @@ export function playVictory(): void {
   beep(440, 0.28, 'triangle', 0.04);
 }
 
+/** Order bark — short whoosh stand-in until VO lands. */
 export function playOrderBark(): void {
+  if (
+    playBuffer(Math.random() < 0.5 ? 'whoosh_a' : 'whoosh_b', {
+      gain: 0.22,
+      playbackRate: pitch() * 1.25,
+    })
+  ) {
+    return;
+  }
   beep(220, 0.08, 'sawtooth', 0.05);
   beep(330, 0.1, 'triangle', 0.04);
 }
@@ -168,4 +177,16 @@ export function playHornStub(): void {
   if (playBuffer('victory', { gain: 0.3, playbackRate: 0.85 })) return;
   beep(160, 0.22, 'sawtooth', 0.07);
   beep(120, 0.28, 'triangle', 0.05);
+}
+
+/** Hire confirm at village hub (P4). */
+export function playHireConfirm(): void {
+  const hit = playBuffer('impact_b', {
+    gain: 0.32,
+    playbackRate: pitch() * 1.05,
+  });
+  playBuffer('whoosh_a', { gain: 0.18, playbackRate: pitch() * 0.9 });
+  if (hit) return;
+  beep(280, 0.09, 'triangle', 0.06);
+  beep(360, 0.12, 'sine', 0.04);
 }

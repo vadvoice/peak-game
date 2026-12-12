@@ -20,6 +20,7 @@ import {
   type CharacterAnimator,
   type CharacterClips,
 } from './characterAnimator';
+import { applyAllyEarthTint } from './hetmanAccent';
 import { attachSword, shareTintedMaterial } from './weapon';
 
 export type Ally = Damageable & {
@@ -96,6 +97,7 @@ export async function createAlly(
   fitHeightFeetOnGround(visual, visualHeight);
   visual.position.y -= capsuleHeight / 2;
   const flashMaterials = shareTintedMaterial(visual, tintHue);
+  applyAllyEarthTint(flashMaterials);
 
   const mesh = new THREE.Group();
   mesh.add(visual);

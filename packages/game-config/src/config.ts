@@ -143,12 +143,17 @@ export const CONFIG = {
     maxIncludingHetman: 10,
     /** Stage 2 start: 4 allies (5 with Hetman); scale after playtest. */
     allyCount: 4,
-    /** Irregular tight blob behind Hetman (−Z = behind facing). */
+    /** Irregular tight blob behind Hetman (−Z = behind facing). Length ≥ hireable. */
     slotOffsets: [
       { x: -1.05, y: 0, z: -1.35 },
       { x: 0.85, y: 0, z: -1.7 },
       { x: -0.45, y: 0, z: -2.4 },
       { x: 1.25, y: 0, z: -2.15 },
+      { x: -1.4, y: 0, z: -2.9 },
+      { x: 0.2, y: 0, z: -3.1 },
+      { x: 1.5, y: 0, z: -2.7 },
+      { x: -0.9, y: 0, z: -3.5 },
+      { x: 0.7, y: 0, z: -3.6 },
     ],
     capsuleHalfHeight: 0.4,
     capsuleRadius: 0.3,
@@ -157,8 +162,8 @@ export const CONFIG = {
     followArriveRadius: 0.35,
     separationRadius: 0.85,
     separationStrength: 3.5,
-    allySpeedScales: [0.92, 1.05, 0.88, 1.1],
-    allySlotLags: [0.15, 0.35, 0.55, 0.4],
+    allySpeedScales: [0.92, 1.05, 0.88, 1.1, 0.95, 1.02, 0.9, 1.08, 0.97],
+    allySlotLags: [0.15, 0.35, 0.55, 0.4, 0.5, 0.25, 0.6, 0.45, 0.7],
     holdSlotScale: 0.65,
     chargeSpeed: 9.5,
     chargeClusterRadius: 6,
@@ -170,7 +175,18 @@ export const CONFIG = {
     hornCooldownMs: 8000,
   },
   spawn: {
-    hetman: { x: 0, y: 1.5, z: 10 },
+    /** South hire hub on elongated strip (P4); path runs −Z to fort gate. */
+    hetman: { x: 0, y: 1.5, z: 48 },
+  },
+  /** Village hire hub (Stage 3 / P4). */
+  hub: {
+    well: { x: 0.5, z: 52 },
+    houses: [
+      { x: -5.5, z: 50, rotY: 0.4 },
+      { x: 5.8, z: 51.5, rotY: -0.55 },
+    ],
+    /** Hire trigger radius around well (meters). */
+    hireRadius: 4.5,
   },
   /** 1 unit = 1 m. People + env target heights; see scale-table.json for kit natives. */
   world: {

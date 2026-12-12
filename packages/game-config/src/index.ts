@@ -28,6 +28,7 @@ export type {
   FogConfig,
   GameConfig,
   HpConfig,
+  HubConfig,
   JuiceConfig,
   LightsConfig,
   OrdersConfig,

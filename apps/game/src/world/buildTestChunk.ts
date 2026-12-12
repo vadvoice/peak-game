@@ -103,12 +103,12 @@ function addRamp(
   );
 }
 
-/** Soft raised banks — break flat 80×80 without streaming. */
+/** Soft raised banks — break flat elongated strip without streaming. */
 function addPathBanks(
   physics: PhysicsWorld,
   scene: THREE.Scene,
 ): void {
-  // Left bank near spawn (FG composition)
+  // Left bank mid-approach
   addStaticBox(
     physics,
     scene,
@@ -125,6 +125,15 @@ function addPathBanks(
     new THREE.Vector3(10.5, 0.3, -6),
     -0.22,
     0x6e5a38,
+  );
+  // Hub clearing berm (south)
+  addStaticBox(
+    physics,
+    scene,
+    new THREE.Vector3(9, 0.85, 5),
+    new THREE.Vector3(-10, 0.28, 42),
+    0.12,
+    0x746038,
   );
 }
 
@@ -220,19 +229,22 @@ function addTableCollider(physics: PhysicsWorld, id: string): void {
   );
 }
 
-/** Dressed approach strip: dirt path, palisade fort, foliage masses. */
+/**
+ * Elongated dressed strip (~80×160): south hire hub → path → fort gate.
+ * Always loaded; streaming deferred (OPEN-WORLD-REGIONS W1).
+ */
 export async function buildTestChunk(
   physics: PhysicsWorld,
   scene: THREE.Scene,
 ): Promise<void> {
   const { rapier: RAPIER, world } = physics;
 
-  // Ground plane — warmer autumn earth
+  // Ground plane — warmer autumn earth (80 × 160 along Z)
   const groundBody = world.createRigidBody(
-    RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.25, 0),
+    RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.25, 10),
   );
   world.createCollider(
-    RAPIER.ColliderDesc.cuboid(40, 0.25, 40)
+    RAPIER.ColliderDesc.cuboid(40, 0.25, 80)
       .setFriction(1)
       .setCollisionGroups(
         groups(
@@ -244,27 +256,27 @@ export async function buildTestChunk(
   );
 
   const ground = new THREE.Mesh(
-    new THREE.BoxGeometry(80, 0.5, 80),
+    new THREE.BoxGeometry(80, 0.5, 160),
     new THREE.MeshStandardMaterial({
       color: 0x9a7a48,
       roughness: 0.95,
       metalness: 0,
     }),
   );
-  ground.position.set(0, -0.25, 0);
+  ground.position.set(0, -0.25, 10);
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // Path strip through gate threshold (visual only — replaces bare gate floor)
+  // Path strip: hub (south) through gate threshold into fort
   const path = new THREE.Mesh(
-    new THREE.BoxGeometry(4.5, 0.06, 60),
+    new THREE.BoxGeometry(4.5, 0.06, 110),
     new THREE.MeshStandardMaterial({
       color: 0xb89858,
       roughness: 1,
       metalness: 0,
     }),
   );
-  path.position.set(0, 0.03, -10);
+  path.position.set(0, 0.03, 10);
   path.receiveShadow = true;
   path.userData.skipCameraCollision = true;
   scene.add(path);

@@ -10,7 +10,7 @@ export function addControlsHint(parent: HTMLElement): void {
     document.createElement('br'),
     document.createTextNode('1 Follow · 2 Hold · 3 Charge'),
     document.createElement('br'),
-    document.createTextNode('R horn · Enter restart gate'),
+    document.createTextNode('R horn · E hire (at well) · Enter restart'),
     document.createElement('br'),
     document.createTextNode('` scale ruler'),
   );

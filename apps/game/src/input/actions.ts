@@ -14,6 +14,7 @@ export class InputActions {
   private orderHoldPressed = false;
   private orderChargePressed = false;
   private hornPressed = false;
+  private interactPressed = false;
   private debugScaleRulerPressed = false;
   private restartPressed = false;
 
@@ -115,6 +116,15 @@ export class InputActions {
     return false;
   }
 
+  /** Edge-triggered interact (E) — hire at hub, etc. */
+  consumeInteract(): boolean {
+    if (this.interactPressed) {
+      this.interactPressed = false;
+      return true;
+    }
+    return false;
+  }
+
   /** Edge-triggered debug scale ruler toggle (Backquote / `). */
   consumeDebugScaleRuler(): boolean {
     if (this.debugScaleRulerPressed) {
@@ -147,6 +157,7 @@ export class InputActions {
       this.orderChargePressed = true;
     }
     if (e.code === 'KeyR') this.hornPressed = true;
+    if (e.code === 'KeyE') this.interactPressed = true;
     if (e.code === 'Backquote') this.debugScaleRulerPressed = true;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       this.restartPressed = true;

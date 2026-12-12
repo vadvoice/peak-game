@@ -5,9 +5,11 @@
 - **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — Hetman move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
 - **Stage 2 playable (2026-12-12):** Tight Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka only if lerp fails on ramps.
 - **Stage 2b closed (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies.
-- **P0 scale contract (2026-12-12):** 1 unit = 1 m via `CONFIG.world` + `scale-table.json`; blocking before Stage 3 villages.
-- **P1 dress approach (2026-12-12):** Same 80×80 chunk — continuous Hexagon palisade + open gate, KayKit Builder house/tower, Quaternius verge props, Kenney grass + tree masses; no hire UI / no open world.
-- **Stage 2c in progress (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing/trail, gate clear objective; §4.7 host playtest pending.
+- **P0 scale contract (2026-12-12):** 1 unit = 1 m via `CONFIG.world` + `scale-table.json`.
+- **P1 dress approach (2026-12-12):** Continuous Hexagon palisade + open gate, KayKit Builder house/tower, Quaternius verge props, Kenney grass/tree masses.
+- **Stage 2c playable (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing/trail, gate clear objective; §4.7 host playtest soft.
+- **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
+- **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub (well+2 izbas, E to hire to `partyHireableMax()`); path → fort; streaming deferred (W1 later).
 
 ## Repository Layout
 

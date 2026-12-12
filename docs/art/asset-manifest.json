@@ -614,7 +614,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+    "notes": "P3 one-shot; also order-bark stand-in until VO."
   },
   {
     "id": "shipped-sfx-whoosh_b",
@@ -628,7 +628,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+    "notes": "P3 one-shot; order-bark / miss pool."
   },
   {
     "id": "shipped-sfx-impact_a",
@@ -740,7 +740,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "With sword_1handed.bin + knight_texture.png. Scale: scale-table.json."
+    "notes": "P3 accepted KayKit straight blade on handslotr until curved-saber pipeline. Scale: scale-table.json."
   },
   {
     "id": "shipped-flag-blue",

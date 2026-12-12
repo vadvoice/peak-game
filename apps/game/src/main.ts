@@ -5,6 +5,7 @@ import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import { createOrderState, ORDER_BARKS } from './ai/orders';
 import {
   playDeath,
+  playHireConfirm,
   playHornStub,
   playHurt,
   playLightImpact,
@@ -36,6 +37,7 @@ import { createOrderToast } from './ui/orderToast';
 import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies } from './units/enemy';
 import { createSquad } from './units/squad';
+import { createHireHub } from './villages/hireHub';
 import { createGateBanner } from './world/banner';
 import { buildTestChunk } from './world/buildTestChunk';
 import {
@@ -56,6 +58,7 @@ async function boot(): Promise<void> {
 
   const physics = await createPhysicsWorld();
   await buildTestChunk(physics, scene);
+  const hireHub = await createHireHub(physics, scene);
 
   const clips = await loadCharacterClips();
 
@@ -103,6 +106,8 @@ async function boot(): Promise<void> {
   });
 
   let hornCooldown = 0;
+  let wasInHub = false;
+  let hireBusy = false;
 
   const timer = new THREE.Timer();
   timer.connect(document);
@@ -198,6 +203,31 @@ async function boot(): Promise<void> {
           toast.show('Horn!');
           playHornStub();
         }
+      }
+
+      const ht = hetman.body.translation();
+      const inHub = hireHub.contains(ht.x, ht.z);
+      if (inHub && !wasInHub) {
+        toast.show('Press E to hire');
+      }
+      wasInHub = inHub;
+      if (inHub && input.consumeInteract() && !hireBusy) {
+        hireBusy = true;
+        const pose = {
+          x: ht.x,
+          y: ht.y,
+          z: ht.z,
+          yaw: hetman.yaw(),
+        };
+        void squad.tryHire(pose).then((result) => {
+          hireBusy = false;
+          if (result === 'hired') {
+            toast.show(`Hired! (${squad.allies.length} allies)`);
+            playHireConfirm();
+          } else {
+            toast.show('Party full');
+          }
+        });
       }
     }
 
@@ -341,7 +371,7 @@ async function boot(): Promise<void> {
     const t = hetman.body.translation();
     target.set(t.x, t.y, t.z);
     sun.target.position.copy(target);
-    sun.position.set(target.x + 18, target.y + 28, target.z + 12);
+    sun.position.set(target.x + 18, target.y + 32, target.z + 20);
 
     juice.shakeOffset(shake);
     follow.update(

@@ -22,6 +22,7 @@ import {
   type CharacterAnimator,
   type CharacterClips,
 } from '../units/characterAnimator';
+import { applyHetmanIdentity } from '../units/hetmanAccent';
 import { attachSword, shareTintedMaterial } from '../units/weapon';
 
 type AttackPhase = 'idle' | 'anticipation' | 'active' | 'recover';
@@ -110,6 +111,7 @@ export async function createHetman(
   fitHeightFeetOnGround(barbarian, visualHeight);
   barbarian.position.y -= capsuleHeight / 2;
   const flashMaterials = shareTintedMaterial(barbarian);
+  applyHetmanIdentity(barbarian, flashMaterials);
   mesh.add(barbarian);
   await attachSword(barbarian);
 

@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, partyHireableMax } from '@peak/game-config';
 import { nearestClusterCentroid } from '../ai/charge';
 import {
   computeFollowSlots,
@@ -19,6 +19,8 @@ import type { PhysicsWorld } from '../physics/world';
 import { createAlly, type Ally } from './ally';
 import type { CharacterClips } from './characterAnimator';
 
+export type HireResult = 'hired' | 'full';
+
 export type Squad = {
   allies: Ally[];
   update: (
@@ -33,6 +35,8 @@ export type Squad = {
   snapshotHoldSlots: (pose: HetmanPose) => void;
   /** Snap allies onto Follow slots (respawn / restart). */
   reform: (pose: HetmanPose) => void;
+  /** Grow party by one ally up to partyHireableMax(). */
+  tryHire: (pose: HetmanPose) => Promise<HireResult>;
 };
 
 const GROUND_RAY_MAX = 8;
@@ -46,7 +50,6 @@ export async function createSquad(
   clips: CharacterClips,
 ): Promise<Squad> {
   const { rapier: RAPIER, world } = physics;
-  const count = CONFIG.party.allyCount;
   const offsets = CONFIG.party.slotOffsets;
   const allies: Ally[] = [];
 
@@ -56,14 +59,15 @@ export async function createSquad(
     z: hetmanSpawn.z,
     yaw: 0,
   };
+  const startCount = CONFIG.party.allyCount;
   const spawnSlots = computeFollowSlots(
     initialPose,
     offsets,
-    count,
+    startCount,
     CONFIG.party.allySlotLags,
   );
 
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < startCount; i++) {
     const slot = spawnSlots[i]!;
     const y = groundCapsuleY(
       RAPIER,
@@ -93,7 +97,7 @@ export async function createSquad(
     holdSlots = computeHoldSlots(
       pose,
       offsets,
-      count,
+      allies.length,
       CONFIG.party.holdSlotScale,
     );
   };
@@ -103,7 +107,7 @@ export async function createSquad(
     const slots = computeFollowSlots(
       pose,
       offsets,
-      count,
+      allies.length,
       allies.map((a) => a.slotLag),
     );
     for (let i = 0; i < allies.length; i++) {
@@ -119,6 +123,39 @@ export async function createSquad(
     }
   };
 
+  const tryHire = async (pose: HetmanPose): Promise<HireResult> => {
+    if (allies.length >= partyHireableMax()) return 'full';
+    const i = allies.length;
+    const slots = computeFollowSlots(
+      pose,
+      offsets,
+      i + 1,
+      [
+        ...allies.map((a) => a.slotLag),
+        CONFIG.party.allySlotLags[i] ?? 0.4,
+      ],
+    );
+    const slot = slots[i]!;
+    const y = groundCapsuleY(RAPIER, world, slot.x, pose.y + 2, slot.z);
+    const ally = await createAlly(
+      physics,
+      scene,
+      { x: slot.x, y, z: slot.z },
+      clips,
+      {
+        tintHue: 0.06 + i * 0.03,
+        speedScale: CONFIG.party.allySpeedScales[i] ?? 1,
+        slotLag: CONFIG.party.allySlotLags[i] ?? 0.4,
+      },
+    );
+    ally.mesh.traverse((obj) => {
+      obj.userData.skipCameraCollision = true;
+    });
+    allies.push(ally);
+    holdSlots = null;
+    return 'hired';
+  };
+
   const update = (
     dt: number,
     order: Order,
@@ -126,6 +163,7 @@ export async function createSquad(
     hostiles: readonly Damageable[],
     events: CombatEvents,
   ): void => {
+    const n = allies.length;
     const hostilePositions = hostiles
       .filter((h) => h.alive)
       .map((h) => {
@@ -142,18 +180,18 @@ export async function createSquad(
       slotTargets = computeFollowSlots(
         pose,
         offsets,
-        count,
+        n,
         allies.map((a) => a.slotLag),
       );
     }
 
-    const sepX = new Float64Array(count);
-    const sepZ = new Float64Array(count);
+    const sepX = new Float64Array(n);
+    const sepZ = new Float64Array(n);
     const sepR = CONFIG.party.separationRadius;
     const sepStr = CONFIG.party.separationStrength;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < n; i++) {
       const ai = allies[i]!.body.translation();
-      for (let j = i + 1; j < count; j++) {
+      for (let j = i + 1; j < n; j++) {
         const aj = allies[j]!.body.translation();
         const dx = ai.x - aj.x;
         const dz = ai.z - aj.z;
@@ -331,7 +369,15 @@ export async function createSquad(
     for (const ally of allies) ally.syncMesh();
   };
 
-  return { allies, update, updateAnim, sync, snapshotHoldSlots, reform };
+  return {
+    allies,
+    update,
+    updateAnim,
+    sync,
+    snapshotHoldSlots,
+    reform,
+    tryHire,
+  };
 }
 
 function easeYaw(current: number, target: number, dt: number): number {

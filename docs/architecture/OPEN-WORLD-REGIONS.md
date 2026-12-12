@@ -1,6 +1,6 @@
 # Open-world regions — recommendation
 
-> **Status:** Recommendation for Stage 3+ (2026-12-12). No runtime streaming yet.  
+> **Status:** Recommendation for Stage 3b+ (2026-12-12). P4 Stage 3a ships an always-loaded ~80×160 hub→fort strip; **no runtime streaming yet**.  
 > **Refs:** [`refs/inspiration/art/world.jpeg`](../../refs/inspiration/art/world.jpeg) (far overlook + action points); vintage Ukrainian-republic map as **silhouette memory** only.  
 > **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../game-design-and-tech.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m).
 

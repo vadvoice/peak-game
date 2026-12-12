@@ -1,6 +1,6 @@
 # Game Design Document (GDD)
 
-> Status: **Stage 2c in progress** — two-sided skirmish on the dressed approach strip (hostile guards, ally melee, saber swing read, gate objective). Stack locked in `docs/decisions/ADR-001-tech-stack.md`.
+> Status: **Stage 3a hub** — hire clearing + elongated strip; P3 identity shipped. Stage 2c skirmish playable. Stack locked in `docs/decisions/ADR-001-tech-stack.md`.
 
 ## Core Summary
 
@@ -19,5 +19,7 @@
 | Scale contract (1 unit = 1 m) | done (P0) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4b |
 | Dressed approach strip | done (P1) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4c |
 | Two-sided skirmish + gate objective | playable (Stage 2c) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.7 |
+| Hetman identity (sash / warm earth / punchy SFX) | done (P3) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4d |
+| Village hire hub + path to fort | playable (P4 / 3a) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4e |
 | Full combat / ability juice (trail layers 3–5, reward reveal, ranged) | later | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.6 |
-| Open-world regions / chunk streaming / minimap key | idea | [`architecture/OPEN-WORLD-REGIONS.md`](./architecture/OPEN-WORLD-REGIONS.md) |
+| Open-world regions / chunk streaming / minimap key | idea (after 3a) | [`architecture/OPEN-WORLD-REGIONS.md`](./architecture/OPEN-WORLD-REGIONS.md) |

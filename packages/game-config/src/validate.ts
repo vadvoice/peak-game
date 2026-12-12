@@ -24,6 +24,7 @@ export function assertGameConfig(config: GameConfig): void {
     party,
     orders,
     spawn,
+    hub,
     world,
   } = config;
 
@@ -198,8 +199,8 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.allyCount >= 0 && party.allyCount <= hireable)) {
     fail('party.allyCount must be in 0..hireable');
   }
-  if (party.slotOffsets.length < party.allyCount) {
-    fail('party.slotOffsets length must be >= allyCount');
+  if (party.slotOffsets.length < hireable) {
+    fail('party.slotOffsets length must be >= hireable max');
   }
   if (!(party.capsuleHalfHeight > 0 && party.capsuleRadius > 0)) {
     fail('party capsule sizes must be > 0');
@@ -213,11 +214,11 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.separationRadius > 0 && party.separationStrength >= 0)) {
     fail('party separationRadius/strength invalid');
   }
-  if (party.allySpeedScales.length < party.allyCount) {
-    fail('party.allySpeedScales length must be >= allyCount');
+  if (party.allySpeedScales.length < hireable) {
+    fail('party.allySpeedScales length must be >= hireable max');
   }
-  if (party.allySlotLags.length < party.allyCount) {
-    fail('party.allySlotLags length must be >= allyCount');
+  if (party.allySlotLags.length < hireable) {
+    fail('party.allySlotLags length must be >= hireable max');
   }
   if (!(party.holdSlotScale > 0 && party.holdSlotScale <= 1)) {
     fail('party.holdSlotScale must be in (0, 1]');
@@ -235,6 +236,17 @@ export function assertGameConfig(config: GameConfig): void {
 
   if (!Number.isFinite(spawn.hetman.x + spawn.hetman.y + spawn.hetman.z)) {
     fail('spawn.hetman must be finite');
+  }
+
+  if (!(hub.hireRadius > 0)) fail('hub.hireRadius must be > 0');
+  if (!Number.isFinite(hub.well.x + hub.well.z)) {
+    fail('hub.well must be finite');
+  }
+  if (hub.houses.length < 2) fail('hub.houses must include ≥2 izbas');
+  for (const h of hub.houses) {
+    if (!Number.isFinite(h.x + h.z + h.rotY)) {
+      fail('hub.houses entries must be finite');
+    }
   }
 
   if (world.metersPerUnit !== 1) {

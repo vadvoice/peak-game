@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Stage 2c in progress (2026-12-12)** — two-sided skirmish on the dressed approach strip (hostile guards, ally melee, saber swing read, gate objective). Stages 1–2b + P0/P1 closed. **P0 scale contract** (1 unit = 1 m) remains blocking before Stage 3 villages.  
+> Status: **Stage 3 hub slice (2026-12-12)** — P3 identity + P4 hire hub on elongated strip. Stage 2c skirmish playable (§4.7 host playtest soft). Streaming / W1 deferred.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -519,7 +519,9 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | **P0** | **Scale contract (blocking before villages)** — 1 unit = 1 m; `CONFIG.world` + `scale-table.json`; debug ruler |
 | **P1** | **Dress approach strip** — continuous palisade + gate, Builder cabin/tower silhouettes, verge props, Kenney grass/tree masses; still one chunk, no hire UI |
 | **2c** | **Close the skirmish loop** — hostile damage, ally melee, saber swing read, skinned guards, clear-gate objective |
-| 3 | Village hubs + hire flow + chunked open-map traversal |
+| **P3** | **Identity pass** — Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; punchy SFX one-shots |
+| **P4 / 3a** | **Village hub + hire** — elongated strip, well+2 izbas, hire to `partyHireableMax()`; path hub→fort; streaming deferred |
+| 3b | Chunk streaming / wider map ([OPEN-WORLD-REGIONS](./architecture/OPEN-WORLD-REGIONS.md) W1+) |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
 
 ### 4.4b P0 — Scale contract (1 unit = 1 m)
@@ -549,6 +551,32 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | P1-05 | Optional 1–2 raised banks; warmer amber fog/lights/tint; all new ships in `asset-manifest.json` + `scale-table.json` |
 
 **Acceptance:** “Empty” complaint dies; approach still playable (ramps, gate opening, squad); screenshot reads fort approach / autumn depth.
+
+### 4.4d P3 — Identity pass
+
+**Goal:** Party reads as *your* fantasy host, not a generic KayKit Adventurers demo. Still not authentic Kozak kit.
+
+| ID | Requirement |
+| --- | --- |
+| P3-01 | Hetman silhouette accent — procedural crimson sash (+ plume on BearHat) so he pops from Knights at follow-cam distance (§1.5) |
+| P3-02 | Warm-earth material nudge on Barbarian; muted earth on Knights; keep KayKit squat heights |
+| P3-03 | Keep KayKit 1H sword on `handslotr` until a curved-saber props pipeline exists |
+| P3-04 | Combat / order / horn use decoded CC0 one-shots under `apps/game/public/audio/sfx/` (oscillator fallback) |
+
+**Acceptance:** Screenshot — crimson sash/plume readable vs allies; palette is warm earth not stock kit; saber/orders no longer pure beeps.
+
+### 4.4e P4 — Stage 3 hub (before streaming)
+
+**Goal:** One hire clearing south of the fort on an always-loaded elongated strip; grow the party toward cap. No W1 streaming yet.
+
+| ID | Requirement |
+| --- | --- |
+| P4-01 | ~80×160 strip; hub clearing = well + 2 izbas (`house.glb`) + hire radius marker |
+| P4-02 | `E` inside volume hires one ally while `allies.length < partyHireableMax()`; toast Hired / Party full |
+| P4-03 | Dirt path continuous hub → fort gate; spawn at hub; same scale table |
+| P4-04 | Streaming / WorldGraph / minimap **out of scope** (next: OPEN-WORLD-REGIONS W1) |
+
+**Acceptance:** Walk hub → fort; hire from 4 toward 9 allies; scale/gate/squad still playable.
 
 ### 4.5 Stage 2 — Squad Follow / Orders
 

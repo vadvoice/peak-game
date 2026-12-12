@@ -228,6 +228,19 @@ export type SpawnConfig = {
   hetman: Vec3;
 };
 
+export type HubHousePlacement = {
+  x: number;
+  z: number;
+  rotY: number;
+};
+
+/** Stage 3 hire hub on the elongated strip (P4). */
+export type HubConfig = {
+  well: { x: number; z: number };
+  houses: readonly HubHousePlacement[];
+  hireRadius: number;
+};
+
 /**
  * Meter-language world scale (1 unit = 1 m).
  * Visual heights for people / props; capsules stay in player/party but must match.
@@ -298,5 +311,6 @@ export type GameConfig = {
   party: PartyConfig;
   orders: OrdersConfig;
   spawn: SpawnConfig;
+  hub: HubConfig;
   world: WorldScaleConfig;
 };
