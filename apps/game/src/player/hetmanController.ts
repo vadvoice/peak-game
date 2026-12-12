@@ -25,7 +25,7 @@ export type Hetman = {
       body: RAPIER.RigidBody;
       mesh: THREE.Object3D;
     }>,
-  ) => void;
+  ) => boolean;
   syncMesh: () => void;
 };
 
@@ -181,8 +181,8 @@ export async function createHetman(
   const tryShove = (
     input: InputActions,
     dummies: Array<{ body: RAPIER.RigidBody; mesh: THREE.Object3D }>,
-  ): void => {
-    if (!input.consumeShove() || shoveCooldown > 0) return;
+  ): boolean => {
+    if (!input.consumeShove() || shoveCooldown > 0) return false;
     shoveCooldown = CONFIG.physics.shoveCooldown;
 
     const t = body.translation();
@@ -204,6 +204,7 @@ export async function createHetman(
         true,
       );
     }
+    return true;
   };
 
   return {

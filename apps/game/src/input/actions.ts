@@ -1,4 +1,4 @@
-/** Action map: Move, Sprint, Jump, Look, Zoom, Shove. */
+/** Action map: Move, Sprint, Jump, Look, Zoom, Shove, Orders, Horn. */
 
 export type MoveAxes = { x: number; z: number };
 
@@ -10,6 +10,10 @@ export class InputActions {
   private pointerLocked = false;
   private shovePressed = false;
   private jumpPressed = false;
+  private orderFollowPressed = false;
+  private orderHoldPressed = false;
+  private orderChargePressed = false;
+  private hornPressed = false;
 
   constructor(private readonly canvas: HTMLElement) {
     window.addEventListener('keydown', this.onKeyDown);
@@ -77,10 +81,52 @@ export class InputActions {
     return false;
   }
 
+  consumeOrderFollow(): boolean {
+    if (this.orderFollowPressed) {
+      this.orderFollowPressed = false;
+      return true;
+    }
+    return false;
+  }
+
+  consumeOrderHold(): boolean {
+    if (this.orderHoldPressed) {
+      this.orderHoldPressed = false;
+      return true;
+    }
+    return false;
+  }
+
+  consumeOrderCharge(): boolean {
+    if (this.orderChargePressed) {
+      this.orderChargePressed = false;
+      return true;
+    }
+    return false;
+  }
+
+  consumeHorn(): boolean {
+    if (this.hornPressed) {
+      this.hornPressed = false;
+      return true;
+    }
+    return false;
+  }
+
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat) return;
     this.keys.add(e.code);
     if (e.code === 'KeyF') this.shovePressed = true;
+    if (e.code === 'Digit1' || e.code === 'Numpad1') {
+      this.orderFollowPressed = true;
+    }
+    if (e.code === 'Digit2' || e.code === 'Numpad2') {
+      this.orderHoldPressed = true;
+    }
+    if (e.code === 'Digit3' || e.code === 'Numpad3') {
+      this.orderChargePressed = true;
+    }
+    if (e.code === 'KeyR') this.hornPressed = true;
     if (e.code === 'Space') {
       this.jumpPressed = true;
       e.preventDefault();
