@@ -13,6 +13,7 @@
 | Squad AI (Stage 2+) | **Yuka** | Pin at Stage 2 |
 | UI fonts | **Arsenal SC** primary + **Monomakh** accents (`refs/fonts/`, OFL) | Bundle under `apps/game/public/fonts/` |
 | Monorepo | **pnpm** workspaces + **Turborepo** | Pins in root `package.json` / `pnpm-workspace.yaml` catalog |
+| Boundary validation | **Zod** (`@peak/contracts`) | Catalog pin; shared by future `apps/api`, client I/O, admin |
 | Hosting / backend | Deferred | Candidate: Cloudflare + Alchemy after fun loop |
 
 ## Consequences

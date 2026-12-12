@@ -6,7 +6,7 @@
 ## Decision
 
 1. **pnpm + Turborepo monorepo.** Root holds workspace orchestration only: `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `turbo.json`. No runtime game source at root.
-2. **Runnable browser game lives under `apps/game/`** (workspace package `@peak/game`). Future backend: `apps/api` (not created yet). Shared libraries: `packages/*` — `@peak/game-config` (tunables, layers, party caps); tooling `@peak/typescript-config`.
+2. **Runnable browser game lives under `apps/game/`** (workspace package `@peak/game`). Future backend: `apps/api` (not created yet). Shared libraries: `packages/*` — `@peak/game-config` (tunables, layers), `@peak/contracts` (Zod wire formats), `@peak/typescript-config` (tooling).
 3. **Design, decisions, and provenance live under `docs/`.** Nothing in `docs/` is imported by app runtimes.
 4. **`refs/` holds non-runtime material:** `refs/assets/` (vendor kits by role: `characters/`, `animations/`, `environment/`, `nature/`, `props/`), `refs/inspiration/` (art/play), `refs/fonts/` (sources). Copy into `apps/game/` deliberately; never bind the bundler to whole kit trees.
 5. **Kit payloads under `refs/assets/<role>/` are gitignored** (README + `.gitkeep` tracked). Restore from URLs in `refs/assets/README.md` when needed.

@@ -8,6 +8,7 @@ Browser Kozak tactical game: Hetman-in-the-fray, party of 10, stylized 3D, warm 
 | --- | --- |
 | `apps/game/` | Runnable browser game (`@peak/game`) |
 | `packages/game-config/` | Shared tunables (`@peak/game-config`) — edit speeds/camera/HP/party here |
+| `packages/contracts/` | Zod schemas for API/client/admin (`@peak/contracts`) |
 | `packages/typescript-config/` | Shared TS configs |
 | `docs/` | Vision, GDD, ADRs, art brief, design/tech spec |
 | `docs/architecture/STAGE-1-READY.md` | Stage 1 checklist / playtest notes |

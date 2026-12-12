@@ -8,3 +8,4 @@ catalog:
   three: 0.187.0
   "@types/three": 0.187.0
   "@dimforge/rapier3d-compat": 0.21.0
+  zod: 3.25.76

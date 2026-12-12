@@ -9,7 +9,7 @@
 
 - Root — pnpm workspace + Turborepo orchestration only (`package.json`, `pnpm-workspace.yaml`, `turbo.json`). No runtime source here.
 - `apps/game/` — Runnable browser game (`@peak/game`). Future: `apps/api`.
-- `packages/` — Shared libraries: `@peak/game-config` (tunables / types / layers), `@peak/typescript-config` (tooling).
+- `packages/` — Shared libraries: `@peak/game-config` (tunables / types / layers), `@peak/contracts` (Zod wire/API schemas), `@peak/typescript-config` (tooling).
 - `docs/vision.md` — North star.
 - `docs/GDD.md` — One-page GDD (expand with `game-docs` when core loop exists).
 - `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
@@ -26,4 +26,4 @@
 3. **Minimal scope:** Stage 1 = Hetman move/jump + follow camera + foggy greybox + knockback + HP UI (**Arsenal SC** primary, **Monomakh** accents). No squad AI yet.
 4. **Skills:** Use `awesome-gamedev-agent-skills` via router; prefer `threejs-*` + `prototype-fast`.
 5. **Party / camera:** Max 10 including Hetman (`CONFIG.party` in `@peak/game-config`); camera-relative WASD; high follow cam per `docs/game-design-and-tech.md` §1.5 and ADR-002.
-6. **Packages vs apps:** Reusable types/constants/config → `packages/*`; engine glue → `apps/*`. Edit gameplay tunables only in `packages/game-config/src/config.ts` (see `.claude/rules/packages.md`).
+6. **Packages vs apps:** Reusable types/constants/config → `packages/*`; Zod boundary schemas → `@peak/contracts`; engine glue → `apps/*`. Edit gameplay tunables only in `packages/game-config/src/config.ts` (see `.claude/rules/packages.md`).

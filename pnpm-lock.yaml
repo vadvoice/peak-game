@@ -21,6 +21,9 @@ catalogs:
     vite:
       specifier: 6.4.6
       version: 6.4.6
+    zod:
+      specifier: 3.25.76
+      version: 3.25.76
 
 importers:
 
@@ -54,6 +57,19 @@ importers:
       vite:
         specifier: 'catalog:'
         version: 6.4.6
+
+  packages/contracts:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 3.25.76
+    devDependencies:
+      '@peak/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   packages/game-config:
     devDependencies:
@@ -511,6 +527,9 @@ packages:
       yaml:
         optional: true
 
+  zod@3.25.76:
+    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
+
 snapshots:
 
   '@dimforge/rapier3d-compat@0.12.0': {}
@@ -822,3 +841,5 @@ snapshots:
       tinyglobby: 0.2.17
     optionalDependencies:
       fsevents: 2.3.3
+
+  zod@3.25.76: {}
