@@ -3,7 +3,7 @@
 > Status: **Stage 1 scaffold implemented** — playtest §4.2; expand GDD when the slice feels good.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
-> Repo constraint: browser product under `game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
+> Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
 > Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · local capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored).
 
 ---
@@ -12,7 +12,7 @@
 
 | Item | State |
 | --- | --- |
-| Runnable app | `game/` Vite app — `npm run dev` (three 0.187.0 + Rapier 0.21.0) |
+| Runnable app | `apps/game/` (`@peak/game`) — `pnpm --filter @peak/game dev` (three 0.187.0 + Rapier 0.21.0) |
 | Design truth | `docs/`, art brief locked, art + local play refs in `refs/` (see ADR-002) |
 | Fonts | **Arsenal SC** primary, **Monomakh** accents (`refs/fonts/`, OFL) — English HUD for now |
 | Agent skills | Router + `threejs-*`, `prototype-fast`, `game-docs`, art/UI/audio |
@@ -304,11 +304,11 @@ Player-supplied art replaces kits later; keep scales/pivots in `docs/art/asset-m
 | S1-07 | Warm directional light + fog + instanced grass/plant placeholders (swap-ready) |
 | S1-08 | ≥5 dynamic dummies; shove/knockback impulses |
 | S1-09 | HP readout stub: **Arsenal SC** for `current/max`; optional **Monomakh** accent label — English only; bar OK |
-| S1-10 | Runs via `game/` Vite dev server |
+| S1-10 | Runs via `apps/game/` Vite dev server |
 
 ### 4.2 Acceptance criteria
 
-1. `cd game && npm i && npm run dev` → playable.  
+1. `pnpm install && pnpm --filter @peak/game dev` → playable.  
 2. Sprint, jump, ramp climb without jitter.  
 3. Camera matches §1.5 framing (player lower-third, look into path) and does not clip.  
 4. Dummy knockback reads clearly.  
@@ -316,10 +316,10 @@ Player-supplied art replaces kits later; keep scales/pivots in `docs/art/asset-m
 6. Arsenal SC + Monomakh load for HP UI (fallback system font if load fails).  
 7. No squad AI required to pass.
 
-### 4.3 Proposed `game/` folder structure (ready for Stage 2)
+### 4.3 Proposed `apps/game/` folder structure (ready for Stage 2)
 
 ```text
-game/
+apps/game/
   package.json
   index.html
   vite.config.ts
@@ -358,7 +358,7 @@ game/
       main.css
 ```
 
-Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh-Regular.ttf` → `game/public/fonts/` + manifest rows.
+Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh-Regular.ttf` → `apps/game/public/fonts/` + manifest rows.
 
 ### 4.4 Stage map
 

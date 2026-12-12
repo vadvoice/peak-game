@@ -124,7 +124,7 @@
     },
     "license": "OFL-1.1",
     "ai_generated": false,
-    "notes": "Primary HUD/menus. Shipped copy: game/public/fonts/ArsenalSC-Regular.ttf"
+    "notes": "Primary HUD/menus. Shipped copy: apps/game/public/fonts/ArsenalSC-Regular.ttf"
   },
   {
     "id": "font-arsenal-sc-bold",
@@ -142,7 +142,7 @@
   },
   {
     "id": "font-monomakh-regular",
-    "path": "game/public/fonts/Monomakh-Regular.ttf",
+    "path": "apps/game/public/fonts/Monomakh-Regular.ttf",
     "role": "ui-font-accent",
     "source": {
       "kind": "third_party",
@@ -152,6 +152,6 @@
     },
     "license": "OFL-1.1",
     "ai_generated": false,
-    "notes": "Accent titles/toasts only — not body UI. License: game/public/fonts/OFL-Monomakh.txt"
+    "notes": "Accent titles/toasts only — not body UI. License: apps/game/public/fonts/OFL-Monomakh.txt"
   }
 ]

@@ -6,17 +6,26 @@ Browser Kozak tactical game: Hetman-in-the-fray, party of 10, stylized 3D, warm 
 
 | Path | Purpose |
 | --- | --- |
-| `game/` | Runnable app (scaffold next) |
+| `apps/game/` | Runnable browser game (`@peak/game`) |
+| `packages/` | Shared packages (e.g. `@peak/typescript-config`) |
 | `docs/` | Vision, GDD, ADRs, art brief, design/tech spec |
-| `docs/architecture/STAGE-1-READY.md` | Checklist before coding Stage 1 |
+| `docs/architecture/STAGE-1-READY.md` | Stage 1 checklist / playtest notes |
 | `refs/assets/` | CC0 kits by role (payloads gitignored; see `refs/assets/README.md`) |
 | `refs/inspiration/` | Art refs; play captures stay local (gitignored) |
 | `AGENTS.md` | Agent instructions |
 
 ## Stack (locked)
 
-Vite + TypeScript + **three.js r187** + **Rapier3D** — `docs/decisions/ADR-001-tech-stack.md`
+Vite + TypeScript + **three.js r187** + **Rapier3D** — `docs/decisions/ADR-001-tech-stack.md`  
+Toolchain: **pnpm** workspaces + **Turborepo** — `docs/decisions/ADR-000-layout.md`
+
+## Run
+
+```bash
+pnpm install
+pnpm --filter @peak/game dev
+```
 
 ## Next
 
-Open `docs/architecture/STAGE-1-READY.md` and scaffold inside `game/`.
+Playtest Stage 1 against `docs/game-design-and-tech.md` §4.2.

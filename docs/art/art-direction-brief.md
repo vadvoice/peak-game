@@ -107,7 +107,7 @@
 
 - Default every new UI string to Arsenal SC.
 - Reserve Monomakh for short accent text — not long paragraphs.
-- Stage fonts under `game/public/fonts/`; record both in `docs/art/asset-manifest.json`.
+- Stage fonts under `apps/game/public/fonts/`; record both in `docs/art/asset-manifest.json`.
 
 ---
 
@@ -122,5 +122,5 @@
 ## Production Notes
 
 - Every shipped visual/audio asset must be listed in `docs/art/asset-manifest.json` (source, license, AI disclosure).
-- Inspiration files stay in `refs/` or `docs/references/`; never import them into `game/`.
+- Inspiration files stay in `refs/` or `docs/references/`; never import them into `apps/game/`.
 - Lore / world description arrives next — use this brief to fill visual gaps only; do not invent conflicting lore here.

@@ -1,0 +1,22 @@
+{
+  "name": "@peak/game",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check-types": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "catalog:",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@peak/typescript-config": "workspace:*",
+    "@types/three": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

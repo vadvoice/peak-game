@@ -1,6 +1,6 @@
 # Vendor kits (`refs/assets/`)
 
-CC0/OFL source libraries, organized by **role**. Kit payloads are **gitignored** — keep them on disk for local work; restore from the URLs below when cloning a slim repo. Copy **selected** glTFs into `game/` when needed; never wholesale-import.
+CC0/OFL source libraries, organized by **role**. Kit payloads are **gitignored** — keep them on disk for local work; restore from the URLs below when cloning a slim repo. Copy **selected** glTFs into `apps/game/` when needed; never wholesale-import.
 
 Provenance: `docs/art/asset-manifest.json`  
 Sourcing policy: `docs/art/asset-sourcing.md`
@@ -25,4 +25,4 @@ Staging downloads: `_downloads/` (also gitignored).
 1. Download the kit from its URL.
 2. Unpack into the matching role folder with the kit directory name above.
 3. Remove any nested `.git` inside vendor trees before committing other work.
-4. Prefer `Exports/glTF` (or equivalent) when copying into `game/`.
+4. Prefer `Exports/glTF` (or equivalent) when copying into `apps/game/`.

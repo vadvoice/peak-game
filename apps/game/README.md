@@ -1,14 +1,17 @@
-# game/
+# @peak/game
 
-Exclusive root for the runnable browser app (Peak Stage 1).
+Runnable browser app (Peak Stage 1). Workspace package under `apps/game/`.
 
 ## Run
 
+From repo root:
+
 ```bash
-cd game
-npm install
-npm run dev
+pnpm install
+pnpm --filter @peak/game dev
 ```
+
+Or `pnpm dev` (Turborepo runs all persistent `dev` tasks).
 
 Then open the Vite URL (default `http://localhost:5173`). Click the canvas to lock the mouse.
 
@@ -18,7 +21,7 @@ Then open the Vite URL (default `http://localhost:5173`). Click the canvas to lo
 
 - three.js **0.187.0**
 - `@dimforge/rapier3d-compat` **0.21.0**
-- Vite **6.4.6** + TypeScript **5.9.3**
+- Vite **6.4.6** + TypeScript **5.9.3** (pins via root pnpm catalog)
 
 Spec: `docs/architecture/STAGE-1-READY.md` · `docs/game-design-and-tech.md` §4
 

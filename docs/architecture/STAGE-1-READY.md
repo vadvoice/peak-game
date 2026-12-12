@@ -1,6 +1,6 @@
 # Stage 1 readiness checklist
 
-> Stage 1 scaffold is in `game/` (Vite + three.js 0.187.0 + Rapier 0.21.0). Playtest against `docs/game-design-and-tech.md` §4.2.
+> Stage 1 scaffold is in `apps/game/` (Vite + three.js 0.187.0 + Rapier 0.21.0). Playtest against `docs/game-design-and-tech.md` §4.2.
 
 ## Locked inputs
 
@@ -25,12 +25,12 @@
 | `props/` | Quaternius Fantasy Props | Tabor wagons, weapons, camp props |
 
 Restore URLs: `refs/assets/README.md`. Inspiration: `refs/inspiration/art/`; play capture local-only under `refs/inspiration/play/` (gitignored).  
-Fonts staged: `game/public/fonts/ArsenalSC-*.ttf` (primary), `Monomakh-Regular.ttf` (accents) — OFL
+Fonts staged: `apps/game/public/fonts/ArsenalSC-*.ttf` (primary), `Monomakh-Regular.ttf` (accents) — OFL
 
-## `game/` module map (Stage 1 wired)
+## `apps/game/` module map (Stage 1 wired)
 
 ```
-game/src/
+apps/game/src/
   main.ts config.ts
   input/ camera/ player/ physics/ world/ rendering/
   ui/                  # HP stub + controls hint
@@ -40,9 +40,9 @@ game/src/
 
 ## Do next (playtest)
 
-1. `cd game && npm i && npm run dev` — exercise §4.2 acceptance.
-2. Retune speeds/camera in `game/src/config.ts` as needed.
-3. Copy **only** needed glTFs from role folders under `refs/assets/` into `game/src/assets/` or `game/public/` and append manifest rows when leaving capsules.
+1. `pnpm install && pnpm --filter @peak/game dev` — exercise §4.2 acceptance.
+2. Retune speeds/camera in `apps/game/src/config.ts` as needed.
+3. Copy **only** needed glTFs from role folders under `refs/assets/` into `apps/game/src/assets/` or `apps/game/public/` and append manifest rows when leaving capsules.
 4. Do **not** commit kit payloads, `refs/assets/_downloads/`, or nested vendor `.git` dirs.
 
 ## Party / camera locks (reminder)

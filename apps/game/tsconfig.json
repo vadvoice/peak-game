@@ -1,0 +1,4 @@
+{
+  "extends": "@peak/typescript-config/vite.json",
+  "include": ["src"]
+}

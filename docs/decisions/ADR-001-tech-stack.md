@@ -11,11 +11,13 @@
 | Renderer | **three.js** | **0.187.0** (r187) |
 | Physics | **@dimforge/rapier3d-compat** | **0.21.0** |
 | Squad AI (Stage 2+) | **Yuka** | Pin at Stage 2 |
-| UI fonts | **Arsenal SC** primary + **Monomakh** accents (`refs/fonts/`, OFL) | Bundle under `game/public/fonts/` |
+| UI fonts | **Arsenal SC** primary + **Monomakh** accents (`refs/fonts/`, OFL) | Bundle under `apps/game/public/fonts/` |
+| Monorepo | **pnpm** workspaces + **Turborepo** | Pins in root `package.json` / `pnpm-workspace.yaml` catalog |
 | Hosting / backend | Deferred | Candidate: Cloudflare + Alchemy after fun loop |
 
 ## Consequences
 
 - Phaser/Pixi skills pruned; keep `router` + `threejs-*` + shared discipline/workflow skills.
 - Always pass pinned versions into Context7 queries.
+- Game stack versions are single-sourced via the root pnpm `catalog` (see `pnpm-workspace.yaml`).
 - Open-world foliage/lighting must stay browser-safe: instancing, fog, one main light, chunk streaming — not desktop-AAA density.
