@@ -97,7 +97,7 @@ Observed (~68s vertical gameplay capture):
 
 | Trait | Observation | Peak rule |
 | --- | --- | --- |
-| Follow | Allies pack **tight** behind/beside commander like one organism | Default order = Follow with **tight slot offsets** |
+| Follow | Allies pack **tight** behind/beside commander like one organism | Default = elastic slot seek (independent XZ + ground Y); irregular spacing; **no jump-sync** with Hetman |
 | Formation | Shield wall / overhead shields in approach; breaks into melee scrum | Hold = denser slots; Charge = abandon slots → rush |
 | Scale | ~handful to ~dozen allies on screen | Cap **10** total — browser- and readability-friendly |
 | Leader ID | Red crest/cape pops from identical squad | Hetman needs a strong silhouette accent (plume/hat/glow sash) |
@@ -528,9 +528,9 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 | ID | Requirement |
 | --- | --- |
-| S2-01 | Spawn `CONFIG.party.allyCount` kinematic ally capsules (Stage 2 start = 4) in tight slots behind Hetman |
-| S2-02 | Default **Follow**: slots track Hetman XZ + yaw; lerp each physics step (`party.slotLerp`) |
-| S2-03 | **Hold** (`2`): freeze world-space slots; Hetman may leave the line |
+| S2-01 | Spawn `CONFIG.party.allyCount` kinematic ally capsules (Stage 2 start = 4) in irregular tight slots behind Hetman |
+| S2-02 | Default **Follow**: elastic seek to Hetman-relative XZ slots (capped speed + catch-up + separation); ground-ray Y independent of Hetman jump |
+| S2-03 | **Hold** (`2`): denser frozen world-space slots (`holdSlotScale`); Hetman may leave the line |
 | S2-04 | **Charge** (`3`): break formation; rush nearest dummy-cluster centroid; contact impulse |
 | S2-05 | **Follow** (`1`): restore slot pursuit |
 | S2-06 | English bark toasts (Monomakh): `Follow!` / `Hold the line!` / `Charge!` |
@@ -542,11 +542,12 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 #### Acceptance criteria
 
 1. `pnpm --filter @peak/game dev` → playable with 4 allies packing tight on Follow.
-2. Camera-relative move/sprint drags the blob; Hetman turn swings formation yaw.
-3. Hold freezes the line; Charge breaks into dummies; Follow reforms.
-4. Order barks + horn cooldown toast readable (Arsenal/Monomakh hierarchy).
-5. Approach-path fantasy: host packs behind commander in one greybox chunk.
-6. Yuka not required to pass — add only if kinematic lerp fails on ramps/stakes.
+2. Camera-relative move/sprint drags the blob with visible catch-up lag; Hetman turn swings formation yaw; spacing reads uneven/natural.
+3. Hetman jump does **not** lift allies — they stay grounded and keep seeking slots.
+4. Hold densifies the line; Charge breaks into dummies; Follow reforms.
+5. Order barks + horn cooldown toast readable (Arsenal/Monomakh hierarchy).
+6. Approach-path fantasy: host packs behind commander in one greybox chunk.
+7. Yuka not required to pass — add only if ground-seek fails on ramps/stakes.
 
 ---
 
@@ -559,7 +560,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | 3 | Stage 1 mesh | **Capsules / greybox** first (squat glTF when art ready) |
 | 4 | Jump | **Yes** (arcade hop; §1.5) |
 | 5 | Camera | High follow, look-down, player lower-third, orbit clamps, collision pull-in |
-| 6 | Squad default | Tight Follow blob behind Hetman |
+| 6 | Squad default | Tight Follow blob behind Hetman (elastic seek, ground-clamped, irregular slots) |
 | 7 | Party size | **Max 10 including Hetman** |
 | 8 | World | Open stylized villages + nature; vibe > historical accuracy |
 | 9 | Hire | At villages / hubs (Stage 3) |
