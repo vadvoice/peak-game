@@ -13,4 +13,4 @@
 
 | Feature | Status | Doc |
 | --- | --- | --- |
-| *(none yet — add rows as mechanics are prototyped)* | — | — |
+| Combat / ability juice (hitstop, trails, impact stacks, reward reveal) | idea | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.6 |

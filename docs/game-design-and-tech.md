@@ -4,7 +4,7 @@
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
-> Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · local capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored).
+> Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · squad capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored) · action juice **§1.6**.
 
 ---
 
@@ -107,7 +107,7 @@ Observed (~68s vertical gameplay capture):
 - Top: match timer + capture letters A–F (team colors).
 - Bottom: thick HP bar + **`current/max`** and small regen tick (`+0.20`).
 - Center toasts: e.g. **“HORN IS ON COOLDOWN.”**, level-up bursts.
-- Hit juice: big stylized color splats (team-tinted), not gore sim.
+- Hit juice: big stylized color splats (team-tinted), not gore sim — choreography per **§1.6**.
 - Peak: same information hierarchy; body/labels in **Arsenal SC**; short accent toasts/titles in **Monomakh**; English strings first.
 
 #### Audio / orders (adapt)
@@ -120,6 +120,155 @@ Observed (~68s vertical gameplay capture):
 #### Movement basis (locked from feel)
 
 **Camera-relative WASD:** W walks into camera-forward projected on XZ; character yaw eases toward move vector; camera follows behind. Matches “push into the gate with the host.”
+
+### 1.6 Action juice patterns
+
+> Complements **§1.5** (squad camera / HUD / bark cadence). This section governs **single-action readability**: one melee hit, one shot, one charm, one reward pop, one toast. Implement from the recipes below; describe patterns neutrally in public copy.
+
+#### Purpose
+
+Peak’s arcade loop needs attacks and rewards to **read in one glance** on a high follow camera with up to ten allies on screen. Juice is **layered feedback** on a working verb (movement, hit detection, cooldown), not a substitute for it. Stage 1 shove proves knockback physics only; Stage 2+ adds the channels here.
+
+#### Universal principles
+
+| Principle | Rule of thumb | If skipped |
+| --- | --- | --- |
+| **Additive layers** | Ship the verb first, then add numbered layers (trail → impact → shake) one at a time until it reads | One big particle blob with no timing still feels hollow |
+| **Anticipation → release** | Short wind-up (wobble, lean, charge glow) before the snap | Hits feel like inputs lag; rewards feel like UI popping |
+| **Squash / stretch** | Brief scale deformation on chest pop, cast wind-up, target flinch | Motion feels rigid / “slidey” |
+| **Spatial readability** | Melee: trace a **wide arc** on XZ; ranged: line or arc you can see mid-flight | Player cannot tell what will be hit |
+| **Same-frame impact core** | On contact: knockback + hitstop + hit flash + impact SFX start together | Energy vanishes; hits feel like overlap bugs |
+| **Staggered hierarchy** | Do not start every channel on frame 0 (UI: title → stat → button; explosions: core flash → ring → sparks → smoke) | Screen noise; nothing reads as “the” moment |
+| **Intensity tiers** | Light hits use shorter hold / smaller shake than horn or pistol | Everything maxed = nothing feels special |
+| **Accessibility** | Reward spectacles skippable after first beat; `prefers-reduced-motion`: skip shake, shorten holds, start at end state for UI chest-style sequences | Juice excludes players |
+
+Use **incremental layering** (typically 5–8 explicit steps per archetype). Peak implementation should mirror that in prototypes: enable one layer per playtest until acceptance, not all VFX at once.
+
+#### Layer stacks (archetypes)
+
+**Reward reveal** — seven layers (~2.5 s total for a common chest):
+
+| Step | Label | ~Time | Channels |
+| --- | --- | --- | --- |
+| 1 | Wobble + squash | 0–6 s | Rotation wobble increasing in rate; Y squash / X widen; accelerating rattle SFX |
+| 2 | Stretch | 6–9 s | Vertical stretch spring, settle to rest scale |
+| 3 | Slam (body) | 9–12 s | Chest squashes to ground; small impact marks at base |
+| 4 | Slam lid + light | 12–17 s | Lid snaps open; **brief hold** then camera shake; warm inner glow / rays on gold |
+| 5 | Shockwave | 17–21 s | Expanding ring from base; “rush” copy; optional debris particles |
+| 6 | Stars | 21–25 s | Radial star burst, grow then pop fade |
+| 7 | Magic dust | 25–29 s | Slow floating particles after peak |
+
+**Melee swipe** — five VFX layers (+ lean / hit flash in full combat read):
+
+| Step | Label | ~Time | Channels |
+| --- | --- | --- | --- |
+| 1 | Trace the path | 0–4 s | Dotted ground arc from attacker to target |
+| 2 | Make an arc | 4–8 s | Emphasize curved swing plane (not straight poke) |
+| 3 | Mesh the arc | 8–13 s | Fan/ribbon mesh filling swept angle (weapon tip path) |
+| 4 | Fade the tail | 13–18 s | Trail alpha **0 at trail start**, opaque near blade (time/distance gradient) |
+| 5 | Slash × mask | 18–31 s | Tiled slash texture; panning mask along UV for motion; demo adds lean/anticipation, blue streak, hit flash on target |
+
+**Magic attack** — eight layers on a projectile (additive order):
+
+| Step | Label | ~Time | Channels |
+| --- | --- | --- | --- |
+| 1 | Projectile | 0–5 s | Plain orb travel + HP bar tick (functional baseline) |
+| 2 | Anticipation | 5–11 s | Charge glow at caster; lean toward target |
+| 3 | Trail | 11–17 s | Mid-flight ribbon / flame tongues (fix “pillow” landings) |
+| 4 | Impact burst | 17–23 s | Hit flash / sparks at target (still weak until motion added) |
+| 5 | Screen shake | 23–28 s | Camera jolt on connect |
+| 6 | Hit flash | 28–33 s | Target material → solid light color 1–3 frames |
+| 7 | Hit lag / aftermath | 33–42 s | Brief time dilation or follow-up burn / shake on target; “aftermath” linger |
+| 8 | Death / payoff | 42–53 s | Over-the-top destroy (explode into pieces); scale for kills not every hit |
+
+#### Verb recipes (Peak)
+
+Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref clips are 30 fps — convert holds to ms (e.g. 4 ref frames ≈ 67 ms at 60 Hz, cap non-combat holds ≤ 80 ms).
+
+**MeleeHit** — Hetman saber, Kozak shablya, Stage 2 **shove upgrade**
+
+| Phase | Animation | VFX | Camera | Audio | Physics |
+| --- | --- | --- | --- | --- | --- |
+| Anticipation | 1–2 frames lean back / weapon slightly opposite strike dir; **≤50 ms** for player | — | — | Soft whoosh wind-up | — |
+| Strike | Body follows arc; optional short lunge (must not extend hitbox beyond tuned range) | Arc ribbon mesh or masked slash sheet; **fade tail** along sweep | — | Swing layer | Active hit frames only |
+| Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
+| Recover | Return to guard | Trail off | — | — | Friction on dummy |
+
+Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
+
+**RangedHit** — flint pistol, musket volley, Plastun harass
+
+| Phase | Notes |
+| --- | --- |
+| Anticipation | Pistol: minimal; musket: louder pose + smoke cue (longer telegraph for AI) |
+| Fire | Muzzle flash (1–2 frames); caster **recoil** step back; projectile or hitscan beam readable on XZ |
+| Travel | Trail ribbon; musket adds smoke puff linger |
+| Impact | Spell recipe steps 4–6 at tier appropriate; volley = staggered impacts across line, not one mega shake |
+
+**AbilityCast** — Kharakternyk charms, war-horn / bulava buff
+
+| Phase | Notes |
+| --- | --- |
+| Charge | 200–600 ms for telegraphed enemies; **150–300 ms** for Hetman horn; squash + glow; optional desaturate background / vignette (ultimate only) |
+| Release | Radial shock or cone mesh; horn = visible wave on ground |
+| Impact | AoE hit flash per target; **tiered** shake; Fear shout = morale VFX not full death step 8 |
+| Aftermath | Short lingering fire/spark on afflicted targets (step 7 style); cooldown toast **after** release peak (§1.5 hierarchy) |
+
+**RewardReveal** — village chest, banner capture payout, hire reveal
+
+Follow chest ref **order**: wobble/squash → stretch → slam → open/hold/shake/light → shockwave → celebratory particles → ambient dust. **~2–3 s** total for common chests; shorter skip on repeat open. Rare drops add steps 5–6 intensity, not longer step 1. Tie gold/rarity to warm autumn palette + Monomakh title card.
+
+**UIToast** — horn cooldown, level-up
+
+Stagger: toast text (Monomakh) → supporting stat/number (Arsenal SC) → fade. No shake required. Match §1.5 center toast cadence.
+
+#### Intensity tiers
+
+| Tier | Examples | Hitstop (60 Hz) | Shake amp | Trail / particles |
+| --- | --- | --- | --- | --- |
+| Light | Shove, light saber graze | 0–2 frames | None–tiny | Optional small splat |
+| Medium | Saber connect, knife hit | 3–4 frames | Short, inside stop | Arc ribbon + sparks |
+| Heavy | Pistol stagger, musket single | 4–5 frames | Medium | Smoke + flash |
+| Ultimate | War-horn, rare chest | 5–8 frames + charge hold | Strong once | Full layered sequence |
+
+#### Peak art / audio
+
+- **Splats / flashes:** Stylized team colors (§1.5), not realistic gore; flash target warm cream or team tint ≤8 frames.
+- **VFX palette:** Warm amber highlights, cool grey smoke; spell charms may add theatrical purple-green accents for Kharakternyk only.
+- **SFX:** Punchy impacts under bark cadence; reward rattle accelerates like chest step 1; pistol/musket report **after** muzzle flash frame.
+- **Fonts:** Toasts/titles Monomakh; numeric HP/damage Arsenal SC.
+
+#### Implementation hooks (future code)
+
+Stage 1 has **no** juice module. When adding one:
+
+- Central **event bus** or small `juice.ts`: `emitMeleeHit`, `emitRewardOpen`, etc.
+- **Hitstop:** prefer pausing animation mixers + damping physics step briefly over freezing entire tab unless ultimate.
+- **Trails:** three.js ribbon/plane with shader alpha along length; pool and reuse.
+- **Camera:** shake on follow rig only; clamp so §1.5 framing recovers within one beat.
+
+Tunable numbers belong in `@peak/game-config` `[ASSUMPTION: add when first juice channel ships]`:
+
+```ts
+// packages/game-config/src/config.ts — future sketch, not yet in repo
+juice: {
+  hitstopLightMs: 33,
+  hitstopMediumMs: 67,
+  hitstopHeavyMs: 83,
+  shakeMeleeAmp: 0.12,
+  shakeHeavyAmp: 0.28,
+  flashFrames: 5,
+  trailFadeMs: 120,
+}
+```
+
+#### Stage linkage
+
+| Stage | Juice expectation |
+| --- | --- |
+| 1 (done) | Knockback impulse only; doc baseline for what’s missing |
+| 2 | `MeleeHit` minimum on shove/saber prototype; `UIToast` stagger for horn CD |
+| 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
 
 ---
 

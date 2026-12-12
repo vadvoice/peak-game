@@ -19,5 +19,6 @@ We are **not** affiliated with that title’s rights holder. Shipped marketing, 
 ## Consequences
 
 - Agents implementing camera, squad follow, or Stage 1 acceptance read **this ADR** + **§1.5** when tuning feel.
+- Action-level hit/cast/reward choreography (trails, hitstop, reward pops) is specified in **§1.6**; squad-scale patterns stay in §1.5.
 - Code comments and module names stay generic (e.g. `followCamera.ts`, not vendor names).
 - If store/legal review requires further scrubbing, update only this ADR’s internal naming and §1.5 — keep public docs neutral.
