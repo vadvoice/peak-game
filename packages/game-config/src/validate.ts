@@ -27,6 +27,15 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(camera.distance > 0 && camera.followLerp > 0)) {
     fail('camera.distance and followLerp must be > 0');
   }
+  if (!(camera.recenterLerp > 0)) fail('camera.recenterLerp must be > 0');
+  if (
+    !(
+      camera.pitchDefault >= camera.pitchMin &&
+      camera.pitchDefault <= camera.pitchMax
+    )
+  ) {
+    fail('camera.pitchDefault must be within pitchMin..pitchMax');
+  }
 
   if (!(physics.timestep > 0 && physics.timestep <= 1 / 30)) {
     fail('physics.timestep must be in (0, 1/30]');

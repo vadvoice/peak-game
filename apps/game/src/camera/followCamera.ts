@@ -2,6 +2,13 @@ import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { InputActions } from '../input/actions';
 
+export type FollowCameraUpdateOpts = {
+  /** Character facing yaw — camera soft-recenters behind when moving without orbit. */
+  characterYaw: number;
+  /** True when player has a non-zero move intent this frame. */
+  moving: boolean;
+};
+
 export type FollowCamera = {
   yaw: () => number;
   update: (
@@ -9,8 +16,16 @@ export type FollowCamera = {
     input: InputActions,
     target: THREE.Vector3,
     scene: THREE.Scene,
+    opts: FollowCameraUpdateOpts,
   ) => void;
 };
+
+function shortestAngleDelta(from: number, to: number): number {
+  let delta = to - from;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  return delta;
+}
 
 export function createFollowCamera(
   camera: THREE.PerspectiveCamera,
@@ -20,27 +35,40 @@ export function createFollowCamera(
   camera.updateProjectionMatrix();
 
   let yaw = 0;
-  let pitch = 0.28;
+  let pitch: number = cfg.pitchDefault;
   let distance: number = cfg.distance;
 
   const desiredPos = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
   const currentPos = new THREE.Vector3();
-  const raycaster = new THREE.Raycaster();
   const down = new THREE.Vector3();
+  const raycaster = new THREE.Raycaster();
 
   const update = (
     dt: number,
     input: InputActions,
     target: THREE.Vector3,
     scene: THREE.Scene,
+    opts: FollowCameraUpdateOpts = { characterYaw: yaw + Math.PI, moving: false },
   ): void => {
+    const orbiting =
+      Math.abs(input.lookDeltaX) > 1e-4 || Math.abs(input.lookDeltaY) > 1e-4;
+
     yaw -= input.lookDeltaX * cfg.orbitSensitivity;
     pitch += input.lookDeltaY * cfg.orbitSensitivity;
     pitch = THREE.MathUtils.clamp(pitch, cfg.pitchMin, cfg.pitchMax);
 
     distance += input.zoomDelta * cfg.zoomSensitivity;
     distance = THREE.MathUtils.clamp(distance, cfg.zoomMin, cfg.zoomMax);
+
+    // §1.5: soft recenter behind facing when moving without mouse orbit.
+    // Camera offset uses the same yaw basis as character forward, so "behind"
+    // is characterYaw + π.
+    if (opts.moving && !orbiting) {
+      const behindYaw = opts.characterYaw + Math.PI;
+      const alpha = 1 - Math.exp(-cfg.recenterLerp * dt);
+      yaw += shortestAngleDelta(yaw, behindYaw) * alpha;
+    }
 
     const cosPitch = Math.cos(pitch);
     const offsetX = Math.sin(yaw) * cosPitch * distance;
@@ -64,7 +92,6 @@ export function createFollowCamera(
       const hits = raycaster.intersectObjects(scene.children, true);
       let blocked = maxDist;
       for (const hit of hits) {
-        // Skip player-ish capsules near target
         if (hit.distance < 0.4) continue;
         if (hit.object.userData?.skipCameraCollision) continue;
         blocked = Math.min(blocked, hit.distance - cfg.collisionPadding);
@@ -74,8 +101,8 @@ export function createFollowCamera(
       desiredPos.copy(lookAt).addScaledVector(down, blocked);
     }
 
-    const alpha = 1 - Math.exp(-cfg.followLerp * dt);
-    currentPos.lerp(desiredPos, alpha);
+    const followAlpha = 1 - Math.exp(-cfg.followLerp * dt);
+    currentPos.lerp(desiredPos, followAlpha);
     camera.position.copy(currentPos);
     camera.lookAt(lookAt);
   };

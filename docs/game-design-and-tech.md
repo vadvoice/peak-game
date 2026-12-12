@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Stage 1 scaffold implemented** — playtest §4.2; expand GDD when the slice feels good.  
+> Status: **Stage 1 accepted (2026-12-12)** — §4.2 playtest passed (Hetman + follow cam trusted); expand GDD when the slice feels good; next = Stage 2 squad Follow / orders.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  

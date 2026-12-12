@@ -54,6 +54,9 @@ async function boot(): Promise<void> {
 
     hetman.tryShove(input, dummies);
 
+    const move = input.getMove();
+    const moving = move.x * move.x + move.z * move.z > 1e-6;
+
     accumulator += dt;
     while (accumulator >= step) {
       hetman.update(step, input, follow.yaw());
@@ -69,7 +72,10 @@ async function boot(): Promise<void> {
     sun.target.position.copy(target);
     sun.position.set(target.x + 18, target.y + 28, target.z + 12);
 
-    follow.update(dt, input, target, scene);
+    follow.update(dt, input, target, scene, {
+      characterYaw: hetman.yaw(),
+      moving,
+    });
 
     input.endFrame();
     renderer.render(scene, camera);

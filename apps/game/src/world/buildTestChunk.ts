@@ -3,6 +3,9 @@ import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { addFoliagePlaceholders } from './foliage';
 
+const _quat = new THREE.Quaternion();
+const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
+
 function addStaticBox(
   physics: PhysicsWorld,
   scene: THREE.Scene,
@@ -11,19 +14,16 @@ function addStaticBox(
   rotationY: number,
   color: number,
   receiveShadow = true,
+  rotationX = 0,
 ): void {
+  _euler.set(rotationX, rotationY, 0);
+  _quat.setFromEuler(_euler);
+
   const { rapier: RAPIER, world } = physics;
   const body = world.createRigidBody(
-    RAPIER.RigidBodyDesc.fixed().setTranslation(
-      position.x,
-      position.y,
-      position.z,
-    ).setRotation({
-      x: 0,
-      y: Math.sin(rotationY / 2),
-      z: 0,
-      w: Math.cos(rotationY / 2),
-    }),
+    RAPIER.RigidBodyDesc.fixed()
+      .setTranslation(position.x, position.y, position.z)
+      .setRotation({ x: _quat.x, y: _quat.y, z: _quat.z, w: _quat.w }),
   );
   world.createCollider(
     RAPIER.ColliderDesc.cuboid(size.x / 2, size.y / 2, size.z / 2)
@@ -43,10 +43,49 @@ function addStaticBox(
     }),
   );
   mesh.position.copy(position);
-  mesh.rotation.y = rotationY;
+  mesh.rotation.set(rotationX, rotationY, 0, 'YXZ');
   mesh.castShadow = true;
   mesh.receiveShadow = receiveShadow;
   scene.add(mesh);
+}
+
+/**
+ * Continuous climbable ramp (rotated box). Pitch kept under character max slope (~50°).
+ * Ascends toward -local Z (into the approach path when rotationY ≈ 0).
+ */
+function addRamp(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  width: number,
+  run: number,
+  rise: number,
+  baseCenter: THREE.Vector3,
+  rotationY: number,
+  color: number,
+): void {
+  const pitch = Math.atan2(rise, run);
+  const length = Math.hypot(run, rise);
+  const thickness = 0.35;
+  // Midpoint of the ramp slab after pitch about local X
+  const midY = thickness / 2 + rise / 2;
+  const midZLocal = -run / 2;
+  const cosY = Math.cos(rotationY);
+  const sinY = Math.sin(rotationY);
+  const position = new THREE.Vector3(
+    baseCenter.x + sinY * midZLocal,
+    baseCenter.y + midY,
+    baseCenter.z + cosY * midZLocal,
+  );
+  addStaticBox(
+    physics,
+    scene,
+    new THREE.Vector3(width, thickness, length),
+    position,
+    rotationY,
+    color,
+    true,
+    -pitch,
+  );
 }
 
 /** Greybox approach path: ground, ramps, stakes, fort/gate silhouettes. */
@@ -95,47 +134,24 @@ export function buildTestChunk(
   path.userData.skipCameraCollision = true;
   scene.add(path);
 
-  // Ramp 1
-  addStaticBox(
+  // Continuous ramps (climbable slopes, not stepped boxes)
+  addRamp(
     physics,
     scene,
-    new THREE.Vector3(4, 0.4, 6),
-    new THREE.Vector3(0, 0.35, -2),
+    4,
+    7,
+    1.35,
+    new THREE.Vector3(0, 0, 0),
     0,
     0x7a6840,
   );
-  // Tilt ramp visually + collider via thin stepped boxes
-  addStaticBox(
+  addRamp(
     physics,
     scene,
-    new THREE.Vector3(4, 0.35, 3),
-    new THREE.Vector3(0, 0.7, -5.2),
-    0,
-    0x7a6840,
-  );
-  addStaticBox(
-    physics,
-    scene,
-    new THREE.Vector3(4, 0.35, 3),
-    new THREE.Vector3(0, 1.05, -7.5),
-    0,
-    0x7a6840,
-  );
-
-  // Ramp 2 (side approach)
-  addStaticBox(
-    physics,
-    scene,
-    new THREE.Vector3(3, 0.35, 5),
-    new THREE.Vector3(-4.5, 0.5, -10),
-    0.35,
-    0x6e5c38,
-  );
-  addStaticBox(
-    physics,
-    scene,
-    new THREE.Vector3(3, 0.35, 4),
-    new THREE.Vector3(-5.5, 0.95, -13),
+    3.2,
+    6,
+    1.2,
+    new THREE.Vector3(-4.2, 0, -9),
     0.35,
     0x6e5c38,
   );

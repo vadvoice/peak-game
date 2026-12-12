@@ -1,6 +1,6 @@
 # Stage 1 readiness checklist
 
-> Stage 1 scaffold is in `apps/game/` (Vite + three.js 0.187.0 + Rapier 0.21.0). Playtest against `docs/game-design-and-tech.md` §4.2.
+> **Stage 1 accepted 2026-12-12** — §4.2 playtest passed. Scaffold in `apps/game/` (Vite + three.js 0.187.0 + Rapier 0.21.0). Next: Stage 2 squad Follow / orders.
 
 ## Locked inputs
 
@@ -11,6 +11,7 @@
 | Design + tech + Stage 1 spec | `docs/game-design-and-tech.md` |
 | Stack ADR | `docs/decisions/ADR-001-tech-stack.md` |
 | Layout ADR | `docs/decisions/ADR-000-layout.md` |
+| Play-feel ADR | `docs/decisions/ADR-002-play-feel-reference.md` |
 | Asset sourcing | `docs/art/asset-sourcing.md` |
 | Provenance | `docs/art/asset-manifest.json` |
 
@@ -31,17 +32,33 @@ Fonts staged: `apps/game/public/fonts/ArsenalSC-*.ttf` (primary), `Monomakh-Regu
 
 ```
 apps/game/src/
-  main.ts config.ts
+  main.ts
   input/ camera/ player/ physics/ world/ rendering/
   ui/                  # HP stub + controls hint
   units/ ai/ villages/ audio/  # Stage 2+ (stubs)
   assets/              # only copied runtime glTFs
 ```
 
-## Do next (playtest)
+Gameplay tunables: `packages/game-config/src/config.ts` (`@peak/game-config`) — do not fork copies in `apps/game`.
 
-1. `pnpm install && pnpm --filter @peak/game dev` — exercise §4.2 acceptance.
-2. Retune speeds/camera in `apps/game/src/config.ts` as needed.
+## §4.2 playtest record (2026-12-12)
+
+| # | Criterion | Result |
+| --- | --- | --- |
+| 1 | `pnpm --filter @peak/game dev` playable (:3500) | Pass |
+| 2 | Sprint / jump / ramp climb without jitter | Pass — continuous rotated ramp colliders |
+| 3 | Camera §1.5 framing (lower-third, look into path) + no clip | Pass — pitch/distance retune + soft recenter-behind-on-move + ray pull-in |
+| 4 | Dummy knockback reads clearly | Pass — shove impulse / dummy damping retuned |
+| 5 | Warm autumn + fog + plants | Pass |
+| 6 | Arsenal SC + Monomakh on HP UI | Pass (computed font-family verified) |
+| 7 | No squad AI required | Pass (out of scope) |
+
+Deferred (not §4.2 blockers): gamepad left-stick (S1-01 text); combat damage / HP binding (explicitly out of Stage 1 scope).
+
+## Do next (Stage 2)
+
+1. Squad Follow / orders when ready (`docs/game-design-and-tech.md` Stage 2).
+2. Retune speeds/camera/shove in `packages/game-config/src/config.ts` as feel demands.
 3. Copy **only** needed glTFs from role folders under `refs/assets/` into `apps/game/src/assets/` or `apps/game/public/` and append manifest rows when leaving capsules.
 4. Do **not** commit kit payloads, `refs/assets/_downloads/`, or nested vendor `.git` dirs.
 

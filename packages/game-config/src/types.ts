@@ -22,6 +22,8 @@ export type CameraConfig = {
   distance: number;
   height: number;
   lookAtHeight: number;
+  /** Initial look-down pitch (radians). */
+  pitchDefault: number;
   pitchMin: number;
   pitchMax: number;
   zoomMin: number;
@@ -29,6 +31,8 @@ export type CameraConfig = {
   orbitSensitivity: number;
   zoomSensitivity: number;
   followLerp: number;
+  /** Soft yaw recenter behind character when moving without orbit. */
+  recenterLerp: number;
   collisionRadius: number;
   collisionPadding: number;
 };

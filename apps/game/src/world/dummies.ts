@@ -34,8 +34,8 @@ export function createDummies(
     const body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(x, y, z)
-        .setLinearDamping(1.2)
-        .setAngularDamping(2.5)
+        .setLinearDamping(0.85)
+        .setAngularDamping(2.2)
         .setCanSleep(true),
     );
     const collider = world.createCollider(

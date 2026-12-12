@@ -2,8 +2,8 @@
 
 ## Current Phase
 
-- **Stage 1 scaffold live:** Vite + three.js r187 + Rapier in `apps/game` (move/jump, follow cam, greybox, shove, HP UI).
-- **Next:** Playtest §4.2 acceptance; then Stage 2 squad Follow / orders when ready.
+- **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — Hetman move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
+- **Next:** Stage 2 squad Follow / orders when ready.
 
 ## Repository Layout
 
