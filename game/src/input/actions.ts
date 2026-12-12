@@ -1,0 +1,122 @@
+/** Action map: Move, Sprint, Jump, Look, Zoom, Shove. */
+
+export type MoveAxes = { x: number; z: number };
+
+export class InputActions {
+  private readonly keys = new Set<string>();
+  lookDeltaX = 0;
+  lookDeltaY = 0;
+  zoomDelta = 0;
+  private pointerLocked = false;
+  private shovePressed = false;
+  private jumpPressed = false;
+
+  constructor(private readonly canvas: HTMLElement) {
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    canvas.addEventListener('click', this.requestPointerLock);
+    canvas.addEventListener('mousedown', this.onMouseDown);
+    document.addEventListener('pointerlockchange', this.onPointerLockChange);
+    document.addEventListener('mousemove', this.onMouseMove);
+    canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    window.addEventListener('blur', this.onBlur);
+  }
+
+  dispose(): void {
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    this.canvas.removeEventListener('click', this.requestPointerLock);
+    this.canvas.removeEventListener('mousedown', this.onMouseDown);
+    document.removeEventListener('pointerlockchange', this.onPointerLockChange);
+    document.removeEventListener('mousemove', this.onMouseMove);
+    this.canvas.removeEventListener('wheel', this.onWheel);
+    window.removeEventListener('blur', this.onBlur);
+  }
+
+  /** Call once per frame after reading look/zoom. Jump/shove are edge-consumed. */
+  endFrame(): void {
+    this.lookDeltaX = 0;
+    this.lookDeltaY = 0;
+    this.zoomDelta = 0;
+  }
+
+  getMove(): MoveAxes {
+    let x = 0;
+    let z = 0;
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) z -= 1;
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) z += 1;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
+    const len = Math.hypot(x, z);
+    if (len > 1e-6) {
+      x /= len;
+      z /= len;
+    }
+    return { x, z };
+  }
+
+  get sprint(): boolean {
+    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+  }
+
+  /** Edge-triggered jump (Space down this frame). */
+  consumeJump(): boolean {
+    if (this.jumpPressed) {
+      this.jumpPressed = false;
+      return true;
+    }
+    return false;
+  }
+
+  /** Consumed once when LMB / F pressed this frame while locked (or F anytime). */
+  consumeShove(): boolean {
+    if (this.shovePressed) {
+      this.shovePressed = false;
+      return true;
+    }
+    return false;
+  }
+
+  private readonly onKeyDown = (e: KeyboardEvent): void => {
+    if (e.repeat) return;
+    this.keys.add(e.code);
+    if (e.code === 'KeyF') this.shovePressed = true;
+    if (e.code === 'Space') {
+      this.jumpPressed = true;
+      e.preventDefault();
+    }
+  };
+
+  private readonly onKeyUp = (e: KeyboardEvent): void => {
+    this.keys.delete(e.code);
+  };
+
+  private readonly requestPointerLock = (): void => {
+    if (document.pointerLockElement !== this.canvas) {
+      void this.canvas.requestPointerLock();
+    }
+  };
+
+  private readonly onPointerLockChange = (): void => {
+    this.pointerLocked = document.pointerLockElement === this.canvas;
+  };
+
+  private readonly onMouseDown = (e: MouseEvent): void => {
+    if (e.button === 0 && this.pointerLocked) this.shovePressed = true;
+  };
+
+  private readonly onMouseMove = (e: MouseEvent): void => {
+    if (!this.pointerLocked) return;
+    this.lookDeltaX += e.movementX;
+    this.lookDeltaY += e.movementY;
+  };
+
+  private readonly onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+    this.zoomDelta += e.deltaY;
+  };
+
+  private readonly onBlur = (): void => {
+    this.keys.clear();
+  };
+}
