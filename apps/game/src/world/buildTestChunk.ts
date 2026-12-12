@@ -1,19 +1,17 @@
 import * as THREE from 'three';
+import { enableShadows, loadGltf } from '../assets/loadGltf';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
-import { addFoliagePlaceholders } from './foliage';
+import { addFoliagePlaceholders, addNatureKitProps } from './foliage';
 
 const _quat = new THREE.Quaternion();
 const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
-function addStaticBox(
+function addStaticCollider(
   physics: PhysicsWorld,
-  scene: THREE.Scene,
   size: THREE.Vector3,
   position: THREE.Vector3,
   rotationY: number,
-  color: number,
-  receiveShadow = true,
   rotationX = 0,
 ): void {
   _euler.set(rotationX, rotationY, 0);
@@ -33,6 +31,19 @@ function addStaticBox(
       ),
     body,
   );
+}
+
+function addStaticBox(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  size: THREE.Vector3,
+  position: THREE.Vector3,
+  rotationY: number,
+  color: number,
+  receiveShadow = true,
+  rotationX = 0,
+): void {
+  addStaticCollider(physics, size, position, rotationY, rotationX);
 
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(size.x, size.y, size.z),
@@ -66,7 +77,6 @@ function addRamp(
   const pitch = Math.atan2(rise, run);
   const length = Math.hypot(run, rise);
   const thickness = 0.35;
-  // Midpoint of the ramp slab after pitch about local X
   const midY = thickness / 2 + rise / 2;
   const midZLocal = -run / 2;
   const cosY = Math.cos(rotationY);
@@ -88,11 +98,66 @@ function addRamp(
   );
 }
 
-/** Greybox approach path: ground, ramps, stakes, fort/gate silhouettes. */
-export function buildTestChunk(
+async function addPalisadeGate(scene: THREE.Scene): Promise<void> {
+  const [gateGltf, fenceGltf] = await Promise.all([
+    loadGltf('/models/environment/fence_wood_straight_gate.gltf'),
+    loadGltf('/models/environment/fence_wood_straight.gltf'),
+  ]);
+
+  // Hexagon fences are ~0.55m tall / ~1.15m wide, authored on the hex edge (X≈-1).
+  // Rotate π/2 so the face spans X (path width) and faces the approach (+Z).
+  const faceApproach = Math.PI / 2;
+  const scale = 5.5;
+  const _box = new THREE.Box3();
+  const _size = new THREE.Vector3();
+  const _center = new THREE.Vector3();
+
+  const place = (
+    src: THREE.Object3D,
+    x: number,
+    z: number,
+    rotY: number,
+    openGate = false,
+  ): void => {
+    const wrapper = new THREE.Group();
+    const root = src.clone(true);
+    enableShadows(root);
+    if (openGate) {
+      root.traverse((obj) => {
+        if (/door/i.test(obj.name)) obj.visible = false;
+      });
+    }
+    root.scale.setScalar(scale);
+    root.rotation.y = rotY;
+    wrapper.add(root);
+
+    // Center feet on (x, 0, z) after scale/rotate
+    _box.setFromObject(wrapper);
+    _box.getCenter(_center);
+    _box.getSize(_size);
+    root.position.x -= _center.x;
+    root.position.z -= _center.z;
+    root.position.y -= _box.min.y;
+
+    wrapper.position.set(x, 0, z);
+    scene.add(wrapper);
+  };
+
+  // Gate opening centered on path; wings + side palisade along approach
+  place(gateGltf.scene, 0, -24, faceApproach, true);
+  place(fenceGltf.scene, -6.2, -24, faceApproach);
+  place(fenceGltf.scene, 6.2, -24, faceApproach);
+  place(fenceGltf.scene, -7.8, -20.5, faceApproach + 0.12);
+  place(fenceGltf.scene, -7.8, -15.5, faceApproach + 0.12);
+  place(fenceGltf.scene, 7.8, -20.5, faceApproach - 0.12);
+  place(fenceGltf.scene, 7.8, -15.5, faceApproach - 0.12);
+}
+
+/** Greybox approach path: ground, ramps, stakes, palisade/gate beat. */
+export async function buildTestChunk(
   physics: PhysicsWorld,
   scene: THREE.Scene,
-): void {
+): Promise<void> {
   const { rapier: RAPIER, world } = physics;
 
   // Ground plane
@@ -134,7 +199,6 @@ export function buildTestChunk(
   path.userData.skipCameraCollision = true;
   scene.add(path);
 
-  // Continuous ramps (climbable slopes, not stepped boxes)
   addRamp(
     physics,
     scene,
@@ -169,58 +233,59 @@ export function buildTestChunk(
     );
   }
 
-  // Fort / gate silhouette at far end
-  addStaticBox(
+  // Fort / gate: keep Rapier boxes, visuals come from KayKit wood fence
+  addStaticCollider(
     physics,
-    scene,
     new THREE.Vector3(2.2, 4, 1.2),
     new THREE.Vector3(-3.2, 2, -24),
     0,
-    0x4a4035,
   );
-  addStaticBox(
+  addStaticCollider(
     physics,
-    scene,
     new THREE.Vector3(2.2, 4, 1.2),
     new THREE.Vector3(3.2, 2, -24),
     0,
-    0x4a4035,
   );
-  addStaticBox(
+  addStaticCollider(
     physics,
-    scene,
     new THREE.Vector3(8.5, 1.2, 1.2),
     new THREE.Vector3(0, 3.8, -24),
     0,
-    0x3d352c,
   );
-  // Gate opening floor rise
-  addStaticBox(
+  addStaticCollider(
     physics,
-    scene,
     new THREE.Vector3(3.5, 0.5, 4),
     new THREE.Vector3(0, 0.25, -22),
     0,
-    0x6a5a40,
   );
-
-  // Side wall scraps
-  addStaticBox(
+  addStaticCollider(
     physics,
-    scene,
     new THREE.Vector3(1.5, 2.5, 8),
     new THREE.Vector3(-7, 1.25, -20),
     0.1,
-    0x453c32,
   );
-  addStaticBox(
+  addStaticCollider(
     physics,
-    scene,
     new THREE.Vector3(1.5, 2.5, 8),
     new THREE.Vector3(7, 1.25, -20),
     -0.1,
-    0x453c32,
   );
 
+  // Gate floor rise still needs a visible slab
+  const gateFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(3.5, 0.5, 4),
+    new THREE.MeshStandardMaterial({
+      color: 0x6a5a40,
+      roughness: 0.95,
+      metalness: 0,
+    }),
+  );
+  gateFloor.position.set(0, 0.25, -22);
+  gateFloor.receiveShadow = true;
+  scene.add(gateFloor);
+
+  await addPalisadeGate(scene);
+
   addFoliagePlaceholders(scene);
+  await addNatureKitProps(scene);
 }

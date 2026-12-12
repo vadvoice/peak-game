@@ -22,10 +22,10 @@ async function boot(): Promise<void> {
   const sun = addLights(scene);
 
   const physics = await createPhysicsWorld();
-  buildTestChunk(physics, scene);
+  await buildTestChunk(physics, scene);
 
   const spawn = CONFIG.spawn.hetman;
-  const hetman = createHetman(
+  const hetman = await createHetman(
     physics,
     scene,
     new THREE.Vector3(spawn.x, spawn.y, spawn.z),

@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '@peak/game-config';
+import {
+  enableShadows,
+  fitHeightFeetOnGround,
+  loadGltf,
+} from '../assets/loadGltf';
 import type { InputActions } from '../input/actions';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
@@ -24,13 +29,14 @@ export type Hetman = {
   syncMesh: () => void;
 };
 
-export function createHetman(
+export async function createHetman(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   spawn: THREE.Vector3 = new THREE.Vector3(0, 2, 8),
-): Hetman {
+): Promise<Hetman> {
   const { rapier: RAPIER, world } = physics;
   const { capsuleHalfHeight, capsuleRadius, eyeHeight } = CONFIG.player;
+  const capsuleHeight = capsuleHalfHeight * 2 + capsuleRadius * 2;
 
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
@@ -65,29 +71,26 @@ export function createHetman(
   controller.setMinSlopeSlideAngle((40 * Math.PI) / 180);
 
   const mesh = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0x8b4513,
-    roughness: 0.75,
-    metalness: 0.05,
-  });
+
+  const gltf = await loadGltf('/models/characters/Barbarian.glb');
+  const barbarian = gltf.scene;
+  enableShadows(barbarian);
+  fitHeightFeetOnGround(barbarian, capsuleHeight);
+  // Capsule center is at body origin; shift visual so feet match collider bottom
+  barbarian.position.y -= capsuleHeight / 2;
+  mesh.add(barbarian);
+
   const accentMat = new THREE.MeshStandardMaterial({
     color: 0xb22222,
     roughness: 0.6,
     metalness: 0.1,
   });
-  const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(capsuleRadius, capsuleHalfHeight * 2, 4, 8),
-    bodyMat,
-  );
-  torso.castShadow = true;
-  torso.receiveShadow = true;
-  mesh.add(torso);
-
+  // Leader ID accents (§1.5) — red sash + plume over KayKit body
   const sash = new THREE.Mesh(
     new THREE.BoxGeometry(0.55, 0.12, 0.55),
     accentMat,
   );
-  sash.position.y = 0.15;
+  sash.position.y = -0.05;
   sash.castShadow = true;
   mesh.add(sash);
 
@@ -95,7 +98,7 @@ export function createHetman(
     new THREE.ConeGeometry(0.12, 0.45, 6),
     accentMat,
   );
-  plume.position.set(0, eyeHeight * 0.55, 0);
+  plume.position.set(0.08, eyeHeight * 0.42, 0.05);
   plume.castShadow = true;
   mesh.add(plume);
 
