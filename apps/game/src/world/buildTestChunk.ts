@@ -27,7 +27,10 @@ function addStaticCollider(
     RAPIER.ColliderDesc.cuboid(size.x / 2, size.y / 2, size.z / 2)
       .setFriction(0.9)
       .setCollisionGroups(
-        groups(Layers.GROUND, Layers.PLAYER | Layers.DUMMY | Layers.PROP),
+        groups(
+          Layers.GROUND,
+          Layers.PLAYER | Layers.DUMMY | Layers.PROP | Layers.ALLY,
+        ),
       ),
     body,
   );
@@ -168,7 +171,10 @@ export async function buildTestChunk(
     RAPIER.ColliderDesc.cuboid(40, 0.25, 40)
       .setFriction(1)
       .setCollisionGroups(
-        groups(Layers.GROUND, Layers.PLAYER | Layers.DUMMY | Layers.PROP),
+        groups(
+          Layers.GROUND,
+          Layers.PLAYER | Layers.DUMMY | Layers.PROP | Layers.ALLY,
+        ),
       ),
     groundBody,
   );
