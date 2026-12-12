@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Stage 1 accepted (2026-12-12)** — §4.2 playtest passed (Hetman + follow cam trusted); expand GDD when the slice feels good; next = Stage 2 squad Follow / orders.  
+> Status: **Stage 2 playable (2026-12-12)** — tight Follow squad + Hold/Charge + EN barks on greybox; §4.5 acceptance pending host playtest; Yuka deferred until lerp fails on ramps.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -517,6 +517,36 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | 2 | Tight Follow squad (≤10) + Hold/Charge + English order barks + SFX |
 | 3 | Village hubs + hire flow + chunked open-map traversal |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
+
+### 4.5 Stage 2 — Squad Follow / Orders
+
+**Goal:** Commander-in-the-fray — walk the greybox approach path with a tight host packing behind the Hetman; bark Follow / Hold / Charge.
+
+**Out of scope:** Yuka/NavMesh (optional 2e if ramps break lerp), hiring UI, Volley/Tabor, role variety, Ukrainian VO, full §1.6 saber VFX stack.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| S2-01 | Spawn `CONFIG.party.allyCount` kinematic ally capsules (Stage 2 start = 4) in tight slots behind Hetman |
+| S2-02 | Default **Follow**: slots track Hetman XZ + yaw; lerp each physics step (`party.slotLerp`) |
+| S2-03 | **Hold** (`2`): freeze world-space slots; Hetman may leave the line |
+| S2-04 | **Charge** (`3`): break formation; rush nearest dummy-cluster centroid; contact impulse |
+| S2-05 | **Follow** (`1`): restore slot pursuit |
+| S2-06 | English bark toasts (Monomakh): `Follow!` / `Hold the line!` / `Charge!` |
+| S2-07 | Horn stub (`R`): toast + cooldown toast `HORN IS ON COOLDOWN.` (no buff gameplay) |
+| S2-08 | One melee/impact SFX stub (procedural) on shove; bark cue on orders |
+| S2-09 | Party tunables live in `@peak/game-config` (`CONFIG.party` / `CONFIG.orders`); `Layers.ALLY` |
+| S2-10 | Cap growth later toward `partyHireableMax()`; do not exceed `maxIncludingHetman` |
+
+#### Acceptance criteria
+
+1. `pnpm --filter @peak/game dev` → playable with 4 allies packing tight on Follow.
+2. Camera-relative move/sprint drags the blob; Hetman turn swings formation yaw.
+3. Hold freezes the line; Charge breaks into dummies; Follow reforms.
+4. Order barks + horn cooldown toast readable (Arsenal/Monomakh hierarchy).
+5. Approach-path fantasy: host packs behind commander in one greybox chunk.
+6. Yuka not required to pass — add only if kinematic lerp fails on ramps/stakes.
 
 ---
 
