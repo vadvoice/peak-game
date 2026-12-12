@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { enableShadows, loadGltf } from '../assets/loadGltf';
+import { CONFIG, SCALE_TABLE, targetHeightFor } from '@peak/game-config';
+import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { addFoliagePlaceholders, addNatureKitProps } from './foliage';
@@ -107,19 +108,24 @@ async function addPalisadeGate(scene: THREE.Scene): Promise<void> {
     loadGltf('/models/environment/fence_wood_straight.gltf'),
   ]);
 
-  // Hexagon fences are ~0.55m tall / ~1.15m wide, authored on the hex edge (X≈-1).
-  // Rotate π/2 so the face spans X (path width) and faces the approach (+Z).
+  // Hexagon fences authored on the hex edge (X≈-1). Rotate π/2 so the face
+  // spans X (path width) and faces the approach (+Z). Heights from CONFIG.world.
   const faceApproach = Math.PI / 2;
-  const scale = 5.5;
-  const _box = new THREE.Box3();
-  const _size = new THREE.Vector3();
-  const _center = new THREE.Vector3();
+  const fenceHeight = targetHeightFor(
+    'shipped-fence-wood-straight',
+    CONFIG.world,
+  );
+  const gateHeight = targetHeightFor(
+    'shipped-fence-wood-straight-gate',
+    CONFIG.world,
+  );
 
   const place = (
     src: THREE.Object3D,
     x: number,
     z: number,
     rotY: number,
+    targetHeight: number,
     openGate = false,
   ): void => {
     const wrapper = new THREE.Group();
@@ -130,30 +136,39 @@ async function addPalisadeGate(scene: THREE.Scene): Promise<void> {
         if (/door/i.test(obj.name)) obj.visible = false;
       });
     }
-    root.scale.setScalar(scale);
     root.rotation.y = rotY;
+    placeProp(root, { targetHeight });
     wrapper.add(root);
-
-    // Center feet on (x, 0, z) after scale/rotate
-    _box.setFromObject(wrapper);
-    _box.getCenter(_center);
-    _box.getSize(_size);
-    root.position.x -= _center.x;
-    root.position.z -= _center.z;
-    root.position.y -= _box.min.y;
-
     wrapper.position.set(x, 0, z);
     scene.add(wrapper);
   };
 
   // Gate opening centered on path; wings + side palisade along approach
-  place(gateGltf.scene, 0, -24, faceApproach, true);
-  place(fenceGltf.scene, -6.2, -24, faceApproach);
-  place(fenceGltf.scene, 6.2, -24, faceApproach);
-  place(fenceGltf.scene, -7.8, -20.5, faceApproach + 0.12);
-  place(fenceGltf.scene, -7.8, -15.5, faceApproach + 0.12);
-  place(fenceGltf.scene, 7.8, -20.5, faceApproach - 0.12);
-  place(fenceGltf.scene, 7.8, -15.5, faceApproach - 0.12);
+  place(gateGltf.scene, 0, -24, faceApproach, gateHeight, true);
+  place(fenceGltf.scene, -6.2, -24, faceApproach, fenceHeight);
+  place(fenceGltf.scene, 6.2, -24, faceApproach, fenceHeight);
+  place(fenceGltf.scene, -7.8, -20.5, faceApproach + 0.12, fenceHeight);
+  place(fenceGltf.scene, -7.8, -15.5, faceApproach + 0.12, fenceHeight);
+  place(fenceGltf.scene, 7.8, -20.5, faceApproach - 0.12, fenceHeight);
+  place(fenceGltf.scene, 7.8, -15.5, faceApproach - 0.12, fenceHeight);
+}
+
+/** Apply a scale-table collider (half-extents → full size for addStaticCollider). */
+function addTableCollider(physics: PhysicsWorld, id: string): void {
+  const entry = SCALE_TABLE.colliders[id];
+  if (!entry) throw new Error(`Missing scale-table collider "${id}"`);
+  const hx = entry.halfExtents[0] ?? 0;
+  const hy = entry.halfExtents[1] ?? 0;
+  const hz = entry.halfExtents[2] ?? 0;
+  const px = entry.position[0] ?? 0;
+  const py = entry.position[1] ?? 0;
+  const pz = entry.position[2] ?? 0;
+  addStaticCollider(
+    physics,
+    new THREE.Vector3(hx * 2, hy * 2, hz * 2),
+    new THREE.Vector3(px, py, pz),
+    entry.rotationY,
+  );
 }
 
 /** Greybox approach path: ground, ramps, stakes, palisade/gate beat. */
@@ -239,54 +254,32 @@ export async function buildTestChunk(
     );
   }
 
-  // Fort / gate: keep Rapier boxes, visuals come from KayKit wood fence
-  addStaticCollider(
-    physics,
-    new THREE.Vector3(2.2, 4, 1.2),
-    new THREE.Vector3(-3.2, 2, -24),
-    0,
-  );
-  addStaticCollider(
-    physics,
-    new THREE.Vector3(2.2, 4, 1.2),
-    new THREE.Vector3(3.2, 2, -24),
-    0,
-  );
-  addStaticCollider(
-    physics,
-    new THREE.Vector3(8.5, 1.2, 1.2),
-    new THREE.Vector3(0, 3.8, -24),
-    0,
-  );
-  addStaticCollider(
-    physics,
-    new THREE.Vector3(3.5, 0.5, 4),
-    new THREE.Vector3(0, 0.25, -22),
-    0,
-  );
-  addStaticCollider(
-    physics,
-    new THREE.Vector3(1.5, 2.5, 8),
-    new THREE.Vector3(-7, 1.25, -20),
-    0.1,
-  );
-  addStaticCollider(
-    physics,
-    new THREE.Vector3(1.5, 2.5, 8),
-    new THREE.Vector3(7, 1.25, -20),
-    -0.1,
-  );
+  // Fort / gate: Rapier boxes from scale-table (aligned to placed fence AABB)
+  addTableCollider(physics, 'gate-wing-left');
+  addTableCollider(physics, 'gate-wing-right');
+  addTableCollider(physics, 'gate-lintel');
+  addTableCollider(physics, 'gate-floor');
+  addTableCollider(physics, 'palisade-left');
+  addTableCollider(physics, 'palisade-right');
 
-  // Gate floor rise still needs a visible slab
+  // Gate floor rise still needs a visible slab (matches gate-floor collider)
+  const floor = SCALE_TABLE.colliders['gate-floor'];
+  if (!floor) throw new Error('Missing scale-table collider "gate-floor"');
+  const fhx = floor.halfExtents[0] ?? 0;
+  const fhy = floor.halfExtents[1] ?? 0;
+  const fhz = floor.halfExtents[2] ?? 0;
+  const fpx = floor.position[0] ?? 0;
+  const fpy = floor.position[1] ?? 0;
+  const fpz = floor.position[2] ?? 0;
   const gateFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(3.5, 0.5, 4),
+    new THREE.BoxGeometry(fhx * 2, fhy * 2, fhz * 2),
     new THREE.MeshStandardMaterial({
       color: 0x6a5a40,
       roughness: 0.95,
       metalness: 0,
     }),
   );
-  gateFloor.position.set(0, 0.25, -22);
+  gateFloor.position.set(fpx, fpy, fpz);
   gateFloor.receiveShadow = true;
   scene.add(gateFloor);
 

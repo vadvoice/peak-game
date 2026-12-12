@@ -47,6 +47,7 @@ export async function createHetman(
 ): Promise<Hetman> {
   const { rapier: RAPIER, world } = physics;
   const { capsuleHalfHeight, capsuleRadius } = CONFIG.player;
+  const visualHeight = CONFIG.world.humanHeight;
   const capsuleHeight = capsuleHalfHeight * 2 + capsuleRadius * 2;
 
   const body = world.createRigidBody(
@@ -86,7 +87,7 @@ export async function createHetman(
   const gltf = await loadGltf('/models/characters/Barbarian.glb');
   const barbarian = gltf.scene;
   enableShadows(barbarian);
-  fitHeightFeetOnGround(barbarian, capsuleHeight);
+  fitHeightFeetOnGround(barbarian, visualHeight);
   // Capsule center is at body origin; shift visual so feet match collider bottom
   barbarian.position.y -= capsuleHeight / 2;
   mesh.add(barbarian);

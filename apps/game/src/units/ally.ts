@@ -51,6 +51,7 @@ export async function createAlly(
 ): Promise<Ally> {
   const { rapier: RAPIER, world } = physics;
   const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
+  const visualHeight = CONFIG.world.allyHeight;
   const capsuleHeight = capsuleHalfHeight * 2 + capsuleRadius * 2;
   const tintHue = opts.tintHue ?? 0.08;
 
@@ -77,7 +78,7 @@ export async function createAlly(
   const template = await loadKnightTemplate();
   const visual = SkeletonUtils.clone(template);
   enableShadows(visual);
-  fitHeightFeetOnGround(visual, capsuleHeight);
+  fitHeightFeetOnGround(visual, visualHeight);
   visual.position.y -= capsuleHeight / 2;
 
   // Per-ally material tint so clones do not share one color.

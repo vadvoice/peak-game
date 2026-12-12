@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { enableShadows, loadGltf, tintWarmAmber } from '../assets/loadGltf';
+import { CONFIG } from '@peak/game-config';
+import { enableShadows, loadGltf, placeProp, tintWarmAmber } from '../assets/loadGltf';
 
 /** Instanced plant placeholders — warm amber autumn read. */
 export function addFoliagePlaceholders(scene: THREE.Scene): THREE.InstancedMesh {
@@ -53,24 +54,28 @@ export async function addNatureKitProps(
     loadGltf('/models/nature/rock_smallA.glb'),
   ]);
 
+  const { treeCanopyMin, treeCanopyMax, rockHeight } = CONFIG.world;
+  const canopySpan = treeCanopyMax - treeCanopyMin;
+
   const placements: Array<{
     kind: 'oak' | 'thin' | 'rock';
     x: number;
     z: number;
-    scale: number;
+    /** 0..1 within canopy band for trees; ignored for rocks. */
+    canopyT: number;
     rotY: number;
   }> = [
-    { kind: 'oak', x: -6.5, z: 2, scale: 1.4, rotY: 0.4 },
-    { kind: 'thin', x: 7.2, z: -2, scale: 1.6, rotY: 1.1 },
-    { kind: 'oak', x: 8.5, z: -10, scale: 1.2, rotY: 2.2 },
-    { kind: 'thin', x: -8.0, z: -12, scale: 1.5, rotY: 0.2 },
-    { kind: 'oak', x: -9.5, z: -18, scale: 1.35, rotY: 1.7 },
-    { kind: 'thin', x: 9.0, z: -19, scale: 1.45, rotY: 0.8 },
-    { kind: 'oak', x: 6.8, z: -26, scale: 1.25, rotY: 2.8 },
-    { kind: 'thin', x: -6.2, z: -27, scale: 1.55, rotY: 0.5 },
-    { kind: 'rock', x: -3.8, z: -4, scale: 1.8, rotY: 0.3 },
-    { kind: 'rock', x: 4.2, z: -14, scale: 2.0, rotY: 1.4 },
-    { kind: 'rock', x: -5.0, z: -22, scale: 1.6, rotY: 2.1 },
+    { kind: 'oak', x: -6.5, z: 2, canopyT: 0.35, rotY: 0.4 },
+    { kind: 'thin', x: 7.2, z: -2, canopyT: 0.7, rotY: 1.1 },
+    { kind: 'oak', x: 8.5, z: -10, canopyT: 0.15, rotY: 2.2 },
+    { kind: 'thin', x: -8.0, z: -12, canopyT: 0.55, rotY: 0.2 },
+    { kind: 'oak', x: -9.5, z: -18, canopyT: 0.4, rotY: 1.7 },
+    { kind: 'thin', x: 9.0, z: -19, canopyT: 0.5, rotY: 0.8 },
+    { kind: 'oak', x: 6.8, z: -26, canopyT: 0.25, rotY: 2.8 },
+    { kind: 'thin', x: -6.2, z: -27, canopyT: 0.65, rotY: 0.5 },
+    { kind: 'rock', x: -3.8, z: -4, canopyT: 0, rotY: 0.3 },
+    { kind: 'rock', x: 4.2, z: -14, canopyT: 0, rotY: 1.4 },
+    { kind: 'rock', x: -5.0, z: -22, canopyT: 0, rotY: 2.1 },
   ];
 
   for (const p of placements) {
@@ -82,9 +87,14 @@ export async function addNatureKitProps(
           : rockGltf.scene;
     const inst = src.clone(true);
     enableShadows(inst);
-    inst.position.set(p.x, 0, p.z);
+    const targetHeight =
+      p.kind === 'rock'
+        ? rockHeight
+        : treeCanopyMin + canopySpan * p.canopyT;
     inst.rotation.y = p.rotY;
-    inst.scale.setScalar(p.scale);
+    placeProp(inst, { targetHeight });
+    inst.position.x += p.x;
+    inst.position.z += p.z;
     root.add(inst);
   }
 

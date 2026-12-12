@@ -3,6 +3,10 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
 const loader = new GLTFLoader();
 
+const _box = new THREE.Box3();
+const _size = new THREE.Vector3();
+const _center = new THREE.Vector3();
+
 export async function loadGltf(url: string): Promise<GLTF> {
   return loader.loadAsync(url);
 }
@@ -17,6 +21,27 @@ export function enableShadows(root: THREE.Object3D): void {
   });
 }
 
+export type FitAxis = 'x' | 'y' | 'z';
+
+/**
+ * Uniform-scale a model so its bounding-box extent on `axis` matches
+ * `targetHeight` (meters). Does not reposition.
+ */
+export function fitHeight(
+  root: THREE.Object3D,
+  targetHeight: number,
+  axis: FitAxis = 'y',
+): number {
+  _box.setFromObject(root);
+  _box.getSize(_size);
+  const extent =
+    axis === 'x' ? _size.x : axis === 'z' ? _size.z : _size.y;
+  if (extent < 1e-4) return 1;
+  const scale = targetHeight / extent;
+  root.scale.multiplyScalar(scale);
+  return scale;
+}
+
 /**
  * Scale and shift a model so its bounding box height matches `targetHeight`
  * and its feet sit at local Y = 0 (centered on XZ).
@@ -25,20 +50,37 @@ export function fitHeightFeetOnGround(
   root: THREE.Object3D,
   targetHeight: number,
 ): void {
-  const box = new THREE.Box3().setFromObject(root);
-  const size = new THREE.Vector3();
-  box.getSize(size);
-  if (size.y < 1e-4) return;
+  fitHeight(root, targetHeight, 'y');
+  _box.setFromObject(root);
+  _box.getCenter(_center);
+  root.position.x -= _center.x;
+  root.position.z -= _center.z;
+  root.position.y -= _box.min.y;
+}
 
-  const scale = targetHeight / size.y;
-  root.scale.multiplyScalar(scale);
+export type PlacePropOptions = {
+  /** World-space height in meters (Y AABB). */
+  targetHeight: number;
+  /** Local Y for the feet after centering (default 0). */
+  feetY?: number;
+};
 
-  box.setFromObject(root);
-  const center = new THREE.Vector3();
-  box.getCenter(center);
-  root.position.x -= center.x;
-  root.position.z -= center.z;
-  root.position.y -= box.min.y;
+/**
+ * Scale a prop to `targetHeight`, center on XZ, and rest feet at `feetY`.
+ * Call before setting world x/z/rotation on the same root (or wrap it).
+ */
+export function placeProp(
+  root: THREE.Object3D,
+  { targetHeight, feetY = 0 }: PlacePropOptions,
+): number {
+  const applied = fitHeight(root, targetHeight, 'y');
+  _box.setFromObject(root);
+  _box.getCenter(_center);
+  root.position.x -= _center.x;
+  root.position.z -= _center.z;
+  root.position.y -= _box.min.y;
+  root.position.y += feetY;
+  return applied;
 }
 
 /** Warm amber tint for Kenney-style material colors (art brief autumn). */
