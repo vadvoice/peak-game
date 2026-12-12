@@ -66,6 +66,8 @@ function readWorldHeights() {
     propHeight: pick('propHeight'),
     grassHeight: pick('grassHeight'),
     vergeFenceHeight: pick('vergeFenceHeight'),
+    swordLength: pick('swordLength'),
+    bannerHeight: pick('bannerHeight'),
   };
 }
 

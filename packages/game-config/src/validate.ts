@@ -15,6 +15,8 @@ export function assertGameConfig(config: GameConfig): void {
     physics,
     combat,
     dummy,
+    enemy,
+    encounter,
     juice,
     hp,
     fog,
@@ -67,20 +69,122 @@ export function assertGameConfig(config: GameConfig): void {
     fail('combat saberDamage/cooldown invalid');
   }
   if (!(combat.chargeDamage >= 0)) fail('combat.chargeDamage must be >= 0');
+  if (!(combat.saberHitDelayMs >= 0 && combat.saberHitDelayMs <= 120)) {
+    fail('combat.saberHitDelayMs must be in 0..120 (player anticipation stays short)');
+  }
+  if (!(combat.saberActiveMs > 0 && combat.saberBufferMs >= 0)) {
+    fail('combat saberActiveMs/saberBufferMs invalid');
+  }
+  if (
+    !(
+      (combat.saberHitDelayMs + combat.saberActiveMs) / 1000 <=
+      combat.saberCooldown
+    )
+  ) {
+    fail('combat saber delay + active window must fit inside saberCooldown');
+  }
+  if (!(combat.aimAssistDot >= -1 && combat.aimAssistDot <= 1)) {
+    fail('combat.aimAssistDot must be in -1..1');
+  }
+  if (!(combat.aimAssistRange > 0 && combat.meleeMaxDy > 0)) {
+    fail('combat aimAssistRange/meleeMaxDy must be > 0');
+  }
+  if (!(combat.allyDamage >= 0 && combat.allyCooldown > 0)) {
+    fail('combat allyDamage/allyCooldown invalid');
+  }
+  if (!(combat.allyRange > 0 && combat.allyConeDot >= -1 && combat.allyConeDot <= 1)) {
+    fail('combat allyRange/allyConeDot invalid');
+  }
+  if (!(combat.allyHitDelayMs >= 0 && combat.allyHitDelayMs / 1000 < combat.allyCooldown)) {
+    fail('combat.allyHitDelayMs must be shorter than allyCooldown');
+  }
+  if (!(combat.allyImpulse >= 0 && combat.allyEngageLeash >= 0)) {
+    fail('combat allyImpulse/allyEngageLeash must be >= 0');
+  }
+  if (!(combat.hetmanIFramesMs >= 0 && combat.hetmanKnockback >= 0)) {
+    fail('combat hetmanIFramesMs/hetmanKnockback must be >= 0');
+  }
 
   if (!(dummy.maxHp > 0 && dummy.respawnSec > 0)) {
     fail('dummy maxHp/respawnSec must be > 0');
   }
 
+  if (!(enemy.maxHp > 0 && enemy.attackDamage >= 0)) {
+    fail('enemy maxHp/attackDamage invalid');
+  }
+  if (!(enemy.moveSpeed > 0 && enemy.moveSpeed < player.walkSpeed)) {
+    fail('enemy.moveSpeed must be in (0, player.walkSpeed) so the Hetman can always disengage');
+  }
+  if (!(enemy.aggroRadius > 0 && enemy.leashRadius > enemy.aggroRadius)) {
+    fail('enemy.leashRadius must exceed aggroRadius');
+  }
+  if (!(enemy.alertRadius >= 0)) fail('enemy.alertRadius must be >= 0');
+  if (!(enemy.attackRange > 0 && enemy.attackConeDot >= -1 && enemy.attackConeDot <= 1)) {
+    fail('enemy attackRange/attackConeDot invalid');
+  }
+  if (!(enemy.windupMs >= 250)) {
+    fail('enemy.windupMs must be >= 250 (every hit on the Hetman is telegraphed)');
+  }
+  if (!(enemy.recoverMs >= 0 && enemy.staggerMs >= 0)) {
+    fail('enemy recoverMs/staggerMs must be >= 0');
+  }
+  if (!(enemy.maxAttackersOnHetman >= 1 && enemy.maxAttackersOnAlly >= 1)) {
+    fail('enemy attack token caps must be >= 1');
+  }
+  if (!(enemy.ringRadius > enemy.attackRange)) {
+    fail('enemy.ringRadius must exceed attackRange');
+  }
+  if (!(enemy.hetmanTargetBias > 0 && enemy.allyPushback >= 0 && enemy.corpseSec >= 0)) {
+    fail('enemy hetmanTargetBias/allyPushback/corpseSec invalid');
+  }
+  if (!(enemy.capsuleHalfHeight > 0 && enemy.capsuleRadius > 0 && enemy.mass > 0)) {
+    fail('enemy capsule sizes / mass must be > 0');
+  }
+
+  if (encounter.hostiles.length < 1) fail('encounter.hostiles must be non-empty');
+  for (const h of encounter.hostiles) {
+    if (!Number.isFinite(h.x + h.z)) fail('encounter.hostiles entries must be finite');
+  }
+  for (const d of encounter.dummies) {
+    if (!Number.isFinite(d.x + d.y + d.z)) fail('encounter.dummies entries must be finite');
+  }
+  if (!Number.isFinite(encounter.banner.x + encounter.banner.z + encounter.bannerYaw)) {
+    fail('encounter.banner must be finite');
+  }
+  if (!(encounter.hostileSpawnY > 0)) fail('encounter.hostileSpawnY must be > 0');
+
   if (!(juice.hitstopMediumMs >= 0 && juice.shakeMeleeAmp >= 0)) {
     fail('juice hitstop/shake invalid');
+  }
+  if (!(juice.hitstopHurtMs >= 0 && juice.hitstopKillMs >= 0)) {
+    fail('juice hurt/kill hitstop must be >= 0');
+  }
+  if (
+    !(
+      juice.hitstopMediumMs <= 134 &&
+      juice.hitstopHurtMs <= 134 &&
+      juice.hitstopKillMs <= 134
+    )
+  ) {
+    fail('juice hitstops must stay <= 134 ms (8 frames, §1.6 ultimate tier cap)');
+  }
+  if (!(juice.shakeHurtAmp >= 0 && juice.shakeKillAmp >= 0)) {
+    fail('juice hurt/kill shake must be >= 0');
   }
   if (!(juice.flashFrames >= 0 && juice.splatLifeMs > 0)) {
     fail('juice flashFrames/splatLifeMs invalid');
   }
+  if (!(juice.trailFadeMs > 0 && juice.vignetteMs > 0)) {
+    fail('juice trailFadeMs/vignetteMs must be > 0');
+  }
 
   if (!(hp.max > 0)) fail('hp.max must be > 0');
-  if (!(hp.regenDisplay >= 0)) fail('hp.regenDisplay must be >= 0');
+  if (!(hp.regenPerSec >= 0 && hp.regenDelaySec >= 0)) {
+    fail('hp regenPerSec/regenDelaySec must be >= 0');
+  }
+  if (!(hp.respawnInvulnSec >= 0 && hp.respawnInputDelaySec >= 0)) {
+    fail('hp respawnInvulnSec/respawnInputDelaySec must be >= 0');
+  }
 
   if (!(fog.density >= 0)) fail('fog.density must be >= 0');
   if (!(lights.hemiIntensity >= 0 && lights.sunIntensity >= 0)) {
@@ -174,6 +278,12 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('world.vergeFenceHeight must be in (0, fenceHeight)');
   }
+  if (!(world.swordLength > 0 && world.swordLength < world.humanHeight)) {
+    fail('world.swordLength must be in (0, humanHeight)');
+  }
+  if (!(world.bannerHeight > world.humanHeight)) {
+    fail('world.bannerHeight must exceed humanHeight');
+  }
   if (world.rulerPosts.length < 1) fail('world.rulerPosts must be non-empty');
   for (const h of world.rulerPosts) {
     if (!(h > 0)) fail('world.rulerPosts entries must be > 0');
@@ -192,6 +302,13 @@ export function assertGameConfig(config: GameConfig): void {
       `party capsule total (${allyCapsule}) must ≈ world.allyHeight (${world.allyHeight})`,
     );
   }
+  // Hostiles reuse the Knight body at ally height.
+  const enemyCapsule = enemy.capsuleHalfHeight * 2 + enemy.capsuleRadius * 2;
+  if (Math.abs(enemyCapsule - world.allyHeight) > CAPSULE_HEIGHT_EPS) {
+    fail(
+      `enemy capsule total (${enemyCapsule}) must ≈ world.allyHeight (${world.allyHeight})`,
+    );
+  }
 
   const requiredAssets = [
     'shipped-hetman-barbarian',
@@ -207,6 +324,9 @@ export function assertGameConfig(config: GameConfig): void {
     'shipped-barrel',
     'shipped-crate-wooden',
     'shipped-prop-wagon',
+    'shipped-sword-1handed',
+    'shipped-flag-blue',
+    'shipped-flag-red',
   ] as const;
   for (const id of requiredAssets) {
     const asset = SCALE_TABLE.assets[id];

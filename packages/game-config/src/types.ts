@@ -55,8 +55,36 @@ export type CombatConfig = {
   saberConeDot: number;
   saberDamage: number;
   saberCooldown: number;
-  /** Light HP damage when an ally touches a dummy on Charge. */
+  /** HP damage of an ally's first contact after a Charge order. */
   chargeDamage: number;
+  /** Swing start → first active frame (anticipation, §1.6 ≤ 50–80 ms). */
+  saberHitDelayMs: number;
+  /** Length of the active window in which the cone can connect. */
+  saberActiveMs: number;
+  /** An attack press during cooldown is remembered this long. */
+  saberBufferMs: number;
+  /** Aim assist (no move input): min facing·toward-target to snap onto a foe. */
+  aimAssistDot: number;
+  /** Aim assist search range (m). */
+  aimAssistRange: number;
+  /** Max |ΔY| between attacker and target for any melee hit (m). */
+  meleeMaxDy: number;
+  /** Ally saber tick damage (Follow / Hold / Charge). */
+  allyDamage: number;
+  /** Seconds between ally swings (jittered ±15%). */
+  allyCooldown: number;
+  allyRange: number;
+  allyConeDot: number;
+  /** Ally swing start → hit (matches Slice_Diagonal strike). */
+  allyHitDelayMs: number;
+  /** Light knockback impulse of an ally tick. */
+  allyImpulse: number;
+  /** Follow: how far from its slot an ally may step out to fight (m). */
+  allyEngageLeash: number;
+  /** Hetman invulnerability after taking a hit. */
+  hetmanIFramesMs: number;
+  /** Hetman knockback start speed when hit (m/s, decays). */
+  hetmanKnockback: number;
 };
 
 export type DummyConfig = {
@@ -64,17 +92,85 @@ export type DummyConfig = {
   respawnSec: number;
 };
 
+/** Hostile gate guard (Stage 2c). */
+export type EnemyConfig = {
+  maxHp: number;
+  /** Chase speed (m/s) — keep below player.walkSpeed so retreat always works. */
+  moveSpeed: number;
+  /** Guard notices a party member inside this radius. */
+  aggroRadius: number;
+  /** A guard that aggros or is hit wakes neighbours inside this radius. */
+  alertRadius: number;
+  /** Max distance from home before giving up the chase. */
+  leashRadius: number;
+  attackRange: number;
+  attackConeDot: number;
+  attackDamage: number;
+  /** Telegraph before the strike lands — the player's reaction window. */
+  windupMs: number;
+  recoverMs: number;
+  /** Stun after a Hetman hit; also cancels a windup. */
+  staggerMs: number;
+  /** Attack tokens: simultaneous attackers allowed on the Hetman. */
+  maxAttackersOnHetman: number;
+  maxAttackersOnAlly: number;
+  /** Distance enemies without a token keep from their target. */
+  ringRadius: number;
+  /** Distance multiplier for the Hetman when picking a target (< 1 = preferred). */
+  hetmanTargetBias: number;
+  /** Pushback speed an ally receives when struck (m/s, decays). */
+  allyPushback: number;
+  /** Seconds a corpse stays before it sinks away. */
+  corpseSec: number;
+  capsuleHalfHeight: number;
+  capsuleRadius: number;
+  mass: number;
+};
+
 export type JuiceConfig = {
   hitstopMediumMs: number;
+  /** Hitstop when the Hetman is struck. */
+  hitstopHurtMs: number;
+  /** Hitstop on a Hetman kill. */
+  hitstopKillMs: number;
   shakeMeleeAmp: number;
+  shakeHurtAmp: number;
+  shakeKillAmp: number;
   flashFrames: number;
   splatLifeMs: number;
+  /** Fade time of the saber arc after the sweep. */
+  trailFadeMs: number;
+  /** Red screen-edge pulse when the Hetman is hit. */
+  vignetteMs: number;
 };
 
 export type HpConfig = {
   max: number;
-  /** Optional regen tick shown in HUD (S1 stub display only). */
-  regenDisplay: number;
+  /** Out-of-combat regeneration (HP/s). */
+  regenPerSec: number;
+  /** Seconds without taking damage before regen starts. */
+  regenDelaySec: number;
+  /** Invulnerability after rising. */
+  respawnInvulnSec: number;
+  /** Seconds the death overlay ignores Space (no accidental rise). */
+  respawnInputDelaySec: number;
+};
+
+export type Vec2XZ = {
+  x: number;
+  z: number;
+};
+
+/** Stage 2c gate skirmish layout (one objective in the test chunk). */
+export type EncounterConfig = {
+  /** Passive practice dummies (respawn; do not count for the objective). */
+  dummies: readonly Vec3[];
+  /** Hostile guard home positions; clearing all of them wins. */
+  hostiles: readonly Vec2XZ[];
+  hostileSpawnY: number;
+  /** Banner pole at the gate (flips colour on win). */
+  banner: Vec2XZ;
+  bannerYaw: number;
 };
 
 export type FogConfig = {
@@ -162,6 +258,10 @@ export type WorldScaleConfig = {
   grassHeight: number;
   /** Path-verge garden fence post height (not fort palisade). */
   vergeFenceHeight: number;
+  /** One-handed sword, pommel to tip, in the hand socket. */
+  swordLength: number;
+  /** Objective banner pole height. */
+  bannerHeight: number;
   /** Debug ruler post heights. */
   rulerPosts: readonly number[];
 };
@@ -179,7 +279,9 @@ export type WorldHeightKey =
   | 'watchtowerHeight'
   | 'propHeight'
   | 'grassHeight'
-  | 'vergeFenceHeight';
+  | 'vergeFenceHeight'
+  | 'swordLength'
+  | 'bannerHeight';
 
 export type GameConfig = {
   player: PlayerConfig;
@@ -187,6 +289,8 @@ export type GameConfig = {
   physics: PhysicsConfig;
   combat: CombatConfig;
   dummy: DummyConfig;
+  enemy: EnemyConfig;
+  encounter: EncounterConfig;
   juice: JuiceConfig;
   hp: HpConfig;
   fog: FogConfig;
