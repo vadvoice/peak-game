@@ -6,6 +6,7 @@
 - **Stage 2 playable (2026-12-12):** Tight Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka only if lerp fails on ramps.
 - **Stage 2b in progress (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies (still greybox; before villages).
 - **P0 scale contract (2026-12-12):** 1 unit = 1 m via `CONFIG.world` + `scale-table.json`; blocking before Stage 3 villages.
+- **P1 dress approach (2026-12-12):** Same 80×80 chunk — continuous Hexagon palisade + open gate, KayKit Builder house/tower, Quaternius verge props, Kenney grass + tree masses; no hire UI / no open world.
 
 ## Repository Layout
 

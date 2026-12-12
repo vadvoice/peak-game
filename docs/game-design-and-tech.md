@@ -514,6 +514,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | 2 | Tight Follow squad (≤10) + Hold/Charge + English order barks + SFX |
 | **2b** | **Combat readability (still greybox)** — saber hitbox + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run |
 | **P0** | **Scale contract (blocking before villages)** — 1 unit = 1 m; `CONFIG.world` + `scale-table.json`; debug ruler |
+| **P1** | **Dress approach strip** — continuous palisade + gate, Builder cabin/tower silhouettes, verge props, Kenney grass/tree masses; still one chunk, no hire UI |
 | 3 | Village hubs + hire flow + chunked open-map traversal |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
 
@@ -530,6 +531,20 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | P0-05 | Debug scale ruler (1 m / 2 m posts + silhouette); toggle with `` ` `` |
 
 **Acceptance:** Standing next to fence/tree/rock, proportions feel intentional; ruler posts match world meters; capsule totals ≈ human/ally heights.
+
+### 4.4c P1 — Dress the approach strip
+
+**Goal:** Same playable 80×80 chunk, but a screenshot that shares DNA with `refs/inspiration/art/world.jpeg` / fort approach — continuous palisade, cabin/tower silhouettes, verge clutter, foliage masses. Still one map; no hire UI / no open-world streaming.
+
+| ID | Requirement |
+| --- | --- |
+| P1-01 | Hero architecture = KayKit Medieval Builder (`house`, `watchtower`, `well`); keep Hexagon fence/gate for palisade; Quaternius only for missing props (wagon, barrels/crates) |
+| P1-02 | Continuous open-gate palisade + rear wall; remove greybox stakes / bare gate-floor box (dirt path through threshold) |
+| P1-03 | Path verge: Kenney fence posts + Quaternius barrels/crates/wagon |
+| P1-04 | Cone placeholders → instanced Kenney grass/bush clumps; 15–30 tree masses + FG rock/tree frames |
+| P1-05 | Optional 1–2 raised banks; warmer amber fog/lights/tint; all new ships in `asset-manifest.json` + `scale-table.json` |
+
+**Acceptance:** “Empty” complaint dies; approach still playable (ramps, gate opening, squad); screenshot reads fort approach / autumn depth.
 
 ### 4.5 Stage 2 — Squad Follow / Orders
 
