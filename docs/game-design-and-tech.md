@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Decisions locked (pre-scaffold)** — await explicit “implement Stage 1” before generating `game/` code.  
+> Status: **Stage 1 scaffold implemented** — playtest §4.2; expand GDD when the slice feels good.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -12,11 +12,11 @@
 
 | Item | State |
 | --- | --- |
-| Runnable app | `game/` placeholder only (no `package.json` yet) |
+| Runnable app | `game/` Vite app — `npm run dev` (three 0.187.0 + Rapier 0.21.0) |
 | Design truth | `docs/`, art brief locked, art + local play refs in `refs/` (see ADR-002) |
 | Fonts | **Arsenal SC** primary, **Monomakh** accents (`refs/fonts/`, OFL) — English HUD for now |
 | Agent skills | Router + `threejs-*`, `prototype-fast`, `game-docs`, art/UI/audio |
-| Stack ADR | **Accepted** — three.js r187 + Rapier3D |
+| Stack ADR | **Accepted** — three.js **0.187.0** + Rapier **0.21.0** |
 | Target platform | **Browser** (desktop-first, modern WebGL2) |
 | Party cap | **10 total including Hetman** (≤9 hireable) `[ASSUMPTION: confirm if 10 hireable + Hetman]` |
 

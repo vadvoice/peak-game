@@ -1,15 +1,15 @@
 # ADR-001: Browser Tech Stack
 
-- **Status:** Accepted (pending scaffold)
+- **Status:** Accepted
 - **Date:** 2026-12-12
 
 ## Decision
 
 | Layer | Choice | Version pin |
 | --- | --- | --- |
-| Language / bundler | TypeScript + Vite | Pin at scaffold (`npm create`) |
-| Renderer | **three.js** | **r187** (awesome-gamedev-agent-skills baseline) |
-| Physics | **@dimforge/rapier3d-compat** | Pin latest compatible at scaffold; re-check Context7 |
+| Language / bundler | TypeScript + Vite | TypeScript **5.9.3**, Vite **6.4.6** |
+| Renderer | **three.js** | **0.187.0** (r187) |
+| Physics | **@dimforge/rapier3d-compat** | **0.21.0** |
 | Squad AI (Stage 2+) | **Yuka** | Pin at Stage 2 |
 | UI fonts | **Arsenal SC** primary + **Monomakh** accents (`refs/fonts/`, OFL) | Bundle under `game/public/fonts/` |
 | Hosting / backend | Deferred | Candidate: Cloudflare + Alchemy after fun loop |

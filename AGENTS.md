@@ -2,8 +2,8 @@
 
 ## Current Phase
 
-- **Architecture prep complete:** docs locked, vendor kits by role under `refs/assets/` (gitignored payloads), `game/src/*` module stubs ready.
-- **Next:** Scaffold Vite + three.js r187 + Rapier in `game/` per `docs/architecture/STAGE-1-READY.md` and `docs/game-design-and-tech.md` §4.
+- **Stage 1 scaffold live:** Vite + three.js r187 + Rapier in `game/` (move/jump, follow cam, greybox, shove, HP UI).
+- **Next:** Playtest §4.2 acceptance; then Stage 2 squad Follow / orders when ready.
 
 ## Repository Layout
 

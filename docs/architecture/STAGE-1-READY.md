@@ -1,6 +1,6 @@
 # Stage 1 readiness checklist
 
-> Architecture prep complete. Next engineering step: scaffold Vite + three.js r187 + Rapier inside `game/` (see `docs/game-design-and-tech.md` §4).
+> Stage 1 scaffold is in `game/` (Vite + three.js 0.187.0 + Rapier 0.21.0). Playtest against `docs/game-design-and-tech.md` §4.2.
 
 ## Locked inputs
 
@@ -27,23 +27,22 @@
 Restore URLs: `refs/assets/README.md`. Inspiration: `refs/inspiration/art/`; play capture local-only under `refs/inspiration/play/` (gitignored).  
 Fonts staged: `game/public/fonts/ArsenalSC-*.ttf` (primary), `Monomakh-Regular.ttf` (accents) — OFL
 
-## `game/` module map (empty, ready)
+## `game/` module map (Stage 1 wired)
 
 ```
 game/src/
-  main.ts            # NEXT: create at scaffold
-  config.ts
+  main.ts config.ts
   input/ camera/ player/ physics/ world/ rendering/
-  ui/                  # HP stub (Arsenal SC + Monomakh accents)
-  units/ ai/ villages/ audio/  # Stage 2+
+  ui/                  # HP stub + controls hint
+  units/ ai/ villages/ audio/  # Stage 2+ (stubs)
   assets/              # only copied runtime glTFs
 ```
 
-## Do next (scaffold)
+## Do next (playtest)
 
-1. `npm create vite@latest` **inside `game/`** (vanilla-ts) OR hand-write `package.json` pinned to three@0.187 / rapier.
-2. Wire `src/main.ts` → renderer loop → follow camera → Hetman controller → test chunk.
-3. Copy **only** needed glTFs from role folders under `refs/assets/` into `game/src/assets/` or `game/public/` and append manifest rows.
+1. `cd game && npm i && npm run dev` — exercise §4.2 acceptance.
+2. Retune speeds/camera in `game/src/config.ts` as needed.
+3. Copy **only** needed glTFs from role folders under `refs/assets/` into `game/src/assets/` or `game/public/` and append manifest rows when leaving capsules.
 4. Do **not** commit kit payloads, `refs/assets/_downloads/`, or nested vendor `.git` dirs.
 
 ## Party / camera locks (reminder)
