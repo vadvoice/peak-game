@@ -12,6 +12,8 @@ export function addControlsHint(parent: HTMLElement): void {
     document.createElement('br'),
     document.createTextNode('R horn (cooldown toast)'),
     document.createElement('br'),
+    document.createTextNode('` scale ruler'),
+    document.createElement('br'),
     document.createTextNode('Squad Follow (auto)'),
   );
   parent.appendChild(hint);

@@ -8,6 +8,7 @@ import {
   playOrderBark,
 } from './audio/sfx';
 import { createFollowCamera } from './camera/followCamera';
+import { createScaleRuler } from './debug/scaleRuler';
 import { createJuiceSystem } from './feel/juice';
 import { InputActions } from './input/actions';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
@@ -53,6 +54,10 @@ async function boot(): Promise<void> {
 
   const squad = await createSquad(physics, scene, spawn, locoClips);
   const dummies = createDummies(physics, scene);
+  const scaleRuler = createScaleRuler(
+    scene,
+    new THREE.Vector3(spawn.x + 2.5, 0, spawn.z - 2),
+  );
   const follow = createFollowCamera(camera);
   const input = new InputActions(renderer.domElement);
   const orders = createOrderState('follow');
@@ -108,6 +113,10 @@ async function boot(): Promise<void> {
         toast.show('Horn!');
         playHornStub();
       }
+    }
+
+    if (input.consumeDebugScaleRuler()) {
+      scaleRuler.visible = !scaleRuler.visible;
     }
 
     const saber = hetman.trySaber(input, dummies);
