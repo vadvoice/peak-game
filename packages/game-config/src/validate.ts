@@ -61,12 +61,29 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.allyCount >= 0 && party.allyCount <= hireable)) {
     fail('party.allyCount must be in 0..hireable');
   }
-  if (!(party.slotLerp > 0)) fail('party.slotLerp must be > 0');
   if (party.slotOffsets.length < party.allyCount) {
     fail('party.slotOffsets length must be >= allyCount');
   }
   if (!(party.capsuleHalfHeight > 0 && party.capsuleRadius > 0)) {
     fail('party capsule sizes must be > 0');
+  }
+  if (!(party.followMaxSpeed > 0 && party.followCatchUp > 0)) {
+    fail('party followMaxSpeed/followCatchUp must be > 0');
+  }
+  if (!(party.followArriveRadius > 0)) {
+    fail('party.followArriveRadius must be > 0');
+  }
+  if (!(party.separationRadius > 0 && party.separationStrength >= 0)) {
+    fail('party separationRadius/strength invalid');
+  }
+  if (party.allySpeedScales.length < party.allyCount) {
+    fail('party.allySpeedScales length must be >= allyCount');
+  }
+  if (party.allySlotLags.length < party.allyCount) {
+    fail('party.allySlotLags length must be >= allyCount');
+  }
+  if (!(party.holdSlotScale > 0 && party.holdSlotScale <= 1)) {
+    fail('party.holdSlotScale must be in (0, 1]');
   }
   if (!(party.chargeSpeed > 0 && party.chargeClusterRadius > 0)) {
     fail('party chargeSpeed/clusterRadius must be > 0');

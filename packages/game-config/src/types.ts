@@ -73,12 +73,25 @@ export type PartyConfig = {
   maxIncludingHetman: number;
   /** Stage 2 start ally count (cap later toward hireable max). */
   allyCount: number;
-  /** Lerp rate toward formation slots / charge targets. */
-  slotLerp: number;
   /** Local offsets in Hetman space (−Z = behind). Length should match allyCount. */
   slotOffsets: readonly Vec3[];
   capsuleHalfHeight: number;
   capsuleRadius: number;
+  /** Max horizontal seek speed toward Follow/Hold slots (m/s). */
+  followMaxSpeed: number;
+  /** Extra catch-up speed factor vs distance to slot (1/s → m/s). */
+  followCatchUp: number;
+  /** Within this radius, ease to a stop at the slot. */
+  followArriveRadius: number;
+  /** Soft push between allies. */
+  separationRadius: number;
+  separationStrength: number;
+  /** Per-ally speed multipliers (cycled by index). */
+  allySpeedScales: readonly number[];
+  /** Per-ally slot lag along −forward (meters behind ideal). */
+  allySlotLags: readonly number[];
+  /** Scale applied to offsets when snapping Hold formation (< 1 = denser). */
+  holdSlotScale: number;
   /** Charge rush speed (m/s). */
   chargeSpeed: number;
   /** Dummy cluster radius for Charge targeting. */
