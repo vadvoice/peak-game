@@ -85,8 +85,9 @@ export function placeProp(
 
 /** Warm amber tint for Kenney-style material colors (art brief autumn). */
 export function tintWarmAmber(root: THREE.Object3D): void {
-  const amber = new THREE.Color(0xc47828);
+  const amber = new THREE.Color(0xd48420);
   const earth = new THREE.Color(0x6b4a2a);
+  const gold = new THREE.Color(0xc4a050);
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -96,9 +97,11 @@ export function tintWarmAmber(root: THREE.Object3D): void {
       mat.color.getHSL(h);
       // Push greens / cool midtones toward amber; leave dark bark-ish alone-ish
       if (h.h > 0.15 && h.h < 0.45 && h.s > 0.15) {
-        mat.color.lerp(amber, 0.55);
+        mat.color.lerp(amber, 0.68);
+      } else if (h.h >= 0.08 && h.h <= 0.15 && h.s > 0.2) {
+        mat.color.lerp(gold, 0.35);
       } else if (h.l > 0.25 && h.s < 0.25) {
-        mat.color.lerp(earth, 0.25);
+        mat.color.lerp(earth, 0.3);
       }
     }
   });
