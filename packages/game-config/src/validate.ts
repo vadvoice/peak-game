@@ -6,7 +6,8 @@ function fail(message: string): never {
 
 /** Runtime range checks for tunables (fail-fast at import). */
 export function assertGameConfig(config: GameConfig): void {
-  const { player, camera, physics, hp, fog, lights, party, spawn } = config;
+  const { player, camera, physics, hp, fog, lights, party, orders, spawn } =
+    config;
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
   if (!(player.sprintSpeed >= player.walkSpeed)) {
@@ -55,6 +56,27 @@ export function assertGameConfig(config: GameConfig): void {
 
   if (!(party.maxIncludingHetman >= 1)) {
     fail('party.maxIncludingHetman must be >= 1');
+  }
+  const hireable = party.maxIncludingHetman - 1;
+  if (!(party.allyCount >= 0 && party.allyCount <= hireable)) {
+    fail('party.allyCount must be in 0..hireable');
+  }
+  if (!(party.slotLerp > 0)) fail('party.slotLerp must be > 0');
+  if (party.slotOffsets.length < party.allyCount) {
+    fail('party.slotOffsets length must be >= allyCount');
+  }
+  if (!(party.capsuleHalfHeight > 0 && party.capsuleRadius > 0)) {
+    fail('party capsule sizes must be > 0');
+  }
+  if (!(party.chargeSpeed > 0 && party.chargeClusterRadius > 0)) {
+    fail('party chargeSpeed/clusterRadius must be > 0');
+  }
+  if (!(party.chargeImpulse > 0 && party.chargeContactRange > 0)) {
+    fail('party chargeImpulse/contactRange must be > 0');
+  }
+
+  if (!(orders.barkDurationMs > 0 && orders.hornCooldownMs > 0)) {
+    fail('orders barkDurationMs/hornCooldownMs must be > 0');
   }
 
   if (!Number.isFinite(spawn.hetman.x + spawn.hetman.y + spawn.hetman.z)) {

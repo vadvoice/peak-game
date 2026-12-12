@@ -15,6 +15,7 @@ export type {
   GameConfig,
   HpConfig,
   LightsConfig,
+  OrdersConfig,
   PartyConfig,
   PhysicsConfig,
   PlayerConfig,

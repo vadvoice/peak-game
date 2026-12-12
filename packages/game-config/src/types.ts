@@ -71,6 +71,26 @@ export type LightsConfig = {
 export type PartyConfig = {
   /** Max party size including Hetman (hireable = max - 1). */
   maxIncludingHetman: number;
+  /** Stage 2 start ally count (cap later toward hireable max). */
+  allyCount: number;
+  /** Lerp rate toward formation slots / charge targets. */
+  slotLerp: number;
+  /** Local offsets in Hetman space (−Z = behind). Length should match allyCount. */
+  slotOffsets: readonly Vec3[];
+  capsuleHalfHeight: number;
+  capsuleRadius: number;
+  /** Charge rush speed (m/s). */
+  chargeSpeed: number;
+  /** Dummy cluster radius for Charge targeting. */
+  chargeClusterRadius: number;
+  /** Impulse applied to dummies when an ally contacts them on Charge. */
+  chargeImpulse: number;
+  chargeContactRange: number;
+};
+
+export type OrdersConfig = {
+  barkDurationMs: number;
+  hornCooldownMs: number;
 };
 
 export type SpawnConfig = {
@@ -85,5 +105,6 @@ export type GameConfig = {
   fog: FogConfig;
   lights: LightsConfig;
   party: PartyConfig;
+  orders: OrdersConfig;
   spawn: SpawnConfig;
 };

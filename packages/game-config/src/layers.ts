@@ -1,9 +1,10 @@
-/** Collision group bits for Stage 1 (portable; Rapier packing stays in the game app). */
+/** Collision group bits (portable; Rapier packing stays in the game app). */
 export const Layers = {
   GROUND: 0x0001,
   PLAYER: 0x0002,
   DUMMY: 0x0004,
   PROP: 0x0008,
+  ALLY: 0x0010,
 } as const;
 
 export type LayerId = (typeof Layers)[keyof typeof Layers];

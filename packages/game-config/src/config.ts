@@ -61,6 +61,26 @@ export const CONFIG = {
   },
   party: {
     maxIncludingHetman: 10,
+    /** Stage 2 start: 4 allies (5 with Hetman); scale after playtest. */
+    allyCount: 4,
+    slotLerp: 12,
+    /** Tight blob behind Hetman (−Z = behind facing). */
+    slotOffsets: [
+      { x: -0.75, y: 0, z: -1.15 },
+      { x: 0.75, y: 0, z: -1.15 },
+      { x: -0.55, y: 0, z: -2.05 },
+      { x: 0.55, y: 0, z: -2.05 },
+    ],
+    capsuleHalfHeight: 0.4,
+    capsuleRadius: 0.3,
+    chargeSpeed: 9.5,
+    chargeClusterRadius: 6,
+    chargeImpulse: 14,
+    chargeContactRange: 1.35,
+  },
+  orders: {
+    barkDurationMs: 1400,
+    hornCooldownMs: 8000,
   },
   spawn: {
     hetman: { x: 0, y: 1.5, z: 10 },
