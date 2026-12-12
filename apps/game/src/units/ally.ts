@@ -9,6 +9,12 @@ export type Ally = {
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   yaw: number;
+  /** Multiplier on follow/charge horizontal speed. */
+  speedScale: number;
+  /** Extra meters behind ideal Follow slot. */
+  slotLag: number;
+  /** Last grounded capsule-center Y (independent of Hetman jump). */
+  groundedY: number;
   setTranslation: (x: number, y: number, z: number) => void;
   syncMesh: () => void;
 };
@@ -17,10 +23,11 @@ export function createAlly(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   spawn: { x: number; y: number; z: number },
-  tintHue = 0.08,
+  opts: { tintHue?: number; speedScale?: number; slotLag?: number } = {},
 ): Ally {
   const { rapier: RAPIER, world } = physics;
   const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
+  const tintHue = opts.tintHue ?? 0.08;
 
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
@@ -66,6 +73,9 @@ export function createAlly(
     body,
     collider,
     yaw: 0,
+    speedScale: opts.speedScale ?? 1,
+    slotLag: opts.slotLag ?? 0,
+    groundedY: spawn.y,
     setTranslation(x, y, z) {
       body.setNextKinematicTranslation({ x, y, z });
     },
