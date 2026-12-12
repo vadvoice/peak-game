@@ -48,6 +48,132 @@
       "targetKey": "rockHeight",
       "runtimeScale": 4.7065,
       "notes": "native Y=0.1912m → rockHeight=0.9m (scale 4.7065)"
+    },
+    "shipped-house": {
+      "path": "apps/game/public/models/environment/house.glb",
+      "nativeHeight": 0.9138,
+      "targetKey": "houseHeight",
+      "runtimeScale": 4.9242,
+      "notes": "native Y=0.9138m → houseHeight=4.5m (scale 4.9242)"
+    },
+    "shipped-watchtower": {
+      "path": "apps/game/public/models/environment/watchtower.glb",
+      "nativeHeight": 1.9785,
+      "targetKey": "watchtowerHeight",
+      "runtimeScale": 3.5381,
+      "notes": "native Y=1.9785m → watchtowerHeight=7m (scale 3.5381)"
+    },
+    "shipped-well": {
+      "path": "apps/game/public/models/environment/well.glb",
+      "nativeHeight": 0.7366,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.3575,
+      "notes": "native Y=0.7366m → propHeight=1m (scale 1.3575)"
+    },
+    "shipped-grass": {
+      "path": "apps/game/public/models/nature/grass.glb",
+      "nativeHeight": 0.254,
+      "targetKey": "grassHeight",
+      "runtimeScale": 1.7717,
+      "notes": "native Y=0.254m → grassHeight=0.45m (scale 1.7717)"
+    },
+    "shipped-grass-large": {
+      "path": "apps/game/public/models/nature/grass_large.glb",
+      "nativeHeight": 0.254,
+      "targetKey": "grassHeight",
+      "runtimeScale": 1.7717,
+      "notes": "native Y=0.254m → grassHeight=0.45m (scale 1.7717)"
+    },
+    "shipped-grass-leafs": {
+      "path": "apps/game/public/models/nature/grass_leafs.glb",
+      "nativeHeight": 0.1425,
+      "targetKey": "grassHeight",
+      "runtimeScale": 3.1579,
+      "notes": "native Y=0.1425m → grassHeight=0.45m (scale 3.1579)"
+    },
+    "shipped-plant-bush": {
+      "path": "apps/game/public/models/nature/plant_bush.glb",
+      "nativeHeight": 0.2444,
+      "targetKey": "grassHeight",
+      "runtimeScale": 1.8409,
+      "notes": "native Y=0.2444m → grassHeight=0.45m (scale 1.8409)"
+    },
+    "shipped-fence-simple": {
+      "path": "apps/game/public/models/nature/fence_simple.glb",
+      "nativeHeight": 0.345,
+      "targetKey": "vergeFenceHeight",
+      "runtimeScale": 3.478,
+      "notes": "native Y=0.345m → vergeFenceHeight=1.2m (scale 3.478)"
+    },
+    "shipped-tree-cone-fall": {
+      "path": "apps/game/public/models/nature/tree_cone_fall.glb",
+      "nativeHeight": 1.4303,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 3.4957,
+      "notes": "native Y=1.4303m → treeCanopyMin=5m (scale 3.4957)"
+    },
+    "shipped-tree-fat-fall": {
+      "path": "apps/game/public/models/nature/tree_fat_fall.glb",
+      "nativeHeight": 1.1504,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 4.3464,
+      "notes": "native Y=1.1504m → treeCanopyMin=5m (scale 4.3464)"
+    },
+    "shipped-tree-tall-fall": {
+      "path": "apps/game/public/models/nature/tree_tall_fall.glb",
+      "nativeHeight": 1.6877,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 2.9626,
+      "notes": "native Y=1.6877m → treeCanopyMin=5m (scale 2.9626)"
+    },
+    "shipped-tree-simple-fall": {
+      "path": "apps/game/public/models/nature/tree_simple_fall.glb",
+      "nativeHeight": 1.5194,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 3.2907,
+      "notes": "native Y=1.5194m → treeCanopyMin=5m (scale 3.2907)"
+    },
+    "shipped-tree-detailed-fall": {
+      "path": "apps/game/public/models/nature/tree_detailed_fall.glb",
+      "nativeHeight": 1.3324,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 3.7526,
+      "notes": "native Y=1.3324m → treeCanopyMin=5m (scale 3.7526)"
+    },
+    "shipped-rock-large-a": {
+      "path": "apps/game/public/models/nature/rock_largeA.glb",
+      "nativeHeight": 0.2598,
+      "targetKey": "rockHeight",
+      "runtimeScale": 3.4645,
+      "notes": "native Y=0.2598m → rockHeight=0.9m (scale 3.4645)"
+    },
+    "shipped-rock-small-b": {
+      "path": "apps/game/public/models/nature/rock_smallB.glb",
+      "nativeHeight": 0.1768,
+      "targetKey": "rockHeight",
+      "runtimeScale": 5.0907,
+      "notes": "native Y=0.1768m → rockHeight=0.9m (scale 5.0907)"
+    },
+    "shipped-barrel": {
+      "path": "apps/game/public/models/props/Barrel.gltf",
+      "nativeHeight": 0.898,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.1136,
+      "notes": "native Y=0.898m → propHeight=1m (scale 1.1136)"
+    },
+    "shipped-crate-wooden": {
+      "path": "apps/game/public/models/props/Crate_Wooden.gltf",
+      "nativeHeight": 0.9309,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.0742,
+      "notes": "native Y=0.9309m → propHeight=1m (scale 1.0742)"
+    },
+    "shipped-prop-wagon": {
+      "path": "apps/game/public/models/props/Prop_Wagon.gltf",
+      "nativeHeight": 1.5292,
+      "targetKey": "propHeight",
+      "runtimeScale": 0.6539,
+      "notes": "native Y=1.5292m → propHeight=1m (scale 0.6539)"
     }
   },
   "colliders": {
@@ -110,30 +236,58 @@
     "palisade-left": {
       "halfExtents": [
         0.45,
-        1.26,
-        4
+        1.5,
+        8
       ],
       "position": [
-        -7,
-        1.26,
+        -8.5,
+        1.5,
         -20
       ],
-      "rotationY": 0.1,
-      "notes": "from fence AABB @ scale 5.4544"
+      "rotationY": 0.08,
+      "notes": "continuous side wall @ scale 5.4544"
     },
     "palisade-right": {
       "halfExtents": [
         0.45,
-        1.26,
-        4
+        1.5,
+        8
       ],
       "position": [
-        7,
-        1.26,
+        8.5,
+        1.5,
         -20
       ],
-      "rotationY": -0.1,
-      "notes": "from fence AABB @ scale 5.4544"
+      "rotationY": -0.08,
+      "notes": "continuous side wall @ scale 5.4544"
+    },
+    "palisade-rear-left": {
+      "halfExtents": [
+        6,
+        1.5,
+        0.42300000000000004
+      ],
+      "position": [
+        -8,
+        1.5,
+        -34
+      ],
+      "rotationY": 0,
+      "notes": "rear Sich wall left @ scale 5.4544"
+    },
+    "palisade-rear-right": {
+      "halfExtents": [
+        6,
+        1.5,
+        0.42300000000000004
+      ],
+      "position": [
+        8,
+        1.5,
+        -34
+      ],
+      "rotationY": 0,
+      "notes": "rear Sich wall right @ scale 5.4544"
     }
   }
 }

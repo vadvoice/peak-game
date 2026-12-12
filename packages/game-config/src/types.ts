@@ -152,6 +152,16 @@ export type WorldScaleConfig = {
   rockHeight: number;
   /** Minimum clear opening height at gates. */
   doorClearance: number;
+  /** KayKit Builder cabin eave height. */
+  houseHeight: number;
+  /** KayKit Builder watchtower top height. */
+  watchtowerHeight: number;
+  /** Camp clutter (barrel / crate) height. */
+  propHeight: number;
+  /** Kenney grass / bush clump height. */
+  grassHeight: number;
+  /** Path-verge garden fence post height (not fort palisade). */
+  vergeFenceHeight: number;
   /** Debug ruler post heights. */
   rulerPosts: readonly number[];
 };
@@ -164,7 +174,12 @@ export type WorldHeightKey =
   | 'treeCanopyMin'
   | 'treeCanopyMax'
   | 'rockHeight'
-  | 'doorClearance';
+  | 'doorClearance'
+  | 'houseHeight'
+  | 'watchtowerHeight'
+  | 'propHeight'
+  | 'grassHeight'
+  | 'vergeFenceHeight';
 
 export type GameConfig = {
   player: PlayerConfig;

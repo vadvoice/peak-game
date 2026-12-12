@@ -157,6 +157,23 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(world.doorClearance > world.humanHeight)) {
     fail('world.doorClearance must exceed humanHeight');
   }
+  if (!(world.houseHeight > world.humanHeight)) {
+    fail('world.houseHeight must exceed humanHeight');
+  }
+  if (!(world.watchtowerHeight > world.fenceHeight)) {
+    fail('world.watchtowerHeight must exceed fenceHeight');
+  }
+  if (!(world.propHeight > 0 && world.propHeight < world.humanHeight)) {
+    fail('world.propHeight must be in (0, humanHeight)');
+  }
+  if (!(world.grassHeight > 0 && world.grassHeight < world.humanHeight)) {
+    fail('world.grassHeight must be in (0, humanHeight)');
+  }
+  if (
+    !(world.vergeFenceHeight > 0 && world.vergeFenceHeight < world.fenceHeight)
+  ) {
+    fail('world.vergeFenceHeight must be in (0, fenceHeight)');
+  }
   if (world.rulerPosts.length < 1) fail('world.rulerPosts must be non-empty');
   for (const h of world.rulerPosts) {
     if (!(h > 0)) fail('world.rulerPosts entries must be > 0');
@@ -184,6 +201,12 @@ export function assertGameConfig(config: GameConfig): void {
     'shipped-tree-oak-fall',
     'shipped-tree-thin-fall',
     'shipped-rock-small-a',
+    'shipped-house',
+    'shipped-watchtower',
+    'shipped-grass',
+    'shipped-barrel',
+    'shipped-crate-wooden',
+    'shipped-prop-wagon',
   ] as const;
   for (const id of requiredAssets) {
     const asset = SCALE_TABLE.assets[id];
@@ -203,6 +226,8 @@ export function assertGameConfig(config: GameConfig): void {
     'gate-floor',
     'palisade-left',
     'palisade-right',
+    'palisade-rear-left',
+    'palisade-rear-right',
   ] as const;
   for (const id of requiredColliders) {
     const c = SCALE_TABLE.colliders[id];

@@ -61,6 +61,11 @@ function readWorldHeights() {
     treeCanopyMax: pick('treeCanopyMax'),
     rockHeight: pick('rockHeight'),
     doorClearance: pick('doorClearance'),
+    houseHeight: pick('houseHeight'),
+    watchtowerHeight: pick('watchtowerHeight'),
+    propHeight: pick('propHeight'),
+    grassHeight: pick('grassHeight'),
+    vergeFenceHeight: pick('vergeFenceHeight'),
   };
 }
 
@@ -169,6 +174,8 @@ async function main() {
     );
   }
 
+  const sideHalfZLong = 8;
+  const rearHalfX = 6;
   Object.assign(table.colliders, {
     'gate-wing-left': {
       halfExtents: [wingHalfX, wingHalfY, wingHalfZ],
@@ -195,16 +202,28 @@ async function main() {
       notes: 'approach slab under gate opening',
     },
     'palisade-left': {
-      halfExtents: [sideHalfX, sideHalfY, sideHalfZ],
-      position: [-7, sideY, -20],
-      rotationY: 0.1,
-      notes: `from fence AABB @ scale ${fenceScale}`,
+      halfExtents: [sideHalfX, wingHalfY, sideHalfZLong],
+      position: [-8.5, wingY, -20],
+      rotationY: 0.08,
+      notes: `continuous side wall @ scale ${fenceScale}`,
     },
     'palisade-right': {
-      halfExtents: [sideHalfX, sideHalfY, sideHalfZ],
-      position: [7, sideY, -20],
-      rotationY: -0.1,
-      notes: `from fence AABB @ scale ${fenceScale}`,
+      halfExtents: [sideHalfX, wingHalfY, sideHalfZLong],
+      position: [8.5, wingY, -20],
+      rotationY: -0.08,
+      notes: `continuous side wall @ scale ${fenceScale}`,
+    },
+    'palisade-rear-left': {
+      halfExtents: [rearHalfX, wingHalfY, wingHalfZ + 0.15],
+      position: [-8, wingY, -34],
+      rotationY: 0,
+      notes: `rear Sich wall left @ scale ${fenceScale}`,
+    },
+    'palisade-rear-right': {
+      halfExtents: [rearHalfX, wingHalfY, wingHalfZ + 0.15],
+      position: [8, wingY, -34],
+      rotationY: 0,
+      notes: `rear Sich wall right @ scale ${fenceScale}`,
     },
   });
 

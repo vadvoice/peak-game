@@ -293,5 +293,313 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Path-verge rock. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-house",
+    "path": "apps/game/public/models/environment/house.glb",
+    "role": "environment-building",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — house",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hero architecture cabin silhouette behind gate. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-watchtower",
+    "path": "apps/game/public/models/environment/watchtower.glb",
+    "role": "environment-building",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — watchtower",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Fort tower silhouette. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-well",
+    "path": "apps/game/public/models/environment/well.glb",
+    "role": "environment-prop",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — well",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Sich yard accent. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-grass",
+    "path": "apps/game/public/models/nature/grass.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — grass",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Instanced verge grass (replaces cone placeholders). Also grass_large, grass_leafs, plant_bush*."
+  },
+  {
+    "id": "shipped-grass-large",
+    "path": "apps/game/public/models/nature/grass_large.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — grass_large",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Larger grass clump for verge density."
+  },
+  {
+    "id": "shipped-grass-leafs",
+    "path": "apps/game/public/models/nature/grass_leafs.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — grass_leafs",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Leafy grass variant for amber tint pass."
+  },
+  {
+    "id": "shipped-plant-bush",
+    "path": "apps/game/public/models/nature/plant_bush.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — plant_bush",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bush masses; also plant_bushLarge.glb."
+  },
+  {
+    "id": "shipped-plant-bush-large",
+    "path": "apps/game/public/models/nature/plant_bushLarge.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — plant_bushLarge",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Larger bush for path verge / FG fill."
+  },
+  {
+    "id": "shipped-fence-simple",
+    "path": "apps/game/public/models/nature/fence_simple.glb",
+    "role": "environment-verge",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — fence_simple",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Path-verge posts (not fort palisade). Also fence_simpleLow.glb."
+  },
+  {
+    "id": "shipped-fence-simple-low",
+    "path": "apps/game/public/models/nature/fence_simpleLow.glb",
+    "role": "environment-verge",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — fence_simpleLow",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Low verge fence variant."
+  },
+  {
+    "id": "shipped-tree-cone-fall",
+    "path": "apps/game/public/models/nature/tree_cone_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — tree_cone_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass variant."
+  },
+  {
+    "id": "shipped-tree-fat-fall",
+    "path": "apps/game/public/models/nature/tree_fat_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — tree_fat_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass variant."
+  },
+  {
+    "id": "shipped-tree-tall-fall",
+    "path": "apps/game/public/models/nature/tree_tall_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — tree_tall_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass / FG frame."
+  },
+  {
+    "id": "shipped-tree-simple-fall",
+    "path": "apps/game/public/models/nature/tree_simple_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — tree_simple_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass variant."
+  },
+  {
+    "id": "shipped-tree-detailed-fall",
+    "path": "apps/game/public/models/nature/tree_detailed_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — tree_detailed_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass variant."
+  },
+  {
+    "id": "shipped-rock-large-a",
+    "path": "apps/game/public/models/nature/rock_largeA.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — rock_largeA",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Dark FG frame rock."
+  },
+  {
+    "id": "shipped-rock-small-b",
+    "path": "apps/game/public/models/nature/rock_smallB.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — rock_smallB",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Extra verge rock."
+  },
+  {
+    "id": "shipped-barrel",
+    "path": "apps/game/public/models/props/Barrel.gltf",
+    "role": "environment-prop",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — Barrel",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With Barrel.bin + T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-crate-wooden",
+    "path": "apps/game/public/models/props/Crate_Wooden.gltf",
+    "role": "environment-prop",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — Crate_Wooden",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With Crate_Wooden.bin + shared T_Trim_* textures."
+  },
+  {
+    "id": "shipped-prop-wagon",
+    "path": "apps/game/public/models/props/Prop_Wagon.gltf",
+    "role": "environment-prop",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village — Prop_Wagon",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Missing-piece wagon (not hero architecture). With Prop_Wagon.bin + T_WoodTrim_*."
+  },
+  {
+    "id": "shipped-props-trim-furniture-atlas",
+    "path": "apps/game/public/models/props/T_Trim_Furniture_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — furniture trim atlas",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM + metal trim set for Barrel/Crate."
+  },
+  {
+    "id": "shipped-props-wood-trim-atlas",
+    "path": "apps/game/public/models/props/T_WoodTrim_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village — wood trim atlas",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/Roughness for Prop_Wagon."
   }
 ]
