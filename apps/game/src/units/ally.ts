@@ -7,30 +7,45 @@ import {
   fitHeightFeetOnGround,
   loadGltf,
 } from '../assets/loadGltf';
+import {
+  NO_HIT,
+  type Damageable,
+  type HitResult,
+  type MeleeHit,
+} from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import {
   createCharacterAnimator,
   type CharacterAnimator,
-  type LocomotionClips,
+  type CharacterClips,
 } from './characterAnimator';
+import { attachSword, shareTintedMaterial } from './weapon';
 
-export type Ally = {
+export type Ally = Damageable & {
   mesh: THREE.Group;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   yaw: number;
-  /** Multiplier on follow/charge horizontal speed. */
   speedScale: number;
-  /** Extra meters behind ideal Follow slot. */
   slotLag: number;
-  /** Last grounded capsule-center Y (independent of Hetman jump). */
   groundedY: number;
-  /** Last XZ speed applied this fixed step (m/s). */
   horizontalSpeed: number;
+  /** Seconds until the next ally saber tick. */
+  attackCd: number;
+  /** Active attack countdown (−1 = not swinging). */
+  attackTimer: number;
+  /** True once the swing's hit window has resolved. */
+  attackHitDone: boolean;
+  /** Decaying pushback from enemy hits (m/s). */
+  pushVx: number;
+  pushVz: number;
   animator: CharacterAnimator;
+  flashMaterials: THREE.MeshStandardMaterial[];
   setTranslation: (x: number, y: number, z: number) => void;
   syncMesh: () => void;
+  /** Snap to a world pose (respawn / encounter restart). */
+  snapTo: (x: number, y: number, z: number, yaw: number) => void;
 };
 
 let knightTemplate: THREE.Object3D | null = null;
@@ -46,7 +61,7 @@ export async function createAlly(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   spawn: { x: number; y: number; z: number },
-  clips: LocomotionClips,
+  clips: CharacterClips,
   opts: { tintHue?: number; speedScale?: number; slotLag?: number } = {},
 ): Promise<Ally> {
   const { rapier: RAPIER, world } = physics;
@@ -80,16 +95,7 @@ export async function createAlly(
   enableShadows(visual);
   fitHeightFeetOnGround(visual, visualHeight);
   visual.position.y -= capsuleHeight / 2;
-
-  // Per-ally material tint so clones do not share one color.
-  visual.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    if (Array.isArray(obj.material)) {
-      obj.material = obj.material.map((m) => tintMaterial(m, tintHue));
-    } else {
-      obj.material = tintMaterial(obj.material, tintHue);
-    }
-  });
+  const flashMaterials = shareTintedMaterial(visual, tintHue);
 
   const mesh = new THREE.Group();
   mesh.add(visual);
@@ -98,9 +104,11 @@ export async function createAlly(
   });
   scene.add(mesh);
 
+  await attachSword(visual);
   const animator = createCharacterAnimator(visual, clips);
 
   const ally: Ally = {
+    team: 'party',
     mesh,
     body,
     collider,
@@ -109,9 +117,44 @@ export async function createAlly(
     slotLag: opts.slotLag ?? 0,
     groundedY: spawn.y,
     horizontalSpeed: 0,
+    attackCd: 0.2 + Math.random() * 0.4,
+    attackTimer: -1,
+    attackHitDone: true,
+    pushVx: 0,
+    pushVz: 0,
     animator,
+    flashMaterials,
+    alive: true,
+    position: () => body.translation(),
+    takeHit(hit: MeleeHit): HitResult {
+      // Stage 2c: allies flinch and get pushed, but do not lose HP.
+      if (hit.damage <= 0) return NO_HIT;
+      const push = CONFIG.enemy.allyPushback;
+      ally.pushVx = hit.dirX * push;
+      ally.pushVz = hit.dirZ * push;
+      ally.animator.playFull('hit', {
+        fadeIn: 0.04,
+        fadeOut: 0.1,
+        endAt: 0.4,
+      });
+      return { hit: true, killed: false };
+    },
     setTranslation(x, y, z) {
       body.setNextKinematicTranslation({ x, y, z });
+    },
+    snapTo(x, y, z, yaw) {
+      body.setNextKinematicTranslation({ x, y, z });
+      body.setTranslation({ x, y, z }, true);
+      ally.yaw = yaw;
+      ally.groundedY = y;
+      ally.pushVx = 0;
+      ally.pushVz = 0;
+      ally.attackTimer = -1;
+      ally.attackHitDone = true;
+      ally.attackCd = 0.2 + Math.random() * 0.5;
+      ally.animator.stopOneShots();
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = yaw;
     },
     syncMesh() {
       const t = body.translation();
@@ -121,12 +164,4 @@ export async function createAlly(
   };
 
   return ally;
-}
-
-function tintMaterial(mat: THREE.Material, tintHue: number): THREE.Material {
-  const cloned = mat.clone();
-  if ('color' in cloned && cloned.color instanceof THREE.Color) {
-    cloned.color.offsetHSL(tintHue - 0.08, 0.05, 0);
-  }
-  return cloned;
 }

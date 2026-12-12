@@ -1,10 +1,68 @@
-/** Procedural SFX stubs — no asset files; Web Audio oscillators. */
+/** Procedural SFX with optional decoded sample overrides under /audio/sfx/. */
 
 let ctx: AudioContext | null = null;
+const buffers = new Map<string, AudioBuffer>();
+let voices = 0;
+const MAX_VOICES = 8;
 
 function getCtx(): AudioContext {
   if (!ctx) ctx = new AudioContext();
   return ctx;
+}
+
+async function tryLoad(name: string, url: string): Promise<void> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const ac = getCtx();
+    const raw = await res.arrayBuffer();
+    const buf = await ac.decodeAudioData(raw.slice(0));
+    buffers.set(name, buf);
+  } catch {
+    // Oscillator fallback stays.
+  }
+}
+
+/** Kick off sample loads once (safe to call multiple times). */
+let loadStarted = false;
+export function preloadSfx(): void {
+  if (loadStarted) return;
+  loadStarted = true;
+  const files: Array<[string, string]> = [
+    ['whoosh_a', '/audio/sfx/whoosh_a.mp3'],
+    ['whoosh_b', '/audio/sfx/whoosh_b.mp3'],
+    ['impact_a', '/audio/sfx/impact_a.mp3'],
+    ['impact_b', '/audio/sfx/impact_b.mp3'],
+    ['hurt', '/audio/sfx/hurt.mp3'],
+    ['windup', '/audio/sfx/windup.mp3'],
+    ['death', '/audio/sfx/death.mp3'],
+    ['victory', '/audio/sfx/victory.mp3'],
+  ];
+  for (const [name, url] of files) void tryLoad(name, url);
+}
+
+function playBuffer(
+  name: string,
+  opts: { gain?: number; playbackRate?: number } = {},
+): boolean {
+  const buf = buffers.get(name);
+  if (!buf) return false;
+  if (voices >= MAX_VOICES) return true; // drop but claim handled
+  const ac = getCtx();
+  if (ac.state === 'suspended') void ac.resume();
+  const src = ac.createBufferSource();
+  const g = ac.createGain();
+  src.buffer = buf;
+  src.playbackRate.value = opts.playbackRate ?? 1;
+  g.gain.value = opts.gain ?? 0.35;
+  src.connect(g);
+  g.connect(ac.destination);
+  voices += 1;
+  src.onended = () => {
+    voices = Math.max(0, voices - 1);
+  };
+  src.start();
+  return true;
 }
 
 function beep(
@@ -15,7 +73,7 @@ function beep(
 ): void {
   const ac = getCtx();
   if (ac.state === 'suspended') void ac.resume();
-
+  if (voices >= MAX_VOICES) return;
   const osc = ac.createOscillator();
   const g = ac.createGain();
   osc.type = type;
@@ -24,24 +82,90 @@ function beep(
   g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + durationSec);
   osc.connect(g);
   g.connect(ac.destination);
+  voices += 1;
+  osc.onended = () => {
+    voices = Math.max(0, voices - 1);
+  };
   osc.start();
   osc.stop(ac.currentTime + durationSec);
 }
 
-/** Short impact thud for shove / charge contact. */
+function pitch(): number {
+  return 0.92 + Math.random() * 0.16;
+}
+
+/** Soft whoosh on every swing (hit or miss). */
+export function playSwingWhoosh(): void {
+  if (playBuffer(Math.random() < 0.5 ? 'whoosh_a' : 'whoosh_b', {
+    gain: 0.28,
+    playbackRate: pitch(),
+  })) {
+    return;
+  }
+  beep(420 * pitch(), 0.07, 'triangle', 0.04);
+  beep(180 * pitch(), 0.09, 'sine', 0.03);
+}
+
+/** Punchy connect. */
 export function playMeleeImpact(): void {
+  if (playBuffer(Math.random() < 0.5 ? 'impact_a' : 'impact_b', {
+    gain: 0.4,
+    playbackRate: pitch(),
+  })) {
+    return;
+  }
   beep(90, 0.12, 'square', 0.1);
   beep(55, 0.18, 'triangle', 0.06);
 }
 
-/** Soft bark cue under order toasts. */
+/** Light ally tick. */
+export function playLightImpact(): void {
+  if (playBuffer('impact_a', { gain: 0.22, playbackRate: pitch() * 1.15 })) {
+    return;
+  }
+  beep(140, 0.07, 'square', 0.05);
+}
+
+/** Empty swing. */
+export function playMiss(): void {
+  if (playBuffer('whoosh_b', { gain: 0.18, playbackRate: pitch() * 1.1 })) {
+    return;
+  }
+  beep(260 * pitch(), 0.05, 'sine', 0.025);
+}
+
+export function playHurt(): void {
+  if (playBuffer('hurt', { gain: 0.4, playbackRate: pitch() })) return;
+  beep(70, 0.14, 'sawtooth', 0.08);
+  beep(110, 0.1, 'square', 0.05);
+}
+
+export function playWindupCue(): void {
+  if (playBuffer('windup', { gain: 0.25, playbackRate: pitch() })) return;
+  beep(160, 0.12, 'triangle', 0.04);
+  beep(90, 0.18, 'sine', 0.03);
+}
+
+export function playDeath(): void {
+  if (playBuffer('death', { gain: 0.45 })) return;
+  beep(60, 0.35, 'sawtooth', 0.07);
+  beep(40, 0.45, 'triangle', 0.05);
+}
+
+export function playVictory(): void {
+  if (playBuffer('victory', { gain: 0.4 })) return;
+  beep(220, 0.18, 'triangle', 0.06);
+  beep(330, 0.22, 'sine', 0.05);
+  beep(440, 0.28, 'triangle', 0.04);
+}
+
 export function playOrderBark(): void {
   beep(220, 0.08, 'sawtooth', 0.05);
   beep(330, 0.1, 'triangle', 0.04);
 }
 
-/** Horn stub — used with cooldown toast (no buff). */
 export function playHornStub(): void {
+  if (playBuffer('victory', { gain: 0.3, playbackRate: 0.85 })) return;
   beep(160, 0.22, 'sawtooth', 0.07);
   beep(120, 0.28, 'triangle', 0.05);
 }

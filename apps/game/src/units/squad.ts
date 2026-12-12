@@ -8,11 +8,16 @@ import {
   type SlotXZ,
 } from '../ai/formation';
 import type { Order } from '../ai/orders';
+import type { CombatEvents } from '../combat/events';
+import {
+  nearestTarget,
+  sweepCone,
+  type Damageable,
+} from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
-import { applyDamage, type Dummy } from '../world/dummies';
 import { createAlly, type Ally } from './ally';
-import type { LocomotionClips } from './characterAnimator';
+import type { CharacterClips } from './characterAnimator';
 
 export type Squad = {
   allies: Ally[];
@@ -20,23 +25,25 @@ export type Squad = {
     dt: number,
     order: Order,
     pose: HetmanPose,
-    dummies: Dummy[],
+    hostiles: readonly Damageable[],
+    events: CombatEvents,
   ) => void;
-  /** Advance locomotion mixers (render-frame dt). */
   updateAnim: (dt: number) => void;
   sync: () => void;
-  /** Snapshot denser Hold slots in world XZ (for Hold). */
   snapshotHoldSlots: (pose: HetmanPose) => void;
+  /** Snap allies onto Follow slots (respawn / restart). */
+  reform: (pose: HetmanPose) => void;
 };
 
 const GROUND_RAY_MAX = 8;
 const YAW_EASE = 10;
+const hitScratch: Damageable[] = [];
 
 export async function createSquad(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   hetmanSpawn: { x: number; y: number; z: number },
-  clips: LocomotionClips,
+  clips: CharacterClips,
 ): Promise<Squad> {
   const { rapier: RAPIER, world } = physics;
   const count = CONFIG.party.allyCount;
@@ -91,38 +98,48 @@ export async function createSquad(
     );
   };
 
+  const reform = (pose: HetmanPose): void => {
+    holdSlots = null;
+    const slots = computeFollowSlots(
+      pose,
+      offsets,
+      count,
+      allies.map((a) => a.slotLag),
+    );
+    for (let i = 0; i < allies.length; i++) {
+      const slot = slots[i]!;
+      const y = groundCapsuleY(
+        RAPIER,
+        world,
+        slot.x,
+        pose.y + 2,
+        slot.z,
+      );
+      allies[i]!.snapTo(slot.x, y, slot.z, pose.yaw);
+    }
+  };
+
   const update = (
     dt: number,
     order: Order,
     pose: HetmanPose,
-    dummies: Dummy[],
+    hostiles: readonly Damageable[],
+    events: CombatEvents,
   ): void => {
-    const dummyPositions = dummies
-      .filter((d) => d.alive)
-      .map((d) => {
-        const t = d.body.translation();
-        return { x: t.x, y: t.y, z: t.z };
+    const hostilePositions = hostiles
+      .filter((h) => h.alive)
+      .map((h) => {
+        const p = h.position();
+        return { x: p.x, y: p.y, z: p.z };
       });
 
-    let targets: SlotXZ[];
-
+    let slotTargets: SlotXZ[];
     if (order === 'hold') {
       if (!holdSlots) snapshotHoldSlots(pose);
-      targets = holdSlots!;
-    } else if (order === 'charge') {
-      targets = allies.map((ally) => {
-        const t = ally.body.translation();
-        const centroid = nearestClusterCentroid(
-          { x: t.x, y: t.y, z: t.z },
-          dummyPositions,
-        );
-        return centroid
-          ? { x: centroid.x, z: centroid.z }
-          : { x: t.x, z: t.z };
-      });
+      slotTargets = holdSlots!;
     } else {
       holdSlots = null;
-      targets = computeFollowSlots(
+      slotTargets = computeFollowSlots(
         pose,
         offsets,
         count,
@@ -130,7 +147,6 @@ export async function createSquad(
       );
     }
 
-    // Soft pairwise separation (accumulated before integrate).
     const sepX = new Float64Array(count);
     const sepZ = new Float64Array(count);
     const sepR = CONFIG.party.separationRadius;
@@ -155,10 +171,50 @@ export async function createSquad(
 
     for (let i = 0; i < allies.length; i++) {
       const ally = allies[i]!;
-      const target = targets[i]!;
+      const slot = slotTargets[i]!;
       const t = ally.body.translation();
-      const dx = target.x - t.x;
-      const dz = target.z - t.z;
+
+      // Decay pushback from enemy hits.
+      const pushDecay = Math.exp(-6 * dt);
+      ally.pushVx *= pushDecay;
+      ally.pushVz *= pushDecay;
+      if (Math.hypot(ally.pushVx, ally.pushVz) < 0.05) {
+        ally.pushVx = 0;
+        ally.pushVz = 0;
+      }
+
+      let targetX = slot.x;
+      let targetZ = slot.z;
+
+      if (order === 'charge') {
+        const nearest = nearestTarget(t.x, t.z, hostiles, 40, 'hostile');
+        if (nearest) {
+          const p = nearest.position();
+          targetX = p.x;
+          targetZ = p.z;
+        } else {
+          const centroid = nearestClusterCentroid(
+            { x: t.x, y: t.y, z: t.z },
+            hostilePositions,
+          );
+          if (centroid) {
+            targetX = centroid.x;
+            targetZ = centroid.z;
+          }
+        }
+      } else if (order === 'follow') {
+        // Step out toward a nearby foe within leash of the slot, then return.
+        const foe = nearestTarget(slot.x, slot.z, hostiles, CONFIG.combat.allyEngageLeash, 'hostile');
+        if (foe) {
+          const p = foe.position();
+          targetX = p.x;
+          targetZ = p.z;
+        }
+      }
+      // Hold: never leave the slot — face and strike whatever comes into reach.
+
+      const dx = targetX - t.x;
+      const dz = targetZ - t.z;
       const dist = Math.hypot(dx, dz);
 
       let vx = 0;
@@ -171,18 +227,43 @@ export async function createSquad(
           vz = (dz / dist) * stepSpeed;
           ally.yaw = Math.atan2(dx, dz);
         }
-        applyChargeImpulse(ally, dummies, dx, dz);
+        applyChargeImpulse(ally, hostiles, dx, dz, events);
+      } else if (order === 'hold') {
+        // Stay on slot; soft arrive.
+        if (dist > CONFIG.party.followArriveRadius) {
+          const speed =
+            Math.min(
+              CONFIG.party.followMaxSpeed * 0.55 * ally.speedScale,
+              dist * CONFIG.party.followCatchUp,
+            );
+          vx = (dx / dist) * speed;
+          vz = (dz / dist) * speed;
+        }
+        const foe = nearestTarget(
+          t.x,
+          t.z,
+          hostiles,
+          CONFIG.combat.allyRange + 0.4,
+          'hostile',
+        );
+        if (foe) {
+          const p = foe.position();
+          ally.yaw = easeYaw(
+            ally.yaw,
+            Math.atan2(p.x - t.x, p.z - t.z),
+            dt,
+          );
+        } else {
+          ally.yaw = easeYaw(ally.yaw, pose.yaw, dt);
+        }
       } else {
-        // Elastic seek: far → sprint catch-up; near → ease in.
         if (dist > CONFIG.party.followArriveRadius) {
           const catchSpeed = dist * CONFIG.party.followCatchUp;
-          const maxSpeed =
-            CONFIG.party.followMaxSpeed * ally.speedScale;
+          const maxSpeed = CONFIG.party.followMaxSpeed * ally.speedScale;
           const speed = Math.min(maxSpeed, catchSpeed);
           vx = (dx / dist) * speed;
           vz = (dz / dist) * speed;
         } else if (dist > 1e-4) {
-          // Soft arrive inside radius
           const speed =
             (dist / CONFIG.party.followArriveRadius) *
             CONFIG.party.followMaxSpeed *
@@ -197,12 +278,30 @@ export async function createSquad(
 
         const moveLen = Math.hypot(vx, vz);
         if (moveLen > 0.35) {
-          const face = Math.atan2(vx, vz);
-          ally.yaw = easeYaw(ally.yaw, face, dt);
+          ally.yaw = easeYaw(ally.yaw, Math.atan2(vx, vz), dt);
         } else {
-          ally.yaw = easeYaw(ally.yaw, pose.yaw, dt);
+          const foe = nearestTarget(
+            t.x,
+            t.z,
+            hostiles,
+            CONFIG.combat.allyRange + 0.6,
+            'hostile',
+          );
+          if (foe) {
+            const p = foe.position();
+            ally.yaw = easeYaw(
+              ally.yaw,
+              Math.atan2(p.x - t.x, p.z - t.z),
+              dt,
+            );
+          } else {
+            ally.yaw = easeYaw(ally.yaw, pose.yaw, dt);
+          }
         }
       }
+
+      vx += ally.pushVx;
+      vz += ally.pushVz;
 
       ally.horizontalSpeed = Math.hypot(vx, vz);
 
@@ -218,6 +317,7 @@ export async function createSquad(
       );
 
       ally.setTranslation(nx, ny, nz);
+      tickAllyAttack(ally, hostiles, dt, events);
     }
   };
 
@@ -231,7 +331,7 @@ export async function createSquad(
     for (const ally of allies) ally.syncMesh();
   };
 
-  return { allies, update, updateAnim, sync, snapshotHoldSlots };
+  return { allies, update, updateAnim, sync, snapshotHoldSlots, reform };
 }
 
 function easeYaw(current: number, target: number, dt: number): number {
@@ -241,7 +341,6 @@ function easeYaw(current: number, target: number, dt: number): number {
   return current + delta * Math.min(1, YAW_EASE * dt);
 }
 
-/** Capsule center Y so feet sit on ground hit; never copies Hetman airborne Y. */
 function groundCapsuleY(
   RAPIER: PhysicsWorld['rapier'],
   world: PhysicsWorld['world'],
@@ -258,7 +357,6 @@ function groundCapsuleY(
     { x, y: rayOriginY, z },
     { x: 0, y: -1, z: 0 },
   );
-  // Membership ALLY querying GROUND (packed interaction groups).
   const filterGroups = groups(Layers.ALLY, Layers.GROUND);
   const hit = world.castRay(
     ray,
@@ -282,9 +380,10 @@ function groundCapsuleY(
 
 function applyChargeImpulse(
   ally: Ally,
-  dummies: Dummy[],
+  hostiles: readonly Damageable[],
   dx: number,
   dz: number,
+  events: CombatEvents,
 ): void {
   const at = ally.body.translation();
   const range = CONFIG.party.chargeContactRange;
@@ -293,18 +392,122 @@ function applyChargeImpulse(
   const fx = len > 1e-4 ? dx / len : Math.sin(ally.yaw);
   const fz = len > 1e-4 ? dz / len : Math.cos(ally.yaw);
 
-  for (const dummy of dummies) {
-    if (!dummy.alive || dummy.chargeHitCd > 0) continue;
-    const dp = dummy.body.translation();
+  for (const target of hostiles) {
+    if (!target.alive) continue;
+    // Charge contact uses a short per-target cooldown via attackCd when heavy.
+    if (ally.attackCd > 0.35) continue;
+    const dp = target.position();
     const ddx = dp.x - at.x;
     const ddz = dp.z - at.z;
     const dist = Math.hypot(ddx, ddz);
     if (dist > range || dist < 1e-3) continue;
-    const result = applyDamage(dummy, CONFIG.combat.chargeDamage, {
-      x: fx * impulse,
-      y: impulse * 0.2,
-      z: fz * impulse,
+    const result = target.takeHit({
+      damage: CONFIG.combat.chargeDamage,
+      dirX: fx,
+      dirZ: fz,
+      impulse,
+      stagger: true,
     });
-    if (result.hit) dummy.chargeHitCd = 0.45;
+    if (!result.hit) continue;
+    ally.attackCd = 0.45;
+    const base = {
+      source: 'ally' as const,
+      target,
+      x: dp.x,
+      y: dp.y,
+      z: dp.z,
+      dirX: fx,
+      dirZ: fz,
+    };
+    if (result.killed) events.push({ kind: 'kill', ...base });
+    else events.push({ kind: 'hit', ...base, heavy: true });
   }
+}
+
+function tickAllyAttack(
+  ally: Ally,
+  hostiles: readonly Damageable[],
+  dt: number,
+  events: CombatEvents,
+): void {
+  if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
+
+  if (ally.attackTimer >= 0) {
+    ally.attackTimer -= dt;
+    if (!ally.attackHitDone && ally.attackTimer <= 0) {
+      ally.attackHitDone = true;
+      const t = ally.body.translation();
+      const fx = Math.sin(ally.yaw);
+      const fz = Math.cos(ally.yaw);
+      hitScratch.length = 0;
+      sweepCone(
+        {
+          x: t.x,
+          y: t.y,
+          z: t.z,
+          facingX: fx,
+          facingZ: fz,
+          range: CONFIG.combat.allyRange,
+          coneDot: CONFIG.combat.allyConeDot,
+          maxDy: CONFIG.combat.meleeMaxDy,
+        },
+        hostiles,
+        hitScratch,
+      );
+      if (hitScratch.length === 0) {
+        events.push({ kind: 'miss', source: 'ally' });
+      } else {
+        for (const target of hitScratch) {
+          const p = target.position();
+          const result = target.takeHit({
+            damage: CONFIG.combat.allyDamage,
+            dirX: fx,
+            dirZ: fz,
+            impulse: CONFIG.combat.allyImpulse,
+            stagger: false,
+          });
+          if (!result.hit) continue;
+          const base = {
+            source: 'ally' as const,
+            target,
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            dirX: fx,
+            dirZ: fz,
+          };
+          if (result.killed) events.push({ kind: 'kill', ...base });
+          else events.push({ kind: 'hit', ...base, heavy: false });
+        }
+      }
+    }
+    return;
+  }
+
+  if (ally.attackCd > 0) return;
+
+  const t = ally.body.translation();
+  const foe = nearestTarget(
+    t.x,
+    t.z,
+    hostiles,
+    CONFIG.combat.allyRange,
+    'hostile',
+  );
+  if (!foe) return;
+
+  const p = foe.position();
+  ally.yaw = Math.atan2(p.x - t.x, p.z - t.z);
+  ally.attackTimer = CONFIG.combat.allyHitDelayMs / 1000;
+  ally.attackHitDone = false;
+  const jitter = 0.85 + Math.random() * 0.3;
+  ally.attackCd = CONFIG.combat.allyCooldown * jitter;
+  ally.animator.playUpper('slashDiagonal', {
+    startAt: 0.12,
+    timeScale: 1.2,
+    fadeIn: 0.05,
+    fadeOut: 0.12,
+    endAt: 0.7,
+  });
+  events.push({ kind: 'swing', source: 'ally' });
 }
