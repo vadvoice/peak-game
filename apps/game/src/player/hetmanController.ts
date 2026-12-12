@@ -9,6 +9,19 @@ import {
 import type { InputActions } from '../input/actions';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
+import {
+  createCharacterAnimator,
+  type CharacterAnimator,
+  type LocomotionClips,
+} from '../units/characterAnimator';
+import { applyDamage, type Dummy } from '../world/dummies';
+
+export type SaberResult = {
+  swung: boolean;
+  hits: Dummy[];
+  /** Facing direction on XZ at swing time. */
+  direction: { x: number; z: number };
+};
 
 export type Hetman = {
   mesh: THREE.Group;
@@ -16,16 +29,13 @@ export type Hetman = {
   collider: RAPIER.Collider;
   controller: RAPIER.KinematicCharacterController;
   yaw: () => number;
+  /** Horizontal move speed used last fixed step (m/s). */
+  horizontalSpeed: () => number;
   hp: number;
   maxHp: number;
+  animator: CharacterAnimator;
   update: (dt: number, input: InputActions, cameraYaw: number) => void;
-  tryShove: (
-    input: InputActions,
-    dummies: Array<{
-      body: RAPIER.RigidBody;
-      mesh: THREE.Object3D;
-    }>,
-  ) => boolean;
+  trySaber: (input: InputActions, dummies: Dummy[]) => SaberResult;
   syncMesh: () => void;
 };
 
@@ -33,9 +43,10 @@ export async function createHetman(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   spawn: THREE.Vector3 = new THREE.Vector3(0, 2, 8),
+  clips: LocomotionClips,
 ): Promise<Hetman> {
   const { rapier: RAPIER, world } = physics;
-  const { capsuleHalfHeight, capsuleRadius, eyeHeight } = CONFIG.player;
+  const { capsuleHalfHeight, capsuleRadius } = CONFIG.player;
   const capsuleHeight = capsuleHalfHeight * 2 + capsuleRadius * 2;
 
   const body = world.createRigidBody(
@@ -80,34 +91,15 @@ export async function createHetman(
   barbarian.position.y -= capsuleHeight / 2;
   mesh.add(barbarian);
 
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: 0xb22222,
-    roughness: 0.6,
-    metalness: 0.1,
-  });
-  // Leader ID accents (§1.5) — red sash + plume over KayKit body
-  const sash = new THREE.Mesh(
-    new THREE.BoxGeometry(0.55, 0.12, 0.55),
-    accentMat,
-  );
-  sash.position.y = -0.05;
-  sash.castShadow = true;
-  mesh.add(sash);
-
-  const plume = new THREE.Mesh(
-    new THREE.ConeGeometry(0.12, 0.45, 6),
-    accentMat,
-  );
-  plume.position.set(0.08, eyeHeight * 0.42, 0.05);
-  plume.castShadow = true;
-  mesh.add(plume);
+  const animator = createCharacterAnimator(barbarian, clips);
 
   scene.add(mesh);
 
   let yaw = 0;
   let verticalVelocity = 0;
   let jumpBuffer = 0;
-  let shoveCooldown = 0;
+  let saberCooldown = 0;
+  let horizontalSpeed = 0;
   const hp = CONFIG.hp.max;
   const maxHp = CONFIG.hp.max;
 
@@ -117,7 +109,7 @@ export async function createHetman(
   const desired = { x: 0, y: 0, z: 0 };
 
   const update = (dt: number, input: InputActions, cameraYaw: number): void => {
-    shoveCooldown = Math.max(0, shoveCooldown - dt);
+    saberCooldown = Math.max(0, saberCooldown - dt);
 
     const move = input.getMove();
     const speed = input.sprint
@@ -132,11 +124,14 @@ export async function createHetman(
     moveDir.addScaledVector(right, move.x);
     if (moveDir.lengthSq() > 1e-6) {
       moveDir.normalize();
+      horizontalSpeed = speed;
       const targetYaw = Math.atan2(moveDir.x, moveDir.z);
       let deltaYaw = targetYaw - yaw;
       while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
       while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
       yaw += deltaYaw * Math.min(1, CONFIG.player.yawLerp * dt);
+    } else {
+      horizontalSpeed = 0;
     }
 
     if (input.consumeJump()) jumpBuffer = 0.12;
@@ -178,33 +173,38 @@ export async function createHetman(
     mesh.position.set(t.x, t.y, t.z);
   };
 
-  const tryShove = (
-    input: InputActions,
-    dummies: Array<{ body: RAPIER.RigidBody; mesh: THREE.Object3D }>,
-  ): boolean => {
-    if (!input.consumeShove() || shoveCooldown > 0) return false;
-    shoveCooldown = CONFIG.physics.shoveCooldown;
+  const trySaber = (input: InputActions, dummies: Dummy[]): SaberResult => {
+    const direction = { x: Math.sin(yaw), z: Math.cos(yaw) };
+    if (!input.consumeShove() || saberCooldown > 0) {
+      return { swung: false, hits: [], direction };
+    }
+    saberCooldown = CONFIG.combat.saberCooldown;
 
     const t = body.translation();
-    const fx = Math.sin(yaw);
-    const fz = Math.cos(yaw);
-    const range = 2.2;
+    const fx = direction.x;
+    const fz = direction.z;
+    const range = CONFIG.combat.saberRange;
+    const cone = CONFIG.combat.saberConeDot;
+    const impulse = CONFIG.physics.shoveImpulse;
+    const hits: Dummy[] = [];
 
     for (const dummy of dummies) {
+      if (!dummy.alive) continue;
       const dp = dummy.body.translation();
       const dx = dp.x - t.x;
       const dz = dp.z - t.z;
       const dist = Math.hypot(dx, dz);
       if (dist > range || dist < 1e-3) continue;
       const toward = (dx * fx + dz * fz) / dist;
-      if (toward < 0.25) continue;
-      const impulse = CONFIG.physics.shoveImpulse;
-      dummy.body.applyImpulse(
-        { x: fx * impulse, y: impulse * 0.25, z: fz * impulse },
-        true,
-      );
+      if (toward < cone) continue;
+      const result = applyDamage(dummy, CONFIG.combat.saberDamage, {
+        x: fx * impulse,
+        y: impulse * 0.25,
+        z: fz * impulse,
+      });
+      if (result.hit) hits.push(dummy);
     }
-    return true;
+    return { swung: true, hits, direction };
   };
 
   return {
@@ -213,10 +213,12 @@ export async function createHetman(
     collider,
     controller,
     yaw: () => yaw,
+    horizontalSpeed: () => horizontalSpeed,
     hp,
     maxHp,
+    animator,
     update,
-    tryShove,
+    trySaber,
     syncMesh,
   };
 }

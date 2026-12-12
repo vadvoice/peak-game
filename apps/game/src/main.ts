@@ -8,6 +8,7 @@ import {
   playOrderBark,
 } from './audio/sfx';
 import { createFollowCamera } from './camera/followCamera';
+import { createJuiceSystem } from './feel/juice';
 import { InputActions } from './input/actions';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createHetman } from './player/hetmanController';
@@ -17,9 +18,14 @@ import { addLights } from './rendering/lights';
 import { addControlsHint } from './ui/controlsHint';
 import { createHpHud } from './ui/hpHud';
 import { createOrderToast } from './ui/orderToast';
+import { loadLocomotionClips } from './units/characterAnimator';
 import { createSquad } from './units/squad';
 import { buildTestChunk } from './world/buildTestChunk';
-import { createDummies, syncDummies } from './world/dummies';
+import {
+  createDummies,
+  syncDummies,
+  updateDummies,
+} from './world/dummies';
 
 async function boot(): Promise<void> {
   const app = document.querySelector<HTMLElement>('#app');
@@ -32,22 +38,27 @@ async function boot(): Promise<void> {
   const physics = await createPhysicsWorld();
   await buildTestChunk(physics, scene);
 
+  const locoClips = await loadLocomotionClips();
+
   const spawn = CONFIG.spawn.hetman;
   const hetman = await createHetman(
     physics,
     scene,
     new THREE.Vector3(spawn.x, spawn.y, spawn.z),
+    locoClips,
   );
   hetman.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
 
-  const squad = createSquad(physics, scene, spawn);
+  const squad = await createSquad(physics, scene, spawn, locoClips);
   const dummies = createDummies(physics, scene);
   const follow = createFollowCamera(camera);
   const input = new InputActions(renderer.domElement);
   const orders = createOrderState('follow');
   const toast = createOrderToast(app);
+  const juice = createJuiceSystem(scene);
+  const shake = new THREE.Vector3();
 
   createHpHud(app);
   addControlsHint(app);
@@ -99,26 +110,46 @@ async function boot(): Promise<void> {
       }
     }
 
-    if (hetman.tryShove(input, dummies)) {
+    const saber = hetman.trySaber(input, dummies);
+    if (saber.swung && saber.hits.length > 0) {
       playMeleeImpact();
+      for (const hit of saber.hits) {
+        const t = hit.body.translation();
+        juice.emitMeleeHit({
+          point: new THREE.Vector3(t.x, t.y, t.z),
+          direction: saber.direction,
+          tier: 'medium',
+          target: hit,
+        });
+      }
     }
 
     const move = input.getMove();
     const moving = move.x * move.x + move.z * move.z > 1e-6;
 
-    accumulator += dt;
-    while (accumulator >= step) {
-      hetman.update(step, input, follow.yaw());
-      const t = hetman.body.translation();
-      squad.update(
-        step,
-        orders.current,
-        { x: t.x, y: t.y, z: t.z, yaw: hetman.yaw() },
-        dummies,
-      );
-      stepPhysics(physics);
-      accumulator -= step;
+    const frozen = juice.tickHitstop(dt);
+    if (!frozen) {
+      accumulator += dt;
+      while (accumulator >= step) {
+        hetman.update(step, input, follow.yaw());
+        const t = hetman.body.translation();
+        squad.update(
+          step,
+          orders.current,
+          { x: t.x, y: t.y, z: t.z, yaw: hetman.yaw() },
+          dummies,
+        );
+        stepPhysics(physics);
+        accumulator -= step;
+      }
     }
+
+    updateDummies(dummies, dt);
+    juice.update(dt);
+
+    // Animators keep ticking during hitstop so pose doesn't freeze mid-stride.
+    hetman.animator.update(dt, frozen ? 0 : hetman.horizontalSpeed());
+    squad.updateAnim(dt);
 
     hetman.syncMesh();
     squad.sync();
@@ -129,10 +160,18 @@ async function boot(): Promise<void> {
     sun.target.position.copy(target);
     sun.position.set(target.x + 18, target.y + 28, target.z + 12);
 
-    follow.update(dt, input, target, scene, {
-      characterYaw: hetman.yaw(),
-      moving,
-    });
+    juice.shakeOffset(shake);
+    follow.update(
+      dt,
+      input,
+      target,
+      scene,
+      {
+        characterYaw: hetman.yaw(),
+        moving,
+      },
+      shake,
+    );
 
     input.endFrame();
     renderer.render(scene, camera);

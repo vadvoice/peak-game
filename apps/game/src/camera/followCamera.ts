@@ -17,6 +17,8 @@ export type FollowCamera = {
     target: THREE.Vector3,
     scene: THREE.Scene,
     opts: FollowCameraUpdateOpts,
+    /** Optional world-space shake offset applied after follow lerp. */
+    shake?: THREE.Vector3,
   ) => void;
 };
 
@@ -50,6 +52,7 @@ export function createFollowCamera(
     target: THREE.Vector3,
     scene: THREE.Scene,
     opts: FollowCameraUpdateOpts = { characterYaw: yaw + Math.PI, moving: false },
+    shake?: THREE.Vector3,
   ): void => {
     const orbiting =
       Math.abs(input.lookDeltaX) > 1e-4 || Math.abs(input.lookDeltaY) > 1e-4;
@@ -103,6 +106,7 @@ export function createFollowCamera(
 
     const followAlpha = 1 - Math.exp(-cfg.followLerp * dt);
     currentPos.lerp(desiredPos, followAlpha);
+    if (shake) currentPos.add(shake);
     camera.position.copy(currentPos);
     camera.lookAt(lookAt);
   };

@@ -10,8 +10,9 @@ import {
 import type { Order } from '../ai/orders';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
-import type { Dummy } from '../world/dummies';
+import { applyDamage, type Dummy } from '../world/dummies';
 import { createAlly, type Ally } from './ally';
+import type { LocomotionClips } from './characterAnimator';
 
 export type Squad = {
   allies: Ally[];
@@ -21,6 +22,8 @@ export type Squad = {
     pose: HetmanPose,
     dummies: Dummy[],
   ) => void;
+  /** Advance locomotion mixers (render-frame dt). */
+  updateAnim: (dt: number) => void;
   sync: () => void;
   /** Snapshot denser Hold slots in world XZ (for Hold). */
   snapshotHoldSlots: (pose: HetmanPose) => void;
@@ -29,11 +32,12 @@ export type Squad = {
 const GROUND_RAY_MAX = 8;
 const YAW_EASE = 10;
 
-export function createSquad(
+export async function createSquad(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   hetmanSpawn: { x: number; y: number; z: number },
-): Squad {
+  clips: LocomotionClips,
+): Promise<Squad> {
   const { rapier: RAPIER, world } = physics;
   const count = CONFIG.party.allyCount;
   const offsets = CONFIG.party.slotOffsets;
@@ -62,10 +66,11 @@ export function createSquad(
       slot.z,
     );
     allies.push(
-      createAlly(
+      await createAlly(
         physics,
         scene,
         { x: slot.x, y, z: slot.z },
+        clips,
         {
           tintHue: 0.06 + i * 0.03,
           speedScale: CONFIG.party.allySpeedScales[i] ?? 1,
@@ -92,10 +97,12 @@ export function createSquad(
     pose: HetmanPose,
     dummies: Dummy[],
   ): void => {
-    const dummyPositions = dummies.map((d) => {
-      const t = d.body.translation();
-      return { x: t.x, y: t.y, z: t.z };
-    });
+    const dummyPositions = dummies
+      .filter((d) => d.alive)
+      .map((d) => {
+        const t = d.body.translation();
+        return { x: t.x, y: t.y, z: t.z };
+      });
 
     let targets: SlotXZ[];
 
@@ -197,6 +204,8 @@ export function createSquad(
         }
       }
 
+      ally.horizontalSpeed = Math.hypot(vx, vz);
+
       const nx = t.x + vx * dt;
       const nz = t.z + vz * dt;
       const ny = groundCapsuleY(
@@ -212,11 +221,17 @@ export function createSquad(
     }
   };
 
+  const updateAnim = (dt: number): void => {
+    for (const ally of allies) {
+      ally.animator.update(dt, ally.horizontalSpeed);
+    }
+  };
+
   const sync = (): void => {
     for (const ally of allies) ally.syncMesh();
   };
 
-  return { allies, update, sync, snapshotHoldSlots };
+  return { allies, update, updateAnim, sync, snapshotHoldSlots };
 }
 
 function easeYaw(current: number, target: number, dt: number): number {
@@ -279,14 +294,17 @@ function applyChargeImpulse(
   const fz = len > 1e-4 ? dz / len : Math.cos(ally.yaw);
 
   for (const dummy of dummies) {
+    if (!dummy.alive || dummy.chargeHitCd > 0) continue;
     const dp = dummy.body.translation();
     const ddx = dp.x - at.x;
     const ddz = dp.z - at.z;
     const dist = Math.hypot(ddx, ddz);
     if (dist > range || dist < 1e-3) continue;
-    dummy.body.applyImpulse(
-      { x: fx * impulse, y: impulse * 0.2, z: fz * impulse },
-      true,
-    );
+    const result = applyDamage(dummy, CONFIG.combat.chargeDamage, {
+      x: fx * impulse,
+      y: impulse * 0.2,
+      z: fz * impulse,
+    });
+    if (result.hit) dummy.chargeHitCd = 0.45;
   }
 }
