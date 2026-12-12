@@ -1,0 +1,132 @@
+# Asset Sourcing Recommendation
+
+> Status: **Pipeline locked; kits organized by role under `refs/assets/` (payloads gitignored; including Fantasy Props).** Matches [art-direction-brief.md](./art-direction-brief.md) squat heroic silhouettes + browser three.js.  
+> Rule: every shipped file → `docs/art/asset-manifest.json`. Inventory / restore: `refs/assets/README.md`. Ready checklist: `docs/architecture/STAGE-1-READY.md`.
+
+---
+
+## Verdict (one stack)
+
+| Layer | Primary pick | Why |
+| --- | --- | --- |
+| **Characters** | **KayKit Adventurers** (+ KayKit Character Animations) | Chunky / toy-like / large-head energy closest to locked squat proportions |
+| **Weapons / props** | KayKit accessories first; **Quaternius Fantasy Props / Modular Weapons** for sabers, wagons, flags, coins | KayKit covers swords/shields/bows/staff; Quaternius fills **Tabor wagons**, curved blades, camp clutter |
+| **Environment** | **KayKit Medieval Builder** (and Hex if you want hex tiles) as default; **Quaternius Medieval Village MegaKit** as Sich kit expansion | Same palette/proportions as KayKit chars; Quaternius for denser wooden palisade / cabin modularity |
+| **Nature** | **Kenney Nature Kit** (+ Castle Kit pieces as needed) | Flat-shaded trees/rocks/fences; cheap to instance in three.js; remint colors toward warm autumn |
+| **Animations** | **KayKit Character Animations** first; **Quaternius Universal Animation Library** only if you later adopt Quaternius bases | Avoid mixing two humanoid scales unless you retarget deliberately |
+| **Mixamo** | **Optional supplement**, not primary | Great rifle/musket & sword packs, but **not CC0** — Adobe Mixamo terms; extra export/retarget friction for three.js |
+
+**Do not** lead with Quaternius Universal Base Characters for heroes if you want squat silhouettes: those bases are **Superhero / Regular / Teen** humanoids (~realistic ratios), which fight the locked “squat heroic silhouettes” rule.
+
+---
+
+## 1. Heroes & roster
+
+### KayKit Adventurers — **primary**
+
+| Fit | Notes |
+| --- | --- |
+| Style | Stylized low-poly, chunky limbs, big readable helmets/heads — closest free match to squat arcade heroic |
+| Perf | ~4–7k tris/character; **one 1024 atlas** → downsample to 256/128 for party-of-10 + enemies |
+| Formats | `.gltf` / `.fbx` — fine for three.js `GLTFLoader` |
+| License | **CC0** (itch free tier) |
+| Role mapping (approximate) | Knight/Barbarian → Hetman or Kozak; Rogue → Plastun; Ranger → Strilets (bow/crossbow proxy until musket mesh); Mage/Druid → Kharakternyk; Engineer extras optional |
+
+**Gaps:** No authentic Kozak kit (papakha, sharovary, shablya). Plan: recolor atlas (warm autumn + folk sash accents) and/or swap Quaternius/KayKit weapon meshes onto hand sockets.
+
+### Quaternius Universal Base + Modular Fantasy Outfits — **secondary / later**
+
+| Fit | Notes |
+| --- | --- |
+| Style | Clean stylized PBR-ish humanoids — **taller, less squat** than art brief |
+| Strength | True modular outfits (62 parts), 3 colorways, mix Hetman/Kozak looks fast |
+| License | **CC0** |
+| Use if | You consciously soften chunky KayKit scale toward `refs/` painterly characters, **or** need modular fashion after KayKit prototypes ship |
+
+### Quaternius Fantasy Props & Modular Weapons — **yes, adopt**
+
+- Sabers/curved swords, spears, shields, flags, coins, **wooden wagons** → Tabor cover + capture camp props.
+- Attach to KayKit characters via socket offsets; scale-check in Blender once.
+
+---
+
+## 2. Environments (Sich / steppe / forts)
+
+| Pack | Role | License |
+| --- | --- | --- |
+| **KayKit Medieval Builder** | Default village/barricade kit — matches Adventurers scale & gradient atlas language | CC0 |
+| **KayKit Hexagon Pack** | Optional ground tiles if you want hex strategy overlay later | CC0 |
+| **Quaternius Medieval Village MegaKit** | High-value **Sich expansion**: 170+ modular walls, cabins, towers, stairs, wagons — snap grid | CC0 |
+| **Kenney Nature Kit** | Trees, rocks, grass proxies, fences — instanced foliage for open map | CC0 |
+| **Kenney Castle Kit** | Extra fort bits if Quaternius/KayKit gaps appear | CC0 |
+
+**Pipeline tip:** Author villages as modular prefabs (fence, izba shell, gate, watchtower). Stream by chunk. Recolor Kenney greens toward **warm autumn amber** (art brief) in materials, not in Photoshop per tree.
+
+**Avoid:** Mixing three building kits at full density in one view — pick KayKit OR Quaternius as the “hero architecture,” use the other only for missing pieces.
+
+---
+
+## 3. Animations
+
+| Source | Best for | License / friction |
+| --- | --- | --- |
+| **KayKit Character Animations** | Walk/run/jump, 1H melee, block, hit, death, ranged aim/reload/shoot — Stage 1–2 on KayKit rigs | CC0, same family |
+| **Quaternius Universal Animation Library (+ UAL 2)** | Broad locomotion + combat + gun if you move to Quaternius bases; Mixamo-compatible naming | **CC0** |
+| **Mixamo** Pro Sword/Shield, Pro Rifle/Musket, Magic packs | Musket reload theater, shield-wall idles, horn/spell gestures | **Not CC0** — free with Adobe account; check current Mixamo/Adobe terms before shipping commercially; FBX → glTF conversion step |
+
+### Recommended animation path
+
+1. **Stage 1:** Capsules (no skinned anim) *or* one KayKit body + KayKit jump/run.  
+2. **Stage 2 squad:** KayKit clips for Follow/Charge melee; ranged clips for Strilets (crossbow/gun proxy).  
+3. **Musket authenticity:** Prefer Mixamo rifle pack *or* Quaternius gun anims **retargeted** onto KayKit only if silhouette still reads; else keep arcade “bang + reload” with KayKit ranged.  
+4. **Hetman / Kharakternyk commands:** KayKit cheer/interact/spellcast; Mixamo magic only if needed for horn/aura juice.
+
+**three.js note:** Prefer **in-place** clips + root motion disabled for Follow slots; apply locomotion in code (Rapier). Convert FBX→glTF in Blender; one shared skeleton per KayKit size class (Medium vs Large barbarian).
+
+---
+
+## 4. Match to Peak roles (practical kit)
+
+| Role | Body (KayKit) | Kit accents | Anims first |
+| --- | --- | --- | --- |
+| Hetman | Knight / Barbarian + unique hat/cape recolor | Quaternius saber + flag | Melee + command/cheer |
+| Kozak | Barbarian / Knight variant | Saber or spear + small shield | Walk/run/slash/hit |
+| Strilets | Ranger | Crossbow→later musket mesh; Quaternius gun if available | Aim/shoot/reload |
+| Plastun | Rogue (hooded) | Daggers / light bow | Strafe, attack, hit |
+| Kharakternyk | Mage / Druid | Staff + charm props | Spellcast / dash proxy |
+
+Party cap **10** → atlas downsample + shared materials matter more than ultra-modular Quaternius fashion for v1.
+
+---
+
+## 5. What to download first (when you say go)
+
+1. KayKit Adventurers (Free) + KayKit Character Animations  
+2. KayKit Medieval Builder  
+3. Kenney Nature Kit  
+4. Quaternius Fantasy Props / Modular Weapons (wagons + sabers)  
+5. Quaternius Medieval Village MegaKit (Sich density)  
+6. Mixamo rifle pack **only if** Strilets musket anims feel wrong after KayKit ranged
+
+Skip for v1 hero pipeline: Quaternius Universal Base + Modular Outfits (keep bookmarked if proportions policy changes).
+
+---
+
+## 6. License checklist
+
+| Asset family | Typical license | Action |
+| --- | --- | --- |
+| KayKit | CC0 | Manifest entry; credit optional but nice |
+| Quaternius | CC0 | Manifest entry |
+| Kenney | CC0 | Manifest entry |
+| Mixamo | Adobe / Mixamo ToS | Do **not** treat as CC0; record ToS date + account use in manifest |
+
+Never commit API keys; Unsplash/Freesound/Epidemic are for **reference/SFX/music**, not replacements for these CC0 mesh kits.
+
+---
+
+## 7. Open question (one)
+
+Keep **KayKit as hero silhouette** (chunky squat), and use Quaternius only for **props/buildings**?  
+
+**Recommended: Yes.** Reply if you instead want Quaternius humanoids (more modular fashion, less squat).

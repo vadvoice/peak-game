@@ -1,0 +1,157 @@
+[
+  {
+    "id": "kaykit-adventurers-2.0-free",
+    "path": "refs/assets/characters/KayKit_Adventurers_2.0_FREE/",
+    "role": "characters+accessories",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Primary hero/squad bodies. Kit payload gitignored; restore via refs/assets/README.md."
+  },
+  {
+    "id": "kaykit-character-animations-1.1",
+    "path": "refs/assets/animations/KayKit_Character_Animations_1.1/",
+    "role": "animations",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Locomotion/melee/ranged for KayKit rigs. Kit payload gitignored."
+  },
+  {
+    "id": "kaykit-medieval-builder-1.0",
+    "path": "refs/assets/environment/KayKit_Medieval_Builder_Pack_1.0/",
+    "role": "environment-buildings",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack 1.0",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Village/fort tiles and buildings. Kit payload gitignored."
+  },
+  {
+    "id": "kaykit-medieval-hexagon-1.0",
+    "path": "refs/assets/environment/KayKit_Medieval_Hexagon_Pack_1.0/",
+    "role": "environment-tiles",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack 1.0",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hex terrain companion. Kit payload gitignored."
+  },
+  {
+    "id": "kenney-nature-kit",
+    "path": "refs/assets/nature/Kenney_Nature_Kit/",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Trees/rocks/foliage; recolor toward warm autumn. Kit payload gitignored."
+  },
+  {
+    "id": "kenney-castle-kit",
+    "path": "refs/assets/environment/Kenney_Castle_Kit/",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Extra fortification pieces. Kit payload gitignored."
+  },
+  {
+    "id": "quaternius-medieval-village-megakit-gltf",
+    "path": "refs/assets/environment/Quaternius_Medieval_Village_MegaKit_glTF/",
+    "role": "environment-sich-modular",
+    "source": {
+      "kind": "third_party",
+      "name": "Medieval Village MegaKit (Standard glTF mirror)",
+      "url": "https://github.com/J-Ponzo/gltf-medieval-village-megakit",
+      "upstream": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius (mirror by J-Ponzo)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Modular Sich/village; nested .git removed. Kit payload gitignored."
+  },
+  {
+    "id": "quaternius-fantasy-props-megakit-standard",
+    "path": "refs/assets/props/Quaternius_Fantasy_Props_MegaKit_Standard/",
+    "role": "props-weapons-tabor",
+    "source": {
+      "kind": "third_party",
+      "name": "Fantasy Props MegaKit [Standard]",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Wagons, weapons, camp props. Prefer Exports/glTF for three.js. Kit payload gitignored."
+  },
+  {
+    "id": "font-arsenal-sc-regular",
+    "path": "refs/fonts/Arsenal_SC/ArsenalSC-Regular.ttf",
+    "role": "ui-font-primary",
+    "source": {
+      "kind": "third_party",
+      "name": "Arsenal SC",
+      "url": "https://fonts.google.com/specimen/Arsenal+SC",
+      "author": "Andriy Konstantynov"
+    },
+    "license": "OFL-1.1",
+    "ai_generated": false,
+    "notes": "Primary HUD/menus. Shipped copy: game/public/fonts/ArsenalSC-Regular.ttf"
+  },
+  {
+    "id": "font-arsenal-sc-bold",
+    "path": "refs/fonts/Arsenal_SC/ArsenalSC-Bold.ttf",
+    "role": "ui-font-primary",
+    "source": {
+      "kind": "third_party",
+      "name": "Arsenal SC Bold",
+      "url": "https://fonts.google.com/specimen/Arsenal+SC",
+      "author": "Andriy Konstantynov"
+    },
+    "license": "OFL-1.1",
+    "ai_generated": false,
+    "notes": "Primary UI emphasis."
+  },
+  {
+    "id": "font-monomakh-regular",
+    "path": "game/public/fonts/Monomakh-Regular.ttf",
+    "role": "ui-font-accent",
+    "source": {
+      "kind": "third_party",
+      "name": "Monomakh",
+      "url": "https://github.com/slavonic/Monomakh",
+      "author": "The Monomakh Project Authors"
+    },
+    "license": "OFL-1.1",
+    "ai_generated": false,
+    "notes": "Accent titles/toasts only — not body UI. License: game/public/fonts/OFL-Monomakh.txt"
+  }
+]
