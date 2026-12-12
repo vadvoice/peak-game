@@ -7,6 +7,8 @@ export type FollowCameraUpdateOpts = {
   characterYaw: number;
   /** True when player has a non-zero move intent this frame. */
   moving: boolean;
+  /** Soft-fail death beat: tip down onto the body and tighten framing. */
+  death?: boolean;
 };
 
 export type FollowCamera = {
@@ -54,20 +56,29 @@ export function createFollowCamera(
     opts: FollowCameraUpdateOpts = { characterYaw: yaw + Math.PI, moving: false },
     shake?: THREE.Vector3,
   ): void => {
+    const death = opts.death === true;
     const orbiting =
-      Math.abs(input.lookDeltaX) > 1e-4 || Math.abs(input.lookDeltaY) > 1e-4;
+      !death &&
+      (Math.abs(input.lookDeltaX) > 1e-4 || Math.abs(input.lookDeltaY) > 1e-4);
 
-    yaw -= input.lookDeltaX * cfg.orbitSensitivity;
-    pitch += input.lookDeltaY * cfg.orbitSensitivity;
-    pitch = THREE.MathUtils.clamp(pitch, cfg.pitchMin, cfg.pitchMax);
+    if (!death) {
+      yaw -= input.lookDeltaX * cfg.orbitSensitivity;
+      pitch += input.lookDeltaY * cfg.orbitSensitivity;
+      pitch = THREE.MathUtils.clamp(pitch, cfg.pitchMin, cfg.pitchMax);
 
-    distance += input.zoomDelta * cfg.zoomSensitivity;
-    distance = THREE.MathUtils.clamp(distance, cfg.zoomMin, cfg.zoomMax);
+      distance += input.zoomDelta * cfg.zoomSensitivity;
+      distance = THREE.MathUtils.clamp(distance, cfg.zoomMin, cfg.zoomMax);
+    } else {
+      // Tip down + pull in toward the fallen body (§1.5 death beat lite).
+      const alpha = 1 - Math.exp(-4 * dt);
+      pitch += (cfg.pitchMax - pitch) * alpha;
+      distance += (cfg.zoomMin + 0.8 - distance) * alpha;
+    }
 
     // §1.5: soft recenter behind facing when moving without mouse orbit.
     // Camera offset uses the same yaw basis as character forward, so "behind"
     // is characterYaw + π.
-    if (opts.moving && !orbiting) {
+    if (opts.moving && !orbiting && !death) {
       const behindYaw = opts.characterYaw + Math.PI;
       const alpha = 1 - Math.exp(-cfg.recenterLerp * dt);
       yaw += shortestAngleDelta(yaw, behindYaw) * alpha;

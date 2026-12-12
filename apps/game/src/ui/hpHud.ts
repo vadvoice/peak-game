@@ -2,6 +2,8 @@ import { CONFIG } from '@peak/game-config';
 
 export type HpHud = {
   setHp: (current: number, max: number) => void;
+  /** Show the regen tick only while actually regenerating. */
+  setRegenVisible: (visible: boolean) => void;
   root: HTMLElement;
 };
 
@@ -36,7 +38,8 @@ export function createHpHud(parent: HTMLElement): HpHud {
 
   const regen = document.createElement('div');
   regen.className = 'hp-regen';
-  regen.textContent = `+${CONFIG.hp.regenDisplay.toFixed(2)}`;
+  regen.textContent = `+${CONFIG.hp.regenPerSec.toFixed(0)}/s`;
+  regen.hidden = true;
 
   root.append(accent, row, regen);
   parent.appendChild(root);
@@ -50,5 +53,11 @@ export function createHpHud(parent: HTMLElement): HpHud {
   };
 
   setHp(CONFIG.hp.max, CONFIG.hp.max);
-  return { setHp, root };
+  return {
+    setHp,
+    setRegenVisible(visible) {
+      regen.hidden = !visible;
+    },
+    root,
+  };
 }

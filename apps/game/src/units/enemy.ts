@@ -1,0 +1,590 @@
+import * as THREE from 'three';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { CONFIG } from '@peak/game-config';
+import {
+  createBrainState,
+  distXZ,
+  pickTarget,
+  type AttackTokens,
+  type EnemyBrainState,
+  type PartyTarget,
+} from '../ai/enemyBrain';
+import {
+  enableShadows,
+  fitHeightFeetOnGround,
+  loadGltf,
+} from '../assets/loadGltf';
+import type { CombatEvents } from '../combat/events';
+import {
+  NO_HIT,
+  sweepCone,
+  type Damageable,
+  type HitResult,
+  type MeleeHit,
+} from '../combat/melee';
+import { Layers, groups } from '../physics/layers';
+import type { PhysicsWorld } from '../physics/world';
+import {
+  createCharacterAnimator,
+  type CharacterAnimator,
+  type CharacterClips,
+} from './characterAnimator';
+import {
+  attachSword,
+  hideNamed,
+  shareTintedMaterial,
+} from './weapon';
+
+export type Enemy = Damageable & {
+  id: number;
+  mesh: THREE.Group;
+  body: RAPIER.RigidBody;
+  collider: RAPIER.Collider;
+  yaw: number;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+  brain: EnemyBrainState;
+  animator: CharacterAnimator;
+  flashMaterials: THREE.MeshStandardMaterial[];
+  horizontalSpeed: number;
+  /** Ring marker under feet (hostile read). */
+  ring: THREE.Mesh;
+  /** Ground sector telegraph during windup. */
+  telegraph: THREE.Mesh;
+  update: (
+    dt: number,
+    party: readonly PartyTarget[],
+    tokens: AttackTokens,
+    events: CombatEvents,
+  ) => void;
+  syncMesh: () => void;
+  /** Soft-fail: heal to full and return home (kills persist). */
+  resetAliveHome: () => void;
+  /** Full encounter restart. */
+  respawnHome: () => void;
+};
+
+let enemyId = 0;
+let knightTemplate: THREE.Object3D | null = null;
+
+async function loadKnightTemplate(): Promise<THREE.Object3D> {
+  if (knightTemplate) return knightTemplate;
+  const gltf = await loadGltf('/models/characters/Knight.glb');
+  knightTemplate = gltf.scene;
+  return knightTemplate;
+}
+
+const RING_COLOR = new THREE.Color(0xb3261e);
+const TELEGRAPH_COLOR = new THREE.Color(0xff3a2a);
+
+function makeRing(): THREE.Mesh {
+  const geo = new THREE.RingGeometry(0.45, 0.62, 24);
+  const mat = new THREE.MeshBasicMaterial({
+    color: RING_COLOR,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.04;
+  mesh.renderOrder = 8;
+  mesh.raycast = () => {};
+  mesh.userData.skipCameraCollision = true;
+  return mesh;
+}
+
+function makeTelegraphSector(range: number, coneDot: number): THREE.Mesh {
+  // coneDot = cos(halfAngle) → halfAngle
+  const half = Math.acos(THREE.MathUtils.clamp(coneDot, -1, 1));
+  const geo = new THREE.CircleGeometry(range, 16, -half, half * 2);
+  const mat = new THREE.MeshBasicMaterial({
+    color: TELEGRAPH_COLOR,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.05;
+  mesh.visible = false;
+  mesh.renderOrder = 9;
+  mesh.raycast = () => {};
+  mesh.userData.skipCameraCollision = true;
+  return mesh;
+}
+
+export async function createEnemy(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  home: { x: number; z: number },
+  clips: CharacterClips,
+): Promise<Enemy> {
+  const { rapier: RAPIER, world } = physics;
+  const cfg = CONFIG.enemy;
+  const y = CONFIG.encounter.hostileSpawnY;
+  const capsuleHeight = cfg.capsuleHalfHeight * 2 + cfg.capsuleRadius * 2;
+  const id = enemyId++;
+
+  const body = world.createRigidBody(
+    RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(home.x, y, home.z)
+      .lockRotations()
+      .setLinearDamping(1.4)
+      .setAngularDamping(4)
+      .setCanSleep(true),
+  );
+  const collider = world.createCollider(
+    RAPIER.ColliderDesc.capsule(cfg.capsuleHalfHeight, cfg.capsuleRadius)
+      .setMass(cfg.mass)
+      .setFriction(0.7)
+      .setRestitution(0.05)
+      .setCollisionGroups(
+        groups(
+          Layers.DUMMY,
+          Layers.GROUND |
+            Layers.PLAYER |
+            Layers.DUMMY |
+            Layers.PROP |
+            Layers.ALLY,
+        ),
+      ),
+    body,
+  );
+
+  const template = await loadKnightTemplate();
+  const visual = SkeletonUtils.clone(template);
+  enableShadows(visual);
+  fitHeightFeetOnGround(visual, CONFIG.world.allyHeight);
+  visual.position.y -= capsuleHeight / 2;
+  hideNamed(visual, 'Knight_Cape');
+  // Cold slate hostile tint (shift toward blue-grey).
+  const flashMaterials = shareTintedMaterial(visual);
+  for (const mat of flashMaterials) {
+    mat.color.setHex(0x4a5568);
+    mat.color.offsetHSL(0.55, -0.05, -0.08);
+  }
+
+  const mesh = new THREE.Group();
+  mesh.add(visual);
+  const ring = makeRing();
+  mesh.add(ring);
+  const telegraph = makeTelegraphSector(cfg.attackRange, cfg.attackConeDot);
+  mesh.add(telegraph);
+  mesh.traverse((obj) => {
+    obj.userData.skipCameraCollision = true;
+  });
+  scene.add(mesh);
+
+  await attachSword(visual);
+  const animator = createCharacterAnimator(visual, clips);
+  const brain = createBrainState(home.x, home.z);
+
+  let yaw = 0;
+  let hp: number = cfg.maxHp;
+  let alive = true;
+  let horizontalSpeed = 0;
+  let corpseTimer = 0;
+  const hitScratch: Damageable[] = [];
+
+  const setTelegraph = (active: boolean, progress: number): void => {
+    telegraph.visible = active;
+    const mat = telegraph.material as THREE.MeshBasicMaterial;
+    mat.opacity = active ? 0.15 + progress * 0.55 : 0;
+    // Squash the visual slightly during windup for capsule-era telegraph DNA.
+    const squash = active ? 1 - progress * 0.12 : 1;
+    visual.scale.y = squash;
+    visual.scale.x = 1 + (1 - squash) * 0.5;
+    visual.scale.z = 1 + (1 - squash) * 0.5;
+    for (const matFlash of flashMaterials) {
+      if (active) {
+        matFlash.emissive.setHex(0xff2200);
+        matFlash.emissiveIntensity = 0.3 + progress * 1.1;
+      }
+    }
+  };
+
+  const clearTelegraph = (): void => {
+    setTelegraph(false, 0);
+    visual.scale.set(1, 1, 1);
+    for (const mat of flashMaterials) {
+      mat.emissive.setHex(0x000000);
+      mat.emissiveIntensity = 1;
+    }
+  };
+
+  const faceToward = (tx: number, tz: number, dt: number): void => {
+    const t = body.translation();
+    const target = Math.atan2(tx - t.x, tz - t.z);
+    let delta = target - yaw;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    yaw += delta * Math.min(1, 10 * dt);
+  };
+
+  const setLinvelXZ = (vx: number, vz: number): void => {
+    const v = body.linvel();
+    body.setLinvel({ x: vx, y: v.y, z: vz }, true);
+  };
+
+  const beginWindup = (
+    focus: PartyTarget,
+    tokens: AttackTokens,
+    events: CombatEvents,
+  ): boolean => {
+    if (!tokens.tryClaim(id, focus)) return false;
+    brain.phase = 'windup';
+    brain.timer = cfg.windupMs / 1000;
+    brain.focus = focus;
+    brain.strikeDone = false;
+    animator.playUpper('chop', {
+      startAt: 0.05,
+      timeScale: 1,
+      fadeIn: 0.08,
+      fadeOut: 0.12,
+      endAt: 0.9,
+    });
+    const t = body.translation();
+    events.push({ kind: 'windup', x: t.x, y: t.y, z: t.z });
+    return true;
+  };
+
+  const resolveStrike = (events: CombatEvents): void => {
+    const t = body.translation();
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    const party = brain.focus ? [brain.focus] : [];
+    hitScratch.length = 0;
+    sweepCone(
+      {
+        x: t.x,
+        y: t.y,
+        z: t.z,
+        facingX: fx,
+        facingZ: fz,
+        range: cfg.attackRange,
+        coneDot: cfg.attackConeDot,
+        maxDy: CONFIG.combat.meleeMaxDy,
+      },
+      party,
+      hitScratch,
+    );
+    for (const target of hitScratch) {
+      const result = target.takeHit({
+        damage: cfg.attackDamage,
+        dirX: fx,
+        dirZ: fz,
+        impulse: 8,
+        stagger: false,
+      });
+      if (!result.hit) continue;
+      if ((target as PartyTarget).isHetman) {
+        events.push({
+          kind: 'hetmanHurt',
+          damage: cfg.attackDamage,
+          dirX: fx,
+          dirZ: fz,
+        });
+        if (result.killed) events.push({ kind: 'hetmanDown' });
+      }
+    }
+  };
+
+  const killEnemy = (): void => {
+    alive = false;
+    hp = 0;
+    brain.phase = 'dead';
+    brain.timer = 0;
+    brain.focus = null;
+    corpseTimer = cfg.corpseSec;
+    clearTelegraph();
+    ring.visible = false;
+    setLinvelXZ(0, 0);
+    body.sleep();
+    collider.setEnabled(false);
+    animator.playFull('death', { hold: true, fadeIn: 0.1 });
+  };
+
+  const enemy: Enemy = {
+    id,
+    team: 'hostile',
+    mesh,
+    body,
+    collider,
+    yaw: 0,
+    get hp() {
+      return hp;
+    },
+    set hp(v) {
+      hp = v;
+    },
+    maxHp: cfg.maxHp,
+    get alive() {
+      return alive;
+    },
+    set alive(v) {
+      alive = v;
+    },
+    brain,
+    animator,
+    flashMaterials,
+    horizontalSpeed: 0,
+    ring,
+    telegraph,
+    position: () => body.translation(),
+    takeHit(hit: MeleeHit): HitResult {
+      if (!alive || hit.damage <= 0) return NO_HIT;
+      hp = Math.max(0, hp - hit.damage);
+      body.wakeUp();
+      body.applyImpulse(
+        {
+          x: hit.dirX * hit.impulse,
+          y: hit.impulse * 0.2,
+          z: hit.dirZ * hit.impulse,
+        },
+        true,
+      );
+      alertNeighbours?.(enemy);
+      if (hit.stagger || brain.phase === 'windup') {
+        // Cancelling a windup is what makes the saber feel responsive.
+        clearTelegraph();
+        brain.phase = 'stagger';
+        brain.timer = cfg.staggerMs / 1000;
+        brain.focus = null;
+        brain.strikeDone = false;
+        animator.playFull('hit', { fadeIn: 0.04, fadeOut: 0.1, endAt: 0.4 });
+      } else if (brain.phase === 'guard') {
+        brain.phase = 'chase';
+      }
+      if (hp <= 0) {
+        killEnemy();
+        return { hit: true, killed: true };
+      }
+      return { hit: true, killed: false };
+    },
+    update(dt, party, tokens, events) {
+      if (brain.phase === 'dead') {
+        horizontalSpeed = 0;
+        corpseTimer -= dt;
+        if (corpseTimer < 1) {
+          mesh.visible = corpseTimer > 0;
+          mesh.position.y -= dt * 0.6;
+        }
+        if (corpseTimer <= 0) mesh.visible = false;
+        return;
+      }
+
+      const t = body.translation();
+      const homeDist = distXZ(t.x, t.z, brain.homeX, brain.homeZ);
+
+      if (brain.phase === 'stagger') {
+        setLinvelXZ(0, 0);
+        horizontalSpeed = 0;
+        brain.timer -= dt;
+        if (brain.timer <= 0) brain.phase = 'chase';
+        return;
+      }
+
+      if (brain.phase === 'windup') {
+        setLinvelXZ(0, 0);
+        horizontalSpeed = 0;
+        if (brain.focus?.alive) {
+          const p = brain.focus.position();
+          faceToward(p.x, p.z, dt);
+        }
+        const progress = 1 - brain.timer / (cfg.windupMs / 1000);
+        setTelegraph(true, progress);
+        telegraph.rotation.z = -yaw;
+        brain.timer -= dt;
+        if (brain.timer <= 0) {
+          brain.phase = 'strike';
+          brain.timer = 0.08;
+          brain.strikeDone = false;
+          clearTelegraph();
+        }
+        return;
+      }
+
+      if (brain.phase === 'strike') {
+        setLinvelXZ(0, 0);
+        horizontalSpeed = 0;
+        if (!brain.strikeDone) {
+          brain.strikeDone = true;
+          resolveStrike(events);
+        }
+        brain.timer -= dt;
+        if (brain.timer <= 0) {
+          tokens.release(id);
+          brain.phase = 'recover';
+          brain.timer = cfg.recoverMs / 1000;
+        }
+        return;
+      }
+
+      if (brain.phase === 'recover') {
+        setLinvelXZ(0, 0);
+        horizontalSpeed = 0;
+        brain.timer -= dt;
+        if (brain.timer <= 0) {
+          brain.phase = 'chase';
+          brain.focus = null;
+        }
+        return;
+      }
+
+      // guard / chase steering
+      if (homeDist > cfg.leashRadius) {
+        tokens.release(id);
+        brain.focus = null;
+        brain.phase = 'guard';
+        const dx = brain.homeX - t.x;
+        const dz = brain.homeZ - t.z;
+        const len = Math.hypot(dx, dz) || 1;
+        setLinvelXZ((dx / len) * cfg.moveSpeed * 0.7, (dz / len) * cfg.moveSpeed * 0.7);
+        faceToward(brain.homeX, brain.homeZ, dt);
+        horizontalSpeed = cfg.moveSpeed * 0.7;
+        if (homeDist < 0.6) {
+          setLinvelXZ(0, 0);
+          horizontalSpeed = 0;
+        }
+        return;
+      }
+
+      const target = pickTarget(t.x, t.z, party, cfg.aggroRadius);
+      if (!target) {
+        brain.phase = 'guard';
+        tokens.release(id);
+        const dx = brain.homeX - t.x;
+        const dz = brain.homeZ - t.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.4) {
+          setLinvelXZ((dx / d) * cfg.moveSpeed * 0.5, (dz / d) * cfg.moveSpeed * 0.5);
+          faceToward(brain.homeX, brain.homeZ, dt);
+          horizontalSpeed = cfg.moveSpeed * 0.5;
+        } else {
+          setLinvelXZ(0, 0);
+          horizontalSpeed = 0;
+        }
+        return;
+      }
+
+      brain.phase = 'chase';
+      const p = target.position();
+      const dist = distXZ(t.x, t.z, p.x, p.z);
+      faceToward(p.x, p.z, dt);
+
+      if (dist <= cfg.attackRange * 0.95) {
+        if (beginWindup(target, tokens, events)) {
+          setLinvelXZ(0, 0);
+          horizontalSpeed = 0;
+        } else {
+          // No token — hold the ring.
+          const dx = p.x - t.x;
+          const dz = p.z - t.z;
+          const len = Math.hypot(dx, dz) || 1;
+          const desired = cfg.ringRadius;
+          const err = dist - desired;
+          const speed = THREE.MathUtils.clamp(err * 2.2, -cfg.moveSpeed, cfg.moveSpeed);
+          setLinvelXZ((dx / len) * speed, (dz / len) * speed);
+          horizontalSpeed = Math.abs(speed);
+        }
+        return;
+      }
+
+      const dx = p.x - t.x;
+      const dz = p.z - t.z;
+      const len = Math.hypot(dx, dz) || 1;
+      setLinvelXZ((dx / len) * cfg.moveSpeed, (dz / len) * cfg.moveSpeed);
+      horizontalSpeed = cfg.moveSpeed;
+    },
+    syncMesh() {
+      if (!alive && !mesh.visible) return;
+      const t = body.translation();
+      if (alive) {
+        mesh.position.set(t.x, t.y, t.z);
+      }
+      mesh.rotation.y = yaw;
+      enemy.yaw = yaw;
+      enemy.horizontalSpeed = horizontalSpeed;
+    },
+    resetAliveHome() {
+      if (!alive) return;
+      hp = cfg.maxHp;
+      clearTelegraph();
+      tokensSafeRelease();
+      brain.phase = 'guard';
+      brain.timer = 0;
+      brain.focus = null;
+      body.setTranslation({ x: brain.homeX, y, z: brain.homeZ }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      yaw = 0;
+      animator.stopOneShots();
+      mesh.visible = true;
+      ring.visible = true;
+      collider.setEnabled(true);
+    },
+    respawnHome() {
+      alive = true;
+      hp = cfg.maxHp;
+      corpseTimer = 0;
+      clearTelegraph();
+      brain.phase = 'guard';
+      brain.timer = 0;
+      brain.focus = null;
+      body.wakeUp();
+      body.setTranslation({ x: brain.homeX, y, z: brain.homeZ }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      collider.setEnabled(true);
+      yaw = 0;
+      animator.stopOneShots();
+      mesh.visible = true;
+      mesh.position.set(brain.homeX, y, brain.homeZ);
+      ring.visible = true;
+      visual.scale.set(1, 1, 1);
+    },
+  };
+
+  // Local helper so resetAliveHome can release without a tokens arg.
+  let lastTokens: AttackTokens | null = null;
+  const tokensSafeRelease = (): void => {
+    lastTokens?.release(id);
+  };
+  const rawUpdate = enemy.update;
+  enemy.update = (dt, party, tokens, events) => {
+    lastTokens = tokens;
+    rawUpdate(dt, party, tokens, events);
+  };
+
+  return enemy;
+}
+
+let alertNeighbours: ((src: Enemy) => void) | null = null;
+
+export async function createEnemies(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  clips: CharacterClips,
+): Promise<Enemy[]> {
+  const list: Enemy[] = [];
+  for (const home of CONFIG.encounter.hostiles) {
+    list.push(await createEnemy(physics, scene, home, clips));
+  }
+  alertNeighbours = (src) => {
+    if (!src.alive) return;
+    const p = src.position();
+    const r = CONFIG.enemy.alertRadius;
+    for (const other of list) {
+      if (other === src || !other.alive) continue;
+      if (other.brain.phase !== 'guard') continue;
+      const o = other.position();
+      if (Math.hypot(o.x - p.x, o.z - p.z) <= r) {
+        other.brain.phase = 'chase';
+      }
+    }
+  };
+  return list;
+}
