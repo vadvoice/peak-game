@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Stage 2b in progress (2026-12-12)** — Stage 2 squad playable; combat readability (saber damage, §1.6 impact-core juice, KayKit idle/walk/run) shipping on greybox before villages. **P0 scale contract** (1 unit = 1 m) locked in `@peak/game-config` before Stage 3.  
+> Status: **Stage 2c in progress (2026-12-12)** — two-sided skirmish on the dressed approach strip (hostile guards, ally melee, saber swing read, gate objective). Stages 1–2b + P0/P1 closed. **P0 scale contract** (1 unit = 1 m) remains blocking before Stage 3 villages.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -265,6 +265,7 @@ juice: {
 | 1 (done) | Knockback impulse only; doc baseline for what’s missing |
 | 2 | Order `UIToast` stagger for horn CD |
 | 2b | `MeleeHit` impact core on saber (hitstop + flash + splat + shake) |
+| 2c | Saber arc/trail layers 1–2 + whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop only |
 | 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
 
 ---
@@ -517,6 +518,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | **2b** | **Combat readability (still greybox)** — saber hitbox + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run |
 | **P0** | **Scale contract (blocking before villages)** — 1 unit = 1 m; `CONFIG.world` + `scale-table.json`; debug ruler |
 | **P1** | **Dress approach strip** — continuous palisade + gate, Builder cabin/tower silhouettes, verge props, Kenney grass/tree masses; still one chunk, no hire UI |
+| **2c** | **Close the skirmish loop** — hostile damage, ally melee, saber swing read, skinned guards, clear-gate objective |
 | 3 | Village hubs + hire flow + chunked open-map traversal |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
 
@@ -603,6 +605,31 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 3. Hetman (Barbarian) + 4 Knight allies play idle/walk/run matching horizontal speed on Follow/Charge.
 4. Greybox reads as a skirmish loop, not a walking sim.
 
+### 4.7 Stage 2c — Close the skirmish loop (P2)
+
+**Goal:** Fighting with the host feels dangerous and responsive — Follow into fight → Hold → Charge → saber — without the fight feeling one-directional. Still one dressed 80×80 chunk.
+
+**Out of scope:** Pistol, Volley, Tabor, Yuka/NavMesh, roles, capture A–F letters, ally HP/downed, horn buff, curved Hetman blade / atlas recolor (P3), §1.6 trail layers 3–5.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| S2c-00 | Shared `Damageable` + `sweepCone` + combat event queue; saber / Charge / juice no longer hard-typed to `Dummy`; player-involved hitstop only; mixers get `dt = 0` during freeze |
+| S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
+| S2c-02 | Allies saber-tick on Follow (leash), Hold (anvil), Charge (per-ally nearest + contact impulse); light-tier juice; allies flinch/pushback but do not lose HP |
+| S2c-03 | KayKit 1H swing clip (upper-body layer) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–2; whoosh on swing vs impact on connect |
+| S2c-04 | ≥ half of combatants are skinned hostile Knights (cold tint, no cape, ground ring); 2 passive practice dummies remain near the first ramp |
+| S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
+
+#### Acceptance criteria
+
+1. Host can be killed; every hit on the Hetman was telegraphed; HP bar, death tip-down camera, and Space rise work.
+2. Allies kill hostiles without the player on Follow / Hold / Charge; miss SFX ≠ hit SFX; full scrum does not stutter from global hitstop.
+3. Follow into fight → Hold → Charge → saber → gate taken (banner + toast) reads as a two-sided skirmish.
+
+Tunables: `CONFIG.enemy` / `CONFIG.encounter` / extended `CONFIG.combat` / `CONFIG.hp` / `CONFIG.juice` in `@peak/game-config`.
+
 ---
 
 ## 5. Locked decisions (grill resolved)
@@ -622,7 +649,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | 11 | Audio | Punchy SFX + shouted order barks (EN placeholders → UK later) |
 | 12 | Multiplayer | Not before single-player fun |
 
-**Still soft:** exact death/respawn fantasy; whether “10” means including Hetman (assumed yes); skirmish win rules.
+**Still soft:** exact Sich death fantasy beyond the Stage 2c soft-fail stub; whether “10” means including Hetman (assumed yes). Skirmish win for 2c = clear gate guards (banner flip).
 
 ---
 
