@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Stage 2 playable (2026-12-12)** — tight Follow squad + Hold/Charge + EN barks on greybox; §4.5 acceptance pending host playtest; Yuka deferred until lerp fails on ramps.  
+> Status: **Stage 2b in progress (2026-12-12)** — Stage 2 squad playable; combat readability (saber damage, §1.6 impact-core juice, KayKit idle/walk/run) shipping on greybox before villages.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -247,18 +247,14 @@ Stage 1 has **no** juice module. When adding one:
 - **Trails:** three.js ribbon/plane with shader alpha along length; pool and reuse.
 - **Camera:** shake on follow rig only; clamp so §1.5 framing recovers within one beat.
 
-Tunable numbers belong in `@peak/game-config` `[ASSUMPTION: add when first juice channel ships]`:
+Tunable numbers live in `@peak/game-config` (`CONFIG.juice` / `CONFIG.combat` — shipped Stage 2b):
 
 ```ts
-// packages/game-config/src/config.ts — future sketch, not yet in repo
 juice: {
-  hitstopLightMs: 33,
   hitstopMediumMs: 67,
-  hitstopHeavyMs: 83,
   shakeMeleeAmp: 0.12,
-  shakeHeavyAmp: 0.28,
   flashFrames: 5,
-  trailFadeMs: 120,
+  splatLifeMs: 220,
 }
 ```
 
@@ -267,7 +263,8 @@ juice: {
 | Stage | Juice expectation |
 | --- | --- |
 | 1 (done) | Knockback impulse only; doc baseline for what’s missing |
-| 2 | `MeleeHit` minimum on shove/saber prototype; `UIToast` stagger for horn CD |
+| 2 | Order `UIToast` stagger for horn CD |
+| 2b | `MeleeHit` impact core on saber (hitstop + flash + splat + shake) |
 | 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
 
 ---
@@ -515,6 +512,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | --- | --- |
 | 1 | Hetman move/jump + follow camera + foggy greybox + knockback + Arsenal/Monomakh HP stub |
 | 2 | Tight Follow squad (≤10) + Hold/Charge + English order barks + SFX |
+| **2b** | **Combat readability (still greybox)** — saber hitbox + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run |
 | 3 | Village hubs + hire flow + chunked open-map traversal |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
 
@@ -548,6 +546,30 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 5. Order barks + horn cooldown toast readable (Arsenal/Monomakh hierarchy).
 6. Approach-path fantasy: host packs behind commander in one greybox chunk.
 7. Yuka not required to pass — add only if ground-seek fails on ramps/stakes.
+
+### 4.6 Stage 2b — Combat readability (greybox skirmish)
+
+**Goal:** Still inside the test chunk — saber hits that damage dummies, impact-core juice, and locomotion anims so the greybox feels like a skirmish, not a walking simulator.
+
+**Out of scope:** Villages / hire / open map, Yuka, pistol, full §1.6 arc-ribbon melee stack, enemy AI / damage to Hetman, Ukrainian VO, role variety.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| S2b-01 | F / LMB saber cone (`CONFIG.combat`) damages alive dummies + knockback; returns hit list |
+| S2b-02 | Dummies have HP / death / respawn (`CONFIG.dummy`); Charge contact applies `chargeDamage` |
+| S2b-03 | On saber connect: §1.6 impact core — hitstop + emissive flash + stylized splat + follow-cam shake (`CONFIG.juice`); `prefers-reduced-motion` skips shake |
+| S2b-04 | Impact SFX only when at least one dummy is hit |
+| S2b-05 | KayKit `Idle_A` / `Walking_A` / `Running_A` on Hetman + 4 Knight allies via `AnimationMixer`; speed-driven crossfade |
+| S2b-06 | Combat / juice / dummy tunables live in `@peak/game-config`; shipped GLBs listed in `docs/art/asset-manifest.json` |
+
+#### Acceptance criteria
+
+1. `pnpm --filter @peak/game dev` → F/LMB saber reduces dummy HP; knockback still reads; dead dummies grey out and respawn.
+2. On hit: brief hitstop + flash + warm splat + short shake (reduced-motion: no shake).
+3. Hetman (Barbarian) + 4 Knight allies play idle/walk/run matching horizontal speed on Follow/Charge.
+4. Greybox reads as a skirmish loop, not a walking sim.
 
 ---
 

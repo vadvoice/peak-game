@@ -4,6 +4,7 @@
 
 - **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — Hetman move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
 - **Stage 2 playable (2026-12-12):** Tight Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka only if lerp fails on ramps.
+- **Stage 2b in progress (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies (still greybox; before villages).
 
 ## Repository Layout
 
