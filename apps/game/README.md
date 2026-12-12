@@ -25,6 +25,10 @@ Then open the Vite URL (default `http://localhost:5173`). Click the canvas to lo
 
 Spec: `docs/architecture/STAGE-1-READY.md` · `docs/game-design-and-tech.md` §4
 
+## Config
+
+Gameplay tunables (speeds, camera, physics, HP, party, spawn) live in **`@peak/game-config`** — edit [`packages/game-config/src/config.ts`](../../packages/game-config/src/config.ts), not under this app.
+
 ## Layout
 
 - `public/fonts/` — **Arsenal SC** (primary UI) + **Monomakh** (accents), OFL

@@ -35,6 +35,9 @@ importers:
       '@dimforge/rapier3d-compat':
         specifier: 'catalog:'
         version: 0.21.0
+      '@peak/game-config':
+        specifier: workspace:*
+        version: link:../../packages/game-config
       three:
         specifier: 'catalog:'
         version: 0.187.0
@@ -51,6 +54,15 @@ importers:
       vite:
         specifier: 'catalog:'
         version: 6.4.6
+
+  packages/game-config:
+    devDependencies:
+      '@peak/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   packages/typescript-config: {}
 

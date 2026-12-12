@@ -1,0 +1,85 @@
+/** Shared game design / tunable shape (engine-agnostic). */
+
+export type Vec3 = {
+  x: number;
+  y: number;
+  z: number;
+};
+
+export type PlayerConfig = {
+  walkSpeed: number;
+  sprintSpeed: number;
+  jumpVelocity: number;
+  yawLerp: number;
+  capsuleHalfHeight: number;
+  capsuleRadius: number;
+  /** Visual mesh height (capsule total ≈ 2*half + 2*radius). */
+  eyeHeight: number;
+};
+
+export type CameraConfig = {
+  fov: number;
+  distance: number;
+  height: number;
+  lookAtHeight: number;
+  pitchMin: number;
+  pitchMax: number;
+  zoomMin: number;
+  zoomMax: number;
+  orbitSensitivity: number;
+  zoomSensitivity: number;
+  followLerp: number;
+  collisionRadius: number;
+  collisionPadding: number;
+};
+
+export type PhysicsConfig = {
+  gravity: number;
+  timestep: number;
+  controllerOffset: number;
+  autostepMaxHeight: number;
+  autostepMinWidth: number;
+  snapToGround: number;
+  characterMass: number;
+  shoveImpulse: number;
+  shoveCooldown: number;
+};
+
+export type HpConfig = {
+  max: number;
+  /** Optional regen tick shown in HUD (S1 stub display only). */
+  regenDisplay: number;
+};
+
+export type FogConfig = {
+  color: number;
+  density: number;
+};
+
+export type LightsConfig = {
+  hemiSky: number;
+  hemiGround: number;
+  hemiIntensity: number;
+  sunColor: number;
+  sunIntensity: number;
+};
+
+export type PartyConfig = {
+  /** Max party size including Hetman (hireable = max - 1). */
+  maxIncludingHetman: number;
+};
+
+export type SpawnConfig = {
+  hetman: Vec3;
+};
+
+export type GameConfig = {
+  player: PlayerConfig;
+  camera: CameraConfig;
+  physics: PhysicsConfig;
+  hp: HpConfig;
+  fog: FogConfig;
+  lights: LightsConfig;
+  party: PartyConfig;
+  spawn: SpawnConfig;
+};

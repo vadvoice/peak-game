@@ -1,5 +1,9 @@
-/** Tunable Stage 1 constants — speeds, camera, physics. */
+import type { GameConfig } from './types';
 
+/**
+ * Single editable surface for gameplay tunables.
+ * Change numbers here — apps/api import this package; do not fork copies in apps.
+ */
 export const CONFIG = {
   player: {
     walkSpeed: 6.5,
@@ -53,4 +57,17 @@ export const CONFIG = {
     sunColor: 0xffc878,
     sunIntensity: 2.6,
   },
-} as const;
+  party: {
+    maxIncludingHetman: 10,
+  },
+  spawn: {
+    hetman: { x: 0, y: 1.5, z: 10 },
+  },
+} as const satisfies GameConfig;
+
+/** Hireable slots = party max minus Hetman. */
+export function partyHireableMax(
+  maxIncludingHetman: number = CONFIG.party.maxIncludingHetman,
+): number {
+  return Math.max(0, maxIncludingHetman - 1);
+}

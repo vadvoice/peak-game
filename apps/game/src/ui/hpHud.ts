@@ -1,4 +1,4 @@
-import { CONFIG } from '../config';
+import { CONFIG } from '@peak/game-config';
 
 export type HpHud = {
   setHp: (current: number, max: number) => void;

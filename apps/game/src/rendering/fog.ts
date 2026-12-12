@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG } from '../config';
+import { CONFIG } from '@peak/game-config';
 
 export function applyFog(scene: THREE.Scene): void {
   const { color, density } = CONFIG.fog;

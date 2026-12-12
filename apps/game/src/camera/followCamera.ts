@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG } from '../config';
+import { CONFIG } from '@peak/game-config';
 import type { InputActions } from '../input/actions';
 
 export type FollowCamera = {

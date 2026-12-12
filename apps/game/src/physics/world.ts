@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CONFIG } from '../config';
+import { CONFIG } from '@peak/game-config';
 
 export type PhysicsWorld = {
   rapier: typeof RAPIER;

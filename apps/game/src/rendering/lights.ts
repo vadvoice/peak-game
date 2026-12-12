@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG } from '../config';
+import { CONFIG } from '@peak/game-config';
 
 export function addLights(scene: THREE.Scene): THREE.DirectionalLight {
   const { hemiSky, hemiGround, hemiIntensity, sunColor, sunIntensity } =

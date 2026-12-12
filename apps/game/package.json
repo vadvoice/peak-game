@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "catalog:",
+    "@peak/game-config": "workspace:*",
     "three": "catalog:"
   },
   "devDependencies": {

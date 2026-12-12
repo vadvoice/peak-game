@@ -1,6 +1,6 @@
 import './styles/main.css';
 import * as THREE from 'three';
-import { CONFIG } from './config';
+import { CONFIG } from '@peak/game-config';
 import { createFollowCamera } from './camera/followCamera';
 import { InputActions } from './input/actions';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
@@ -24,7 +24,12 @@ async function boot(): Promise<void> {
   const physics = await createPhysicsWorld();
   buildTestChunk(physics, scene);
 
-  const hetman = createHetman(physics, scene, new THREE.Vector3(0, 1.5, 10));
+  const spawn = CONFIG.spawn.hetman;
+  const hetman = createHetman(
+    physics,
+    scene,
+    new THREE.Vector3(spawn.x, spawn.y, spawn.z),
+  );
   hetman.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });

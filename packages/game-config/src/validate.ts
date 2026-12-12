@@ -1,0 +1,54 @@
+import type { GameConfig } from './types';
+
+function fail(message: string): never {
+  throw new Error(`@peak/game-config: ${message}`);
+}
+
+/** Runtime range checks for tunables (fail-fast at import). */
+export function assertGameConfig(config: GameConfig): void {
+  const { player, camera, physics, hp, fog, lights, party, spawn } = config;
+
+  if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
+  if (!(player.sprintSpeed >= player.walkSpeed)) {
+    fail('player.sprintSpeed must be >= walkSpeed');
+  }
+  if (!(player.jumpVelocity > 0)) fail('player.jumpVelocity must be > 0');
+  if (!(player.capsuleHalfHeight > 0 && player.capsuleRadius > 0)) {
+    fail('player capsule sizes must be > 0');
+  }
+
+  if (!(camera.pitchMin < camera.pitchMax)) {
+    fail('camera.pitchMin must be < pitchMax');
+  }
+  if (!(camera.zoomMin < camera.zoomMax)) {
+    fail('camera.zoomMin must be < zoomMax');
+  }
+  if (!(camera.fov > 0 && camera.fov < 180)) fail('camera.fov out of range');
+  if (!(camera.distance > 0 && camera.followLerp > 0)) {
+    fail('camera.distance and followLerp must be > 0');
+  }
+
+  if (!(physics.timestep > 0 && physics.timestep <= 1 / 30)) {
+    fail('physics.timestep must be in (0, 1/30]');
+  }
+  if (!(physics.characterMass > 0)) fail('physics.characterMass must be > 0');
+  if (!(physics.shoveImpulse > 0 && physics.shoveCooldown >= 0)) {
+    fail('physics shoveImpulse/cooldown invalid');
+  }
+
+  if (!(hp.max > 0)) fail('hp.max must be > 0');
+  if (!(hp.regenDisplay >= 0)) fail('hp.regenDisplay must be >= 0');
+
+  if (!(fog.density >= 0)) fail('fog.density must be >= 0');
+  if (!(lights.hemiIntensity >= 0 && lights.sunIntensity >= 0)) {
+    fail('light intensities must be >= 0');
+  }
+
+  if (!(party.maxIncludingHetman >= 1)) {
+    fail('party.maxIncludingHetman must be >= 1');
+  }
+
+  if (!Number.isFinite(spawn.hetman.x + spawn.hetman.y + spawn.hetman.z)) {
+    fail('spawn.hetman must be finite');
+  }
+}
