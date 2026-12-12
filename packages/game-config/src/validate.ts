@@ -6,8 +6,20 @@ function fail(message: string): never {
 
 /** Runtime range checks for tunables (fail-fast at import). */
 export function assertGameConfig(config: GameConfig): void {
-  const { player, camera, physics, hp, fog, lights, party, orders, spawn } =
-    config;
+  const {
+    player,
+    camera,
+    physics,
+    combat,
+    dummy,
+    juice,
+    hp,
+    fog,
+    lights,
+    party,
+    orders,
+    spawn,
+  } = config;
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
   if (!(player.sprintSpeed >= player.walkSpeed)) {
@@ -42,8 +54,25 @@ export function assertGameConfig(config: GameConfig): void {
     fail('physics.timestep must be in (0, 1/30]');
   }
   if (!(physics.characterMass > 0)) fail('physics.characterMass must be > 0');
-  if (!(physics.shoveImpulse > 0 && physics.shoveCooldown >= 0)) {
-    fail('physics shoveImpulse/cooldown invalid');
+  if (!(physics.shoveImpulse > 0)) fail('physics.shoveImpulse must be > 0');
+
+  if (!(combat.saberRange > 0 && combat.saberConeDot >= -1 && combat.saberConeDot <= 1)) {
+    fail('combat saberRange/coneDot invalid');
+  }
+  if (!(combat.saberDamage > 0 && combat.saberCooldown >= 0)) {
+    fail('combat saberDamage/cooldown invalid');
+  }
+  if (!(combat.chargeDamage >= 0)) fail('combat.chargeDamage must be >= 0');
+
+  if (!(dummy.maxHp > 0 && dummy.respawnSec > 0)) {
+    fail('dummy maxHp/respawnSec must be > 0');
+  }
+
+  if (!(juice.hitstopMediumMs >= 0 && juice.shakeMeleeAmp >= 0)) {
+    fail('juice hitstop/shake invalid');
+  }
+  if (!(juice.flashFrames >= 0 && juice.splatLifeMs > 0)) {
+    fail('juice flashFrames/splatLifeMs invalid');
   }
 
   if (!(hp.max > 0)) fail('hp.max must be > 0');

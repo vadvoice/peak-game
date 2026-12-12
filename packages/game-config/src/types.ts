@@ -45,8 +45,30 @@ export type PhysicsConfig = {
   autostepMinWidth: number;
   snapToGround: number;
   characterMass: number;
+  /** Knockback impulse magnitude for saber / Charge contact. */
   shoveImpulse: number;
-  shoveCooldown: number;
+};
+
+export type CombatConfig = {
+  saberRange: number;
+  /** Min facing·toward-target on XZ (1 = dead ahead). */
+  saberConeDot: number;
+  saberDamage: number;
+  saberCooldown: number;
+  /** Light HP damage when an ally touches a dummy on Charge. */
+  chargeDamage: number;
+};
+
+export type DummyConfig = {
+  maxHp: number;
+  respawnSec: number;
+};
+
+export type JuiceConfig = {
+  hitstopMediumMs: number;
+  shakeMeleeAmp: number;
+  flashFrames: number;
+  splatLifeMs: number;
 };
 
 export type HpConfig = {
@@ -114,6 +136,9 @@ export type GameConfig = {
   player: PlayerConfig;
   camera: CameraConfig;
   physics: PhysicsConfig;
+  combat: CombatConfig;
+  dummy: DummyConfig;
+  juice: JuiceConfig;
   hp: HpConfig;
   fog: FogConfig;
   lights: LightsConfig;

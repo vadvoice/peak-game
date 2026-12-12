@@ -11,9 +11,12 @@ export type { LayerId } from './layers';
 export { assertGameConfig } from './validate';
 export type {
   CameraConfig,
+  CombatConfig,
+  DummyConfig,
   FogConfig,
   GameConfig,
   HpConfig,
+  JuiceConfig,
   LightsConfig,
   OrdersConfig,
   PartyConfig,

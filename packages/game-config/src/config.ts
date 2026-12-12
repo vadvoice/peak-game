@@ -41,7 +41,23 @@ export const CONFIG = {
     snapToGround: 0.4,
     characterMass: 80,
     shoveImpulse: 24,
-    shoveCooldown: 0.32,
+  },
+  combat: {
+    saberRange: 2.2,
+    saberConeDot: 0.25,
+    saberDamage: 28,
+    saberCooldown: 0.32,
+    chargeDamage: 8,
+  },
+  dummy: {
+    maxHp: 100,
+    respawnSec: 4,
+  },
+  juice: {
+    hitstopMediumMs: 67,
+    shakeMeleeAmp: 0.12,
+    flashFrames: 5,
+    splatLifeMs: 220,
   },
   hp: {
     max: 100,
