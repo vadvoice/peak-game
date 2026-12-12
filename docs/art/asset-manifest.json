@@ -169,6 +169,48 @@
     "notes": "Stage 1 theme-wedge Hetman body. Kit: kaykit-adventurers-2.0-free."
   },
   {
+    "id": "shipped-ally-knight",
+    "path": "apps/game/public/models/characters/Knight.glb",
+    "role": "character-ally",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — Knight",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Stage 2b Follow squad bodies (SkeletonUtils clones). Kit: kaykit-adventurers-2.0-free."
+  },
+  {
+    "id": "shipped-rig-medium-movement-basic",
+    "path": "apps/game/public/models/animations/Rig_Medium_MovementBasic.glb",
+    "role": "animation-locomotion",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 — Rig_Medium MovementBasic",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Walking_A / Running_A for Rig_Medium. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-rig-medium-general",
+    "path": "apps/game/public/models/animations/Rig_Medium_General.glb",
+    "role": "animation-idle",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 — Rig_Medium General",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Idle_A for Rig_Medium. Kit: kaykit-character-animations-1.1."
+  },
+  {
     "id": "shipped-fence-wood-straight",
     "path": "apps/game/public/models/environment/fence_wood_straight.gltf",
     "role": "environment-palisade",
