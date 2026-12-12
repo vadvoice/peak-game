@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '@peak/game-config';
+import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 
-export type Dummy = {
+/** Passive practice target: takes hits, never fights back, respawns. */
+export type Dummy = Damageable & {
   mesh: THREE.Mesh;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
@@ -14,18 +16,8 @@ export type Dummy = {
   spawnPos: { x: number; y: number; z: number };
   /** Seconds until respawn when dead; 0 when alive. */
   respawnIn: number;
-  /** Cooldown before Charge can damage again (seconds). */
-  chargeHitCd: number;
   baseColor: THREE.Color;
 };
-
-export type DamageResult = {
-  hit: boolean;
-  killed: boolean;
-  point: THREE.Vector3;
-};
-
-const _hitPoint = new THREE.Vector3();
 
 export function createDummies(
   physics: PhysicsWorld,
@@ -33,14 +25,6 @@ export function createDummies(
 ): Dummy[] {
   const { rapier: RAPIER, world } = physics;
   const dummies: Dummy[] = [];
-  const positions: Array<[number, number, number]> = [
-    [2.5, 1.2, -2],
-    [-2.2, 1.2, -4],
-    [1.5, 1.2, -8],
-    [-3, 1.2, -11],
-    [3.5, 1.2, -14],
-    [0, 1.2, -18],
-  ];
 
   const mat = new THREE.MeshStandardMaterial({
     color: 0x5c6b7a,
@@ -48,7 +32,7 @@ export function createDummies(
     metalness: 0.15,
   });
 
-  for (const [x, y, z] of positions) {
+  for (const { x, y, z } of CONFIG.encounter.dummies) {
     const body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(x, y, z)
@@ -74,18 +58,19 @@ export function createDummies(
       body,
     );
 
+    const meshMat = mat.clone();
+    meshMat.color.setHSL(0.55 + Math.random() * 0.08, 0.25, 0.4);
     const mesh = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.32, 0.8, 4, 8),
-      mat.clone(),
+      meshMat,
     );
-    const meshMat = mesh.material as THREE.MeshStandardMaterial;
-    meshMat.color.setHSL(0.55 + Math.random() * 0.08, 0.25, 0.4);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.skipCameraCollision = true;
     scene.add(mesh);
 
-    dummies.push({
+    const dummy: Dummy = {
+      team: 'neutral',
       mesh,
       body,
       collider,
@@ -94,38 +79,31 @@ export function createDummies(
       alive: true,
       spawnPos: { x, y, z },
       respawnIn: 0,
-      chargeHitCd: 0,
       baseColor: meshMat.color.clone(),
-    });
+      flashMaterials: [meshMat],
+      position: () => body.translation(),
+      takeHit(hit: MeleeHit): HitResult {
+        if (!dummy.alive || hit.damage <= 0) return NO_HIT;
+        body.applyImpulse(
+          {
+            x: hit.dirX * hit.impulse,
+            y: hit.impulse * 0.25,
+            z: hit.dirZ * hit.impulse,
+          },
+          true,
+        );
+        dummy.hp = Math.max(0, dummy.hp - hit.damage);
+        if (dummy.hp <= 0) {
+          killDummy(dummy);
+          return { hit: true, killed: true };
+        }
+        return { hit: true, killed: false };
+      },
+    };
+    dummies.push(dummy);
   }
 
   return dummies;
-}
-
-/**
- * Apply HP damage + knockback. Dead dummies ignore further hits until respawn.
- */
-export function applyDamage(
-  dummy: Dummy,
-  amount: number,
-  impulse: { x: number; y: number; z: number },
-): DamageResult {
-  if (!dummy.alive || amount <= 0) {
-    return { hit: false, killed: false, point: _hitPoint.set(0, 0, 0) };
-  }
-
-  const t = dummy.body.translation();
-  _hitPoint.set(t.x, t.y, t.z);
-
-  dummy.body.applyImpulse(impulse, true);
-  dummy.hp = Math.max(0, dummy.hp - amount);
-
-  if (dummy.hp <= 0) {
-    killDummy(dummy);
-    return { hit: true, killed: true, point: _hitPoint.clone() };
-  }
-
-  return { hit: true, killed: false, point: _hitPoint.clone() };
 }
 
 function killDummy(dummy: Dummy): void {
@@ -137,8 +115,6 @@ function killDummy(dummy: Dummy): void {
   dummy.body.sleep();
   const mat = dummy.mesh.material as THREE.MeshStandardMaterial;
   mat.color.setHex(0x3a3a42);
-  mat.emissive.setHex(0x000000);
-  dummy.mesh.visible = true;
 }
 
 function respawnDummy(dummy: Dummy): void {
@@ -153,13 +129,11 @@ function respawnDummy(dummy: Dummy): void {
   dummy.body.wakeUp();
   const mat = dummy.mesh.material as THREE.MeshStandardMaterial;
   mat.color.copy(dummy.baseColor);
-  mat.emissive.setHex(0x000000);
 }
 
-/** Tick respawn + Charge hit cooldowns; call once per rendered frame. */
+/** Tick respawn timers; call once per rendered frame. */
 export function updateDummies(dummies: Dummy[], dt: number): void {
   for (const d of dummies) {
-    if (d.chargeHitCd > 0) d.chargeHitCd = Math.max(0, d.chargeHitCd - dt);
     if (d.alive) continue;
     d.respawnIn -= dt;
     if (d.respawnIn <= 0) respawnDummy(d);

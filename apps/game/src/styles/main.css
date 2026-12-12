@@ -141,3 +141,79 @@ canvas {
 #order-toast.is-fading {
   opacity: 0;
 }
+
+#objective-hud {
+  position: fixed;
+  left: 50%;
+  top: max(14px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 11;
+  pointer-events: none;
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: #f3e6d0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+#objective-hud.is-hidden {
+  display: none;
+}
+
+#death-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(20, 8, 6, 0.15) 0%,
+    rgba(12, 4, 4, 0.72) 70%
+  );
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease;
+}
+
+#death-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.death-title {
+  font-family: 'Monomakh', 'Times New Roman', serif;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  letter-spacing: 0.08em;
+  color: #f3e6d0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+.death-hint {
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-size: 1rem;
+  color: rgba(243, 230, 208, 0.85);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+#hurt-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 45%,
+    rgba(140, 18, 12, 0.55) 100%
+  );
+}
+
+#hurt-vignette.is-on {
+  opacity: 0.85;
+}

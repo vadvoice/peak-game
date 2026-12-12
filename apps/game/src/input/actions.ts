@@ -15,6 +15,7 @@ export class InputActions {
   private orderChargePressed = false;
   private hornPressed = false;
   private debugScaleRulerPressed = false;
+  private restartPressed = false;
 
   constructor(private readonly canvas: HTMLElement) {
     window.addEventListener('keydown', this.onKeyDown);
@@ -123,6 +124,15 @@ export class InputActions {
     return false;
   }
 
+  /** Edge-triggered encounter restart (Enter). */
+  consumeRestart(): boolean {
+    if (this.restartPressed) {
+      this.restartPressed = false;
+      return true;
+    }
+    return false;
+  }
+
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat) return;
     this.keys.add(e.code);
@@ -138,6 +148,9 @@ export class InputActions {
     }
     if (e.code === 'KeyR') this.hornPressed = true;
     if (e.code === 'Backquote') this.debugScaleRulerPressed = true;
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+      this.restartPressed = true;
+    }
     if (e.code === 'Space') {
       this.jumpPressed = true;
       e.preventDefault();

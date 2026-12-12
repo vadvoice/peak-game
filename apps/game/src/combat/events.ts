@@ -1,0 +1,64 @@
+import type { Damageable } from './melee';
+
+export type CombatSource = 'hetman' | 'ally' | 'enemy';
+
+/**
+ * Plain facts emitted by the fixed step. Presentation (juice, SFX, HUD,
+ * objective) reacts when main drains the queue once per rendered frame.
+ */
+export type CombatEvent =
+  /** A swing started (whoosh), whether or not it will connect. */
+  | { kind: 'swing'; source: CombatSource }
+  /** A swing finished its active window without touching anything. */
+  | { kind: 'miss'; source: CombatSource }
+  | {
+      kind: 'hit';
+      source: CombatSource;
+      target: Damageable;
+      x: number;
+      y: number;
+      z: number;
+      dirX: number;
+      dirZ: number;
+      /** First contact after a Charge order (heavier read than an ally tick). */
+      heavy: boolean;
+    }
+  | {
+      kind: 'kill';
+      source: CombatSource;
+      target: Damageable;
+      x: number;
+      y: number;
+      z: number;
+      dirX: number;
+      dirZ: number;
+    }
+  /** An enemy began its telegraphed attack. */
+  | { kind: 'windup'; x: number; y: number; z: number }
+  | { kind: 'hetmanHurt'; damage: number; dirX: number; dirZ: number }
+  | { kind: 'hetmanDown' };
+
+export type CombatEvents = {
+  push: (ev: CombatEvent) => void;
+  /** Deliver queued events in order, then clear. */
+  drain: (handle: (ev: CombatEvent) => void) => void;
+};
+
+export function createCombatEvents(): CombatEvents {
+  let queue: CombatEvent[] = [];
+  let spare: CombatEvent[] = [];
+  return {
+    push(ev) {
+      queue.push(ev);
+    },
+    drain(handle) {
+      if (queue.length === 0) return;
+      // Swap so handlers may push follow-up events without re-entrancy issues.
+      const batch = queue;
+      queue = spare;
+      for (let i = 0; i < batch.length; i++) handle(batch[i]!);
+      batch.length = 0;
+      spare = batch;
+    },
+  };
+}

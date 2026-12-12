@@ -1,0 +1,98 @@
+import type * as THREE from 'three';
+
+export type Team = 'party' | 'hostile' | 'neutral';
+
+export type MeleeHit = {
+  damage: number;
+  /** Unit XZ direction the blow travels (attacker → target). */
+  dirX: number;
+  dirZ: number;
+  /** Knockback strength; each target maps it to its own physics. */
+  impulse: number;
+  /** Heavy blows interrupt a windup and stun; ally ticks do not. */
+  stagger: boolean;
+};
+
+export type HitResult = {
+  hit: boolean;
+  killed: boolean;
+};
+
+export const NO_HIT: HitResult = Object.freeze({ hit: false, killed: false });
+
+/** Anything a melee cone can strike: dummies, hostiles, allies, the Hetman. */
+export type Damageable = {
+  readonly team: Team;
+  readonly alive: boolean;
+  /** Body centre in world space. */
+  position(): { x: number; y: number; z: number };
+  takeHit(hit: MeleeHit): HitResult;
+  /** Materials to flash on impact (one per unit, shared by its meshes). */
+  readonly flashMaterials: readonly THREE.MeshStandardMaterial[];
+};
+
+export type ConeQuery = {
+  x: number;
+  y: number;
+  z: number;
+  /** Unit facing on XZ. */
+  facingX: number;
+  facingZ: number;
+  range: number;
+  /** Min facing·toward-target (1 = dead ahead, 0 = half-plane). */
+  coneDot: number;
+  /** Max vertical gap between centres. */
+  maxDy: number;
+};
+
+/**
+ * Collect alive targets inside a flat cone. Appends to `out` and returns it;
+ * pass a reused array to stay allocation-free in the fixed step.
+ */
+export function sweepCone<T extends Damageable>(
+  q: ConeQuery,
+  targets: readonly T[],
+  out: T[] = [],
+): T[] {
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i]!;
+    if (!target.alive) continue;
+    const p = target.position();
+    if (Math.abs(p.y - q.y) > q.maxDy) continue;
+    const dx = p.x - q.x;
+    const dz = p.z - q.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > q.range) continue;
+    // Overlapping bodies always connect — there is no meaningful bearing.
+    if (dist > 1e-3) {
+      const toward = (dx * q.facingX + dz * q.facingZ) / dist;
+      if (toward < q.coneDot) continue;
+    }
+    out.push(target);
+  }
+  return out;
+}
+
+/** Nearest alive target on XZ within `maxRange`, or null. */
+export function nearestTarget<T extends Damageable>(
+  x: number,
+  z: number,
+  targets: readonly T[],
+  maxRange: number,
+  team?: Team,
+): T | null {
+  let best: T | null = null;
+  let bestDist = maxRange;
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i]!;
+    if (!target.alive) continue;
+    if (team !== undefined && target.team !== team) continue;
+    const p = target.position();
+    const dist = Math.hypot(p.x - x, p.z - z);
+    if (dist <= bestDist) {
+      bestDist = dist;
+      best = target;
+    }
+  }
+  return best;
+}

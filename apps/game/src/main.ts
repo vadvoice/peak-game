@@ -1,15 +1,26 @@
 import './styles/main.css';
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
+import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import { createOrderState, ORDER_BARKS } from './ai/orders';
 import {
+  playDeath,
   playHornStub,
+  playHurt,
+  playLightImpact,
   playMeleeImpact,
+  playMiss,
   playOrderBark,
+  playSwingWhoosh,
+  playWindupCue,
+  preloadSfx,
 } from './audio/sfx';
 import { createFollowCamera } from './camera/followCamera';
+import { createCombatEvents } from './combat/events';
 import { createScaleRuler } from './debug/scaleRuler';
 import { createJuiceSystem } from './feel/juice';
+import { createSwingTrailSystem } from './feel/swingTrail';
+import { createEncounter } from './game/encounter';
 import { InputActions } from './input/actions';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createHetman } from './player/hetmanController';
@@ -17,10 +28,15 @@ import { createRenderer } from './rendering/createRenderer';
 import { applyFog } from './rendering/fog';
 import { addLights } from './rendering/lights';
 import { addControlsHint } from './ui/controlsHint';
+import { createDeathOverlay } from './ui/deathOverlay';
 import { createHpHud } from './ui/hpHud';
+import { createHurtVignette } from './ui/hurtVignette';
+import { createObjectiveHud } from './ui/objectiveHud';
 import { createOrderToast } from './ui/orderToast';
-import { loadLocomotionClips } from './units/characterAnimator';
+import { loadCharacterClips } from './units/characterAnimator';
+import { createEnemies } from './units/enemy';
 import { createSquad } from './units/squad';
+import { createGateBanner } from './world/banner';
 import { buildTestChunk } from './world/buildTestChunk';
 import {
   createDummies,
@@ -32,6 +48,8 @@ async function boot(): Promise<void> {
   const app = document.querySelector<HTMLElement>('#app');
   if (!app) throw new Error('#app missing');
 
+  preloadSfx();
+
   const { renderer, scene, camera } = createRenderer(app);
   applyFog(scene);
   const sun = addLights(scene);
@@ -39,21 +57,24 @@ async function boot(): Promise<void> {
   const physics = await createPhysicsWorld();
   await buildTestChunk(physics, scene);
 
-  const locoClips = await loadLocomotionClips();
+  const clips = await loadCharacterClips();
 
   const spawn = CONFIG.spawn.hetman;
   const hetman = await createHetman(
     physics,
     scene,
     new THREE.Vector3(spawn.x, spawn.y, spawn.z),
-    locoClips,
+    clips,
   );
   hetman.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
 
-  const squad = await createSquad(physics, scene, spawn, locoClips);
+  const squad = await createSquad(physics, scene, spawn, clips);
   const dummies = createDummies(physics, scene);
+  const hostiles = await createEnemies(physics, scene, clips);
+  const banner = await createGateBanner(scene);
+
   const scaleRuler = createScaleRuler(
     scene,
     new THREE.Vector3(spawn.x + 2.5, 0, spawn.z - 2),
@@ -63,10 +84,23 @@ async function boot(): Promise<void> {
   const orders = createOrderState('follow');
   const toast = createOrderToast(app);
   const juice = createJuiceSystem(scene);
+  const trails = createSwingTrailSystem(scene);
+  const events = createCombatEvents();
+  const tokens = createAttackTokens();
   const shake = new THREE.Vector3();
 
-  createHpHud(app);
+  const hpHud = createHpHud(app);
+  const objective = createObjectiveHud(app);
+  const deathOverlay = createDeathOverlay(app);
+  const vignette = createHurtVignette(app);
   addControlsHint(app);
+
+  const encounter = createEncounter({
+    hostiles,
+    banner,
+    objective,
+    toast,
+  });
 
   let hornCooldown = 0;
 
@@ -77,41 +111,93 @@ async function boot(): Promise<void> {
   let accumulator = 0;
   const step = CONFIG.physics.timestep;
 
+  /** Hostiles + practice dummies — everything the saber / allies can hit. */
+  const buildTargets = () => [...hostiles, ...dummies];
+
+  const partyTargets = (): PartyTarget[] => [
+    hetman,
+    ...squad.allies,
+  ];
+
+  const doRespawn = (): void => {
+    deathOverlay.hide();
+    juice.clear();
+    trails.clear();
+    tokens.clear();
+    hetman.respawn(spawn);
+    hpHud.setHp(hetman.hp, hetman.maxHp);
+    orders.set('follow');
+    squad.reform({
+      x: spawn.x,
+      y: spawn.y,
+      z: spawn.z,
+      yaw: 0,
+    });
+    encounter.onHetmanDown();
+  };
+
+  const doRestart = (): void => {
+    deathOverlay.hide();
+    juice.clear();
+    trails.clear();
+    tokens.clear();
+    hetman.respawn(spawn);
+    hpHud.setHp(hetman.hp, hetman.maxHp);
+    orders.set('follow');
+    squad.reform({
+      x: spawn.x,
+      y: spawn.y,
+      z: spawn.z,
+      yaw: 0,
+    });
+    encounter.restart();
+  };
+
   renderer.setAnimationLoop(() => {
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
     hornCooldown = Math.max(0, hornCooldown - dt);
 
-    if (input.consumeOrderFollow()) {
-      orders.set('follow');
-      toast.show(ORDER_BARKS.follow);
-      playOrderBark();
-    }
-    if (input.consumeOrderHold()) {
-      const t = hetman.body.translation();
-      squad.snapshotHoldSlots({
-        x: t.x,
-        y: t.y,
-        z: t.z,
-        yaw: hetman.yaw(),
-      });
-      orders.set('hold');
-      toast.show(ORDER_BARKS.hold);
-      playOrderBark();
-    }
-    if (input.consumeOrderCharge()) {
-      orders.set('charge');
-      toast.show(ORDER_BARKS.charge);
-      playOrderBark();
+    if (input.consumeRestart()) {
+      doRestart();
     }
 
-    if (input.consumeHorn()) {
-      if (hornCooldown > 0) {
-        toast.show('HORN IS ON COOLDOWN.');
-      } else {
-        hornCooldown = CONFIG.orders.hornCooldownMs / 1000;
-        toast.show('Horn!');
-        playHornStub();
+    if (hetman.downed) {
+      if (deathOverlay.canRespawn() && input.consumeJump()) {
+        doRespawn();
+      }
+    } else {
+      if (input.consumeOrderFollow()) {
+        orders.set('follow');
+        toast.show(ORDER_BARKS.follow);
+        playOrderBark();
+      }
+      if (input.consumeOrderHold()) {
+        const t = hetman.body.translation();
+        squad.snapshotHoldSlots({
+          x: t.x,
+          y: t.y,
+          z: t.z,
+          yaw: hetman.yaw(),
+        });
+        orders.set('hold');
+        toast.show(ORDER_BARKS.hold);
+        playOrderBark();
+      }
+      if (input.consumeOrderCharge()) {
+        orders.set('charge');
+        toast.show(ORDER_BARKS.charge);
+        playOrderBark();
+      }
+
+      if (input.consumeHorn()) {
+        if (hornCooldown > 0) {
+          toast.show('HORN IS ON COOLDOWN.');
+        } else {
+          hornCooldown = CONFIG.orders.hornCooldownMs / 1000;
+          toast.show('Horn!');
+          playHornStub();
+        }
       }
     }
 
@@ -119,50 +205,138 @@ async function boot(): Promise<void> {
       scaleRuler.visible = !scaleRuler.visible;
     }
 
-    const saber = hetman.trySaber(input, dummies);
-    if (saber.swung && saber.hits.length > 0) {
-      playMeleeImpact();
-      for (const hit of saber.hits) {
-        const t = hit.body.translation();
-        juice.emitMeleeHit({
-          point: new THREE.Vector3(t.x, t.y, t.z),
-          direction: saber.direction,
-          tier: 'medium',
-          target: hit,
-        });
-      }
-    }
-
     const move = input.getMove();
-    const moving = move.x * move.x + move.z * move.z > 1e-6;
+    const moving = !hetman.downed && move.x * move.x + move.z * move.z > 1e-6;
 
     const frozen = juice.tickHitstop(dt);
-    if (!frozen) {
+    if (!frozen && !hetman.downed) {
       accumulator += dt;
       while (accumulator >= step) {
-        hetman.update(step, input, follow.yaw());
+        const targets = buildTargets();
+        hetman.update(step, input, follow.yaw(), targets, events);
         const t = hetman.body.translation();
         squad.update(
           step,
           orders.current,
           { x: t.x, y: t.y, z: t.z, yaw: hetman.yaw() },
-          dummies,
+          targets,
+          events,
         );
+        const party = partyTargets();
+        for (const enemy of hostiles) {
+          enemy.update(step, party, tokens, events);
+        }
         stepPhysics(physics);
         accumulator -= step;
       }
     }
 
     updateDummies(dummies, dt);
+    encounter.update(dt);
     juice.update(dt);
+    trails.update(dt);
+    vignette.update(dt);
 
-    // Animators keep ticking during hitstop so pose doesn't freeze mid-stride.
-    hetman.animator.update(dt, frozen ? 0 : hetman.horizontalSpeed());
-    squad.updateAnim(dt);
+    // Animators keep ticking; hitstop passes dt=0 so the pose holds.
+    const animDt = frozen ? 0 : dt;
+    hetman.animator.update(
+      animDt,
+      frozen || hetman.downed ? 0 : hetman.horizontalSpeed(),
+    );
+    squad.updateAnim(animDt);
+    for (const enemy of hostiles) {
+      enemy.animator.update(animDt, frozen ? 0 : enemy.horizontalSpeed);
+    }
+
+    // Drain combat events → juice / SFX / HUD / objective.
+    events.drain((ev) => {
+      encounter.handleCombatEvent(ev);
+      switch (ev.kind) {
+        case 'swing': {
+          playSwingWhoosh();
+          if (ev.source === 'hetman') {
+            const t = hetman.body.translation();
+            trails.emit({
+              x: t.x,
+              y: t.y,
+              z: t.z,
+              yaw: hetman.yaw(),
+              range: CONFIG.combat.saberRange,
+              coneDot: CONFIG.combat.saberConeDot,
+            });
+          }
+          break;
+        }
+        case 'miss':
+          if (ev.source === 'hetman') playMiss();
+          break;
+        case 'hit': {
+          const playerInvolved = ev.source === 'hetman' || ev.heavy;
+          juice.emitImpact({
+            x: ev.x,
+            y: ev.y,
+            z: ev.z,
+            dirX: ev.dirX,
+            dirZ: ev.dirZ,
+            tier: ev.source === 'hetman' || ev.heavy ? 'medium' : 'light',
+            target: ev.target,
+            playerInvolved,
+          });
+          if (ev.source === 'hetman' || ev.heavy) playMeleeImpact();
+          else playLightImpact();
+          break;
+        }
+        case 'kill': {
+          juice.emitImpact({
+            x: ev.x,
+            y: ev.y,
+            z: ev.z,
+            dirX: ev.dirX,
+            dirZ: ev.dirZ,
+            tier: ev.source === 'hetman' ? 'kill' : 'light',
+            target: ev.target,
+            playerInvolved: ev.source === 'hetman',
+          });
+          if (ev.source === 'hetman') playMeleeImpact();
+          else playLightImpact();
+          break;
+        }
+        case 'windup':
+          playWindupCue();
+          break;
+        case 'hetmanHurt':
+          hpHud.setHp(hetman.hp, hetman.maxHp);
+          vignette.pulse();
+          playHurt();
+          juice.emitImpact({
+            x: hetman.position().x,
+            y: hetman.position().y,
+            z: hetman.position().z,
+            dirX: ev.dirX,
+            dirZ: ev.dirZ,
+            tier: 'hurt',
+            target: hetman,
+            playerInvolved: true,
+          });
+          break;
+        case 'hetmanDown':
+          hpHud.setHp(0, hetman.maxHp);
+          deathOverlay.show();
+          playDeath();
+          break;
+        default:
+          break;
+      }
+    });
+
+    const regenerating = hetman.tickRegen(dt);
+    if (regenerating) hpHud.setHp(hetman.hp, hetman.maxHp);
+    hpHud.setRegenVisible(regenerating);
 
     hetman.syncMesh();
     squad.sync();
     syncDummies(dummies);
+    for (const enemy of hostiles) enemy.syncMesh();
 
     const t = hetman.body.translation();
     target.set(t.x, t.y, t.z);
@@ -178,6 +352,7 @@ async function boot(): Promise<void> {
       {
         characterYaw: hetman.yaw(),
         moving,
+        death: hetman.downed,
       },
       shake,
     );
