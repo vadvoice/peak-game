@@ -153,5 +153,103 @@
     "license": "OFL-1.1",
     "ai_generated": false,
     "notes": "Accent titles/toasts only — not body UI. License: apps/game/public/fonts/OFL-Monomakh.txt"
+  },
+  {
+    "id": "shipped-hetman-barbarian",
+    "path": "apps/game/public/models/characters/Barbarian.glb",
+    "role": "character-hetman",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — Barbarian",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Stage 1 theme-wedge Hetman body. Kit: kaykit-adventurers-2.0-free."
+  },
+  {
+    "id": "shipped-fence-wood-straight",
+    "path": "apps/game/public/models/environment/fence_wood_straight.gltf",
+    "role": "environment-palisade",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — fence_wood_straight",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With fence_wood_straight.bin + hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0."
+  },
+  {
+    "id": "shipped-fence-wood-straight-gate",
+    "path": "apps/game/public/models/environment/fence_wood_straight_gate.gltf",
+    "role": "environment-palisade-gate",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — fence_wood_straight_gate",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With fence_wood_straight_gate.bin + shared hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0."
+  },
+  {
+    "id": "shipped-hexagons-medieval-atlas",
+    "path": "apps/game/public/models/environment/hexagons_medieval.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — atlas",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared texture for wood fence/gate glTFs."
+  },
+  {
+    "id": "shipped-tree-oak-fall",
+    "path": "apps/game/public/models/nature/tree_oak_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — tree_oak_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Amber-tintable fall tree. Kit: kenney-nature-kit."
+  },
+  {
+    "id": "shipped-tree-thin-fall",
+    "path": "apps/game/public/models/nature/tree_thin_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — tree_thin_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Amber-tintable fall tree. Kit: kenney-nature-kit."
+  },
+  {
+    "id": "shipped-rock-small-a",
+    "path": "apps/game/public/models/nature/rock_smallA.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — rock_smallA",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Path-verge rock. Kit: kenney-nature-kit."
   }
 ]
