@@ -13,7 +13,7 @@ pnpm --filter @peak/game dev
 
 Or `pnpm dev` (Turborepo runs all persistent `dev` tasks).
 
-Then open the Vite URL (default `http://localhost:5173`). Click the canvas to lock the mouse.
+Then open the Vite URL (default `http://localhost:3500`). Click the canvas to lock the mouse. Port map: `docs/architecture/PORTS.md`.
 
 **Controls:** WASD move · Shift sprint · Space jump · mouse orbit · wheel zoom · F / LMB shove
 

@@ -12,6 +12,7 @@ Browser Kozak tactical game: Hetman-in-the-fray, party of 10, stylized 3D, warm 
 | `packages/typescript-config/` | Shared TS configs |
 | `docs/` | Vision, GDD, ADRs, art brief, design/tech spec |
 | `docs/architecture/STAGE-1-READY.md` | Stage 1 checklist / playtest notes |
+| `docs/architecture/PORTS.md` | Local dev ports **3500–3505** (game on **3500**) |
 | `refs/assets/` | CC0 kits by role (payloads gitignored; see `refs/assets/README.md`) |
 | `refs/inspiration/` | Art refs; play captures stay local (gitignored) |
 | `AGENTS.md` | Agent instructions |

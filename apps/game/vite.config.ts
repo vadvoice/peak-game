@@ -1,8 +1,10 @@
+import { DEV_PORTS } from '@peak/game-config';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
   server: {
-    port: 5173,
+    port: DEV_PORTS.game,
+    strictPort: true,
     open: false,
   },
   build: {

@@ -15,7 +15,7 @@
 - `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
 - `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
 - `docs/art/` — Art brief, sourcing, `asset-manifest.json`.
-- `docs/architecture/` — Implementation readiness checklists.
+- `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**).
 - `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
 - `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).
 
