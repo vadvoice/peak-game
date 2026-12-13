@@ -217,6 +217,28 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(destructibles.shakeAmp >= 0)) {
     fail('destructibles.shakeAmp must be >= 0');
   }
+  if (!(destructibles.colliderScale >= 1 && destructibles.colliderScale <= 1.35)) {
+    fail('destructibles.colliderScale must be in 1..1.35');
+  }
+  if (
+    !(
+      destructibles.burstRadialImpulseMin > 0 &&
+      destructibles.burstRadialImpulseMax >= destructibles.burstRadialImpulseMin
+    )
+  ) {
+    fail('destructibles burst radial impulse range invalid');
+  }
+  if (
+    !(
+      destructibles.burstUpImpulseMin >= 0 &&
+      destructibles.burstUpImpulseMax >= destructibles.burstUpImpulseMin
+    )
+  ) {
+    fail('destructibles burst up impulse range invalid');
+  }
+  if (!(destructibles.propHitstopMs >= 0 && destructibles.propHitstopMs <= 67)) {
+    fail('destructibles.propHitstopMs must be in 0..67');
+  }
 
   if (!(hp.max > 0)) fail('hp.max must be > 0');
   if (!(hp.regenPerSec >= 0 && hp.regenDelaySec >= 0)) {

@@ -324,8 +324,8 @@
       ],
       "rotationY": 0,
       "destructible": true,
-      "hp": 28,
-      "notes": "local barrel @ propHeight scale 1.1136"
+      "hp": 84,
+      "notes": "local barrel @ propHeight scale 1.1136; ~3 Hetman sabers @ 28 dmg"
     },
     "prop-crate": {
       "shape": "box",
@@ -341,13 +341,13 @@
       ],
       "rotationY": 0,
       "destructible": true,
-      "hp": 36,
-      "notes": "local crate @ propHeight scale 1.0742"
+      "hp": 112,
+      "notes": "local crate @ propHeight scale 1.0742; ~4 Hetman sabers @ 28 dmg"
     },
     "prop-fence-post": {
       "shape": "capsule",
       "capsuleHalfHeight": 0.45,
-      "capsuleRadius": 0.1,
+      "capsuleRadius": 0.14,
       "position": [
         0,
         0.6,
@@ -355,8 +355,8 @@
       ],
       "rotationY": 0,
       "destructible": true,
-      "hp": 12,
-      "notes": "Kenney verge fence post @ vergeFenceHeight ~1.2"
+      "hp": 56,
+      "notes": "Kenney verge fence post @ vergeFenceHeight ~1.2; ~2 Hetman sabers @ 28 dmg"
     },
     "prop-wagon": {
       "shape": "box",

@@ -144,6 +144,15 @@ export type DestructiblesConfig = {
   maxBreaksPerSec: number;
   /** Camera shake amplitude when Hetman breaks a prop. */
   shakeAmp: number;
+  /** Multiplier on intact destructible collider size (gameplay block, not visual). */
+  colliderScale: number;
+  /** Per-shard horizontal impulse magnitude range on break. */
+  burstRadialImpulseMin: number;
+  burstRadialImpulseMax: number;
+  burstUpImpulseMin: number;
+  burstUpImpulseMax: number;
+  /** Light hitstop when a prop is struck but not destroyed (ms). */
+  propHitstopMs: number;
 };
 
 export type JuiceConfig = {
