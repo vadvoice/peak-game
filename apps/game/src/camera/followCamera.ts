@@ -9,6 +9,8 @@ export type FollowCameraUpdateOpts = {
   moving: boolean;
   /** Soft-fail death beat: tip down onto the body and tighten framing. */
   death?: boolean;
+  /** Hetman dash look-ahead (world XZ, 0–1 strength). */
+  dashLead?: { dirX: number; dirZ: number; strength: number };
 };
 
 export type FollowCamera = {
@@ -47,6 +49,7 @@ export function createFollowCamera(
   const currentPos = new THREE.Vector3();
   const down = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
+  const dashLeadOffset = new THREE.Vector3();
 
   const update = (
     dt: number,
@@ -90,6 +93,23 @@ export function createFollowCamera(
     const offsetZ = Math.cos(yaw) * cosPitch * distance;
 
     lookAt.set(target.x, target.y + cfg.lookAtHeight, target.z);
+    const lead = opts.dashLead;
+    if (
+      !death &&
+      lead &&
+      lead.strength > 1e-3 &&
+      cfg.dashLookLeadM > 0 &&
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      dashLeadOffset.set(lead.dirX, 0, lead.dirZ);
+      if (dashLeadOffset.lengthSq() > 1e-6) {
+        dashLeadOffset.normalize().multiplyScalar(
+          cfg.dashLookLeadM * lead.strength,
+        );
+        lookAt.add(dashLeadOffset);
+      }
+    }
     desiredPos.set(
       lookAt.x + offsetX,
       lookAt.y + offsetY,

@@ -4,7 +4,7 @@ export function addControlsHint(parent: HTMLElement): void {
   hint.append(
     document.createTextNode('Click canvas to lock mouse'),
     document.createElement('br'),
-    document.createTextNode('WASD · Shift sprint · Space jump'),
+    document.createTextNode('WASD · double-tap dash · Shift sprint · Space jump'),
     document.createElement('br'),
     document.createTextNode('Mouse orbit · Wheel zoom · F / LMB saber'),
     document.createElement('br'),

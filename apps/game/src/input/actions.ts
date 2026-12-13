@@ -1,6 +1,23 @@
-/** Action map: Move, Sprint, Jump, Look, Zoom, Shove, Orders, Horn. */
+import { CONFIG } from '@peak/game-config';
+
+/** Action map: Move, Sprint, Jump, Look, Zoom, Shove, Orders, Horn, Dash. */
 
 export type MoveAxes = { x: number; z: number };
+
+const MOVE_KEY_CODES = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+]);
+
+function isMoveKey(code: string): boolean {
+  return MOVE_KEY_CODES.has(code);
+}
 
 export class InputActions {
   private readonly keys = new Set<string>();
@@ -17,6 +34,10 @@ export class InputActions {
   private interactPressed = false;
   private debugScaleRulerPressed = false;
   private restartPressed = false;
+  private lastUpCode: string | null = null;
+  private lastUpTime = 0;
+  private dashQueued = false;
+  private dashQueuedAt = 0;
 
   constructor(private readonly canvas: HTMLElement) {
     window.addEventListener('keydown', this.onKeyDown);
@@ -143,9 +164,36 @@ export class InputActions {
     return false;
   }
 
+  /**
+   * Edge-consumed double-tap of the same move key (press → release → press).
+   * Returns camera-relative move axes at commit, or null.
+   */
+  consumeDash(): MoveAxes | null {
+    if (!this.dashQueued) return null;
+    if (performance.now() - this.dashQueuedAt > CONFIG.player.dash.tapWindowMs) {
+      this.dashQueued = false;
+      return null;
+    }
+    this.dashQueued = false;
+    const m = this.getMove();
+    if (m.x * m.x + m.z * m.z < 1e-6) return null;
+    return m;
+  }
+
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat) return;
     this.keys.add(e.code);
+    if (isMoveKey(e.code)) {
+      const now = performance.now();
+      if (
+        this.lastUpCode === e.code &&
+        now - this.lastUpTime <= CONFIG.player.dash.tapWindowMs
+      ) {
+        this.dashQueued = true;
+        this.dashQueuedAt = now;
+        this.lastUpCode = null;
+      }
+    }
     if (e.code === 'KeyF') this.shovePressed = true;
     if (e.code === 'Digit1' || e.code === 'Numpad1') {
       this.orderFollowPressed = true;
@@ -170,6 +218,10 @@ export class InputActions {
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.code);
+    if (isMoveKey(e.code)) {
+      this.lastUpCode = e.code;
+      this.lastUpTime = performance.now();
+    }
   };
 
   private readonly requestPointerLock = (): void => {
@@ -199,5 +251,7 @@ export class InputActions {
 
   private readonly onBlur = (): void => {
     this.keys.clear();
+    this.lastUpCode = null;
+    this.dashQueued = false;
   };
 }

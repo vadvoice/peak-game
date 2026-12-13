@@ -46,7 +46,24 @@ export type CombatEvent =
       z: number;
       dirX: number;
       dirZ: number;
-    };
+    }
+  | {
+      kind: 'dashStart';
+      x: number;
+      y: number;
+      z: number;
+      dirX: number;
+      dirZ: number;
+    }
+  | {
+      kind: 'dashEnd';
+      x: number;
+      y: number;
+      z: number;
+      dirX: number;
+      dirZ: number;
+    }
+  | { kind: 'dashGhost'; x: number; y: number; z: number; yaw: number };
 
 export type CombatEvents = {
   push: (ev: CombatEvent) => void;

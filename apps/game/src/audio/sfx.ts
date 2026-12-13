@@ -123,6 +123,34 @@ function pitch(): number {
   return 0.92 + Math.random() * 0.16;
 }
 
+/** Hetman dash burst (louder than saber whoosh). */
+export function playDashWhoosh(): void {
+  if (
+    playBuffer(Math.random() < 0.5 ? 'whoosh_a' : 'whoosh_b', {
+      gain: 0.38,
+      playbackRate: pitch() * 1.12,
+    })
+  ) {
+    return;
+  }
+  beep(520 * pitch(), 0.08, 'triangle', 0.05);
+  beep(220 * pitch(), 0.1, 'sine', 0.04);
+}
+
+/** Dash stop / skid. */
+export function playDashSkid(): void {
+  if (
+    playBuffer('impact_a', {
+      gain: 0.22,
+      playbackRate: pitch() * 0.72,
+    })
+  ) {
+    return;
+  }
+  beep(140, 0.06, 'square', 0.04);
+  beep(80, 0.1, 'triangle', 0.03);
+}
+
 /** Soft whoosh on every swing (hit or miss). */
 export function playSwingWhoosh(): void {
   if (playBuffer(Math.random() < 0.5 ? 'whoosh_a' : 'whoosh_b', {

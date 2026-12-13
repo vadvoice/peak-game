@@ -31,6 +31,8 @@ export type JuiceSystem = {
   emitImpact: (ev: ImpactEvent) => void;
   /** Pooled musket/pistol smoke puff (no alloc; for future RangedHit). */
   emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void;
+  /** Hetman dash afterimage (pooled silhouette). */
+  emitDashGhost: (x: number, y: number, z: number, yaw: number) => void;
   /** Consume hitstop by wall-clock dt; returns true while frozen. */
   tickHitstop: (dt: number) => boolean;
   /** Advance splat / spark / ring / smoke pools + flash restores. */
@@ -94,11 +96,20 @@ type SmokePuff = {
   active: boolean;
 };
 
+type DashGhost = {
+  mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
+  life: number;
+  maxLife: number;
+  active: boolean;
+};
+
 const SPLAT_POOL = 20;
 const SPARK_POOL = 48;
 const RING_POOL = 6;
 const SMOKE_POOL = 12;
+const DASH_GHOST_POOL = 16;
 const SMOKE_GREY = new THREE.Color(0x8a8578);
+const DASH_GHOST = new THREE.Color(0x8b3a52);
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -226,6 +237,25 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
   let ringCursor = 0;
   let smokeCursor = 0;
 
+  const ghostGeo = new THREE.BoxGeometry(0.55, 1.05, 0.45);
+  const ghosts: DashGhost[] = [];
+  for (let i = 0; i < DASH_GHOST_POOL; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: DASH_GHOST,
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(ghostGeo, mat);
+    mesh.visible = false;
+    mesh.renderOrder = 8;
+    mesh.raycast = () => {};
+    mesh.userData.skipCameraCollision = true;
+    scene.add(mesh);
+    ghosts.push({ mesh, life: 0, maxLife: 0, active: false });
+  }
+  let ghostCursor = 0;
+
   const spawnSplat = (
     x: number,
     y: number,
@@ -329,6 +359,33 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     slot.mesh.position.set(x, y + 0.5, z);
     slot.mesh.scale.setScalar(0.15);
     slot.mesh.material.opacity = 0.9;
+  };
+
+  const emitDashGhost = (
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+  ): void => {
+    if (reduced) return;
+    let slot: DashGhost | undefined;
+    for (let i = 0; i < DASH_GHOST_POOL; i++) {
+      const candidate = ghosts[(ghostCursor + i) % DASH_GHOST_POOL]!;
+      if (!candidate.active) {
+        slot = candidate;
+        break;
+      }
+    }
+    slot ??= ghosts[ghostCursor]!;
+    ghostCursor = (ghostCursor + 1) % DASH_GHOST_POOL;
+    slot.active = true;
+    slot.maxLife = CONFIG.juice.dashGhostLifeMs / 1000;
+    slot.life = slot.maxLife;
+    slot.mesh.visible = true;
+    slot.mesh.position.set(x, y, z);
+    slot.mesh.rotation.set(0, yaw, 0);
+    slot.mesh.scale.set(1, 1, 1);
+    slot.mesh.material.opacity = 0.38;
   };
 
   const emitSmokePuff = (
@@ -521,6 +578,17 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       }
     }
 
+    for (const g of ghosts) {
+      if (!g.active) continue;
+      g.life -= dt;
+      const t = Math.max(0, g.life / g.maxLife);
+      g.mesh.material.opacity = t * 0.38;
+      if (g.life <= 0) {
+        g.active = false;
+        g.mesh.visible = false;
+      }
+    }
+
     if (shakeAmp > 0) {
       shakeAmp = Math.max(0, shakeAmp - dt * 2.8);
     }
@@ -538,6 +606,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
   return {
     emitImpact,
     emitSmokePuff,
+    emitDashGhost,
     tickHitstop(dt) {
       if (hitstopLeft <= 0) return false;
       hitstopLeft = Math.max(0, hitstopLeft - dt);

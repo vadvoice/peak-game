@@ -3,6 +3,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '@peak/game-config';
 import {
   enableShadows,
+  captureRestScale,
   fitHeightFeetOnGround,
   loadGltf,
 } from '../assets/loadGltf';
@@ -27,6 +28,34 @@ import { applyHetmanIdentity } from '../units/hetmanAccent';
 import { attachSword, shareTintedMaterial } from '../units/weapon';
 
 type AttackPhase = 'idle' | 'anticipation' | 'active' | 'recover';
+type DashPhase = 'idle' | 'windup' | 'burst';
+
+export type DashCameraLead = {
+  dirX: number;
+  dirZ: number;
+  strength: number;
+};
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Metres travelled from t∈[elapsed, elapsed+dt] on ease-out curve (u = 1 − t/duration)^k. */
+function dashEaseSegment(
+  elapsed: number,
+  dt: number,
+  duration: number,
+  distance: number,
+  k: number,
+): number {
+  const t1 = Math.min(duration, elapsed + dt);
+  const u0 = 1 - elapsed / duration;
+  const u1 = 1 - t1 / duration;
+  const frac0 = Math.pow(Math.max(0, u0), k);
+  const frac1 = Math.pow(Math.max(0, u1), k);
+  return distance * (frac0 - frac1);
+}
 
 export type Hetman = Damageable & {
   mesh: THREE.Group;
@@ -58,6 +87,8 @@ export type Hetman = Damageable & {
   tickRegen: (dt: number) => boolean;
   /** Last damage age (seconds); used by HUD vignette callers. */
   timeSinceHurt: () => number;
+  /** Follow cam look-at lead while dashing (0 strength when inactive). */
+  dashCameraLead: () => DashCameraLead;
   syncMesh: () => void;
 };
 
@@ -114,6 +145,9 @@ export async function createHetman(
   const flashMaterials = shareTintedMaterial(barbarian);
   applyHetmanIdentity(barbarian, flashMaterials);
   mesh.add(barbarian);
+  const visualRoot = barbarian;
+  const visualRestScale = captureRestScale(visualRoot);
+  const reducedMotion = prefersReducedMotion();
   await attachSword(barbarian);
 
   const animator = createCharacterAnimator(barbarian, clips);
@@ -136,6 +170,15 @@ export async function createHetman(
   let attackCooldown = 0;
   let attackBuffer = 0;
   let hitResolved = false;
+  let dashPhase: DashPhase = 'idle';
+  let dashPhaseTimer = 0;
+  let dashBurstElapsed = 0;
+  let dashCooldownRem = 0;
+  let dashDirX = 0;
+  let dashDirZ = 0;
+  let dashGhostTimer = 0;
+  let dashGhostsSpawned = 0;
+  let cameraLeadStrength = 0;
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const moveDir = new THREE.Vector3();
@@ -151,6 +194,77 @@ export async function createHetman(
     while (delta > Math.PI) delta -= Math.PI * 2;
     while (delta < -Math.PI) delta += Math.PI * 2;
     yaw += delta * Math.min(1, rate * dt);
+  };
+
+  const resetVisualScale = (): void => {
+    visualRoot.scale.copy(visualRestScale);
+    visualRoot.rotation.x = 0;
+  };
+
+  const applyDashVisual = (phase: DashPhase): void => {
+    if (reducedMotion || phase === 'idle') {
+      resetVisualScale();
+      return;
+    }
+    const s = CONFIG.player.dash.stretch;
+    const bx = visualRestScale.x;
+    const by = visualRestScale.y;
+    const bz = visualRestScale.z;
+    if (phase === 'windup') {
+      visualRoot.scale.set(bx * (1 + s), by * (1 - s * 0.65), bz * (1 + s));
+      visualRoot.rotation.x = s * 0.85;
+    } else if (phase === 'burst') {
+      visualRoot.scale.set(
+        bx * (1 - s * 0.55),
+        by * (1 - s * 0.65),
+        bz * (1 + s),
+      );
+      visualRoot.rotation.x = -s * 0.35;
+    }
+  };
+
+  const beginDash = (
+    axes: { x: number; z: number },
+    cameraYaw: number,
+  ): void => {
+    const d = CONFIG.player.dash;
+    forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
+    right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+    moveDir.set(0, 0, 0);
+    moveDir.addScaledVector(forward, -axes.z);
+    moveDir.addScaledVector(right, axes.x);
+    if (moveDir.lengthSq() < 1e-6) return;
+    moveDir.normalize();
+    dashDirX = moveDir.x;
+    dashDirZ = moveDir.z;
+    yaw = Math.atan2(dashDirX, dashDirZ);
+    dashPhase = 'windup';
+    dashPhaseTimer = d.windupFrames / 60;
+    dashBurstElapsed = 0;
+    dashGhostTimer = 0;
+    dashGhostsSpawned = 0;
+    dashCooldownRem = d.cooldownSec;
+    cameraLeadStrength = 1;
+    const travelSec = d.windupFrames / 60 + d.durationMs / 1000;
+    iFrames = Math.max(iFrames, travelSec);
+    applyDashVisual('windup');
+    horizontalSpeed = CONFIG.player.sprintSpeed;
+  };
+
+  const endDash = (events: CombatEvents): void => {
+    const t = body.translation();
+    events.push({
+      kind: 'dashEnd',
+      x: t.x,
+      y: t.y,
+      z: t.z,
+      dirX: dashDirX,
+      dirZ: dashDirZ,
+    });
+    dashPhase = 'idle';
+    dashPhaseTimer = 0;
+    dashBurstElapsed = 0;
+    resetVisualScale();
   };
 
   const beginSwing = (hostiles: readonly Damageable[]): void => {
@@ -293,6 +407,15 @@ export async function createHetman(
       sinceHurt += dt;
       attackCooldown = Math.max(0, attackCooldown - dt);
       if (attackBuffer > 0) attackBuffer = Math.max(0, attackBuffer - dt);
+      dashCooldownRem = Math.max(0, dashCooldownRem - dt);
+
+      if (cameraLeadStrength > 0 && dashPhase === 'idle') {
+        const decay = CONFIG.camera.dashLeadDecayMs / 1000;
+        cameraLeadStrength = Math.max(
+          0,
+          cameraLeadStrength - dt / Math.max(1e-3, decay),
+        );
+      }
 
       // Decay knockback (walls still block via character controller).
       const knockDecay = Math.exp(-8 * dt);
@@ -303,31 +426,108 @@ export async function createHetman(
         knockVz = 0;
       }
 
-      const move = input.getMove();
+      if (dashPhase === 'idle') {
+        const canDash =
+          dashCooldownRem <= 0 &&
+          attackPhase !== 'anticipation' &&
+          attackPhase !== 'active' &&
+          controller.computedGrounded();
+        if (canDash) {
+          const axes = input.consumeDash();
+          if (axes) beginDash(axes, cameraYaw);
+        }
+      }
+
+      const dCfg = CONFIG.player.dash;
+      const dashDurationSec = dCfg.durationMs / 1000;
+      let dashSeg = 0;
+
+      if (dashPhase === 'windup') {
+        dashPhaseTimer -= dt;
+        applyDashVisual('windup');
+        horizontalSpeed = 0;
+        if (dashPhaseTimer <= 0) {
+          dashPhase = 'burst';
+          dashBurstElapsed = 0;
+          applyDashVisual('burst');
+          const t = body.translation();
+          events.push({
+            kind: 'dashStart',
+            x: t.x,
+            y: t.y,
+            z: t.z,
+            dirX: dashDirX,
+            dirZ: dashDirZ,
+          });
+        }
+      } else if (dashPhase === 'burst') {
+        dashSeg = dashEaseSegment(
+          dashBurstElapsed,
+          dt,
+          dashDurationSec,
+          dCfg.distance,
+          dCfg.easeK,
+        );
+        dashBurstElapsed += dt;
+        applyDashVisual('burst');
+        horizontalSpeed = dashSeg / Math.max(dt, 1e-5);
+
+        dashGhostTimer += dt;
+        const ghostInterval = CONFIG.juice.dashGhostIntervalMs / 1000;
+        if (
+          !reducedMotion &&
+          dashGhostsSpawned < dCfg.ghostCount &&
+          dashGhostTimer >= ghostInterval
+        ) {
+          dashGhostTimer = 0;
+          dashGhostsSpawned += 1;
+          const t = body.translation();
+          events.push({
+            kind: 'dashGhost',
+            x: t.x,
+            y: t.y,
+            z: t.z,
+            yaw,
+          });
+        }
+
+        if (dashBurstElapsed >= dashDurationSec) {
+          endDash(events);
+        }
+      }
+
+      const dashing = dashPhase !== 'idle';
+      const move = dashing ? { x: 0, z: 0 } : input.getMove();
       const speed = input.sprint
         ? CONFIG.player.sprintSpeed
         : CONFIG.player.walkSpeed;
 
-      forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
-      right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
-      moveDir.set(0, 0, 0);
-      moveDir.addScaledVector(forward, -move.z);
-      moveDir.addScaledVector(right, move.x);
-      if (moveDir.lengthSq() > 1e-6) {
-        moveDir.normalize();
-        horizontalSpeed = speed;
-        easeYawToward(Math.atan2(moveDir.x, moveDir.z), dt, CONFIG.player.yawLerp);
-      } else {
-        horizontalSpeed = 0;
+      if (!dashing) {
+        forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
+        right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+        moveDir.set(0, 0, 0);
+        moveDir.addScaledVector(forward, -move.z);
+        moveDir.addScaledVector(right, move.x);
+        if (moveDir.lengthSq() > 1e-6) {
+          moveDir.normalize();
+          horizontalSpeed = speed;
+          easeYawToward(
+            Math.atan2(moveDir.x, moveDir.z),
+            dt,
+            CONFIG.player.yawLerp,
+          );
+        } else {
+          horizontalSpeed = 0;
+        }
       }
 
-      if (input.consumeJump()) jumpBuffer = 0.12;
+      if (!dashing && input.consumeJump()) jumpBuffer = 0.12;
       jumpBuffer = Math.max(0, jumpBuffer - dt);
 
       const grounded = controller.computedGrounded();
       if (grounded) {
         verticalVelocity = Math.min(verticalVelocity, 0);
-        if (jumpBuffer > 0) {
+        if (!dashing && jumpBuffer > 0) {
           verticalVelocity = CONFIG.player.jumpVelocity;
           jumpBuffer = 0;
         }
@@ -335,9 +535,15 @@ export async function createHetman(
         verticalVelocity += CONFIG.physics.gravity * dt;
       }
 
-      desired.x = moveDir.x * speed * dt + knockVx * dt;
-      desired.y = verticalVelocity * dt;
-      desired.z = moveDir.z * speed * dt + knockVz * dt;
+      if (dashing) {
+        desired.x = dashDirX * dashSeg + knockVx * dt;
+        desired.y = verticalVelocity * dt;
+        desired.z = dashDirZ * dashSeg + knockVz * dt;
+      } else {
+        desired.x = moveDir.x * speed * dt + knockVx * dt;
+        desired.y = verticalVelocity * dt;
+        desired.z = moveDir.z * speed * dt + knockVz * dt;
+      }
 
       controller.computeColliderMovement(collider, desired);
       const mv = controller.computedMovement();
@@ -353,7 +559,7 @@ export async function createHetman(
       }
 
       // Attack input: buffer while on cooldown / mid-swing.
-      if (input.consumeShove()) {
+      if (input.consumeShove() && dashPhase === 'idle') {
         if (attackPhase === 'idle' && attackCooldown <= 0) {
           beginSwing(hostiles);
           events.push({ kind: 'swing', source: 'hetman' });
@@ -395,6 +601,11 @@ export async function createHetman(
       return true;
     },
     timeSinceHurt: () => sinceHurt,
+    dashCameraLead: () => ({
+      dirX: dashDirX,
+      dirZ: dashDirZ,
+      strength: cameraLeadStrength,
+    }),
     respawn(spawnPos) {
       hp = maxHp;
       alive = true;
@@ -408,6 +619,12 @@ export async function createHetman(
       attackCooldown = 0;
       attackBuffer = 0;
       verticalVelocity = 0;
+      dashPhase = 'idle';
+      dashPhaseTimer = 0;
+      dashBurstElapsed = 0;
+      dashCooldownRem = 0;
+      cameraLeadStrength = 0;
+      resetVisualScale();
       animator.stopOneShots();
       body.setNextKinematicTranslation({
         x: spawnPos.x,

@@ -5,6 +5,8 @@ import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import { createOrderState, ORDER_BARKS } from './ai/orders';
 import {
   playClash,
+  playDashSkid,
+  playDashWhoosh,
   playDeath,
   playHireConfirm,
   playHornStub,
@@ -401,6 +403,20 @@ async function boot(): Promise<void> {
           deathOverlay.show();
           playDeath();
           break;
+        case 'dashStart': {
+          playDashWhoosh();
+          juice.emitSmokePuff(ev.x, ev.y, ev.z, 1.15);
+          break;
+        }
+        case 'dashEnd': {
+          playDashSkid();
+          juice.emitSmokePuff(ev.x, ev.y, ev.z, 0.85);
+          break;
+        }
+        case 'dashGhost': {
+          juice.emitDashGhost(ev.x, ev.y, ev.z, ev.yaw);
+          break;
+        }
         case 'propBreak': {
           const fromHetman = ev.source === 'hetman';
           juice.emitImpact({
@@ -437,6 +453,7 @@ async function boot(): Promise<void> {
     sun.position.set(target.x + 18, target.y + 32, target.z + 20);
 
     juice.shakeOffset(shake);
+    const dashLead = hetman.dashCameraLead();
     follow.update(
       dt,
       input,
@@ -446,6 +463,8 @@ async function boot(): Promise<void> {
         characterYaw: hetman.yaw(),
         moving,
         death: hetman.downed,
+        dashLead:
+          dashLead.strength > 1e-3 ? dashLead : undefined,
       },
       shake,
     );

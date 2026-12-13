@@ -43,6 +43,14 @@ export function fitHeight(
 }
 
 /**
+ * Rest uniform scale after `fitHeight*` / `placeProp`. Juice (squash, dash stretch)
+ * must multiply from this vector and restore with `copy(rest)` — see ADR-003.
+ */
+export function captureRestScale(root: THREE.Object3D): THREE.Vector3 {
+  return root.scale.clone();
+}
+
+/**
  * Scale and shift a model so its bounding box height matches `targetHeight`
  * and its feet sit at local Y = 0 (centered on XZ).
  */
