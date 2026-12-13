@@ -58,6 +58,7 @@ export type Enemy = Damageable & {
     party: readonly PartyTarget[],
     tokens: AttackTokens,
     events: CombatEvents,
+    frozen?: boolean,
   ) => void;
   syncMesh: () => void;
   /** Corpse finished sink/fade — skip AI, anim, and combat lists until respawn. */
@@ -413,7 +414,13 @@ export async function createEnemy(
       }
       return { hit: true, killed: false };
     },
-    update(dt, party, tokens, events) {
+    update(dt, party, tokens, events, frozen = false) {
+      if (frozen) {
+        const v = body.linvel();
+        body.setLinvel({ x: 0, y: v.y, z: 0 }, true);
+        horizontalSpeed = 0;
+        return;
+      }
       if (brain.phase === 'dead') {
         horizontalSpeed = 0;
         if (recycled) return;

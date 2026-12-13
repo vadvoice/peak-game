@@ -20,6 +20,8 @@ export type ImpactEvent = {
   tier: ImpactTier;
   /** Unit that took the hit (for material flash). */
   target?: Damageable;
+  /** Attacker frozen with the target on player-involved blows. */
+  attacker?: Damageable;
   /**
    * Only blows the player dealt or received may stop time or move the camera;
    * a ten-body scrum would otherwise stutter constantly.
@@ -33,13 +35,12 @@ export type JuiceSystem = {
   emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void;
   /** Hetman dash afterimage (pooled silhouette). */
   emitDashGhost: (x: number, y: number, z: number, yaw: number) => void;
-  /** Consume hitstop by wall-clock dt; returns true while frozen. */
-  tickHitstop: (dt: number) => boolean;
+  /** Decay per-entity hit-stop clocks (does not pause Rapier). */
+  tickHitstop: (dt: number) => void;
+  isFrozen: (unit: object) => boolean;
   /** Advance splat / spark / ring / smoke pools + flash restores. */
   update: (dt: number) => void;
-  /** Apply shake offset into `out` (call after camera lerp). */
-  shakeOffset: (out: THREE.Vector3) => void;
-  /** Drop any pending freeze / shake (respawn, restart). */
+  /** Drop any pending freeze (respawn, restart). */
   clear: () => void;
 };
 
@@ -117,12 +118,15 @@ function prefersReducedMotion(): boolean {
 }
 
 export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
-  let hitstopLeft = 0;
-  let shakeAmp = 0;
-  let shakeDirX = 0;
-  let shakeDirZ = 0;
+  const hitstopLeft = new Map<object, number>();
   const flashes: FlashState[] = [];
   const reduced = prefersReducedMotion();
+
+  const freeze = (unit: object, seconds: number): void => {
+    if (seconds <= 0) return;
+    const prev = hitstopLeft.get(unit) ?? 0;
+    if (seconds > prev) hitstopLeft.set(unit, seconds);
+  };
 
   const splatGeo = new THREE.PlaneGeometry(1, 1);
   const splats: Splat[] = [];
@@ -303,8 +307,15 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     z: number,
     count: number,
     speedScale: number,
+    dirX = 0,
+    dirZ = 1,
   ): void => {
     const life = CONFIG.juice.sparkLifeMs / 1000;
+    const len = Math.hypot(dirX, dirZ) || 1;
+    const nx = dirX / len;
+    const nz = dirZ / len;
+    const px = -nz;
+    const pz = nx;
     for (let n = 0; n < count; n++) {
       let slot: Spark | undefined;
       for (let i = 0; i < SPARK_POOL; i++) {
@@ -317,15 +328,15 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       slot ??= sparks[sparkCursor]!;
       sparkCursor = (sparkCursor + 1) % SPARK_POOL;
 
-      const theta = Math.random() * Math.PI * 2;
-      const elev = 0.25 + Math.random() * 0.9;
+      const spread = (Math.random() - 0.5) * 1.4;
+      const elev = 0.35 + Math.random() * 0.95;
       const speed = (2.8 + Math.random() * 4.2) * speedScale;
       slot.active = true;
       slot.maxLife = life * (0.7 + Math.random() * 0.5);
       slot.life = slot.maxLife;
-      slot.vx = Math.cos(theta) * speed;
+      slot.vx = (nx * 0.75 + px * spread) * speed;
       slot.vy = elev * speed * 0.85;
-      slot.vz = Math.sin(theta) * speed;
+      slot.vz = (nz * 0.75 + pz * spread) * speed;
       slot.mesh.visible = true;
       slot.mesh.position.set(x, y + 0.55, z);
       slot.mesh.scale.setScalar(0.55 + Math.random() * 0.7);
@@ -450,37 +461,27 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
                 ? CONFIG.destructibles.propHitstopMs
                 : 0;
       const stop = (reduced ? stopMs * 0.5 : stopMs) / 1000;
-      hitstopLeft = Math.max(hitstopLeft, stop);
-
-      const amp =
-        ev.tier === 'kill'
-          ? j.shakeKillAmp
-          : hurt
-            ? j.shakeHurtAmp
-            : ev.tier === 'medium'
-              ? j.shakeMeleeAmp
-              : ev.tier === 'prop'
-                ? CONFIG.destructibles.shakeAmp
-                : ev.tier === 'propHit'
-                  ? j.shakeMeleeAmp * 0.45
-                  : 0;
-      if (!reduced && amp > shakeAmp) {
-        shakeAmp = amp;
-        const len = Math.hypot(ev.dirX, ev.dirZ) || 1;
-        shakeDirX = ev.dirX / len;
-        shakeDirZ = ev.dirZ / len;
-      }
+      if (ev.target) freeze(ev.target, stop);
+      if (ev.attacker) freeze(ev.attacker, stop);
     }
 
     if (ev.tier === 'medium' || ev.tier === 'kill') {
       const count = ev.tier === 'kill' ? j.sparkCount + 4 : j.sparkCount;
       const speed = ev.tier === 'kill' ? 1.15 : 1;
-      spawnSparkBurst(ev.x, ev.y, ev.z, count, speed);
+      spawnSparkBurst(ev.x, ev.y, ev.z, count, speed, ev.dirX, ev.dirZ);
       const ringR = j.ringRadius * (ev.tier === 'kill' ? 1.2 : 0.85);
       spawnRing(ev.x, ev.y, ev.z, ringR);
     }
     if (ev.tier === 'prop') {
-      spawnSparkBurst(ev.x, ev.y, ev.z, Math.max(4, Math.floor(j.sparkCount * 0.55)), 0.9);
+      spawnSparkBurst(
+        ev.x,
+        ev.y,
+        ev.z,
+        Math.max(4, Math.floor(j.sparkCount * 0.55)),
+        0.9,
+        ev.dirX,
+        ev.dirZ,
+      );
     }
 
     const color = hurt ? SPLAT_HURT : SPLAT_WARM;
@@ -588,19 +589,6 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
         g.mesh.visible = false;
       }
     }
-
-    if (shakeAmp > 0) {
-      shakeAmp = Math.max(0, shakeAmp - dt * 2.8);
-    }
-  };
-
-  const shakeOffset = (out: THREE.Vector3): void => {
-    if (shakeAmp < 1e-4 || reduced) {
-      out.set(0, 0, 0);
-      return;
-    }
-    const n = Math.sin(performance.now() * 0.09) * shakeAmp;
-    out.set(shakeDirX * n, n * 0.35, shakeDirZ * n);
   };
 
   return {
@@ -608,15 +596,18 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     emitSmokePuff,
     emitDashGhost,
     tickHitstop(dt) {
-      if (hitstopLeft <= 0) return false;
-      hitstopLeft = Math.max(0, hitstopLeft - dt);
-      return true;
+      for (const [unit, left] of hitstopLeft) {
+        const next = left - dt;
+        if (next <= 0) hitstopLeft.delete(unit);
+        else hitstopLeft.set(unit, next);
+      }
+    },
+    isFrozen(unit) {
+      return (hitstopLeft.get(unit) ?? 0) > 0;
     },
     update,
-    shakeOffset,
     clear() {
-      hitstopLeft = 0;
-      shakeAmp = 0;
+      hitstopLeft.clear();
     },
   };
 }

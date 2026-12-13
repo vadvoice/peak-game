@@ -15,14 +15,13 @@ export type FollowCameraUpdateOpts = {
 
 export type FollowCamera = {
   yaw: () => number;
+  addTrauma: (amount: number, dirX?: number, dirZ?: number) => void;
   update: (
     dt: number,
     input: InputActions,
     target: THREE.Vector3,
     scene: THREE.Scene,
     opts: FollowCameraUpdateOpts,
-    /** Optional world-space shake offset applied after follow lerp. */
-    shake?: THREE.Vector3,
   ) => void;
 };
 
@@ -48,8 +47,25 @@ export function createFollowCamera(
   const lookAt = new THREE.Vector3();
   const currentPos = new THREE.Vector3();
   const down = new THREE.Vector3();
+  const shakeOffset = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const dashLeadOffset = new THREE.Vector3();
+  let trauma = 0;
+  let traumaDirX = 0;
+  let traumaDirZ = 1;
+  const reduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const addTrauma = (amount: number, dirX = 0, dirZ = 1): void => {
+    if (reduced || amount <= 0) return;
+    trauma = Math.min(1, trauma + amount);
+    const len = Math.hypot(dirX, dirZ);
+    if (len > 1e-4) {
+      traumaDirX = dirX / len;
+      traumaDirZ = dirZ / len;
+    }
+  };
 
   const update = (
     dt: number,
@@ -57,7 +73,6 @@ export function createFollowCamera(
     target: THREE.Vector3,
     scene: THREE.Scene,
     opts: FollowCameraUpdateOpts = { characterYaw: yaw + Math.PI, moving: false },
-    shake?: THREE.Vector3,
   ): void => {
     const death = opts.death === true;
     const orbiting =
@@ -137,13 +152,21 @@ export function createFollowCamera(
 
     const followAlpha = 1 - Math.exp(-cfg.followLerp * dt);
     currentPos.lerp(desiredPos, followAlpha);
-    if (shake) currentPos.add(shake);
+    trauma *= Math.exp(-CONFIG.juice.traumaDecay * dt);
+    if (trauma < 1e-4) trauma = 0;
+    if (trauma > 0) {
+      const amp = trauma * trauma * CONFIG.juice.shakeMaxM;
+      const n = Math.sin(performance.now() * 0.09) * amp;
+      shakeOffset.set(traumaDirX * n, n * 0.35, traumaDirZ * n);
+      currentPos.add(shakeOffset);
+    }
     camera.position.copy(currentPos);
     camera.lookAt(lookAt);
   };
 
   return {
     yaw: () => yaw,
+    addTrauma,
     update,
   };
 }
