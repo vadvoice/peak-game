@@ -4,6 +4,7 @@ import { CONFIG } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import { createOrderState, ORDER_BARKS } from './ai/orders';
 import {
+  playClash,
   playDeath,
   playHireConfirm,
   playHornStub,
@@ -312,8 +313,10 @@ async function boot(): Promise<void> {
             target: ev.target,
             playerInvolved: fromHetman,
           });
-          if (fromHetman) playMeleeImpact();
-          else playLightImpact();
+          if (fromHetman) {
+            playMeleeImpact();
+            playClash();
+          } else playLightImpact();
           break;
         }
         case 'kill': {
@@ -327,8 +330,10 @@ async function boot(): Promise<void> {
             target: ev.target,
             playerInvolved: ev.source === 'hetman',
           });
-          if (ev.source === 'hetman') playMeleeImpact();
-          else playLightImpact();
+          if (ev.source === 'hetman') {
+            playMeleeImpact();
+            playClash();
+          } else playLightImpact();
           break;
         }
         case 'windup':

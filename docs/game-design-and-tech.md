@@ -196,6 +196,8 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
+MeleeHit juice add-ons (fight-tips.mp4 clash study): **sparks + expanding ring** on Hetman connect; enemy windup **blade glint** (`juice.windupGlintMs`); layered ting/clang SFX over impact.
+
 **RangedHit** — flint pistol, musket volley, Plastun harass
 
 | Phase | Notes |

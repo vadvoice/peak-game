@@ -182,7 +182,19 @@ export async function createEnemy(
   });
   scene.add(mesh);
 
-  await attachSword(visual);
+  const sword = await attachSword(visual);
+  const swordMats: THREE.MeshStandardMaterial[] = [];
+  if (sword) {
+    sword.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const src = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      if (!(src instanceof THREE.MeshStandardMaterial)) return;
+      const mat = src.clone();
+      mat.emissive = mat.emissive?.clone?.() ?? new THREE.Color(0x000000);
+      obj.material = mat;
+      swordMats.push(mat);
+    });
+  }
   const animator = createCharacterAnimator(visual, clips);
   const brain = createBrainState(home.x, home.z);
 
@@ -192,6 +204,18 @@ export async function createEnemy(
   let horizontalSpeed = 0;
   let corpseTimer = 0;
   const hitScratch: Damageable[] = [];
+
+  const setSwordGlint = (amount: number): void => {
+    for (const mat of swordMats) {
+      if (amount <= 0) {
+        mat.emissive.setHex(0x000000);
+        mat.emissiveIntensity = 0;
+      } else {
+        mat.emissive.setHex(0xfff2c0);
+        mat.emissiveIntensity = 0.4 + amount * 2.2;
+      }
+    }
+  };
 
   const setTelegraph = (active: boolean, progress: number): void => {
     telegraph.visible = active;
@@ -207,6 +231,7 @@ export async function createEnemy(
 
   const clearTelegraph = (): void => {
     setTelegraph(false, 0);
+    setSwordGlint(0);
     for (const mat of flashMaterials) {
       mat.emissive.setHex(0x000000);
       mat.emissiveIntensity = 0;
@@ -395,6 +420,13 @@ export async function createEnemy(
         const progress = 1 - brain.timer / (cfg.windupMs / 1000);
         setTelegraph(true, progress);
         telegraph.rotation.z = -yaw;
+        // Blade glint tell in the last windupGlintMs (fight-tips step 1).
+        const glintSec = CONFIG.juice.windupGlintMs / 1000;
+        if (glintSec > 0 && brain.timer <= glintSec) {
+          setSwordGlint(1 - brain.timer / glintSec);
+        } else {
+          setSwordGlint(0);
+        }
         brain.timer -= dt;
         if (brain.timer <= 0) {
           brain.phase = 'strike';

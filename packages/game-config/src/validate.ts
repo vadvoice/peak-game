@@ -178,6 +178,15 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(juice.trailFadeMs > 0 && juice.vignetteMs > 0)) {
     fail('juice trailFadeMs/vignetteMs must be > 0');
   }
+  if (!(juice.sparkCount >= 0 && juice.sparkLifeMs > 0)) {
+    fail('juice sparkCount/sparkLifeMs invalid');
+  }
+  if (!(juice.ringExpandMs > 0 && juice.ringRadius > 0)) {
+    fail('juice ringExpandMs/ringRadius must be > 0');
+  }
+  if (!(juice.windupGlintMs >= 0)) {
+    fail('juice.windupGlintMs must be >= 0');
+  }
 
   if (!(hp.max > 0)) fail('hp.max must be > 0');
   if (!(hp.regenPerSec >= 0 && hp.regenDelaySec >= 0)) {

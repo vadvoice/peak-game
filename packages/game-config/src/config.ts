@@ -120,6 +120,11 @@ export const CONFIG = {
     splatLifeMs: 220,
     trailFadeMs: 140,
     vignetteMs: 450,
+    sparkCount: 10,
+    sparkLifeMs: 180,
+    ringExpandMs: 220,
+    ringRadius: 1.15,
+    windupGlintMs: 160,
   },
   hp: {
     max: 100,

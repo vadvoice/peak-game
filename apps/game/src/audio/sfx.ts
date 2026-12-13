@@ -118,6 +118,24 @@ export function playMeleeImpact(): void {
   beep(55, 0.18, 'triangle', 0.06);
 }
 
+/**
+ * Steel clash: bright ting over heavy clang (fight-tips layering).
+ * Reuses impact_a/b at split rates; oscillator fallback if buffers missing.
+ */
+export function playClash(): void {
+  const bright = playBuffer('impact_a', {
+    gain: 0.32,
+    playbackRate: pitch() * 1.28,
+  });
+  const heavy = playBuffer('impact_b', {
+    gain: 0.36,
+    playbackRate: pitch() * 0.85,
+  });
+  if (bright || heavy) return;
+  beep(820, 0.06, 'triangle', 0.07);
+  beep(60, 0.16, 'square', 0.09);
+}
+
 /** Light ally tick. */
 export function playLightImpact(): void {
   if (playBuffer('impact_a', { gain: 0.22, playbackRate: pitch() * 1.15 })) {

@@ -142,6 +142,16 @@ export type JuiceConfig = {
   trailFadeMs: number;
   /** Red screen-edge pulse when the Hetman is hit. */
   vignetteMs: number;
+  /** Steel spark count on saber connect. */
+  sparkCount: number;
+  /** Spark lifetime (ms). */
+  sparkLifeMs: number;
+  /** Expanding clash-ring lifetime (ms). */
+  ringExpandMs: number;
+  /** Peak ring radius (m). */
+  ringRadius: number;
+  /** Windup blade glint starts this many ms before strike. */
+  windupGlintMs: number;
 };
 
 export type HpConfig = {

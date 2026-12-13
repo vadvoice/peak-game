@@ -5,7 +5,7 @@ import type { Damageable } from '../combat/melee';
 /**
  * §1.6 intensity tiers.
  * - light: ally tick — flash + small splat only.
- * - medium: Hetman saber connect — full impact core.
+ * - medium: Hetman saber connect — full impact core + clash sparks/ring.
  * - kill: Hetman finishing blow — longer stop, bigger shake, splat burst.
  * - hurt: the Hetman is struck — red flash, hurt stop + shake.
  */
@@ -31,7 +31,7 @@ export type JuiceSystem = {
   emitImpact: (ev: ImpactEvent) => void;
   /** Consume hitstop by wall-clock dt; returns true while frozen. */
   tickHitstop: (dt: number) => boolean;
-  /** Advance splat pool + flash restores. */
+  /** Advance splat / spark / ring pools + flash restores. */
   update: (dt: number) => void;
   /** Apply shake offset into `out` (call after camera lerp). */
   shakeOffset: (out: THREE.Vector3) => void;
@@ -43,6 +43,8 @@ const FLASH_HIT = new THREE.Color(0xffe8c8);
 const FLASH_HURT = new THREE.Color(0xff5a3c);
 const SPLAT_WARM = new THREE.Color(0xd98a2e);
 const SPLAT_HURT = new THREE.Color(0xb3261e);
+const SPARK_COLOR = new THREE.Color(0xffe6a0);
+const RING_COLOR = new THREE.Color(0xfff0c0);
 const BLACK = new THREE.Color(0x000000);
 
 const SPLAT_URLS = [
@@ -64,7 +66,27 @@ type Splat = {
   active: boolean;
 };
 
-const POOL_SIZE = 20;
+type Spark = {
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+  maxLife: number;
+  active: boolean;
+};
+
+type ClashRing = {
+  mesh: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  life: number;
+  maxLife: number;
+  peakRadius: number;
+  active: boolean;
+};
+
+const SPLAT_POOL = 20;
+const SPARK_POOL = 48;
+const RING_POOL = 6;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -81,7 +103,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
 
   const splatGeo = new THREE.PlaneGeometry(1, 1);
   const splats: Splat[] = [];
-  for (let i = 0; i < POOL_SIZE; i++) {
+  for (let i = 0; i < SPLAT_POOL; i++) {
     const mat = new THREE.MeshBasicMaterial({
       color: SPLAT_WARM,
       transparent: true,
@@ -98,8 +120,61 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     splats.push({ mesh, life: 0, maxLife: 0, active: false });
   }
 
-  // Splat silhouettes are luminance alpha maps (white shape on black). Until
-  // they arrive — or if they fail to load — splats stay plain soft quads.
+  const sparkGeo = new THREE.PlaneGeometry(0.12, 0.12);
+  const sparks: Spark[] = [];
+  for (let i = 0; i < SPARK_POOL; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: SPARK_COLOR,
+      transparent: true,
+      opacity: 1,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(sparkGeo, mat);
+    mesh.visible = false;
+    mesh.renderOrder = 12;
+    mesh.raycast = () => {};
+    mesh.userData.skipCameraCollision = true;
+    scene.add(mesh);
+    sparks.push({
+      mesh,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      life: 0,
+      maxLife: 0,
+      active: false,
+    });
+  }
+
+  const rings: ClashRing[] = [];
+  for (let i = 0; i < RING_POOL; i++) {
+    const geo = new THREE.RingGeometry(0.2, 0.35, 28);
+    const mat = new THREE.MeshBasicMaterial({
+      color: RING_COLOR,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.visible = false;
+    mesh.renderOrder = 11;
+    mesh.raycast = () => {};
+    mesh.userData.skipCameraCollision = true;
+    scene.add(mesh);
+    rings.push({
+      mesh,
+      life: 0,
+      maxLife: 0,
+      peakRadius: 1,
+      active: false,
+    });
+  }
+
   const splatMaps: THREE.Texture[] = [];
   const texLoader = new THREE.TextureLoader();
   for (const url of SPLAT_URLS) {
@@ -116,6 +191,9 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
   }
 
   let splatCursor = 0;
+  let sparkCursor = 0;
+  let ringCursor = 0;
+
   const spawnSplat = (
     x: number,
     y: number,
@@ -124,16 +202,15 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     color: THREE.Color,
   ): void => {
     let slot: Splat | undefined;
-    for (let i = 0; i < POOL_SIZE; i++) {
-      const candidate = splats[(splatCursor + i) % POOL_SIZE]!;
+    for (let i = 0; i < SPLAT_POOL; i++) {
+      const candidate = splats[(splatCursor + i) % SPLAT_POOL]!;
       if (!candidate.active) {
         slot = candidate;
         break;
       }
     }
-    // Pool exhausted: recycle the oldest slot in ring order.
     slot ??= splats[splatCursor]!;
-    splatCursor = (splatCursor + 1) % POOL_SIZE;
+    splatCursor = (splatCursor + 1) % SPLAT_POOL;
 
     slot.active = true;
     slot.maxLife = CONFIG.juice.splatLifeMs / 1000;
@@ -152,11 +229,74 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     if (splatMaps.length > 0) {
       const map = splatMaps[Math.floor(Math.random() * splatMaps.length)]!;
       if (mat.alphaMap !== map) {
-        // First assignment flips a shader define; later swaps are free.
         if (!mat.alphaMap) mat.needsUpdate = true;
         mat.alphaMap = map;
       }
     }
+  };
+
+  const spawnSparkBurst = (
+    x: number,
+    y: number,
+    z: number,
+    count: number,
+    speedScale: number,
+  ): void => {
+    const life = CONFIG.juice.sparkLifeMs / 1000;
+    for (let n = 0; n < count; n++) {
+      let slot: Spark | undefined;
+      for (let i = 0; i < SPARK_POOL; i++) {
+        const candidate = sparks[(sparkCursor + i) % SPARK_POOL]!;
+        if (!candidate.active) {
+          slot = candidate;
+          break;
+        }
+      }
+      slot ??= sparks[sparkCursor]!;
+      sparkCursor = (sparkCursor + 1) % SPARK_POOL;
+
+      const theta = Math.random() * Math.PI * 2;
+      const elev = 0.25 + Math.random() * 0.9;
+      const speed = (2.8 + Math.random() * 4.2) * speedScale;
+      slot.active = true;
+      slot.maxLife = life * (0.7 + Math.random() * 0.5);
+      slot.life = slot.maxLife;
+      slot.vx = Math.cos(theta) * speed;
+      slot.vy = elev * speed * 0.85;
+      slot.vz = Math.sin(theta) * speed;
+      slot.mesh.visible = true;
+      slot.mesh.position.set(x, y + 0.55, z);
+      slot.mesh.scale.setScalar(0.55 + Math.random() * 0.7);
+      slot.mesh.material.opacity = 1;
+      slot.mesh.material.color.copy(SPARK_COLOR);
+    }
+  };
+
+  const spawnRing = (
+    x: number,
+    y: number,
+    z: number,
+    peakRadius: number,
+  ): void => {
+    let slot: ClashRing | undefined;
+    for (let i = 0; i < RING_POOL; i++) {
+      const candidate = rings[(ringCursor + i) % RING_POOL]!;
+      if (!candidate.active) {
+        slot = candidate;
+        break;
+      }
+    }
+    slot ??= rings[ringCursor]!;
+    ringCursor = (ringCursor + 1) % RING_POOL;
+
+    slot.active = true;
+    slot.maxLife = CONFIG.juice.ringExpandMs / 1000;
+    slot.life = slot.maxLife;
+    slot.peakRadius = peakRadius;
+    slot.mesh.visible = true;
+    slot.mesh.position.set(x, y + 0.5, z);
+    slot.mesh.scale.setScalar(0.15);
+    slot.mesh.material.opacity = 0.9;
   };
 
   const flashTarget = (target: Damageable, color: THREE.Color): void => {
@@ -187,7 +327,6 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
             : ev.tier === 'medium'
               ? j.hitstopMediumMs
               : 0;
-      // Reduced motion: keep a hint of weight, halve the hold, never shake.
       const stop = (reduced ? stopMs * 0.5 : stopMs) / 1000;
       hitstopLeft = Math.max(hitstopLeft, stop);
 
@@ -207,11 +346,31 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       }
     }
 
+    if (ev.tier === 'medium' || ev.tier === 'kill') {
+      const count = ev.tier === 'kill' ? j.sparkCount + 4 : j.sparkCount;
+      const speed = ev.tier === 'kill' ? 1.15 : 1;
+      spawnSparkBurst(ev.x, ev.y, ev.z, count, speed);
+      const ringR = j.ringRadius * (ev.tier === 'kill' ? 1.2 : 0.85);
+      spawnRing(ev.x, ev.y, ev.z, ringR);
+    }
+
     const color = hurt ? SPLAT_HURT : SPLAT_WARM;
     if (ev.tier === 'kill') {
       spawnSplat(ev.x, ev.y, ev.z, 0.95, color);
-      spawnSplat(ev.x + ev.dirX * 0.45, ev.y + 0.1, ev.z + ev.dirZ * 0.45, 0.6, color);
-      spawnSplat(ev.x - ev.dirZ * 0.35, ev.y - 0.1, ev.z + ev.dirX * 0.35, 0.5, color);
+      spawnSplat(
+        ev.x + ev.dirX * 0.45,
+        ev.y + 0.1,
+        ev.z + ev.dirZ * 0.45,
+        0.6,
+        color,
+      );
+      spawnSplat(
+        ev.x - ev.dirZ * 0.35,
+        ev.y - 0.1,
+        ev.z + ev.dirX * 0.35,
+        0.5,
+        color,
+      );
     } else {
       spawnSplat(ev.x, ev.y, ev.z, ev.tier === 'light' ? 0.4 : 0.7, color);
     }
@@ -241,6 +400,35 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       if (s.life <= 0) {
         s.active = false;
         s.mesh.visible = false;
+      }
+    }
+
+    for (const sp of sparks) {
+      if (!sp.active) continue;
+      sp.life -= dt;
+      sp.vy -= 12 * dt;
+      sp.mesh.position.x += sp.vx * dt;
+      sp.mesh.position.y += sp.vy * dt;
+      sp.mesh.position.z += sp.vz * dt;
+      const t = Math.max(0, sp.life / sp.maxLife);
+      sp.mesh.material.opacity = t;
+      sp.mesh.scale.setScalar(0.35 + t * 0.65);
+      if (sp.life <= 0) {
+        sp.active = false;
+        sp.mesh.visible = false;
+      }
+    }
+
+    for (const r of rings) {
+      if (!r.active) continue;
+      r.life -= dt;
+      const u = 1 - Math.max(0, r.life / r.maxLife);
+      const scale = 0.15 + u * r.peakRadius;
+      r.mesh.scale.setScalar(scale);
+      r.mesh.material.opacity = (1 - u) * 0.85;
+      if (r.life <= 0) {
+        r.active = false;
+        r.mesh.visible = false;
       }
     }
 
