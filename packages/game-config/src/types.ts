@@ -227,6 +227,20 @@ export type PartyConfig = {
   /** Impulse applied to dummies when an ally contacts them on Charge. */
   chargeImpulse: number;
   chargeContactRange: number;
+  /** Hetman XZ breadcrumb sample spacing (m). */
+  trailSampleSpacing: number;
+  /** Ring-buffer capacity for Follow trail samples. */
+  trailCapacity: number;
+  /** Seek trail instead of slot when planar dist to slot exceeds this (m). */
+  trailFarDistance: number;
+  /** Along-trail spacing between successive allies in single-file (m). */
+  trailAllySpacing: number;
+  /** Clear width at/below which lateralScale → 0 (m). */
+  chokeWidth: number;
+  /** Clear width at/above which lateralScale → 1 (m). */
+  openWidth: number;
+  /** Max length of left/right choke clearance rays (m). */
+  chokeRayLength: number;
 };
 
 export type OrdersConfig = {

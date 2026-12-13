@@ -174,6 +174,14 @@ export const CONFIG = {
     chargeClusterRadius: 6,
     chargeImpulse: 14,
     chargeContactRange: 1.35,
+    /** M1: breadcrumb + choke-aware Follow. */
+    trailSampleSpacing: 0.4,
+    trailCapacity: 25,
+    trailFarDistance: 6,
+    trailAllySpacing: 0.85,
+    chokeWidth: 2.2,
+    openWidth: 4.5,
+    chokeRayLength: 4,
   },
   orders: {
     barkDurationMs: 1400,

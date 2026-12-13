@@ -238,6 +238,18 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.chargeImpulse > 0 && party.chargeContactRange > 0)) {
     fail('party chargeImpulse/contactRange must be > 0');
   }
+  if (!(party.trailSampleSpacing > 0 && party.trailCapacity >= 2)) {
+    fail('party trailSampleSpacing must be > 0 and trailCapacity >= 2');
+  }
+  if (!(party.trailFarDistance > 0 && party.trailAllySpacing > 0)) {
+    fail('party trailFarDistance/trailAllySpacing must be > 0');
+  }
+  if (!(party.chokeWidth > 0 && party.openWidth > party.chokeWidth)) {
+    fail('party chokeWidth must be > 0 and openWidth > chokeWidth');
+  }
+  if (!(party.chokeRayLength > 0)) {
+    fail('party.chokeRayLength must be > 0');
+  }
 
   if (!(orders.barkDurationMs > 0 && orders.hornCooldownMs > 0)) {
     fail('orders barkDurationMs/hornCooldownMs must be > 0');
