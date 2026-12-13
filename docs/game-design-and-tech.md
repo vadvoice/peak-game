@@ -716,17 +716,21 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 
 | ID | Requirement |
 | --- | --- |
-| DP-01 | Scale-table collider rows: `destructible: true` + `hp` for `prop-barrel`, `prop-crate`, `prop-fence-post` |
+| DP-01 | Scale-table collider rows: `destructible: true` + per-type `hp` (`fence-post` ~2, `barrel` ~3, `crate` ~4 Hetman sabers at current `saberDamage`) |
 | DP-02 | Global tunables in `CONFIG.destructibles` (shard pool 24, sink ~2.5 s, despawn ~4 s, `maxBreaksPerSec`) |
 | DP-03 | Intact props = fixed `Layers.PROP`; shards = dynamic `Layers.DEBRIS` (ground only — no KCC block) |
 | DP-04 | Hetman + ally melee cones and Charge contact damage destructibles |
 | DP-05 | `propBreak` combat event — light SFX + short shake (no kill hitstop) |
+| DP-06 | Saber and ally **swings** damage at most **one** neutral prop per swing (nearest in cone); **Charge** may still break multiple contacts |
+| DP-07 | Intact destructibles use padded `colliderScale`; wood flash + splat + wobble on non-lethal hits |
 
 #### Acceptance criteria
 
 1. Smash three barrels during a gate fight; walk through broken spots; shards gone by ~4 s.
 2. Crates and verge fence posts break; houses / wagon / palisade do not.
 3. Charge through a post line stays near 60 FPS (pool cap + breaks/sec).
+4. Two barrels in one saber cone — only the **nearest** takes damage per swing; both block movement until broken.
+5. Prop hit shows flash/splat/wobble; break scatters shards farther with varied impulses.
 
 ---
 
