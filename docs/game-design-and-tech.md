@@ -190,14 +190,55 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 
 | Phase | Animation | VFX | Camera | Audio | Physics |
 | --- | --- | --- | --- | --- | --- |
-| Anticipation | 1–2 frames lean back / weapon slightly opposite strike dir; **≤50 ms** for player | — | — | Soft whoosh wind-up | — |
-| Strike | Body follows arc; optional short lunge (must not extend hitbox beyond tuned range) | Arc ribbon mesh or masked slash sheet; **fade tail** along sweep | — | Swing layer | Active hit frames only |
+| Anticipation | Lean opposite strike side; Hetman combo step **`windupMs` ≥ 280** (Direct 350); enemies use long `enemy.windupMs` | — | — | Soft whoosh wind-up | — |
+| Strike | Body follows arc; optional short lunge (must not extend hitbox beyond tuned range) | Arc ribbon mesh or masked slash sheet; **fade tail** along sweep; L/R mirror | — | Swing layer | Active hit frames only |
 | Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
-| Recover | Return to guard | Trail off | — | — | Friction on dummy |
+| Recover | Return to guard (overshoot then damp) | Trail off | — | — | Friction on dummy |
+
+**Hetman saber combo (locked):** Left (`slash` Horizontal) → Right (`slashDiagonal`) → Direct (`chop`) → wrap. Phase lock — full windup/active/recover must finish before the next swing; one input buffer only. Idle **1 s** without a new swing resets to Left (`combat.saberCombo`). L/R is lean + trail mirror (kit has no separate L/R clips).
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
 MeleeHit juice add-ons (fight-tips.mp4 clash study): **sparks + expanding ring** on Hetman connect; enemy windup **blade glint** (`juice.windupGlintMs`); layered ting/clang SFX over impact.
+
+#### fight-tips reference — measured melee rhythm
+
+Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README](../refs/inspiration/play/README.md); gitignored). ~31s vertical reel: hook demo, then **five on-screen swipe steps**, then masked slash polish. Teaches **contrasting speeds** per strike — not constant motion.
+
+**Macro beat (four phases)**
+
+| Phase | Player read | Ref technique | Peak implementation |
+| --- | --- | --- | --- |
+| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Hetman: per-step `saberCombo.steps[].windupMs` + `setStrikeOverlay('windup', side)` + clip (`slash` / `slashDiagonal` / `chop`); enemies: `enemy.windupMs` + sector telegraph |
+| Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + lunge; slash trail / ribbon during active only (mirrored for L/R) |
+| Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Impact core: `juice.hitstop*Ms`, flash, shake, knockback, ting/clang; sparks/ring **after** core frame |
+| Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs`; next swing only after phase idle (hard lock); combo advances then `resetSec` (1 s) |
+
+Hetman combo timings (default): Left/Right **280 / 80 / 240** ms; Direct **350 / 90 / 280** ms. No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap swings; 1 s idle returns to Left.
+
+**Enemy tell:** blade glint runs only in the last `windupGlintMs` (160) of `windupMs` (470) — reaction window is the full windup, intensifying tell in the final ~34%.
+
+**Five-step swipe VFX pipeline (ref layers on top of rhythm)**
+
+1. Trace the tip — author from blade-tip path; hit frames only in the fast middle of the arc. **Shipped:** static authored ribbon (not bone-attached tip sampling).
+2. Make an arc — wide XZ sweep (~240° fan), body rotates with hilt-to-tip coverage.
+3. Make it a mesh — ribbon/fan geometry (readable at follow-cam distance).
+4. Fade the tail — trail alpha 0 at tail origin, opaque near blade (`trailFadeMs`, `slashFadeMs`); ground tell on swing, bright arc on `slashActive`.
+5. Slash × mask — tiled streak with panned UV mask (`swingTrail` runtime DataTexture; see asset-manifest).
+
+**Impact hierarchy (do not start every channel on frame 0):** frame 0 — knockback, hitstop, hit flash, impact SFX, shake peak; following frames — sparks, expanding ring, splat, trail fade.
+
+**Anti-patterns:** linear full-speed swing; poke without arc; trail at full opacity from frame 0; shake on locomotion; no recovery (spam reads as buzz).
+
+**Host playtest — “I feel every strike”**
+
+1. Wind-up visible (lean / enemy glint) before active hurt frames; mash cannot overlap swings.
+2. Combo reads Left → Right → Chop; wait >1 s → next hit is Left again.
+3. Connect = one frozen instant (stop + flash + sound + knockback together).
+4. Recovery beat before the next meaningful swing (phase lock).
+5. VFX ramps after core (ring/sparks), not all at t=0.
+
+Layer tuning: disable sparks, ring, or trail one at a time per incremental layering rule above until acceptance.
 
 **RangedHit** — flint pistol, musket volley, Plastun harass
 
@@ -400,10 +441,11 @@ Tunable numbers live in `@peak/game-config` (`CONFIG.juice` / `CONFIG.combat` �
 
 ```ts
 juice: {
-  hitstopMediumMs: 67,
+  hitstopMediumMs: 50,
   shakeMeleeAmp: 0.12,
-  flashFrames: 5,
+  flashFrames: 2,
   splatLifeMs: 220,
+  postCoreVfxDelayMs: 34,
 }
 ```
 
@@ -414,7 +456,7 @@ juice: {
 | 1 (done) | Knockback impulse only; doc baseline for what’s missing |
 | 2 | Order `UIToast` stagger for horn CD |
 | 2b | `MeleeHit` impact core on saber (hitstop + flash + splat + shake) |
-| 2c | Saber arc/trail layers 1–2 + whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop only |
+| 2c | Saber arc/trail layers 1–5 intent (authored ribbon + procedural slash×mask; not bone tip); whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop; post-core sparks/ring |
 | 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
 
 ---
@@ -810,7 +852,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | S2c-00 | Shared `Damageable` + `sweepCone` + combat event queue; saber / Charge / juice no longer hard-typed to `Dummy`; player-involved hitstop only; mixers get `dt = 0` during freeze |
 | S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
 | S2c-02 | Allies saber-tick on Follow (leash), Hold (anvil), Charge (per-ally nearest + contact impulse); light-tier juice; allies flinch/pushback but do not lose HP |
-| S2c-03 | KayKit 1H swing clip (upper-body layer) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–2; whoosh on swing vs impact on connect |
+| S2c-03 | KayKit 1H swing clip (upper-body layer) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–5 (authored ribbon + procedural slash×mask; not live tip sampling); whoosh on swing vs impact on connect |
 | S2c-04 | ≥ half of combatants are skinned hostile Knights (cold tint, no cape, ground ring); 2 passive practice dummies remain near the first ramp |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
 
