@@ -381,19 +381,31 @@ async function boot(): Promise<void> {
           playSwingWhoosh();
           if (ev.source === 'hetman') {
             const t = hetman.body.translation();
-            trails.emit({
+            // Anticipation tell only — bright arc waits for slashActive.
+            trails.emitGround({
               x: t.x,
               y: t.y,
               z: t.z,
               yaw: hetman.yaw(),
               range: CONFIG.combat.saberRange,
-              coneDot: CONFIG.combat.saberConeDot,
+              side: ev.side,
             });
           }
           break;
         }
         case 'slashActive':
-          if (ev.source === 'hetman') trails.beginStrike();
+          if (ev.source === 'hetman') {
+            const t = hetman.body.translation();
+            trails.emitArc({
+              x: t.x,
+              y: t.y,
+              z: t.z,
+              yaw: hetman.yaw(),
+              range: CONFIG.combat.saberRange,
+              side: ev.side,
+            });
+            trails.beginStrike(ev.side);
+          }
           break;
         case 'land':
           follow.addTrauma(CONFIG.juice.traumaLand, 0, 1);

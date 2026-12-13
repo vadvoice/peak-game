@@ -5,6 +5,7 @@ import { captureRestScale } from '../assets/loadGltf';
 
 export type DashVisualPhase = 'idle' | 'windup' | 'burst';
 export type StrikeVisualPhase = 'idle' | 'windup' | 'active' | 'recover';
+export type StrikeSide = 'left' | 'right' | 'center';
 
 export type ProceduralMotionInput = {
   speed: number;
@@ -24,7 +25,7 @@ export type ProceduralMotion = {
   impulseHop: () => void;
   impulseRecoil: () => void;
   setDashOverlay: (phase: DashVisualPhase) => void;
-  setStrikeOverlay: (phase: StrikeVisualPhase) => void;
+  setStrikeOverlay: (phase: StrikeVisualPhase, side?: StrikeSide) => void;
   /** 0, 1, or 2 puffs queued this tick (turn dust). */
   consumeDust: () => 0 | 1 | 2;
   reset: () => void;
@@ -73,6 +74,7 @@ export function createProceduralMotion(
   let sz = 1;
   let dashPhase: DashVisualPhase = 'idle';
   let strikePhase: StrikeVisualPhase = 'idle';
+  let strikeSide: StrikeSide = 'center';
   let strikePitch = 0;
   let strikeYaw = 0;
   let recoilZ = 0;
@@ -266,20 +268,30 @@ export function createProceduralMotion(
       }
       applyPose();
     },
-    setStrikeOverlay(phase) {
+    setStrikeOverlay(phase, side) {
       strikePhase = phase;
+      if (side) strikeSide = side;
       if (reduced) {
         strikePitch = 0;
         strikeYaw = 0;
         applyPose();
         return;
       }
+      const yawSign =
+        strikeSide === 'left' ? -1 : strikeSide === 'right' ? 1 : 0;
       if (phase === 'windup') {
-        strikePitch = 0.22;
-        strikeYaw = -0.2;
+        strikePitch = strikeSide === 'center' ? 0.28 : 0.22;
+        strikeYaw = yawSign * 0.22 + (strikeSide === 'center' ? 0 : -0.05 * yawSign);
       } else if (phase === 'active') {
-        strikePitch = -0.26;
-        strikeYaw = 0.28;
+        strikePitch = strikeSide === 'center' ? -0.32 : -0.26;
+        strikeYaw = yawSign * 0.3;
+      } else if (phase === 'recover') {
+        // Fight-tips overshoot: push past active lean, then damp to idle.
+        const o = cfg.strikeRecoverOvershoot;
+        strikePitch *= o;
+        strikeYaw *= o;
+      } else if (phase === 'idle') {
+        strikeSide = 'center';
       }
       applyPose();
     },
@@ -297,6 +309,7 @@ export function createProceduralMotion(
       sz = 1;
       dashPhase = 'idle';
       strikePhase = 'idle';
+      strikeSide = 'center';
       strikePitch = 0;
       strikeYaw = 0;
       recoilZ = 0;

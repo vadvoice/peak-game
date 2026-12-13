@@ -1,3 +1,4 @@
+import type { SaberComboSide } from '@peak/game-config';
 import type { Damageable } from './melee';
 
 export type CombatSource = 'hetman' | 'ally' | 'enemy';
@@ -8,9 +9,9 @@ export type CombatSource = 'hetman' | 'ally' | 'enemy';
  */
 export type CombatEvent =
   /** A swing started (whoosh), whether or not it will connect. */
-  | { kind: 'swing'; source: CombatSource }
+  | { kind: 'swing'; source: CombatSource; side?: SaberComboSide }
   /** Hetman saber entered the active window (slash ribbon). */
-  | { kind: 'slashActive'; source: CombatSource }
+  | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
   /** Hard landing (camera trauma). */
   | { kind: 'land' }
   /** A swing finished its active window without touching anything. */

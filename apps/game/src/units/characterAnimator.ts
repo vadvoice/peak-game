@@ -6,11 +6,11 @@ export type CharacterClips = {
   idle: THREE.AnimationClip;
   walk: THREE.AnimationClip;
   run: THREE.AnimationClip;
-  /** Flat left-to-right saber slice (Hetman). Blade dead ahead at 0.27 s. */
+  /** Horizontal slice — Hetman combo Left. Blade dead ahead ~0.27 s. */
   slash: THREE.AnimationClip;
-  /** Diagonal slice (allies). Strike near 0.40 s. */
+  /** Diagonal slice — Hetman combo Right (+ allies). Strike near 0.40 s. */
   slashDiagonal: THREE.AnimationClip;
-  /** Overhead chop (hostiles). Strike 0.50–0.63 s — a built-in telegraph. */
+  /** Overhead chop — Hetman combo Direct finisher (+ hostiles). Strike ~0.50–0.63 s. */
   chop: THREE.AnimationClip;
   hit: THREE.AnimationClip;
   death: THREE.AnimationClip;

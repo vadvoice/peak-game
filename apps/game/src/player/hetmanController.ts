@@ -31,6 +31,7 @@ import {
 import { applyHetmanIdentity } from '../units/hetmanAccent';
 import { attachSword, shareTintedMaterial } from '../units/weapon';
 
+/** FSM name `anticipation` = fight-tips / motion windup phase. */
 type AttackPhase = 'idle' | 'anticipation' | 'active' | 'recover';
 type DashPhase = 'idle' | 'windup' | 'burst';
 
@@ -184,9 +185,16 @@ export async function createHetman(
   let sinceHurt = 999;
   let attackPhase: AttackPhase = 'idle';
   let attackTimer = 0;
-  let attackCooldown = 0;
-  let attackBuffer = 0;
+  /** Index into CONFIG.combat.saberCombo.steps (0 Left → 1 Right → 2 Direct). */
+  let comboStep = 0;
+  /** Seconds left before comboStep resets to 0 while idle. */
+  let comboResetTimer = 0;
+  /** One queued press; fires only when phase returns to idle. */
+  let attackBuffered = false;
+  let attackBufferLeft = 0;
   let hitResolved = false;
+  /** Step that is currently playing (damage / lean / trail). */
+  let activeStepIndex = 0;
   let dashPhase: DashPhase = 'idle';
   let dashPhaseTimer = 0;
   let dashBurstElapsed = 0;
@@ -274,11 +282,19 @@ export async function createHetman(
     motion.setDashOverlay('idle');
   };
 
-  const beginSwing = (hostiles: readonly Damageable[]): void => {
+  const beginSwing = (
+    hostiles: readonly Damageable[],
+    events: CombatEvents,
+  ): void => {
+    const combo = CONFIG.combat.saberCombo;
+    activeStepIndex = comboStep;
+    const step = combo.steps[activeStepIndex]!;
+
     attackPhase = 'anticipation';
-    attackTimer = CONFIG.combat.saberHitDelayMs / 1000;
-    attackCooldown = CONFIG.combat.saberCooldown;
-    attackBuffer = 0;
+    attackTimer = step.windupMs / 1000;
+    attackBuffered = false;
+    attackBufferLeft = 0;
+    comboResetTimer = 0;
     hitResolved = false;
 
     // Light aim assist when standing still.
@@ -306,21 +322,22 @@ export async function createHetman(
       }
     }
 
-    motion.setStrikeOverlay('windup');
-    // Contact ~120 ms after input (clip strike ~0.22 at 1× from 0.10).
-    animator.playUpper('slash', {
-      startAt: 0.1,
-      timeScale: 1,
+    motion.setStrikeOverlay('windup', step.side);
+    animator.playUpper(step.clip, {
+      startAt: step.clipStartAt,
+      timeScale: step.clipTimeScale,
       fadeIn: 0.05,
       fadeOut: 0.14,
-      endAt: 0.58,
+      endAt: step.clipEndAt,
     });
+    events.push({ kind: 'swing', source: 'hetman', side: step.side });
   };
 
   const resolveSaber = (
     hostiles: readonly Damageable[],
     events: CombatEvents,
   ): void => {
+    const step = CONFIG.combat.saberCombo.steps[activeStepIndex]!;
     const t = body.translation();
     const f = facing();
     const cone = {
@@ -340,10 +357,11 @@ export async function createHetman(
       return;
     }
 
+    const damage = CONFIG.combat.saberDamage * step.damageScale;
     const applyHit = (target: Damageable): void => {
       const p = target.position();
       const result = target.takeHit({
-        damage: CONFIG.combat.saberDamage,
+        damage,
         dirX: f.x,
         dirZ: f.z,
         impulse: CONFIG.physics.shoveImpulse,
@@ -416,15 +434,23 @@ export async function createHetman(
 
       if (frozen) {
         if (input.consumeShove() && dashPhase === 'idle') {
-          attackBuffer = CONFIG.combat.saberBufferMs / 1000;
+          attackBuffered = true;
+          attackBufferLeft = CONFIG.combat.saberCombo.bufferMs / 1000;
         }
         return;
       }
 
       iFrames = Math.max(0, iFrames - dt);
       sinceHurt += dt;
-      attackCooldown = Math.max(0, attackCooldown - dt);
-      if (attackBuffer > 0) attackBuffer = Math.max(0, attackBuffer - dt);
+      // Buffer stays sticky mid-swing; only expire while idle (waiting to start).
+      if (
+        attackBuffered &&
+        attackPhase === 'idle' &&
+        attackBufferLeft > 0
+      ) {
+        attackBufferLeft = Math.max(0, attackBufferLeft - dt);
+        if (attackBufferLeft <= 0) attackBuffered = false;
+      }
       dashCooldownRem = Math.max(0, dashCooldownRem - dt);
 
       if (cameraLeadStrength > 0 && dashPhase === 'idle') {
@@ -590,31 +616,48 @@ export async function createHetman(
       }
       wasGrounded = groundedNow;
 
-      // Attack input: buffer while on cooldown / mid-swing.
+      const combo = CONFIG.combat.saberCombo;
+      const tryStartSwing = (): void => {
+        beginSwing(hostiles, events);
+      };
+
+      // Hard lock: mid-swing only buffers one press; idle starts immediately.
       if (input.consumeShove() && dashPhase === 'idle') {
-        if (attackPhase === 'idle' && attackCooldown <= 0) {
-          beginSwing(hostiles);
-          events.push({ kind: 'swing', source: 'hetman' });
+        if (attackPhase === 'idle') {
+          tryStartSwing();
         } else {
-          attackBuffer = CONFIG.combat.saberBufferMs / 1000;
+          attackBuffered = true;
+          attackBufferLeft = combo.bufferMs / 1000;
         }
       }
 
-      if (attackPhase === 'idle' && attackBuffer > 0 && attackCooldown <= 0) {
-        beginSwing(hostiles);
-        events.push({ kind: 'swing', source: 'hetman' });
+      if (attackPhase === 'idle') {
+        if (attackBuffered) {
+          tryStartSwing();
+        } else if (comboResetTimer > 0) {
+          comboResetTimer -= dt;
+          if (comboResetTimer <= 0) {
+            comboResetTimer = 0;
+            comboStep = 0;
+          }
+        }
       }
 
       if (attackPhase !== 'idle') {
+        const step = combo.steps[activeStepIndex]!;
         attackTimer -= dt;
         if (attackPhase === 'anticipation' && attackTimer <= 0) {
           attackPhase = 'active';
-          attackTimer = CONFIG.combat.saberActiveMs / 1000;
+          attackTimer = step.activeMs / 1000;
           const f = facing();
-          lungeVx = f.x * CONFIG.combat.saberLungeSpeed;
-          lungeVz = f.z * CONFIG.combat.saberLungeSpeed;
-          motion.setStrikeOverlay('active');
-          events.push({ kind: 'slashActive', source: 'hetman' });
+          lungeVx = f.x * step.lungeSpeed;
+          lungeVz = f.z * step.lungeSpeed;
+          motion.setStrikeOverlay('active', step.side);
+          events.push({
+            kind: 'slashActive',
+            source: 'hetman',
+            side: step.side,
+          });
         } else if (attackPhase === 'active') {
           if (!hitResolved) {
             hitResolved = true;
@@ -622,14 +665,19 @@ export async function createHetman(
           }
           if (attackTimer <= 0) {
             attackPhase = 'recover';
-            attackTimer = CONFIG.combat.saberRecoverMs / 1000;
+            attackTimer = step.recoverMs / 1000;
             lungeVx = 0;
             lungeVz = 0;
-            motion.setStrikeOverlay('recover');
+            motion.setStrikeOverlay('recover', step.side);
           }
         } else if (attackPhase === 'recover' && attackTimer <= 0) {
           attackPhase = 'idle';
           motion.setStrikeOverlay('idle');
+          comboStep = (activeStepIndex + 1) % combo.steps.length;
+          comboResetTimer = combo.resetSec;
+          if (attackBuffered) {
+            tryStartSwing();
+          }
         }
       }
 
@@ -671,8 +719,11 @@ export async function createHetman(
       lungeVz = 0;
       attackPhase = 'idle';
       attackTimer = 0;
-      attackCooldown = 0;
-      attackBuffer = 0;
+      comboStep = 0;
+      comboResetTimer = 0;
+      attackBuffered = false;
+      attackBufferLeft = 0;
+      activeStepIndex = 0;
       verticalVelocity = 0;
       dashPhase = 'idle';
       dashPhaseTimer = 0;
