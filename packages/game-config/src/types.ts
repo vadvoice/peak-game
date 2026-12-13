@@ -6,6 +6,21 @@ export type Vec3 = {
   z: number;
 };
 
+export type PlayerDashConfig = {
+  /** Max ms between release and re-press of the same move key. */
+  tapWindowMs: number;
+  /** Attempted burst travel on XZ (metres). */
+  distance: number;
+  durationMs: number;
+  easeK: number;
+  cooldownSec: number;
+  windupFrames: number;
+  /** Mesh squash/stretch amount (not collider). */
+  stretch: number;
+  /** Pooled afterimages during burst. */
+  ghostCount: number;
+};
+
 export type PlayerConfig = {
   walkSpeed: number;
   sprintSpeed: number;
@@ -15,6 +30,7 @@ export type PlayerConfig = {
   capsuleRadius: number;
   /** Visual mesh height (capsule total ≈ 2*half + 2*radius). */
   eyeHeight: number;
+  dash: PlayerDashConfig;
 };
 
 export type CameraConfig = {
@@ -35,6 +51,10 @@ export type CameraConfig = {
   recenterLerp: number;
   collisionRadius: number;
   collisionPadding: number;
+  /** Look-at lead along Hetman dash dir (metres). */
+  dashLookLeadM: number;
+  /** How fast dash camera lead decays after burst (ms). */
+  dashLeadDecayMs: number;
 };
 
 export type PhysicsConfig = {
@@ -182,6 +202,8 @@ export type JuiceConfig = {
   ringRadius: number;
   /** Windup blade glint starts this many ms before strike. */
   windupGlintMs: number;
+  dashGhostLifeMs: number;
+  dashGhostIntervalMs: number;
 };
 
 export type HpConfig = {

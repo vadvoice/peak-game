@@ -14,6 +14,16 @@ export const CONFIG = {
     capsuleRadius: 0.35,
     /** Visual mesh height (capsule total ≈ 2*half + 2*radius). */
     eyeHeight: 1.4,
+    dash: {
+      tapWindowMs: 250,
+      distance: 4.5,
+      durationMs: 160,
+      easeK: 1.8,
+      cooldownSec: 0.7,
+      windupFrames: 3,
+      stretch: 0.18,
+      ghostCount: 4,
+    },
   },
   camera: {
     fov: 55,
@@ -31,6 +41,8 @@ export const CONFIG = {
     recenterLerp: 3.5,
     collisionRadius: 0.25,
     collisionPadding: 0.4,
+    dashLookLeadM: 1.1,
+    dashLeadDecayMs: 150,
   },
   physics: {
     gravity: -22,
@@ -145,6 +157,8 @@ export const CONFIG = {
     ringExpandMs: 220,
     ringRadius: 1.15,
     windupGlintMs: 160,
+    dashGhostLifeMs: 160,
+    dashGhostIntervalMs: 40,
   },
   hp: {
     max: 100,

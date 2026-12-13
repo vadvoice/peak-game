@@ -37,6 +37,29 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(player.capsuleHalfHeight > 0 && player.capsuleRadius > 0)) {
     fail('player capsule sizes must be > 0');
   }
+  const dash = player.dash;
+  if (!(dash.tapWindowMs > 100 && dash.tapWindowMs <= 400)) {
+    fail('player.dash.tapWindowMs must be in (100, 400]');
+  }
+  if (!(dash.distance > 0)) fail('player.dash.distance must be > 0');
+  if (!(dash.durationMs > 0)) fail('player.dash.durationMs must be > 0');
+  if (!(dash.easeK > 0)) fail('player.dash.easeK must be > 0');
+  if (!(dash.cooldownSec >= dash.durationMs / 1000)) {
+    fail('player.dash.cooldownSec must be >= duration');
+  }
+  if (!(dash.windupFrames >= 0)) fail('player.dash.windupFrames must be >= 0');
+  if (!(dash.stretch >= 0 && dash.stretch < 0.6)) {
+    fail('player.dash.stretch out of range');
+  }
+  if (!(dash.ghostCount >= 0 && dash.ghostCount <= 12)) {
+    fail('player.dash.ghostCount out of range');
+  }
+  if (!(camera.dashLookLeadM >= 0 && camera.dashLeadDecayMs > 0)) {
+    fail('camera dash lead tunables invalid');
+  }
+  if (!(juice.dashGhostLifeMs > 0 && juice.dashGhostIntervalMs > 0)) {
+    fail('juice dash ghost tunables must be > 0');
+  }
 
   if (!(camera.pitchMin < camera.pitchMax)) {
     fail('camera.pitchMin must be < pitchMax');
