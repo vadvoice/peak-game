@@ -77,10 +77,14 @@ export type CombatConfig = {
   saberCooldown: number;
   /** HP damage of an ally's first contact after a Charge order. */
   chargeDamage: number;
-  /** Swing start → first active frame (anticipation, §1.6 ≤ 50–80 ms). */
+  /** Swing start → first active frame (wind-up pose). */
   saberHitDelayMs: number;
   /** Length of the active window in which the cone can connect. */
   saberActiveMs: number;
+  /** Ease back to guard after the active window (ms). */
+  saberRecoverMs: number;
+  /** Forward KCC lunge during the active window (m/s). Does not grow the cone. */
+  saberLungeSpeed: number;
   /** An attack press during cooldown is remembered this long. */
   saberBufferMs: number;
   /** Aim assist (no move input): min facing·toward-target to snap onto a foe. */
@@ -186,10 +190,18 @@ export type JuiceConfig = {
   shakeMeleeAmp: number;
   shakeHurtAmp: number;
   shakeKillAmp: number;
+  /** Trauma added on a hard Hetman landing (0–1). */
+  traumaLand: number;
+  /** Trauma decay rate (1/s) on the follow cam. */
+  traumaDecay: number;
+  /** World-space shake amplitude at trauma = 1 (m). */
+  shakeMaxM: number;
   flashFrames: number;
   splatLifeMs: number;
   /** Fade time of the saber arc after the sweep. */
   trailFadeMs: number;
+  /** Active-strike slash ribbon fade (ms). */
+  slashFadeMs: number;
   /** Red screen-edge pulse when the Hetman is hit. */
   vignetteMs: number;
   /** Steel spark count on saber connect. */

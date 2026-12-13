@@ -94,19 +94,23 @@ export function assertGameConfig(config: GameConfig): void {
     fail('combat saberDamage/cooldown invalid');
   }
   if (!(combat.chargeDamage >= 0)) fail('combat.chargeDamage must be >= 0');
-  if (!(combat.saberHitDelayMs >= 0 && combat.saberHitDelayMs <= 120)) {
-    fail('combat.saberHitDelayMs must be in 0..120 (player anticipation stays short)');
+  if (!(combat.saberHitDelayMs >= 0 && combat.saberHitDelayMs <= 160)) {
+    fail('combat.saberHitDelayMs must be in 0..160');
   }
   if (!(combat.saberActiveMs > 0 && combat.saberBufferMs >= 0)) {
     fail('combat saberActiveMs/saberBufferMs invalid');
   }
+  if (!(combat.saberRecoverMs >= 0 && combat.saberLungeSpeed >= 0)) {
+    fail('combat saberRecoverMs/saberLungeSpeed must be >= 0');
+  }
   if (
     !(
-      (combat.saberHitDelayMs + combat.saberActiveMs) / 1000 <=
+      (combat.saberHitDelayMs + combat.saberActiveMs + combat.saberRecoverMs) /
+        1000 <=
       combat.saberCooldown
     )
   ) {
-    fail('combat saber delay + active window must fit inside saberCooldown');
+    fail('combat saber delay + active + recover must fit inside saberCooldown');
   }
   if (!(combat.aimAssistDot >= -1 && combat.aimAssistDot <= 1)) {
     fail('combat.aimAssistDot must be in -1..1');
@@ -204,6 +208,19 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(juice.shakeHurtAmp >= 0 && juice.shakeKillAmp >= 0)) {
     fail('juice hurt/kill shake must be >= 0');
+  }
+  if (
+    !(
+      juice.traumaLand >= 0 &&
+      juice.traumaLand <= 1 &&
+      juice.traumaDecay > 0 &&
+      juice.shakeMaxM >= 0
+    )
+  ) {
+    fail('juice traumaLand/traumaDecay/shakeMaxM invalid');
+  }
+  if (!(juice.slashFadeMs > 0)) {
+    fail('juice.slashFadeMs must be > 0');
   }
   if (!(juice.flashFrames >= 0 && juice.splatLifeMs > 0)) {
     fail('juice flashFrames/splatLifeMs invalid');
