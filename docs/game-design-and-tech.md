@@ -18,7 +18,8 @@
 | Agent skills | Router + `threejs-*`, `prototype-fast`, `game-docs`, art/UI/audio |
 | Stack ADR | **Accepted** — three.js **0.187.0** + Rapier **0.21.0** |
 | Target platform | **Browser** (desktop-first, modern WebGL2) |
-| Party cap | **10 total including Hetman** (≤9 hireable) `[ASSUMPTION: confirm if 10 hireable + Hetman]` |
+| Party cap | **10 total including Hetman** — 1 Hetman + **≤9 Kozaks** (`CONFIG.party.maxIncludingHetman`) |
+| Test-arena enemy cap | **≤25 concurrent skinned/animated combatants** (hostiles + allies + Hetman); spawn extras in **waves** — never flash-spawn above cap |
 
 ---
 
@@ -90,7 +91,7 @@ Observed (~68s vertical gameplay capture):
 | Framing | Player sits in **lower third**; squad fills mid; objective/enemies ahead | Keep Hetman readable + show ≤10 allies |
 | Yaw | Camera stays behind facing / combat direction | Mouse/stick orbits yaw/pitch with clamps; recenters behind on move |
 | Zoom | Fairly tight during melee | Limited zoom range so formations stay readable |
-| Death | Camera tips down onto fallen body; “YOU ARE DEAD / PRESS SPACE TO RESPAWN” | Soft fail + respawn OK for arcade (exact Sich fantasy TBD) |
+| Death | Camera tips down onto fallen body; “YOU ARE DEAD / PRESS SPACE TO RESPAWN” | **Squad continuity:** if Hetman HP = 0 but **≥1 Kozak alive**, **command-transfer** — camera + input hop to nearest survivor (**no** Leadership aura) or a short **rally timer** (~3 s) before wipe; full **game over** only when **entire squad** is dead. Solo/test stub may still use soft respawn until transfer ships (Stage 2c+) |
 | Jump | Player can leave ground (confirmed for Peak) | Stage 1 includes jump + Rapier grounded check |
 
 #### Group movement
@@ -240,13 +241,34 @@ Stagger: toast text (Monomakh) → supporting stat/number (Arsenal SC) → fade.
 - **SFX:** Punchy impacts under bark cadence; reward rattle accelerates like chest step 1; pistol/musket report **after** muzzle flash frame.
 - **Fonts:** Toasts/titles Monomakh; numeric HP/damage Arsenal SC.
 
-#### Implementation hooks (future code)
+#### Rendering & shader budget (browser locks)
 
-Stage 1 has **no** juice module. When adding one:
+Combat juice must not allocate GPU programs or lights mid-fight.
 
-- Central **event bus** or small `juice.ts`: `emitMeleeHit`, `emitRewardOpen`, etc.
-- **Hitstop:** prefer pausing animation mixers + damping physics step briefly over freezing entire tab unless ultimate.
-- **Trails:** three.js ribbon/plane with shader alpha along length; pool and reuse.
+| Rule | Requirement |
+| --- | --- |
+| Lights | **Ban** runtime `PointLight` / `SpotLight` spawn during musket volleys, melee hits, or charms. Combat reads use **pre-baked** emissive flashes, pooled billboards, and the single key sun + hemisphere fill (§3.4). |
+| Materials | **Ban** `new Material()` / per-hit material clones in the hot path. Reuse shared materials; per-instance state = uniforms, vertex colors, or emissive pulses on existing `MeshStandardMaterial` slots. |
+| Shaders | **Warm-up** all combat VFX + character materials once at boot: `renderer.compile(scene, camera)` (and/or per-mesh `compileAsync`) before the first swing or volley. |
+| Particles | Splats, sparks, rings, swing trails, muzzle smoke = **pooled** meshes/sprites; no `Scene.add` per shot. |
+| Skinned units | Budget **active animated** units (allies + hostiles + Hetman) separately from static props; see **entity frame budget** below. |
+
+#### Entity & frame budgets (sandbox lock)
+
+| Budget | Lock |
+| --- | --- |
+| Party | **1 Hetman + up to 9 Kozaks** = **10** bodies max (`partyHireableMax()` = 9). |
+| Test arena hostiles | **≤20–25 concurrent** animated hostiles on screen; additional spawns use **waves** (despawn/recycle corpses before the next wave). |
+| Corpses | On kill: **disable Rapier collider immediately**; play knockback/fall; **sink + fade**; recycle to pool after **2.5–3.5 s** so active AI/anim lists stay short. |
+| Physics step | `world.step()` runs at **fixed rate** every frame unless the whole app is paused — combat freeze must not skip Rapier globally (see hit-stop). |
+
+#### Implementation hooks
+
+Shipped: `feel/juice.ts`, `feel/swingTrail.ts`, `@peak/game-config` `CONFIG.juice` / `CONFIG.combat`.
+
+- Central combat events → `emitImpact`, trails, SFX; no per-frame allocations in the fixed step where avoidable.
+- **Hit-stop (multiplayer-safe):** **40–60 ms** (tiered per §1.6) applies **only to attacker + target** — animation mixer `dt = 0`, optional local velocity hold on those bodies. **Never** stall global `world.step()` or the full render loop; remote peers must not feel a tab-wide freeze. Global juice `tickHitstop` may gate **player-involved** presentation only; physics and non-participants keep stepping.
+- **Trails / VFX:** pooled planes/meshes; shader variants compiled at boot.
 - **Camera:** shake on follow rig only; clamp so §1.5 framing recovers within one beat.
 
 Tunable numbers live in `@peak/game-config` (`CONFIG.juice` / `CONFIG.combat` — shipped Stage 2b):
@@ -402,7 +424,7 @@ Verified against Context7 `/mugen87/yuka`:
 
 | Risk | Mitigation |
 | --- | --- |
-| Ally count | Hard cap **10** skinned allies; enemies budget separately (~20–40 capsules/LOD) |
+| Ally count | Hard cap **10** skinned allies (Hetman + ≤9 Kozaks); hostiles **≤20–25 animated** in test arena (waves beyond that) |
 | Draw calls | Shared materials; `InstancedMesh` for grass/trees/props (three.js pattern) |
 | Open map | Chunked terrain; stream/activate props by proximity; no full-world physics |
 | Foliage | GPU-friendly: instanced cards/clumps, wind via cheap vertex anim; density LOD by distance |
@@ -430,6 +452,19 @@ Stage 1 uses a **hand-authored greybox strip**. Later world gen should still loo
 Player-supplied art replaces kits later; keep numeric scales in `packages/game-config/src/scale-table.json` (manifest notes point there).
 
 **Stage 3+ regions / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (recommendation + phased plan; no runtime yet).
+
+#### DEFERRED (post-sandbox) — structural boundaries only
+
+Do **not** implement in the current test chunk; keep hooks clean so later work is not blocked:
+
+| Feature | Sandbox rule | Later |
+| --- | --- | --- |
+| Open-world **streaming** | Single elongated strip / one loaded chunk | W1+ per OPEN-WORLD-REGIONS |
+| **Procedural** village/map layout | Hand-placed kits + rules in one arena | Chunk generators + region graph |
+| **Dynamic Tabor** wagons | Wagons = **static or kinematic** dressing colliders only | Moving cover + squad Tabor order |
+| Multiplayer transport | Single-player loop first | Server-authoritative hit events; local hit-stop only |
+
+**Test-arena cover:** barrels, crates, fence posts, houses, palisade = **fixed** `RigidBodyDesc.fixed()` primitives (`Cuboid` / `Capsule`) on `Layers.PROP` / `GROUND` — no trimesh hulls, no dynamic wagon physics in sandbox.
 
 ### 3.6 Recommendation summary
 
@@ -751,7 +786,7 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 | 11 | Audio | Punchy SFX + shouted order barks (EN placeholders → UK later) |
 | 12 | Multiplayer | Not before single-player fun |
 
-**Still soft:** exact Sich death fantasy beyond the Stage 2c soft-fail stub; whether “10” means including Hetman (assumed yes). Skirmish win for 2c = clear gate guards (banner flip).
+**Still soft:** exact Sich death fantasy copy beyond command-transfer; horn buff gameplay. **Locked:** party **10 including Hetman**; test-arena **≤25** active animated units; skirmish win for 2c = clear gate guards (banner flip).
 
 ---
 
