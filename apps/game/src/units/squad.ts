@@ -12,6 +12,7 @@ import type { Order } from '../ai/orders';
 import { createTrail } from '../ai/trail';
 import type { CombatEvents } from '../combat/events';
 import {
+  emitMeleeOutcome,
   nearestTarget,
   sweepCone,
   type Damageable,
@@ -29,7 +30,7 @@ export type Squad = {
     dt: number,
     order: Order,
     pose: HetmanPose,
-    hostiles: readonly Damageable[],
+    combatTargets: readonly Damageable[],
     events: CombatEvents,
   ) => void;
   updateAnim: (dt: number) => void;
@@ -170,11 +171,13 @@ export async function createSquad(
     dt: number,
     order: Order,
     pose: HetmanPose,
-    hostiles: readonly Damageable[],
+    combatTargets: readonly Damageable[],
     events: CombatEvents,
   ): void => {
     const n = allies.length;
     trail.push(pose.x, pose.z);
+
+    const hostiles = combatTargets.filter((t) => t.team === 'hostile');
 
     const hostilePositions = hostiles
       .filter((h) => h.alive)
@@ -312,7 +315,7 @@ export async function createSquad(
           vz = (dz / dist) * stepSpeed;
           ally.yaw = Math.atan2(dx, dz);
         }
-        applyChargeImpulse(ally, hostiles, dx, dz, events);
+        applyChargeImpulse(ally, combatTargets, dx, dz, events);
       } else if (order === 'hold') {
         // Stay on slot; soft arrive.
         if (dist > CONFIG.party.followArriveRadius) {
@@ -402,7 +405,7 @@ export async function createSquad(
       );
 
       ally.setTranslation(nx, ny, nz);
-      tickAllyAttack(ally, hostiles, dt, events);
+      tickAllyAttack(ally, combatTargets, dt, events);
     }
   };
 
@@ -531,7 +534,7 @@ function slotBlockedByProp(
 
 function applyChargeImpulse(
   ally: Ally,
-  hostiles: readonly Damageable[],
+  combatTargets: readonly Damageable[],
   dx: number,
   dz: number,
   events: CombatEvents,
@@ -543,7 +546,7 @@ function applyChargeImpulse(
   const fx = len > 1e-4 ? dx / len : Math.sin(ally.yaw);
   const fz = len > 1e-4 ? dz / len : Math.cos(ally.yaw);
 
-  for (const target of hostiles) {
+  for (const target of combatTargets) {
     if (!target.alive) continue;
     // Charge contact uses a short per-target cooldown via attackCd when heavy.
     if (ally.attackCd > 0.35) continue;
@@ -561,23 +564,13 @@ function applyChargeImpulse(
     });
     if (!result.hit) continue;
     ally.attackCd = 0.45;
-    const base = {
-      source: 'ally' as const,
-      target,
-      x: dp.x,
-      y: dp.y,
-      z: dp.z,
-      dirX: fx,
-      dirZ: fz,
-    };
-    if (result.killed) events.push({ kind: 'kill', ...base });
-    else events.push({ kind: 'hit', ...base, heavy: true });
+    emitMeleeOutcome(events, 'ally', target, dp, fx, fz, result, true);
   }
 }
 
 function tickAllyAttack(
   ally: Ally,
-  hostiles: readonly Damageable[],
+  combatTargets: readonly Damageable[],
   dt: number,
   events: CombatEvents,
 ): void {
@@ -602,7 +595,7 @@ function tickAllyAttack(
           coneDot: CONFIG.combat.allyConeDot,
           maxDy: CONFIG.combat.meleeMaxDy,
         },
-        hostiles,
+        combatTargets,
         hitScratch,
       );
       if (hitScratch.length === 0) {
@@ -617,18 +610,7 @@ function tickAllyAttack(
             impulse: CONFIG.combat.allyImpulse,
             stagger: false,
           });
-          if (!result.hit) continue;
-          const base = {
-            source: 'ally' as const,
-            target,
-            x: p.x,
-            y: p.y,
-            z: p.z,
-            dirX: fx,
-            dirZ: fz,
-          };
-          if (result.killed) events.push({ kind: 'kill', ...base });
-          else events.push({ kind: 'hit', ...base, heavy: false });
+          emitMeleeOutcome(events, 'ally', target, p, fx, fz, result, false);
         }
       }
     }
@@ -638,10 +620,11 @@ function tickAllyAttack(
   if (ally.attackCd > 0) return;
 
   const t = ally.body.translation();
+  const hostilesOnly = combatTargets.filter((t) => t.team === 'hostile');
   const foe = nearestTarget(
     t.x,
     t.z,
-    hostiles,
+    hostilesOnly,
     CONFIG.combat.allyRange,
     'hostile',
   );

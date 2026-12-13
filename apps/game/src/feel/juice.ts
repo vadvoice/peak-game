@@ -9,7 +9,7 @@ import type { Damageable } from '../combat/melee';
  * - kill: Hetman finishing blow — longer stop, bigger shake, splat burst.
  * - hurt: the Hetman is struck — red flash, hurt stop + shake.
  */
-export type ImpactTier = 'light' | 'medium' | 'kill' | 'hurt';
+export type ImpactTier = 'light' | 'medium' | 'kill' | 'hurt' | 'prop';
 
 export type ImpactEvent = {
   x: number;
@@ -337,7 +337,9 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
             ? j.shakeHurtAmp
             : ev.tier === 'medium'
               ? j.shakeMeleeAmp
-              : 0;
+              : ev.tier === 'prop'
+                ? CONFIG.destructibles.shakeAmp
+                : 0;
       if (!reduced && amp > shakeAmp) {
         shakeAmp = amp;
         const len = Math.hypot(ev.dirX, ev.dirZ) || 1;

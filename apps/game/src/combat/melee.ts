@@ -1,4 +1,6 @@
 import type * as THREE from 'three';
+import type { CombatEvents, CombatSource } from './events';
+// events.ts imports Damageable from here — keep this import type-only.
 
 export type Team = 'party' | 'hostile' | 'neutral';
 
@@ -16,9 +18,37 @@ export type MeleeHit = {
 export type HitResult = {
   hit: boolean;
   killed: boolean;
+  /** Intact prop shattered — emit propBreak instead of kill. */
+  propBreak?: boolean;
 };
 
 export const NO_HIT: HitResult = Object.freeze({ hit: false, killed: false });
+
+/** Map takeHit result → combat event (propBreak vs kill vs hit). */
+export function emitMeleeOutcome(
+  events: CombatEvents,
+  source: CombatSource,
+  target: Damageable,
+  pos: { x: number; y: number; z: number },
+  dirX: number,
+  dirZ: number,
+  result: HitResult,
+  heavy = false,
+): void {
+  if (!result.hit) return;
+  const base = {
+    source,
+    target,
+    x: pos.x,
+    y: pos.y,
+    z: pos.z,
+    dirX,
+    dirZ,
+  };
+  if (result.propBreak) events.push({ kind: 'propBreak', ...base });
+  else if (result.killed) events.push({ kind: 'kill', ...base });
+  else events.push({ kind: 'hit', ...base, heavy });
+}
 
 /** Anything a melee cone can strike: dummies, hostiles, allies, the Hetman. */
 export type Damageable = {

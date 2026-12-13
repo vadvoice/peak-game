@@ -4,6 +4,11 @@ import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
 import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { addFortBuildings, addPathVerge } from './dressing';
+import type { DebrisPool } from './debrisPool';
+import type {
+  DestructibleBreakBudget,
+  DestructibleProp,
+} from './destructibles';
 import { addGrassClumps, addNatureKitProps } from './foliage';
 import {
   addFixedCuboid,
@@ -190,7 +195,9 @@ async function addPalisadeGate(scene: THREE.Scene): Promise<void> {
 export async function buildTestChunk(
   physics: PhysicsWorld,
   scene: THREE.Scene,
-): Promise<void> {
+  debris: DebrisPool,
+  breakBudget: DestructibleBreakBudget,
+): Promise<DestructibleProp[]> {
   const { rapier: RAPIER, world } = physics;
 
   // Ground plane — warmer autumn earth (80 × 160 along Z)
@@ -270,7 +277,13 @@ export async function buildTestChunk(
 
   await addPalisadeGate(scene);
   await addFortBuildings(physics, scene);
-  await addPathVerge(physics, scene);
+  const { destructibles } = await addPathVerge(
+    physics,
+    scene,
+    debris,
+    breakBudget,
+  );
   await addGrassClumps(scene);
   await addNatureKitProps(physics, scene);
+  return destructibles;
 }

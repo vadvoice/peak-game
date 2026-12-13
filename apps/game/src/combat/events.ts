@@ -36,7 +36,17 @@ export type CombatEvent =
   /** An enemy began its telegraphed attack. */
   | { kind: 'windup'; x: number; y: number; z: number }
   | { kind: 'hetmanHurt'; damage: number; dirX: number; dirZ: number }
-  | { kind: 'hetmanDown' };
+  | { kind: 'hetmanDown' }
+  | {
+      kind: 'propBreak';
+      source: CombatSource;
+      target: Damageable;
+      x: number;
+      y: number;
+      z: number;
+      dirX: number;
+      dirZ: number;
+    };
 
 export type CombatEvents = {
   push: (ev: CombatEvent) => void;

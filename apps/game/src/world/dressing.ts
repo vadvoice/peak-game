@@ -2,6 +2,13 @@ import * as THREE from 'three';
 import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
+import type { DebrisPool } from './debrisPool';
+import {
+  createDestructibleProp,
+  isDestructibleEntry,
+  type DestructibleBreakBudget,
+  type DestructibleProp,
+} from './destructibles';
 import { addLocalTableCollider } from './staticColliders';
 
 type PlaceOpts = {
@@ -15,7 +22,7 @@ function placeClone(
   src: THREE.Object3D,
   parent: THREE.Group,
   { x, z, rotY = 0, targetHeight }: PlaceOpts,
-): void {
+): THREE.Object3D {
   const inst = src.clone(true);
   enableShadows(inst);
   inst.rotation.y = rotY;
@@ -23,6 +30,7 @@ function placeClone(
   inst.position.x += x;
   inst.position.z += z;
   parent.add(inst);
+  return inst;
 }
 
 /** KayKit Builder cabins / tower / well behind the gate (Sich silhouette). */
@@ -83,10 +91,13 @@ export async function addFortBuildings(
 export async function addPathVerge(
   physics: PhysicsWorld,
   scene: THREE.Scene,
-): Promise<THREE.Group> {
+  debris: DebrisPool,
+  breakBudget: DestructibleBreakBudget,
+): Promise<{ root: THREE.Group; destructibles: DestructibleProp[] }> {
   const root = new THREE.Group();
   root.name = 'pathVerge';
   root.userData.skipCameraCollision = true;
+  const destructibles: DestructibleProp[] = [];
 
   const [fenceGltf, fenceLowGltf, barrelGltf, crateGltf, wagonGltf] =
     await Promise.all([
@@ -99,10 +110,10 @@ export async function addPathVerge(
 
   const fenceH = targetHeightFor('shipped-fence-simple', CONFIG.world);
   const propH = targetHeightFor('shipped-barrel', CONFIG.world);
+  const fenceCanonH = CONFIG.world.vergeFenceHeight;
 
   const fencePosts: Array<{ x: number; z: number; rotY: number; low?: boolean }> =
     [
-      // Hub → fort path (south / +Z)
       { x: -3.6, z: 46, rotY: 0.04 },
       { x: 3.7, z: 44, rotY: Math.PI - 0.03 },
       { x: -3.6, z: 36, rotY: 0.02, low: true },
@@ -122,12 +133,29 @@ export async function addPathVerge(
     ];
 
   for (const p of fencePosts) {
-    placeClone(p.low ? fenceLowGltf.scene : fenceGltf.scene, root, {
+    const postH = p.low ? fenceH * 0.75 : fenceH;
+    const mesh = placeClone(p.low ? fenceLowGltf.scene : fenceGltf.scene, root, {
       x: p.x,
       z: p.z,
       rotY: p.rotY,
-      targetHeight: p.low ? fenceH * 0.75 : fenceH,
+      targetHeight: postH,
     });
+    if (isDestructibleEntry('prop-fence-post')) {
+      const scale = postH / fenceCanonH;
+      destructibles.push(
+        createDestructibleProp(
+          physics,
+          debris,
+          breakBudget,
+          'prop-fence-post',
+          mesh,
+          p.x,
+          p.z,
+          p.rotY,
+          scale,
+        ),
+      );
+    }
   }
 
   const clutter: Array<{
@@ -151,7 +179,8 @@ export async function addPathVerge(
 
   for (const c of clutter) {
     const h = c.h ?? propH;
-    placeClone(
+    const colliderId = c.kind === 'barrel' ? 'prop-barrel' : 'prop-crate';
+    const mesh = placeClone(
       c.kind === 'barrel' ? barrelGltf.scene : crateGltf.scene,
       root,
       {
@@ -161,17 +190,26 @@ export async function addPathVerge(
         targetHeight: h,
       },
     );
-    addLocalTableCollider(
-      physics,
-      c.kind === 'barrel' ? 'prop-barrel' : 'prop-crate',
-      c.x,
-      c.z,
-      c.rotY,
-      h / propH,
-    );
+    const scale = h / propH;
+    if (isDestructibleEntry(colliderId)) {
+      destructibles.push(
+        createDestructibleProp(
+          physics,
+          debris,
+          breakBudget,
+          colliderId,
+          mesh,
+          c.x,
+          c.z,
+          c.rotY,
+          scale,
+        ),
+      );
+    } else {
+      addLocalTableCollider(physics, colliderId, c.x, c.z, c.rotY, scale);
+    }
   }
 
-  // Wagon off the path near the gate — Quaternius fill piece
   const wagonH = 1.85;
   placeClone(wagonGltf.scene, root, {
     x: -5.5,
@@ -189,5 +227,5 @@ export async function addPathVerge(
   );
 
   scene.add(root);
-  return root;
+  return { root, destructibles };
 }

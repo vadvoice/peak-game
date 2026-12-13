@@ -9,6 +9,7 @@ import {
 import type { CombatEvents } from '../combat/events';
 import {
   NO_HIT,
+  emitMeleeOutcome,
   sweepCone,
   type Damageable,
   type HitResult,
@@ -232,18 +233,7 @@ export async function createHetman(
         impulse: CONFIG.physics.shoveImpulse,
         stagger: true,
       });
-      if (!result.hit) continue;
-      const base = {
-        source: 'hetman' as const,
-        target,
-        x: p.x,
-        y: p.y,
-        z: p.z,
-        dirX: f.x,
-        dirZ: f.z,
-      };
-      if (result.killed) events.push({ kind: 'kill', ...base });
-      else events.push({ kind: 'hit', ...base, heavy: false });
+      emitMeleeOutcome(events, 'hetman', target, p, f.x, f.z, result, false);
     }
   };
 

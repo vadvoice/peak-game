@@ -41,11 +41,14 @@ import { createSquad } from './units/squad';
 import { createHireHub } from './villages/hireHub';
 import { createGateBanner } from './world/banner';
 import { buildTestChunk } from './world/buildTestChunk';
+import { createDebrisPool } from './world/debrisPool';
+import { createDestructibleBreakBudget } from './world/destructibles';
 import {
   createDummies,
   syncDummies,
   updateDummies,
 } from './world/dummies';
+import type { DestructibleProp } from './world/destructibles';
 
 async function boot(): Promise<void> {
   const app = document.querySelector<HTMLElement>('#app');
@@ -58,7 +61,14 @@ async function boot(): Promise<void> {
   const sun = addLights(scene);
 
   const physics = await createPhysicsWorld();
-  await buildTestChunk(physics, scene);
+  const debris = createDebrisPool(physics, scene);
+  const destructibleBudget = createDestructibleBreakBudget();
+  const destructibles: DestructibleProp[] = await buildTestChunk(
+    physics,
+    scene,
+    debris,
+    destructibleBudget,
+  );
   const hireHub = await createHireHub(physics, scene);
 
   const clips = await loadCharacterClips();
@@ -117,8 +127,12 @@ async function boot(): Promise<void> {
   let accumulator = 0;
   const step = CONFIG.physics.timestep;
 
-  /** Hostiles + practice dummies — everything the saber / allies can hit. */
-  const buildTargets = () => [...hostiles, ...dummies];
+  /** Hostiles, dummies, and breakable verge props. */
+  const buildCombatTargets = () => [
+    ...hostiles,
+    ...dummies,
+    ...destructibles.filter((p) => p.alive),
+  ];
 
   const partyTargets = (): PartyTarget[] => [
     hetman,
@@ -129,6 +143,7 @@ async function boot(): Promise<void> {
     deathOverlay.hide();
     juice.clear();
     trails.clear();
+    debris.clear();
     tokens.clear();
     hetman.respawn(spawn);
     hpHud.setHp(hetman.hp, hetman.maxHp);
@@ -146,6 +161,7 @@ async function boot(): Promise<void> {
     deathOverlay.hide();
     juice.clear();
     trails.clear();
+    debris.clear();
     tokens.clear();
     hetman.respawn(spawn);
     hpHud.setHp(hetman.hp, hetman.maxHp);
@@ -243,7 +259,7 @@ async function boot(): Promise<void> {
     if (!frozen && !hetman.downed) {
       accumulator += dt;
       while (accumulator >= step) {
-        const targets = buildTargets();
+        const targets = buildCombatTargets();
         hetman.update(step, input, follow.yaw(), targets, events);
         const t = hetman.body.translation();
         squad.update(
@@ -263,6 +279,8 @@ async function boot(): Promise<void> {
     }
 
     updateDummies(dummies, dt);
+    destructibleBudget.tickBudget(dt);
+    debris.update(dt);
     encounter.update(dt);
     juice.update(dt);
     trails.update(dt);
@@ -359,6 +377,21 @@ async function boot(): Promise<void> {
           deathOverlay.show();
           playDeath();
           break;
+        case 'propBreak': {
+          const fromHetman = ev.source === 'hetman';
+          juice.emitImpact({
+            x: ev.x,
+            y: ev.y,
+            z: ev.z,
+            dirX: ev.dirX,
+            dirZ: ev.dirZ,
+            tier: 'prop',
+            target: ev.target,
+            playerInvolved: fromHetman,
+          });
+          playMeleeImpact();
+          break;
+        }
         default:
           break;
       }
@@ -371,6 +404,7 @@ async function boot(): Promise<void> {
     hetman.syncMesh();
     squad.sync();
     syncDummies(dummies);
+    debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();
 
     const t = hetman.body.translation();
