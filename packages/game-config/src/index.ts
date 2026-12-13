@@ -32,6 +32,7 @@ export type {
   HubConfig,
   JuiceConfig,
   LightsConfig,
+  MotionFeelConfig,
   OrdersConfig,
   PartyConfig,
   PhysicsConfig,

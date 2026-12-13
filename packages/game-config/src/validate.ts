@@ -220,6 +220,57 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(juice.windupGlintMs >= 0)) {
     fail('juice.windupGlintMs must be >= 0');
   }
+  const motion = juice.motion;
+  if (
+    !(
+      motion.leanPitchMax >= 0 &&
+      motion.leanPitchMax < 0.5 &&
+      motion.bankRollMax >= 0 &&
+      motion.bankRollMax < 0.5
+    )
+  ) {
+    fail('juice.motion lean/bank max out of range');
+  }
+  if (!(motion.yawRateRef > 0 && motion.damp > 0)) {
+    fail('juice.motion yawRateRef/damp must be > 0');
+  }
+  if (
+    !(
+      motion.breathAmp >= 0 &&
+      motion.breathAmp < 0.08 &&
+      motion.breathHz > 0 &&
+      motion.bobAmp >= 0 &&
+      motion.bobAmp < 0.15 &&
+      motion.bobHz > 0
+    )
+  ) {
+    fail('juice.motion breath/bob tunables invalid');
+  }
+  const stretchOk = (v: { x: number; y: number; z: number }): boolean =>
+    v.x > 0.5 && v.x < 1.5 && v.y > 0.5 && v.y < 1.5 && v.z > 0.5 && v.z < 1.5;
+  if (!stretchOk(motion.jumpStretch) || !stretchOk(motion.landSquash)) {
+    fail('juice.motion squash/stretch vectors out of range');
+  }
+  if (
+    !(
+      motion.squashRecoverMs >= 50 &&
+      motion.squashRecoverMs <= 400 &&
+      motion.landVyMin > 0 &&
+      motion.turnYawRate > 0 &&
+      motion.turnDustCooldownMs >= 0
+    )
+  ) {
+    fail('juice.motion land/turn tunables invalid');
+  }
+  if (
+    !(
+      motion.dustPool >= 8 &&
+      motion.dustPool <= 64 &&
+      motion.dustLifeMs > 0
+    )
+  ) {
+    fail('juice.motion dust pool/life invalid');
+  }
 
   if (!(destructibles.maxActiveShards >= 1)) {
     fail('destructibles.maxActiveShards must be >= 1');

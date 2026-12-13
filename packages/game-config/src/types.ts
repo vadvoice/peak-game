@@ -204,6 +204,33 @@ export type JuiceConfig = {
   windupGlintMs: number;
   dashGhostLifeMs: number;
   dashGhostIntervalMs: number;
+  /** Procedural visualRoot lean / bob / squash / foot dust. */
+  motion: MotionFeelConfig;
+};
+
+export type MotionFeelConfig = {
+  /** Forward lean at sprint speed (radians). */
+  leanPitchMax: number;
+  /** Bank into turn at yawRateRef (radians). */
+  bankRollMax: number;
+  /** Yaw rate (rad/s) that saturates bank. */
+  yawRateRef: number;
+  /** Exp lerp rate for lean/bank. */
+  damp: number;
+  breathAmp: number;
+  breathHz: number;
+  bobAmp: number;
+  bobHz: number;
+  jumpStretch: Vec3;
+  landSquash: Vec3;
+  squashRecoverMs: number;
+  /** |downward vy| (m/s) that counts as a hard landing. */
+  landVyMin: number;
+  /** |yawRate| (rad/s) at sprint that kicks turn dust. */
+  turnYawRate: number;
+  turnDustCooldownMs: number;
+  dustPool: number;
+  dustLifeMs: number;
 };
 
 export type HpConfig = {
