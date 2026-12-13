@@ -28,17 +28,43 @@ export function slotWorldXZ(
   };
 }
 
+/**
+ * @param lateralScale — choke compress (0 = single-file on −Z, 1 = full blob).
+ */
 export function computeFollowSlots(
   pose: Pick<HetmanPose, 'x' | 'z' | 'yaw'>,
   offsets: readonly Vec3[],
   count: number,
   lags: readonly number[] = [],
+  lateralScale = 1,
 ): SlotXZ[] {
+  const scale = Math.min(1, Math.max(0, lateralScale));
   const slots: SlotXZ[] = [];
   for (let i = 0; i < count; i++) {
-    slots.push(slotWorldXZ(pose, offsets[i]!, lags[i] ?? 0));
+    const o = offsets[i]!;
+    slots.push(
+      slotWorldXZ(
+        pose,
+        scale === 1
+          ? o
+          : { x: o.x * scale, y: 0, z: o.z },
+        lags[i] ?? 0,
+      ),
+    );
   }
   return slots;
+}
+
+/** Map clear width (m) to lateralScale via smoothstep between chokeWidth and openWidth. */
+export function lateralScaleFromClearWidth(
+  clearWidth: number,
+  chokeWidth: number,
+  openWidth: number,
+): number {
+  if (clearWidth <= chokeWidth) return 0;
+  if (clearWidth >= openWidth) return 1;
+  const t = (clearWidth - chokeWidth) / (openWidth - chokeWidth);
+  return t * t * (3 - 2 * t);
 }
 
 /** Denser Hold grid from the same irregular offsets (scale < 1). */
