@@ -3,6 +3,7 @@ import { CONFIG } from '@peak/game-config';
 import { captureRestScale } from '../assets/loadGltf';
 
 export type DashVisualPhase = 'idle' | 'windup' | 'burst';
+export type StrikeVisualPhase = 'idle' | 'windup' | 'active' | 'recover';
 
 export type ProceduralMotionInput = {
   speed: number;
@@ -16,7 +17,9 @@ export type ProceduralMotion = {
   update: (dt: number, input: ProceduralMotionInput) => void;
   impulseJump: () => void;
   impulseLand: () => void;
+  impulseRecoil: () => void;
   setDashOverlay: (phase: DashVisualPhase) => void;
+  setStrikeOverlay: (phase: StrikeVisualPhase) => void;
   /** 0, 1, or 2 puffs queued this tick (turn dust). */
   consumeDust: () => 0 | 1 | 2;
   reset: () => void;
@@ -64,6 +67,10 @@ export function createProceduralMotion(
   let sy = 1;
   let sz = 1;
   let dashPhase: DashVisualPhase = 'idle';
+  let strikePhase: StrikeVisualPhase = 'idle';
+  let strikePitch = 0;
+  let strikeYaw = 0;
+  let recoilZ = 0;
   let clock = seed * 10;
   let turnDustCd = 0;
   let dustQueued: 0 | 1 | 2 = 0;
@@ -86,14 +93,22 @@ export function createProceduralMotion(
       dashPitch = -dash * 0.35;
     }
 
+    const striking = strikePhase !== 'idle';
     const breath =
-      reduced || dashPhase !== 'idle'
+      reduced || dashPhase !== 'idle' || striking
         ? 0
         : Math.sin(clock * Math.PI * 2 * breathHz + phase) * cfg.breathAmp;
 
-    visualRoot.rotation.x = dashPhase === 'idle' ? pitch + breath * 0.35 : dashPitch;
-    visualRoot.rotation.z = dashPhase === 'idle' ? roll : 0;
-    visualRoot.position.y = dashPhase === 'idle' ? bobY : 0;
+    const idlePose = dashPhase === 'idle' && !striking;
+    visualRoot.rotation.x = idlePose
+      ? pitch + breath * 0.35
+      : dashPhase !== 'idle'
+        ? dashPitch
+        : strikePitch;
+    visualRoot.rotation.y = reduced ? 0 : strikeYaw;
+    visualRoot.rotation.z = idlePose ? roll : 0;
+    visualRoot.position.y = idlePose ? bobY : 0;
+    visualRoot.position.z = reduced ? 0 : recoilZ;
     visualRoot.scale.set(
       restScale.x * sx * dx * (1 + breath),
       restScale.y * sy * dy * (1 - breath * 0.6),
@@ -122,6 +137,18 @@ export function createProceduralMotion(
       if (Math.abs(sy - 1) < 0.002) sy = 1;
       if (Math.abs(sz - 1) < 0.002) sz = 1;
 
+      if (strikePhase === 'recover') {
+        strikePitch = expLerp(strikePitch, 0, cfg.damp, dt);
+        strikeYaw = expLerp(strikeYaw, 0, cfg.damp, dt);
+        if (Math.abs(strikePitch) < 0.004 && Math.abs(strikeYaw) < 0.004) {
+          strikePitch = 0;
+          strikeYaw = 0;
+          strikePhase = 'idle';
+        }
+      }
+      recoilZ = expLerp(recoilZ, 0, cfg.damp * 1.4, dt);
+      if (Math.abs(recoilZ) < 0.002) recoilZ = 0;
+
       if (reduced) {
         pitch = 0;
         roll = 0;
@@ -129,6 +156,9 @@ export function createProceduralMotion(
         sx = 1;
         sy = 1;
         sz = 1;
+        strikePitch = 0;
+        strikeYaw = 0;
+        recoilZ = 0;
         applyPose();
         return;
       }
@@ -173,10 +203,31 @@ export function createProceduralMotion(
       const l = cfg.landSquash;
       impulseToward(l.x, l.y, l.z);
     },
+    impulseRecoil() {
+      if (reduced) return;
+      recoilZ = -0.14;
+    },
     setDashOverlay(phase) {
       dashPhase = phase;
       if (phase === 'idle' && !reduced) {
         visualRoot.rotation.x = pitch;
+      }
+      applyPose();
+    },
+    setStrikeOverlay(phase) {
+      strikePhase = phase;
+      if (reduced) {
+        strikePitch = 0;
+        strikeYaw = 0;
+        applyPose();
+        return;
+      }
+      if (phase === 'windup') {
+        strikePitch = 0.22;
+        strikeYaw = -0.2;
+      } else if (phase === 'active') {
+        strikePitch = -0.26;
+        strikeYaw = 0.28;
       }
       applyPose();
     },
@@ -193,11 +244,17 @@ export function createProceduralMotion(
       sy = 1;
       sz = 1;
       dashPhase = 'idle';
+      strikePhase = 'idle';
+      strikePitch = 0;
+      strikeYaw = 0;
+      recoilZ = 0;
       turnDustCd = 0;
       dustQueued = 0;
       visualRoot.rotation.x = 0;
+      visualRoot.rotation.y = 0;
       visualRoot.rotation.z = 0;
       visualRoot.position.y = 0;
+      visualRoot.position.z = 0;
       visualRoot.scale.copy(restScale);
     },
   };

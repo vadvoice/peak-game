@@ -9,6 +9,10 @@ export type CombatSource = 'hetman' | 'ally' | 'enemy';
 export type CombatEvent =
   /** A swing started (whoosh), whether or not it will connect. */
   | { kind: 'swing'; source: CombatSource }
+  /** Hetman saber entered the active window (slash ribbon). */
+  | { kind: 'slashActive'; source: CombatSource }
+  /** Hard landing (camera trauma). */
+  | { kind: 'land' }
   /** A swing finished its active window without touching anything. */
   | { kind: 'miss'; source: CombatSource }
   | {

@@ -69,6 +69,7 @@ function dashEaseSegment(
 
 export type Hetman = Damageable & {
   mesh: THREE.Group;
+  visualRoot: THREE.Group;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   controller: RAPIER.KinematicCharacterController;
@@ -89,6 +90,7 @@ export type Hetman = Damageable & {
     cameraYaw: number,
     hostiles: readonly Damageable[],
     events: CombatEvents,
+    frozen?: boolean,
   ) => void;
   takeHit: (hit: MeleeHit) => HitResult;
   /** Soft-fail rise at spawn. */
@@ -175,6 +177,8 @@ export async function createHetman(
   let iFrames = 0;
   let knockVx = 0;
   let knockVz = 0;
+  let lungeVx = 0;
+  let lungeVz = 0;
   let sinceHurt = 999;
   let attackPhase: AttackPhase = 'idle';
   let attackTimer = 0;
@@ -300,13 +304,14 @@ export async function createHetman(
       }
     }
 
-    // Start mid-clip so contact lands ~70 ms after input (measured strike 0.20–0.27).
+    motion.setStrikeOverlay('windup');
+    // Contact ~120 ms after input (clip strike ~0.22 at 1× from 0.10).
     animator.playUpper('slash', {
-      startAt: 0.18,
-      timeScale: 1.45,
-      fadeIn: 0.04,
-      fadeOut: 0.12,
-      endAt: 0.55,
+      startAt: 0.1,
+      timeScale: 1,
+      fadeIn: 0.05,
+      fadeOut: 0.14,
+      endAt: 0.58,
     });
   };
 
@@ -353,6 +358,7 @@ export async function createHetman(
     team: 'party',
     isHetman: true,
     mesh,
+    visualRoot,
     body,
     collider,
     controller,
@@ -388,6 +394,7 @@ export async function createHetman(
       const speed = CONFIG.combat.hetmanKnockback;
       knockVx = hit.dirX * speed;
       knockVz = hit.dirZ * speed;
+      motion.impulseRecoil();
       animator.playFull('hit', { fadeIn: 0.04, fadeOut: 0.12, endAt: 0.45 });
       if (hp <= 0) {
         alive = false;
@@ -398,9 +405,16 @@ export async function createHetman(
       }
       return { hit: true, killed: false };
     },
-    update(dt, input, cameraYaw, hostiles, events) {
+    update(dt, input, cameraYaw, hostiles, events, frozen = false) {
       if (downed) {
         horizontalSpeed = 0;
+        return;
+      }
+
+      if (frozen) {
+        if (input.consumeShove() && dashPhase === 'idle') {
+          attackBuffer = CONFIG.combat.saberBufferMs / 1000;
+        }
         return;
       }
 
@@ -544,9 +558,9 @@ export async function createHetman(
         desired.y = verticalVelocity * dt;
         desired.z = dashDirZ * dashSeg + knockVz * dt;
       } else {
-        desired.x = moveDir.x * speed * dt + knockVx * dt;
+        desired.x = moveDir.x * speed * dt + knockVx * dt + lungeVx * dt;
         desired.y = verticalVelocity * dt;
-        desired.z = moveDir.z * speed * dt + knockVz * dt;
+        desired.z = moveDir.z * speed * dt + knockVz * dt + lungeVz * dt;
       }
 
       controller.computeColliderMovement(collider, desired);
@@ -566,6 +580,7 @@ export async function createHetman(
       ) {
         motion.impulseLand();
         pushFootDust(events, 2);
+        events.push({ kind: 'land' });
       }
       if (groundedNow && verticalVelocity < 0) {
         verticalVelocity = 0;
@@ -592,6 +607,11 @@ export async function createHetman(
         if (attackPhase === 'anticipation' && attackTimer <= 0) {
           attackPhase = 'active';
           attackTimer = CONFIG.combat.saberActiveMs / 1000;
+          const f = facing();
+          lungeVx = f.x * CONFIG.combat.saberLungeSpeed;
+          lungeVz = f.z * CONFIG.combat.saberLungeSpeed;
+          motion.setStrikeOverlay('active');
+          events.push({ kind: 'slashActive', source: 'hetman' });
         } else if (attackPhase === 'active') {
           if (!hitResolved) {
             hitResolved = true;
@@ -599,10 +619,14 @@ export async function createHetman(
           }
           if (attackTimer <= 0) {
             attackPhase = 'recover';
-            attackTimer = Math.max(0, attackCooldown);
+            attackTimer = CONFIG.combat.saberRecoverMs / 1000;
+            lungeVx = 0;
+            lungeVz = 0;
+            motion.setStrikeOverlay('recover');
           }
         } else if (attackPhase === 'recover' && attackTimer <= 0) {
           attackPhase = 'idle';
+          motion.setStrikeOverlay('idle');
         }
       }
 
@@ -639,6 +663,8 @@ export async function createHetman(
       sinceHurt = 999;
       knockVx = 0;
       knockVz = 0;
+      lungeVx = 0;
+      lungeVz = 0;
       attackPhase = 'idle';
       attackTimer = 0;
       attackCooldown = 0;
