@@ -381,12 +381,29 @@ export function assertGameConfig(config: GameConfig): void {
     'palisade-right',
     'palisade-rear-left',
     'palisade-rear-right',
+    'prop-barrel',
+    'prop-crate',
+    'prop-wagon',
+    'prop-house',
+    'prop-watchtower',
+    'prop-tree-trunk',
   ] as const;
   for (const id of requiredColliders) {
     const c = SCALE_TABLE.colliders[id];
     if (!c) fail(`scale-table missing collider "${id}"`);
-    if (!(c.halfExtents[0] > 0 && c.halfExtents[1] > 0 && c.halfExtents[2] > 0)) {
-      fail(`scale-table collider "${id}" halfExtents must be > 0`);
+    if (!(c.position.length >= 3)) {
+      fail(`scale-table collider "${id}" needs position [x,y,z]`);
+    }
+    const shape = c.shape ?? 'box';
+    if (shape === 'capsule') {
+      if (!(c.capsuleHalfHeight! > 0 && c.capsuleRadius! > 0)) {
+        fail(`scale-table collider "${id}" capsuleHalfHeight/radius must be > 0`);
+      }
+    } else {
+      const he = c.halfExtents;
+      if (!he || !(he[0]! > 0 && he[1]! > 0 && he[2]! > 0)) {
+        fail(`scale-table collider "${id}" halfExtents must be > 0`);
+      }
     }
   }
 }

@@ -484,7 +484,7 @@ function measureClearWidth(
   const rightX = cos;
   const rightZ = -sin;
   const y = pose.y + 0.9;
-  // Palisade/gate boxes are GROUND membership today; PROP reserved for future solids.
+  // Palisade/gate = GROUND; verge props / trunks / house footprints = PROP.
   const filterGroups = groups(Layers.ALLY, Layers.GROUND | Layers.PROP);
 
   const castSide = (sx: number, sz: number): number => {

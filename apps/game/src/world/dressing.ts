@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
+import type { PhysicsWorld } from '../physics/world';
+import { addLocalTableCollider } from './staticColliders';
 
 type PlaceOpts = {
   x: number;
@@ -25,6 +27,7 @@ function placeClone(
 
 /** KayKit Builder cabins / tower / well behind the gate (Sich silhouette). */
 export async function addFortBuildings(
+  physics: PhysicsWorld,
   scene: THREE.Scene,
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
@@ -46,19 +49,25 @@ export async function addFortBuildings(
     rotY: 0.35,
     targetHeight: houseH,
   });
+  addLocalTableCollider(physics, 'prop-house', -5.5, -30, 0.35, 1);
+
   placeClone(houseGltf.scene, root, {
     x: 5.2,
     z: -31.5,
     rotY: -0.55,
     targetHeight: houseH * 0.92,
   });
+  addLocalTableCollider(physics, 'prop-house', 5.2, -31.5, -0.55, 0.92);
+
   placeClone(towerGltf.scene, root, {
     x: -11.5,
     z: -26,
     rotY: 0.2,
     targetHeight: towerH,
   });
-  // Yard well as scale anchor
+  addLocalTableCollider(physics, 'prop-watchtower', -11.5, -26, 0.2, 1);
+
+  // Yard well as scale anchor (visual only — no PROP collider this pass)
   placeClone(wellGltf.scene, root, {
     x: 1.8,
     z: -28.5,
@@ -72,6 +81,7 @@ export async function addFortBuildings(
 
 /** Path-verge clutter: Kenney posts + Quaternius barrels/crates/wagon. */
 export async function addPathVerge(
+  physics: PhysicsWorld,
   scene: THREE.Scene,
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
@@ -140,6 +150,7 @@ export async function addPathVerge(
   ];
 
   for (const c of clutter) {
+    const h = c.h ?? propH;
     placeClone(
       c.kind === 'barrel' ? barrelGltf.scene : crateGltf.scene,
       root,
@@ -147,18 +158,35 @@ export async function addPathVerge(
         x: c.x,
         z: c.z,
         rotY: c.rotY,
-        targetHeight: c.h ?? propH,
+        targetHeight: h,
       },
+    );
+    addLocalTableCollider(
+      physics,
+      c.kind === 'barrel' ? 'prop-barrel' : 'prop-crate',
+      c.x,
+      c.z,
+      c.rotY,
+      h / propH,
     );
   }
 
   // Wagon off the path near the gate — Quaternius fill piece
+  const wagonH = 1.85;
   placeClone(wagonGltf.scene, root, {
     x: -5.5,
     z: -21,
     rotY: 1.15,
-    targetHeight: 1.85,
+    targetHeight: wagonH,
   });
+  addLocalTableCollider(
+    physics,
+    'prop-wagon',
+    -5.5,
+    -21,
+    1.15,
+    wagonH / propH,
+  );
 
   scene.add(root);
   return root;

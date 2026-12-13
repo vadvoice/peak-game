@@ -9,8 +9,19 @@ export type ScaleAssetEntry = {
   notes?: string;
 };
 
+/** Box (default) or capsule; gate rows are world-anchored boxes, prop-* are local templates. */
 export type ScaleColliderEntry = {
-  halfExtents: readonly number[];
+  shape?: 'box' | 'capsule';
+  /** Box half-extents [x,y,z] meters (required when shape is box / omitted). */
+  halfExtents?: readonly number[];
+  /** Capsule cylindrical half-height (Rapier); required when shape is capsule. */
+  capsuleHalfHeight?: number;
+  /** Capsule radius; required when shape is capsule. */
+  capsuleRadius?: number;
+  /**
+   * Box/capsule center offset. World meters for gate/palisade rows;
+   * local offset from prop feet for prop-* templates.
+   */
   position: readonly number[];
   rotationY: number;
   notes?: string;

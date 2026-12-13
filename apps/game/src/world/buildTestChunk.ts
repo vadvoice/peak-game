@@ -1,42 +1,14 @@
 import * as THREE from 'three';
-import { CONFIG, SCALE_TABLE, targetHeightFor } from '@peak/game-config';
+import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
-import { Layers, groups } from '../physics/layers';
+import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { addFortBuildings, addPathVerge } from './dressing';
 import { addGrassClumps, addNatureKitProps } from './foliage';
-
-const _quat = new THREE.Quaternion();
-const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
-
-function addStaticCollider(
-  physics: PhysicsWorld,
-  size: THREE.Vector3,
-  position: THREE.Vector3,
-  rotationY: number,
-  rotationX = 0,
-): void {
-  _euler.set(rotationX, rotationY, 0);
-  _quat.setFromEuler(_euler);
-
-  const { rapier: RAPIER, world } = physics;
-  const body = world.createRigidBody(
-    RAPIER.RigidBodyDesc.fixed()
-      .setTranslation(position.x, position.y, position.z)
-      .setRotation({ x: _quat.x, y: _quat.y, z: _quat.z, w: _quat.w }),
-  );
-  world.createCollider(
-    RAPIER.ColliderDesc.cuboid(size.x / 2, size.y / 2, size.z / 2)
-      .setFriction(0.9)
-      .setCollisionGroups(
-        groups(
-          Layers.GROUND,
-          Layers.PLAYER | Layers.DUMMY | Layers.PROP | Layers.ALLY,
-        ),
-      ),
-    body,
-  );
-}
+import {
+  addFixedCuboid,
+  addWorldTableCollider,
+} from './staticColliders';
 
 function addStaticBox(
   physics: PhysicsWorld,
@@ -48,7 +20,7 @@ function addStaticBox(
   receiveShadow = true,
   rotationX = 0,
 ): void {
-  addStaticCollider(physics, size, position, rotationY, rotationX);
+  addFixedCuboid(physics, size, position, rotationY, Layers.GROUND, rotationX);
 
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(size.x, size.y, size.z),
@@ -211,24 +183,6 @@ async function addPalisadeGate(scene: THREE.Scene): Promise<void> {
   }
 }
 
-/** Apply a scale-table collider (half-extents → full size for addStaticCollider). */
-function addTableCollider(physics: PhysicsWorld, id: string): void {
-  const entry = SCALE_TABLE.colliders[id];
-  if (!entry) throw new Error(`Missing scale-table collider "${id}"`);
-  const hx = entry.halfExtents[0] ?? 0;
-  const hy = entry.halfExtents[1] ?? 0;
-  const hz = entry.halfExtents[2] ?? 0;
-  const px = entry.position[0] ?? 0;
-  const py = entry.position[1] ?? 0;
-  const pz = entry.position[2] ?? 0;
-  addStaticCollider(
-    physics,
-    new THREE.Vector3(hx * 2, hy * 2, hz * 2),
-    new THREE.Vector3(px, py, pz),
-    entry.rotationY,
-  );
-}
-
 /**
  * Elongated dressed strip (~80×160): south hire hub → path → fort gate.
  * Always loaded; streaming deferred (OPEN-WORLD-REGIONS W1).
@@ -305,18 +259,18 @@ export async function buildTestChunk(
   addPathBanks(physics, scene);
 
   // Fort / gate: Rapier boxes from scale-table (aligned to placed fence AABB)
-  addTableCollider(physics, 'gate-wing-left');
-  addTableCollider(physics, 'gate-wing-right');
-  addTableCollider(physics, 'gate-lintel');
-  addTableCollider(physics, 'gate-floor');
-  addTableCollider(physics, 'palisade-left');
-  addTableCollider(physics, 'palisade-right');
-  addTableCollider(physics, 'palisade-rear-left');
-  addTableCollider(physics, 'palisade-rear-right');
+  addWorldTableCollider(physics, 'gate-wing-left');
+  addWorldTableCollider(physics, 'gate-wing-right');
+  addWorldTableCollider(physics, 'gate-lintel');
+  addWorldTableCollider(physics, 'gate-floor');
+  addWorldTableCollider(physics, 'palisade-left');
+  addWorldTableCollider(physics, 'palisade-right');
+  addWorldTableCollider(physics, 'palisade-rear-left');
+  addWorldTableCollider(physics, 'palisade-rear-right');
 
   await addPalisadeGate(scene);
-  await addFortBuildings(scene);
-  await addPathVerge(scene);
+  await addFortBuildings(physics, scene);
+  await addPathVerge(physics, scene);
   await addGrassClumps(scene);
-  await addNatureKitProps(scene);
+  await addNatureKitProps(physics, scene);
 }

@@ -524,6 +524,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | **P3** | **Identity pass** — Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; punchy SFX one-shots |
 | **P4 / 3a** | **Village hub + hire** — elongated strip, well+2 izbas, hire to `partyHireableMax()`; path hub→fort; streaming deferred |
 | **M1** | **Choke-aware Follow** — Hetman trail + lateral compress + trail/file retarget; no new physics (§4.8) |
+| **P1 solids** | **Solid props** — local scale-table templates → fixed `Layers.PROP` at dressing/foliage; grass none (§4.8b) |
 | 3b | Chunk streaming / wider map ([OPEN-WORLD-REGIONS](./architecture/OPEN-WORLD-REGIONS.md) W1+) |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
 
@@ -665,7 +666,7 @@ Tunables: `CONFIG.enemy` / `CONFIG.encounter` / extended `CONFIG.combat` / `CONF
 
 **Goal:** Walk the open gate with a full hired party without the Follow blob jamming the throat. Hetman stays free of ally physics; allies snake via breadcrumbs + compressed slots. **No new physics** (no ally KCC / shape-cast — that is M2).
 
-**Out of scope:** M2 obstacle slide, M3 Hold/Charge choke polish, Yuka, solid props (P1), debug trail overlay.
+**Out of scope:** M2 obstacle slide, M3 Hold/Charge choke polish, Yuka, debug trail overlay. Solid props: §4.8b.
 
 #### Requirements
 
@@ -685,6 +686,27 @@ Tunables: `CONFIG.enemy` / `CONFIG.encounter` / extended `CONFIG.combat` / `CONF
 4. Open-field Follow still reads as a tight irregular pack.
 
 Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` in `@peak/game-config`.
+
+### 4.8b Solid props — map collision (P1 follow-on)
+
+**Goal:** Dressed verge/fort props block the Hetman (and M1 choke/LOS rays) without jamming the open-gate throat. Grass stays non-solid. Ally KCC/slide remains M2.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| SP-01 | Local collider templates in `scale-table.json`: `prop-barrel`, `prop-crate`, `prop-wagon`, `prop-house`, `prop-watchtower` (box), `prop-tree-trunk` (capsule) |
+| SP-02 | Spawn fixed `Layers.PROP` bodies at dressing/foliage place sites (`addLocalTableCollider`); gate/palisade stay `Layers.GROUND` |
+| SP-03 | Foliage grass/bushes = no collider; tree trunks yes |
+| SP-04 | Hetman KCC already filters PROP; M1 clearance/LOS rays already filter `GROUND \| PROP` — no ally KCC this pass |
+
+#### Acceptance criteria
+
+1. Bump a barrel and a house corner — Hetman slides/stops.
+2. Hire full party; Follow through the open gate still clear.
+3. Walk through grass clumps without collision.
+
+**Out of scope:** M2 ally slide, hire-hub / fence-post / rock / well colliders, trimesh hulls, migrating gate to PROP.
 
 ---
 

@@ -178,6 +178,62 @@ async function main() {
 
   const sideHalfZLong = 8;
   const rearHalfX = 6;
+
+  /**
+   * Local box template at prop feet: halfExtents + center [0, hy, 0].
+   * Optional footprintY / xzScale shrink building AABBs (eaves inflate XZ).
+   */
+  function localBoxFromAabb(size, notes, { footprintY, xzScale = 1 } = {}) {
+    const hx = Number(((size.x / 2) * xzScale).toFixed(3));
+    const hz = Number(((size.z / 2) * xzScale).toFixed(3));
+    const hy = Number(
+      (footprintY != null ? footprintY / 2 : size.y / 2).toFixed(3),
+    );
+    return {
+      shape: 'box',
+      halfExtents: [hx, hy, hz],
+      position: [0, hy, 0],
+      rotationY: 0,
+      notes,
+    };
+  }
+
+  async function measureAssetAabb(assetId) {
+    const entry = table.assets[assetId];
+    const scene = await loadScene(join(repoRoot, entry.path));
+    return measureScaledAabb(scene, entry.runtimeScale, 0);
+  }
+
+  const barrelAabb = await measureAssetAabb('shipped-barrel');
+  const crateAabb = await measureAssetAabb('shipped-crate-wooden');
+  const wagonAabb = await measureAssetAabb('shipped-prop-wagon');
+  const houseAabb = await measureAssetAabb('shipped-house');
+  const towerAabb = await measureAssetAabb('shipped-watchtower');
+  const thinTreeAabb = await measureAssetAabb('shipped-tree-thin-fall');
+
+  const FOOTPRINT_Y = 1.4;
+  /** Buildings: shrink XZ so roof eaves don't jam the gate throat. */
+  const BUILDING_XZ_SCALE = 0.65;
+  const trunkRadius = Number(
+    Math.min(
+      0.35,
+      Math.max(0.22, Math.min(thinTreeAabb.size.x, thinTreeAabb.size.z) / 5),
+    ).toFixed(3),
+  );
+  const trunkHalf = Number(
+    Math.min(1.1, Math.max(0.55, thinTreeAabb.size.y * 0.12)).toFixed(3),
+  );
+  const trunkCenterY = Number((trunkHalf + trunkRadius).toFixed(3));
+
+  console.log('Prop AABB sizes:', {
+    barrel: barrelAabb.size.toArray(),
+    crate: crateAabb.size.toArray(),
+    wagon: wagonAabb.size.toArray(),
+    house: houseAabb.size.toArray(),
+    tower: towerAabb.size.toArray(),
+    thinTree: thinTreeAabb.size.toArray(),
+  });
+
   Object.assign(table.colliders, {
     'gate-wing-left': {
       halfExtents: [wingHalfX, wingHalfY, wingHalfZ],
@@ -226,6 +282,36 @@ async function main() {
       position: [8, wingY, -34],
       rotationY: 0,
       notes: `rear Sich wall right @ scale ${fenceScale}`,
+    },
+    'prop-barrel': localBoxFromAabb(
+      barrelAabb.size,
+      `local barrel @ propHeight scale ${table.assets['shipped-barrel'].runtimeScale}`,
+    ),
+    'prop-crate': localBoxFromAabb(
+      crateAabb.size,
+      `local crate @ propHeight scale ${table.assets['shipped-crate-wooden'].runtimeScale}`,
+    ),
+    'prop-wagon': localBoxFromAabb(
+      wagonAabb.size,
+      `local wagon @ propHeight scale ${table.assets['shipped-prop-wagon'].runtimeScale}`,
+    ),
+    'prop-house': localBoxFromAabb(
+      houseAabb.size,
+      `local house footprint Y=${FOOTPRINT_Y}m xz*${BUILDING_XZ_SCALE} @ houseHeight`,
+      { footprintY: FOOTPRINT_Y, xzScale: BUILDING_XZ_SCALE },
+    ),
+    'prop-watchtower': localBoxFromAabb(
+      towerAabb.size,
+      `local watchtower footprint Y=${FOOTPRINT_Y}m xz*${BUILDING_XZ_SCALE} @ watchtowerHeight`,
+      { footprintY: FOOTPRINT_Y, xzScale: BUILDING_XZ_SCALE },
+    ),
+    'prop-tree-trunk': {
+      shape: 'capsule',
+      capsuleHalfHeight: trunkHalf,
+      capsuleRadius: trunkRadius,
+      position: [0, trunkCenterY, 0],
+      rotationY: 0,
+      notes: `local trunk from thin-tree AABB @ treeCanopyMin (r=${trunkRadius})`,
     },
   });
 

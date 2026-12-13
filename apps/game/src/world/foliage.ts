@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp, tintWarmAmber } from '../assets/loadGltf';
+import type { PhysicsWorld } from '../physics/world';
+import { addLocalTableCollider } from './staticColliders';
 
 const _dummy = new THREE.Object3D();
 const _amber = new THREE.Color(0xc47828);
@@ -118,6 +120,7 @@ type RockKind = 'smallA' | 'smallB' | 'largeA';
 
 /** Dense Kenney tree masses + rocks — FG frames, mid verge, fogged rear mass. */
 export async function addNatureKitProps(
+  physics: PhysicsWorld,
   scene: THREE.Scene,
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
@@ -230,6 +233,15 @@ export async function addNatureKitProps(
     inst.position.x += p.x;
     inst.position.z += p.z;
     root.add(inst);
+    // Trunk capsule only — canopy/grass have no collider
+    addLocalTableCollider(
+      physics,
+      'prop-tree-trunk',
+      p.x,
+      p.z,
+      p.rotY,
+      targetHeight / treeCanopyMin,
+    );
   }
 
   for (const r of rocks) {
