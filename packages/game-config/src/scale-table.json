@@ -323,6 +323,8 @@
         0
       ],
       "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
       "notes": "local barrel @ propHeight scale 1.1136"
     },
     "prop-crate": {
@@ -338,7 +340,23 @@
         0
       ],
       "rotationY": 0,
+      "destructible": true,
+      "hp": 36,
       "notes": "local crate @ propHeight scale 1.0742"
+    },
+    "prop-fence-post": {
+      "shape": "capsule",
+      "capsuleHalfHeight": 0.45,
+      "capsuleRadius": 0.1,
+      "position": [
+        0,
+        0.6,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 12,
+      "notes": "Kenney verge fence post @ vergeFenceHeight ~1.2"
     },
     "prop-wagon": {
       "shape": "box",

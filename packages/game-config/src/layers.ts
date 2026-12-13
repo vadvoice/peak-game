@@ -5,6 +5,8 @@ export const Layers = {
   DUMMY: 0x0004,
   PROP: 0x0008,
   ALLY: 0x0010,
+  /** Short-lived break shards; collide with ground only (not KCC). */
+  DEBRIS: 0x0020,
 } as const;
 
 export type LayerId = (typeof Layers)[keyof typeof Layers];

@@ -22,6 +22,7 @@ export type {
 export type {
   CameraConfig,
   CombatConfig,
+  DestructiblesConfig,
   DummyConfig,
   EncounterConfig,
   EnemyConfig,

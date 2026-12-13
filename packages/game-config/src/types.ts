@@ -127,6 +127,25 @@ export type EnemyConfig = {
   mass: number;
 };
 
+export type DestructiblesConfig = {
+  maxActiveShards: number;
+  shardCountMin: number;
+  shardCountMax: number;
+  /** Seconds after spawn before sink + fade begins. */
+  sinkStartSec: number;
+  /** Total shard lifetime before despawn. */
+  despawnSec: number;
+  /** Impulse scale on break (multiplies hit.impulse). */
+  shardImpulseScale: number;
+  shardMass: number;
+  linearDamping: number;
+  angularDamping: number;
+  /** Max intact prop breaks per second (shard/VFX budget). */
+  maxBreaksPerSec: number;
+  /** Camera shake amplitude when Hetman breaks a prop. */
+  shakeAmp: number;
+};
+
 export type JuiceConfig = {
   hitstopMediumMs: number;
   /** Hitstop when the Hetman is struck. */
@@ -329,6 +348,7 @@ export type GameConfig = {
   enemy: EnemyConfig;
   encounter: EncounterConfig;
   juice: JuiceConfig;
+  destructibles: DestructiblesConfig;
   hp: HpConfig;
   fog: FogConfig;
   lights: LightsConfig;

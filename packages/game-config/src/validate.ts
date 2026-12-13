@@ -18,6 +18,7 @@ export function assertGameConfig(config: GameConfig): void {
     enemy,
     encounter,
     juice,
+    destructibles,
     hp,
     fog,
     lights,
@@ -186,6 +187,35 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(juice.windupGlintMs >= 0)) {
     fail('juice.windupGlintMs must be >= 0');
+  }
+
+  if (!(destructibles.maxActiveShards >= 1)) {
+    fail('destructibles.maxActiveShards must be >= 1');
+  }
+  if (
+    !(
+      destructibles.shardCountMin >= 1 &&
+      destructibles.shardCountMax >= destructibles.shardCountMin
+    )
+  ) {
+    fail('destructibles shard count range invalid');
+  }
+  if (
+    !(
+      destructibles.sinkStartSec > 0 &&
+      destructibles.despawnSec > destructibles.sinkStartSec
+    )
+  ) {
+    fail('destructibles sink/despawn timing invalid');
+  }
+  if (!(destructibles.shardImpulseScale > 0 && destructibles.shardMass > 0)) {
+    fail('destructibles shardImpulseScale/shardMass must be > 0');
+  }
+  if (!(destructibles.maxBreaksPerSec >= 1)) {
+    fail('destructibles.maxBreaksPerSec must be >= 1');
+  }
+  if (!(destructibles.shakeAmp >= 0)) {
+    fail('destructibles.shakeAmp must be >= 0');
   }
 
   if (!(hp.max > 0)) fail('hp.max must be > 0');
@@ -383,6 +413,7 @@ export function assertGameConfig(config: GameConfig): void {
     'palisade-rear-right',
     'prop-barrel',
     'prop-crate',
+    'prop-fence-post',
     'prop-wagon',
     'prop-house',
     'prop-watchtower',
@@ -404,6 +435,9 @@ export function assertGameConfig(config: GameConfig): void {
       if (!he || !(he[0]! > 0 && he[1]! > 0 && he[2]! > 0)) {
         fail(`scale-table collider "${id}" halfExtents must be > 0`);
       }
+    }
+    if (c.destructible && !(c.hp != null && c.hp > 0)) {
+      fail(`scale-table collider "${id}" destructible requires hp > 0`);
     }
   }
 }

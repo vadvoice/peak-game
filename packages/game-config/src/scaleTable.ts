@@ -25,6 +25,10 @@ export type ScaleColliderEntry = {
   position: readonly number[];
   rotationY: number;
   notes?: string;
+  /** When true, game spawns a Damageable prop with `hp` instead of a fire-and-forget collider. */
+  destructible?: boolean;
+  /** Break HP; required when destructible is true. */
+  hp?: number;
 };
 
 export type ScaleTable = {
