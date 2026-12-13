@@ -706,7 +706,27 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 2. Hire full party; Follow through the open gate still clear.
 3. Walk through grass clumps without collision.
 
-**Out of scope:** M2 ally slide, hire-hub / fence-post / rock / well colliders, trimesh hulls, migrating gate to PROP.
+**Out of scope:** M2 ally slide, hire-hub / rock / well colliders, trimesh hulls, migrating gate to PROP. (Verge fence posts are destructible in §4.8c, not static P1 solids.)
+
+### 4.8c Destructible verge props (D1–D2)
+
+**Goal:** Saber / Charge / melee impulse can break tagged path clutter — collider removed, brief wood shards, path opens. Fort houses, wagon, and palisade stay solid.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| DP-01 | Scale-table collider rows: `destructible: true` + `hp` for `prop-barrel`, `prop-crate`, `prop-fence-post` |
+| DP-02 | Global tunables in `CONFIG.destructibles` (shard pool 24, sink ~2.5 s, despawn ~4 s, `maxBreaksPerSec`) |
+| DP-03 | Intact props = fixed `Layers.PROP`; shards = dynamic `Layers.DEBRIS` (ground only — no KCC block) |
+| DP-04 | Hetman + ally melee cones and Charge contact damage destructibles |
+| DP-05 | `propBreak` combat event — light SFX + short shake (no kill hitstop) |
+
+#### Acceptance criteria
+
+1. Smash three barrels during a gate fight; walk through broken spots; shards gone by ~4 s.
+2. Crates and verge fence posts break; houses / wagon / palisade do not.
+3. Charge through a post line stays near 60 FPS (pool cap + breaks/sec).
 
 ---
 
