@@ -90,27 +90,48 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(combat.saberRange > 0 && combat.saberConeDot >= -1 && combat.saberConeDot <= 1)) {
     fail('combat saberRange/coneDot invalid');
   }
-  if (!(combat.saberDamage > 0 && combat.saberCooldown >= 0)) {
-    fail('combat saberDamage/cooldown invalid');
+  if (!(combat.saberDamage > 0)) {
+    fail('combat.saberDamage must be > 0');
   }
   if (!(combat.chargeDamage >= 0)) fail('combat.chargeDamage must be >= 0');
-  if (!(combat.saberHitDelayMs >= 0 && combat.saberHitDelayMs <= 160)) {
-    fail('combat.saberHitDelayMs must be in 0..160');
-  }
-  if (!(combat.saberActiveMs > 0 && combat.saberBufferMs >= 0)) {
-    fail('combat saberActiveMs/saberBufferMs invalid');
-  }
-  if (!(combat.saberRecoverMs >= 0 && combat.saberLungeSpeed >= 0)) {
-    fail('combat saberRecoverMs/saberLungeSpeed must be >= 0');
-  }
-  if (
-    !(
-      (combat.saberHitDelayMs + combat.saberActiveMs + combat.saberRecoverMs) /
-        1000 <=
-      combat.saberCooldown
-    )
-  ) {
-    fail('combat saber delay + active + recover must fit inside saberCooldown');
+  {
+    const combo = combat.saberCombo;
+    if (!(combo.resetSec === 1)) {
+      fail('combat.saberCombo.resetSec must be 1');
+    }
+    if (!(combo.bufferMs >= 0 && combo.bufferMs <= 500)) {
+      fail('combat.saberCombo.bufferMs must be in 0..500');
+    }
+    if (combo.steps.length !== 3) {
+      fail('combat.saberCombo.steps must have length 3');
+    }
+    for (const step of combo.steps) {
+      if (!(step.windupMs >= 250)) {
+        fail(`combat.saberCombo step ${step.id} windupMs must be >= 250`);
+      }
+      if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.lungeSpeed >= 0)) {
+        fail(`combat.saberCombo step ${step.id} active/recover/lunge invalid`);
+      }
+      if (!(step.damageScale > 0 && step.damageScale <= 2)) {
+        fail(`combat.saberCombo step ${step.id} damageScale out of range`);
+      }
+      if (
+        !(
+          step.clipStartAt >= 0 &&
+          step.clipEndAt > step.clipStartAt &&
+          step.clipTimeScale > 0
+        )
+      ) {
+        fail(`combat.saberCombo step ${step.id} clip window invalid`);
+      }
+    }
+    if (
+      combo.steps[0]!.id !== 'left' ||
+      combo.steps[1]!.id !== 'right' ||
+      combo.steps[2]!.id !== 'direct'
+    ) {
+      fail('combat.saberCombo.steps must be left, right, direct');
+    }
   }
   if (!(combat.aimAssistDot >= -1 && combat.aimAssistDot <= 1)) {
     fail('combat.aimAssistDot must be in -1..1');
@@ -237,6 +258,12 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(juice.windupGlintMs >= 0)) {
     fail('juice.windupGlintMs must be >= 0');
   }
+  if (juice.windupGlintMs > enemy.windupMs) {
+    fail('juice.windupGlintMs must be <= enemy.windupMs (glint only in windup tail)');
+  }
+  if (!(juice.postCoreVfxDelayMs >= 0 && juice.postCoreVfxDelayMs <= 80)) {
+    fail('juice.postCoreVfxDelayMs must be in 0..80');
+  }
   const motion = juice.motion;
   if (
     !(
@@ -250,6 +277,14 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(motion.yawRateRef > 0 && motion.damp > 0)) {
     fail('juice.motion yawRateRef/damp must be > 0');
+  }
+  if (
+    !(
+      motion.strikeRecoverOvershoot >= 1 &&
+      motion.strikeRecoverOvershoot <= 1.6
+    )
+  ) {
+    fail('juice.motion.strikeRecoverOvershoot must be in 1..1.6');
   }
   if (
     !(

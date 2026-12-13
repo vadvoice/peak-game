@@ -69,24 +69,41 @@ export type PhysicsConfig = {
   shoveImpulse: number;
 };
 
+export type SaberComboSide = 'left' | 'right' | 'center';
+export type SaberComboClip = 'slash' | 'slashDiagonal' | 'chop';
+
+export type SaberComboStep = {
+  id: 'left' | 'right' | 'direct';
+  side: SaberComboSide;
+  clip: SaberComboClip;
+  windupMs: number;
+  activeMs: number;
+  recoverMs: number;
+  /** Forward KCC lunge during active (m/s). */
+  lungeSpeed: number;
+  damageScale: number;
+  /** Upper-clip window so contact ≈ end of windup. */
+  clipStartAt: number;
+  clipEndAt: number;
+  clipTimeScale: number;
+};
+
+/** Locked 3-hit Hetman cycle: Left → Right → Direct; 1 s idle resets to Left. */
+export type SaberComboConfig = {
+  resetSec: number;
+  /** Remember one press this long while locked mid-swing (ms). */
+  bufferMs: number;
+  steps: [SaberComboStep, SaberComboStep, SaberComboStep];
+};
+
 export type CombatConfig = {
   saberRange: number;
   /** Min facing·toward-target on XZ (1 = dead ahead). */
   saberConeDot: number;
   saberDamage: number;
-  saberCooldown: number;
   /** HP damage of an ally's first contact after a Charge order. */
   chargeDamage: number;
-  /** Swing start → first active frame (wind-up pose). */
-  saberHitDelayMs: number;
-  /** Length of the active window in which the cone can connect. */
-  saberActiveMs: number;
-  /** Ease back to guard after the active window (ms). */
-  saberRecoverMs: number;
-  /** Forward KCC lunge during the active window (m/s). Does not grow the cone. */
-  saberLungeSpeed: number;
-  /** An attack press during cooldown is remembered this long. */
-  saberBufferMs: number;
+  saberCombo: SaberComboConfig;
   /** Aim assist (no move input): min facing·toward-target to snap onto a foe. */
   aimAssistDot: number;
   /** Aim assist search range (m). */
@@ -214,6 +231,11 @@ export type JuiceConfig = {
   ringRadius: number;
   /** Windup blade glint starts this many ms before strike. */
   windupGlintMs: number;
+  /**
+   * Delay before sparks / ring / splat after impact core (hitstop + flash).
+   * Fight-tips hierarchy: aftermath trails the frozen connect frame.
+   */
+  postCoreVfxDelayMs: number;
   dashGhostLifeMs: number;
   dashGhostIntervalMs: number;
   /** Procedural visualRoot lean / bob / squash / foot dust. */
@@ -262,6 +284,11 @@ export type MotionFeelConfig = {
   yawRateRef: number;
   /** Exp lerp rate for lean/bank. */
   damp: number;
+  /**
+   * On saber recover, multiply active strike lean by this (>1) then damp to 0
+   * (fight-tips overshoot). 1 = no overshoot.
+   */
+  strikeRecoverOvershoot: number;
   breathAmp: number;
   breathHz: number;
   bobAmp: number;
