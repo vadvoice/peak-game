@@ -1,10 +1,10 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **M1 choke Follow (2026-12-13)** — trail + compressed slots for gate snake (§4.8). P4 hire hub + Stage 2c skirmish playable. Streaming / W1 deferred.  
+> Status: **Hetman dash playable (2026-12-13)** — double-tap WASD + juice (§1.7 / §4.9); tuning pending host playtest. M1 choke Follow playable. Streaming / W1 deferred.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
-> Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · squad capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored) · action juice **§1.6**.
+> Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · squad capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored) · action juice **§1.6** · dash layers **§1.7**.
 
 ---
 
@@ -224,6 +224,131 @@ Follow chest ref **order**: wobble/squash → stretch → slam → open/hold/sha
 **UIToast** — horn cooldown, level-up
 
 Stagger: toast text (Monomakh) → supporting stat/number (Arsenal SC) → fade. No shake required. Match §1.5 center toast cadence.
+
+**Dash** — Hetman double-tap WASD (§1.7, §4.9). **Verb first** (KCC burst), then juice layers below.
+
+| Phase | Animation / mesh | VFX | Camera | Audio | Physics |
+| --- | --- | --- | --- | --- | --- |
+| Wind-up | Lean **against** dash dir **2–4 frames** (~33–67 ms at 60 Hz); optional squash on XZ | Dust kick at feet on commit | — | Soft pre-whoosh optional | **No** extra delay on walk; lean starts when dash **commits** |
+| Burst | Stretch along dash axis; yaw snaps to dash dir | Afterimages (3–5 ghosts, fade) | Look-at **leads** along dash dir | **Whoosh** at go | High speed, **ease-out** (not constant) |
+| Stop | Settle stretch; brief plant | Dust / skid ticks at end | Lead decays over ~150 ms | **Skid** on stop | Drop to walk/sprint or idle; KCC still blocked by PROP/GROUND |
+| Recover | Loco mixer takes over | Ghosts gone; speed lines off | Normal follow lerp | — | Cooldown ticking |
+
+Minimum first playable: **burst motion + whoosh + skid**. Afterimages, speed lines, camera lead, squash/stretch are additive layers (same rule as §1.6). `prefers-reduced-motion`: skip speed lines, camera lead, and squash; keep the displacement.
+
+### 1.7 Hetman dash feel + double-tap theory
+
+#### Why a dash can feel slow
+
+A naive dash is **constant high velocity** with no pose change — **fast numbers, slow *feel*** (like sliding on ice).
+
+Peak stacks **five layers + camera lead**. Each layer alone is weak; **anticipation + stop** is what sells “fast”:
+
+| Step | Layer | Mechanic | Why it reads as speed |
+| --- | --- | --- | --- |
+| 1 | Wind-up | Lean **back** a few frames, then go | Anticipation → release (same as §1.6 melee). Brain measures the snap, not the average speed |
+| 2 | Stretch | **Squash into** the dash, **stretch along** it | Cartoon squash/stretch; uniform scale through the burst reads like a linear tween |
+| 3 | Sound | **Whoosh** on go, **skid** on stop | Two events bookend the burst. A single looped whoosh = ice again |
+| 4 | Afterimages | Ghost copies that **fade** behind | Persistence of motion — **not enough alone** without wind-up and skid |
+| 5 | Speed lines | Screen streaks + **dust kick at start** | Camera-space streaks + world-space contact (dust) |
+| ★ | Camera | Let the camera **lead a little** in dash direction | Look-ahead implies velocity; a lagged follow cam makes the body look late |
+
+Same distance and duration **with vs without** those layers is the acceptance bar. Treat juice as **additive on a working verb**, matching §1.6.
+
+#### Best-practice rules (Peak)
+
+1. **Displacement is not feel.** A 5 m KCC slide at constant `sprintSpeed × 3` will look icy. Use a **short burst with ease-out** (high at t=0, ~0 at end) plus a distinct **stop**.
+2. **Bookend the verb.** Wind-up (lean) and skid (pose + SFX + dust) are mandatory for the first “it feels like a dash” playtest. Trails are optional.
+3. **Do not delay walk for the double-tap.** First W/A/S/D **walks immediately**. Dash is a **second press of the same key** inside a window. Waiting to see if a tap is a dash adds input lag to all locomotion.
+4. **Camera-relative dash dir.** Same basis as walk (`forward`/`right` from camera yaw). Double-tap **D** dashes camera-right, not character-right.
+5. **KCC, never teleport.** Same Rapier character controller as walk; walls and props still block/slide. No phase-through (that is Kharakternyk **Ghost step**, §2.5).
+6. **Hetman only.** Allies keep Follow catch-up; they do **not** dash in sync.
+7. **Pool everything.** Afterimages, speed-line quads, dust = boot-time pools (§1.6 shader budget). No `new Material()` / lights on dash.
+8. **Reduced motion.** Skip camera lead, speed lines, squash; keep distance + whoosh/skid.
+
+#### Theoretical knowledge (needed before code)
+
+**A. What a dash *is* (motion)**
+
+| Model | Formula (XZ) | Use |
+| --- | --- | --- |
+| Ice slide (reject) | `pos += dir * dashSpeed * dt` for duration | Looks like sprint with a number cranked |
+| Impulse then friction | add velocity; decay with exp | Good for knockback; mushy for a committed dash |
+| **Timed burst + ease-out (Peak)** | `u = 1 - t/duration`; `disp = dir * distance * (pow(u,k) - pow(u_next,k))` with **k ≈ 1.6–2** so most metres happen in the first half | Readable start, planted stop |
+| Teleport / i-frame blink | set translation | Ghost step later; not this verb |
+
+Distance is the **player-facing** number (metres). Duration is the **feel** number (ms). Peak speed ≈ `distance / (duration * 0.45)` for k≈2 — much higher than sprint, but only for a blink.
+
+Phases:
+
+```text
+idle/walk  --double-tap-->  windup (lean, still moving little)
+                         --> burst (KCC along dir, ignore WASD steer)
+                         --> stop (skid SFX, ease remaining metres to 0)
+                         --> recover (walk/sprint if key held; else idle)
+                         --> cooldown (cannot re-dash)
+```
+
+**B. Double-tap detection (WASD)**
+
+Need **press → release → press** of the **same** `KeyboardEvent.code` (`KeyW` / `KeyA` / `KeyS` / `KeyD`, plus arrows) inside `tapWindowMs`. Current `InputActions` already ignores `e.repeat` — keep that.
+
+| Event | Store |
+| --- | --- |
+| KeyDown (not repeat) | If `code === lastUpCode` and `now - lastUpTime ≤ tapWindow` and dash ready → **commit dash** in that key’s camera-relative dir. Else start/continue walk |
+| KeyUp | `lastUpCode = code`, `lastUpTime = now` |
+| Blur / death | Clear tap memory (existing `onBlur` already clears keys) |
+
+Rules:
+
+- **Same key only.** W then D is not a dash. Diagonal = double-tap the **chord’s last completing key** while the other is held (W held + double-tap D → camera-forward-right). [ASSUMPTION]
+- **Window too tight** (~<150 ms) → skilled players miss. **Too loose** (~>350 ms) → walking “stutter taps” become dashes. Start **250 ms**.
+- **Do not consume the first tap.** First press is walk. Second press in window is dash.
+- **Hold after second tap:** dash plays to completion (no steer), then if the key is still down, resume walk/sprint in current `getMove()` dir.
+- **Spam:** ignore new taps while `phase !== idle` and while `cooldown > 0`. Optional 1-deep buffer (like saber `attackBuffer`) only if playtests miss taps at the end of recover — default **off**.
+- **Gamepad later:** stick flick (release past deadzone then re-cross) maps to the same `consumeDash(): {x,z} \| null`. Not in §4.9.
+
+**C. Integration with existing Hetman loop** (`hetmanController.ts`)
+
+| System | During burst | Notes |
+| --- | --- | --- |
+| Walk/sprint | **Off** — displacement comes from dash curve only | Sprint (Shift) does not multiply dash |
+| Jump | Allowed if grounded at commit; mid-dash jump **off** for v1 [ASSUMPTION] | Jump buffer 120 ms stays for post-dash |
+| Saber | Cannot start a dash in `anticipation`/`active`; recover **may** dash [ASSUMPTION] | Dash does not swing |
+| Knockback | Add XZ knock on top of dash, or **cancel dash** if knock > threshold [ASSUMPTION: add, don’t cancel] | Same KCC |
+| i-frames | Short **travel i-frames** = dash duration, **not** Ghost step untargetable VFX [ASSUMPTION] | Stacks with hurt i-frames by taking max remaining |
+| Downed | No dash | Same as walk |
+| Yaw | Snap (high lerp) to dash dir on commit | Readable facing |
+| Animator | No dedicated dash clip yet — use run + mesh squash or a short `playFull` if a clip appears | KayKit may lack dash; do not block on art |
+| Follow squad | Trail keeps sampling Hetman XZ; allies catch up with existing speed cap | May lag visibly — that is OK (commander popped forward) |
+| Camera | Extra look-at offset `dashDir * cameraLeadM` while bursting; exp decay after | Collision pull-in still applies |
+
+**D. Feel math (squash / afterimage / lead)**
+
+- **Squash/stretch:** scale the **visual mesh only** (not the Rapier capsule). Multiply from **rest scale** after `fitHeight*` (see [ADR-003](./decisions/ADR-003-visual-scale-juice.md)) — never assign `scale.set(1 + ε, …)` on a fitted root. Burst: stretch `1 + 0.18` along dash XZ, squash `1 - 0.12` on Y; wind-up inverts for 2–4 frames; always `copy(rest)` when the dash ends.
+- **Afterimages:** every ~40 ms while bursting, copy world matrix onto the next pooled ghost (unlit, ~0.35 alpha, no shadow). Fade 120–180 ms. **3–5** active. `skipCameraCollision` on ghosts.
+- **Speed lines:** 4–8 thin quads in **camera** space, aligned to dash dir projected to view; life = burst. Skip if reduced motion.
+- **Dust:** reuse `juice.emitSmokePuff` at feet on **commit** and **stop** (kick at start, puff/skid at stop).
+- **Camera lead:** offset `lookAt` (not the Hetman) by `dashDir * 1.1 m` during burst so the body sits slightly behind the aim point — high follow cam already looks down, so keep lead **small** or the Hetman leaves the lower third.
+
+**E. Anti-patterns**
+
+| Don’t | Why |
+| --- | --- |
+| Delay WASD by `tapWindow` waiting for a second tap | Whole game feels laggy |
+| Teleport to `pos + dir * distance` | Tunnels props; skips KCC autostep |
+| Constant velocity for the whole duration | Ice slide — no planted stop |
+| Afterimages without wind-up/skid | Smear without snap or stop |
+| Screen shake on every dash | Noise vs saber hitstop; dash is locomotion |
+| Ally-synced dash | Breaks M1 choke snake |
+| Cooldown toast on every dash | Toast is for horn-class abilities (§1.5) |
+
+#### Open questions (dash)
+
+- [ASSUMPTION] Travel i-frames on for the burst only (arcade disengage), not full Ghost step.
+- [ASSUMPTION] No mid-dash jump; no dash-cancel of an active saber.
+- [ASSUMPTION] Diagonal from held-key + second-key double-tap.
+- Air dash: **off** until jump + dash is playtested.
 
 #### Intensity tiers
 
@@ -767,6 +892,68 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 4. Two barrels in one saber cone — only the **nearest** takes damage per swing; both block movement until broken.
 5. Prop hit shows flash/splat/wobble; break scatters shards farther with varied impulses.
 
+### 4.9 Hetman double-tap dash (playable)
+
+**Goal:** Hetman **dashes** on **double-tap WASD** (camera-relative), so the commander can pop through a scrum or out of a shove without a new ability key. Feel follows §1.7 (wind-up → ease-out burst → skid), not an ice slide.
+
+**Out of scope:** Gamepad flick, air dash, ally dash, Ghost step (Kharakternyk), dash-strike, new locomotion clips, cooldown toasts.
+
+#### Rules
+
+1. Double-tap the **same** move key (W/A/S/D or arrows): press, release, press again within `tapWindowMs`. First press is always walk.
+2. Dash direction = camera-relative vector of the committing key (and any other move keys **held** at commit), same basis as `getMove()`.
+3. Burst uses the Rapier KCC (PROP/GROUND block and slide). Distance is **attempted** metres, not guaranteed.
+4. During burst, WASD does not steer. After stop, held keys resume walk/sprint.
+5. Dash while downed, or while saber is in anticipation/active, is ignored. Cooldown starts at commit.
+6. Juice layers per **Dash** recipe in §1.6; ship motion + whoosh/skid first.
+
+#### Numbers
+
+All **[ASSUMPTION]** until host playtest. Own them in `CONFIG.player` / `CONFIG.juice` when coded — do not fork copies in `apps/game`.
+
+| Name | Value | Unit | Watch in playtest |
+| --- | --- | --- | --- |
+| `tapWindowMs` | 250 | ms | Accidental dashes while stutter-walking vs missed skilled taps |
+| `dashDistance` | 4.5 | m | ~2× capsule stack; enough to leave a melee cone, not skip the gate throat |
+| `dashDuration` | 160 | ms | Longer → ice; shorter → teleport |
+| `dashEaseK` | 1.8 | — | Higher = more front-loaded |
+| `dashCooldown` | 0.70 | s | Spam vs “always available” |
+| `dashWindupFrames` | 3 | frames @60 Hz | Lean must be visible, not a hitch |
+| `dashIFrames` | = duration | s | If Hetman still eats every saber in the line, raise; if unkillable, cut |
+| `dashStretch` | 0.18 | scale | Mesh only |
+| `dashGhostCount` | 4 | — | Readability vs fill rate |
+| `dashCameraLead` | 1.1 | m | Hetman must stay in lower third (§1.5) |
+
+Walk 6.8 m/s · sprint 11.5 m/s stay as they are. Dash peak ≫ sprint for ~80 ms, then 0.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| HD-01 | `InputActions` exposes `consumeDash(): { x: number; z: number } \| null` from WASD/arrows double-tap; `e.repeat` ignored; blur clears tap memory |
+| HD-02 | `hetmanController` burst via KCC + ease-out; no teleport |
+| HD-03 | Camera-relative dir; yaw snaps to dash |
+| HD-04 | Whoosh on commit, skid on stop (CC0 one-shots; manifest row) |
+| HD-05 | Wind-up lean 2–4 frames; mesh squash/stretch (reduced-motion: skip) |
+| HD-06 | Pooled afterimages + dust puffs (reuse smoke pool); optional camera-space speed lines |
+| HD-07 | Follow cam look-at lead along dash dir, then decay; collision pull-in unchanged |
+| HD-08 | Follow allies do not dash; trail/catch-up unchanged |
+| HD-09 | Controls hint: `WASD double-tap dash` |
+| HD-10 | Tunables only in `@peak/game-config` + validate (duration > 0, distance > 0, tap window in (100, 400] ms, cooldown ≥ duration) |
+
+#### Acceptance criteria
+
+1. Double-tap W (camera-forward) pops the Hetman ~4–5 m along the look direction in well under a quarter-second; a single tap never dashes.
+2. Double-tap A/D strafes camera-left/right; S dashes camera-back. Holding Shift does not change dash distance.
+3. Dash into a house/barrel **slides or stops** — no clipping through PROP.
+4. First W still walks with **no extra delay** vs today’s locomotion.
+5. Burst reads as **not** an ice slide: visible lean, stretch, whoosh, skid (even before afterimages).
+6. Four Follow allies remain a blob/snake; they catch up, they do not teleport.
+7. Saber swing cannot be double-tap dashed away mid-active; after recover, dash works.
+8. `prefers-reduced-motion`: dash still moves; no speed lines / lead / squash.
+
+Tunables: `CONFIG.player.dash`, `CONFIG.camera.dashLookLeadM` / `dashLeadDecayMs`, `CONFIG.juice.dashGhost*` in `@peak/game-config`.
+
 ---
 
 ## 5. Locked decisions (grill resolved)
@@ -786,7 +973,7 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 | 11 | Audio | Punchy SFX + shouted order barks (EN placeholders → UK later) |
 | 12 | Multiplayer | Not before single-player fun |
 
-**Still soft:** exact Sich death fantasy copy beyond command-transfer; horn buff gameplay. **Locked:** party **10 including Hetman**; test-arena **≤25** active animated units; skirmish win for 2c = clear gate guards (banner flip).
+**Still soft:** exact Sich death fantasy copy beyond command-transfer; horn buff gameplay; Hetman dash numbers (§4.9, designed). **Locked:** party **10 including Hetman**; test-arena **≤25** active animated units; skirmish win for 2c = clear gate guards (banner flip). Camera-relative WASD remains the move basis; dash is the same basis, double-tap.
 
 ---
 
@@ -801,5 +988,6 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 ### Local refs
 
 - `refs/inspiration/play/play-ref-final-battle.mp4` — camera, Follow density, HUD, horn cooldown toast, jump/death, bark cadence (local-only; ADR-002)
+- Hetman dash juice layers — §1.7 (wind-up, squash/stretch, whoosh/skid, afterimages, speed lines, camera lead)
 - `refs/fonts/Arsenal_SC/`, `refs/fonts/Monomakh/` — OFL UI fonts (primary + accents)
 - `docs/art/art-direction-brief.md` — warm autumn stylized 3D
