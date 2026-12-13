@@ -27,7 +27,7 @@ function getCtx(): AudioContext {
 }
 
 function acquireVoice(): SfxVoice | null {
-  const ac = getCtx();
+  getCtx();
   const pool = voicePool!;
   for (const v of pool) {
     if (!v.busy) {
