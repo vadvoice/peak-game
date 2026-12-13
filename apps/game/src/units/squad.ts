@@ -4,10 +4,12 @@ import { nearestClusterCentroid } from '../ai/charge';
 import {
   computeFollowSlots,
   computeHoldSlots,
+  lateralScaleFromClearWidth,
   type HetmanPose,
   type SlotXZ,
 } from '../ai/formation';
 import type { Order } from '../ai/orders';
+import { createTrail } from '../ai/trail';
 import type { CombatEvents } from '../combat/events';
 import {
   nearestTarget,
@@ -41,6 +43,8 @@ export type Squad = {
 
 const GROUND_RAY_MAX = 8;
 const YAW_EASE = 10;
+const SLOT_LOS_EPS = 0.15;
+const CHOKE_ENGAGE_SCALE = 0.5;
 const hitScratch: Damageable[] = [];
 
 export async function createSquad(
@@ -52,6 +56,11 @@ export async function createSquad(
   const { rapier: RAPIER, world } = physics;
   const offsets = CONFIG.party.slotOffsets;
   const allies: Ally[] = [];
+  const trail = createTrail(
+    CONFIG.party.trailCapacity,
+    CONFIG.party.trailSampleSpacing,
+  );
+  trail.reset(hetmanSpawn.x, hetmanSpawn.z);
 
   const initialPose: HetmanPose = {
     x: hetmanSpawn.x,
@@ -104,6 +113,7 @@ export async function createSquad(
 
   const reform = (pose: HetmanPose): void => {
     holdSlots = null;
+    trail.reset(pose.x, pose.z);
     const slots = computeFollowSlots(
       pose,
       offsets,
@@ -164,12 +174,23 @@ export async function createSquad(
     events: CombatEvents,
   ): void => {
     const n = allies.length;
+    trail.push(pose.x, pose.z);
+
     const hostilePositions = hostiles
       .filter((h) => h.alive)
       .map((h) => {
         const p = h.position();
         return { x: p.x, y: p.y, z: p.z };
       });
+
+    const lateralScale =
+      order === 'follow'
+        ? lateralScaleFromClearWidth(
+            measureClearWidth(RAPIER, world, pose),
+            CONFIG.party.chokeWidth,
+            CONFIG.party.openWidth,
+          )
+        : 1;
 
     let slotTargets: SlotXZ[];
     if (order === 'hold') {
@@ -182,13 +203,17 @@ export async function createSquad(
         offsets,
         n,
         allies.map((a) => a.slotLag),
+        order === 'follow' ? lateralScale : 1,
       );
     }
 
     const sepX = new Float64Array(n);
     const sepZ = new Float64Array(n);
     const sepR = CONFIG.party.separationRadius;
-    const sepStr = CONFIG.party.separationStrength;
+    const sepStr =
+      order === 'follow' && lateralScale < 0.35
+        ? CONFIG.party.separationStrength * 0.45
+        : CONFIG.party.separationStrength;
     for (let i = 0; i < n; i++) {
       const ai = allies[i]!.body.translation();
       for (let j = i + 1; j < n; j++) {
@@ -241,12 +266,34 @@ export async function createSquad(
           }
         }
       } else if (order === 'follow') {
-        // Step out toward a nearby foe within leash of the slot, then return.
-        const foe = nearestTarget(slot.x, slot.z, hostiles, CONFIG.combat.allyEngageLeash, 'hostile');
-        if (foe) {
-          const p = foe.position();
-          targetX = p.x;
-          targetZ = p.z;
+        const slotDist = Math.hypot(slot.x - t.x, slot.z - t.z);
+        const useTrail =
+          lateralScale < 0.35 ||
+          slotDist > CONFIG.party.trailFarDistance ||
+          slotBlockedByProp(RAPIER, world, t.x, t.y, t.z, slot.x, slot.z, ally);
+
+        if (useTrail && trail.ready()) {
+          const depth =
+            (i + 1) * CONFIG.party.trailAllySpacing + ally.slotLag;
+          const pt = trail.pointBehind(depth);
+          if (pt) {
+            targetX = pt.x;
+            targetZ = pt.z;
+          }
+        } else if (lateralScale > CHOKE_ENGAGE_SCALE) {
+          // Step out toward a nearby foe within leash of the slot, then return.
+          const foe = nearestTarget(
+            slot.x,
+            slot.z,
+            hostiles,
+            CONFIG.combat.allyEngageLeash,
+            'hostile',
+          );
+          if (foe) {
+            const p = foe.position();
+            targetX = p.x;
+            targetZ = p.z;
+          }
         }
       }
       // Hold: never leave the slot — face and strike whatever comes into reach.
@@ -422,6 +469,64 @@ function groundCapsuleY(
   }
 
   return ally?.groundedY ?? rayOriginY;
+}
+
+/** Left+right clearance vs PROP from Hetman (m). Misses count as full ray length. */
+function measureClearWidth(
+  RAPIER: PhysicsWorld['rapier'],
+  world: PhysicsWorld['world'],
+  pose: HetmanPose,
+): number {
+  const maxLen = CONFIG.party.chokeRayLength;
+  const cos = Math.cos(pose.yaw);
+  const sin = Math.sin(pose.yaw);
+  // Local +X / −X in world XZ (same basis as slotWorldXZ).
+  const rightX = cos;
+  const rightZ = -sin;
+  const y = pose.y + 0.9;
+  // Palisade/gate boxes are GROUND membership today; PROP reserved for future solids.
+  const filterGroups = groups(Layers.ALLY, Layers.GROUND | Layers.PROP);
+
+  const castSide = (sx: number, sz: number): number => {
+    const ray = new RAPIER.Ray({ x: pose.x, y, z: pose.z }, { x: sx, y: 0, z: sz });
+    const hit = world.castRay(ray, maxLen, true, undefined, filterGroups);
+    return hit ? hit.timeOfImpact : maxLen;
+  };
+
+  return castSide(rightX, rightZ) + castSide(-rightX, -rightZ);
+}
+
+/** True when a wall (GROUND/PROP) sits between ally and Follow slot on XZ. */
+function slotBlockedByProp(
+  RAPIER: PhysicsWorld['rapier'],
+  world: PhysicsWorld['world'],
+  fromX: number,
+  fromY: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+  ally: Ally,
+): boolean {
+  const dx = toX - fromX;
+  const dz = toZ - fromZ;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.2) return false;
+  const ray = new RAPIER.Ray(
+    { x: fromX, y: fromY + 0.35, z: fromZ },
+    { x: dx / dist, y: 0, z: dz / dist },
+  );
+  const filterGroups = groups(Layers.ALLY, Layers.GROUND | Layers.PROP);
+  const hit = world.castRay(
+    ray,
+    dist,
+    true,
+    undefined,
+    filterGroups,
+    ally.collider,
+    ally.body,
+  );
+  if (!hit) return false;
+  return hit.timeOfImpact < dist - SLOT_LOS_EPS;
 }
 
 function applyChargeImpulse(
