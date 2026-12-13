@@ -31,6 +31,7 @@ export type {
   HpConfig,
   HubConfig,
   JuiceConfig,
+  CommandFeelConfig,
   LightsConfig,
   MotionFeelConfig,
   OrdersConfig,

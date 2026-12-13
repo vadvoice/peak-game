@@ -288,6 +288,74 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('juice.motion dust pool/life invalid');
   }
+  const command = juice.command;
+  if (
+    !(
+      command.barkSquashMs >= 60 &&
+      command.barkSquashMs <= 220 &&
+      command.barkStretchY > 1 &&
+      command.barkStretchY < 1.4 &&
+      command.barkSquashXZ > 0.7 &&
+      command.barkSquashXZ < 1
+    )
+  ) {
+    fail('juice.command bark squash tunables invalid');
+  }
+  if (
+    !(
+      command.hopStretchY > 1 &&
+      command.hopStretchY < 1.3 &&
+      command.hopSquashXZ > 0.8 &&
+      command.hopSquashXZ < 1 &&
+      command.hopLift > 0 &&
+      command.hopLift < 0.25 &&
+      command.hopStaggerMinMs >= 20 &&
+      command.hopStaggerMaxMs <= 50 &&
+      command.hopStaggerMinMs <= command.hopStaggerMaxMs
+    )
+  ) {
+    fail('juice.command hop tunables invalid');
+  }
+  if (
+    !(
+      command.pulseMs >= 200 &&
+      command.pulseMs <= 600 &&
+      command.pulseRadius > 0 &&
+      command.hornPulseRadius >= command.pulseRadius &&
+      command.pulsePool >= 4 &&
+      command.pulsePool <= 16
+    )
+  ) {
+    fail('juice.command pulse tunables invalid');
+  }
+  if (!(command.holdY >= -0.12 && command.holdY <= -0.08)) {
+    fail('juice.command.holdY must be in [-0.12, -0.08]');
+  }
+  if (
+    !(
+      command.holdPitch > 0 &&
+      command.holdPitch < 0.5 &&
+      command.chargePitch > 0 &&
+      command.chargePitch < 0.6
+    )
+  ) {
+    fail('juice.command stance pitch invalid');
+  }
+  if (!(command.hornTrauma >= 0 && command.hornTrauma <= 1)) {
+    fail('juice.command.hornTrauma must be in [0, 1]');
+  }
+  if (!(command.hornSparkCount >= 0 && command.hornSparkCount <= 24)) {
+    fail('juice.command.hornSparkCount invalid');
+  }
+  const pulseColors = [
+    command.colorFollow,
+    command.colorHold,
+    command.colorCharge,
+    command.colorHorn,
+  ];
+  if (pulseColors.some((c) => !Number.isFinite(c) || c < 0 || c > 0xffffff)) {
+    fail('juice.command pulse colors invalid');
+  }
 
   if (!(destructibles.maxActiveShards >= 1)) {
     fail('destructibles.maxActiveShards must be >= 1');

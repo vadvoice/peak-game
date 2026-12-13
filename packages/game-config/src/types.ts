@@ -218,6 +218,39 @@ export type JuiceConfig = {
   dashGhostIntervalMs: number;
   /** Procedural visualRoot lean / bob / squash / foot dust. */
   motion: MotionFeelConfig;
+  /** Stage 3 Follow / Hold / Charge / Horn presentation. */
+  command: CommandFeelConfig;
+};
+
+export type CommandFeelConfig = {
+  /** Hetman bark squash recover (ms). */
+  barkSquashMs: number;
+  barkStretchY: number;
+  barkSquashXZ: number;
+  hopStretchY: number;
+  hopSquashXZ: number;
+  /** Extra visualRoot Y on ally ack hop (m). */
+  hopLift: number;
+  hopStaggerMinMs: number;
+  hopStaggerMaxMs: number;
+  /** Expanding ground-ring lifetime (ms). */
+  pulseMs: number;
+  pulseRadius: number;
+  hornPulseRadius: number;
+  pulsePool: number;
+  /** Hold crouch (m); keep in −0.12…−0.08. */
+  holdY: number;
+  /** Extra visualRoot pitch on Hold (radians). */
+  holdPitch: number;
+  /** Extra visualRoot pitch on Charge (radians). */
+  chargePitch: number;
+  /** Follow-cam trauma on Horn release (0–1). */
+  hornTrauma: number;
+  hornSparkCount: number;
+  colorFollow: number;
+  colorHold: number;
+  colorCharge: number;
+  colorHorn: number;
 };
 
 export type MotionFeelConfig = {
