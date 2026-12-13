@@ -4,19 +4,8 @@ import { CONFIG } from '@peak/game-config';
 
 export type MoveAxes = { x: number; z: number };
 
-const MOVE_KEY_CODES = new Set([
-  'KeyW',
-  'KeyA',
-  'KeyS',
-  'KeyD',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-]);
-
-function isMoveKey(code: string): boolean {
-  return MOVE_KEY_CODES.has(code);
+function isShiftKey(code: string): boolean {
+  return code === 'ShiftLeft' || code === 'ShiftRight';
 }
 
 export class InputActions {
@@ -34,8 +23,7 @@ export class InputActions {
   private interactPressed = false;
   private debugScaleRulerPressed = false;
   private restartPressed = false;
-  private lastUpCode: string | null = null;
-  private lastUpTime = 0;
+  private lastShiftUpTime = 0;
   private dashQueued = false;
   private dashQueuedAt = 0;
 
@@ -165,8 +153,8 @@ export class InputActions {
   }
 
   /**
-   * Edge-consumed double-tap of the same move key (press → release → press).
-   * Returns camera-relative move axes at commit, or null.
+   * Edge-consumed double-tap Shift (press → release → press).
+   * Returns camera-relative move axes at commit, or null if not moving.
    */
   consumeDash(): MoveAxes | null {
     if (!this.dashQueued) return null;
@@ -183,15 +171,15 @@ export class InputActions {
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat) return;
     this.keys.add(e.code);
-    if (isMoveKey(e.code)) {
+    if (isShiftKey(e.code)) {
       const now = performance.now();
       if (
-        this.lastUpCode === e.code &&
-        now - this.lastUpTime <= CONFIG.player.dash.tapWindowMs
+        this.lastShiftUpTime > 0 &&
+        now - this.lastShiftUpTime <= CONFIG.player.dash.tapWindowMs
       ) {
         this.dashQueued = true;
         this.dashQueuedAt = now;
-        this.lastUpCode = null;
+        this.lastShiftUpTime = 0;
       }
     }
     if (e.code === 'KeyF') this.shovePressed = true;
@@ -218,9 +206,8 @@ export class InputActions {
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.code);
-    if (isMoveKey(e.code)) {
-      this.lastUpCode = e.code;
-      this.lastUpTime = performance.now();
+    if (isShiftKey(e.code)) {
+      this.lastShiftUpTime = performance.now();
     }
   };
 
@@ -251,7 +238,7 @@ export class InputActions {
 
   private readonly onBlur = (): void => {
     this.keys.clear();
-    this.lastUpCode = null;
+    this.lastShiftUpTime = 0;
     this.dashQueued = false;
   };
 }

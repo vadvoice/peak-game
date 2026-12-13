@@ -13,7 +13,8 @@
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub (well+2 izbas, E to hire to `partyHireableMax()`); path → fort; streaming deferred (W1 later).
 - **M1 choke Follow (2026-12-13):** Hetman breadcrumb trail + lateral slot compress + trail/file retarget when slot blocked/far; player↔ally still non-colliding; §4.8 acceptance pending host gate playtest. M2 ally slide deferred.
 - **D1–D2 destructibles (2026-12-13):** Barrels/crates/verge fence posts — scale-table HP, shard pool, `propBreak` juice; §4.8c acceptance pending host playtest.
-- **Hetman dash (2026-12-13):** Double-tap WASD + juice layers per `docs/game-design-and-tech.md` §1.7 / §4.9; host playtest for tuning.
+- **Hetman dash (2026-12-13):** Double-tap Shift (camera-relative move dir) + juice layers per `docs/game-design-and-tech.md` §1.7 / §4.9; host playtest for tuning.
+- **Stage 3 command feel (2026-12-13):** Follow/Hold/Charge bark squash + pooled ground pulse + staggered ally hops + stance offsets; Horn gold pulse/sparks + 0.25 trauma (visual only, no buff gameplay).
 
 ## Repository Layout
 
