@@ -103,6 +103,71 @@ export function sweepCone<T extends Damageable>(
   return out;
 }
 
+function inCone(q: ConeQuery, p: { x: number; y: number; z: number }): boolean {
+  if (Math.abs(p.y - q.y) > q.maxDy) return false;
+  const dx = p.x - q.x;
+  const dz = p.z - q.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > q.range) return false;
+  if (dist > 1e-3) {
+    const toward = (dx * q.facingX + dz * q.facingZ) / dist;
+    if (toward < q.coneDot) return false;
+  }
+  return true;
+}
+
+/** Closest alive target inside the cone on XZ, optionally filtered by team. */
+export function nearestInCone<T extends Damageable>(
+  q: ConeQuery,
+  targets: readonly T[],
+  team?: Team,
+): T | null {
+  let best: T | null = null;
+  let bestDist = q.range + 1;
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i]!;
+    if (!target.alive) continue;
+    if (team !== undefined && target.team !== team) continue;
+    const p = target.position();
+    if (!inCone(q, p)) continue;
+    const dist = Math.hypot(p.x - q.x, p.z - q.z);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = target;
+    }
+  }
+  return best;
+}
+
+export type SwingTargets = {
+  /** Hostiles, dummies, party — all in cone. */
+  units: Damageable[];
+  /** At most one neutral destructible (nearest in cone). */
+  prop: Damageable | null;
+};
+
+const swingUnitsScratch: Damageable[] = [];
+
+/**
+ * Split a swing cone: every non-neutral in cone; a single nearest neutral prop.
+ * Reuses internal scratch for `units` — consume before the next call.
+ */
+export function resolveSwingTargets(
+  q: ConeQuery,
+  combatTargets: readonly Damageable[],
+): SwingTargets {
+  swingUnitsScratch.length = 0;
+  for (let i = 0; i < combatTargets.length; i++) {
+    const target = combatTargets[i]!;
+    if (!target.alive || target.team === 'neutral') continue;
+    const p = target.position();
+    if (!inCone(q, p)) continue;
+    swingUnitsScratch.push(target);
+  }
+  const prop = nearestInCone(q, combatTargets, 'neutral');
+  return { units: swingUnitsScratch, prop };
+}
+
 /** Nearest alive target on XZ within `maxRange`, or null. */
 export function nearestTarget<T extends Damageable>(
   x: number,

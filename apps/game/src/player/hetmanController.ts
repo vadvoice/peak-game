@@ -10,7 +10,7 @@ import type { CombatEvents } from '../combat/events';
 import {
   NO_HIT,
   emitMeleeOutcome,
-  sweepCone,
+  resolveSwingTargets,
   type Damageable,
   type HitResult,
   type MeleeHit,
@@ -136,8 +136,6 @@ export async function createHetman(
   let attackCooldown = 0;
   let attackBuffer = 0;
   let hitResolved = false;
-  const hitScratch: Damageable[] = [];
-
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const moveDir = new THREE.Vector3();
@@ -203,28 +201,24 @@ export async function createHetman(
   ): void => {
     const t = body.translation();
     const f = facing();
-    hitScratch.length = 0;
-    sweepCone(
-      {
-        x: t.x,
-        y: t.y,
-        z: t.z,
-        facingX: f.x,
-        facingZ: f.z,
-        range: CONFIG.combat.saberRange,
-        coneDot: CONFIG.combat.saberConeDot,
-        maxDy: CONFIG.combat.meleeMaxDy,
-      },
-      hostiles,
-      hitScratch,
-    );
+    const cone = {
+      x: t.x,
+      y: t.y,
+      z: t.z,
+      facingX: f.x,
+      facingZ: f.z,
+      range: CONFIG.combat.saberRange,
+      coneDot: CONFIG.combat.saberConeDot,
+      maxDy: CONFIG.combat.meleeMaxDy,
+    };
+    const { units, prop } = resolveSwingTargets(cone, hostiles);
 
-    if (hitScratch.length === 0) {
+    if (units.length === 0 && !prop) {
       events.push({ kind: 'miss', source: 'hetman' });
       return;
     }
 
-    for (const target of hitScratch) {
+    const applyHit = (target: Damageable): void => {
       const p = target.position();
       const result = target.takeHit({
         damage: CONFIG.combat.saberDamage,
@@ -234,7 +228,10 @@ export async function createHetman(
         stagger: true,
       });
       emitMeleeOutcome(events, 'hetman', target, p, f.x, f.z, result, false);
-    }
+    };
+
+    for (const target of units) applyHit(target);
+    if (prop) applyHit(prop);
   };
 
   const hetman: Hetman = {

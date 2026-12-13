@@ -14,7 +14,7 @@ import type { CombatEvents } from '../combat/events';
 import {
   emitMeleeOutcome,
   nearestTarget,
-  sweepCone,
+  resolveSwingTargets,
   type Damageable,
 } from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
@@ -46,8 +46,6 @@ const GROUND_RAY_MAX = 8;
 const YAW_EASE = 10;
 const SLOT_LOS_EPS = 0.15;
 const CHOKE_ENGAGE_SCALE = 0.5;
-const hitScratch: Damageable[] = [];
-
 export async function createSquad(
   physics: PhysicsWorld,
   scene: THREE.Scene,
@@ -583,25 +581,21 @@ function tickAllyAttack(
       const t = ally.body.translation();
       const fx = Math.sin(ally.yaw);
       const fz = Math.cos(ally.yaw);
-      hitScratch.length = 0;
-      sweepCone(
-        {
-          x: t.x,
-          y: t.y,
-          z: t.z,
-          facingX: fx,
-          facingZ: fz,
-          range: CONFIG.combat.allyRange,
-          coneDot: CONFIG.combat.allyConeDot,
-          maxDy: CONFIG.combat.meleeMaxDy,
-        },
-        combatTargets,
-        hitScratch,
-      );
-      if (hitScratch.length === 0) {
+      const cone = {
+        x: t.x,
+        y: t.y,
+        z: t.z,
+        facingX: fx,
+        facingZ: fz,
+        range: CONFIG.combat.allyRange,
+        coneDot: CONFIG.combat.allyConeDot,
+        maxDy: CONFIG.combat.meleeMaxDy,
+      };
+      const { units, prop } = resolveSwingTargets(cone, combatTargets);
+      if (units.length === 0 && !prop) {
         events.push({ kind: 'miss', source: 'ally' });
       } else {
-        for (const target of hitScratch) {
+        const strike = (target: Damageable): void => {
           const p = target.position();
           const result = target.takeHit({
             damage: CONFIG.combat.allyDamage,
@@ -611,7 +605,9 @@ function tickAllyAttack(
             stagger: false,
           });
           emitMeleeOutcome(events, 'ally', target, p, fx, fz, result, false);
-        }
+        };
+        for (const target of units) strike(target);
+        if (prop) strike(prop);
       }
     }
     return;
