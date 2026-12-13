@@ -10,6 +10,7 @@
 - **Stage 2c playable (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing/trail, gate clear objective; §4.7 host playtest soft.
 - **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub (well+2 izbas, E to hire to `partyHireableMax()`); path → fort; streaming deferred (W1 later).
+- **M1 choke Follow (2026-12-13):** Hetman breadcrumb trail + lateral slot compress + trail/file retarget when slot blocked/far; player↔ally still non-colliding; §4.8 acceptance pending host gate playtest. M2 ally slide deferred.
 
 ## Repository Layout
 

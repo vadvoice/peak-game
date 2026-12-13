@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Stage 3 hub slice (2026-12-12)** — P3 identity + P4 hire hub on elongated strip. Stage 2c skirmish playable (§4.7 host playtest soft). Streaming / W1 deferred.  
+> Status: **M1 choke Follow (2026-12-13)** — trail + compressed slots for gate snake (§4.8). P4 hire hub + Stage 2c skirmish playable. Streaming / W1 deferred.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -523,6 +523,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | **2c** | **Close the skirmish loop** — hostile damage, ally melee, saber swing read, skinned guards, clear-gate objective |
 | **P3** | **Identity pass** — Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; punchy SFX one-shots |
 | **P4 / 3a** | **Village hub + hire** — elongated strip, well+2 izbas, hire to `partyHireableMax()`; path hub→fort; streaming deferred |
+| **M1** | **Choke-aware Follow** — Hetman trail + lateral compress + trail/file retarget; no new physics (§4.8) |
 | 3b | Chunk streaming / wider map ([OPEN-WORLD-REGIONS](./architecture/OPEN-WORLD-REGIONS.md) W1+) |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
 
@@ -659,6 +660,31 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 3. Follow into fight → Hold → Charge → saber → gate taken (banner + toast) reads as a two-sided skirmish.
 
 Tunables: `CONFIG.enemy` / `CONFIG.encounter` / extended `CONFIG.combat` / `CONFIG.hp` / `CONFIG.juice` in `@peak/game-config`.
+
+### 4.8 M1 — Independent hero + choke-aware formation
+
+**Goal:** Walk the open gate with a full hired party without the Follow blob jamming the throat. Hetman stays free of ally physics; allies snake via breadcrumbs + compressed slots. **No new physics** (no ally KCC / shape-cast — that is M2).
+
+**Out of scope:** M2 obstacle slide, M3 Hold/Charge choke polish, Yuka, solid props (P1), debug trail overlay.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| M1-01 | Keep player↔ally (and ally↔ally) Rapier non-colliding; soft separation only |
+| M1-02 | Hetman XZ breadcrumb trail (`trailSampleSpacing` ~0.4 m, ring `trailCapacity` ~25) |
+| M1-03 | Follow: compress slot lateral X from left/right clearance width vs walls (`chokeWidth`→0 … `openWidth`→1) |
+| M1-04 | Follow: if slot LOS blocked / far / deep choke → seek trail point (single-file spacing) instead of rigid blob |
+| M1-05 | Hold / Charge behavior unchanged; trail resets on reform/respawn |
+
+#### Acceptance criteria
+
+1. Hire to `partyHireableMax()` (9); Follow through the open gate at the fort throat.
+2. Allies snake in file through the ~2 m opening — not a 3 m-wide blob stuck on wings.
+3. Hetman never stops because of allies (collision filters unchanged).
+4. Open-field Follow still reads as a tight irregular pack.
+
+Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` in `@peak/game-config`.
 
 ---
 
