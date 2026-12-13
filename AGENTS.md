@@ -13,6 +13,7 @@
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub (well+2 izbas, E to hire to `partyHireableMax()`); path → fort; streaming deferred (W1 later).
 - **M1 choke Follow (2026-12-13):** Hetman breadcrumb trail + lateral slot compress + trail/file retarget when slot blocked/far; player↔ally still non-colliding; §4.8 acceptance pending host gate playtest. M2 ally slide deferred.
 - **D1–D2 destructibles (2026-12-13):** Barrels/crates/verge fence posts — scale-table HP, shard pool, `propBreak` juice; §4.8c acceptance pending host playtest.
+- **Hetman dash (2026-12-13):** Double-tap WASD + juice layers per `docs/game-design-and-tech.md` §1.7 / §4.9; host playtest for tuning.
 
 ## Repository Layout
 
@@ -36,3 +37,4 @@
 4. **Skills:** Use `awesome-gamedev-agent-skills` via router; prefer `threejs-*` + `prototype-fast`.
 5. **Party / camera:** Max 10 including Hetman (`CONFIG.party` in `@peak/game-config`); camera-relative WASD; high follow cam per `docs/game-design-and-tech.md` §1.5 and ADR-002.
 6. **Packages vs apps:** Reusable types/constants/config → `packages/*`; Zod boundary schemas → `@peak/contracts`; engine glue → `apps/*`. Edit gameplay tunables only in `packages/game-config/src/config.ts` (see `.claude/rules/packages.md`).
+7. **Visual scale juice:** After `fitHeight*` / `placeProp`, capture `rest = captureRestScale(root)`; squash/stretch = multiply from `rest`, restore with `copy(rest)` — never hard-code `(1,1,1)` ([ADR-003](docs/decisions/ADR-003-visual-scale-juice.md)).
