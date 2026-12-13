@@ -157,6 +157,7 @@ export function addLocalTableColliderTracked(
   z: number,
   rotY: number,
   scale = 1,
+  colliderPad = 1,
 ): TrackedCollider {
   const entry = SCALE_TABLE.colliders[id];
   if (!entry) throw new Error(`Missing scale-table collider "${id}"`);
@@ -174,14 +175,14 @@ export function addLocalTableColliderTracked(
   const shape = entry.shape ?? 'box';
 
   if (shape === 'capsule') {
-    const hh = (entry.capsuleHalfHeight ?? 0) * scale;
-    const r = (entry.capsuleRadius ?? 0) * scale;
+    const hh = (entry.capsuleHalfHeight ?? 0) * scale * colliderPad;
+    const r = (entry.capsuleRadius ?? 0) * scale * colliderPad;
     return createFixedCapsule(physics, hh, r, _pos.clone(), worldRotY, Layers.PROP);
   }
 
-  const hx = (entry.halfExtents?.[0] ?? 0) * scale;
-  const hy = (entry.halfExtents?.[1] ?? 0) * scale;
-  const hz = (entry.halfExtents?.[2] ?? 0) * scale;
+  const hx = (entry.halfExtents?.[0] ?? 0) * scale * colliderPad;
+  const hy = (entry.halfExtents?.[1] ?? 0) * scale * colliderPad;
+  const hz = (entry.halfExtents?.[2] ?? 0) * scale * colliderPad;
   return createFixedCuboid(
     physics,
     new THREE.Vector3(hx * 2, hy * 2, hz * 2),

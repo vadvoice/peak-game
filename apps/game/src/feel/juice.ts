@@ -9,7 +9,7 @@ import type { Damageable } from '../combat/melee';
  * - kill: Hetman finishing blow — longer stop, bigger shake, splat burst.
  * - hurt: the Hetman is struck — red flash, hurt stop + shake.
  */
-export type ImpactTier = 'light' | 'medium' | 'kill' | 'hurt' | 'prop';
+export type ImpactTier = 'light' | 'medium' | 'kill' | 'hurt' | 'propHit' | 'prop';
 
 export type ImpactEvent = {
   x: number;
@@ -326,7 +326,9 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
             ? j.hitstopHurtMs
             : ev.tier === 'medium'
               ? j.hitstopMediumMs
-              : 0;
+              : ev.tier === 'propHit'
+                ? CONFIG.destructibles.propHitstopMs
+                : 0;
       const stop = (reduced ? stopMs * 0.5 : stopMs) / 1000;
       hitstopLeft = Math.max(hitstopLeft, stop);
 
@@ -339,7 +341,9 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
               ? j.shakeMeleeAmp
               : ev.tier === 'prop'
                 ? CONFIG.destructibles.shakeAmp
-                : 0;
+                : ev.tier === 'propHit'
+                  ? j.shakeMeleeAmp * 0.45
+                  : 0;
       if (!reduced && amp > shakeAmp) {
         shakeAmp = amp;
         const len = Math.hypot(ev.dirX, ev.dirZ) || 1;
@@ -355,26 +359,32 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       const ringR = j.ringRadius * (ev.tier === 'kill' ? 1.2 : 0.85);
       spawnRing(ev.x, ev.y, ev.z, ringR);
     }
+    if (ev.tier === 'prop') {
+      spawnSparkBurst(ev.x, ev.y, ev.z, Math.max(4, Math.floor(j.sparkCount * 0.55)), 0.9);
+    }
 
     const color = hurt ? SPLAT_HURT : SPLAT_WARM;
-    if (ev.tier === 'kill') {
-      spawnSplat(ev.x, ev.y, ev.z, 0.95, color);
+    if (ev.tier === 'kill' || ev.tier === 'prop') {
+      const burst = ev.tier === 'kill' ? 1 : 0.75;
+      spawnSplat(ev.x, ev.y, ev.z, 0.95 * burst, color);
       spawnSplat(
         ev.x + ev.dirX * 0.45,
         ev.y + 0.1,
         ev.z + ev.dirZ * 0.45,
-        0.6,
+        0.6 * burst,
         color,
       );
       spawnSplat(
         ev.x - ev.dirZ * 0.35,
         ev.y - 0.1,
         ev.z + ev.dirX * 0.35,
-        0.5,
+        0.5 * burst,
         color,
       );
     } else {
-      spawnSplat(ev.x, ev.y, ev.z, ev.tier === 'light' ? 0.4 : 0.7, color);
+      const splatScale =
+        ev.tier === 'light' ? 0.4 : ev.tier === 'propHit' ? 0.58 : 0.7;
+      spawnSplat(ev.x, ev.y, ev.z, splatScale, color);
     }
 
     if (ev.target) flashTarget(ev.target, hurt ? FLASH_HURT : FLASH_HIT);

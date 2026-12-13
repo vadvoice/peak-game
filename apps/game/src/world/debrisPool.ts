@@ -7,7 +7,6 @@ import type { PhysicsWorld } from '../physics/world';
 const DEBRIS_FILTER = Layers.GROUND | Layers.DEBRIS;
 
 export type DebrisPool = {
-  /** Spawn shards at world center; returns how many were created. */
   spawnBurst: (
     x: number,
     y: number,
@@ -20,7 +19,6 @@ export type DebrisPool = {
   ) => number;
   update: (dt: number) => void;
   sync: () => void;
-  /** Drop every active shard (restart / scene unload). */
   clear: () => void;
 };
 
@@ -34,6 +32,10 @@ type ShardSlot = {
   collider: RAPIER.Collider;
   spawnOrder: number;
 };
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
 
 export function createDebrisPool(
   physics: PhysicsWorld,
@@ -135,19 +137,19 @@ export function createDebrisPool(
     const dLen = Math.hypot(dirX, dirZ) || 1;
     const fx = dirX / dLen;
     const fz = dirZ / dLen;
-    const impulse =
-      impulseBase * cfg.shardImpulseScale + CONFIG.physics.shoveImpulse * 0.15;
+    const baseBoost = impulseBase * cfg.shardImpulseScale;
     let spawned = 0;
 
     for (let i = 0; i < count; i++) {
       const slot = claimSlot();
       if (slot.active) despawnSlot(slot);
 
+      const spread = 0.85 + Math.random() * 0.55;
       const sx =
-        halfExtents.x * (0.25 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1);
-      const sy = halfExtents.y * (0.2 + Math.random() * 0.45);
+        halfExtents.x * spread * (0.2 + Math.random() * 0.65) * (Math.random() < 0.5 ? -1 : 1);
+      const sy = halfExtents.y * (0.15 + Math.random() * 0.55);
       const sz =
-        halfExtents.z * (0.25 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1);
+        halfExtents.z * spread * (0.2 + Math.random() * 0.65) * (Math.random() < 0.5 ? -1 : 1);
       const px = x + sx;
       const py = y + sy;
       const pz = z + sz;
@@ -157,7 +159,7 @@ export function createDebrisPool(
       slot.sinking = false;
       slot.spawnOrder = orderSeq++;
       slot.mesh.visible = true;
-      slot.mesh.scale.set(sx * 2, sy * 2, sz * 2);
+      slot.mesh.scale.set(Math.abs(sx) * 2, Math.abs(sy) * 2, Math.abs(sz) * 2);
       slot.mesh.material.opacity = 1;
       slot.mesh.position.set(px, py, pz);
       slot.mesh.rotation.set(
@@ -172,23 +174,35 @@ export function createDebrisPool(
       slot.collider.setEnabled(true);
 
       const theta = Math.random() * Math.PI * 2;
-      const radial = 0.35 + Math.random() * 0.65;
-      const ix = fx * 0.55 + Math.cos(theta) * radial;
-      const iz = fz * 0.55 + Math.sin(theta) * radial;
+      const radialWeight = 0.25 + Math.random() * 0.75;
+      const dirWeight = 0.35 + Math.random() * 0.45;
+      let ix = fx * dirWeight + Math.cos(theta) * radialWeight;
+      let iz = fz * dirWeight + Math.sin(theta) * radialWeight;
       const iLen = Math.hypot(ix, iz) || 1;
+      ix /= iLen;
+      iz /= iLen;
+
+      const horizMag = lerp(
+        cfg.burstRadialImpulseMin,
+        cfg.burstRadialImpulseMax,
+        Math.random(),
+      );
+      const upMag = lerp(cfg.burstUpImpulseMin, cfg.burstUpImpulseMax, Math.random());
+      const impulse = horizMag + baseBoost * (0.15 + Math.random() * 0.25);
+
       slot.body.applyImpulse(
         {
-          x: (ix / iLen) * impulse * (0.7 + Math.random() * 0.5),
-          y: impulse * (0.2 + Math.random() * 0.25),
-          z: (iz / iLen) * impulse * (0.7 + Math.random() * 0.5),
+          x: ix * impulse,
+          y: upMag,
+          z: iz * impulse,
         },
         true,
       );
       slot.body.applyTorqueImpulse(
         {
-          x: (Math.random() - 0.5) * impulse * 0.08,
-          y: (Math.random() - 0.5) * impulse * 0.08,
-          z: (Math.random() - 0.5) * impulse * 0.08,
+          x: (Math.random() - 0.5) * impulse * 0.14,
+          y: (Math.random() - 0.5) * impulse * 0.14,
+          z: (Math.random() - 0.5) * impulse * 0.14,
         },
         true,
       );

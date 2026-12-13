@@ -42,7 +42,10 @@ import { createHireHub } from './villages/hireHub';
 import { createGateBanner } from './world/banner';
 import { buildTestChunk } from './world/buildTestChunk';
 import { createDebrisPool } from './world/debrisPool';
-import { createDestructibleBreakBudget } from './world/destructibles';
+import {
+  createDestructibleBreakBudget,
+  updateDestructibles,
+} from './world/destructibles';
 import {
   createDummies,
   syncDummies,
@@ -279,6 +282,7 @@ async function boot(): Promise<void> {
     }
 
     updateDummies(dummies, dt);
+    updateDestructibles(destructibles, dt);
     destructibleBudget.tickBudget(dt);
     debris.update(dt);
     encounter.update(dt);
@@ -321,20 +325,23 @@ async function boot(): Promise<void> {
           break;
         case 'hit': {
           const fromHetman = ev.source === 'hetman';
+          const propHit = ev.target.team === 'neutral';
           juice.emitImpact({
             x: ev.x,
             y: ev.y,
             z: ev.z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
-            tier: fromHetman ? 'medium' : 'light',
+            tier: propHit ? 'propHit' : fromHetman ? 'medium' : 'light',
             target: ev.target,
             playerInvolved: fromHetman,
           });
           if (fromHetman) {
             playMeleeImpact();
-            playClash();
-          } else playLightImpact();
+            if (!propHit) playClash();
+          } else {
+            playLightImpact();
+          }
           break;
         }
         case 'kill': {

@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG, SCALE_TABLE } from '@peak/game-config';
 import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
+import { shareTintedMaterial } from '../units/weapon';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
 import {
@@ -20,9 +21,7 @@ export type DestructibleProp = Damageable & {
 };
 
 export type DestructibleBreakBudget = {
-  /** Call once per second (or decay dt) to refill break tokens. */
   tickBudget: (dt: number) => void;
-  /** Returns false when over maxBreaksPerSec — collider still removed, shards skipped. */
   tryConsumeBreak: () => boolean;
 };
 
@@ -47,14 +46,28 @@ export function createDestructibleBreakBudget(): DestructibleBreakBudget {
   };
 }
 
-function collectFlashMaterials(root: THREE.Object3D): THREE.MeshStandardMaterial[] {
-  const mats: THREE.MeshStandardMaterial[] = [];
+/** Ensure every mesh uses a shared MeshStandardMaterial for juice flash. */
+function ensurePropFlashMaterials(root: THREE.Object3D): THREE.MeshStandardMaterial[] {
+  let mats = shareTintedMaterial(root, 0.1);
+  if (mats.length > 0) return mats;
+
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
-    const m = obj.material;
-    if (m instanceof THREE.MeshStandardMaterial) mats.push(m);
+    const src = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    const color =
+      src && 'color' in src && src.color instanceof THREE.Color
+        ? src.color.clone()
+        : new THREE.Color(0x8b6914);
+    const mat = new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.85,
+      metalness: 0.05,
+    });
+    mat.emissive = new THREE.Color(0x000000);
+    obj.material = mat;
   });
-  return mats;
+  mats = shareTintedMaterial(root, 0.1);
+  return mats.length > 0 ? mats : [new THREE.MeshStandardMaterial({ color: 0x8b6914 })];
 }
 
 function shardHalfExtents(colliderId: string, scale: number): THREE.Vector3 {
@@ -74,6 +87,27 @@ function randomShardCount(): number {
   const { shardCountMin, shardCountMax } = CONFIG.destructibles;
   const span = shardCountMax - shardCountMin + 1;
   return shardCountMin + Math.floor(Math.random() * span);
+}
+
+const WOBBLE_DURATION = 0.22;
+const WOBBLE_AMP = 0.09;
+
+export function updateDestructibles(destructibles: DestructibleProp[], dt: number): void {
+  const t = performance.now() * 0.001;
+  for (const prop of destructibles) {
+    const wobble = (prop.root.userData.hitWobble as number | undefined) ?? 0;
+    if (wobble <= 0 || !prop.alive) continue;
+    const next = Math.max(0, wobble - dt);
+    prop.root.userData.hitWobble = next;
+    const fade = next / WOBBLE_DURATION;
+    const phase = t * 42;
+    prop.root.rotation.x = Math.sin(phase) * WOBBLE_AMP * fade;
+    prop.root.rotation.z = Math.cos(phase * 1.3) * WOBBLE_AMP * 0.85 * fade;
+    if (next <= 0) {
+      prop.root.rotation.x = 0;
+      prop.root.rotation.z = 0;
+    }
+  }
 }
 
 export function createDestructibleProp(
@@ -99,23 +133,20 @@ export function createDestructibleProp(
     z,
     rotY,
     scale,
+    CONFIG.destructibles.colliderScale,
   );
 
   const maxHp = entry.hp!;
   let alive = true;
   let hp = maxHp;
   let bodyRemoved = false;
-
-  const flashMaterials = collectFlashMaterials(root);
-  if (flashMaterials.length === 0) {
-    const stub = new THREE.MeshStandardMaterial({ color: 0x8b6914 });
-    flashMaterials.push(stub);
-  }
+  const flashMaterials = ensurePropFlashMaterials(root);
 
   const breakApart = (hit: MeleeHit): void => {
     if (!alive) return;
     alive = false;
     hp = 0;
+    root.userData.hitWobble = 0;
     root.visible = false;
     const t = tracked.body.translation();
     if (!bodyRemoved) {
@@ -159,7 +190,10 @@ export function createDestructibleProp(
     takeHit(hit: MeleeHit): HitResult {
       if (!alive || hit.damage <= 0) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
-      if (hp > 0) return { hit: true, killed: false };
+      if (hp > 0) {
+        root.userData.hitWobble = WOBBLE_DURATION;
+        return { hit: true, killed: false };
+      }
       breakApart(hit);
       return { hit: true, killed: true, propBreak: true };
     },
