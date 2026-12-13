@@ -24,8 +24,9 @@ import type { Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
 import { createProjectilePool } from './combat/projectilePool';
 import { createScaleRuler } from './debug/scaleRuler';
+import { createCommandFeel } from './feel/commandFeel';
 import { createDustPool } from './feel/dustPool';
-import { createJuiceSystem } from './feel/juice';
+import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
 import { createSwingTrailSystem } from './feel/swingTrail';
 import { createEncounter } from './game/encounter';
 import { InputActions } from './input/actions';
@@ -112,7 +113,22 @@ async function boot(): Promise<void> {
   trails.attach(hetman.visualRoot);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
+  const commandFeel = createCommandFeel(events);
   const tokens = createAttackTokens();
+
+  const hetmanFeetY =
+    CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius;
+
+  const emitOrderPulseAtHetman = (kind: OrderPulseKind): void => {
+    const t = hetman.body.translation();
+    juice.emitOrderPulse(t.x, t.y - hetmanFeetY, t.z, kind);
+  };
+
+  const playOrderFeel = (kind: 'follow' | 'hold' | 'charge'): void => {
+    hetman.motion.impulseBark();
+    emitOrderPulseAtHetman(kind);
+    commandFeel.queueAckHops(squad.allies);
+  };
 
   const traumaFromAmp = (amp: number): number => {
     const max = CONFIG.juice.shakeMaxM;
@@ -168,6 +184,7 @@ async function boot(): Promise<void> {
   const doRespawn = (): void => {
     deathOverlay.hide();
     juice.clear();
+    commandFeel.clear();
     projectiles.clear();
     trails.clear();
     debris.clear();
@@ -187,6 +204,7 @@ async function boot(): Promise<void> {
   const doRestart = (): void => {
     deathOverlay.hide();
     juice.clear();
+    commandFeel.clear();
     projectiles.clear();
     trails.clear();
     debris.clear();
@@ -221,6 +239,7 @@ async function boot(): Promise<void> {
         orders.set('follow');
         toast.show(ORDER_BARKS.follow);
         playOrderBark();
+        playOrderFeel('follow');
       }
       if (input.consumeOrderHold()) {
         const t = hetman.body.translation();
@@ -233,11 +252,13 @@ async function boot(): Promise<void> {
         orders.set('hold');
         toast.show(ORDER_BARKS.hold);
         playOrderBark();
+        playOrderFeel('hold');
       }
       if (input.consumeOrderCharge()) {
         orders.set('charge');
         toast.show(ORDER_BARKS.charge);
         playOrderBark();
+        playOrderFeel('charge');
       }
 
       if (input.consumeHorn()) {
@@ -247,6 +268,14 @@ async function boot(): Promise<void> {
           hornCooldown = CONFIG.orders.hornCooldownMs / 1000;
           toast.show('Horn!');
           playHornStub();
+          emitOrderPulseAtHetman('horn');
+          const ht = hetman.body.translation();
+          juice.emitBuffBurst(ht.x, ht.y, ht.z);
+          for (const ally of squad.allies) {
+            const p = ally.body.translation();
+            juice.emitBuffBurst(p.x, p.y, p.z);
+          }
+          follow.addTrauma(CONFIG.juice.command.hornTrauma, 0, 1);
         }
       }
 
@@ -327,6 +356,7 @@ async function boot(): Promise<void> {
     debris.update(dt);
     encounter.update(dt);
     juice.update(dt);
+    commandFeel.update(dt);
     dust.update(dt);
     projectiles.update(dt);
     trails.update(dt);

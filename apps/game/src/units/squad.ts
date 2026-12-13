@@ -100,6 +100,7 @@ export async function createSquad(
   }
 
   let holdSlots: SlotXZ[] | null = null;
+  let lastOrder: Order = 'follow';
 
   const snapshotHoldSlots = (pose: HetmanPose): void => {
     holdSlots = computeHoldSlots(
@@ -112,6 +113,7 @@ export async function createSquad(
 
   const reform = (pose: HetmanPose): void => {
     holdSlots = null;
+    lastOrder = 'follow';
     trail.reset(pose.x, pose.z);
     const slots = computeFollowSlots(
       pose,
@@ -174,6 +176,22 @@ export async function createSquad(
   ): void => {
     const n = allies.length;
     trail.push(pose.x, pose.z);
+
+    if (order === 'charge' && lastOrder !== 'charge') {
+      const feet =
+        CONFIG.party.capsuleHalfHeight + CONFIG.party.capsuleRadius;
+      for (const ally of allies) {
+        const p = ally.body.translation();
+        events.push({
+          kind: 'footDust',
+          x: p.x,
+          y: p.y - feet,
+          z: p.z,
+          count: 1,
+        });
+      }
+    }
+    lastOrder = order;
 
     const hostiles = combatTargets.filter((t) => t.team === 'hostile');
 
@@ -412,6 +430,7 @@ export async function createSquad(
         yawRate,
         grounded: true,
         sprinting: ally.horizontalSpeed >= CONFIG.player.walkSpeed * 0.9,
+        stance: order,
       });
       ally.lastYaw = ally.yaw;
       const dust = ally.motion.consumeDust();

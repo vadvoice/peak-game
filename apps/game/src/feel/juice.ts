@@ -29,12 +29,23 @@ export type ImpactEvent = {
   playerInvolved: boolean;
 };
 
+export type OrderPulseKind = 'follow' | 'hold' | 'charge' | 'horn';
+
 export type JuiceSystem = {
   emitImpact: (ev: ImpactEvent) => void;
   /** Pooled musket/pistol smoke puff (no alloc; for future RangedHit). */
   emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void;
   /** Hetman dash afterimage (pooled silhouette). */
   emitDashGhost: (x: number, y: number, z: number, yaw: number) => void;
+  /** Flat ground ring from the Hetman's feet (Follow / Hold / Charge / Horn). */
+  emitOrderPulse: (
+    x: number,
+    y: number,
+    z: number,
+    kind: OrderPulseKind,
+  ) => void;
+  /** Rising gold sparks around a buffed unit (Horn). */
+  emitBuffBurst: (x: number, y: number, z: number) => void;
   /** Decay per-entity hit-stop clocks (does not pause Rapier). */
   tickHitstop: (dt: number) => void;
   isFrozen: (unit: object) => boolean;
@@ -50,6 +61,7 @@ const SPLAT_WARM = new THREE.Color(0xd98a2e);
 const SPLAT_HURT = new THREE.Color(0xb3261e);
 const SPARK_COLOR = new THREE.Color(0xffe6a0);
 const RING_COLOR = new THREE.Color(0xfff0c0);
+const HORN_GOLD = new THREE.Color(0xffd56a);
 const BLACK = new THREE.Color(0x000000);
 
 const SPLAT_URLS = [
@@ -82,6 +94,14 @@ type Spark = {
 };
 
 type ClashRing = {
+  mesh: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  life: number;
+  maxLife: number;
+  peakRadius: number;
+  active: boolean;
+};
+
+type OrderPulse = {
   mesh: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   life: number;
   maxLife: number;
@@ -202,6 +222,35 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     });
   }
 
+  const cmd = CONFIG.juice.command;
+  const pulsePool = cmd.pulsePool;
+  const pulseGeo = new THREE.RingGeometry(0.55, 0.78, 40);
+  const orderPulses: OrderPulse[] = [];
+  for (let i = 0; i < pulsePool; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: cmd.colorFollow,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(pulseGeo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.visible = false;
+    mesh.renderOrder = 11;
+    mesh.raycast = () => {};
+    mesh.userData.skipCameraCollision = true;
+    scene.add(mesh);
+    orderPulses.push({
+      mesh,
+      life: 0,
+      maxLife: 0,
+      peakRadius: 1,
+      active: false,
+    });
+  }
+
   const splatMaps: THREE.Texture[] = [];
   const texLoader = new THREE.TextureLoader();
   for (const url of SPLAT_URLS) {
@@ -239,6 +288,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
   let splatCursor = 0;
   let sparkCursor = 0;
   let ringCursor = 0;
+  let pulseCursor = 0;
   let smokeCursor = 0;
 
   const ghostGeo = new THREE.BoxGeometry(0.55, 1.05, 0.45);
@@ -309,6 +359,8 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     speedScale: number,
     dirX = 0,
     dirZ = 1,
+    color: THREE.Color = SPARK_COLOR,
+    rise = 0.85,
   ): void => {
     const life = CONFIG.juice.sparkLifeMs / 1000;
     const len = Math.hypot(dirX, dirZ) || 1;
@@ -335,13 +387,13 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       slot.maxLife = life * (0.7 + Math.random() * 0.5);
       slot.life = slot.maxLife;
       slot.vx = (nx * 0.75 + px * spread) * speed;
-      slot.vy = elev * speed * 0.85;
+      slot.vy = elev * speed * rise;
       slot.vz = (nz * 0.75 + pz * spread) * speed;
       slot.mesh.visible = true;
       slot.mesh.position.set(x, y + 0.55, z);
       slot.mesh.scale.setScalar(0.55 + Math.random() * 0.7);
       slot.mesh.material.opacity = 1;
-      slot.mesh.material.color.copy(SPARK_COLOR);
+      slot.mesh.material.color.copy(color);
     }
   };
 
@@ -370,6 +422,58 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     slot.mesh.position.set(x, y + 0.5, z);
     slot.mesh.scale.setScalar(0.15);
     slot.mesh.material.opacity = 0.9;
+  };
+
+  const pulseColor = (kind: OrderPulseKind): number => {
+    if (kind === 'hold') return cmd.colorHold;
+    if (kind === 'charge') return cmd.colorCharge;
+    if (kind === 'horn') return cmd.colorHorn;
+    return cmd.colorFollow;
+  };
+
+  const emitOrderPulse = (
+    x: number,
+    y: number,
+    z: number,
+    kind: OrderPulseKind,
+  ): void => {
+    if (reduced) return;
+    let slot: OrderPulse | undefined;
+    for (let i = 0; i < pulsePool; i++) {
+      const candidate = orderPulses[(pulseCursor + i) % pulsePool]!;
+      if (!candidate.active) {
+        slot = candidate;
+        break;
+      }
+    }
+    slot ??= orderPulses[pulseCursor]!;
+    pulseCursor = (pulseCursor + 1) % pulsePool;
+
+    const horn = kind === 'horn';
+    slot.active = true;
+    slot.maxLife = cmd.pulseMs / 1000;
+    slot.life = slot.maxLife;
+    slot.peakRadius = horn ? cmd.hornPulseRadius : cmd.pulseRadius;
+    slot.mesh.visible = true;
+    slot.mesh.position.set(x, y + 0.04, z);
+    slot.mesh.scale.setScalar(0.12);
+    slot.mesh.material.color.setHex(pulseColor(kind));
+    slot.mesh.material.opacity = horn ? 0.95 : 0.85;
+  };
+
+  const emitBuffBurst = (x: number, y: number, z: number): void => {
+    if (reduced) return;
+    spawnSparkBurst(
+      x,
+      y,
+      z,
+      cmd.hornSparkCount,
+      0.55,
+      0,
+      1,
+      HORN_GOLD,
+      1.65,
+    );
   };
 
   const emitDashGhost = (
@@ -565,6 +669,18 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       }
     }
 
+    for (const p of orderPulses) {
+      if (!p.active) continue;
+      p.life -= dt;
+      const u = 1 - Math.max(0, p.life / p.maxLife);
+      p.mesh.scale.setScalar(0.12 + u * p.peakRadius);
+      p.mesh.material.opacity = (1 - u) * 0.85;
+      if (p.life <= 0) {
+        p.active = false;
+        p.mesh.visible = false;
+      }
+    }
+
     for (const sm of smokes) {
       if (!sm.active) continue;
       sm.life -= dt;
@@ -595,6 +711,8 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     emitImpact,
     emitSmokePuff,
     emitDashGhost,
+    emitOrderPulse,
+    emitBuffBurst,
     tickHitstop(dt) {
       for (const [unit, left] of hitstopLeft) {
         const next = left - dt;
@@ -608,6 +726,10 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     update,
     clear() {
       hitstopLeft.clear();
+      for (const p of orderPulses) {
+        p.active = false;
+        p.mesh.visible = false;
+      }
     },
   };
 }

@@ -9,6 +9,7 @@ import {
 import {
   attachCharacterVisual,
   createProceduralMotion,
+  type ProceduralMotion,
 } from '../feel/proceduralMotion';
 import type { CombatEvents } from '../combat/events';
 import {
@@ -82,6 +83,7 @@ export type Hetman = Damageable & {
   alive: boolean;
   downed: boolean;
   animator: CharacterAnimator;
+  motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
   /** Fixed-step: move + attack FSM. Pass hostiles for aim-assist / saber. */
   update: (
@@ -371,6 +373,7 @@ export async function createHetman(
       hp = v;
     },
     maxHp,
+    motion,
     get alive() {
       return alive;
     },
@@ -639,6 +642,7 @@ export async function createHetman(
         yawRate,
         grounded: groundedNow,
         sprinting: !dashing && input.sprint && horizontalSpeed > 0.5,
+        stance: 'follow',
       });
       const turnDust = motion.consumeDust();
       if (turnDust !== 0) pushFootDust(events, turnDust);

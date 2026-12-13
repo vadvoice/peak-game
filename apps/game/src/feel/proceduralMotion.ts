@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
+import type { Order } from '../ai/orders';
 import { captureRestScale } from '../assets/loadGltf';
 
 export type DashVisualPhase = 'idle' | 'windup' | 'burst';
@@ -10,6 +11,8 @@ export type ProceduralMotionInput = {
   yawRate: number;
   grounded: boolean;
   sprinting: boolean;
+  /** Squad formation pose; Hetman stays `'follow'` (locomotion only). */
+  stance?: Order;
 };
 
 export type ProceduralMotion = {
@@ -17,6 +20,8 @@ export type ProceduralMotion = {
   update: (dt: number, input: ProceduralMotionInput) => void;
   impulseJump: () => void;
   impulseLand: () => void;
+  impulseBark: () => void;
+  impulseHop: () => void;
   impulseRecoil: () => void;
   setDashOverlay: (phase: DashVisualPhase) => void;
   setStrikeOverlay: (phase: StrikeVisualPhase) => void;
@@ -74,6 +79,11 @@ export function createProceduralMotion(
   let clock = seed * 10;
   let turnDustCd = 0;
   let dustQueued: 0 | 1 | 2 = 0;
+  let stanceY = 0;
+  let stancePitch = 0;
+  let hopLift = 0;
+  let barkRecover = false;
+  let wasSprinting = false;
 
   const applyPose = (): void => {
     const dash = CONFIG.player.dash.stretch;
@@ -101,13 +111,13 @@ export function createProceduralMotion(
 
     const idlePose = dashPhase === 'idle' && !striking;
     visualRoot.rotation.x = idlePose
-      ? pitch + breath * 0.35
+      ? pitch + stancePitch + breath * 0.35
       : dashPhase !== 'idle'
         ? dashPitch
         : strikePitch;
     visualRoot.rotation.y = reduced ? 0 : strikeYaw;
     visualRoot.rotation.z = idlePose ? roll : 0;
-    visualRoot.position.y = idlePose ? bobY : 0;
+    visualRoot.position.y = idlePose ? bobY + hopLift + stanceY : hopLift;
     visualRoot.position.z = reduced ? 0 : recoilZ;
     visualRoot.scale.set(
       restScale.x * sx * dx * (1 + breath),
@@ -128,7 +138,9 @@ export function createProceduralMotion(
     update(dt, input) {
       clock += dt;
       turnDustCd = Math.max(0, turnDustCd - dt);
-      const recover = cfg.squashRecoverMs / 1000;
+      const cmd = CONFIG.juice.command;
+      const recoverMs = barkRecover ? cmd.barkSquashMs : cfg.squashRecoverMs;
+      const recover = recoverMs / 1000;
       const squashRate = recover > 1e-4 ? 1 / recover : 20;
       sx = expLerp(sx, 1, squashRate * 4, dt);
       sy = expLerp(sy, 1, squashRate * 4, dt);
@@ -136,6 +148,21 @@ export function createProceduralMotion(
       if (Math.abs(sx - 1) < 0.002) sx = 1;
       if (Math.abs(sy - 1) < 0.002) sy = 1;
       if (Math.abs(sz - 1) < 0.002) sz = 1;
+      if (barkRecover && sx === 1 && sy === 1 && sz === 1) barkRecover = false;
+
+      hopLift = expLerp(hopLift, 0, cfg.damp * 1.6, dt);
+      if (Math.abs(hopLift) < 0.002) hopLift = 0;
+
+      const stance = input.stance ?? 'follow';
+      const targetStanceY = stance === 'hold' ? cmd.holdY : 0;
+      const targetStancePitch =
+        stance === 'hold'
+          ? -cmd.holdPitch
+          : stance === 'charge'
+            ? -cmd.chargePitch
+            : 0;
+      stanceY = expLerp(stanceY, targetStanceY, cfg.damp, dt);
+      stancePitch = expLerp(stancePitch, targetStancePitch, cfg.damp, dt);
 
       if (strikePhase === 'recover') {
         strikePitch = expLerp(strikePitch, 0, cfg.damp, dt);
@@ -193,15 +220,40 @@ export function createProceduralMotion(
         turnDustCd = cfg.turnDustCooldownMs / 1000;
       }
 
+      if (
+        stance === 'charge' &&
+        input.grounded &&
+        input.sprinting &&
+        !wasSprinting
+      ) {
+        dustQueued = dustQueued === 0 ? 1 : dustQueued;
+      }
+      wasSprinting = input.sprinting;
+
       applyPose();
     },
     impulseJump() {
       const j = cfg.jumpStretch;
+      barkRecover = false;
       impulseToward(j.x, j.y, j.z);
     },
     impulseLand() {
       const l = cfg.landSquash;
+      barkRecover = false;
       impulseToward(l.x, l.y, l.z);
+    },
+    impulseBark() {
+      if (reduced) return;
+      const cmd = CONFIG.juice.command;
+      barkRecover = true;
+      impulseToward(cmd.barkSquashXZ, cmd.barkStretchY, cmd.barkSquashXZ);
+    },
+    impulseHop() {
+      if (reduced) return;
+      const cmd = CONFIG.juice.command;
+      barkRecover = false;
+      impulseToward(cmd.hopSquashXZ, cmd.hopStretchY, cmd.hopSquashXZ);
+      hopLift = cmd.hopLift;
     },
     impulseRecoil() {
       if (reduced) return;
@@ -250,6 +302,11 @@ export function createProceduralMotion(
       recoilZ = 0;
       turnDustCd = 0;
       dustQueued = 0;
+      stanceY = 0;
+      stancePitch = 0;
+      hopLift = 0;
+      barkRecover = false;
+      wasSprinting = false;
       visualRoot.rotation.x = 0;
       visualRoot.rotation.y = 0;
       visualRoot.rotation.z = 0;
