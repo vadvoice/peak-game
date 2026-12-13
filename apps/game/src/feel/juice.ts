@@ -76,6 +76,17 @@ type FlashState = {
   remaining: number;
 };
 
+/** Sparks / ring / splat deferred after impact core (fight-tips hierarchy). */
+type PendingAftermath = {
+  delay: number;
+  x: number;
+  y: number;
+  z: number;
+  dirX: number;
+  dirZ: number;
+  tier: ImpactTier;
+};
+
 type Splat = {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   life: number;
@@ -140,6 +151,7 @@ function prefersReducedMotion(): boolean {
 export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
   const hitstopLeft = new Map<object, number>();
   const flashes: FlashState[] = [];
+  const pendingAftermath: PendingAftermath[] = [];
   const reduced = prefersReducedMotion();
 
   const freeze = (unit: object, seconds: number): void => {
@@ -549,25 +561,9 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     flashes.push({ target, remaining: duration });
   };
 
-  const emitImpact = (ev: ImpactEvent): void => {
+  const spawnAftermath = (ev: PendingAftermath): void => {
     const j = CONFIG.juice;
     const hurt = ev.tier === 'hurt';
-
-    if (ev.playerInvolved) {
-      const stopMs =
-        ev.tier === 'kill'
-          ? j.hitstopKillMs
-          : hurt
-            ? j.hitstopHurtMs
-            : ev.tier === 'medium'
-              ? j.hitstopMediumMs
-              : ev.tier === 'propHit'
-                ? CONFIG.destructibles.propHitstopMs
-                : 0;
-      const stop = (reduced ? stopMs * 0.5 : stopMs) / 1000;
-      if (ev.target) freeze(ev.target, stop);
-      if (ev.attacker) freeze(ev.attacker, stop);
-    }
 
     if (ev.tier === 'medium' || ev.tier === 'kill') {
       const count = ev.tier === 'kill' ? j.sparkCount + 4 : j.sparkCount;
@@ -611,11 +607,53 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
         ev.tier === 'light' ? 0.4 : ev.tier === 'propHit' ? 0.58 : 0.7;
       spawnSplat(ev.x, ev.y, ev.z, splatScale, color);
     }
+  };
+
+  const emitImpact = (ev: ImpactEvent): void => {
+    const j = CONFIG.juice;
+    const hurt = ev.tier === 'hurt';
+
+    // Frame-0 core: hitstop + flash only (shake/SFX stay in main drain).
+    if (ev.playerInvolved) {
+      const stopMs =
+        ev.tier === 'kill'
+          ? j.hitstopKillMs
+          : hurt
+            ? j.hitstopHurtMs
+            : ev.tier === 'medium'
+              ? j.hitstopMediumMs
+              : ev.tier === 'propHit'
+                ? CONFIG.destructibles.propHitstopMs
+                : 0;
+      const stop = (reduced ? stopMs * 0.5 : stopMs) / 1000;
+      if (ev.target) freeze(ev.target, stop);
+      if (ev.attacker) freeze(ev.attacker, stop);
+    }
 
     if (ev.target) flashTarget(ev.target, hurt ? FLASH_HURT : FLASH_HIT);
+
+    const delaySec = (reduced ? 0 : j.postCoreVfxDelayMs) / 1000;
+    pendingAftermath.push({
+      delay: delaySec,
+      x: ev.x,
+      y: ev.y,
+      z: ev.z,
+      dirX: ev.dirX,
+      dirZ: ev.dirZ,
+      tier: ev.tier,
+    });
   };
 
   const update = (dt: number): void => {
+    for (let i = pendingAftermath.length - 1; i >= 0; i--) {
+      const p = pendingAftermath[i]!;
+      p.delay -= dt;
+      if (p.delay <= 0) {
+        spawnAftermath(p);
+        pendingAftermath.splice(i, 1);
+      }
+    }
+
     for (let i = flashes.length - 1; i >= 0; i--) {
       const f = flashes[i]!;
       f.remaining -= dt;
@@ -726,6 +764,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     update,
     clear() {
       hitstopLeft.clear();
+      pendingAftermath.length = 0;
       for (const p of orderPulses) {
         p.active = false;
         p.mesh.visible = false;

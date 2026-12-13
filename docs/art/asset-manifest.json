@@ -825,5 +825,19 @@
     "license": "CC0-1.0",
     "ai_generated": true,
     "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
+  },
+  {
+    "id": "runtime-fx-saber-slash-streak",
+    "path": "(runtime DataTexture in apps/game/src/feel/swingTrail.ts)",
+    "role": "vfx-slash",
+    "source": {
+      "kind": "procedural",
+      "name": "Saber slash streak \u00d7 mask",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "No file under public/; 64\u00d716 RGBA DataTexture generated at boot for §1.6 slash\u00d7mask pan on the Hetman ribbon."
   }
 ]
