@@ -120,8 +120,10 @@ export type EnemyConfig = {
   hetmanTargetBias: number;
   /** Pushback speed an ally receives when struck (m/s, decays). */
   allyPushback: number;
-  /** Seconds a corpse stays before it sinks away. */
-  corpseSec: number;
+  /** Seconds after death before sink + fade (knockback plays first). */
+  corpseSinkStartSec: number;
+  /** Seconds after death before the unit is recycled (hidden, off hot lists). */
+  corpseDespawnSec: number;
   capsuleHalfHeight: number;
   capsuleRadius: number;
   mass: number;

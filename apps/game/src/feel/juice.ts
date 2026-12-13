@@ -29,9 +29,11 @@ export type ImpactEvent = {
 
 export type JuiceSystem = {
   emitImpact: (ev: ImpactEvent) => void;
+  /** Pooled musket/pistol smoke puff (no alloc; for future RangedHit). */
+  emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void;
   /** Consume hitstop by wall-clock dt; returns true while frozen. */
   tickHitstop: (dt: number) => boolean;
-  /** Advance splat / spark / ring pools + flash restores. */
+  /** Advance splat / spark / ring / smoke pools + flash restores. */
   update: (dt: number) => void;
   /** Apply shake offset into `out` (call after camera lerp). */
   shakeOffset: (out: THREE.Vector3) => void;
@@ -84,9 +86,19 @@ type ClashRing = {
   active: boolean;
 };
 
+type SmokePuff = {
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  vy: number;
+  life: number;
+  maxLife: number;
+  active: boolean;
+};
+
 const SPLAT_POOL = 20;
 const SPARK_POOL = 48;
 const RING_POOL = 6;
+const SMOKE_POOL = 12;
+const SMOKE_GREY = new THREE.Color(0x8a8578);
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -190,9 +202,29 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     );
   }
 
+  const smokeGeo = new THREE.PlaneGeometry(0.55, 0.55);
+  const smokes: SmokePuff[] = [];
+  for (let i = 0; i < SMOKE_POOL; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: SMOKE_GREY,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(smokeGeo, mat);
+    mesh.visible = false;
+    mesh.renderOrder = 9;
+    mesh.raycast = () => {};
+    mesh.userData.skipCameraCollision = true;
+    scene.add(mesh);
+    smokes.push({ mesh, vy: 0.35, life: 0, maxLife: 0, active: false });
+  }
+
   let splatCursor = 0;
   let sparkCursor = 0;
   let ringCursor = 0;
+  let smokeCursor = 0;
 
   const spawnSplat = (
     x: number,
@@ -297,6 +329,37 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     slot.mesh.position.set(x, y + 0.5, z);
     slot.mesh.scale.setScalar(0.15);
     slot.mesh.material.opacity = 0.9;
+  };
+
+  const emitSmokePuff = (
+    x: number,
+    y: number,
+    z: number,
+    scale = 1,
+  ): void => {
+    let slot: SmokePuff | undefined;
+    for (let i = 0; i < SMOKE_POOL; i++) {
+      const candidate = smokes[(smokeCursor + i) % SMOKE_POOL]!;
+      if (!candidate.active) {
+        slot = candidate;
+        break;
+      }
+    }
+    slot ??= smokes[smokeCursor]!;
+    smokeCursor = (smokeCursor + 1) % SMOKE_POOL;
+    slot.active = true;
+    slot.maxLife = 0.55 + Math.random() * 0.25;
+    slot.life = slot.maxLife;
+    slot.vy = 0.25 + Math.random() * 0.35;
+    slot.mesh.visible = true;
+    slot.mesh.position.set(x, y + 0.5, z);
+    slot.mesh.scale.setScalar(scale * (0.8 + Math.random() * 0.5));
+    slot.mesh.rotation.set(
+      -Math.PI / 2 + (Math.random() - 0.5) * 0.2,
+      Math.random() * Math.PI * 2,
+      0,
+    );
+    slot.mesh.material.opacity = 0.55;
   };
 
   const flashTarget = (target: Damageable, color: THREE.Color): void => {
@@ -444,6 +507,20 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       }
     }
 
+    for (const sm of smokes) {
+      if (!sm.active) continue;
+      sm.life -= dt;
+      sm.mesh.position.y += sm.vy * dt;
+      sm.vy += dt * 0.15;
+      sm.mesh.scale.multiplyScalar(1 + dt * 0.9);
+      const t = Math.max(0, sm.life / sm.maxLife);
+      sm.mesh.material.opacity = t * 0.5;
+      if (sm.life <= 0) {
+        sm.active = false;
+        sm.mesh.visible = false;
+      }
+    }
+
     if (shakeAmp > 0) {
       shakeAmp = Math.max(0, shakeAmp - dt * 2.8);
     }
@@ -460,6 +537,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
 
   return {
     emitImpact,
+    emitSmokePuff,
     tickHitstop(dt) {
       if (hitstopLeft <= 0) return false;
       hitstopLeft = Math.max(0, hitstopLeft - dt);

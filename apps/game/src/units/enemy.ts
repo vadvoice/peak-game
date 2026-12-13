@@ -60,6 +60,8 @@ export type Enemy = Damageable & {
     events: CombatEvents,
   ) => void;
   syncMesh: () => void;
+  /** Corpse finished sink/fade — skip AI, anim, and combat lists until respawn. */
+  recycled: boolean;
   /** Soft-fail: heal to full and return home (kills persist). */
   resetAliveHome: () => void;
   /** Full encounter restart. */
@@ -203,7 +205,28 @@ export async function createEnemy(
   let alive = true;
   let horizontalSpeed = 0;
   let corpseTimer = 0;
+  let recycled = false;
+  const corpseFadeMats: THREE.MeshStandardMaterial[] = [...flashMaterials, ...swordMats];
   const hitScratch: Damageable[] = [];
+
+  const setCorpseOpacity = (alpha: number): void => {
+    for (const mat of corpseFadeMats) {
+      if (alpha < 0.99) {
+        mat.transparent = true;
+        mat.depthWrite = false;
+      }
+      mat.opacity = alpha;
+    }
+  };
+
+  const resetCorpseVisuals = (): void => {
+    for (const mat of corpseFadeMats) {
+      mat.transparent = false;
+      mat.opacity = 1;
+      mat.depthWrite = true;
+    }
+    visual.scale.setScalar(visualBaseScale);
+  };
 
   const setSwordGlint = (amount: number): void => {
     for (const mat of swordMats) {
@@ -317,16 +340,16 @@ export async function createEnemy(
 
   const killEnemy = (): void => {
     alive = false;
+    recycled = false;
     hp = 0;
     brain.phase = 'dead';
     brain.timer = 0;
     brain.focus = null;
-    corpseTimer = cfg.corpseSec;
+    corpseTimer = cfg.corpseDespawnSec;
     clearTelegraph();
     ring.visible = false;
-    setLinvelXZ(0, 0);
-    body.sleep();
     collider.setEnabled(false);
+    body.wakeUp();
     animator.playFull('death', { hold: true, fadeIn: 0.1 });
   };
 
@@ -356,6 +379,9 @@ export async function createEnemy(
     horizontalSpeed: 0,
     ring,
     telegraph,
+    get recycled() {
+      return recycled;
+    },
     position: () => body.translation(),
     takeHit(hit: MeleeHit): HitResult {
       if (!alive || hit.damage <= 0) return NO_HIT;
@@ -390,12 +416,32 @@ export async function createEnemy(
     update(dt, party, tokens, events) {
       if (brain.phase === 'dead') {
         horizontalSpeed = 0;
+        if (recycled) return;
         corpseTimer -= dt;
-        if (corpseTimer < 1) {
-          mesh.visible = corpseTimer > 0;
-          mesh.position.y -= dt * 0.6;
+        const t = body.translation();
+        const sinkStart = cfg.corpseDespawnSec - cfg.corpseSinkStartSec;
+        const age = cfg.corpseDespawnSec - corpseTimer;
+        if (age >= sinkStart) {
+          const sinkU = Math.min(
+            1,
+            (age - sinkStart) / Math.max(0.05, cfg.corpseSinkStartSec),
+          );
+          mesh.position.set(t.x, t.y - sinkU * 0.45, t.z);
+          setCorpseOpacity(1 - sinkU * 0.92);
+          const v = body.linvel();
+          if (Math.hypot(v.x, v.z) > 0.15) {
+            body.setLinvel({ x: v.x * 0.88, y: v.y, z: v.z * 0.88 }, true);
+          }
+        } else {
+          mesh.position.set(t.x, t.y, t.z);
         }
-        if (corpseTimer <= 0) mesh.visible = false;
+        const speed = Math.hypot(body.linvel().x, body.linvel().z);
+        if (age > 0.35 && speed < 0.08) body.sleep();
+        if (corpseTimer <= 0) {
+          recycled = true;
+          mesh.visible = false;
+          body.sleep();
+        }
         return;
       }
 
@@ -530,7 +576,7 @@ export async function createEnemy(
       horizontalSpeed = cfg.moveSpeed;
     },
     syncMesh() {
-      if (!alive && !mesh.visible) return;
+      if (recycled || (!alive && !mesh.visible)) return;
       const t = body.translation();
       if (alive) {
         mesh.position.set(t.x, t.y, t.z);
@@ -557,8 +603,10 @@ export async function createEnemy(
     },
     respawnHome() {
       alive = true;
+      recycled = false;
       hp = cfg.maxHp;
       corpseTimer = 0;
+      resetCorpseVisuals();
       clearTelegraph();
       brain.phase = 'guard';
       brain.timer = 0;

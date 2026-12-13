@@ -18,7 +18,9 @@ import {
   preloadSfx,
 } from './audio/sfx';
 import { createFollowCamera } from './camera/followCamera';
+import type { Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
+import { createProjectilePool } from './combat/projectilePool';
 import { createScaleRuler } from './debug/scaleRuler';
 import { createJuiceSystem } from './feel/juice';
 import { createSwingTrailSystem } from './feel/swingTrail';
@@ -101,6 +103,7 @@ async function boot(): Promise<void> {
   const orders = createOrderState('follow');
   const toast = createOrderToast(app);
   const juice = createJuiceSystem(scene);
+  const projectiles = createProjectilePool(scene);
   const trails = createSwingTrailSystem(scene);
   const events = createCombatEvents();
   const tokens = createAttackTokens();
@@ -130,12 +133,21 @@ async function boot(): Promise<void> {
   let accumulator = 0;
   const step = CONFIG.physics.timestep;
 
-  /** Hostiles, dummies, and breakable verge props. */
-  const buildCombatTargets = () => [
-    ...hostiles,
-    ...dummies,
-    ...destructibles.filter((p) => p.alive),
-  ];
+  const combatScratch: Damageable[] = [];
+  /** Hostiles, dummies, and breakable verge props — reused array, no per-step alloc. */
+  const buildCombatTargets = () => {
+    combatScratch.length = 0;
+    for (const h of hostiles) {
+      if (h.alive) combatScratch.push(h);
+    }
+    for (const d of dummies) {
+      if (d.alive) combatScratch.push(d);
+    }
+    for (const p of destructibles) {
+      if (p.alive) combatScratch.push(p);
+    }
+    return combatScratch;
+  };
 
   const partyTargets = (): PartyTarget[] => [
     hetman,
@@ -145,6 +157,7 @@ async function boot(): Promise<void> {
   const doRespawn = (): void => {
     deathOverlay.hide();
     juice.clear();
+    projectiles.clear();
     trails.clear();
     debris.clear();
     tokens.clear();
@@ -163,6 +176,7 @@ async function boot(): Promise<void> {
   const doRestart = (): void => {
     deathOverlay.hide();
     juice.clear();
+    projectiles.clear();
     trails.clear();
     debris.clear();
     tokens.clear();
@@ -274,6 +288,7 @@ async function boot(): Promise<void> {
         );
         const party = partyTargets();
         for (const enemy of hostiles) {
+          if (enemy.recycled) continue;
           enemy.update(step, party, tokens, events);
         }
         stepPhysics(physics);
@@ -287,6 +302,7 @@ async function boot(): Promise<void> {
     debris.update(dt);
     encounter.update(dt);
     juice.update(dt);
+    projectiles.update(dt);
     trails.update(dt);
     vignette.update(dt);
 
@@ -298,6 +314,7 @@ async function boot(): Promise<void> {
     );
     squad.updateAnim(animDt);
     for (const enemy of hostiles) {
+      if (enemy.recycled) continue;
       enemy.animator.update(animDt, frozen ? 0 : enemy.horizontalSpeed);
     }
 

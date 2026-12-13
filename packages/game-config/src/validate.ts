@@ -136,8 +136,17 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(enemy.ringRadius > enemy.attackRange)) {
     fail('enemy.ringRadius must exceed attackRange');
   }
-  if (!(enemy.hetmanTargetBias > 0 && enemy.allyPushback >= 0 && enemy.corpseSec >= 0)) {
-    fail('enemy hetmanTargetBias/allyPushback/corpseSec invalid');
+  if (!(enemy.hetmanTargetBias > 0 && enemy.allyPushback >= 0)) {
+    fail('enemy hetmanTargetBias/allyPushback invalid');
+  }
+  if (
+    !(
+      enemy.corpseSinkStartSec >= 0 &&
+      enemy.corpseDespawnSec >= enemy.corpseSinkStartSec &&
+      enemy.corpseDespawnSec <= 6
+    )
+  ) {
+    fail('enemy corpseSinkStartSec/corpseDespawnSec invalid (§1.6 corpse budget)');
   }
   if (!(enemy.capsuleHalfHeight > 0 && enemy.capsuleRadius > 0 && enemy.mass > 0)) {
     fail('enemy capsule sizes / mass must be > 0');

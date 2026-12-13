@@ -5,9 +5,37 @@ const buffers = new Map<string, AudioBuffer>();
 let voices = 0;
 const MAX_VOICES = 8;
 
+type SfxVoice = {
+  gain: GainNode;
+  busy: boolean;
+};
+
+let voicePool: SfxVoice[] | null = null;
+
 function getCtx(): AudioContext {
-  if (!ctx) ctx = new AudioContext();
+  if (!ctx) {
+    ctx = new AudioContext();
+    voicePool = [];
+    for (let i = 0; i < MAX_VOICES; i++) {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(ctx.destination);
+      voicePool.push({ gain, busy: false });
+    }
+  }
   return ctx;
+}
+
+function acquireVoice(): SfxVoice | null {
+  const ac = getCtx();
+  const pool = voicePool!;
+  for (const v of pool) {
+    if (!v.busy) {
+      v.busy = true;
+      return v;
+    }
+  }
+  return null;
 }
 
 async function tryLoad(name: string, url: string): Promise<void> {
@@ -47,19 +75,20 @@ function playBuffer(
 ): boolean {
   const buf = buffers.get(name);
   if (!buf) return false;
-  if (voices >= MAX_VOICES) return true; // drop but claim handled
+  const voice = acquireVoice();
+  if (!voice) return true; // drop but claim handled
   const ac = getCtx();
   if (ac.state === 'suspended') void ac.resume();
   const src = ac.createBufferSource();
-  const g = ac.createGain();
   src.buffer = buf;
   src.playbackRate.value = opts.playbackRate ?? 1;
-  g.gain.value = opts.gain ?? 0.35;
-  src.connect(g);
-  g.connect(ac.destination);
+  voice.gain.gain.value = opts.gain ?? 0.35;
+  src.connect(voice.gain);
   voices += 1;
   src.onended = () => {
     voices = Math.max(0, voices - 1);
+    voice.busy = false;
+    voice.gain.gain.value = 0;
   };
   src.start();
   return true;
