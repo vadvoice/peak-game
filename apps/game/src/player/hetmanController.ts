@@ -3,10 +3,13 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '@peak/game-config';
 import {
   enableShadows,
-  captureRestScale,
   fitHeightFeetOnGround,
   loadGltf,
 } from '../assets/loadGltf';
+import {
+  attachCharacterVisual,
+  createProceduralMotion,
+} from '../feel/proceduralMotion';
 import type { CombatEvents } from '../combat/events';
 import {
   NO_HIT,
@@ -39,6 +42,13 @@ export type DashCameraLead = {
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function shortestYawDelta(from: number, to: number): number {
+  let delta = to - from;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  return delta;
 }
 
 /** Metres travelled from t∈[elapsed, elapsed+dt] on ease-out curve (u = 1 − t/duration)^k. */
@@ -144,9 +154,8 @@ export async function createHetman(
   barbarian.position.y -= capsuleHeight / 2;
   const flashMaterials = shareTintedMaterial(barbarian);
   applyHetmanIdentity(barbarian, flashMaterials);
-  mesh.add(barbarian);
-  const visualRoot = barbarian;
-  const visualRestScale = captureRestScale(visualRoot);
+  const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
+  const motion = createProceduralMotion(visualRoot, restScale, 0.17);
   const reducedMotion = prefersReducedMotion();
   await attachSword(barbarian);
 
@@ -154,6 +163,8 @@ export async function createHetman(
   scene.add(mesh);
 
   let yaw = 0;
+  let prevYaw = 0;
+  let wasGrounded = true;
   let verticalVelocity = 0;
   let jumpBuffer = 0;
   let horizontalSpeed = 0;
@@ -196,31 +207,21 @@ export async function createHetman(
     yaw += delta * Math.min(1, rate * dt);
   };
 
-  const resetVisualScale = (): void => {
-    visualRoot.scale.copy(visualRestScale);
-    visualRoot.rotation.x = 0;
-  };
+  const feetY = (bodyY: number): number =>
+    bodyY - (capsuleHalfHeight + capsuleRadius);
 
-  const applyDashVisual = (phase: DashPhase): void => {
-    if (reducedMotion || phase === 'idle') {
-      resetVisualScale();
-      return;
-    }
-    const s = CONFIG.player.dash.stretch;
-    const bx = visualRestScale.x;
-    const by = visualRestScale.y;
-    const bz = visualRestScale.z;
-    if (phase === 'windup') {
-      visualRoot.scale.set(bx * (1 + s), by * (1 - s * 0.65), bz * (1 + s));
-      visualRoot.rotation.x = s * 0.85;
-    } else if (phase === 'burst') {
-      visualRoot.scale.set(
-        bx * (1 - s * 0.55),
-        by * (1 - s * 0.65),
-        bz * (1 + s),
-      );
-      visualRoot.rotation.x = -s * 0.35;
-    }
+  const pushFootDust = (
+    events: CombatEvents,
+    count: 1 | 2,
+  ): void => {
+    const t = body.translation();
+    events.push({
+      kind: 'footDust',
+      x: t.x,
+      y: feetY(t.y),
+      z: t.z,
+      count,
+    });
   };
 
   const beginDash = (
@@ -247,7 +248,7 @@ export async function createHetman(
     cameraLeadStrength = 1;
     const travelSec = d.windupFrames / 60 + d.durationMs / 1000;
     iFrames = Math.max(iFrames, travelSec);
-    applyDashVisual('windup');
+    motion.setDashOverlay('windup');
     horizontalSpeed = CONFIG.player.sprintSpeed;
   };
 
@@ -264,7 +265,7 @@ export async function createHetman(
     dashPhase = 'idle';
     dashPhaseTimer = 0;
     dashBurstElapsed = 0;
-    resetVisualScale();
+    motion.setDashOverlay('idle');
   };
 
   const beginSwing = (hostiles: readonly Damageable[]): void => {
@@ -444,12 +445,12 @@ export async function createHetman(
 
       if (dashPhase === 'windup') {
         dashPhaseTimer -= dt;
-        applyDashVisual('windup');
+        motion.setDashOverlay('windup');
         horizontalSpeed = 0;
         if (dashPhaseTimer <= 0) {
           dashPhase = 'burst';
           dashBurstElapsed = 0;
-          applyDashVisual('burst');
+          motion.setDashOverlay('burst');
           const t = body.translation();
           events.push({
             kind: 'dashStart',
@@ -469,7 +470,7 @@ export async function createHetman(
           dCfg.easeK,
         );
         dashBurstElapsed += dt;
-        applyDashVisual('burst');
+        motion.setDashOverlay('burst');
         horizontalSpeed = dashSeg / Math.max(dt, 1e-5);
 
         dashGhostTimer += dt;
@@ -525,11 +526,14 @@ export async function createHetman(
       jumpBuffer = Math.max(0, jumpBuffer - dt);
 
       const grounded = controller.computedGrounded();
+      const prevVy = verticalVelocity;
       if (grounded) {
         verticalVelocity = Math.min(verticalVelocity, 0);
         if (!dashing && jumpBuffer > 0) {
           verticalVelocity = CONFIG.player.jumpVelocity;
           jumpBuffer = 0;
+          motion.impulseJump();
+          pushFootDust(events, 2);
         }
       } else {
         verticalVelocity += CONFIG.physics.gravity * dt;
@@ -554,9 +558,19 @@ export async function createHetman(
         z: pos.z + mv.z,
       });
 
-      if (controller.computedGrounded() && verticalVelocity < 0) {
+      const groundedNow = controller.computedGrounded();
+      if (
+        !wasGrounded &&
+        groundedNow &&
+        prevVy < -CONFIG.juice.motion.landVyMin
+      ) {
+        motion.impulseLand();
+        pushFootDust(events, 2);
+      }
+      if (groundedNow && verticalVelocity < 0) {
         verticalVelocity = 0;
       }
+      wasGrounded = groundedNow;
 
       // Attack input: buffer while on cooldown / mid-swing.
       if (input.consumeShove() && dashPhase === 'idle') {
@@ -593,6 +607,17 @@ export async function createHetman(
       }
 
       mesh.rotation.y = yaw;
+
+      const yawRate = shortestYawDelta(prevYaw, yaw) / Math.max(dt, 1e-5);
+      prevYaw = yaw;
+      motion.update(dt, {
+        speed: horizontalSpeed,
+        yawRate,
+        grounded: groundedNow,
+        sprinting: !dashing && input.sprint && horizontalSpeed > 0.5,
+      });
+      const turnDust = motion.consumeDust();
+      if (turnDust !== 0) pushFootDust(events, turnDust);
     },
     tickRegen(dt) {
       if (downed || !alive || hp >= maxHp) return false;
@@ -624,7 +649,9 @@ export async function createHetman(
       dashBurstElapsed = 0;
       dashCooldownRem = 0;
       cameraLeadStrength = 0;
-      resetVisualScale();
+      prevYaw = 0;
+      wasGrounded = true;
+      motion.reset();
       animator.stopOneShots();
       body.setNextKinematicTranslation({
         x: spawnPos.x,

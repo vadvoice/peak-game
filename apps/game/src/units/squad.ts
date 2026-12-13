@@ -404,6 +404,29 @@ export async function createSquad(
 
       ally.setTranslation(nx, ny, nz);
       tickAllyAttack(ally, combatTargets, dt, events);
+
+      const yawRate =
+        shortestYawDelta(ally.lastYaw, ally.yaw) / Math.max(dt, 1e-5);
+      ally.motion.update(dt, {
+        speed: ally.horizontalSpeed,
+        yawRate,
+        grounded: true,
+        sprinting: ally.horizontalSpeed >= CONFIG.player.walkSpeed * 0.9,
+      });
+      ally.lastYaw = ally.yaw;
+      const dust = ally.motion.consumeDust();
+      if (dust !== 0) {
+        const p = ally.body.translation();
+        const feet =
+          CONFIG.party.capsuleHalfHeight + CONFIG.party.capsuleRadius;
+        events.push({
+          kind: 'footDust',
+          x: p.x,
+          y: p.y - feet,
+          z: p.z,
+          count: dust,
+        });
+      }
     }
   };
 
@@ -429,10 +452,14 @@ export async function createSquad(
 }
 
 function easeYaw(current: number, target: number, dt: number): number {
-  let delta = target - current;
+  return current + shortestYawDelta(current, target) * Math.min(1, YAW_EASE * dt);
+}
+
+function shortestYawDelta(from: number, to: number): number {
+  let delta = to - from;
   while (delta > Math.PI) delta -= Math.PI * 2;
   while (delta < -Math.PI) delta += Math.PI * 2;
-  return current + delta * Math.min(1, YAW_EASE * dt);
+  return delta;
 }
 
 function groundCapsuleY(

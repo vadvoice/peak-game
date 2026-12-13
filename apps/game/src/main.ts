@@ -24,6 +24,7 @@ import type { Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
 import { createProjectilePool } from './combat/projectilePool';
 import { createScaleRuler } from './debug/scaleRuler';
+import { createDustPool } from './feel/dustPool';
 import { createJuiceSystem } from './feel/juice';
 import { createSwingTrailSystem } from './feel/swingTrail';
 import { createEncounter } from './game/encounter';
@@ -105,6 +106,7 @@ async function boot(): Promise<void> {
   const orders = createOrderState('follow');
   const toast = createOrderToast(app);
   const juice = createJuiceSystem(scene);
+  const dust = createDustPool(scene);
   const projectiles = createProjectilePool(scene);
   const trails = createSwingTrailSystem(scene);
   const events = createCombatEvents();
@@ -304,6 +306,7 @@ async function boot(): Promise<void> {
     debris.update(dt);
     encounter.update(dt);
     juice.update(dt);
+    dust.update(dt);
     projectiles.update(dt);
     trails.update(dt);
     vignette.update(dt);
@@ -415,6 +418,10 @@ async function boot(): Promise<void> {
         }
         case 'dashGhost': {
           juice.emitDashGhost(ev.x, ev.y, ev.z, ev.yaw);
+          break;
+        }
+        case 'footDust': {
+          dust.emit(ev.x, ev.y, ev.z, ev.count);
           break;
         }
         case 'propBreak': {

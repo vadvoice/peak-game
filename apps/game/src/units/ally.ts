@@ -8,6 +8,11 @@ import {
   loadGltf,
 } from '../assets/loadGltf';
 import {
+  attachCharacterVisual,
+  createProceduralMotion,
+  type ProceduralMotion,
+} from '../feel/proceduralMotion';
+import {
   NO_HIT,
   type Damageable,
   type HitResult,
@@ -28,6 +33,7 @@ export type Ally = Damageable & {
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   yaw: number;
+  lastYaw: number;
   speedScale: number;
   slotLag: number;
   groundedY: number;
@@ -42,6 +48,7 @@ export type Ally = Damageable & {
   pushVx: number;
   pushVz: number;
   animator: CharacterAnimator;
+  motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
   setTranslation: (x: number, y: number, z: number) => void;
   syncMesh: () => void;
@@ -100,7 +107,7 @@ export async function createAlly(
   applyAllyEarthTint(flashMaterials);
 
   const mesh = new THREE.Group();
-  mesh.add(visual);
+  const { visualRoot, restScale } = attachCharacterVisual(mesh, visual);
   mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
@@ -108,6 +115,11 @@ export async function createAlly(
 
   await attachSword(visual);
   const animator = createCharacterAnimator(visual, clips);
+  const motion = createProceduralMotion(
+    visualRoot,
+    restScale,
+    Math.random(),
+  );
 
   const ally: Ally = {
     team: 'party',
@@ -115,6 +127,7 @@ export async function createAlly(
     body,
     collider,
     yaw: 0,
+    lastYaw: 0,
     speedScale: opts.speedScale ?? 1,
     slotLag: opts.slotLag ?? 0,
     groundedY: spawn.y,
@@ -125,6 +138,7 @@ export async function createAlly(
     pushVx: 0,
     pushVz: 0,
     animator,
+    motion,
     flashMaterials,
     alive: true,
     position: () => body.translation(),
@@ -148,6 +162,8 @@ export async function createAlly(
       body.setNextKinematicTranslation({ x, y, z });
       body.setTranslation({ x, y, z }, true);
       ally.yaw = yaw;
+      ally.lastYaw = yaw;
+      ally.motion.reset();
       ally.groundedY = y;
       ally.pushVx = 0;
       ally.pushVz = 0;
