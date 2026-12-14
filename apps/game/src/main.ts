@@ -160,6 +160,7 @@ async function boot(): Promise<void> {
   });
 
   let hornCooldown = 0;
+  let hornBuffRemaining = 0;
   let wasInteractHint = '';
   let hireBusy = false;
   let outlineFocus: THREE.Object3D | null = null;
@@ -215,6 +216,7 @@ async function boot(): Promise<void> {
     trails.clear();
     debris.clear();
     tokens.clear();
+    hornBuffRemaining = 0;
     hetman.respawn(spawn);
     hpHud.setHp(hetman.hp, hetman.maxHp);
     orders.set('follow');
@@ -235,6 +237,7 @@ async function boot(): Promise<void> {
     trails.clear();
     debris.clear();
     tokens.clear();
+    hornBuffRemaining = 0;
     hetman.respawn(spawn);
     hpHud.setHp(hetman.hp, hetman.maxHp);
     orders.set('follow');
@@ -251,6 +254,7 @@ async function boot(): Promise<void> {
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
     hornCooldown = Math.max(0, hornCooldown - dt);
+    hornBuffRemaining = Math.max(0, hornBuffRemaining - dt);
 
     if (input.consumeRestart()) {
       doRestart();
@@ -292,6 +296,7 @@ async function boot(): Promise<void> {
           toast.show('HORN IS ON COOLDOWN.');
         } else {
           hornCooldown = CONFIG.orders.hornCooldownMs / 1000;
+          hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
           toast.show('Horn!');
           playHornStub();
           emitOrderPulseAtHetman('horn');
@@ -394,13 +399,15 @@ async function boot(): Promise<void> {
           juice.isFrozen(hetman),
         );
         const t = hetman.body.translation();
-        squad.update(
+        const autoOrder = squad.update(
           step,
           orders.current,
           { x: t.x, y: t.y, z: t.z, yaw: hetman.yaw() },
           targets,
           events,
+          { hornBuffRemaining },
         );
+        if (autoOrder) orders.set(autoOrder);
         const party = partyTargets();
         for (const enemy of hostiles) {
           if (enemy.recycled) continue;

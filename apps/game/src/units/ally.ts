@@ -32,6 +32,7 @@ export type Ally = Damageable & {
   mesh: THREE.Group;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
+  controller: RAPIER.KinematicCharacterController;
   yaw: number;
   lastYaw: number;
   speedScale: number;
@@ -47,6 +48,16 @@ export type Ally = Damageable & {
   /** Decaying pushback from enemy hits (m/s). */
   pushVx: number;
   pushVz: number;
+  /** Defensive posture; cleared on Charge, restored on Follow/Hold. */
+  isGuarding: boolean;
+  /** Locked Charge foe (object identity). */
+  chargeTarget: Damageable | null;
+  /** Countdown to next Charge target re-score (s). */
+  chargeRetargetCd: number;
+  /** Seconds sprinting toward a Charge target (builds momentum). */
+  chargeSprintTime: number;
+  /** 0–1; armed opening-strike window after sprint build. */
+  chargeMomentum: number;
   animator: CharacterAnimator;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
@@ -54,6 +65,8 @@ export type Ally = Damageable & {
   syncMesh: () => void;
   /** Snap to a world pose (respawn / encounter restart). */
   snapTo: (x: number, y: number, z: number, yaw: number) => void;
+  /** Clear Charge-only AI fields (order exit / reform). */
+  clearChargeState: () => void;
 };
 
 let knightTemplate: THREE.Object3D | null = null;
@@ -98,6 +111,21 @@ export async function createAlly(
     body,
   );
 
+  const controller = world.createCharacterController(
+    CONFIG.physics.controllerOffset,
+  );
+  controller.setUp({ x: 0, y: 1, z: 0 });
+  controller.enableAutostep(
+    CONFIG.physics.autostepMaxHeight,
+    CONFIG.physics.autostepMinWidth,
+    true,
+  );
+  controller.enableSnapToGround(CONFIG.physics.snapToGround);
+  controller.setApplyImpulsesToDynamicBodies(true);
+  controller.setCharacterMass(CONFIG.physics.characterMass);
+  controller.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+  controller.setMinSlopeSlideAngle((40 * Math.PI) / 180);
+
   const template = await loadKnightTemplate();
   const visual = SkeletonUtils.clone(template);
   enableShadows(visual);
@@ -126,6 +154,7 @@ export async function createAlly(
     mesh,
     body,
     collider,
+    controller,
     yaw: 0,
     lastYaw: 0,
     speedScale: opts.speedScale ?? 1,
@@ -137,6 +166,11 @@ export async function createAlly(
     attackHitDone: true,
     pushVx: 0,
     pushVz: 0,
+    isGuarding: true,
+    chargeTarget: null,
+    chargeRetargetCd: 0,
+    chargeSprintTime: 0,
+    chargeMomentum: 0,
     animator,
     motion,
     flashMaterials,
@@ -158,6 +192,12 @@ export async function createAlly(
     setTranslation(x, y, z) {
       body.setNextKinematicTranslation({ x, y, z });
     },
+    clearChargeState() {
+      ally.chargeTarget = null;
+      ally.chargeRetargetCd = 0;
+      ally.chargeSprintTime = 0;
+      ally.chargeMomentum = 0;
+    },
     snapTo(x, y, z, yaw) {
       body.setNextKinematicTranslation({ x, y, z });
       body.setTranslation({ x, y, z }, true);
@@ -170,6 +210,8 @@ export async function createAlly(
       ally.attackTimer = -1;
       ally.attackHitDone = true;
       ally.attackCd = 0.2 + Math.random() * 0.5;
+      ally.isGuarding = true;
+      ally.clearChargeState();
       ally.animator.stopOneShots();
       mesh.position.set(x, y, z);
       mesh.rotation.y = yaw;

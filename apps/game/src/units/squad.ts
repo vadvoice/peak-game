@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { CONFIG, partyHireableMax } from '@peak/game-config';
-import { nearestClusterCentroid } from '../ai/charge';
+import { createChargeOrderBrain } from '../ai/chargeOrder';
 import {
   computeFollowSlots,
   computeHoldSlots,
@@ -20,19 +20,30 @@ import {
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createAlly, type Ally } from './ally';
+import { moveAlly } from './allyMove';
 import type { CharacterClips } from './characterAnimator';
 
 export type HireResult = 'hired' | 'full';
 
+export type SquadUpdateOpts = {
+  /** Remaining Horn buff time (s); >0 applies Charge speed/melee mult. */
+  hornBuffRemaining: number;
+};
+
 export type Squad = {
   allies: Ally[];
+  /**
+   * Advances squad AI. Returns `'follow'` when Charge auto-falls back
+   * (silent); otherwise `null` (caller keeps current order).
+   */
   update: (
     dt: number,
     order: Order,
     pose: HetmanPose,
     combatTargets: readonly Damageable[],
     events: CombatEvents,
-  ) => void;
+    opts?: SquadUpdateOpts,
+  ) => Order | null;
   updateAnim: (dt: number) => void;
   sync: () => void;
   snapshotHoldSlots: (pose: HetmanPose) => void;
@@ -101,6 +112,35 @@ export async function createSquad(
 
   let holdSlots: SlotXZ[] | null = null;
   let lastOrder: Order = 'follow';
+  const localHostiles: Damageable[] = [];
+  const chargeBrain = createChargeOrderBrain(physics);
+
+  const enterCharge = (events: CombatEvents): void => {
+    holdSlots = null;
+    chargeBrain.enter();
+    const feet =
+      CONFIG.party.capsuleHalfHeight + CONFIG.party.capsuleRadius;
+    for (const ally of allies) {
+      ally.isGuarding = false;
+      ally.clearChargeState();
+      const p = ally.body.translation();
+      events.push({
+        kind: 'footDust',
+        x: p.x,
+        y: p.y - feet,
+        z: p.z,
+        count: 1,
+      });
+    }
+  };
+
+  const exitCharge = (): void => {
+    chargeBrain.exit();
+    for (const ally of allies) {
+      ally.isGuarding = true;
+      ally.clearChargeState();
+    }
+  };
 
   const snapshotHoldSlots = (pose: HetmanPose): void => {
     holdSlots = computeHoldSlots(
@@ -114,6 +154,7 @@ export async function createSquad(
   const reform = (pose: HetmanPose): void => {
     holdSlots = null;
     lastOrder = 'follow';
+    exitCharge();
     trail.reset(pose.x, pose.z);
     const slots = computeFollowSlots(
       pose,
@@ -173,34 +214,35 @@ export async function createSquad(
     pose: HetmanPose,
     combatTargets: readonly Damageable[],
     events: CombatEvents,
-  ): void => {
+    opts?: SquadUpdateOpts,
+  ): Order | null => {
     const n = allies.length;
     trail.push(pose.x, pose.z);
+    const hornBuff = (opts?.hornBuffRemaining ?? 0) > 0;
+    const hornMelee = hornBuff ? CONFIG.orders.hornMeleeMult : 1;
+    const hornMove = hornBuff ? CONFIG.orders.hornChargeSpeedMult : 1;
 
     if (order === 'charge' && lastOrder !== 'charge') {
-      const feet =
-        CONFIG.party.capsuleHalfHeight + CONFIG.party.capsuleRadius;
-      for (const ally of allies) {
-        const p = ally.body.translation();
-        events.push({
-          kind: 'footDust',
-          x: p.x,
-          y: p.y - feet,
-          z: p.z,
-          count: 1,
-        });
-      }
+      enterCharge(events);
+    } else if (order !== 'charge' && lastOrder === 'charge') {
+      exitCharge();
     }
     lastOrder = order;
 
     const hostiles = combatTargets.filter((t) => t.team === 'hostile');
+    chargeBrain.fillLocal(pose, hostiles, localHostiles);
 
-    const hostilePositions = hostiles
-      .filter((h) => h.alive)
-      .map((h) => {
-        const p = h.position();
-        return { x: p.x, y: p.y, z: p.z };
-      });
+    let autoFollow: Order | null = null;
+    if (order === 'charge') {
+      if (chargeBrain.tickSquad(dt, localHostiles.length)) {
+        exitCharge();
+        autoFollow = 'follow';
+        order = 'follow';
+        lastOrder = 'follow';
+      }
+    } else if (chargeBrain.phase !== 'idle') {
+      chargeBrain.exit();
+    }
 
     const lateralScale =
       order === 'follow'
@@ -229,10 +271,12 @@ export async function createSquad(
     const sepX = new Float64Array(n);
     const sepZ = new Float64Array(n);
     const sepR = CONFIG.party.separationRadius;
-    const sepStr =
-      order === 'follow' && lateralScale < 0.35
-        ? CONFIG.party.separationStrength * 0.45
-        : CONFIG.party.separationStrength;
+    let sepStr = CONFIG.party.separationStrength;
+    if (order === 'follow' && lateralScale < 0.35) {
+      sepStr *= 0.45;
+    } else if (order === 'charge') {
+      sepStr *= CONFIG.party.chargeSeparationScale;
+    }
     for (let i = 0; i < n; i++) {
       const ai = allies[i]!.body.translation();
       for (let j = i + 1; j < n; j++) {
@@ -256,7 +300,6 @@ export async function createSquad(
       const slot = slotTargets[i]!;
       const t = ally.body.translation();
 
-      // Decay pushback from enemy hits.
       const pushDecay = Math.exp(-6 * dt);
       ally.pushVx *= pushDecay;
       ally.pushVz *= pushDecay;
@@ -265,81 +308,34 @@ export async function createSquad(
         ally.pushVz = 0;
       }
 
-      let targetX = slot.x;
-      let targetZ = slot.z;
-
-      if (order === 'charge') {
-        const nearest = nearestTarget(t.x, t.z, hostiles, 40, 'hostile');
-        if (nearest) {
-          const p = nearest.position();
-          targetX = p.x;
-          targetZ = p.z;
-        } else {
-          const centroid = nearestClusterCentroid(
-            { x: t.x, y: t.y, z: t.z },
-            hostilePositions,
-          );
-          if (centroid) {
-            targetX = centroid.x;
-            targetZ = centroid.z;
-          }
-        }
-      } else if (order === 'follow') {
-        const slotDist = Math.hypot(slot.x - t.x, slot.z - t.z);
-        const useTrail =
-          lateralScale < 0.35 ||
-          slotDist > CONFIG.party.trailFarDistance ||
-          slotBlockedByProp(RAPIER, world, t.x, t.y, t.z, slot.x, slot.z, ally);
-
-        if (useTrail && trail.ready()) {
-          const depth =
-            (i + 1) * CONFIG.party.trailAllySpacing + ally.slotLag;
-          const pt = trail.pointBehind(depth);
-          if (pt) {
-            targetX = pt.x;
-            targetZ = pt.z;
-          }
-        } else if (lateralScale > CHOKE_ENGAGE_SCALE) {
-          // Step out toward a nearby foe within leash of the slot, then return.
-          const foe = nearestTarget(
-            slot.x,
-            slot.z,
-            hostiles,
-            CONFIG.combat.allyEngageLeash,
-            'hostile',
-          );
-          if (foe) {
-            const p = foe.position();
-            targetX = p.x;
-            targetZ = p.z;
-          }
-        }
-      }
-      // Hold: never leave the slot — face and strike whatever comes into reach.
-
-      const dx = targetX - t.x;
-      const dz = targetZ - t.z;
-      const dist = Math.hypot(dx, dz);
-
       let vx = 0;
       let vz = 0;
 
       if (order === 'charge') {
-        const stepSpeed = CONFIG.party.chargeSpeed * ally.speedScale;
-        if (dist > 1e-4) {
-          vx = (dx / dist) * stepSpeed;
-          vz = (dz / dist) * stepSpeed;
-          ally.yaw = Math.atan2(dx, dz);
+        const steer = chargeBrain.steerAlly(
+          ally,
+          allies,
+          pose,
+          localHostiles,
+          dt,
+          hornMove,
+        );
+        vx = steer.vx + sepX[i]!;
+        vz = steer.vz + sepZ[i]!;
+        if (steer.yaw !== null) ally.yaw = steer.yaw;
+        // Opening body-check only while rushing with armed momentum — not in melee engage.
+        if (steer.mode === 'rush' && ally.chargeMomentum >= 0.5) {
+          applyChargeImpulse(ally, combatTargets, events, hornMelee);
         }
-        applyChargeImpulse(ally, combatTargets, dx, dz, events);
       } else if (order === 'hold') {
-        // Stay on slot; soft arrive.
+        const dx = slot.x - t.x;
+        const dz = slot.z - t.z;
+        const dist = Math.hypot(dx, dz);
         if (dist > CONFIG.party.followArriveRadius) {
-          const speed =
-            Math.min(
-              CONFIG.party.followMaxSpeed * 0.55 * ally.speedScale,
-              dist * CONFIG.party.followCatchUp,
-            );
+          const speed = Math.min(
+            CONFIG.party.followMaxSpeed * 0.55 * ally.speedScale,
+            dist * CONFIG.party.followCatchUp,
+          );
           vx = (dx / dist) * speed;
           vz = (dz / dist) * speed;
         }
@@ -361,6 +357,40 @@ export async function createSquad(
           ally.yaw = easeYaw(ally.yaw, pose.yaw, dt);
         }
       } else {
+        let targetX = slot.x;
+        let targetZ = slot.z;
+        const slotDist = Math.hypot(slot.x - t.x, slot.z - t.z);
+        const useTrail =
+          lateralScale < 0.35 ||
+          slotDist > CONFIG.party.trailFarDistance ||
+          slotBlockedByProp(RAPIER, world, t.x, t.y, t.z, slot.x, slot.z, ally);
+
+        if (useTrail && trail.ready()) {
+          const depth =
+            (i + 1) * CONFIG.party.trailAllySpacing + ally.slotLag;
+          const pt = trail.pointBehind(depth);
+          if (pt) {
+            targetX = pt.x;
+            targetZ = pt.z;
+          }
+        } else if (lateralScale > CHOKE_ENGAGE_SCALE) {
+          const foe = nearestTarget(
+            slot.x,
+            slot.z,
+            hostiles,
+            CONFIG.combat.allyEngageLeash,
+            'hostile',
+          );
+          if (foe) {
+            const p = foe.position();
+            targetX = p.x;
+            targetZ = p.z;
+          }
+        }
+
+        const dx = targetX - t.x;
+        const dz = targetZ - t.z;
+        const dist = Math.hypot(dx, dz);
         if (dist > CONFIG.party.followArriveRadius) {
           const catchSpeed = dist * CONFIG.party.followCatchUp;
           const maxSpeed = CONFIG.party.followMaxSpeed * ally.speedScale;
@@ -407,21 +437,8 @@ export async function createSquad(
       vx += ally.pushVx;
       vz += ally.pushVz;
 
-      ally.horizontalSpeed = Math.hypot(vx, vz);
-
-      const nx = t.x + vx * dt;
-      const nz = t.z + vz * dt;
-      const ny = groundCapsuleY(
-        RAPIER,
-        world,
-        nx,
-        ally.groundedY + 2.5,
-        nz,
-        ally,
-      );
-
-      ally.setTranslation(nx, ny, nz);
-      tickAllyAttack(ally, combatTargets, dt, events);
+      moveAlly(ally, vx, vz, dt);
+      tickAllyAttack(ally, combatTargets, dt, events, order, hornMelee);
 
       const yawRate =
         shortestYawDelta(ally.lastYaw, ally.yaw) / Math.max(dt, 1e-5);
@@ -447,6 +464,8 @@ export async function createSquad(
         });
       }
     }
+
+    return autoFollow;
   };
 
   const updateAnim = (dt: number): void => {
@@ -576,39 +595,46 @@ function slotBlockedByProp(
   return hit.timeOfImpact < dist - SLOT_LOS_EPS;
 }
 
+function consumeMomentumMult(ally: Ally): number {
+  if (ally.chargeMomentum < 0.5) return 1;
+  ally.chargeMomentum = 0;
+  ally.chargeSprintTime = 0;
+  return CONFIG.party.chargeMomentumDamageMult;
+}
+
+/** Single opening Charge contact while momentum is armed; clears momentum on hit. */
 function applyChargeImpulse(
   ally: Ally,
   combatTargets: readonly Damageable[],
-  dx: number,
-  dz: number,
   events: CombatEvents,
+  hornMelee: number,
 ): void {
+  if (ally.chargeMomentum < 0.5) return;
   const at = ally.body.translation();
   const range = CONFIG.party.chargeContactRange;
-  const impulse = CONFIG.party.chargeImpulse;
-  const len = Math.hypot(dx, dz);
-  const fx = len > 1e-4 ? dx / len : Math.sin(ally.yaw);
-  const fz = len > 1e-4 ? dz / len : Math.cos(ally.yaw);
+  const fx = Math.sin(ally.yaw);
+  const fz = Math.cos(ally.yaw);
 
   for (const target of combatTargets) {
     if (!target.alive) continue;
-    // Charge contact uses a short per-target cooldown via attackCd when heavy.
     if (ally.attackCd > 0.35) continue;
     const dp = target.position();
     const ddx = dp.x - at.x;
     const ddz = dp.z - at.z;
     const dist = Math.hypot(ddx, ddz);
     if (dist > range || dist < 1e-3) continue;
+    const mom = consumeMomentumMult(ally);
     const result = target.takeHit({
-      damage: CONFIG.combat.chargeDamage,
+      damage: CONFIG.combat.chargeDamage * mom,
       dirX: fx,
       dirZ: fz,
-      impulse,
+      impulse: CONFIG.party.chargeImpulse * mom * hornMelee,
       stagger: true,
     });
     if (!result.hit) continue;
-    ally.attackCd = 0.45;
+    ally.attackCd = 0.45 / hornMelee;
     emitMeleeOutcome(events, 'ally', target, dp, fx, fz, result, true);
+    return;
   }
 }
 
@@ -617,6 +643,8 @@ function tickAllyAttack(
   combatTargets: readonly Damageable[],
   dt: number,
   events: CombatEvents,
+  order: Order,
+  hornMelee: number,
 ): void {
   if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
 
@@ -641,16 +669,27 @@ function tickAllyAttack(
       if (units.length === 0 && !prop) {
         events.push({ kind: 'miss', source: 'ally' });
       } else {
+        let mom = 1;
+        if (order === 'charge') mom = consumeMomentumMult(ally);
         const strike = (target: Damageable): void => {
           const p = target.position();
           const result = target.takeHit({
-            damage: CONFIG.combat.allyDamage,
+            damage: CONFIG.combat.allyDamage * mom,
             dirX: fx,
             dirZ: fz,
-            impulse: CONFIG.combat.allyImpulse,
-            stagger: false,
+            impulse: CONFIG.combat.allyImpulse * mom * hornMelee,
+            stagger: mom > 1.05,
           });
-          emitMeleeOutcome(events, 'ally', target, p, fx, fz, result, false);
+          emitMeleeOutcome(
+            events,
+            'ally',
+            target,
+            p,
+            fx,
+            fz,
+            result,
+            mom > 1.05,
+          );
         };
         for (const target of units) strike(target);
         if (prop) strike(prop);
@@ -662,7 +701,7 @@ function tickAllyAttack(
   if (ally.attackCd > 0) return;
 
   const t = ally.body.translation();
-  const hostilesOnly = combatTargets.filter((t) => t.team === 'hostile');
+  const hostilesOnly = combatTargets.filter((c) => c.team === 'hostile');
   const foe = nearestTarget(
     t.x,
     t.z,
@@ -677,10 +716,11 @@ function tickAllyAttack(
   ally.attackTimer = CONFIG.combat.allyHitDelayMs / 1000;
   ally.attackHitDone = false;
   const jitter = 0.85 + Math.random() * 0.3;
-  ally.attackCd = CONFIG.combat.allyCooldown * jitter;
+  const cdScale = order === 'charge' ? hornMelee : 1;
+  ally.attackCd = (CONFIG.combat.allyCooldown * jitter) / cdScale;
   ally.animator.playUpper('slashDiagonal', {
     startAt: 0.12,
-    timeScale: 1.2,
+    timeScale: 1.2 * (order === 'charge' ? hornMelee : 1),
     fadeIn: 0.05,
     fadeOut: 0.12,
     endAt: 0.7,
