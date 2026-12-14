@@ -871,10 +871,10 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | S2-01 | Spawn `CONFIG.party.allyCount` kinematic ally capsules (Stage 2 start = 4) in irregular tight slots behind Hetman |
 | S2-02 | Default **Follow**: elastic seek to Hetman-relative XZ slots (capped speed + catch-up + separation); ground-ray Y independent of Hetman jump |
 | S2-03 | **Hold** (`2`): denser frozen world-space slots (`holdSlotScale`); Hetman may leave the line |
-| S2-04 | **Charge** (`3`): break formation; rush nearest dummy-cluster centroid; contact impulse |
+| S2-04 | **Charge** (`3`): windup brace (`chargeWindupSec`) then rush; Hetman-leashed aggro; weighted fan-out; ally KCC vs PROP/GROUND (no teleport); contact + momentum opening; Horn buff; auto-Follow if no local foes |
 | S2-05 | **Follow** (`1`): restore slot pursuit |
 | S2-06 | English bark toasts (Monomakh): `Follow!` / `Hold the line!` / `Charge!` |
-| S2-07 | Horn stub (`R`): toast + cooldown toast `HORN IS ON COOLDOWN.` (no buff gameplay) |
+| S2-07 | Horn (`R`): toast + cooldown; timed buff (`hornBuffMs`) grants Charge move/melee mult while order is Charge |
 | S2-08 | One melee/impact SFX stub (procedural) on shove; bark cue on orders |
 | S2-09 | Party tunables live in `@peak/game-config` (`CONFIG.party` / `CONFIG.orders`); `Layers.ALLY` |
 | S2-10 | Cap growth later toward `partyHireableMax()`; do not exceed `maxIncludingHetman` |
@@ -884,7 +884,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 1. `pnpm --filter @peak/game dev` → playable with 4 allies packing tight on Follow.
 2. Camera-relative move/sprint drags the blob with visible catch-up lag; Hetman turn swings formation yaw; spacing reads uneven/natural.
 3. Hetman jump does **not** lift allies — they stay grounded and keep seeking slots.
-4. Hold densifies the line; Charge breaks into dummies; Follow reforms.
+4. Hold densifies the line; Charge breaks into local hostiles (Hetman bubble, not map-wide); allies slide on props/walls; Follow reforms (manual or auto after empty aggro).
 5. Order barks + horn cooldown toast readable (Arsenal/Monomakh hierarchy).
 6. Approach-path fantasy: host packs behind commander in one greybox chunk.
 7. Yuka not required to pass — add only if ground-seek fails on ramps/stakes.
