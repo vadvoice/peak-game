@@ -16,6 +16,11 @@ export type FollowCameraUpdateOpts = {
 export type FollowCamera = {
   yaw: () => number;
   addTrauma: (amount: number, dirX?: number, dirZ?: number) => void;
+  /**
+   * 0 = combat follow, 1 = full overlook framing bias.
+   * Orbit/zoom/death/trauma stay owned by update(); bias is additive on framing.
+   */
+  setOverlookWeight: (weight: number) => void;
   update: (
     dt: number,
     input: InputActions,
@@ -36,12 +41,15 @@ export function createFollowCamera(
   camera: THREE.PerspectiveCamera,
 ): FollowCamera {
   const cfg = CONFIG.camera;
+  const overlookCfg = CONFIG.overlook;
   camera.fov = cfg.fov;
   camera.updateProjectionMatrix();
 
   let yaw = 0;
   let pitch: number = cfg.pitchDefault;
   let distance: number = cfg.distance;
+  /** Director-driven mix into overlook pitch/distance/height/FOV (0..1). */
+  let overlookWeight = 0;
 
   const desiredPos = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
@@ -65,6 +73,10 @@ export function createFollowCamera(
       traumaDirX = dirX / len;
       traumaDirZ = dirZ / len;
     }
+  };
+
+  const setOverlookWeight = (weight: number): void => {
+    overlookWeight = THREE.MathUtils.clamp(weight, 0, 1);
   };
 
   const update = (
@@ -102,10 +114,35 @@ export function createFollowCamera(
       yaw += shortestAngleDelta(yaw, behindYaw) * alpha;
     }
 
-    const cosPitch = Math.cos(pitch);
-    const offsetX = Math.sin(yaw) * cosPitch * distance;
-    const offsetY = Math.sin(pitch) * distance + cfg.height * 0.15;
-    const offsetZ = Math.cos(yaw) * cosPitch * distance;
+    // Overlook bias: additive delta from combat defaults so orbit/zoom stay intact.
+    // Death cam ignores overlook so tip-down stays readable.
+    const w = death ? 0 : overlookWeight;
+    let usePitch = pitch;
+    let useDistance = distance;
+    let useHeight: number = cfg.height;
+    let useFov: number = cfg.fov;
+    if (w > 1e-4) {
+      usePitch =
+        pitch + (overlookCfg.pitch - cfg.pitchDefault) * w;
+      useDistance =
+        distance + (overlookCfg.distance - cfg.distance) * w;
+      useHeight = THREE.MathUtils.lerp(cfg.height, overlookCfg.height, w);
+      useFov = THREE.MathUtils.lerp(cfg.fov, overlookCfg.fov, w);
+      const pitchHi = Math.max(cfg.pitchMax, overlookCfg.pitch);
+      const distHi = Math.max(cfg.zoomMax, overlookCfg.distance);
+      usePitch = THREE.MathUtils.clamp(usePitch, cfg.pitchMin, pitchHi);
+      useDistance = THREE.MathUtils.clamp(useDistance, cfg.zoomMin, distHi);
+    }
+
+    if (Math.abs(camera.fov - useFov) > 1e-4) {
+      camera.fov = useFov;
+      camera.updateProjectionMatrix();
+    }
+
+    const cosPitch = Math.cos(usePitch);
+    const offsetX = Math.sin(yaw) * cosPitch * useDistance;
+    const offsetY = Math.sin(usePitch) * useDistance + useHeight * 0.15;
+    const offsetZ = Math.cos(yaw) * cosPitch * useDistance;
 
     lookAt.set(target.x, target.y + cfg.lookAtHeight, target.z);
     const lead = opts.dashLead;
@@ -167,6 +204,7 @@ export function createFollowCamera(
   return {
     yaw: () => yaw,
     addTrauma,
+    setOverlookWeight,
     update,
   };
 }
