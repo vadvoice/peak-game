@@ -692,7 +692,7 @@ Stage 1 uses a **hand-authored greybox strip**. Later world gen should still loo
 
 Player-supplied art replaces kits later; keep numeric scales in `packages/game-config/src/scale-table.json` (manifest notes point there).
 
-**Stage 3+ regions / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (recommendation + phased plan; no runtime yet).
+**Stage 3+ regions / depth-stack / V0 vista / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (owns depth-stack A–F + V0 plan on the live strip; W1+ streaming).
 
 #### DEFERRED (post-sandbox) — structural boundaries only
 

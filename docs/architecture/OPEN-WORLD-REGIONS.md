@@ -1,8 +1,8 @@
-# Open-world regions — recommendation
+# Open-world regions — depth stack + modular V0
 
-> **Status:** Recommendation for Stage 3b+ (2026-12-12). P4 Stage 3a ships an always-loaded ~80×160 hub→fort strip; **no runtime streaming yet**.  
+> **Status:** World **presentation** + **depth-stack** plan for Stage 3b+; **V0 (Vista on strip)** scaffolds the live hub→fort strip in place.  
 > **Refs:** [`refs/inspiration/art/world.jpeg`](../../refs/inspiration/art/world.jpeg) (far overlook + action points); vintage Ukrainian-republic map as **silhouette memory** only.  
-> **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../game-design-and-tech.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m).
+> **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../game-design-and-tech.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m) · **evolve the live strip** (no separate `?zone=` scene) · **perceived curvature only** (ridge overlap + haze + sky/fog match — no planetary sphere).
 
 ## 1. Problem
 
@@ -12,16 +12,25 @@ Constraints:
 
 - Browser desktop Chrome **~60 FPS** with party ≤10 + a busy mid-poly village chunk ([§3.4](../game-design-and-tech.md)).
 - Not a history/cartography sim; vibe over accuracy ([vision](../vision.md)).
-- Today: one hand-authored **80×80 m** greybox ([`apps/game/src/world/buildTestChunk.ts`](../../apps/game/src/world/buildTestChunk.ts)). Stage 3 already names “village hubs + chunked open-map traversal” ([§4.4](../game-design-and-tech.md)).
+- **Live strip today:** hand-authored **~80×160 m** hub→fort strip ([`apps/game/src/world/buildTestChunk.ts`](../../apps/game/src/world/buildTestChunk.ts)), always loaded. **P0** (scale) and **P1** (dress approach + solid props) are done. Full **W1 streaming** (multi-chunk load/unload) remains deferred; V0 proves depth on this one play chunk first.
 
-This note recommends how to **author regions**, **auto-load chunks**, and **drive the minimap** from one world graph — for a later implementation plan, not for shipping code in this pass.
+### Gap vs `world.jpeg`
+
+| Inspiration (`world.jpeg`) | Live strip today |
+| --- | --- |
+| Rolling height, river corridor, far ridge silhouettes | Flat box ground plane |
+| Warm sky + haze blending into distance | Solid Exp2 fog as background fill |
+| Overlook framing / deep vista | Combat follow cam only |
+| Midground smoke / water / path life | Path + kits; no river/smoke/far proxies |
+
+Closing that gap is the **depth stack (A–F)** below — modular modules with narrow APIs so parallel agents do not fight over `main.ts` / `buildTestChunk.ts`.
 
 ## 2. Spatial hierarchy
 
 ```text
 WorldGraph (stylized Peak Ukraine, ~2–4 km traversable)
   └─ Region (biome palette + height rules + fog tint)
-       └─ Chunk (80×80 m load/unload unit)
+       └─ Chunk (80×80 m load/unload unit; V0 strip = one authored play chunk)
             └─ ActionPoint (village / fort / ford / camp / overlook)
 ```
 
@@ -29,12 +38,44 @@ WorldGraph (stylized Peak Ukraine, ~2–4 km traversable)
 | --- | --- |
 | **World** | Compact landmass; not geographic scale. One seed + graph of regions and action points. |
 | **Region** | Biome feel: height profile, foliage/prop rules, fog tint, soft blend with neighbors. |
-| **Chunk** | Streaming unit. Keep **80 m** to match the current test strip. |
+| **Chunk** | Streaming unit (**80 m** grid). V0: the elongated strip is **one authored play chunk** using the same `WorldContext` / `HeightSampler` APIs W1 will load later. |
 | **Action point** | Player-facing landmark: hire hub, skirmish, ford, overlook — what the minimap marks. |
 
 **Authored vs generated:** hand-place action points and major paths; rule-place verge/foliage and heightfield noise from a **per-region seed**. Villages stay modular kits ([§3.5](../game-design-and-tech.md)), not 1:1 maps.
 
-## 3. Region catalog
+**Modular composition:** `composeStrip` orchestrates layers (landform → sampler → distanceMass + `dressChunk`). Combat / hire / loot keep working; D’s `dressChunk` calls `buildTestChunk` for kits/verge/foliage and owns riverWater / chimneySmoke.
+
+## 3. Depth stack (streams A–F)
+
+| Stream | Technique | Module | CONFIG | Acceptance (V0+) | Non-goals |
+| --- | --- | --- | --- | --- | --- |
+| **A Atmosphere** | Sky + sun-linked fog / background | `apps/game/src/rendering/atmosphere.ts` → `createAtmosphere(scene, sun)` | `atmosphere` (+ legacy `fog` until A consolidates) | Fog/sky match sun color; no solid flat backdrop | Terrain meshes, props |
+| **B Landform** | Heightfield mesh + Rapier + river cut | `apps/game/src/world/landform.ts` → `sampleHeight` / `buildLandformChunk` | `landform` (`noiseAmpM`≈2.8, `rollAmpM`≈2.2, overlook≈4.6 m; path flat ≈4.5 m wide only) | Multi-meter rolling relief + river cut; combat flats kept | Sky, foliage instances |
+| **C Distance** | Far hill / tree proxies (no physics) | `apps/game/src/world/distanceMass.ts` → `createDistanceMass(scene, sampler, proxyRing?)` | `distanceMass` | Far ridges read under haze; no pop at play edge | Physics play ring |
+| **D Midground** | Paths, kits, smoke, water, ambience hooks | `dressChunk(..., sampler)` → dressing / foliage / riverWater / chimneySmoke | existing `world` / hub / encounter | Strip still playable; mid props sit on sampler | Fog/sky uniforms |
+| **E Camera** | Overlook framing over follow | `apps/game/src/camera/overlookDirector.ts` → `createOverlookDirector(follow)` | `overlook` | Optional deeper framing without breaking combat cam | World geometry |
+| **F Streaming** | Chunk ids, 3×3, hysteresis; V0 = 1 play + proxy ring | `apps/game/src/world/chunkCoordinator.ts` → `createChunkCoordinator` | (W1 ring tunables later) | V0 always one play chunk; API ready for W1 | Combat systems |
+
+### Shared contracts
+
+```text
+WorldContext   { scene, physics, sun, config }
+HeightSampler  { sampleHeight(x, z): number }   // V0-0 flat → y = 0
+```
+
+- **Public APIs** are the only cross-stream seams. Streams must not edit each other’s modules or invent alternate names.
+- **Strip = one authored chunk** using these APIs; W1 loads more chunks through the same coordinator + landform/dress entry points.
+
+| Stream | Owns | Public API | Must not touch |
+| --- | --- | --- | --- |
+| A Atmosphere | Sky + sun-linked fog | `createAtmosphere(scene, sun) → { update, dispose }` | Terrain meshes, props |
+| B Landform | Heightfield + Rapier + river | `sampleHeight(x,z)`, `buildLandformChunk(...)`, `createFlatHeightSampler` / `getStripHeightSampler` | Sky, foliage instances |
+| C Distance | Far hill/tree proxies | `createDistanceMass(scene, sampler, proxyRing?)` | Physics play ring |
+| D Midground | Paths, kits, smoke, water, ambience | `dressChunk(..., sampler)` + chimneySmoke / riverWater | Fog/sky uniforms |
+| E Camera | Overlook framing | `createOverlookDirector(follow)` | World geometry |
+| F Streaming | Chunk ids, 3×3, hysteresis | `createChunkCoordinator` (V0: single chunk + proxy ring) | Combat systems |
+
+## 4. Region catalog
 
 Drawn from Ukraine’s natural zones (Polissia → forest-steppe → steppe, plus Carpathians and coastal belt). Game names and readable traits only — interesting geography, not a textbook.
 
@@ -51,23 +92,23 @@ Drawn from Ukraine’s natural zones (Polissia → forest-steppe → steppe, plu
 
 **Blend bands:** ~20–40 m soft mixes between adjacent regions so borders never pop materials or density in one frame.
 
-## 4. Auto-loading & performance
+## 5. Auto-loading & performance
 
-Extends [§3.4](../game-design-and-tech.md). Chosen policy: **ring streaming** around the Hetman.
+Extends [§3.4](../game-design-and-tech.md). Chosen policy: **ring streaming** around the Hetman (full behavior = **W1**).
 
 | Layer | Policy |
 | --- | --- |
-| Visual | Active **3×3** chunks around Hetman. Next ring = cheap proxies (flat ground tint + billboard tree clumps) or unloaded. |
+| Visual | Active **3×3** chunks around Hetman. Next ring = cheap proxies (flat ground tint + billboard tree clumps) or unloaded. **V0:** one always-loaded play chunk + proxy ring API only. |
 | Physics | Colliders only in the active ring; sleep far bodies. No full-world physics. |
 | AI / nav | Per-chunk nav data when exploration AI exists (Yuka hooks later). |
 | Foliage | `InstancedMesh` pools keyed by region palette; density LOD by distance. |
-| Fog / LOD | Warm Exp2 or linear fog ([art brief](../art/art-direction-brief.md)) doubles as “barely visible edges” (art + distance culling). |
+| Fog / LOD | Warm Exp2 or linear fog ([art brief](../art/art-direction-brief.md)) doubles as “barely visible edges” (art + distance culling); A owns sky/fog match. |
 | Lighting | One warm directional + soft fill; no many realtime lights. |
-| Unload | Hysteresis buffers on enter/exit so walking chunk seams does not thrash GC. |
+| Unload | Hysteresis buffers on enter/exit so walking chunk seams does not thrash GC (W1). |
 
 **Budget target (unchanged):** 60 FPS desktop Chrome with 10 stylized allies + busy village chunk + fog/plants.
 
-## 5. Minimap key
+## 6. Minimap key
 
 Corner parchment panel driven by the **same `WorldGraph` / action-point table** the streamer uses (one source of truth).
 
@@ -80,43 +121,63 @@ Corner parchment panel driven by the **same `WorldGraph` / action-point table** 
 | Regions | Subtle biome wash; no dense real-world city/rail labels |
 | Scale | Stylized; readability over cartography |
 
-## 6. Phased implementation (later coding)
-
-Do not expand beyond the single test chunk until **P0** (scale) and **P1** (dress approach) are done.
+## 7. Phased implementation
 
 | Phase | After | Deliverable |
 | --- | --- | --- |
-| **W0** | P0 + P1 | Data: region / world-graph types + JSON in `@peak/game-config`; no streaming yet |
-| **W1** | Stage 3 start | Chunk coordinator: 3×3 load around Hetman on 2–3 authored chunks |
+| **V0** | P0 + P1 done | **Vista on strip:** prove A–E on the elongated live strip; F = coordinator + proxy ring with **one always-loaded play chunk** until W1. Scaffold = V0-0 (stubs + `composeStrip`). |
+| **W0** | P0 + P1 | Data: region / world-graph types + JSON in `@peak/game-config`; no multi-chunk streaming yet (can land alongside V0). |
+| **W1** | Stage 3 / post-V0 | Chunk coordinator: 3×3 load around Hetman on 2–3 authored chunks |
 | **W2** | Stage 3 | Region palettes + blend; MVP strip (`forest_steppe` + `dnipro` + steppe or Polissia) |
 | **W3** | Stage 3 | Minimap key wired to graph + POIs |
 | **W4** | Stage 4+ | Carpathians / Pontic; more hubs; hire flow on the open map |
 
+Integrate **V0 before or alongside W1** — depth presentation on the current strip first; streaming expands the same APIs.
+
 ### Acceptance seeds (for when code lands)
 
 1. Cross a region blend without a hitch or material pop.
-2. Leave a chunk → its physics and full meshes unload (proxies optional).
+2. Leave a chunk → its physics and full meshes unload (proxies optional) — **W1**; V0 keeps one play chunk loaded.
 3. Minimap POI position matches the world action point.
 4. Still ~60 FPS desktop Chrome with party-of-10 in a busy hub chunk.
+5. **V0:** ridge + haze + sky/fog read closer to world.jpeg on the live strip without breaking combat/hire/loot.
 
-## 7. Non-goals
+## 8. Non-goals
 
 - Real political borders, railways, or accurate city placement.
 - Photoreal open-world density in browser.
 - Full-world physics or loading every chunk at once.
 - 100% historical geography or kit accuracy.
+- Planetary / spherical terrain (perceived curvature only).
+- A separate `?zone=` scene (evolve the live hub→fort strip in place).
 
-## 8. Suggested module map (when implementing)
+## 9. Module map (V0 scaffold)
 
 ```text
-packages/game-config/     # regions.json / world graph types + tunables
+packages/game-config/          # atmosphere, landform, distanceMass, overlook (+ world graph later)
 apps/game/src/
+  main.ts                      # createAtmosphere + composeStrip (not buildTestChunk directly)
+  rendering/
+    atmosphere.ts              # A — createAtmosphere(scene, sun)
+    fog.ts                     # helper used by atmosphere (legacy applyFog)
+    lights.ts
+    createRenderer.ts
+  camera/
+    followCamera.ts
+    overlookDirector.ts        # E — createOverlookDirector(follow)
   world/
-    chunkCoordinator.ts   # 3×3 ring + hysteresis
-    regionPalettes.ts     # biome materials / foliage rules
-    buildChunk.ts         # evolves from buildTestChunk.ts
+    types.ts                   # WorldContext, HeightSampler, layer stubs
+    composeStrip.ts            # orchestrator → DestructibleProp[]
+    landform.ts                # B — HeightSampler + buildLandformChunk
+    distanceMass.ts            # C — createDistanceMass
+    chunkCoordinator.ts        # F — createChunkCoordinator (V0 single play chunk)
+    dressChunk.ts              # D — height-aware midground + water + chimney smoke
+    buildTestChunk.ts          # strip ground/path/palisade + calls dressing/foliage
+    dressing.ts / foliage.ts   # D kits, verge, grass/trees (sampler feet)
+    chimneySmoke.ts / riverWater.ts  # D pooled smoke + bed-aligned water ribbon (not tube)
+    … combat/loot/hire helpers unchanged
   ui/
-    minimap.ts            # parchment key from WorldGraph
+    minimap.ts                 # W3 parchment key from WorldGraph
 ```
 
 ## Related
