@@ -539,11 +539,52 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.holdSlotScale > 0 && party.holdSlotScale <= 1)) {
     fail('party.holdSlotScale must be in (0, 1]');
   }
-  if (!(party.chargeSpeed > 0 && party.chargeClusterRadius > 0)) {
-    fail('party chargeSpeed/clusterRadius must be > 0');
+  if (!(party.chargeSpeedMult >= 1.25 && party.chargeSpeedMult <= 1.35)) {
+    fail('party.chargeSpeedMult must be in [1.25, 1.35]');
+  }
+  if (!(party.chargeAggroRadius >= 8 && party.chargeAggroRadius <= 40)) {
+    fail('party.chargeAggroRadius must be in [8, 40]');
+  }
+  if (!(party.chargeWindupSec >= 0.25 && party.chargeWindupSec <= 1.2)) {
+    fail('party.chargeWindupSec must be in [0.25, 1.2]');
+  }
+  if (!(party.chargeMaxAttackers >= 1 && party.chargeMaxAttackers <= 6)) {
+    fail('party.chargeMaxAttackers must be in 1..6');
+  }
+  if (!(party.chargeRetargetSec >= 0.1 && party.chargeRetargetSec <= 1)) {
+    fail('party.chargeRetargetSec must be in [0.1, 1]');
+  }
+  if (!(party.chargeFallbackSec >= 0.5 && party.chargeFallbackSec <= 4)) {
+    fail('party.chargeFallbackSec must be in [0.5, 4]');
+  }
+  if (
+    !(party.chargeMomentumBuildSec >= 0.3 && party.chargeMomentumBuildSec <= 1.5)
+  ) {
+    fail('party.chargeMomentumBuildSec must be in [0.3, 1.5]');
+  }
+  if (
+    !(
+      party.chargeMomentumDamageMult >= 1.1 &&
+      party.chargeMomentumDamageMult <= 1.6
+    )
+  ) {
+    fail('party.chargeMomentumDamageMult must be in [1.1, 1.6]');
+  }
+  if (
+    !(party.chargeSeparationScale >= 0.2 && party.chargeSeparationScale <= 1)
+  ) {
+    fail('party.chargeSeparationScale must be in [0.2, 1]');
   }
   if (!(party.chargeImpulse > 0 && party.chargeContactRange > 0)) {
     fail('party chargeImpulse/contactRange must be > 0');
+  }
+  if (
+    !(party.chargeWhiskerAngleDeg >= 20 && party.chargeWhiskerAngleDeg <= 70)
+  ) {
+    fail('party.chargeWhiskerAngleDeg must be in [20, 70]');
+  }
+  if (!(party.chargeWhiskerLength >= 1 && party.chargeWhiskerLength <= 5)) {
+    fail('party.chargeWhiskerLength must be in [1, 5]');
   }
   if (!(party.trailSampleSpacing > 0 && party.trailCapacity >= 2)) {
     fail('party trailSampleSpacing must be > 0 and trailCapacity >= 2');
@@ -560,6 +601,17 @@ export function assertGameConfig(config: GameConfig): void {
 
   if (!(orders.barkDurationMs > 0 && orders.hornCooldownMs > 0)) {
     fail('orders barkDurationMs/hornCooldownMs must be > 0');
+  }
+  if (!(orders.hornBuffMs >= 1000 && orders.hornBuffMs <= 10000)) {
+    fail('orders.hornBuffMs must be in [1000, 10000]');
+  }
+  if (
+    !(orders.hornChargeSpeedMult >= 1.05 && orders.hornChargeSpeedMult <= 1.4)
+  ) {
+    fail('orders.hornChargeSpeedMult must be in [1.05, 1.4]');
+  }
+  if (!(orders.hornMeleeMult >= 1.05 && orders.hornMeleeMult <= 1.5)) {
+    fail('orders.hornMeleeMult must be in [1.05, 1.5]');
   }
 
   if (!Number.isFinite(spawn.hetman.x + spawn.hetman.y + spawn.hetman.z)) {

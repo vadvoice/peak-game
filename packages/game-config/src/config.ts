@@ -293,10 +293,19 @@ export const CONFIG = {
     allySpeedScales: [0.92, 1.05, 0.88, 1.1, 0.95, 1.02, 0.9, 1.08, 0.97],
     allySlotLags: [0.15, 0.35, 0.55, 0.4, 0.5, 0.25, 0.6, 0.45, 0.7],
     holdSlotScale: 0.65,
-    chargeSpeed: 9.5,
-    chargeClusterRadius: 6,
+    chargeSpeedMult: 1.3,
+    chargeAggroRadius: 25,
+    chargeWindupSec: 0.55,
+    chargeMaxAttackers: 3,
+    chargeRetargetSec: 0.25,
+    chargeFallbackSec: 1.5,
+    chargeMomentumBuildSec: 0.6,
+    chargeMomentumDamageMult: 1.3,
+    chargeSeparationScale: 0.55,
     chargeImpulse: 14,
     chargeContactRange: 1.35,
+    chargeWhiskerAngleDeg: 40,
+    chargeWhiskerLength: 2.5,
     /** M1: breadcrumb + choke-aware Follow. */
     trailSampleSpacing: 0.4,
     trailCapacity: 25,
@@ -309,6 +318,9 @@ export const CONFIG = {
   orders: {
     barkDurationMs: 1400,
     hornCooldownMs: 8000,
+    hornBuffMs: 4000,
+    hornChargeSpeedMult: 1.15,
+    hornMeleeMult: 1.2,
   },
   /**
    * Interact-open iron loot chests (§1.8 / §4.10).

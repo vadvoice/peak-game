@@ -371,13 +371,31 @@ export type PartyConfig = {
   allySlotLags: readonly number[];
   /** Scale applied to offsets when snapping Hold formation (< 1 = denser). */
   holdSlotScale: number;
-  /** Charge rush speed (m/s). */
-  chargeSpeed: number;
-  /** Dummy cluster radius for Charge targeting. */
-  chargeClusterRadius: number;
+  /** Charge rush = followMaxSpeed × this (1.25–1.35). */
+  chargeSpeedMult: number;
+  /** Hostiles outside this radius of the Hetman are ignored on Charge (m). */
+  chargeAggroRadius: number;
+  /** Brace/scan delay after barking Charge before rush (s). */
+  chargeWindupSec: number;
+  /** Soft cap: allies past this on one foe get a score penalty. */
+  chargeMaxAttackers: number;
+  /** Seconds between Charge target re-scores. */
+  chargeRetargetSec: number;
+  /** No local target this long → auto Follow (s). */
+  chargeFallbackSec: number;
+  /** Sprint with a target this long to arm opening-strike momentum (s). */
+  chargeMomentumBuildSec: number;
+  /** Damage multiplier on first hit while chargeMomentum is armed. */
+  chargeMomentumDamageMult: number;
+  /** Ally–ally separation scale while Charge (vs Follow strength). */
+  chargeSeparationScale: number;
   /** Impulse applied to dummies when an ally contacts them on Charge. */
   chargeImpulse: number;
   chargeContactRange: number;
+  /** Rush feeler angle from forward when path is blocked (degrees). */
+  chargeWhiskerAngleDeg: number;
+  /** Rush feeler length (m). */
+  chargeWhiskerLength: number;
   /** Hetman XZ breadcrumb sample spacing (m). */
   trailSampleSpacing: number;
   /** Ring-buffer capacity for Follow trail samples. */
@@ -397,6 +415,12 @@ export type PartyConfig = {
 export type OrdersConfig = {
   barkDurationMs: number;
   hornCooldownMs: number;
+  /** Horn buff duration after R (ms). Active gameplay while Charge. */
+  hornBuffMs: number;
+  /** Extra move mult while Horn buff + Charge. */
+  hornChargeSpeedMult: number;
+  /** Extra melee impulse / attack cadence while Horn buff + Charge. */
+  hornMeleeMult: number;
 };
 
 export type SpawnConfig = {
