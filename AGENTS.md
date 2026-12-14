@@ -15,6 +15,7 @@
 - **D1–D2 destructibles (2026-12-13):** Barrels/crates/verge fence posts — scale-table HP, shard pool, `propBreak` juice; §4.8c acceptance pending host playtest.
 - **Hetman dash (2026-12-13):** Double-tap Shift (camera-relative move dir) + juice layers per `docs/game-design-and-tech.md` §1.7 / §4.9; host playtest for tuning.
 - **Stage 3 command feel (2026-12-13):** Follow/Hold/Charge bark squash + pooled ground pulse + staggered ally hops + stance offsets; Horn gold pulse/sparks + 0.25 trauma (visual only, no buff gameplay).
+- **Loot chests sandbox (2026-12-13):** Three iron chests in a row (gold / light / heavy); full reveal → floor eject; `E` pick + primary drop-swap; white interact outline (§1.8 / §4.10).
 
 ## Repository Layout
 

@@ -4,7 +4,7 @@
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
-> Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · squad capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored) · action juice **§1.6** · dash layers **§1.7**.
+> Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · squad capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored) · action juice **§1.6** · dash **§1.7** · loot chest **§1.8**.
 
 ---
 
@@ -258,9 +258,9 @@ Layer tuning: disable sparks, ring, or trail one at a time per incremental layer
 | Impact | AoE hit flash per target; **tiered** shake; Fear shout = morale VFX not full death step 8 |
 | Aftermath | Short lingering fire/spark on afflicted targets (step 7 style); cooldown toast **after** release peak (§1.5 hierarchy) |
 
-**RewardReveal** — village chest, banner capture payout, hire reveal
+**RewardReveal** — banner capture payout, hire reveal (scripted fixed reward)
 
-Follow chest ref **order**: wobble/squash → stretch → slam → open/hold/shake/light → shockwave → celebratory particles → ambient dust. **~2–3 s** total for common chests; shorter skip on repeat open. Rare drops add steps 5–6 intensity, not longer step 1. Tie gold/rarity to warm autumn palette + Monomakh title card.
+Follow chest ref **order**: wobble/squash → stretch → slam → open/hold/shake/light → shockwave → celebratory particles → ambient dust. **~2–3 s** total for common chests; shorter skip on repeat open. Rare drops add steps 5–6 intensity, not longer step 1. Tie gold/rarity to warm autumn palette + Monomakh title card. **Interact loot** (gold / light / heavy → floor pick) is **`LootBoxReveal`** — §1.8.
 
 **UIToast** — horn cooldown, level-up
 
@@ -391,7 +391,80 @@ Rules:
 - [ASSUMPTION] Diagonal from held-key + second-key double-tap.
 - Air dash: **off** until jump + dash is playtested.
 
-#### Intensity tiers
+### 1.8 Loot box reveal (iron chest)
+
+> Complements **§1.6 `RewardReveal`** (scripted payout). This section is the **interact-open** verb: player opens a tagged **iron loot chest**; contents **eject to the floor** for a second **`E` pick**.
+
+#### Purpose & boundaries
+
+| Verb | Trigger | Outcome | Doc |
+| --- | --- | --- | --- |
+| `RewardReveal` | Script (hire toast, banner payout) | Fixed reward | §1.6 |
+| **`LootBoxReveal`** | **`E`** on closed metal chest | Authored `gold` \| `weapon_light` \| `weapon_heavy` → floor pickup | **§1.8** |
+| Floor pick | **`E`** on dropped gold/weapon | Consume gold toast **or** equip + drop previous primary | **§1.8** |
+| Prop break | Saber / Charge | Collider off, shards | §4.8c |
+
+- **Hero prop:** Quaternius **iron-banded chest** `Chest_Iron.gltf` (kit `Chest_Wood` + metal trim). Clips: `Chest_Open` / `Chest_Opened` / `Chest_Close` / `Chest_Closed`. Not lidless `Crate_Metal`.
+- **Layout:** three chests in a **straight row** parallel to the path on the **east verge** (`CONFIG.loot.chests`), shared `rotY`, **~0.35 m** gap (`rowGapM`), clear of path fence/clutter colliders.
+- **Not** smashable verge `Crate_Wooden`. Loot chests = fixed `PROP`, `prop-loot-chest-iron`, `destructible: false`.
+
+#### Shared open — RewardReveal phases (runtime ms)
+
+Budget **`openDurationSec` ≈ 2.4 s**. Phases are fractions in `CONFIG.loot.phaseEnds`.
+
+| Phase | ~ms @ 2.4 s | Channels |
+| --- | --- | --- |
+| 1 Wobble + squash | 0–400 | ADR-003 scale + accelerating metal rattle |
+| 2 Stretch | 400–650 | Y stretch settle to rest |
+| 3 Slam | 650–900 | Ground squash + soft trauma |
+| 4 Lid + light | 900–1400 | `Chest_Open` → hold; cavity warm emissive (stronger for gold); shake once |
+| 5 Shockwave | 1400–1700 | Pooled ground ring |
+| 6–7 Burst + dust | 1700–2400 | Sparks intensity by outcome; smoke; **eject** pickup on arc |
+
+**Eject:** after lid peak, spawn floor pickup ~`ejectDistanceM` in front of chest; ease-out arc over `ejectDurationSec` (~0.45 s). **No auto-equip.**
+
+**Accessibility:** `prefers-reduced-motion` — skip squash/shake/stars; snap to opened + spawn pickup at rest.
+
+#### Outcomes
+
+| Outcome | Floor mesh | After eject | On `E` pick |
+| --- | --- | --- | --- |
+| **gold** | `Coin_Pile` | Warm glow / ring | Toast “Gold!” + SFX; consume (no inventory) |
+| **weapon_light** | `Sword_Bronze` | Medium pulse | Equip light loadout; **drop previous primary** at feet |
+| **weapon_heavy** | `Axe_Bronze` | Stronger pulse | Equip heavy; drop previous primary |
+
+| Type | Mesh | Combat |
+| --- | --- | --- |
+| Light | `Sword_Bronze.gltf` | damage 0.85 · duration 0.9 |
+| Heavy | `Axe_Bronze.gltf` | damage 1.35 · duration 1.2 |
+| Default | KayKit `sword_1handed.gltf` | 1.0 / 1.0 |
+
+#### Interact outline
+
+Any **`E` target** (closed chest, floor pickup, hire well) shows a **white edge border** (`EdgesGeometry`) when it is the **nearest** candidate. Priority: **pickup → closed chest → hire**. Toast is secondary.
+
+#### Assets (ship)
+
+| ID | Path | Role |
+| --- | --- | --- |
+| `shipped-loot-chest-iron` | `models/props/Chest_Iron.gltf` | Interact prop + open clips |
+| `shipped-coin-pile` | `models/props/Coin_Pile.gltf` | Gold floor pickup |
+| `shipped-sword-bronze` | `models/weapons/Sword_Bronze.gltf` | Light weapon |
+| `shipped-axe-bronze` | `models/weapons/Axe_Bronze.gltf` | Heavy weapon |
+
+#### Data hook
+
+```ts
+type LootBoxOutcome = 'gold' | 'weapon_light' | 'weapon_heavy';
+```
+
+#### Open questions (loot)
+
+- [ASSUMPTION] Re-export `Chest_Legendary.gltf` when kit provides it.
+- [ASSUMPTION] One open at a time; gold has no economy ledger yet.
+- Equipment (shield/hat) deferred.
+
+### Intensity tiers
 
 | Tier | Examples | Hitstop (60 Hz) | Shake amp | Trail / particles |
 | --- | --- | --- | --- | --- |
@@ -458,6 +531,7 @@ juice: {
 | 2b | `MeleeHit` impact core on saber (hitstop + flash + splat + shake) |
 | 2c | Saber arc/trail layers 1–5 intent (authored ribbon + procedural slash×mask; not bone tip); whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop; post-core sparks/ring |
 | 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
+| **4.10 sandbox** | `LootBoxReveal` — three iron chests (gold / light / heavy); floor pick + drop-swap + white outline |
 
 ---
 
@@ -995,6 +1069,37 @@ Walk 6.8 m/s · sprint 11.5 m/s stay as they are. Dash peak ≫ sprint for ~80 m
 8. `prefers-reduced-motion`: dash still moves; no speed lines / lead / squash.
 
 Tunables: `CONFIG.player.dash`, `CONFIG.camera.dashLookLeadM` / `dashLeadDecayMs`, `CONFIG.juice.dashGhost*` in `@peak/game-config`.
+
+### 4.10 Loot box reveal (sandbox playable)
+
+**Goal:** Three **metal chests in a row** (gold / light / heavy); full RewardReveal open; contents **arc to the floor**; `E` picks gold or weapons with **primary drop-swap**; **white edge outline** on nearest interactable.
+
+**Out of scope:** Inventory UI, gold ledger, networking, smashable loot chests, OutlinePass, `Chest_Legendary` re-export.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| LB-01 | Straight row, shared yaw, `rowGapM` clearance; verge `Crate_Wooden` smash-only |
+| LB-01b | Ship `Chest_Iron` + `Coin_Pile` + bronze sword/axe; `prop-loot-chest-iron` |
+| LB-02 | Phased open per §1.8 ms table + `Chest_Open` |
+| LB-03 | Outcomes `gold` / `weapon_light` / `weapon_heavy` eject to floor pickups |
+| LB-04 | Weapon `E` equips and drops previous primary as floor pickup; gold `E` consumes |
+| LB-05 | White `EdgesGeometry` outline on nearest of pickup → chest → hire |
+| LB-06 | Pooled VFX + trauma; no runtime lights |
+| LB-07 | `prefers-reduced-motion` short path |
+| LB-08 | Tunables in `CONFIG.loot` + validate |
+
+#### Acceptance criteria
+
+1. Three metal chests in a straight line with a small gap; same facing.
+2. Open = anticipation → lid → juice → eject (gold pile or weapon on ground).
+3. Weapons on ground; `E` equips and old weapon appears on the floor; can swap back.
+4. Gold pile `E` → “Gold!” toast; no hand mesh.
+5. Nearest interactable shows a white edge border.
+6. Wooden verge crates still smash-only.
+
+Tunables: `CONFIG.loot` in `@peak/game-config`.
 
 ---
 

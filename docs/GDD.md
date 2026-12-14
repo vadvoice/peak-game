@@ -24,4 +24,5 @@
 | Village hire hub + path to fort | playable (P4 / 3a) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4e |
 | Hetman double-tap WASD dash | playable | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.7 + §4.9 |
 | Full combat / ability juice (trail layers 3–5, reward reveal, ranged) | later | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.6 |
+| Iron loot chests (gold / light / heavy; floor pick + outline) | implemented | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.8 + §4.10 |
 | Open-world regions / chunk streaming / minimap key | idea (after 3a) | [`architecture/OPEN-WORLD-REGIONS.md`](./architecture/OPEN-WORLD-REGIONS.md) |
