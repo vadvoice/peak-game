@@ -29,7 +29,12 @@ import {
   type CharacterClips,
 } from '../units/characterAnimator';
 import { applyHetmanIdentity } from '../units/hetmanAccent';
-import { attachSword, shareTintedMaterial } from '../units/weapon';
+import {
+  attachSword,
+  equipHetmanWeapon,
+  shareTintedMaterial,
+  type HetmanWeaponKind,
+} from '../units/weapon';
 
 /** FSM name `anticipation` = fight-tips / motion windup phase. */
 type AttackPhase = 'idle' | 'anticipation' | 'active' | 'recover';
@@ -104,6 +109,10 @@ export type Hetman = Damageable & {
   timeSinceHurt: () => number;
   /** Follow cam look-at lead while dashing (0 strength when inactive). */
   dashCameraLead: () => DashCameraLead;
+  /** Current hand loadout (default KayKit / light bronze saber / heavy bronze axe). */
+  weaponKind: () => HetmanWeaponKind;
+  /** Swap hand mesh + combat scales from loot (§1.8). */
+  equipWeapon: (kind: HetmanWeaponKind) => Promise<void>;
   syncMesh: () => void;
 };
 
@@ -162,10 +171,14 @@ export async function createHetman(
   const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
   const motion = createProceduralMotion(visualRoot, restScale, 0.17);
   const reducedMotion = prefersReducedMotion();
-  await attachSword(barbarian);
+  await attachSword(barbarian, 'default');
 
   const animator = createCharacterAnimator(barbarian, clips);
   scene.add(mesh);
+
+  let weaponKind: HetmanWeaponKind = 'default';
+  let weaponDamageScale = 1;
+  let weaponDurationScale = 1;
 
   let yaw = 0;
   let prevYaw = 0;
@@ -291,7 +304,7 @@ export async function createHetman(
     const step = combo.steps[activeStepIndex]!;
 
     attackPhase = 'anticipation';
-    attackTimer = step.windupMs / 1000;
+    attackTimer = (step.windupMs / 1000) * weaponDurationScale;
     attackBuffered = false;
     attackBufferLeft = 0;
     comboResetTimer = 0;
@@ -357,7 +370,8 @@ export async function createHetman(
       return;
     }
 
-    const damage = CONFIG.combat.saberDamage * step.damageScale;
+    const damage =
+      CONFIG.combat.saberDamage * step.damageScale * weaponDamageScale;
     const applyHit = (target: Damageable): void => {
       const p = target.position();
       const result = target.takeHit({
@@ -648,7 +662,7 @@ export async function createHetman(
         attackTimer -= dt;
         if (attackPhase === 'anticipation' && attackTimer <= 0) {
           attackPhase = 'active';
-          attackTimer = step.activeMs / 1000;
+          attackTimer = (step.activeMs / 1000) * weaponDurationScale;
           const f = facing();
           lungeVx = f.x * step.lungeSpeed;
           lungeVz = f.z * step.lungeSpeed;
@@ -665,7 +679,7 @@ export async function createHetman(
           }
           if (attackTimer <= 0) {
             attackPhase = 'recover';
-            attackTimer = step.recoverMs / 1000;
+            attackTimer = (step.recoverMs / 1000) * weaponDurationScale;
             lungeVx = 0;
             lungeVz = 0;
             motion.setStrikeOverlay('recover', step.side);
@@ -707,6 +721,21 @@ export async function createHetman(
       dirZ: dashDirZ,
       strength: cameraLeadStrength,
     }),
+    weaponKind: () => weaponKind,
+    async equipWeapon(kind) {
+      weaponKind = kind;
+      if (kind === 'light') {
+        weaponDamageScale = CONFIG.loot.weapons.light.damageScale;
+        weaponDurationScale = CONFIG.loot.weapons.light.durationScale;
+      } else if (kind === 'heavy') {
+        weaponDamageScale = CONFIG.loot.weapons.heavy.damageScale;
+        weaponDurationScale = CONFIG.loot.weapons.heavy.durationScale;
+      } else {
+        weaponDamageScale = 1;
+        weaponDurationScale = 1;
+      }
+      await equipHetmanWeapon(barbarian, kind);
+    },
     respawn(spawnPos) {
       hp = maxHp;
       alive = true;

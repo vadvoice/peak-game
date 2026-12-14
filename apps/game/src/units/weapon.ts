@@ -5,21 +5,43 @@ import { enableShadows, fitHeight, loadGltf } from '../assets/loadGltf';
 /** GLTFLoader sanitises `handslot.r` → `handslotr`. */
 const HAND_SOCKET = 'handslotr';
 
-let swordTemplate: THREE.Object3D | null = null;
+export type HetmanWeaponKind = 'default' | 'light' | 'heavy';
 
-async function loadSwordTemplate(): Promise<THREE.Object3D> {
-  if (swordTemplate) return swordTemplate;
-  const gltf = await loadGltf('/models/weapons/sword_1handed.gltf');
-  swordTemplate = gltf.scene;
-  return swordTemplate;
+const WEAPON_PATH: Record<HetmanWeaponKind, string> = {
+  default: '/models/weapons/sword_1handed.gltf',
+  light: '/models/weapons/Sword_Bronze.gltf',
+  heavy: '/models/weapons/Axe_Bronze.gltf',
+};
+
+const WEAPON_SCALE_ID: Record<HetmanWeaponKind, string> = {
+  default: 'shipped-sword-1handed',
+  light: 'shipped-sword-bronze',
+  heavy: 'shipped-axe-bronze',
+};
+
+const templateCache = new Map<string, THREE.Object3D>();
+
+async function loadWeaponTemplate(path: string): Promise<THREE.Object3D> {
+  const hit = templateCache.get(path);
+  if (hit) return hit;
+  const gltf = await loadGltf(path);
+  templateCache.set(path, gltf.scene);
+  return gltf.scene;
+}
+
+function clearSocketChildren(socket: THREE.Object3D): void {
+  while (socket.children.length > 0) {
+    socket.remove(socket.children[0]!);
+  }
 }
 
 /**
- * Parent a scaled KayKit 1H sword under the right-hand socket.
- * Returns the sword root (or null if the socket is missing).
+ * Parent a scaled 1H weapon under the right-hand socket.
+ * Returns the weapon root (or null if the socket is missing).
  */
 export async function attachSword(
   characterRoot: THREE.Object3D,
+  kind: HetmanWeaponKind = 'default',
 ): Promise<THREE.Object3D | null> {
   const socket = characterRoot.getObjectByName(HAND_SOCKET);
   if (!socket) {
@@ -27,14 +49,31 @@ export async function attachSword(
     return null;
   }
 
-  const template = await loadSwordTemplate();
-  const sword = template.clone(true);
-  enableShadows(sword);
-  fitHeight(sword, targetHeightFor('shipped-sword-1handed', CONFIG.world), 'y');
-  // KayKit blade points +Y; rotate so it extends forward from the grip.
-  sword.rotation.set(Math.PI / 2, 0, 0);
-  socket.add(sword);
-  return sword;
+  clearSocketChildren(socket);
+
+  const path = WEAPON_PATH[kind];
+  const template = await loadWeaponTemplate(path);
+  const weapon = template.clone(true);
+  enableShadows(weapon);
+  fitHeight(
+    weapon,
+    targetHeightFor(WEAPON_SCALE_ID[kind], CONFIG.world),
+    'y',
+  );
+  // Blade/axe points +Y in kit space; rotate so it extends forward from the grip.
+  weapon.rotation.set(Math.PI / 2, 0, 0);
+  socket.add(weapon);
+  return weapon;
+}
+
+/**
+ * Swap the Hetman hand weapon mesh. Callers apply combat loadout separately.
+ */
+export async function equipHetmanWeapon(
+  characterRoot: THREE.Object3D,
+  kind: HetmanWeaponKind,
+): Promise<THREE.Object3D | null> {
+  return attachSword(characterRoot, kind);
 }
 
 /**
