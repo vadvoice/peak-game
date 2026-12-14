@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp, tintWarmAmber } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
+import { riverCenterX } from './landform';
 import { addLocalTableCollider } from './staticColliders';
+import type { HeightSampler } from './types';
 
 const _dummy = new THREE.Object3D();
 const _amber = new THREE.Color(0xc47828);
@@ -32,12 +34,40 @@ function amberMaterial(src: THREE.Material): THREE.Material {
   return mat;
 }
 
+function makeRand(seed0: number): () => number {
+  let seed = seed0;
+  return (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+}
+
+/** Keep combat path, hub clearing, fort/gate pad clear of dense cover. */
+function blocksPlayCorridor(x: number, z: number): boolean {
+  const pathClear = CONFIG.landform.pathHalfWidthM + 1.1;
+  if (Math.abs(x) < pathClear && z > -40 && z < 58) return true;
+  // Hire hub
+  if (Math.hypot(x, z - 50) < 11) return true;
+  // Fort / gate yard
+  if (Math.hypot(x, z + 26) < 13) return true;
+  // Gate approach throat
+  if (Math.abs(x) < 6 && z > -40 && z < -18) return true;
+  return false;
+}
+
+function nearRiverBank(x: number, z: number): boolean {
+  const cx = riverCenterX(z);
+  const d = Math.abs(x - cx);
+  const half = CONFIG.landform.riverHalfWidthM;
+  return d > half * 0.9 && d < half * 2.4 && z > -55 && z < 70;
+}
+
 /**
- * Instanced Kenney grass / leaf clumps along the path verge
- * (replaces Stage-1 cone placeholders).
+ * Instanced Kenney grass / leaf clumps: path verge + slope / ridge / bank fill.
  */
 export async function addGrassClumps(
   scene: THREE.Scene,
+  sampler: HeightSampler = { sampleHeight: () => 0 },
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
   root.name = 'grassClumps';
@@ -53,52 +83,113 @@ export async function addGrassClumps(
     ]);
 
   const grassH = targetHeightFor('shipped-grass', CONFIG.world);
-  const sources: Array<{ scene: THREE.Object3D; count: number; h: number }> = [
-    { scene: grassGltf.scene, count: 90, h: grassH },
-    { scene: largeGltf.scene, count: 50, h: grassH * 1.15 },
-    { scene: leafsGltf.scene, count: 40, h: grassH * 0.9 },
-    { scene: bushGltf.scene, count: 28, h: grassH * 1.6 },
-    { scene: bushLargeGltf.scene, count: 16, h: grassH * 2.2 },
+  const slopeN = CONFIG.landform.slopeGrassCount;
+  // Family shares of total slope budget + a smaller verge-only pass
+  const sources: Array<{
+    scene: THREE.Object3D;
+    verge: number;
+    slope: number;
+    h: number;
+  }> = [
+    { scene: grassGltf.scene, verge: 70, slope: Math.floor(slopeN * 0.38), h: grassH },
+    {
+      scene: largeGltf.scene,
+      verge: 40,
+      slope: Math.floor(slopeN * 0.22),
+      h: grassH * 1.15,
+    },
+    {
+      scene: leafsGltf.scene,
+      verge: 32,
+      slope: Math.floor(slopeN * 0.2),
+      h: grassH * 0.9,
+    },
+    {
+      scene: bushGltf.scene,
+      verge: 22,
+      slope: Math.floor(slopeN * 0.12),
+      h: grassH * 1.6,
+    },
+    {
+      scene: bushLargeGltf.scene,
+      verge: 12,
+      slope: Math.floor(slopeN * 0.08),
+      h: grassH * 2.2,
+    },
   ];
 
-  let seed = 17;
-  const rand = (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
+  const rand = makeRand(17);
 
   for (const src of sources) {
     const mesh = firstMesh(src.scene);
     if (!mesh) continue;
+    const count = src.verge + src.slope;
     const geo = mesh.geometry;
     const mat = amberMaterial(
       Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material,
     );
-    const instanced = new THREE.InstancedMesh(geo, mat, src.count);
+    const instanced = new THREE.InstancedMesh(geo, mat, count);
     instanced.castShadow = true;
     instanced.receiveShadow = true;
     instanced.userData.skipCameraCollision = true;
 
-    // Fit native height → target once, then bake into instance scales
     const probe = src.scene.clone(true);
     placeProp(probe, { targetHeight: src.h });
     const baseScale = probe.scale.x;
 
-    for (let i = 0; i < src.count; i++) {
+    let placed = 0;
+    // Path verge band (kept readable next to combat strip)
+    for (let i = 0; i < src.verge; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const along = (i / src.count) * 52 - 10;
+      const along = (i / Math.max(1, src.verge)) * 52 - 10;
       const lateral = side * (3.2 + (i % 9) * 0.45 + rand() * 2.4);
-      _dummy.position.set(
-        lateral + (rand() - 0.5) * 0.8,
-        0,
-        along + (rand() - 0.5) * 1.2,
-      );
+      const x = lateral + (rand() - 0.5) * 0.8;
+      const z = along + (rand() - 0.5) * 1.2;
+      _dummy.position.set(x, sampler.sampleHeight(x, z), z);
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.75 + rand() * 0.7);
       _dummy.scale.set(s, s * (0.85 + rand() * 0.35), s);
       _dummy.updateMatrix();
-      instanced.setMatrixAt(i, _dummy.matrix);
+      instanced.setMatrixAt(placed++, _dummy.matrix);
     }
+
+    // Slope / ridge / river-bank fill (rejection sample)
+    let attempts = 0;
+    const maxAttempts = src.slope * 12;
+    while (placed < count && attempts < maxAttempts) {
+      attempts++;
+      const x = (rand() - 0.5) * 72;
+      const z = -55 + rand() * 120;
+      if (blocksPlayCorridor(x, z)) continue;
+      // Bias: prefer |height| or river banks / west ridge so curves read planted
+      const y = sampler.sampleHeight(x, z);
+      const bank = nearRiverBank(x, z);
+      const ridge = x < -16 && z > 0 && z < 55;
+      const slopeHint = Math.abs(y) > 0.45 || bank || ridge || Math.abs(x) > 8;
+      if (!slopeHint && rand() > 0.35) continue;
+
+      _dummy.position.set(x, y, z);
+      _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+      const s = baseScale * (0.7 + rand() * 0.85);
+      _dummy.scale.set(s, s * (0.8 + rand() * 0.45), s);
+      _dummy.updateMatrix();
+      instanced.setMatrixAt(placed++, _dummy.matrix);
+    }
+    // If rejection undershot, fill remaining with loose flank samples
+    while (placed < count) {
+      const side = rand() > 0.5 ? 1 : -1;
+      const x = side * (8 + rand() * 26);
+      const z = -50 + rand() * 110;
+      if (blocksPlayCorridor(x, z)) continue;
+      _dummy.position.set(x, sampler.sampleHeight(x, z), z);
+      _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+      const s = baseScale * (0.7 + rand() * 0.8);
+      _dummy.scale.set(s, s, s);
+      _dummy.updateMatrix();
+      instanced.setMatrixAt(placed++, _dummy.matrix);
+    }
+
+    instanced.count = placed;
     instanced.instanceMatrix.needsUpdate = true;
     root.add(instanced);
   }
@@ -118,10 +209,11 @@ type TreeKind =
 
 type RockKind = 'smallA' | 'smallB' | 'largeA';
 
-/** Dense Kenney tree masses + rocks — FG frames, mid verge, fogged rear mass. */
+/** Dense Kenney tree masses + rocks — verge frames + slope/ridge/bank cover. */
 export async function addNatureKitProps(
   physics: PhysicsWorld,
   scene: THREE.Scene,
+  sampler: HeightSampler = { sampleHeight: () => 0 },
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
   root.name = 'natureKit';
@@ -166,6 +258,16 @@ export async function addNatureKitProps(
 
   const { treeCanopyMin, treeCanopyMax, rockHeight } = CONFIG.world;
   const canopySpan = treeCanopyMax - treeCanopyMin;
+  const treeKinds: TreeKind[] = [
+    'oak',
+    'thin',
+    'cone',
+    'fat',
+    'tall',
+    'simple',
+    'detailed',
+  ];
+  const rand = makeRand(91);
 
   const trees: Array<{
     kind: TreeKind;
@@ -173,37 +275,82 @@ export async function addNatureKitProps(
     z: number;
     canopyT: number;
     rotY: number;
+    collider: boolean;
   }> = [
     // Dark foreground frames (behind camera / near spawn)
-    { kind: 'tall', x: -9.5, z: 16, canopyT: 0.95, rotY: 0.3 },
-    { kind: 'fat', x: 10.2, z: 15, canopyT: 0.8, rotY: 1.4 },
-    { kind: 'oak', x: -11.5, z: 12, canopyT: 0.7, rotY: 2.1 },
-    { kind: 'detailed', x: 12.0, z: 11, canopyT: 0.85, rotY: 0.6 },
-    { kind: 'cone', x: -8.0, z: 18, canopyT: 0.55, rotY: 1.0 },
-    { kind: 'thin', x: 8.5, z: 17.5, canopyT: 0.6, rotY: 2.5 },
+    { kind: 'tall', x: -9.5, z: 16, canopyT: 0.95, rotY: 0.3, collider: true },
+    { kind: 'fat', x: 10.2, z: 15, canopyT: 0.8, rotY: 1.4, collider: true },
+    { kind: 'oak', x: -11.5, z: 12, canopyT: 0.7, rotY: 2.1, collider: true },
+    { kind: 'detailed', x: 12.0, z: 11, canopyT: 0.85, rotY: 0.6, collider: true },
+    { kind: 'cone', x: -8.0, z: 18, canopyT: 0.55, rotY: 1.0, collider: true },
+    { kind: 'thin', x: 8.5, z: 17.5, canopyT: 0.6, rotY: 2.5, collider: true },
     // Mid path verge masses
-    { kind: 'oak', x: -7.2, z: 4, canopyT: 0.4, rotY: 0.5 },
-    { kind: 'simple', x: 7.8, z: 3, canopyT: 0.5, rotY: 1.2 },
-    { kind: 'fat', x: -9.0, z: -1, canopyT: 0.65, rotY: 2.0 },
-    { kind: 'tall', x: 9.5, z: -3, canopyT: 0.75, rotY: 0.2 },
-    { kind: 'cone', x: -8.5, z: -7, canopyT: 0.35, rotY: 1.7 },
-    { kind: 'detailed', x: 8.8, z: -8, canopyT: 0.45, rotY: 2.8 },
-    { kind: 'oak', x: -10.5, z: -11, canopyT: 0.55, rotY: 0.9 },
-    { kind: 'thin', x: 10.0, z: -13, canopyT: 0.4, rotY: 1.5 },
-    { kind: 'fat', x: -9.2, z: -16, canopyT: 0.7, rotY: 2.3 },
-    { kind: 'simple', x: 9.8, z: -17, canopyT: 0.5, rotY: 0.4 },
-    { kind: 'tall', x: -11.0, z: -20, canopyT: 0.85, rotY: 1.1 },
-    { kind: 'cone', x: 11.2, z: -21, canopyT: 0.6, rotY: 2.6 },
+    { kind: 'oak', x: -7.2, z: 4, canopyT: 0.4, rotY: 0.5, collider: true },
+    { kind: 'simple', x: 7.8, z: 3, canopyT: 0.5, rotY: 1.2, collider: true },
+    { kind: 'fat', x: -9.0, z: -1, canopyT: 0.65, rotY: 2.0, collider: true },
+    { kind: 'tall', x: 9.5, z: -3, canopyT: 0.75, rotY: 0.2, collider: true },
+    { kind: 'cone', x: -8.5, z: -7, canopyT: 0.35, rotY: 1.7, collider: true },
+    { kind: 'detailed', x: 8.8, z: -8, canopyT: 0.45, rotY: 2.8, collider: true },
+    { kind: 'oak', x: -10.5, z: -11, canopyT: 0.55, rotY: 0.9, collider: true },
+    { kind: 'thin', x: 10.0, z: -13, canopyT: 0.4, rotY: 1.5, collider: true },
+    { kind: 'fat', x: -9.2, z: -16, canopyT: 0.7, rotY: 2.3, collider: true },
+    { kind: 'simple', x: 9.8, z: -17, canopyT: 0.5, rotY: 0.4, collider: true },
+    { kind: 'tall', x: -11.0, z: -20, canopyT: 0.85, rotY: 1.1, collider: true },
+    { kind: 'cone', x: 11.2, z: -21, canopyT: 0.6, rotY: 2.6, collider: true },
     // Gate / fort framing + fogged rear mass
-    { kind: 'oak', x: -13.5, z: -24, canopyT: 0.5, rotY: 0.7 },
-    { kind: 'detailed', x: 13.0, z: -25, canopyT: 0.55, rotY: 1.9 },
-    { kind: 'fat', x: -10.0, z: -29, canopyT: 0.45, rotY: 0.3 },
-    { kind: 'tall', x: 10.5, z: -30, canopyT: 0.9, rotY: 2.2 },
-    { kind: 'simple', x: -14.0, z: -32, canopyT: 0.35, rotY: 1.4 },
-    { kind: 'cone', x: 14.5, z: -33, canopyT: 0.4, rotY: 0.8 },
-    { kind: 'thin', x: -6.5, z: -36, canopyT: 0.3, rotY: 2.0 },
-    { kind: 'oak', x: 7.0, z: -37, canopyT: 0.25, rotY: 1.0 },
+    { kind: 'oak', x: -13.5, z: -24, canopyT: 0.5, rotY: 0.7, collider: true },
+    { kind: 'detailed', x: 13.0, z: -25, canopyT: 0.55, rotY: 1.9, collider: true },
+    { kind: 'fat', x: -10.0, z: -29, canopyT: 0.45, rotY: 0.3, collider: true },
+    { kind: 'tall', x: 10.5, z: -30, canopyT: 0.9, rotY: 2.2, collider: true },
+    { kind: 'simple', x: -14.0, z: -32, canopyT: 0.35, rotY: 1.4, collider: true },
+    { kind: 'cone', x: 14.5, z: -33, canopyT: 0.4, rotY: 0.8, collider: true },
+    { kind: 'thin', x: -6.5, z: -36, canopyT: 0.3, rotY: 2.0, collider: true },
+    { kind: 'oak', x: 7.0, z: -37, canopyT: 0.25, rotY: 1.0, collider: true },
   ];
+
+  // Procedural slope / ridge / bank trees (visual mass; sparse colliders)
+  const slopeTreeN = CONFIG.landform.slopeTreeCount;
+  let treeAttempts = 0;
+  while (trees.length < 26 + slopeTreeN && treeAttempts < slopeTreeN * 20) {
+    treeAttempts++;
+    const roll = rand();
+    let x: number;
+    let z: number;
+    if (roll < 0.35) {
+      // West overlook ridge flanks
+      x = -18 - rand() * 16;
+      z = 4 + rand() * 48;
+    } else if (roll < 0.65) {
+      // River banks
+      z = -48 + rand() * 105;
+      const cx = riverCenterX(z);
+      const side = rand() > 0.5 ? 1 : -1;
+      x = cx + side * (CONFIG.landform.riverHalfWidthM * 1.15 + rand() * 4.5);
+    } else {
+      // Mid flanks / knolls
+      x = (rand() > 0.5 ? 1 : -1) * (9 + rand() * 22);
+      z = -50 + rand() * 108;
+    }
+    if (blocksPlayCorridor(x, z)) continue;
+    if (Math.abs(x) > 36) continue;
+    // Avoid stacking on hand-placed verge trees
+    let tooClose = false;
+    for (const t of trees) {
+      if (Math.hypot(t.x - x, t.z - z) < 3.2) {
+        tooClose = true;
+        break;
+      }
+    }
+    if (tooClose) continue;
+    trees.push({
+      kind: treeKinds[Math.floor(rand() * treeKinds.length)]!,
+      x,
+      z,
+      canopyT: 0.25 + rand() * 0.7,
+      rotY: rand() * Math.PI * 2,
+      collider: Math.abs(x) < 16 && rand() > 0.55,
+    });
+  }
 
   const rocks: Array<{
     kind: RockKind;
@@ -212,11 +359,9 @@ export async function addNatureKitProps(
     h: number;
     rotY: number;
   }> = [
-    // FG dark frames
     { kind: 'largeA', x: -5.5, z: 14, h: rockHeight * 1.8, rotY: 0.4 },
     { kind: 'largeA', x: 6.2, z: 13.5, h: rockHeight * 1.6, rotY: 1.7 },
     { kind: 'smallA', x: -4.0, z: 11, h: rockHeight, rotY: 0.2 },
-    // Mid verge
     { kind: 'smallB', x: -3.6, z: -2, h: rockHeight * 0.9, rotY: 0.9 },
     { kind: 'smallA', x: 4.0, z: -9, h: rockHeight, rotY: 1.3 },
     { kind: 'smallB', x: -4.5, z: -14, h: rockHeight * 1.1, rotY: 2.0 },
@@ -224,31 +369,59 @@ export async function addNatureKitProps(
     { kind: 'smallA', x: -5.2, z: -23, h: rockHeight, rotY: 1.5 },
   ];
 
+  const rockKinds: RockKind[] = ['smallA', 'smallB', 'largeA'];
+  const slopeRockN = CONFIG.landform.slopeRockCount;
+  let rockAttempts = 0;
+  while (rocks.length < 8 + slopeRockN && rockAttempts < slopeRockN * 16) {
+    rockAttempts++;
+    const z = -50 + rand() * 105;
+    let x: number;
+    if (rand() < 0.45) {
+      const cx = riverCenterX(z);
+      x = cx + (rand() > 0.5 ? 1 : -1) * (CONFIG.landform.riverHalfWidthM + 1 + rand() * 3);
+    } else {
+      x = (rand() > 0.5 ? 1 : -1) * (7 + rand() * 24);
+    }
+    if (blocksPlayCorridor(x, z)) continue;
+    const kind = rockKinds[Math.floor(rand() * rockKinds.length)]!;
+    rocks.push({
+      kind,
+      x,
+      z,
+      h: rockHeight * (kind === 'largeA' ? 1.2 + rand() * 0.7 : 0.75 + rand() * 0.5),
+      rotY: rand() * Math.PI * 2,
+    });
+  }
+
   for (const p of trees) {
     const inst = scenes[p.kind].clone(true);
     enableShadows(inst);
     const targetHeight = treeCanopyMin + canopySpan * p.canopyT;
+    const feetY = sampler.sampleHeight(p.x, p.z);
     inst.rotation.y = p.rotY;
-    placeProp(inst, { targetHeight });
+    placeProp(inst, { targetHeight, feetY });
     inst.position.x += p.x;
     inst.position.z += p.z;
     root.add(inst);
-    // Trunk capsule only — canopy/grass have no collider
-    addLocalTableCollider(
-      physics,
-      'prop-tree-trunk',
-      p.x,
-      p.z,
-      p.rotY,
-      targetHeight / treeCanopyMin,
-    );
+    if (p.collider) {
+      addLocalTableCollider(
+        physics,
+        'prop-tree-trunk',
+        p.x,
+        p.z,
+        p.rotY,
+        targetHeight / treeCanopyMin,
+        feetY,
+      );
+    }
   }
 
   for (const r of rocks) {
     const inst = scenes[r.kind].clone(true);
     enableShadows(inst);
+    const feetY = sampler.sampleHeight(r.x, r.z);
     inst.rotation.y = r.rotY;
-    placeProp(inst, { targetHeight: r.h });
+    placeProp(inst, { targetHeight: r.h, feetY });
     inst.position.x += r.x;
     inst.position.z += r.z;
     root.add(inst);

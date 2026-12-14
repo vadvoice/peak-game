@@ -120,6 +120,7 @@ export function createDestructibleProp(
   z: number,
   rotY: number,
   scale = 1,
+  groundY = 0,
 ): DestructibleProp {
   const entry = SCALE_TABLE.colliders[colliderId];
   if (!entry?.destructible || !(entry.hp! > 0)) {
@@ -134,6 +135,7 @@ export function createDestructibleProp(
     rotY,
     scale,
     CONFIG.destructibles.colliderScale,
+    groundY,
   );
 
   const maxHp = entry.hp!;

@@ -10,33 +10,47 @@ import {
   type DestructibleProp,
 } from './destructibles';
 import { addLocalTableCollider } from './staticColliders';
+import type { HeightSampler } from './types';
 
 type PlaceOpts = {
   x: number;
   z: number;
   rotY?: number;
   targetHeight: number;
+  feetY?: number;
 };
 
 function placeClone(
   src: THREE.Object3D,
   parent: THREE.Group,
-  { x, z, rotY = 0, targetHeight }: PlaceOpts,
+  { x, z, rotY = 0, targetHeight, feetY = 0 }: PlaceOpts,
 ): THREE.Object3D {
   const inst = src.clone(true);
   enableShadows(inst);
   inst.rotation.y = rotY;
-  placeProp(inst, { targetHeight });
+  placeProp(inst, { targetHeight, feetY });
   inst.position.x += x;
   inst.position.z += z;
   parent.add(inst);
   return inst;
 }
 
+/** Roof / chimney emitter Y above terrain feet for fort kits. */
+export const FORT_SMOKE_SOURCES: Array<{
+  x: number;
+  z: number;
+  roofM: number;
+}> = [
+  { x: -5.5, z: -30, roofM: 3.6 },
+  { x: 5.2, z: -31.5, roofM: 3.4 },
+  { x: -11.5, z: -26, roofM: 6.2 },
+];
+
 /** KayKit Builder cabins / tower / well behind the gate (Sich silhouette). */
 export async function addFortBuildings(
   physics: PhysicsWorld,
   scene: THREE.Scene,
+  sampler: HeightSampler = { sampleHeight: () => 0 },
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
   root.name = 'fortBuildings';
@@ -50,38 +64,36 @@ export async function addFortBuildings(
   const houseH = targetHeightFor('shipped-house', CONFIG.world);
   const towerH = targetHeightFor('shipped-watchtower', CONFIG.world);
 
+  const placeAt = (
+    src: THREE.Object3D,
+    x: number,
+    z: number,
+    rotY: number,
+    targetHeight: number,
+  ): number => {
+    const feetY = sampler.sampleHeight(x, z);
+    placeClone(src, root, { x, z, rotY, targetHeight, feetY });
+    return feetY;
+  };
+
   // Flanking the open gate, just inside the palisade
-  placeClone(houseGltf.scene, root, {
-    x: -5.5,
-    z: -30,
-    rotY: 0.35,
-    targetHeight: houseH,
-  });
-  addLocalTableCollider(physics, 'prop-house', -5.5, -30, 0.35, 1);
+  {
+    const y = placeAt(houseGltf.scene, -5.5, -30, 0.35, houseH);
+    addLocalTableCollider(physics, 'prop-house', -5.5, -30, 0.35, 1, y);
+  }
 
-  placeClone(houseGltf.scene, root, {
-    x: 5.2,
-    z: -31.5,
-    rotY: -0.55,
-    targetHeight: houseH * 0.92,
-  });
-  addLocalTableCollider(physics, 'prop-house', 5.2, -31.5, -0.55, 0.92);
+  {
+    const y = placeAt(houseGltf.scene, 5.2, -31.5, -0.55, houseH * 0.92);
+    addLocalTableCollider(physics, 'prop-house', 5.2, -31.5, -0.55, 0.92, y);
+  }
 
-  placeClone(towerGltf.scene, root, {
-    x: -11.5,
-    z: -26,
-    rotY: 0.2,
-    targetHeight: towerH,
-  });
-  addLocalTableCollider(physics, 'prop-watchtower', -11.5, -26, 0.2, 1);
+  {
+    const y = placeAt(towerGltf.scene, -11.5, -26, 0.2, towerH);
+    addLocalTableCollider(physics, 'prop-watchtower', -11.5, -26, 0.2, 1, y);
+  }
 
   // Yard well as scale anchor (visual only — no PROP collider this pass)
-  placeClone(wellGltf.scene, root, {
-    x: 1.8,
-    z: -28.5,
-    rotY: 0.8,
-    targetHeight: 2.0,
-  });
+  placeAt(wellGltf.scene, 1.8, -28.5, 0.8, 2.0);
 
   scene.add(root);
   return root;
@@ -93,6 +105,7 @@ export async function addPathVerge(
   scene: THREE.Scene,
   debris: DebrisPool,
   breakBudget: DestructibleBreakBudget,
+  sampler: HeightSampler = { sampleHeight: () => 0 },
 ): Promise<{ root: THREE.Group; destructibles: DestructibleProp[] }> {
   const root = new THREE.Group();
   root.name = 'pathVerge';
@@ -134,11 +147,13 @@ export async function addPathVerge(
 
   for (const p of fencePosts) {
     const postH = p.low ? fenceH * 0.75 : fenceH;
+    const feetY = sampler.sampleHeight(p.x, p.z);
     const mesh = placeClone(p.low ? fenceLowGltf.scene : fenceGltf.scene, root, {
       x: p.x,
       z: p.z,
       rotY: p.rotY,
       targetHeight: postH,
+      feetY,
     });
     if (isDestructibleEntry('prop-fence-post')) {
       const scale = postH / fenceCanonH;
@@ -153,6 +168,7 @@ export async function addPathVerge(
           p.z,
           p.rotY,
           scale,
+          feetY,
         ),
       );
     }
@@ -180,6 +196,7 @@ export async function addPathVerge(
   for (const c of clutter) {
     const h = c.h ?? propH;
     const colliderId = c.kind === 'barrel' ? 'prop-barrel' : 'prop-crate';
+    const feetY = sampler.sampleHeight(c.x, c.z);
     const mesh = placeClone(
       c.kind === 'barrel' ? barrelGltf.scene : crateGltf.scene,
       root,
@@ -188,6 +205,7 @@ export async function addPathVerge(
         z: c.z,
         rotY: c.rotY,
         targetHeight: h,
+        feetY,
       },
     );
     const scale = h / propH;
@@ -203,28 +221,34 @@ export async function addPathVerge(
           c.z,
           c.rotY,
           scale,
+          feetY,
         ),
       );
     } else {
-      addLocalTableCollider(physics, colliderId, c.x, c.z, c.rotY, scale);
+      addLocalTableCollider(physics, colliderId, c.x, c.z, c.rotY, scale, feetY);
     }
   }
 
   const wagonH = 1.85;
-  placeClone(wagonGltf.scene, root, {
-    x: -5.5,
-    z: -21,
-    rotY: 1.15,
-    targetHeight: wagonH,
-  });
-  addLocalTableCollider(
-    physics,
-    'prop-wagon',
-    -5.5,
-    -21,
-    1.15,
-    wagonH / propH,
-  );
+  {
+    const feetY = sampler.sampleHeight(-5.5, -21);
+    placeClone(wagonGltf.scene, root, {
+      x: -5.5,
+      z: -21,
+      rotY: 1.15,
+      targetHeight: wagonH,
+      feetY,
+    });
+    addLocalTableCollider(
+      physics,
+      'prop-wagon',
+      -5.5,
+      -21,
+      1.15,
+      wagonH / propH,
+      feetY,
+    );
+  }
 
   scene.add(root);
   return { root, destructibles };

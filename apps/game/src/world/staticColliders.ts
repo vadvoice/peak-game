@@ -133,8 +133,9 @@ export function addWorldTableCollider(
 }
 
 /**
- * Local prop template from scale-table → world pose at (x,0,z) with rotY.
+ * Local prop template from scale-table → world pose at (x, groundY, z) with rotY.
  * `scale` multiplies local sizes/offsets (instance height / canonical target).
+ * `groundY` is terrain feet height from HeightSampler (flat stub → 0).
  */
 export function addLocalTableCollider(
   physics: PhysicsWorld,
@@ -143,8 +144,9 @@ export function addLocalTableCollider(
   z: number,
   rotY: number,
   scale = 1,
+  groundY = 0,
 ): void {
-  addLocalTableColliderTracked(physics, id, x, z, rotY, scale);
+  addLocalTableColliderTracked(physics, id, x, z, rotY, scale, 1, groundY);
 }
 
 /**
@@ -158,6 +160,7 @@ export function addLocalTableColliderTracked(
   rotY: number,
   scale = 1,
   colliderPad = 1,
+  groundY = 0,
 ): TrackedCollider {
   const entry = SCALE_TABLE.colliders[id];
   if (!entry) throw new Error(`Missing scale-table collider "${id}"`);
@@ -169,7 +172,7 @@ export function addLocalTableColliderTracked(
   const sin = Math.sin(rotY);
   const wx = x + lx * cos + lz * sin;
   const wz = z - lx * sin + lz * cos;
-  _pos.set(wx, ly, wz);
+  _pos.set(wx, groundY + ly, wz);
 
   const worldRotY = rotY + entry.rotationY;
   const shape = entry.shape ?? 'box';

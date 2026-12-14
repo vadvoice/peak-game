@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
-import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { addFortBuildings, addPathVerge } from './dressing';
 import type { DebrisPool } from './debrisPool';
@@ -14,6 +13,7 @@ import {
   addFixedCuboid,
   addWorldTableCollider,
 } from './staticColliders';
+import type { HeightSampler } from './types';
 
 function addStaticBox(
   physics: PhysicsWorld,
@@ -80,41 +80,35 @@ function addRamp(
   );
 }
 
-/** Soft raised banks — break flat elongated strip without streaming. */
+/** Soft raised banks — sit on landform feet so flanks don't float. */
 function addPathBanks(
   physics: PhysicsWorld,
   scene: THREE.Scene,
+  sampler: HeightSampler,
 ): void {
+  const place = (
+    size: THREE.Vector3,
+    x: number,
+    localY: number,
+    z: number,
+    rotY: number,
+    color: number,
+  ): void => {
+    const y = sampler.sampleHeight(x, z) + localY;
+    addStaticBox(physics, scene, size, new THREE.Vector3(x, y, z), rotY, color);
+  };
   // Left bank mid-approach
-  addStaticBox(
-    physics,
-    scene,
-    new THREE.Vector3(10, 1.1, 6),
-    new THREE.Vector3(-11, 0.4, 8),
-    0.18,
-    0x7a6340,
-  );
+  place(new THREE.Vector3(10, 1.1, 6), -11, 0.4, 8, 0.18, 0x7a6340);
   // Right mid-path cut / berm
-  addStaticBox(
-    physics,
-    scene,
-    new THREE.Vector3(8, 0.9, 5.5),
-    new THREE.Vector3(10.5, 0.3, -6),
-    -0.22,
-    0x6e5a38,
-  );
+  place(new THREE.Vector3(8, 0.9, 5.5), 10.5, 0.3, -6, -0.22, 0x6e5a38);
   // Hub clearing berm (south)
-  addStaticBox(
-    physics,
-    scene,
-    new THREE.Vector3(9, 0.85, 5),
-    new THREE.Vector3(-10, 0.28, 42),
-    0.12,
-    0x746038,
-  );
+  place(new THREE.Vector3(9, 0.85, 5), -10, 0.28, 42, 0.12, 0x746038);
 }
 
-async function addPalisadeGate(scene: THREE.Scene): Promise<void> {
+async function addPalisadeGate(
+  scene: THREE.Scene,
+  sampler: HeightSampler,
+): Promise<void> {
   const [gateGltf, fenceGltf] = await Promise.all([
     loadGltf('/models/environment/fence_wood_straight_gate.gltf'),
     loadGltf('/models/environment/fence_wood_straight.gltf'),
@@ -151,9 +145,10 @@ async function addPalisadeGate(scene: THREE.Scene): Promise<void> {
       });
     }
     root.rotation.y = rotY;
-    placeProp(root, { targetHeight });
+    const feetY = sampler.sampleHeight(x, z);
+    placeProp(root, { targetHeight, feetY: 0 });
     wrapper.add(root);
-    wrapper.position.set(x, 0, z);
+    wrapper.position.set(x, feetY, z);
     scene.add(wrapper);
   };
 
@@ -191,44 +186,17 @@ async function addPalisadeGate(scene: THREE.Scene): Promise<void> {
 /**
  * Elongated dressed strip (~80×160): south hire hub → path → fort gate.
  * Always loaded; streaming deferred (OPEN-WORLD-REGIONS W1).
+ * Ground mesh/physics owned by landform; midground props use `sampler` feet Y.
  */
 export async function buildTestChunk(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   debris: DebrisPool,
   breakBudget: DestructibleBreakBudget,
+  sampler: HeightSampler = { sampleHeight: () => 0 },
 ): Promise<DestructibleProp[]> {
-  const { rapier: RAPIER, world } = physics;
-
-  // Ground plane — warmer autumn earth (80 × 160 along Z)
-  const groundBody = world.createRigidBody(
-    RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.25, 10),
-  );
-  world.createCollider(
-    RAPIER.ColliderDesc.cuboid(40, 0.25, 80)
-      .setFriction(1)
-      .setCollisionGroups(
-        groups(
-          Layers.GROUND,
-          Layers.PLAYER | Layers.DUMMY | Layers.PROP | Layers.ALLY,
-        ),
-      ),
-    groundBody,
-  );
-
-  const ground = new THREE.Mesh(
-    new THREE.BoxGeometry(80, 0.5, 160),
-    new THREE.MeshStandardMaterial({
-      color: 0x9a7a48,
-      roughness: 0.95,
-      metalness: 0,
-    }),
-  );
-  ground.position.set(0, -0.25, 10);
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  // Path strip: hub (south) through gate threshold into fort
+  // Path strip overlay on the flattened heightfield corridor
+  const pathY = sampler.sampleHeight(0, 10) + 0.03;
   const path = new THREE.Mesh(
     new THREE.BoxGeometry(4.5, 0.06, 110),
     new THREE.MeshStandardMaterial({
@@ -237,7 +205,7 @@ export async function buildTestChunk(
       metalness: 0,
     }),
   );
-  path.position.set(0, 0.03, 10);
+  path.position.set(0, pathY, 10);
   path.receiveShadow = true;
   path.userData.skipCameraCollision = true;
   scene.add(path);
@@ -263,7 +231,7 @@ export async function buildTestChunk(
     0x7e6538,
   );
 
-  addPathBanks(physics, scene);
+  addPathBanks(physics, scene, sampler);
 
   // Fort / gate: Rapier boxes from scale-table (aligned to placed fence AABB)
   addWorldTableCollider(physics, 'gate-wing-left');
@@ -275,15 +243,16 @@ export async function buildTestChunk(
   addWorldTableCollider(physics, 'palisade-rear-left');
   addWorldTableCollider(physics, 'palisade-rear-right');
 
-  await addPalisadeGate(scene);
-  await addFortBuildings(physics, scene);
+  await addPalisadeGate(scene, sampler);
+  await addFortBuildings(physics, scene, sampler);
   const { destructibles } = await addPathVerge(
     physics,
     scene,
     debris,
     breakBudget,
+    sampler,
   );
-  await addGrassClumps(scene);
-  await addNatureKitProps(physics, scene);
+  await addGrassClumps(scene, sampler);
+  await addNatureKitProps(physics, scene, sampler);
   return destructibles;
 }
