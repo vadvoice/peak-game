@@ -124,6 +124,10 @@ Skip for v1 hero pipeline: Quaternius Universal Base + Modular Outfits (keep boo
 
 Never commit API keys; Unsplash/Freesound/Epidemic are for **reference/SFX/music**, not replacements for these CC0 mesh kits.
 
+### Audio / SFX / music
+
+Curated free/CC0-first world audio (region beds, footsteps, combat, music) — search standards, vibe gate, and when to use `FREESOUND_API_KEY` / `EPIDEMIC_SOUND_API_KEY` / `ELEVENLABS_API_KEY` — live in **[audio-world-strategy.md](./audio-world-strategy.md)**. Do not dump random packs into `apps/game/`.
+
 ---
 
 ## 7. Open question (one)

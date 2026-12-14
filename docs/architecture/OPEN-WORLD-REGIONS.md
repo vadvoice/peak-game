@@ -124,4 +124,5 @@ apps/game/src/
 - [game-design-and-tech.md](../game-design-and-tech.md) §1.4 world flow · §3.4–3.5 perf / presentation · §4.4 Stage 3
 - [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md)
 - [art-direction-brief.md](../art/art-direction-brief.md)
+- [audio-world-strategy.md](../art/audio-world-strategy.md) — per-region ambience / music / SFX sourcing (vibe gate + API keys)
 - [GDD.md](../GDD.md) feature index
