@@ -47,6 +47,7 @@
 
 - Sabers/curved swords, spears, shields, flags, coins, **wooden wagons** → Tabor cover + capture camp props.
 - Attach to KayKit characters via socket offsets; scale-check in Blender once.
+- **Loot (§1.8):** three **iron chests** in a row (`Chest_Iron` from kit `Chest_Wood`). Outcomes: **gold** (`Coin_Pile`), light `Sword_Bronze`, heavy `Axe_Bronze` — eject to floor pickups. Verge smash crates stay `Crate_Wooden` only.
 
 ---
 

@@ -16,7 +16,7 @@ Sourcing policy: `docs/art/asset-sourcing.md`
 | `environment/` | `Quaternius_Medieval_Village_MegaKit_glTF/` | https://github.com/J-Ponzo/gltf-medieval-village-megakit (upstream: Quaternius itch) |
 | `environment/` | `Kenney_Castle_Kit/` | https://kenney.nl/assets/castle-kit |
 | `nature/` | `Kenney_Nature_Kit/` | https://kenney.nl/assets/nature-kit |
-| `props/` | `Quaternius_Fantasy_Props_MegaKit_Standard/` | https://quaternius.itch.io/fantasy-props-megakit |
+| `props/` | `Quaternius_Fantasy_Props_MegaKit_Standard/` | https://quaternius.itch.io/fantasy-props-megakit — loot: `Exports/glTF/Chest_Wood.gltf` (ship as iron); prefer `Chest_Legendary` when present; weapons `Sword_Bronze` / `Axe_Bronze` |
 
 Staging downloads: `_downloads/` (also gitignored).
 

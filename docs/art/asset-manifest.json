@@ -839,5 +839,75 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "No file under public/; 64\u00d716 RGBA DataTexture generated at boot for §1.6 slash\u00d7mask pan on the Hetman ribbon."
+  },
+  {
+    "id": "shipped-loot-chest-iron",
+    "path": "apps/game/public/models/props/Chest_Iron.gltf",
+    "role": "loot-chest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Chest_Wood (shipped as Chest_Iron)",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Iron-banded loot interact prop; clips Chest_Open/Opened/Close/Closed. Chest_Legendary glTF missing in local kit \u2014 furniture mats cooled toward iron at runtime. Shares T_Trim_Furniture_* + T_Trim_Metal_*."
+  },
+  {
+    "id": "shipped-coin-pile",
+    "path": "apps/game/public/models/props/Coin_Pile.gltf",
+    "role": "loot-gold",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Coin_Pile",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Gold floor pickup after loot reveal. Shares T_Trim_Metal_* with props."
+  },
+  {
+    "id": "shipped-sword-bronze",
+    "path": "apps/game/public/models/weapons/Sword_Bronze.gltf",
+    "role": "weapon-light",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Sword_Bronze",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Light loot / equip weapon. With Sword_Bronze.bin + T_Trim_Props_*."
+  },
+  {
+    "id": "shipped-axe-bronze",
+    "path": "apps/game/public/models/weapons/Axe_Bronze.gltf",
+    "role": "weapon-heavy",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Axe_Bronze",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Heavy loot / equip weapon. With Axe_Bronze.bin + T_Trim_Props_*."
+  },
+  {
+    "id": "shipped-trim-props-atlas",
+    "path": "apps/game/public/models/weapons/T_Trim_Props_BaseColor.png",
+    "role": "weapon-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 props trim atlas",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for Sword_Bronze / Axe_Bronze."
   }
 ]
