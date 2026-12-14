@@ -3,13 +3,16 @@ import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import { createOrderState, ORDER_BARKS } from './ai/orders';
+import { AMB_Z_FOREST, setAmbience } from './audio/ambience';
+import { setMusic } from './audio/music';
 import {
   playClash,
   playDashSkid,
   playDashWhoosh,
   playDeath,
+  playFootDirtWalk,
   playHireConfirm,
-  playHornStub,
+  playHorn,
   playHurt,
   playLightImpact,
   playLootGold,
@@ -19,6 +22,7 @@ import {
   playMeleeImpact,
   playMiss,
   playOrderBark,
+  playPropBreak,
   playSwingWhoosh,
   playWindupCue,
   preloadSfx,
@@ -161,6 +165,7 @@ async function boot(): Promise<void> {
 
   let hornCooldown = 0;
   let hornBuffRemaining = 0;
+  let footSfxCd = 0;
   let wasInteractHint = '';
   let hireBusy = false;
   let outlineFocus: THREE.Object3D | null = null;
@@ -255,6 +260,7 @@ async function boot(): Promise<void> {
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
     hornCooldown = Math.max(0, hornCooldown - dt);
     hornBuffRemaining = Math.max(0, hornBuffRemaining - dt);
+    footSfxCd = Math.max(0, footSfxCd - dt);
 
     if (input.consumeRestart()) {
       doRestart();
@@ -288,6 +294,7 @@ async function boot(): Promise<void> {
         orders.set('charge');
         toast.show(ORDER_BARKS.charge);
         playOrderBark();
+        playWindupCue();
         playOrderFeel('charge');
       }
 
@@ -298,7 +305,7 @@ async function boot(): Promise<void> {
           hornCooldown = CONFIG.orders.hornCooldownMs / 1000;
           hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
           toast.show('Horn!');
-          playHornStub();
+          playHorn();
           emitOrderPulseAtHetman('horn');
           const ht = hetman.body.translation();
           juice.emitBuffBurst(ht.x, ht.y, ht.z);
@@ -615,6 +622,16 @@ async function boot(): Promise<void> {
         }
         case 'footDust': {
           dust.emit(ev.x, ev.y, ev.z, ev.count);
+          // Hetman steps only — ally/hop dust is farther from the player capsule.
+          {
+            const ht = hetman.body.translation();
+            const dx = ev.x - ht.x;
+            const dz = ev.z - ht.z;
+            if (footSfxCd <= 0 && dx * dx + dz * dz < 0.45 * 0.45) {
+              footSfxCd = 0.28;
+              playFootDirtWalk();
+            }
+          }
           break;
         }
         case 'propBreak': {
@@ -637,7 +654,7 @@ async function boot(): Promise<void> {
               ev.dirZ,
             );
           }
-          playMeleeImpact();
+          playPropBreak();
           break;
         }
         default:
@@ -659,6 +676,25 @@ async function boot(): Promise<void> {
     target.set(t.x, t.y, t.z);
     sun.target.position.copy(target);
     sun.position.set(target.x + 18, target.y + 32, target.z + 20);
+
+    // Region beds + music: south hub calm vs fort approach / skirmish.
+    setAmbience(t.z > AMB_Z_FOREST ? 'forest_steppe' : 'fort_approach');
+    {
+      let anyHostile = false;
+      for (const h of hostiles) {
+        if (h.alive) {
+          anyHostile = true;
+          break;
+        }
+      }
+      if (encounter.won) {
+        setMusic('hub');
+      } else if (anyHostile && t.z <= AMB_Z_FOREST) {
+        setMusic('skirmish');
+      } else {
+        setMusic('hub');
+      }
+    }
 
     const dashLead = hetman.dashCameraLead();
     follow.update(dt, input, target, scene, {
