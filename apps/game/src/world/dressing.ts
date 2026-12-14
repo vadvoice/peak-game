@@ -166,7 +166,7 @@ export async function addPathVerge(
     h?: number;
   }> = [
     { kind: 'barrel', x: -2.8, z: 48, rotY: 0.5 },
-    { kind: 'crate', x: 3.0, z: 46.5, rotY: -0.3 },
+    { kind: 'crate', x: 3.0, z: 36.5, rotY: -0.3 },
     { kind: 'barrel', x: -2.9, z: -3, rotY: 0.4 },
     { kind: 'barrel', x: -3.1, z: -3.7, rotY: 1.1 },
     { kind: 'crate', x: 2.8, z: -6.5, rotY: 0.3 },

@@ -12,6 +12,10 @@ import {
   playHornStub,
   playHurt,
   playLightImpact,
+  playLootGold,
+  playLootOpen,
+  playLootWeaponHeavy,
+  playLootWeaponLight,
   playMeleeImpact,
   playMiss,
   playOrderBark,
@@ -26,6 +30,7 @@ import { createProjectilePool } from './combat/projectilePool';
 import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
 import { createDustPool } from './feel/dustPool';
+import { focusInteractOutline } from './feel/interactOutline';
 import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
 import { createSwingTrailSystem } from './feel/swingTrail';
 import { createEncounter } from './game/encounter';
@@ -58,6 +63,9 @@ import {
   updateDummies,
 } from './world/dummies';
 import type { DestructibleProp } from './world/destructibles';
+import { createLootChests } from './world/lootChests';
+import { createLootPickups } from './world/lootPickups';
+import type { HetmanWeaponKind } from './units/weapon';
 
 async function boot(): Promise<void> {
   const app = document.querySelector<HTMLElement>('#app');
@@ -79,6 +87,8 @@ async function boot(): Promise<void> {
     destructibleBudget,
   );
   const hireHub = await createHireHub(physics, scene);
+  const lootPickups = await createLootPickups(scene);
+  const lootChests = await createLootChests(physics, scene, lootPickups);
 
   const clips = await loadCharacterClips();
 
@@ -150,8 +160,24 @@ async function boot(): Promise<void> {
   });
 
   let hornCooldown = 0;
-  let wasInHub = false;
+  let wasInteractHint = '';
   let hireBusy = false;
+  let outlineFocus: THREE.Object3D | null = null;
+
+  const dropWeaponAtFeet = (kind: HetmanWeaponKind): void => {
+    const t = hetman.body.translation();
+    const yaw = hetman.yaw();
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    lootPickups.spawn({
+      kind,
+      fromX: t.x,
+      fromY: t.y,
+      fromZ: t.z,
+      toX: t.x + fx * 0.65,
+      toZ: t.z + fz * 0.65,
+    });
+  };
 
   const timer = new THREE.Timer();
   timer.connect(document);
@@ -280,28 +306,70 @@ async function boot(): Promise<void> {
       }
 
       const ht = hetman.body.translation();
+      const nearPickup = lootPickups.nearest(ht.x, ht.z);
+      const nearChest = lootChests.nearestClosed(ht.x, ht.z);
       const inHub = hireHub.contains(ht.x, ht.z);
-      if (inHub && !wasInHub) {
-        toast.show('Press E to hire');
+
+      let hint = '';
+      let focusRoot: THREE.Object3D | null = null;
+      if (nearPickup) {
+        hint = 'Press E to pick up';
+        focusRoot = nearPickup.root;
+      } else if (nearChest) {
+        hint = 'Press E to open chest';
+        focusRoot = nearChest.root;
+      } else if (inHub) {
+        hint = 'Press E to hire';
+        focusRoot = hireHub.interactRoot;
       }
-      wasInHub = inHub;
-      if (inHub && input.consumeInteract() && !hireBusy) {
-        hireBusy = true;
-        const pose = {
-          x: ht.x,
-          y: ht.y,
-          z: ht.z,
-          yaw: hetman.yaw(),
-        };
-        void squad.tryHire(pose).then((result) => {
-          hireBusy = false;
-          if (result === 'hired') {
-            toast.show(`Hired! (${squad.allies.length} allies)`);
-            playHireConfirm();
-          } else {
-            toast.show('Party full');
+      outlineFocus = focusInteractOutline(outlineFocus, focusRoot);
+      if (hint && hint !== wasInteractHint) toast.show(hint);
+      wasInteractHint = hint;
+
+      if (input.consumeInteract()) {
+        if (nearPickup) {
+          const prevKind = hetman.weaponKind();
+          const taken = lootPickups.take(nearPickup);
+          if (taken === 'gold') {
+            playLootGold();
+            toast.show('Gold!');
+          } else if (taken) {
+            dropWeaponAtFeet(prevKind);
+            void hetman.equipWeapon(taken).then(() => {
+              if (taken === 'light') {
+                playLootWeaponLight();
+                toast.show(`${CONFIG.loot.weapons.light.displayName} (light)`);
+              } else if (taken === 'heavy') {
+                playLootWeaponHeavy();
+                toast.show(`${CONFIG.loot.weapons.heavy.displayName} (heavy)`);
+              } else {
+                toast.show('KayKit saber (default)');
+              }
+            });
           }
-        });
+        } else if (nearChest) {
+          if (lootChests.tryOpen(nearChest)) {
+            playLootOpen();
+            follow.addTrauma(0.12, 0, 1);
+          }
+        } else if (inHub && !hireBusy) {
+          hireBusy = true;
+          const pose = {
+            x: ht.x,
+            y: ht.y,
+            z: ht.z,
+            yaw: hetman.yaw(),
+          };
+          void squad.tryHire(pose).then((result) => {
+            hireBusy = false;
+            if (result === 'hired') {
+              toast.show(`Hired! (${squad.allies.length} allies)`);
+              playHireConfirm();
+            } else {
+              toast.show('Party full');
+            }
+          });
+        }
       }
     }
 
@@ -361,6 +429,31 @@ async function boot(): Promise<void> {
     projectiles.update(dt);
     trails.update(dt);
     vignette.update(dt);
+
+    lootPickups.update(dt);
+    const ejects = lootChests.update(dt, {
+      trauma: (amp) => follow.addTrauma(amp, 0, 1),
+      ring: (x, z, heavy) => {
+        juice.emitOrderPulse(x, 0, z, heavy ? 'charge' : 'follow');
+      },
+      smoke: (x, y, z) => juice.emitSmokePuff(x, y, z, 0.8),
+    });
+    for (const ej of ejects) {
+      const fwdX = Math.sin(ej.chest.rotY);
+      const fwdZ = Math.cos(ej.chest.rotY);
+      const dist = CONFIG.loot.ejectDistanceM;
+      lootPickups.spawn({
+        kind: ej.kind,
+        fromX: ej.chest.x,
+        fromY: 0.55,
+        fromZ: ej.chest.z,
+        toX: ej.chest.x + fwdX * dist,
+        toZ: ej.chest.z + fwdZ * dist,
+      });
+      if (ej.kind === 'gold') playLootGold();
+      else if (ej.kind === 'light') playLootWeaponLight();
+      else if (ej.kind === 'heavy') playLootWeaponHeavy();
+    }
 
     hetman.animator.update(
       juice.isFrozen(hetman) || hetman.downed ? 0 : dt,

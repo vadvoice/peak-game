@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const loader = new GLTFLoader();
 
@@ -9,6 +10,22 @@ const _center = new THREE.Vector3();
 
 export async function loadGltf(url: string): Promise<GLTF> {
   return loader.loadAsync(url);
+}
+
+/** Scene.clone(true) breaks skinned glTF; use SkeletonUtils when needed. */
+export function cloneGltfScene(source: THREE.Object3D): THREE.Object3D {
+  let skinned = false;
+  source.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh) skinned = true;
+  });
+  const root = skinned ? SkeletonUtils.clone(source) : source.clone(true);
+  root.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh) {
+      // Bind-pose AABB is often wrong after uniform scale on a parent.
+      obj.frustumCulled = false;
+    }
+  });
+  return root;
 }
 
 /** Enable shadows on every mesh under a loaded root. */

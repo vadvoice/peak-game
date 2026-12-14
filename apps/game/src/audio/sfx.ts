@@ -265,3 +265,63 @@ export function playHireConfirm(): void {
   beep(280, 0.09, 'triangle', 0.06);
   beep(360, 0.12, 'sine', 0.04);
 }
+
+/** Loot chest metal rattle / lid start (§1.8). */
+export function playLootOpen(): void {
+  const a = playBuffer('whoosh_b', {
+    gain: 0.28,
+    playbackRate: pitch() * 0.75,
+  });
+  const b = playBuffer('impact_a', {
+    gain: 0.22,
+    playbackRate: pitch() * 0.7,
+  });
+  if (a || b) return;
+  beep(140, 0.12, 'sawtooth', 0.06);
+  beep(90, 0.18, 'triangle', 0.05);
+}
+
+/** Gold pickup sting. */
+export function playLootGold(): void {
+  const a = playBuffer('impact_a', {
+    gain: 0.28,
+    playbackRate: pitch() * 1.45,
+  });
+  const b = playBuffer('whoosh_a', {
+    gain: 0.16,
+    playbackRate: pitch() * 1.3,
+  });
+  if (a || b) return;
+  beep(520, 0.09, 'sine', 0.05);
+  beep(680, 0.12, 'triangle', 0.04);
+}
+
+/** Light weapon reveal sting. */
+export function playLootWeaponLight(): void {
+  const a = playBuffer('impact_a', {
+    gain: 0.3,
+    playbackRate: pitch() * 1.35,
+  });
+  const b = playBuffer('whoosh_a', {
+    gain: 0.2,
+    playbackRate: pitch() * 1.2,
+  });
+  if (a || b) return;
+  beep(420, 0.08, 'sine', 0.05);
+  beep(560, 0.1, 'triangle', 0.04);
+}
+
+/** Heavy weapon reveal sting. */
+export function playLootWeaponHeavy(): void {
+  const a = playBuffer('impact_b', {
+    gain: 0.38,
+    playbackRate: pitch() * 0.85,
+  });
+  const b = playBuffer('whoosh_b', {
+    gain: 0.22,
+    playbackRate: pitch() * 0.8,
+  });
+  if (a || b) return;
+  beep(180, 0.12, 'sawtooth', 0.07);
+  beep(240, 0.14, 'triangle', 0.05);
+}

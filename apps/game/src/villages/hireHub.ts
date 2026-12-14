@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
+import { ensureInteractOutline } from '../feel/interactOutline';
 import type { PhysicsWorld } from '../physics/world';
 
 export type HireHub = {
@@ -11,6 +12,8 @@ export type HireHub = {
   contains: (x: number, z: number) => boolean;
   /** Soft debug ring (skip camera collision). */
   marker: THREE.Object3D;
+  /** Well mesh root for interact outline. */
+  interactRoot: THREE.Object3D;
 };
 
 function placeClone(
@@ -20,7 +23,7 @@ function placeClone(
   z: number,
   rotY: number,
   targetHeight: number,
-): void {
+): THREE.Object3D {
   const inst = src.clone(true);
   enableShadows(inst);
   inst.rotation.y = rotY;
@@ -28,6 +31,7 @@ function placeClone(
   inst.position.x += x;
   inst.position.z += z;
   parent.add(inst);
+  return inst;
 }
 
 /**
@@ -49,7 +53,8 @@ export async function createHireHub(
   const houseH = targetHeightFor('shipped-house', CONFIG.world);
   const { well, houses, hireRadius } = CONFIG.hub;
 
-  placeClone(wellGltf.scene, root, well.x, well.z, 0.6, 2.0);
+  const wellRoot = placeClone(wellGltf.scene, root, well.x, well.z, 0.6, 2.0);
+  ensureInteractOutline(wellRoot);
   for (const h of houses) {
     placeClone(houseGltf.scene, root, h.x, h.z, h.rotY, houseH * 0.95);
   }
@@ -79,5 +84,6 @@ export async function createHireHub(
       return Math.hypot(x - well.x, z - well.z) <= hireRadius;
     },
     marker: ring,
+    interactRoot: wellRoot,
   };
 }
