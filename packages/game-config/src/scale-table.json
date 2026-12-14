@@ -182,6 +182,34 @@
       "runtimeScale": 0.5351,
       "notes": "native Y=1.7753m → swordLength=0.95m (scale 0.5351)"
     },
+    "shipped-loot-chest-iron": {
+      "path": "apps/game/public/models/props/Chest_Iron.gltf",
+      "nativeHeight": 0.7152,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.3982,
+      "notes": "Quaternius Chest_Wood shipped as iron-banded loot chest (Chest_Legendary glTF absent). native Y=0.7152m → propHeight=1m"
+    },
+    "shipped-sword-bronze": {
+      "path": "apps/game/public/models/weapons/Sword_Bronze.gltf",
+      "nativeHeight": 1.1322,
+      "targetKey": "swordLength",
+      "runtimeScale": 0.8391,
+      "notes": "Light loot weapon. native Y=1.1322m → swordLength=0.95m"
+    },
+    "shipped-axe-bronze": {
+      "path": "apps/game/public/models/weapons/Axe_Bronze.gltf",
+      "nativeHeight": 0.8269,
+      "targetKey": "swordLength",
+      "runtimeScale": 1.1489,
+      "notes": "Heavy loot weapon. native Y=0.8269m → swordLength=0.95m"
+    },
+    "shipped-coin-pile": {
+      "path": "apps/game/public/models/props/Coin_Pile.gltf",
+      "nativeHeight": 0.0735,
+      "targetKey": "coinPileHeight",
+      "runtimeScale": 4.7619,
+      "notes": "Gold loot pickup. native Y=0.0735m → coinPileHeight=0.35m"
+    },
     "shipped-flag-blue": {
       "path": "apps/game/public/models/environment/flag_blue.gltf",
       "nativeHeight": 0.2775,
@@ -343,6 +371,22 @@
       "destructible": true,
       "hp": 112,
       "notes": "local crate @ propHeight scale 1.0742; ~4 Hetman sabers @ 28 dmg"
+    },
+    "prop-loot-chest-iron": {
+      "shape": "box",
+      "halfExtents": [
+        0.89,
+        0.5,
+        0.53
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": false,
+      "notes": "local iron loot chest @ propHeight scale 1.3982; interact-open only"
     },
     "prop-fence-post": {
       "shape": "capsule",

@@ -310,6 +310,39 @@ export const CONFIG = {
     barkDurationMs: 1400,
     hornCooldownMs: 8000,
   },
+  /**
+   * Interact-open iron loot chests (§1.8 / §4.10).
+   * Three metal chests in an east-verge row (parallel to path −Z) — gold / light / heavy.
+   * Row at x≈6 m: ~1.8 m east of dirt edge (path 4.5 m wide), outside verge fence (~3.7 m).
+   * Spacing along Z: half-depth ~0.89 + rowGapM 0.35 → center pitch 2.13 m.
+   */
+  loot: {
+    interactRadius: 2.4,
+    pickupRadius: 2.0,
+    rowGapM: 0.35,
+    ejectDistanceM: 1.2,
+    ejectDurationSec: 0.45,
+    openDurationSec: 2.4,
+    /** Cumulative phase ends as fractions of openDurationSec. */
+    phaseEnds: [0.167, 0.271, 0.375, 0.583, 0.708, 1],
+    chests: [
+      { x: 6, z: 40, rotY: -Math.PI / 2, outcome: 'gold' },
+      { x: 6, z: 42.13, rotY: -Math.PI / 2, outcome: 'weapon_light' },
+      { x: 6, z: 44.26, rotY: -Math.PI / 2, outcome: 'weapon_heavy' },
+    ],
+    weapons: {
+      light: {
+        damageScale: 0.85,
+        durationScale: 0.9,
+        displayName: 'Bronze Saber',
+      },
+      heavy: {
+        damageScale: 1.35,
+        durationScale: 1.2,
+        displayName: 'Bronze Axe',
+      },
+    },
+  },
   spawn: {
     /** South hire hub on elongated strip (P4); path runs −Z to fort gate. */
     hetman: { x: 0, y: 1.5, z: 48 },
@@ -337,6 +370,8 @@ export const CONFIG = {
     houseHeight: 4.5,
     watchtowerHeight: 7.0,
     propHeight: 1.0,
+    /** Floor gold pile visual height (Coin_Pile is tiny native). */
+    coinPileHeight: 0.35,
     grassHeight: 0.45,
     vergeFenceHeight: 1.2,
     swordLength: 0.95,

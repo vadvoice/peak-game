@@ -33,6 +33,9 @@ export type {
   JuiceConfig,
   CommandFeelConfig,
   LightsConfig,
+  LootBoxOutcome,
+  LootChestPlace,
+  LootConfig,
   MotionFeelConfig,
   OrdersConfig,
   PartyConfig,
@@ -45,6 +48,7 @@ export type {
   SpawnConfig,
   Vec2XZ,
   Vec3,
+  WeaponLoadoutConfig,
   WorldHeightKey,
   WorldScaleConfig,
 } from './types';

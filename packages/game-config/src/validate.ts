@@ -19,6 +19,7 @@ export function assertGameConfig(config: GameConfig): void {
     encounter,
     juice,
     destructibles,
+    loot,
     hp,
     fog,
     lights,
@@ -443,6 +444,57 @@ export function assertGameConfig(config: GameConfig): void {
     fail('destructibles.propHitstopMs must be in 0..67');
   }
 
+  if (!(loot.interactRadius > 0.5 && loot.interactRadius <= 6)) {
+    fail('loot.interactRadius must be in (0.5, 6]');
+  }
+  if (!(loot.pickupRadius > 0.5 && loot.pickupRadius <= 6)) {
+    fail('loot.pickupRadius must be in (0.5, 6]');
+  }
+  if (!(loot.rowGapM >= 0.15 && loot.rowGapM <= 1.5)) {
+    fail('loot.rowGapM must be in [0.15, 1.5]');
+  }
+  if (!(loot.ejectDistanceM > 0.4 && loot.ejectDistanceM <= 3)) {
+    fail('loot.ejectDistanceM must be in (0.4, 3]');
+  }
+  if (!(loot.ejectDurationSec > 0.1 && loot.ejectDurationSec <= 1.5)) {
+    fail('loot.ejectDurationSec must be in (0.1, 1.5]');
+  }
+  if (!(loot.openDurationSec >= 1 && loot.openDurationSec <= 5)) {
+    fail('loot.openDurationSec must be in [1, 5]');
+  }
+  if (loot.phaseEnds.length !== 6) {
+    fail('loot.phaseEnds must have 6 cumulative fractions');
+  }
+  let prevPhase = 0;
+  for (const [i, end] of loot.phaseEnds.entries()) {
+    if (!(end > prevPhase && end <= 1 + 1e-6)) {
+      fail(`loot.phaseEnds[${i}] must be increasing in (0, 1]`);
+    }
+    prevPhase = end;
+  }
+  if (!(loot.chests.length >= 1)) fail('loot.chests must have ≥1 place');
+  for (const [i, c] of loot.chests.entries()) {
+    if (
+      c.outcome !== 'gold' &&
+      c.outcome !== 'weapon_light' &&
+      c.outcome !== 'weapon_heavy'
+    ) {
+      fail(`loot.chests[${i}].outcome invalid`);
+    }
+  }
+  for (const key of ['light', 'heavy'] as const) {
+    const w = loot.weapons[key];
+    if (!(w.damageScale > 0 && w.damageScale <= 3)) {
+      fail(`loot.weapons.${key}.damageScale must be in (0, 3]`);
+    }
+    if (!(w.durationScale > 0 && w.durationScale <= 3)) {
+      fail(`loot.weapons.${key}.durationScale must be in (0, 3]`);
+    }
+    if (!w.displayName.trim()) {
+      fail(`loot.weapons.${key}.displayName required`);
+    }
+  }
+
   if (!(hp.max > 0)) fail('hp.max must be > 0');
   if (!(hp.regenPerSec >= 0 && hp.regenDelaySec >= 0)) {
     fail('hp regenPerSec/regenDelaySec must be >= 0');
@@ -558,6 +610,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(world.propHeight > 0 && world.propHeight < world.humanHeight)) {
     fail('world.propHeight must be in (0, humanHeight)');
   }
+  if (!(world.coinPileHeight > 0 && world.coinPileHeight <= world.propHeight)) {
+    fail('world.coinPileHeight must be in (0, propHeight]');
+  }
   if (!(world.grassHeight > 0 && world.grassHeight < world.humanHeight)) {
     fail('world.grassHeight must be in (0, humanHeight)');
   }
@@ -613,6 +668,10 @@ export function assertGameConfig(config: GameConfig): void {
     'shipped-crate-wooden',
     'shipped-prop-wagon',
     'shipped-sword-1handed',
+    'shipped-loot-chest-iron',
+    'shipped-sword-bronze',
+    'shipped-axe-bronze',
+    'shipped-coin-pile',
     'shipped-flag-blue',
     'shipped-flag-red',
   ] as const;
@@ -638,6 +697,7 @@ export function assertGameConfig(config: GameConfig): void {
     'palisade-rear-right',
     'prop-barrel',
     'prop-crate',
+    'prop-loot-chest-iron',
     'prop-fence-post',
     'prop-wagon',
     'prop-house',

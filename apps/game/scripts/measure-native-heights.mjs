@@ -64,6 +64,7 @@ function readWorldHeights() {
     houseHeight: pick('houseHeight'),
     watchtowerHeight: pick('watchtowerHeight'),
     propHeight: pick('propHeight'),
+    coinPileHeight: pick('coinPileHeight'),
     grassHeight: pick('grassHeight'),
     vergeFenceHeight: pick('vergeFenceHeight'),
     swordLength: pick('swordLength'),

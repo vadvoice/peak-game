@@ -442,6 +442,8 @@ export type WorldScaleConfig = {
   watchtowerHeight: number;
   /** Camp clutter (barrel / crate) height. */
   propHeight: number;
+  /** Loot gold pile target height. */
+  coinPileHeight: number;
   /** Kenney grass / bush clump height. */
   grassHeight: number;
   /** Path-verge garden fence post height (not fort palisade). */
@@ -466,10 +468,59 @@ export type WorldHeightKey =
   | 'houseHeight'
   | 'watchtowerHeight'
   | 'propHeight'
+  | 'coinPileHeight'
   | 'grassHeight'
   | 'vergeFenceHeight'
   | 'swordLength'
   | 'bannerHeight';
+
+/** Loot chest outcome after lid peak (§1.8). */
+export type LootBoxOutcome = 'gold' | 'weapon_light' | 'weapon_heavy';
+
+export type LootChestPlace = {
+  x: number;
+  z: number;
+  rotY: number;
+  /** Fixed test outcome (sandbox). */
+  outcome: LootBoxOutcome;
+};
+
+export type WeaponLoadoutConfig = {
+  /** Multiplier on combat.saberDamage while this loadout is equipped. */
+  damageScale: number;
+  /** Multiplier on combo windup+active+recover duration (higher = slower). */
+  durationScale: number;
+  displayName: string;
+};
+
+export type LootConfig = {
+  /** E radius for closed chests. */
+  interactRadius: number;
+  /** E radius for floor pickups (gold / weapons). */
+  pickupRadius: number;
+  /** Clear gap between chest AABBs in the test row (m). */
+  rowGapM: number;
+  /** Arc eject distance in front of chest (m). */
+  ejectDistanceM: number;
+  /** Arc flight duration (s). */
+  ejectDurationSec: number;
+  /** Full RewardReveal open budget (s). */
+  openDurationSec: number;
+  /** Phase end times as fractions of openDurationSec (wobble, stretch, slam, lidPeak, shockwave, burstEnd). */
+  phaseEnds: readonly [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  chests: readonly LootChestPlace[];
+  weapons: {
+    light: WeaponLoadoutConfig;
+    heavy: WeaponLoadoutConfig;
+  };
+};
 
 export type GameConfig = {
   player: PlayerConfig;
@@ -481,6 +532,7 @@ export type GameConfig = {
   encounter: EncounterConfig;
   juice: JuiceConfig;
   destructibles: DestructiblesConfig;
+  loot: LootConfig;
   hp: HpConfig;
   fog: FogConfig;
   lights: LightsConfig;
