@@ -3,14 +3,22 @@ import { getAudioContext, getBus, resumeAudio } from './context';
 const CROSSFADE_SEC = 1.2;
 const BED_GAIN = 0.85;
 
+/** South of this Z → forest/hub bed; north → fort approach. */
 export const AMB_Z_FOREST = 28;
+/** Soft river corridor band (still forest_steppe until amb.dnipro ships). */
+export const AMB_Z_RIVER_LO = 18;
+export const AMB_Z_RIVER_HI = 48;
+/** Fort courtyard / gate approach marker. */
 export const AMB_Z_FORT = 8;
+/** Far overlook / ridge (still fort_approach until a dedicated bed exists). */
+export const AMB_Z_OVERLOOK = -20;
 
 type AmbId = 'forest_steppe' | 'fort_approach' | 'none';
 
 const URLS: Record<Exclude<AmbId, 'none'>, string> = {
   forest_steppe: '/audio/ambience/amb_forest_steppe_a.mp3',
   fort_approach: '/audio/ambience/amb_fort_approach_a.mp3',
+  // amb.dnipro / overlook beds: add URL only when the mp3 ships (soft-fail load).
 };
 
 const buffers = new Map<string, AudioBuffer>();
@@ -77,6 +85,20 @@ function startLoop(id: Exclude<AmbId, 'none'>): void {
   src.connect(gain);
   src.start();
   currentSrc = src;
+}
+
+/**
+ * Resolve strip ambience from Hetman Z.
+ * River / overlook zones are marked for future beds; today they reuse the two shipped loops.
+ */
+export function ambienceIdForZ(z: number): Exclude<AmbId, 'none'> {
+  if (z > AMB_Z_FOREST) return 'forest_steppe';
+  return 'fort_approach';
+}
+
+/** True when player is in the soft river corridor (visual band / future amb.dnipro). */
+export function inRiverAmbienceBand(z: number): boolean {
+  return z >= AMB_Z_RIVER_LO && z <= AMB_Z_RIVER_HI;
 }
 
 export function setAmbience(id: AmbId): void {

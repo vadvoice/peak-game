@@ -4,6 +4,7 @@ import { CONFIG } from '@peak/game-config';
 import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
+import { sampleHeight } from './landform';
 
 /** Passive practice target: takes hits, never fights back, respawns. */
 export type Dummy = Damageable & {
@@ -33,9 +34,11 @@ export function createDummies(
   });
 
   for (const { x, y, z } of CONFIG.encounter.dummies) {
+    // Config y is capsule-center offset above flat ground (y=0); lift with terrain.
+    const spawnY = sampleHeight(x, z) + y;
     const body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(x, y, z)
+        .setTranslation(x, spawnY, z)
         .setLinearDamping(0.85)
         .setAngularDamping(2.2)
         .setCanSleep(true),
@@ -77,7 +80,7 @@ export function createDummies(
       hp: CONFIG.dummy.maxHp,
       maxHp: CONFIG.dummy.maxHp,
       alive: true,
-      spawnPos: { x, y, z },
+      spawnPos: { x, y: spawnY, z },
       respawnIn: 0,
       baseColor: meshMat.color.clone(),
       flashMaterials: [meshMat],

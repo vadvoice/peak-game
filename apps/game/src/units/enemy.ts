@@ -25,6 +25,7 @@ import {
 } from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
+import { sampleHeight } from '../world/landform';
 import {
   createCharacterAnimator,
   type CharacterAnimator,
@@ -129,7 +130,9 @@ export async function createEnemy(
 ): Promise<Enemy> {
   const { rapier: RAPIER, world } = physics;
   const cfg = CONFIG.enemy;
-  const y = CONFIG.encounter.hostileSpawnY;
+  // hostileSpawnY is capsule-center offset above flat ground; lift with terrain.
+  const y =
+    sampleHeight(home.x, home.z) + CONFIG.encounter.hostileSpawnY;
   const capsuleHeight = cfg.capsuleHalfHeight * 2 + cfg.capsuleRadius * 2;
   const id = enemyId++;
 

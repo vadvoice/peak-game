@@ -3,6 +3,7 @@ import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
 import { ensureInteractOutline } from '../feel/interactOutline';
 import type { PhysicsWorld } from '../physics/world';
+import { sampleHeight } from '../world/landform';
 
 export type HireHub = {
   /** World XZ of the hire well. */
@@ -23,11 +24,12 @@ function placeClone(
   z: number,
   rotY: number,
   targetHeight: number,
+  feetY: number,
 ): THREE.Object3D {
   const inst = src.clone(true);
   enableShadows(inst);
   inst.rotation.y = rotY;
-  placeProp(inst, { targetHeight });
+  placeProp(inst, { targetHeight, feetY });
   inst.position.x += x;
   inst.position.z += z;
   parent.add(inst);
@@ -53,10 +55,27 @@ export async function createHireHub(
   const houseH = targetHeightFor('shipped-house', CONFIG.world);
   const { well, houses, hireRadius } = CONFIG.hub;
 
-  const wellRoot = placeClone(wellGltf.scene, root, well.x, well.z, 0.6, 2.0);
+  const wellFeet = sampleHeight(well.x, well.z);
+  const wellRoot = placeClone(
+    wellGltf.scene,
+    root,
+    well.x,
+    well.z,
+    0.6,
+    2.0,
+    wellFeet,
+  );
   ensureInteractOutline(wellRoot);
   for (const h of houses) {
-    placeClone(houseGltf.scene, root, h.x, h.z, h.rotY, houseH * 0.95);
+    placeClone(
+      houseGltf.scene,
+      root,
+      h.x,
+      h.z,
+      h.rotY,
+      houseH * 0.95,
+      sampleHeight(h.x, h.z),
+    );
   }
 
   // Ground ring — readable hire volume without HUD spam.
@@ -71,7 +90,7 @@ export async function createHireHub(
     }),
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.set(well.x, 0.04, well.z);
+  ring.position.set(well.x, wellFeet + 0.04, well.z);
   ring.userData.skipCameraCollision = true;
   root.add(ring);
 

@@ -14,6 +14,7 @@ import {
 import { ensureInteractOutline } from '../feel/interactOutline';
 import type { PhysicsWorld } from '../physics/world';
 import type { HetmanWeaponKind } from '../units/weapon';
+import { sampleHeight } from './landform';
 import type { LootPickupSystem } from './lootPickups';
 import { addLocalTableCollider } from './staticColliders';
 
@@ -102,9 +103,10 @@ export async function createLootChests(
   let busy = false;
 
   for (const place of CONFIG.loot.chests) {
+    const feetY = sampleHeight(place.x, place.z);
     const root = new THREE.Group();
     root.name = `lootChest_${place.outcome}`;
-    root.position.set(place.x, 0, place.z);
+    root.position.set(place.x, feetY, place.z);
     root.rotation.y = place.rotY;
 
     const model = cloneGltfScene(chestGltf.scene);
@@ -146,6 +148,7 @@ export async function createLootChests(
       place.z,
       place.rotY,
       1,
+      feetY,
     );
 
     ensureInteractOutline(root);

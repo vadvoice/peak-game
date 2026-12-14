@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
+import { sampleHeight } from './landform';
 
 export type GateBanner = {
   root: THREE.Group;
@@ -19,7 +20,7 @@ export async function createGateBanner(scene: THREE.Scene): Promise<GateBanner> 
   const yaw = CONFIG.encounter.bannerYaw;
 
   const root = new THREE.Group();
-  root.position.set(x, 0, z);
+  root.position.set(x, sampleHeight(x, z), z);
   root.rotation.y = yaw;
 
   const place = (src: THREE.Object3D): THREE.Object3D => {

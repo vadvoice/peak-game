@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import { createOrderState, ORDER_BARKS } from './ai/orders';
-import { AMB_Z_FOREST, setAmbience } from './audio/ambience';
+import {
+  AMB_Z_FOREST,
+  ambienceIdForZ,
+  setAmbience,
+} from './audio/ambience';
 import { setMusic } from './audio/music';
 import {
   playClash,
@@ -28,6 +32,7 @@ import {
   preloadSfx,
 } from './audio/sfx';
 import { createFollowCamera } from './camera/followCamera';
+import { createOverlookDirector } from './camera/overlookDirector';
 import type { Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
 import { createProjectilePool } from './combat/projectilePool';
@@ -41,8 +46,8 @@ import { createEncounter } from './game/encounter';
 import { InputActions } from './input/actions';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createHetman } from './player/hetmanController';
+import { createAtmosphere } from './rendering/atmosphere';
 import { createRenderer } from './rendering/createRenderer';
-import { applyFog } from './rendering/fog';
 import { addLights } from './rendering/lights';
 import { addControlsHint } from './ui/controlsHint';
 import { createDeathOverlay } from './ui/deathOverlay';
@@ -55,7 +60,7 @@ import { createEnemies } from './units/enemy';
 import { createSquad } from './units/squad';
 import { createHireHub } from './villages/hireHub';
 import { createGateBanner } from './world/banner';
-import { buildTestChunk } from './world/buildTestChunk';
+import { composeStrip } from './world/composeStrip';
 import { createDebrisPool } from './world/debrisPool';
 import {
   createDestructibleBreakBudget,
@@ -67,6 +72,7 @@ import {
   updateDummies,
 } from './world/dummies';
 import type { DestructibleProp } from './world/destructibles';
+import { sampleHeight } from './world/landform';
 import { createLootChests } from './world/lootChests';
 import { createLootPickups } from './world/lootPickups';
 import type { HetmanWeaponKind } from './units/weapon';
@@ -78,18 +84,21 @@ async function boot(): Promise<void> {
   preloadSfx();
 
   const { renderer, scene, camera } = createRenderer(app);
-  applyFog(scene);
   const sun = addLights(scene);
+  const atmosphere = createAtmosphere(scene, sun);
 
   const physics = await createPhysicsWorld();
   const debris = createDebrisPool(physics, scene);
   const destructibleBudget = createDestructibleBreakBudget();
-  const destructibles: DestructibleProp[] = await buildTestChunk(
+  const strip = await composeStrip({
     physics,
     scene,
+    sun,
     debris,
-    destructibleBudget,
-  );
+    breakBudget: destructibleBudget,
+  });
+  const destructibles: DestructibleProp[] = strip.destructibles;
+  const chimneySmoke = strip.smoke;
   const hireHub = await createHireHub(physics, scene);
   const lootPickups = await createLootPickups(scene);
   const lootChests = await createLootChests(physics, scene, lootPickups);
@@ -117,6 +126,7 @@ async function boot(): Promise<void> {
     new THREE.Vector3(spawn.x + 2.5, 0, spawn.z - 2),
   );
   const follow = createFollowCamera(camera);
+  const overlook = createOverlookDirector(follow);
   const input = new InputActions(renderer.domElement);
   const orders = createOrderState('follow');
   const toast = createOrderToast(app);
@@ -440,6 +450,7 @@ async function boot(): Promise<void> {
     juice.update(dt);
     commandFeel.update(dt);
     dust.update(dt);
+    chimneySmoke.update(dt);
     projectiles.update(dt);
     trails.update(dt);
     vignette.update(dt);
@@ -448,7 +459,12 @@ async function boot(): Promise<void> {
     const ejects = lootChests.update(dt, {
       trauma: (amp) => follow.addTrauma(amp, 0, 1),
       ring: (x, z, heavy) => {
-        juice.emitOrderPulse(x, 0, z, heavy ? 'charge' : 'follow');
+        juice.emitOrderPulse(
+          x,
+          sampleHeight(x, z),
+          z,
+          heavy ? 'charge' : 'follow',
+        );
       },
       smoke: (x, y, z) => juice.emitSmokePuff(x, y, z, 0.8),
     });
@@ -456,10 +472,11 @@ async function boot(): Promise<void> {
       const fwdX = Math.sin(ej.chest.rotY);
       const fwdZ = Math.cos(ej.chest.rotY);
       const dist = CONFIG.loot.ejectDistanceM;
+      const chestY = ej.chest.root.position.y;
       lootPickups.spawn({
         kind: ej.kind,
         fromX: ej.chest.x,
-        fromY: 0.55,
+        fromY: chestY + 0.55,
         fromZ: ej.chest.z,
         toX: ej.chest.x + fwdX * dist,
         toZ: ej.chest.z + fwdZ * dist,
@@ -678,7 +695,7 @@ async function boot(): Promise<void> {
     sun.position.set(target.x + 18, target.y + 32, target.z + 20);
 
     // Region beds + music: south hub calm vs fort approach / skirmish.
-    setAmbience(t.z > AMB_Z_FOREST ? 'forest_steppe' : 'fort_approach');
+    setAmbience(ambienceIdForZ(t.z));
     {
       let anyHostile = false;
       for (const h of hostiles) {
@@ -697,12 +714,15 @@ async function boot(): Promise<void> {
     }
 
     const dashLead = hetman.dashCameraLead();
+    // Overlook bias before follow so this frame’s framing includes ridge mix.
+    overlook.update(dt, { x: t.x, z: t.z });
     follow.update(dt, input, target, scene, {
       characterYaw: hetman.yaw(),
       moving,
       death: hetman.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
+    atmosphere.update(dt);
 
     input.endFrame();
     renderer.render(scene, camera);

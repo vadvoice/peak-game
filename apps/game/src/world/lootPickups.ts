@@ -7,6 +7,7 @@ import {
 } from '../assets/loadGltf';
 import { ensureInteractOutline } from '../feel/interactOutline';
 import type { HetmanWeaponKind } from '../units/weapon';
+import { sampleHeight } from './landform';
 
 export type FloorPickupKind = 'gold' | HetmanWeaponKind;
 
@@ -135,7 +136,7 @@ export async function createLootPickups(
       fromY: spec.fromY,
       fromZ: spec.fromZ,
       toX: spec.toX,
-      toY: 0.02,
+      toY: sampleHeight(spec.toX, spec.toZ) + 0.02,
       toZ: spec.toZ,
     });
   };
