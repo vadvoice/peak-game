@@ -260,6 +260,63 @@ export const CONFIG = {
     color: 0xc9a66a,
     density: 0.034,
   },
+  /** Stream A — Sky.js + sun-linked Exp2 haze (warm amber; midground-readable density). */
+  atmosphere: {
+    fogColor: 0xc9a66a,
+    /** Slightly under legacy 0.034 so midground reads through Exp2. */
+    fogDensity: 0.022,
+    backgroundMul: 0.55,
+    sunLinkedFog: true,
+    hazeHeightRefM: 12,
+    hazeHeightMul: 0.55,
+  },
+  /** Stream B — strip AABB + heightfield authoring. */
+  landform: {
+    stripWidthM: 80,
+    stripLengthM: 160,
+    stripCenterZ: 10,
+    cellsX: 48,
+    cellsZ: 96,
+    /** Multi-meter soft noise so mid/approach undulates (was 0.55 — reads flat). */
+    noiseAmpM: 2.8,
+    noiseFreq: 0.028,
+    rollAmpM: 2.2,
+    rollFreqX: 0.038,
+    rollFreqZ: 0.024,
+    pathHalfWidthM: 2.25,
+    pathFeatherM: 2.0,
+    riverDepthM: 2.0,
+    riverHalfWidthM: 3.6,
+    waterSurfaceOffsetM: 0.12,
+    overlookHeightM: 4.6,
+    slopeGrassCount: 420,
+    slopeTreeCount: 48,
+    slopeRockCount: 28,
+  },
+  /** Stream C — far hill/tree proxies outside the play ring (no physics). */
+  distanceMass: {
+    enabled: true,
+    proxyStartM: 90,
+  },
+  /**
+   * Stream E — overlook framing on landform west ridge (spine ≈ x=-28, z≈28).
+   * AABB matches B’s overlookRaise footprint: X ∈ [−40,−16], Z ∈ [8, 48].
+   */
+  overlook: {
+    enabled: true,
+    distance: 16,
+    height: 12,
+    pitch: 0.55,
+    fov: 62,
+    trigger: {
+      minX: -40,
+      maxX: -16,
+      minZ: 8,
+      maxZ: 48,
+    },
+    blendInSec: 1.25,
+    blendOutSec: 1,
+  },
   lights: {
     hemiSky: 0xffe4b8,
     hemiGround: 0x4a3824,

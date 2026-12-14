@@ -339,6 +339,95 @@ export type FogConfig = {
   density: number;
 };
 
+/** Sky + sun-linked fog (stream A). Fog apply prefers these over legacy `fog` when set. */
+export type AtmosphereConfig = {
+  fogColor: number;
+  fogDensity: number;
+  /** Scene background = fogColor × this (soft clear under Sky dome). */
+  backgroundMul: number;
+  /** When true, stream A tints fog toward the key DirectionalLight color. */
+  sunLinkedFog: boolean;
+  /**
+   * Camera Y (m) where valley→ridge haze eases.
+   * Density lerps from fogDensity (valley) to fogDensity×hazeHeightMul (ridge).
+   */
+  hazeHeightRefM: number;
+  /** Density scale at/above hazeHeightRefM (1 = flat; <1 = thinner on ridges). */
+  hazeHeightMul: number;
+};
+
+/** Heightfield / river strip (stream B). */
+export type LandformConfig = {
+  stripWidthM: number;
+  stripLengthM: number;
+  /** Ground mesh center Z on the hub→fort strip. */
+  stripCenterZ: number;
+  /** Rapier/visual heightfield cells along X (vertices = cellsX + 1). */
+  cellsX: number;
+  /** Rapier/visual heightfield cells along Z (vertices = cellsZ + 1). */
+  cellsZ: number;
+  /** Soft rolling noise amplitude (m) outside stamped flats. */
+  noiseAmpM: number;
+  /** Spatial frequency for strip noise (1/m). */
+  noiseFreq: number;
+  /** Long-wavelength roll amplitude (m) — readable hills from combat cam. */
+  rollAmpM: number;
+  /** Long-roll spatial frequency along X (1/m). */
+  rollFreqX: number;
+  /** Long-roll spatial frequency along Z (1/m). */
+  rollFreqZ: number;
+  /** Combat path corridor half-width before flatten feather (m). ~4.5 m full width. */
+  pathHalfWidthM: number;
+  /** Soft feather outside path / slab stamps (m). */
+  pathFeatherM: number;
+  /** River carve depth at centerline (m). */
+  riverDepthM: number;
+  /** River half-width at waterline (m). */
+  riverHalfWidthM: number;
+  /** Water surface above carved bed (m). */
+  waterSurfaceOffsetM: number;
+  /** Overlook ridge peak height (m). */
+  overlookHeightM: number;
+  /** Instanced grass / bush total target on slopes + banks (per clump family scaled). */
+  slopeGrassCount: number;
+  /** Extra procedural trees on slopes / ridge / river banks (no path block). */
+  slopeTreeCount: number;
+  /** Extra rocks on slopes / banks. */
+  slopeRockCount: number;
+};
+
+/** Far hill/tree proxies outside the play ring (stream C). */
+export type DistanceMassConfig = {
+  enabled: boolean;
+  /** Planar distance from strip center where proxies may start (m). */
+  proxyStartM: number;
+};
+
+/** XZ AABB for overlook ridge trigger (world meters). */
+export type OverlookTriggerAabb = {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+};
+
+/** Overlook framing over follow cam (stream E). */
+export type OverlookConfig = {
+  enabled: boolean;
+  distance: number;
+  height: number;
+  /** Look-down pitch (radians). */
+  pitch: number;
+  /** Optional wider FOV while overlooking; omit to keep combat FOV. */
+  fov: number;
+  /** Ridge trigger volume — CONFIG is source of truth if landform moves the ridge. */
+  trigger: OverlookTriggerAabb;
+  /** Seconds to ease into overlook framing. */
+  blendInSec: number;
+  /** Seconds to restore combat follow on exit (~1s). */
+  blendOutSec: number;
+};
+
 export type LightsConfig = {
   hemiSky: number;
   hemiGround: number;
@@ -559,6 +648,10 @@ export type GameConfig = {
   loot: LootConfig;
   hp: HpConfig;
   fog: FogConfig;
+  atmosphere: AtmosphereConfig;
+  landform: LandformConfig;
+  distanceMass: DistanceMassConfig;
+  overlook: OverlookConfig;
   lights: LightsConfig;
   party: PartyConfig;
   orders: OrdersConfig;

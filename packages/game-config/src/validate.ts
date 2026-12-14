@@ -22,6 +22,10 @@ export function assertGameConfig(config: GameConfig): void {
     loot,
     hp,
     fog,
+    atmosphere,
+    landform,
+    distanceMass,
+    overlook,
     lights,
     party,
     orders,
@@ -504,6 +508,94 @@ export function assertGameConfig(config: GameConfig): void {
   }
 
   if (!(fog.density >= 0)) fail('fog.density must be >= 0');
+  if (!(atmosphere.fogDensity >= 0)) fail('atmosphere.fogDensity must be >= 0');
+  if (!(atmosphere.backgroundMul > 0 && atmosphere.backgroundMul <= 1)) {
+    fail('atmosphere.backgroundMul must be in (0, 1]');
+  }
+  if (typeof atmosphere.sunLinkedFog !== 'boolean') {
+    fail('atmosphere.sunLinkedFog must be boolean');
+  }
+  if (!(atmosphere.hazeHeightRefM > 0)) {
+    fail('atmosphere.hazeHeightRefM must be > 0');
+  }
+  if (!(atmosphere.hazeHeightMul > 0 && atmosphere.hazeHeightMul <= 1)) {
+    fail('atmosphere.hazeHeightMul must be in (0, 1]');
+  }
+  if (!(landform.stripWidthM > 0 && landform.stripLengthM > 0)) {
+    fail('landform stripWidthM/stripLengthM must be > 0');
+  }
+  if (!Number.isFinite(landform.stripCenterZ)) {
+    fail('landform.stripCenterZ must be finite');
+  }
+  if (!(landform.cellsX >= 2 && landform.cellsZ >= 2)) {
+    fail('landform.cellsX/cellsZ must be >= 2');
+  }
+  if (!(landform.noiseAmpM >= 0)) fail('landform.noiseAmpM must be >= 0');
+  if (!(landform.noiseFreq > 0)) fail('landform.noiseFreq must be > 0');
+  if (!(landform.rollAmpM >= 0)) fail('landform.rollAmpM must be >= 0');
+  if (!(landform.rollFreqX > 0 && landform.rollFreqZ > 0)) {
+    fail('landform.rollFreqX/rollFreqZ must be > 0');
+  }
+  if (!(landform.pathHalfWidthM > 0)) {
+    fail('landform.pathHalfWidthM must be > 0');
+  }
+  if (!(landform.pathFeatherM >= 0)) {
+    fail('landform.pathFeatherM must be >= 0');
+  }
+  if (!(landform.riverDepthM > 0)) fail('landform.riverDepthM must be > 0');
+  if (!(landform.riverHalfWidthM > 0)) {
+    fail('landform.riverHalfWidthM must be > 0');
+  }
+  if (!(landform.waterSurfaceOffsetM >= 0 && landform.waterSurfaceOffsetM < 1)) {
+    fail('landform.waterSurfaceOffsetM must be in [0, 1)');
+  }
+  if (!(landform.overlookHeightM > 0)) {
+    fail('landform.overlookHeightM must be > 0');
+  }
+  if (!(landform.slopeGrassCount >= 0)) {
+    fail('landform.slopeGrassCount must be >= 0');
+  }
+  if (!(landform.slopeTreeCount >= 0)) {
+    fail('landform.slopeTreeCount must be >= 0');
+  }
+  if (!(landform.slopeRockCount >= 0)) {
+    fail('landform.slopeRockCount must be >= 0');
+  }
+  if (typeof distanceMass.enabled !== 'boolean') {
+    fail('distanceMass.enabled must be boolean');
+  }
+  if (!(distanceMass.proxyStartM > 0)) {
+    fail('distanceMass.proxyStartM must be > 0');
+  }
+  if (typeof overlook.enabled !== 'boolean') {
+    fail('overlook.enabled must be boolean');
+  }
+  if (!(overlook.distance > 0 && overlook.height > 0)) {
+    fail('overlook.distance/height must be > 0');
+  }
+  if (!(overlook.pitch >= 0 && overlook.pitch < Math.PI / 2)) {
+    fail('overlook.pitch must be in [0, π/2)');
+  }
+  if (!(overlook.fov > 0 && overlook.fov < 120)) {
+    fail('overlook.fov must be in (0, 120)');
+  }
+  const ot = overlook.trigger;
+  if (
+    !(
+      Number.isFinite(ot.minX) &&
+      Number.isFinite(ot.maxX) &&
+      Number.isFinite(ot.minZ) &&
+      Number.isFinite(ot.maxZ)
+    )
+  ) {
+    fail('overlook.trigger bounds must be finite');
+  }
+  if (!(ot.minX < ot.maxX && ot.minZ < ot.maxZ)) {
+    fail('overlook.trigger min must be < max on X and Z');
+  }
+  if (!(overlook.blendInSec > 0 && overlook.blendOutSec > 0)) {
+    fail('overlook.blendInSec/blendOutSec must be > 0');
+  }
   if (!(lights.hemiIntensity >= 0 && lights.sunIntensity >= 0)) {
     fail('light intensities must be >= 0');
   }
