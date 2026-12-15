@@ -24,6 +24,7 @@ import type { PhysicsWorld } from '../physics/world';
 import { createAlly, type Ally } from './ally';
 import { moveAlly } from './allyMove';
 import type { CharacterClips } from './characterAnimator';
+import { promoteVillagerToAlly, type Villager } from './villager';
 
 export type HireResult = 'hired' | 'full';
 
@@ -56,8 +57,8 @@ export type Squad = {
   snapshotHoldSlots: (pose: HetmanPose) => void;
   /** Snap allies onto Follow slots (respawn / restart). */
   reform: (pose: HetmanPose) => void;
-  /** Grow party by one ally up to partyHireableMax(). */
-  tryHire: (pose: HetmanPose) => Promise<HireResult>;
+  /** Promote a village NPC into the squad (keeps Rogue mesh). */
+  tryHire: (villager: Villager) => Promise<HireResult>;
 };
 
 const GROUND_RAY_MAX = 8;
@@ -192,38 +193,21 @@ export async function createSquad(
     }
   };
 
-  const tryHire = async (pose: HetmanPose): Promise<HireResult> => {
+  const tryHire = async (villager: Villager): Promise<HireResult> => {
     if (allies.length >= partyHireableMax()) return 'full';
     const i = allies.length;
-    const slots = computeFollowSlots(
-      pose,
-      offsets,
-      i + 1,
-      [
-        ...allies.map((a) => a.slotLag),
-        CONFIG.party.allySlotLags[i] ?? 0.4,
-      ],
-    );
-    const slot = slots[i]!;
-    const y = groundCapsuleY(RAPIER, world, slot.x, pose.y + 2, slot.z);
-    const ally = await createAlly(
-      physics,
-      scene,
-      { x: slot.x, y, z: slot.z },
-      clips,
-      {
-        tintHue: 0.06 + i * 0.03,
-        speedScale: CONFIG.party.allySpeedScales[i] ?? 1,
-        slotLag: CONFIG.party.allySlotLags[i] ?? 0.4,
-      },
-    );
+    const ally = await promoteVillagerToAlly(villager, {
+      speedScale: CONFIG.party.allySpeedScales[i] ?? 1,
+      slotLag: CONFIG.party.allySlotLags[i] ?? 0.4,
+    });
     ally.mesh.traverse((obj) => {
       obj.userData.skipCameraCollision = true;
     });
     allies.push(ally);
+    const t = ally.body.translation();
     allyStuckSec.push(0);
-    allyStuckPrevX.push(slot.x);
-    allyStuckPrevZ.push(slot.z);
+    allyStuckPrevX.push(t.x);
+    allyStuckPrevZ.push(t.z);
     holdSlots = null;
     return 'hired';
   };

@@ -49,7 +49,7 @@ import { createHetman } from './player/hetmanController';
 import { createAtmosphere } from './rendering/atmosphere';
 import { createRenderer } from './rendering/createRenderer';
 import { addLights } from './rendering/lights';
-import { addControlsHint } from './ui/controlsHint';
+import { createActionBar } from './ui/actionBar';
 import { createDeathOverlay } from './ui/deathOverlay';
 import { createHpHud } from './ui/hpHud';
 import { createHurtVignette } from './ui/hurtVignette';
@@ -59,6 +59,7 @@ import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies } from './units/enemy';
 import { createSquad } from './units/squad';
 import { createHireHub } from './villages/hireHub';
+import { createVillagePeople } from './villages/villagePeople';
 import { createGateBanner } from './world/banner';
 import { composeStrip } from './world/composeStrip';
 import { createDebrisPool } from './world/debrisPool';
@@ -104,6 +105,12 @@ async function boot(): Promise<void> {
   const lootChests = await createLootChests(physics, scene, lootPickups);
 
   const clips = await loadCharacterClips();
+  const villagePeople = await createVillagePeople(
+    physics,
+    scene,
+    clips,
+    hireHub.center,
+  );
 
   // Feet on heightfield; body Y = feet + capsule half-height + radius.
   const spawnCfg = CONFIG.spawn.hetman;
@@ -175,7 +182,10 @@ async function boot(): Promise<void> {
   const objective = createObjectiveHud(app);
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
-  addControlsHint(app);
+  const actionBar = createActionBar(app);
+  const dashCdMax = CONFIG.player.dash.cooldownSec;
+  const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
+  let prevDashCd = 0;
 
   const encounter = createEncounter({
     hostiles,
@@ -246,6 +256,7 @@ async function boot(): Promise<void> {
     hetman.respawn(spawn);
     hpHud.setHp(hetman.hp, hetman.maxHp);
     orders.set('follow');
+    actionBar.setOrder('follow');
     squad.reform({
       x: spawn.x,
       y: spawn.y,
@@ -264,9 +275,13 @@ async function boot(): Promise<void> {
     debris.clear();
     tokens.clear();
     hornBuffRemaining = 0;
+    hornCooldown = 0;
     hetman.respawn(spawn);
     hpHud.setHp(hetman.hp, hetman.maxHp);
     orders.set('follow');
+    actionBar.setOrder('follow');
+    actionBar.setCooldown('dash', 0, dashCdMax);
+    actionBar.setCooldown('horn', 0, hornCdMax);
     squad.reform({
       x: spawn.x,
       y: spawn.y,
@@ -294,6 +309,8 @@ async function boot(): Promise<void> {
     } else {
       if (input.consumeOrderFollow()) {
         orders.set('follow');
+        actionBar.setOrder('follow');
+        actionBar.flash('follow');
         toast.show(ORDER_BARKS.follow);
         playOrderBark();
         playOrderFeel('follow');
@@ -307,12 +324,16 @@ async function boot(): Promise<void> {
           yaw: hetman.yaw(),
         });
         orders.set('hold');
+        actionBar.setOrder('hold');
+        actionBar.flash('hold');
         toast.show(ORDER_BARKS.hold);
         playOrderBark();
         playOrderFeel('hold');
       }
       if (input.consumeOrderCharge()) {
         orders.set('charge');
+        actionBar.setOrder('charge');
+        actionBar.flash('charge');
         toast.show(ORDER_BARKS.charge);
         playOrderBark();
         playWindupCue();
@@ -323,8 +344,10 @@ async function boot(): Promise<void> {
         if (hornCooldown > 0) {
           toast.show('HORN IS ON COOLDOWN.');
         } else {
-          hornCooldown = CONFIG.orders.hornCooldownMs / 1000;
+          hornCooldown = hornCdMax;
           hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
+          actionBar.flash('horn');
+          actionBar.setCooldown('horn', hornCooldown, hornCdMax);
           toast.show('Horn!');
           playHorn();
           emitOrderPulseAtHetman('horn');
@@ -341,7 +364,7 @@ async function boot(): Promise<void> {
       const ht = hetman.body.translation();
       const nearPickup = lootPickups.nearest(ht.x, ht.z);
       const nearChest = lootChests.nearestClosed(ht.x, ht.z);
-      const inHub = hireHub.contains(ht.x, ht.z);
+      const nearVillager = villagePeople.nearestHireable(ht.x, ht.z);
 
       let hint = '';
       let focusRoot: THREE.Object3D | null = null;
@@ -351,15 +374,19 @@ async function boot(): Promise<void> {
       } else if (nearChest) {
         hint = 'Press E to open chest';
         focusRoot = nearChest.root;
-      } else if (inHub) {
+      } else if (nearVillager) {
         hint = 'Press E to hire';
-        focusRoot = hireHub.interactRoot;
+        focusRoot = nearVillager.mesh;
       }
       outlineFocus = focusInteractOutline(outlineFocus, focusRoot);
+      actionBar.setInteractAvailable(Boolean(hint));
       if (hint && hint !== wasInteractHint) toast.show(hint);
       wasInteractHint = hint;
 
       if (input.consumeInteract()) {
+        if (nearPickup || nearChest || (nearVillager && !hireBusy)) {
+          actionBar.flash('interact');
+        }
         if (nearPickup) {
           const prevKind = hetman.weaponKind();
           const taken = lootPickups.take(nearPickup);
@@ -385,23 +412,24 @@ async function boot(): Promise<void> {
             playLootOpen();
             follow.addTrauma(0.12, 0, 1);
           }
-        } else if (inHub && !hireBusy) {
+        } else if (nearVillager && !hireBusy) {
           hireBusy = true;
-          const pose = {
-            x: ht.x,
-            y: ht.y,
-            z: ht.z,
-            yaw: hetman.yaw(),
-          };
-          void squad.tryHire(pose).then((result) => {
+          const candidate = nearVillager;
+          if (!villagePeople.take(candidate)) {
             hireBusy = false;
-            if (result === 'hired') {
-              toast.show(`Hired! (${squad.allies.length} allies)`);
-              playHireConfirm();
-            } else {
-              toast.show('Party full');
-            }
-          });
+          } else {
+            void squad.tryHire(candidate).then((result) => {
+              hireBusy = false;
+              if (result === 'hired') {
+                toast.show(`Hired! (${squad.allies.length} allies)`);
+                playHireConfirm();
+              } else {
+                // Party full — put them back in the village pool.
+                villagePeople.villagers.push(candidate);
+                toast.show('Party full');
+              }
+            });
+          }
         }
       }
     }
@@ -435,7 +463,11 @@ async function boot(): Promise<void> {
           events,
           { hornBuffRemaining },
         );
-        if (autoOrder) orders.set(autoOrder);
+        if (autoOrder) {
+          orders.set(autoOrder);
+          actionBar.setOrder(autoOrder);
+        }
+        villagePeople.update(step);
         const party = partyTargets();
         for (const enemy of hostiles) {
           if (enemy.recycled) continue;
@@ -502,6 +534,7 @@ async function boot(): Promise<void> {
       juice.isFrozen(hetman) || hetman.downed ? 0 : hetman.horizontalSpeed(),
     );
     squad.updateAnim(dt);
+    villagePeople.updateAnim(dt);
     for (const enemy of hostiles) {
       if (enemy.recycled) continue;
       const froze = juice.isFrozen(enemy);
@@ -515,6 +548,7 @@ async function boot(): Promise<void> {
         case 'swing': {
           playSwingWhoosh();
           if (ev.source === 'hetman') {
+            actionBar.flash('saber');
             const t = hetman.body.translation();
             // Anticipation tell only — bright arc waits for slashActive.
             trails.emitGround({
@@ -694,8 +728,20 @@ async function boot(): Promise<void> {
     if (regenerating) hpHud.setHp(hetman.hp, hetman.maxHp);
     hpHud.setRegenVisible(regenerating);
 
+    const dashCd = hetman.dashCooldownRemaining();
+    if (dashCd > prevDashCd + 0.05) actionBar.flash('dash');
+    prevDashCd = dashCd;
+    actionBar.setCooldown('dash', dashCd, dashCdMax);
+    actionBar.setCooldown('horn', hornCooldown, hornCdMax);
+    actionBar.setPointerLockHint(!input.pointerLockedActive);
+    if (hetman.downed) {
+      actionBar.setInteractAvailable(false);
+      wasInteractHint = '';
+    }
+
     hetman.syncMesh();
     squad.sync();
+    villagePeople.sync();
     syncDummies(dummies);
     debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();

@@ -15,7 +15,7 @@ Or `pnpm dev` (Turborepo runs all persistent `dev` tasks).
 
 Then open the Vite URL (default `http://localhost:3500`). Click the canvas to lock the mouse. Port map: `docs/architecture/PORTS.md`.
 
-**Controls:** WASD move · Shift sprint · double-tap Shift dash · Space jump · mouse orbit · wheel zoom · F / LMB saber · 1 Follow · 2 Hold · 3 Charge · R horn · E hire (at well)
+**Controls:** WASD move · Shift sprint · double-tap Shift dash · Space jump · mouse orbit · wheel zoom · F / LMB saber · 1 Follow · 2 Hold · 3 Charge · R horn · E hire (near village NPC)
 
 ## Stack
 

@@ -1,12 +1,22 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '@peak/game-config';
-import type { Ally } from './ally';
+
+/** Minimal KCC agent (ally or villager). */
+export type KccMover = {
+  body: RAPIER.RigidBody;
+  collider: RAPIER.Collider;
+  controller: RAPIER.KinematicCharacterController;
+  groundedY: number;
+  horizontalSpeed: number;
+  setTranslation: (x: number, y: number, z: number) => void;
+};
 
 /**
- * Apply desired XZ velocity for one frame via the ally's Rapier KCC.
+ * Apply desired XZ velocity for one frame via Rapier KCC.
  * Walls/props slide or stop; no teleport through solids.
  */
-export function moveAlly(ally: Ally, vx: number, vz: number, dt: number): void {
-  const grounded = ally.controller.computedGrounded();
+export function moveAlly(agent: KccMover, vx: number, vz: number, dt: number): void {
+  const grounded = agent.controller.computedGrounded();
   const desired = {
     x: vx * dt,
     y: grounded
@@ -15,13 +25,13 @@ export function moveAlly(ally: Ally, vx: number, vz: number, dt: number): void {
     z: vz * dt,
   };
 
-  ally.controller.computeColliderMovement(ally.collider, desired);
-  const mv = ally.controller.computedMovement();
-  const pos = ally.body.translation();
+  agent.controller.computeColliderMovement(agent.collider, desired);
+  const mv = agent.controller.computedMovement();
+  const pos = agent.body.translation();
   const ny = pos.y + mv.y;
-  ally.setTranslation(pos.x + mv.x, ny, pos.z + mv.z);
-  if (ally.controller.computedGrounded()) {
-    ally.groundedY = ny;
+  agent.setTranslation(pos.x + mv.x, ny, pos.z + mv.z);
+  if (agent.controller.computedGrounded()) {
+    agent.groundedY = ny;
   }
-  ally.horizontalSpeed = Math.hypot(vx, vz);
+  agent.horizontalSpeed = Math.hypot(vx, vz);
 }
