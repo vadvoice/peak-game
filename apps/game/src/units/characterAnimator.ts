@@ -14,9 +14,17 @@ export type CharacterClips = {
   chop: THREE.AnimationClip;
   hit: THREE.AnimationClip;
   death: THREE.AnimationClip;
+  /** Hub ambient — Sit_Chair_Idle (bench relax). */
+  sitIdle: THREE.AnimationClip;
+  /** Hub ambient — Hammering (blacksmith). */
+  hammering: THREE.AnimationClip;
+  /** Hub ambient — Interact (horseCare / generic work). */
+  interact: THREE.AnimationClip;
 };
 
 export type OneShotName = 'slash' | 'slashDiagonal' | 'chop' | 'hit' | 'death';
+
+export type ActivityAnimName = 'sitIdle' | 'hammering' | 'interact';
 
 export type OneShotOpts = {
   /** Clip time to start from (skip authored anticipation). */
@@ -40,6 +48,11 @@ export type CharacterAnimator = {
   playFull: (name: OneShotName, opts?: OneShotOpts) => void;
   /** Cut every one-shot and return to locomotion (respawn / reset). */
   stopOneShots: () => void;
+  /**
+   * Loop a full-body ambient activity clip (sit / hammer / interact).
+   * Pass null to return to locomotion.
+   */
+  setActivity: (name: ActivityAnimName | null) => void;
 };
 
 type LocoState = 'idle' | 'walk' | 'run';
@@ -73,10 +86,12 @@ let cachedClips: CharacterClips | null = null;
 export async function loadCharacterClips(): Promise<CharacterClips> {
   if (cachedClips) return cachedClips;
 
-  const [movement, general, melee] = await Promise.all([
+  const [movement, general, melee, tools, simulation] = await Promise.all([
     loadGltf('/models/animations/Rig_Medium_MovementBasic.glb'),
     loadGltf('/models/animations/Rig_Medium_General.glb'),
     loadGltf('/models/animations/Rig_Medium_CombatMelee.glb'),
+    loadGltf('/models/animations/Rig_Medium_Tools.glb'),
+    loadGltf('/models/animations/Rig_Medium_Simulation.glb'),
   ]);
 
   const find = (
@@ -99,6 +114,9 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     chop: find(melee.animations, 'Melee_1H_Attack_Chop'),
     hit: find(general.animations, 'Hit_A'),
     death: find(general.animations, 'Death_A'),
+    sitIdle: find(simulation.animations, 'Sit_Chair_Idle'),
+    hammering: find(tools.animations, 'Hammering'),
+    interact: find(general.animations, 'Interact'),
   };
   return cachedClips;
 }
@@ -176,6 +194,7 @@ export function createCharacterAnimator(
 
   const upperChannel = makeChannel();
   const fullChannel = makeChannel();
+  let activityName: ActivityAnimName | null = null;
 
   const pickState = (speed: number): LocoState => {
     if (speed < WALK_SPEED) return 'idle';
@@ -246,7 +265,9 @@ export function createCharacterAnimator(
     update(dt, horizontalSpeed) {
       if (dt <= 0) return;
 
-      const next = pickState(horizontalSpeed);
+      // Ambient activity clips force idle loco under a full-body loop.
+      const locoSpeed = activityName ? 0 : horizontalSpeed;
+      const next = pickState(locoSpeed);
       const blend = dt / FADE;
       let sum = 0;
       for (const state of LOCO_STATES) {
@@ -261,10 +282,14 @@ export function createCharacterAnimator(
         locoWeight[state] = after;
         sum += after;
       }
-      tuneTimeScale(horizontalSpeed, next);
+      tuneTimeScale(locoSpeed, next);
 
       stepChannel(upperChannel, dt);
-      stepChannel(fullChannel, dt);
+      if (!activityName) stepChannel(fullChannel, dt);
+      else if (fullChannel.action) {
+        fullChannel.weight = 1;
+        fullChannel.target = 1;
+      }
       const full = fullChannel.weight;
       const up = upperChannel.weight;
       const legs = 1 - full;
@@ -287,7 +312,28 @@ export function createCharacterAnimator(
     },
     stopOneShots() {
       cut(upperChannel);
+      if (!activityName) cut(fullChannel);
+    },
+    setActivity(name) {
+      if (name === activityName) return;
+      activityName = name;
+      cut(upperChannel);
       cut(fullChannel);
+      if (!name) return;
+      const action = mixer.clipAction(clips[name]);
+      action.reset();
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.clampWhenFinished = false;
+      action.setEffectiveTimeScale(1);
+      action.setEffectiveWeight(1);
+      action.play();
+      fullChannel.action = action;
+      fullChannel.weight = 1;
+      fullChannel.target = 1;
+      fullChannel.hold = true;
+      fullChannel.fadeIn = 0.12;
+      fullChannel.fadeOut = 0.18;
+      fullChannel.endAt = Number.POSITIVE_INFINITY;
     },
   };
 }

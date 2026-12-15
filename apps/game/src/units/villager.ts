@@ -12,7 +12,7 @@ import {
   createProceduralMotion,
   type ProceduralMotion,
 } from '../feel/proceduralMotion';
-import { ensureInteractOutline } from '../feel/interactOutline';
+import { ensureCharacterInteractOutline } from '../feel/interactOutline';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import {
@@ -80,6 +80,8 @@ export async function createVillager(
     homeX: number;
     homeZ: number;
     tintHue?: number;
+    /** When false, skip hire interact outline (ambient life NPCs). Default true. */
+    hireable?: boolean;
   },
 ): Promise<Villager> {
   const { rapier: RAPIER, world } = physics;
@@ -136,7 +138,12 @@ export async function createVillager(
   mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
-  ensureInteractOutline(mesh);
+  if (opts.hireable !== false) {
+    ensureCharacterInteractOutline(mesh, {
+      halfHeight: capsuleHalfHeight,
+      radius: capsuleRadius,
+    });
+  }
   scene.add(mesh);
 
   const animator = createCharacterAnimator(visual, clips);

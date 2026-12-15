@@ -58,6 +58,7 @@ import { createOrderToast } from './ui/orderToast';
 import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies } from './units/enemy';
 import { createSquad } from './units/squad';
+import { createAmbientPeople } from './villages/ambientPeople';
 import { createHireHub } from './villages/hireHub';
 import { createVillagePeople } from './villages/villagePeople';
 import { createGateBanner } from './world/banner';
@@ -106,6 +107,12 @@ async function boot(): Promise<void> {
 
   const clips = await loadCharacterClips();
   const villagePeople = await createVillagePeople(
+    physics,
+    scene,
+    clips,
+    hireHub.center,
+  );
+  const ambientPeople = await createAmbientPeople(
     physics,
     scene,
     clips,
@@ -424,8 +431,8 @@ async function boot(): Promise<void> {
                 toast.show(`Hired! (${squad.allies.length} allies)`);
                 playHireConfirm();
               } else {
-                // Party full — put them back in the village pool.
-                villagePeople.villagers.push(candidate);
+                // Party full — put them back; they resume activity cycles.
+                villagePeople.restore(candidate);
                 toast.show('Party full');
               }
             });
@@ -468,6 +475,7 @@ async function boot(): Promise<void> {
           actionBar.setOrder(autoOrder);
         }
         villagePeople.update(step);
+        ambientPeople.update(step);
         const party = partyTargets();
         for (const enemy of hostiles) {
           if (enemy.recycled) continue;
@@ -535,6 +543,7 @@ async function boot(): Promise<void> {
     );
     squad.updateAnim(dt);
     villagePeople.updateAnim(dt);
+    ambientPeople.updateAnim(dt);
     for (const enemy of hostiles) {
       if (enemy.recycled) continue;
       const froze = juice.isFrozen(enemy);
@@ -742,6 +751,7 @@ async function boot(): Promise<void> {
     hetman.syncMesh();
     squad.sync();
     villagePeople.sync();
+    ambientPeople.sync();
     syncDummies(dummies);
     debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();

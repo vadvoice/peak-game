@@ -11,8 +11,9 @@ const sharedMat = new THREE.LineBasicMaterial({
 });
 
 /**
- * Build (once) white edge outlines under each mesh of an interactable root.
- * Toggle with setInteractOutline — no per-frame alloc.
+ * Build (once) white edge outlines under each static mesh of an interactable root.
+ * Skinned meshes are skipped — bind-pose edges freeze in T-pose while the
+ * character animates. Use `ensureCharacterInteractOutline` for people.
  */
 export function ensureInteractOutline(root: THREE.Object3D): void {
   if (root.userData.interactOutlineReady) return;
@@ -20,6 +21,7 @@ export function ensureInteractOutline(root: THREE.Object3D): void {
 
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !obj.geometry) return;
+    if (obj instanceof THREE.SkinnedMesh) return;
     if (obj.getObjectByName(OUTLINE_NAME)) return;
     const edges = new THREE.EdgesGeometry(obj.geometry, 20);
     const lines = new THREE.LineSegments(edges, sharedMat);
@@ -29,6 +31,29 @@ export function ensureInteractOutline(root: THREE.Object3D): void {
     lines.userData.skipCameraCollision = true;
     obj.add(lines);
   });
+}
+
+/**
+ * Capsule wireframe parented to the character root (body center). Follows
+ * root yaw/position so hire highlight stays on the living pose, not bind pose.
+ */
+export function ensureCharacterInteractOutline(
+  root: THREE.Object3D,
+  opts: { halfHeight: number; radius: number },
+): void {
+  if (root.userData.interactOutlineReady) return;
+  root.userData.interactOutlineReady = true;
+
+  const cylH = Math.max(0.05, opts.halfHeight * 2);
+  const geo = new THREE.EdgesGeometry(
+    new THREE.CapsuleGeometry(opts.radius * 1.08, cylH, 3, 8),
+  );
+  const lines = new THREE.LineSegments(geo, sharedMat);
+  lines.name = OUTLINE_NAME;
+  lines.visible = false;
+  lines.renderOrder = 10;
+  lines.userData.skipCameraCollision = true;
+  root.add(lines);
 }
 
 export function setInteractOutline(
