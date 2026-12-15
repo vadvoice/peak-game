@@ -72,16 +72,26 @@ const PROP_ASSET: Record<HubPropKind, string> = {
 
 const CROP_URL: Record<HubCropKind, string> = {
   wheat: '/models/nature/crops_wheatStageB.glb',
+  wheatA: '/models/nature/crops_wheatStageA.glb',
   dirtRow: '/models/nature/crops_dirtRow.glb',
   carrot: '/models/nature/crop_carrot.glb',
   pumpkin: '/models/nature/crop_pumpkin.glb',
+  turnip: '/models/nature/crop_turnip.glb',
+  melon: '/models/nature/crop_melon.glb',
+  corn: '/models/nature/crops_cornStageC.glb',
+  leafs: '/models/nature/crops_leafsStageB.glb',
 };
 
 const CROP_ASSET: Record<HubCropKind, string> = {
   wheat: 'shipped-crops-wheat-b',
+  wheatA: 'shipped-crops-wheat-a',
   dirtRow: 'shipped-crops-dirt-row',
   carrot: 'shipped-crop-carrot',
   pumpkin: 'shipped-crop-pumpkin',
+  turnip: 'shipped-crop-turnip',
+  melon: 'shipped-crop-melon',
+  corn: 'shipped-crops-corn-c',
+  leafs: 'shipped-crops-leafs-b',
 };
 
 /**
