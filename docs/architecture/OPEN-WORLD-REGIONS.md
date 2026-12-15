@@ -2,7 +2,8 @@
 
 > **Status:** World **presentation** + **depth-stack** plan for Stage 3b+; **V0 (Vista on strip)** scaffolds the live hub→fort strip in place.  
 > **Refs:** [`refs/inspiration/art/world.jpeg`](../../refs/inspiration/art/world.jpeg) (far overlook + action points); vintage Ukrainian-republic map as **silhouette memory** only.  
-> **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../game-design-and-tech.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m) · **evolve the live strip** (no separate `?zone=` scene) · **perceived curvature only** (ridge overlap + haze + sky/fog match — no planetary sphere).
+> **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../game-design-and-tech.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m) · **evolve the live strip** (no separate `?zone=` scene) · **perceived curvature only** (ridge overlap + haze + sky/fog match — no planetary sphere).  
+> **Landform content rules** (height / masks / AP suitability / path stamps): [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). This file owns streaming + depth-stack presentation (A–F).
 
 ## 1. Problem
 
@@ -12,18 +13,18 @@ Constraints:
 
 - Browser desktop Chrome **~60 FPS** with party ≤10 + a busy mid-poly village chunk ([§3.4](../game-design-and-tech.md)).
 - Not a history/cartography sim; vibe over accuracy ([vision](../vision.md)).
-- **Live strip today:** hand-authored **~80×160 m** hub→fort strip ([`apps/game/src/world/buildTestChunk.ts`](../../apps/game/src/world/buildTestChunk.ts)), always loaded. **P0** (scale) and **P1** (dress approach + solid props) are done. Full **W1 streaming** (multi-chunk load/unload) remains deferred; V0 proves depth on this one play chunk first.
+- **Live strip today:** hand-authored **~80×160 m** hub→fort strip ([`apps/game/src/world/buildStripChunk.ts`](../../apps/game/src/world/buildStripChunk.ts)), always loaded. **P0** (scale) and **P1** (dress approach + solid props) are done. Full **W1 streaming** (multi-chunk load/unload) remains deferred; V0 proves depth on this one play chunk first.
 
 ### Gap vs `world.jpeg`
 
 | Inspiration (`world.jpeg`) | Live strip today |
 | --- | --- |
-| Rolling height, river corridor, far ridge silhouettes | Flat box ground plane |
-| Warm sky + haze blending into distance | Solid Exp2 fog as background fill |
-| Overlook framing / deep vista | Combat follow cam only |
-| Midground smoke / water / path life | Path + kits; no river/smoke/far proxies |
+| Rolling height, river corridor, far ridge silhouettes | Heightfield + FBM/rolls + sine river carve ([`landform.ts`](../../apps/game/src/world/landform.ts)); still lacks seeded drainage / suitability (see [WORLD-GEN-CONTRACT](./WORLD-GEN-CONTRACT.md)) |
+| Warm sky + haze blending into distance | Atmosphere + sun-linked fog (Stream A); tune vs art brief ongoing |
+| Overlook framing / deep vista | Stream E overlook director on west ridge; combat follow remains default |
+| Midground smoke / water / path life | Path + kits + river ribbon + chimney smoke; ecology masks still weak |
 
-Closing that gap is the **depth stack (A–F)** below — modular modules with narrow APIs so parallel agents do not fight over `main.ts` / `buildTestChunk.ts`.
+Closing that gap is the **depth stack (A–F)** below — modular modules with narrow APIs so parallel agents do not fight over `main.ts` / `buildStripChunk.ts`.
 
 ## 2. Spatial hierarchy
 
@@ -41,9 +42,9 @@ WorldGraph (stylized Peak Ukraine, ~2–4 km traversable)
 | **Chunk** | Streaming unit (**80 m** grid). V0: the elongated strip is **one authored play chunk** using the same `WorldContext` / `HeightSampler` APIs W1 will load later. |
 | **Action point** | Player-facing landmark: hire hub, skirmish, ford, overlook — what the minimap marks. |
 
-**Authored vs generated:** hand-place action points and major paths; rule-place verge/foliage and heightfield noise from a **per-region seed**. Villages stay modular kits ([§3.5](../game-design-and-tech.md)), not 1:1 maps.
+**Authored vs generated:** hand-place (or force-override) action points and major paths; rule-place verge/foliage and heightfield layers from a **per-region seed** per [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). Villages stay modular kits ([§3.5](../game-design-and-tech.md)), not 1:1 maps.
 
-**Modular composition:** `composeStrip` orchestrates layers (landform → sampler → distanceMass + `dressChunk`). Combat / hire / loot keep working; D’s `dressChunk` calls `buildTestChunk` for kits/verge/foliage and owns riverWater / chimneySmoke.
+**Modular composition:** `composeStrip` orchestrates layers (landform → sampler → distanceMass + `dressChunk`). Combat / hire / loot keep working; D’s `dressChunk` calls `buildStripChunk` for kits/verge/foliage and owns riverWater / chimneySmoke.
 
 ## 3. Depth stack (streams A–F)
 
@@ -156,7 +157,7 @@ Integrate **V0 before or alongside W1** — depth presentation on the current st
 ```text
 packages/game-config/          # atmosphere, landform, distanceMass, overlook (+ world graph later)
 apps/game/src/
-  main.ts                      # createAtmosphere + composeStrip (not buildTestChunk directly)
+  main.ts                      # createAtmosphere + composeStrip (not buildStripChunk directly)
   rendering/
     atmosphere.ts              # A — createAtmosphere(scene, sun)
     fog.ts                     # helper used by atmosphere (legacy applyFog)
@@ -168,11 +169,11 @@ apps/game/src/
   world/
     types.ts                   # WorldContext, HeightSampler, layer stubs
     composeStrip.ts            # orchestrator → DestructibleProp[]
-    landform.ts                # B — HeightSampler + buildLandformChunk
+    landform.ts                # B — HeightSampler + buildLandformChunk (sole ground truth)
     distanceMass.ts            # C — createDistanceMass
     chunkCoordinator.ts        # F — createChunkCoordinator (V0 single play chunk)
-    dressChunk.ts              # D — height-aware midground + water + chimney smoke
-    buildTestChunk.ts          # strip ground/path/palisade + calls dressing/foliage
+    dressChunk.ts              # D — river → strip dress → chimney smoke
+    buildStripChunk.ts         # D path dress / palisade / kits / verge / foliage
     dressing.ts / foliage.ts   # D kits, verge, grass/trees (sampler feet)
     chimneySmoke.ts / riverWater.ts  # D pooled smoke + bed-aligned water ribbon (not tube)
     … combat/loot/hire helpers unchanged
@@ -182,6 +183,8 @@ apps/game/src/
 
 ## Related
 
+- [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md) — layered height/masks/AP/path rules for location generation
+- [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (strip-backed)
 - [game-design-and-tech.md](../game-design-and-tech.md) §1.4 world flow · §3.4–3.5 perf / presentation · §4.4 Stage 3
 - [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md)
 - [art-direction-brief.md](../art/art-direction-brief.md)

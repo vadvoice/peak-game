@@ -7,7 +7,8 @@
 - **Stage 2b closed (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies.
 - **P0 scale contract (2026-12-12):** 1 unit = 1 m via `CONFIG.world` + `scale-table.json`.
 - **P1 dress approach (2026-12-12):** Continuous Hexagon palisade + open gate, KayKit Builder house/tower, Quaternius verge props, Kenney grass/tree masses.
-- **P1 solid props (2026-12-13):** Local `scale-table` box/capsule templates → fixed `Layers.PROP` at dressing/foliage places (barrel/crate/wagon/house/tower/trunk); grass none; §4.8b.
+- **V0 strip rebuild (2026-12-15):** Single authored hub→fort chunk via `composeStrip`; heightfield sole ground truth (no ramp/bank/gate-floor boxes); `buildStripChunk` midground; APs in `CONFIG.landform.aps`.
+- **P1 solid props (2026-12-15):** Play-ring solids seat on the heightfield and block with a mesh-matched fixed collider (palisade, verge, fort, hub, trees, rocks, chests). Grass and distance proxies stay non-solid. Practice dummy capsules are not spawned. §4.8b.
 - **Stage 2c playable (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing/trail, gate clear objective; §4.7 host playtest soft.
 - **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub (well+2 izbas, E to hire to `partyHireableMax()`); path → fort; streaming deferred (W1 later).

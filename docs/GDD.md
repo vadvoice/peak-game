@@ -18,7 +18,7 @@
 | Saber hitbox + dummy HP + impact-core juice + KayKit loco | playable (Stage 2b) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.6 + §1.6 |
 | Scale contract (1 unit = 1 m) | done (P0) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4b |
 | Dressed approach strip | done (P1) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4c |
-| Solid props / map collision | playable (P1 follow-on) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.8b |
+| Solid props / map collision (seated base + mesh collider; no practice capsules) | playable | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.8b |
 | Two-sided skirmish + gate objective | playable (Stage 2c) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.7 |
 | Hetman identity (sash / warm earth / punchy SFX) | done (P3) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4d |
 | Village hire hub + path to fort | playable (P4 / 3a) | [`game-design-and-tech.md`](./game-design-and-tech.md) §4.4e |

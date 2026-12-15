@@ -628,6 +628,8 @@ Tone: fun arcade-tactical, squat chunky silhouettes, warm autumn Sich fantasy �
 
 ### 3.3 Context7 findings (APIs to build against)
 
+> **Binding physics / collision / nav contract:** [physics-and-navigation-rules.md](./physics-and-navigation-rules.md) (LAW vs TARGET; live `Layers` bits).
+
 #### A) 3D character controller & third-person camera (three.js)
 
 Verified against Context7 `/mrdoob/three.js`:
@@ -692,7 +694,7 @@ Stage 1 uses a **hand-authored greybox strip**. Later world gen should still loo
 
 Player-supplied art replaces kits later; keep numeric scales in `packages/game-config/src/scale-table.json` (manifest notes point there).
 
-**Stage 3+ regions / depth-stack / V0 vista / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (owns depth-stack A–F + V0 plan on the live strip; W1+ streaming).
+**Stage 3+ regions / depth-stack / V0 vista / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (owns depth-stack A–F + V0 plan on the live strip; W1+ streaming). **Procedural height / AP / path / ecology rules** for later location generators: [architecture/WORLD-GEN-CONTRACT.md](./architecture/WORLD-GEN-CONTRACT.md).
 
 #### DEFERRED (post-sandbox) — structural boundaries only
 
@@ -770,7 +772,7 @@ apps/game/
       world.ts
       layers.ts
     world/
-      buildTestChunk.ts     # greybox path + fog/lights
+      buildStripChunk.ts    # strip midground dress (path / palisade / foliage)
       foliage.ts            # InstancedMesh plant placeholders
       dummies.ts
     units/                  # Stage 2 roster
@@ -913,6 +915,8 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 3. Hetman (Barbarian) + 4 Knight allies play idle/walk/run matching horizontal speed on Follow/Charge.
 4. Greybox reads as a skirmish loop, not a walking sim.
 
+The live strip no longer spawns the gray practice capsules (`encounter.dummies` is empty). Saber practice on the map is the hostile Knights — see S2c-04.
+
 ### 4.7 Stage 2c — Close the skirmish loop (P2)
 
 **Goal:** Fighting with the host feels dangerous and responsive — Follow into fight → Hold → Charge → saber — without the fight feeling one-directional. Still one dressed 80×80 chunk.
@@ -927,7 +931,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
 | S2c-02 | Allies saber-tick on Follow (leash), Hold (anvil), Charge (per-ally nearest + contact impulse); light-tier juice; allies flinch/pushback but do not lose HP |
 | S2c-03 | KayKit 1H swing clip (upper-body layer) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–5 (authored ribbon + procedural slash×mask; not live tip sampling); whoosh on swing vs impact on connect |
-| S2c-04 | ≥ half of combatants are skinned hostile Knights (cold tint, no cape, ground ring); 2 passive practice dummies remain near the first ramp |
+| S2c-04 | Combatants on the strip are skinned hostile Knights (cold tint, no cape, ground ring). Practice dummy capsules are not spawned |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
 
 #### Acceptance criteria
@@ -965,24 +969,26 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 
 ### 4.8b Solid props — map collision (P1 follow-on)
 
-**Goal:** Dressed verge/fort props block the Hetman (and M1 choke/LOS rays) without jamming the open-gate throat. Grass stays non-solid. Ally KCC/slide remains M2.
+**Goal:** Every play-ring solid sits on the heightfield at its base and blocks Hetman, allies, and hostiles, without jamming the open-gate throat or z-fighting the ground. Grass stays non-solid. Ally KCC/slide remains M2.
 
 #### Requirements
 
 | ID | Requirement |
 | --- | --- |
-| SP-01 | Local collider templates in `scale-table.json`: `prop-barrel`, `prop-crate`, `prop-wagon`, `prop-house`, `prop-watchtower` (box), `prop-tree-trunk` (capsule) |
-| SP-02 | Spawn fixed `Layers.PROP` bodies at dressing/foliage place sites (`addLocalTableCollider`); gate/palisade stay `Layers.GROUND` |
-| SP-03 | Foliage grass/bushes = no collider; tree trunks yes |
-| SP-04 | Hetman KCC already filters PROP; M1 clearance/LOS rays already filter `GROUND \| PROP` — no ally KCC this pass |
+| SP-01 | Scale-table keeps destructible HP. Box sizes come from the seated visible bounds in meters (prop scale included), not a second hand-placed layout |
+| SP-02 | `mountSolid` / `solidify` at every solid place site. Upright props sit on the height sample under the support band (lowest ~12 cm of the mesh) plus ~4 cm. Long palisade segments and the wagon pitch so both ends meet the ground. Palisade and gate stay `Layers.GROUND`; other solids stay `Layers.PROP` |
+| SP-03 | Foliage grass/bushes and distance proxies = no collider. Grass and bushes still sit on the heightfield at the model base. Every tree, rock, house, and crate blocks its full visible bounds |
+| SP-04 | Hetman, allies, and hostiles already filter `GROUND \| PROP`. A hidden door mesh is omitted from the gate box so the throat stays open |
+| SP-05 | Hire-hub houses, both wells, fort buildings, verge rails, and loot chests use the same helper. A new blocking kit that only calls `placeProp` is a hole |
 
 #### Acceptance criteria
 
-1. Bump a barrel and a house corner — Hetman slides/stops.
-2. Hire full party; Follow through the open gate still clear.
-3. Walk through grass clumps without collision.
+1. Palisade and verge rails stop the Hetman; the base sits on the dirt without a texture slash.
+2. Rocks, trees, crates, houses, and wells block. Grass does not.
+3. Hire a full party; Follow through the open gate still clear.
+4. No gray practice capsules on the strip.
 
-**Out of scope:** M2 ally slide, hire-hub / rock / well colliders, trimesh hulls, migrating gate to PROP. (Verge fence posts are destructible in §4.8c, not static P1 solids.)
+**Out of scope:** M2 ally slide, trimesh hulls, migrating the gate off `GROUND`. (Verge fence posts and barrels/crates stay destructible in §4.8c; the body is the seated mesh, HP stays on the scale-table row.)
 
 ### 4.8c Destructible verge props (D1–D2)
 
@@ -994,7 +1000,7 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 | --- | --- |
 | DP-01 | Scale-table collider rows: `destructible: true` + per-type `hp` (`fence-post` ~2, `barrel` ~3, `crate` ~4 Hetman sabers at current `saberDamage`) |
 | DP-02 | Global tunables in `CONFIG.destructibles` (shard pool 24, sink ~2.5 s, despawn ~4 s, `maxBreaksPerSec`) |
-| DP-03 | Intact props = fixed `Layers.PROP`; shards = dynamic `Layers.DEBRIS` (ground only — no KCC block) |
+| DP-03 | Intact props = fixed `Layers.PROP` sized from the seated visible mesh; shards = dynamic `Layers.DEBRIS` (ground only — no KCC block) |
 | DP-04 | Hetman + ally melee cones and Charge contact damage destructibles |
 | DP-05 | `propBreak` combat event — light SFX + short shake (no kill hitstop) |
 | DP-06 | Saber and ally **swings** damage at most **one** neutral prop per swing (nearest in cone); **Charge** may still break multiple contacts |
