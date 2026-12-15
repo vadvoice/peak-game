@@ -384,6 +384,27 @@
       "targetKey": "cropHeight",
       "runtimeScale": 0.6,
       "notes": "native Y=1.25m \u2192 cropHeight=0.75m (scale 0.6); prefer height override ~1.1 for tall rows"
+    },
+    "shipped-animal-deer": {
+      "path": "apps/game/public/models/animals/Deer.gltf",
+      "nativeHeight": 1.53,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.915,
+      "notes": "Fit via CONFIG.fauna.species.deer.heightM (1.35m) at runtime"
+    },
+    "shipped-animal-stag": {
+      "path": "apps/game/public/models/animals/Stag.gltf",
+      "nativeHeight": 2.11,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.735,
+      "notes": "Fit via CONFIG.fauna.species.stag.heightM (1.55m) at runtime"
+    },
+    "shipped-animal-fox": {
+      "path": "apps/game/public/models/animals/Fox.gltf",
+      "nativeHeight": 0.78,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.705,
+      "notes": "Fit via CONFIG.fauna.species.fox.heightM (0.55m) at runtime"
     }
   },
   "colliders": {

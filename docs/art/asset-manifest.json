@@ -14,6 +14,20 @@
     "notes": "Primary hero/squad bodies. Kit payload gitignored; restore via refs/assets/README.md."
   },
   {
+    "id": "quaternius-ultimate-animated-animals",
+    "path": "refs/assets/characters/Quaternius_Ultimate_Animated_Animals/",
+    "role": "fauna",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animal Pack",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest fauna source kit (Deer/Stag/Fox shipped). Payload gitignored; restore via refs/assets/README.md."
+  },
+  {
     "id": "kaykit-character-animations-1.1",
     "path": "refs/assets/animations/KayKit_Character_Animations_1.1/",
     "role": "animations",
@@ -475,6 +489,48 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Hub leafy crop row (visual-only)."
+  },
+  {
+    "id": "shipped-animal-deer",
+    "path": "apps/game/public/models/animals/Deer.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Deer",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest deer; Idle/Walk/Eating/Gallop. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-stag",
+    "path": "apps/game/public/models/animals/Stag.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Stag",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest stag; Idle/Walk/Eating/Gallop. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-fox",
+    "path": "apps/game/public/models/animals/Fox.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Fox",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest fox; Idle/Walk/Eating/Gallop. Atmosphere only."
   },
   {
     "id": "shipped-stall-empty",
