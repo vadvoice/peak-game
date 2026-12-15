@@ -860,6 +860,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | P4-03 | Dirt path continuous hub → fort gate; spawn at hub; same scale table |
 | P4-04 | Streaming / WorldGraph / minimap **out of scope** (next: OPEN-WORLD-REGIONS W1) |
 | P4-05 | Ambient-only life NPCs (`hub.ambientCount`) cycle forever through authored POIs: walk / blacksmith (anvil) / horseCare (wagon stand-in) / relax (bench); KayKit sit/hammer/interact clips; not hireable |
+| P4-06 | Hub crofts denser (west+east Kenney crops); mid-strip forest fauna (Deer/Stag/Fox) Idle/Walk/Eating + Gallop flee; atmosphere only — [fauna-behaviour-rules](fauna-behaviour-rules.md) |
 
 **Acceptance:** Walk hub → fort; hire villagers from 4 toward 9 allies; ambient NPCs keep cycling benches/forge/wagon/walks without stealing hire outlines; scale/gate/squad still playable.
 

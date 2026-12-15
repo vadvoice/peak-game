@@ -13,6 +13,7 @@
 | **Weapons / props** | KayKit accessories first; **Quaternius Fantasy Props / Modular Weapons** for sabers, wagons, flags, coins | KayKit covers swords/shields/bows/staff; Quaternius fills **Tabor wagons**, curved blades, camp clutter |
 | **Environment** | **KayKit Medieval Builder** (and Hex if you want hex tiles) as default; **Quaternius Medieval Village MegaKit** as Sich kit expansion | Same palette/proportions as KayKit chars; Quaternius for denser wooden palisade / cabin modularity |
 | **Nature** | **Kenney Nature Kit** (+ Castle Kit pieces as needed) | Flat-shaded trees/rocks/fences; cheap to instance in three.js; remint colors toward warm autumn |
+| **Fauna** | **Quaternius Ultimate Animated Animals** | CC0 Deer / Stag / Fox (+ livestock later); shared AnimalArmature clips — forest atmosphere only ([fauna-behaviour-rules](../fauna-behaviour-rules.md)) |
 | **Animations** | **KayKit Character Animations** first; **Quaternius Universal Animation Library** only if you later adopt Quaternius bases | Avoid mixing two humanoid scales unless you retarget deliberately |
 | **Mixamo** | **Optional supplement**, not primary | Great rifle/musket & sword packs, but **not CC0** — Adobe Mixamo terms; extra export/retarget friction for three.js |
 

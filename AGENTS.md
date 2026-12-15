@@ -16,6 +16,8 @@
 - **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub; path → fort; streaming deferred (W1 later).
 - **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + yard fences + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept.
+- **Hub farm densify (2026-12-16):** West + east crofts (more `farmPlots` / fences); Kenney wheat A, corn, turnip, melon, leafs shipped; crops remain visual-only.
+- **Forest fauna (2026-12-16):** Quaternius UAA Deer/Stag/Fox on mid-strip; Idle/Walk/Eating/Gallop cycle + flee; atmosphere only — [fauna-behaviour-rules](docs/fauna-behaviour-rules.md).
 - **Village NPC hire (2026-12-16):** Well-volume hire removed; Rogue / Rogue_Hooded wander NPCs at hub; `E` nearest villager promotes into squad (keeps mesh + sword).
 - **Hub ambient life (2026-12-16):** Separate ambient-only NPCs cycle walk / blacksmith / horseCare (wagon) / bench relax with KayKit activity clips; hire wanderers unchanged.
 - **M1 choke Follow (2026-12-13):** Hetman breadcrumb trail + lateral slot compress + trail/file retarget when slot blocked/far; player↔ally still non-colliding; §4.8 acceptance pending host gate playtest.

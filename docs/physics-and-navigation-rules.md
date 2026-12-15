@@ -56,6 +56,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 | `DEBRIS` (`0x0020`) | `GROUND \| DEBRIS` | Shards settle; no KCC block |
 
 - **LAW:** Party ↔ party and hero ↔ ally remain **non-colliding**. Soft separation is applied to desired velocity **before** `characterController.computeColliderMovement()`.
+- **LAW:** Forest fauna use `ALLY` membership with the same filter as villagers (`GROUND | PROP | DUMMY`) so they steer around solids but **do not block the player** — atmosphere walk-through. Behaviour canon: [fauna-behaviour-rules.md](./fauna-behaviour-rules.md).
 - **TARGET:** Reserve new bits `SENSOR` and `PROJECTILE` when those systems land — never reuse `DEBRIS`.
 
 ### Glossary (external briefs only — not alternate law)
