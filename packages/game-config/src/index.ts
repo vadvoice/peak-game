@@ -35,6 +35,7 @@ export type {
   JuiceConfig,
   CommandFeelConfig,
   LandformConfig,
+  StripActionPoints,
   LightsConfig,
   LootBoxOutcome,
   LootChestPlace,

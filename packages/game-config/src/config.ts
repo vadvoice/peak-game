@@ -146,12 +146,9 @@ export const CONFIG = {
     capsuleRadius: 0.3,
     mass: 25,
   },
-  /** Two practice dummies by the first ramp, two pickets mid-path, four at the gate. */
+  /** Practice capsules removed from the strip. Hostiles are the skirmish targets. */
   encounter: {
-    dummies: [
-      { x: 3.0, y: 1.2, z: 3.2 },
-      { x: -2.8, y: 1.2, z: 1.6 },
-    ],
+    dummies: [],
     hostiles: [
       { x: 3.2, z: -9.6 },
       { x: 4.6, z: -11.6 },
@@ -285,10 +282,24 @@ export const CONFIG = {
     rollFreqZ: 0.024,
     pathHalfWidthM: 2.25,
     pathFeatherM: 2.0,
+    /** Hire hub (~z=50) → fort yard (~z=-26) corridor stamp. */
+    pathMinZ: -36,
+    pathMaxZ: 58,
     riverDepthM: 2.0,
     riverHalfWidthM: 3.6,
     waterSurfaceOffsetM: 0.12,
     overlookHeightM: 4.6,
+    /** Forced AP overrides (WORLD-GEN L5/L7) — strip V0. */
+    aps: {
+      hireHub: { x: 0, z: 50 },
+      fortYard: { x: 0, z: -26 },
+      /** West ridge spine; matches overlook.trigger AABB center. */
+      overlook: { x: -28, z: 28 },
+    },
+    hubStampInnerM: 9,
+    hubStampOuterM: 15,
+    fortStampInnerM: 11,
+    fortStampOuterM: 17,
     slopeGrassCount: 420,
     slopeTreeCount: 48,
     slopeRockCount: 28,

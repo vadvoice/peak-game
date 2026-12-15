@@ -322,7 +322,7 @@ export type Vec2XZ = {
   z: number;
 };
 
-/** Stage 2c gate skirmish layout (one objective in the test chunk). */
+/** Stage 2c gate skirmish layout (one objective on the hub→fort strip). */
 export type EncounterConfig = {
   /** Passive practice dummies (respawn; do not count for the objective). */
   dummies: readonly Vec3[];
@@ -356,6 +356,13 @@ export type AtmosphereConfig = {
   hazeHeightMul: number;
 };
 
+/** Forced action-point XZ on the authored V0 strip (WORLD-GEN overrides). */
+export type StripActionPoints = {
+  hireHub: { x: number; z: number };
+  fortYard: { x: number; z: number };
+  overlook: { x: number; z: number };
+};
+
 /** Heightfield / river strip (stream B). */
 export type LandformConfig = {
   stripWidthM: number;
@@ -380,6 +387,9 @@ export type LandformConfig = {
   pathHalfWidthM: number;
   /** Soft feather outside path / slab stamps (m). */
   pathFeatherM: number;
+  /** Path corridor stamp Z span (hire→fort). */
+  pathMinZ: number;
+  pathMaxZ: number;
   /** River carve depth at centerline (m). */
   riverDepthM: number;
   /** River half-width at waterline (m). */
@@ -388,6 +398,14 @@ export type LandformConfig = {
   waterSurfaceOffsetM: number;
   /** Overlook ridge peak height (m). */
   overlookHeightM: number;
+  /** Forced AP overrides for L7 stamps / overlook spine. */
+  aps: StripActionPoints;
+  /** Hire-hub stamp radii (inner flatten / outer feather), m. */
+  hubStampInnerM: number;
+  hubStampOuterM: number;
+  /** Fort-yard stamp radii (inner flatten / outer feather), m. */
+  fortStampInnerM: number;
+  fortStampOuterM: number;
   /** Instanced grass / bush total target on slopes + banks (per clump family scaled). */
   slopeGrassCount: number;
   /** Extra procedural trees on slopes / ridge / river banks (no path block). */

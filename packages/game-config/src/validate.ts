@@ -542,6 +542,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(landform.pathFeatherM >= 0)) {
     fail('landform.pathFeatherM must be >= 0');
   }
+  if (!(landform.pathMinZ < landform.pathMaxZ)) {
+    fail('landform.pathMinZ must be < pathMaxZ');
+  }
   if (!(landform.riverDepthM > 0)) fail('landform.riverDepthM must be > 0');
   if (!(landform.riverHalfWidthM > 0)) {
     fail('landform.riverHalfWidthM must be > 0');
@@ -551,6 +554,30 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(landform.overlookHeightM > 0)) {
     fail('landform.overlookHeightM must be > 0');
+  }
+  const ap = landform.aps;
+  if (
+    !Number.isFinite(ap.hireHub.x + ap.hireHub.z) ||
+    !Number.isFinite(ap.fortYard.x + ap.fortYard.z) ||
+    !Number.isFinite(ap.overlook.x + ap.overlook.z)
+  ) {
+    fail('landform.aps hireHub/fortYard/overlook must be finite');
+  }
+  if (
+    !(
+      landform.hubStampInnerM > 0 &&
+      landform.hubStampOuterM > landform.hubStampInnerM
+    )
+  ) {
+    fail('landform hubStampInnerM/OuterM invalid');
+  }
+  if (
+    !(
+      landform.fortStampInnerM > 0 &&
+      landform.fortStampOuterM > landform.fortStampInnerM
+    )
+  ) {
+    fail('landform fortStampInnerM/OuterM invalid');
   }
   if (!(landform.slopeGrassCount >= 0)) {
     fail('landform.slopeGrassCount must be >= 0');
@@ -834,7 +861,7 @@ export function assertGameConfig(config: GameConfig): void {
     'gate-wing-left',
     'gate-wing-right',
     'gate-lintel',
-    'gate-floor',
+    // gate-floor retired — heightfield owns threshold (P1-02 / strip rebuild)
     'palisade-left',
     'palisade-right',
     'palisade-rear-left',
@@ -846,7 +873,6 @@ export function assertGameConfig(config: GameConfig): void {
     'prop-wagon',
     'prop-house',
     'prop-watchtower',
-    'prop-tree-trunk',
   ] as const;
   for (const id of requiredColliders) {
     const c = SCALE_TABLE.colliders[id];
