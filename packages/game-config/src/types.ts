@@ -562,18 +562,104 @@ export type HubHousePlacement = {
   rotY: number;
 };
 
+export type HubLandmarkKind = 'market' | 'lumbermill';
+
+export type HubLandmarkPlacement = {
+  kind: HubLandmarkKind;
+  x: number;
+  z: number;
+  rotY: number;
+};
+
+export type HubFarmPlotPlacement = {
+  x: number;
+  z: number;
+  rotY: number;
+};
+
+export type HubFenceKind = 'planks' | 'simple' | 'simpleLow';
+
+export type HubFencePlacement = {
+  kind: HubFenceKind;
+  x: number;
+  z: number;
+  rotY: number;
+};
+
+export type HubPropKind =
+  | 'stall'
+  | 'stallCart'
+  | 'bucket'
+  | 'farmCrateApple'
+  | 'farmCrateEmpty'
+  | 'bench'
+  | 'barrelApples'
+  | 'wagon'
+  | 'anvil';
+
+export type HubPropPlacement = {
+  kind: HubPropKind;
+  x: number;
+  z: number;
+  rotY: number;
+  /** Override target height (m); default from scale-table / kind. */
+  height?: number;
+};
+
+export type HubCropKind = 'wheat' | 'dirtRow' | 'carrot' | 'pumpkin';
+
+export type HubCropPlacement = {
+  kind: HubCropKind;
+  x: number;
+  z: number;
+  rotY: number;
+  /** Override visual height (m). */
+  height?: number;
+};
+
+/** Ambient hub life activity kinds (cyclical, not hireable). */
+export type HubActivityKind = 'walk' | 'blacksmith' | 'horseCare' | 'relax';
+
+/** Authored activity POI on the hire clearing. */
+export type HubActivityPoi = {
+  id: string;
+  kind: HubActivityKind;
+  x: number;
+  z: number;
+  /** World yaw the NPC faces while acting (radians). */
+  faceYaw: number;
+  /** Act duration range [min, max] seconds. */
+  durationSec: readonly [number, number];
+  /** When true, only one ambient NPC may occupy this POI. */
+  exclusive?: boolean;
+};
+
 /** Stage 3 hire hub on the elongated strip (P4). */
 export type HubConfig = {
   well: { x: number; z: number };
   houses: readonly HubHousePlacement[];
+  /** Market / lumbermill edge kits. */
+  landmarks: readonly HubLandmarkPlacement[];
+  /** KayKit farm_plot crofts. */
+  farmPlots: readonly HubFarmPlotPlacement[];
+  /** Domestic yard rails (not fort palisade). */
+  fences: readonly HubFencePlacement[];
+  /** Maidan / porch clutter (bench, anvil, wagon, crates…). */
+  props: readonly HubPropPlacement[];
+  /** Visual-only Kenney crop rows (no collider). */
+  crops: readonly HubCropPlacement[];
   /** Hireable wander NPCs at hub (usually = remaining party slots). */
   villagerCount: number;
+  /** Ambient-only life NPCs (not hireable). */
+  ambientCount: number;
   /** Wander leash radius around the well (meters). */
   wanderRadius: number;
   /** E-to-hire distance to a villager (meters). */
   interactRadius: number;
-  /** Villager walk speed (m/s). */
+  /** Villager / ambient walk speed (m/s). */
   walkSpeed: number;
+  /** Cyclical activity POIs (bench, forge, wagon, walk spots). */
+  activities: readonly HubActivityPoi[];
 };
 
 /**
@@ -600,6 +686,14 @@ export type WorldScaleConfig = {
   houseHeight: number;
   /** KayKit Builder watchtower top height. */
   watchtowerHeight: number;
+  /** KayKit Builder market stall canopy. */
+  marketHeight: number;
+  /** KayKit Builder lumbermill ridge. */
+  lumbermillHeight: number;
+  /** KayKit Builder farm_plot bed height. */
+  farmPlotHeight: number;
+  /** Kenney crop / wheat visual height. */
+  cropHeight: number;
   /** Camp clutter (barrel / crate) height. */
   propHeight: number;
   /** Loot gold pile target height. */
@@ -627,6 +721,10 @@ export type WorldHeightKey =
   | 'doorClearance'
   | 'houseHeight'
   | 'watchtowerHeight'
+  | 'marketHeight'
+  | 'lumbermillHeight'
+  | 'farmPlotHeight'
+  | 'cropHeight'
   | 'propHeight'
   | 'coinPileHeight'
   | 'grassHeight'

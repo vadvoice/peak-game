@@ -305,15 +305,15 @@ export const CONFIG = {
       /** West ridge spine; matches overlook.trigger AABB center. */
       overlook: { x: -28, z: 28 },
     },
-    hubStampInnerM: 9,
-    hubStampOuterM: 15,
+    hubStampInnerM: 20,
+    hubStampOuterM: 30,
     fortStampInnerM: 11,
     fortStampOuterM: 17,
     slopeGrassCount: 360,
     slopeTreeCount: 48,
     slopeRockCount: 20,
     /** Garden fences + verge clutter only near hub/fort (not mid wilderness). */
-    vergeSettlementRadiusM: 18,
+    vergeSettlementRadiusM: 28,
     /** Path-edge X for Kenney fence rails (outside combat half-width). */
     vergePathEdgeM: 3.7,
   },
@@ -440,18 +440,149 @@ export const CONFIG = {
     /** South hire hub on elongated strip (P4); path runs −Z to fort gate. */
     hetman: { x: 0, y: 1.5, z: 48 },
   },
-  /** Village hire hub (Stage 3 / P4). */
+  /**
+   * Village hire hub (Stage 3 / P4) — spacious irregular khutir.
+   * House centers ≥12 m apart (~8 m footprint → ≥4 m walk gaps).
+   * Path corridor (|x| ≲ 3.5) stays open for spawn → fort.
+   */
   hub: {
     well: { x: 0.5, z: 52 },
     houses: [
-      { x: -5.5, z: 50, rotY: 0.4 },
-      { x: 5.8, z: 51.5, rotY: -0.55 },
+      { x: -13.0, z: 50.0, rotY: 0.45 },
+      { x: -12.0, z: 64.0, rotY: 1.05 },
+      { x: -11.0, z: 36.0, rotY: -0.3 },
+      { x: 13.0, z: 53.0, rotY: -0.65 },
+      { x: 12.0, z: 39.0, rotY: -1.2 },
+    ],
+    landmarks: [
+      { kind: 'market', x: 1.5, z: 61.5, rotY: 0.25 },
+      { kind: 'lumbermill', x: -22.0, z: 52.0, rotY: 0.55 },
+    ],
+    farmPlots: [
+      { x: 20.0, z: 52.0, rotY: 0.15 },
+      { x: 19.0, z: 60.0, rotY: -0.4 },
+    ],
+    fences: [
+      // West croft — gaps toward maidan / path
+      { kind: 'planks', x: -17.5, z: 44.0, rotY: Math.PI / 2 },
+      { kind: 'simple', x: -18.0, z: 50.0, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -17.0, z: 56.0, rotY: 0.1 },
+      { kind: 'simpleLow', x: -14.0, z: 58.5, rotY: -0.05 },
+      // East croft
+      { kind: 'planks', x: 17.5, z: 44.0, rotY: -Math.PI / 2 },
+      { kind: 'simple', x: 18.5, z: 50.5, rotY: -Math.PI / 2 },
+      { kind: 'planks', x: 17.0, z: 56.5, rotY: 0.12 },
+      { kind: 'simpleLow', x: 14.5, z: 58.0, rotY: 0.2 },
+    ],
+    props: [
+      { kind: 'bench', x: -4.5, z: 55.5, rotY: 2.6, height: 0.55 },
+      { kind: 'anvil', x: 5.5, z: 47.5, rotY: -0.9, height: 0.75 },
+      { kind: 'wagon', x: -5.5, z: 42.5, rotY: 0.35, height: 1.35 },
+      { kind: 'stall', x: 4.5, z: 62.5, rotY: -0.35, height: 2.2 },
+      { kind: 'stallCart', x: -1.5, z: 63.0, rotY: 0.5, height: 1.5 },
+      { kind: 'bucket', x: 1.5, z: 51.0, rotY: 0.2, height: 0.45 },
+      { kind: 'farmCrateApple', x: 15.5, z: 51.0, rotY: -0.35, height: 0.55 },
+      { kind: 'farmCrateEmpty', x: 16.2, z: 49.8, rotY: 0.5, height: 0.5 },
+      { kind: 'barrelApples', x: 15.8, z: 54.0, rotY: 0.3, height: 0.95 },
+    ],
+    crops: [
+      { kind: 'dirtRow', x: 21.5, z: 50.0, rotY: 0.15, height: 0.08 },
+      { kind: 'wheat', x: 22.0, z: 52.0, rotY: 0.2, height: 0.9 },
+      { kind: 'wheat', x: 22.5, z: 54.0, rotY: 0.1, height: 0.85 },
+      { kind: 'carrot', x: 20.0, z: 56.5, rotY: -0.3, height: 0.45 },
+      { kind: 'pumpkin', x: 18.5, z: 61.5, rotY: 0.4, height: 0.4 },
+      { kind: 'dirtRow', x: 20.5, z: 61.0, rotY: -0.35, height: 0.08 },
+      { kind: 'wheat', x: 21.0, z: 58.5, rotY: -0.3, height: 0.8 },
     ],
     /** Hireable Rogue NPCs (remaining slots to partyHireableMax). */
     villagerCount: 5,
-    wanderRadius: 7,
+    /** Ambient life NPCs (endless activity cycles; not hireable). */
+    ambientCount: 3,
+    wanderRadius: 16,
     interactRadius: 2.4,
     walkSpeed: 1.35,
+    /**
+     * Stand poses clear of solid props (see hub.props). Walks stay in open
+     * yards — avoid houses, market, farm, fences, stalls.
+     * horseCare uses wagon stand-in (no horse mesh in local kits).
+     */
+    activities: [
+      {
+        id: 'bench_west',
+        kind: 'relax',
+        x: -4.2,
+        z: 55.0,
+        faceYaw: 2.6,
+        durationSec: [6, 12],
+        exclusive: true,
+      },
+      {
+        id: 'anvil_east',
+        kind: 'blacksmith',
+        x: 6.1,
+        z: 47.0,
+        faceYaw: -0.9,
+        durationSec: [5, 10],
+        exclusive: true,
+      },
+      {
+        id: 'wagon_hitch',
+        kind: 'horseCare',
+        x: -6.1,
+        z: 41.0,
+        faceYaw: 0.35,
+        durationSec: [5, 9],
+        exclusive: true,
+      },
+      {
+        id: 'walk_path',
+        kind: 'walk',
+        x: 0.3,
+        z: 44.0,
+        faceYaw: 0,
+        durationSec: [1.4, 2.8],
+      },
+      {
+        id: 'walk_yard_s',
+        kind: 'walk',
+        x: 2.0,
+        z: 48.5,
+        faceYaw: Math.PI * 0.15,
+        durationSec: [1.4, 2.8],
+      },
+      {
+        id: 'walk_yard_w',
+        kind: 'walk',
+        x: -6.0,
+        z: 50.0,
+        faceYaw: -0.4,
+        durationSec: [1.4, 2.8],
+      },
+      {
+        id: 'walk_maidan',
+        kind: 'walk',
+        x: -0.5,
+        z: 55.5,
+        faceYaw: 0.2,
+        durationSec: [1.4, 2.8],
+      },
+      {
+        id: 'walk_east_gap',
+        kind: 'walk',
+        x: 6.5,
+        z: 51.0,
+        faceYaw: Math.PI * 0.5,
+        durationSec: [1.4, 2.8],
+      },
+      {
+        id: 'walk_mill_lane',
+        kind: 'walk',
+        x: -17.0,
+        z: 50.0,
+        faceYaw: -Math.PI * 0.45,
+        durationSec: [1.4, 2.8],
+      },
+    ],
   },
   /** 1 unit = 1 m. People + env target heights; see scale-table.json for kit natives. */
   world: {
@@ -465,6 +596,10 @@ export const CONFIG = {
     doorClearance: 2.1,
     houseHeight: 4.5,
     watchtowerHeight: 7.0,
+    marketHeight: 3.6,
+    lumbermillHeight: 5.5,
+    farmPlotHeight: 1.6,
+    cropHeight: 0.75,
     propHeight: 1.0,
     /** Floor gold pile visual height (Coin_Pile is tiny native). */
     coinPileHeight: 0.35,

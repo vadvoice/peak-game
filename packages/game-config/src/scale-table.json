@@ -189,6 +189,118 @@
       "runtimeScale": 0.6539,
       "notes": "native Y=1.5292m → propHeight=1m (scale 0.6539)"
     },
+    "shipped-bench": {
+      "path": "apps/game/public/models/props/Bench.gltf",
+      "nativeHeight": 0.5332,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.8754,
+      "notes": "native Y=0.5332m → propHeight=1m (scale 1.8754)"
+    },
+    "shipped-anvil": {
+      "path": "apps/game/public/models/props/Anvil.gltf",
+      "nativeHeight": 0.556,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.7984,
+      "notes": "native Y=0.556m → propHeight=1m (scale 1.7984)"
+    },
+    "shipped-market": {
+      "path": "apps/game/public/models/environment/market.glb",
+      "nativeHeight": 0.8639,
+      "targetKey": "marketHeight",
+      "runtimeScale": 4.167,
+      "notes": "native Y=0.8639m → marketHeight=3.6m (scale 4.167)"
+    },
+    "shipped-farm-plot": {
+      "path": "apps/game/public/models/environment/farm_plot.glb",
+      "nativeHeight": 0.4566,
+      "targetKey": "farmPlotHeight",
+      "runtimeScale": 3.5045,
+      "notes": "native Y=0.4566m → farmPlotHeight=1.6m (scale 3.5045)"
+    },
+    "shipped-lumbermill": {
+      "path": "apps/game/public/models/environment/lumbermill.glb",
+      "nativeHeight": 1.4695,
+      "targetKey": "lumbermillHeight",
+      "runtimeScale": 3.7427,
+      "notes": "native Y=1.4695m → lumbermillHeight=5.5m (scale 3.7427)"
+    },
+    "shipped-fence-planks": {
+      "path": "apps/game/public/models/nature/fence_planks.glb",
+      "nativeHeight": 0.345,
+      "targetKey": "vergeFenceHeight",
+      "runtimeScale": 3.478,
+      "notes": "native Y=0.345m → vergeFenceHeight=1.2m (scale 3.478)"
+    },
+    "shipped-crops-wheat-b": {
+      "path": "apps/game/public/models/nature/crops_wheatStageB.glb",
+      "nativeHeight": 0.5349,
+      "targetKey": "cropHeight",
+      "runtimeScale": 1.402,
+      "notes": "native Y=0.5349m → cropHeight=0.75m (scale 1.402)"
+    },
+    "shipped-crops-dirt-row": {
+      "path": "apps/game/public/models/nature/crops_dirtRow.glb",
+      "nativeHeight": 0.05,
+      "targetKey": "cropHeight",
+      "runtimeScale": 15,
+      "notes": "native Y=0.05m → cropHeight=0.75m (scale 15)"
+    },
+    "shipped-crop-carrot": {
+      "path": "apps/game/public/models/nature/crop_carrot.glb",
+      "nativeHeight": 0.6194,
+      "targetKey": "cropHeight",
+      "runtimeScale": 1.2108,
+      "notes": "native Y=0.6194m → cropHeight=0.75m (scale 1.2108)"
+    },
+    "shipped-crop-pumpkin": {
+      "path": "apps/game/public/models/nature/crop_pumpkin.glb",
+      "nativeHeight": 0.3338,
+      "targetKey": "cropHeight",
+      "runtimeScale": 2.2467,
+      "notes": "native Y=0.3338m → cropHeight=0.75m (scale 2.2467)"
+    },
+    "shipped-stall-empty": {
+      "path": "apps/game/public/models/props/Stall_Empty.gltf",
+      "nativeHeight": 2.6272,
+      "targetKey": "propHeight",
+      "runtimeScale": 0.3806,
+      "notes": "native Y=2.6272m → propHeight=1m (scale 0.3806)"
+    },
+    "shipped-stall-cart-empty": {
+      "path": "apps/game/public/models/props/Stall_Cart_Empty.gltf",
+      "nativeHeight": 2.6318,
+      "targetKey": "propHeight",
+      "runtimeScale": 0.38,
+      "notes": "native Y=2.6318m → propHeight=1m (scale 0.38)"
+    },
+    "shipped-bucket-wooden": {
+      "path": "apps/game/public/models/props/Bucket_Wooden_1.gltf",
+      "nativeHeight": 0.2928,
+      "targetKey": "propHeight",
+      "runtimeScale": 3.4154,
+      "notes": "native Y=0.2928m → propHeight=1m (scale 3.4154)"
+    },
+    "shipped-farm-crate-apple": {
+      "path": "apps/game/public/models/props/FarmCrate_Apple.gltf",
+      "nativeHeight": 0.2438,
+      "targetKey": "propHeight",
+      "runtimeScale": 4.1021,
+      "notes": "native Y=0.2438m → propHeight=1m (scale 4.1021)"
+    },
+    "shipped-farm-crate-empty": {
+      "path": "apps/game/public/models/props/FarmCrate_Empty.gltf",
+      "nativeHeight": 0.2438,
+      "targetKey": "propHeight",
+      "runtimeScale": 4.1021,
+      "notes": "native Y=0.2438m → propHeight=1m (scale 4.1021)"
+    },
+    "shipped-barrel-apples": {
+      "path": "apps/game/public/models/props/Barrel_Apples.gltf",
+      "nativeHeight": 0.898,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.1136,
+      "notes": "native Y=0.898m → propHeight=1m (scale 1.1136)"
+    },
     "shipped-sword-1handed": {
       "path": "apps/game/public/models/weapons/sword_1handed.gltf",
       "nativeHeight": 1.7753,

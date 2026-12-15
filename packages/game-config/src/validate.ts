@@ -782,6 +782,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(hub.villagerCount >= 0 && hub.villagerCount <= hireable)) {
     fail('hub.villagerCount must be in 0..hireable');
   }
+  if (!(hub.ambientCount >= 0 && hub.ambientCount <= 12)) {
+    fail('hub.ambientCount must be in 0..12');
+  }
   if (!(hub.wanderRadius >= 3 && hub.wanderRadius <= 20)) {
     fail('hub.wanderRadius must be in [3, 20]');
   }
@@ -798,6 +801,89 @@ export function assertGameConfig(config: GameConfig): void {
   for (const h of hub.houses) {
     if (!Number.isFinite(h.x + h.z + h.rotY)) {
       fail('hub.houses entries must be finite');
+    }
+  }
+  const landmarkKinds = new Set(['market', 'lumbermill']);
+  for (const lm of hub.landmarks) {
+    if (!landmarkKinds.has(lm.kind)) {
+      fail(`hub.landmarks kind invalid: ${lm.kind}`);
+    }
+    if (!Number.isFinite(lm.x + lm.z + lm.rotY)) {
+      fail('hub.landmarks entries must be finite');
+    }
+  }
+  for (const p of hub.farmPlots) {
+    if (!Number.isFinite(p.x + p.z + p.rotY)) {
+      fail('hub.farmPlots entries must be finite');
+    }
+  }
+  const fenceKinds = new Set(['planks', 'simple', 'simpleLow']);
+  for (const f of hub.fences) {
+    if (!fenceKinds.has(f.kind)) {
+      fail(`hub.fences kind invalid: ${f.kind}`);
+    }
+    if (!Number.isFinite(f.x + f.z + f.rotY)) {
+      fail('hub.fences entries must be finite');
+    }
+  }
+  const propKinds = new Set([
+    'stall',
+    'stallCart',
+    'bucket',
+    'farmCrateApple',
+    'farmCrateEmpty',
+    'bench',
+    'barrelApples',
+    'wagon',
+    'anvil',
+  ]);
+  for (const p of hub.props) {
+    if (!propKinds.has(p.kind)) {
+      fail(`hub.props kind invalid: ${p.kind}`);
+    }
+    if (!Number.isFinite(p.x + p.z + p.rotY)) {
+      fail('hub.props entries must be finite');
+    }
+    if (p.height != null && !(p.height > 0 && p.height <= 8)) {
+      fail('hub.props height must be in (0, 8]');
+    }
+  }
+  const cropKinds = new Set(['wheat', 'dirtRow', 'carrot', 'pumpkin']);
+  for (const c of hub.crops) {
+    if (!cropKinds.has(c.kind)) {
+      fail(`hub.crops kind invalid: ${c.kind}`);
+    }
+    if (!Number.isFinite(c.x + c.z + c.rotY)) {
+      fail('hub.crops entries must be finite');
+    }
+    if (c.height != null && !(c.height > 0 && c.height <= 4)) {
+      fail('hub.crops height must be in (0, 4]');
+    }
+  }
+  const activityKinds = new Set([
+    'walk',
+    'blacksmith',
+    'horseCare',
+    'relax',
+  ]);
+  if (!Array.isArray(hub.activities) || hub.activities.length < 1) {
+    fail('hub.activities must include ≥1 POI');
+  }
+  const activityIds = new Set<string>();
+  for (const a of hub.activities) {
+    if (!a.id || activityIds.has(a.id)) {
+      fail('hub.activities ids must be unique non-empty');
+    }
+    activityIds.add(a.id);
+    if (!activityKinds.has(a.kind)) {
+      fail(`hub.activities[${a.id}] kind invalid`);
+    }
+    if (!Number.isFinite(a.x + a.z + a.faceYaw)) {
+      fail(`hub.activities[${a.id}] pose must be finite`);
+    }
+    const [d0, d1] = a.durationSec;
+    if (!(d0 > 0 && d1 >= d0 && d1 <= 60)) {
+      fail(`hub.activities[${a.id}] durationSec must be (0,60] with min≤max`);
     }
   }
 
@@ -830,6 +916,23 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(world.watchtowerHeight > world.fenceHeight)) {
     fail('world.watchtowerHeight must exceed fenceHeight');
+  }
+  if (!(world.marketHeight > world.humanHeight && world.marketHeight < world.houseHeight)) {
+    fail('world.marketHeight must be in (humanHeight, houseHeight)');
+  }
+  if (
+    !(
+      world.lumbermillHeight > world.houseHeight &&
+      world.lumbermillHeight <= world.watchtowerHeight
+    )
+  ) {
+    fail('world.lumbermillHeight must be in (houseHeight, watchtowerHeight]');
+  }
+  if (!(world.farmPlotHeight > 0 && world.farmPlotHeight < world.houseHeight)) {
+    fail('world.farmPlotHeight must be in (0, houseHeight)');
+  }
+  if (!(world.cropHeight > 0 && world.cropHeight < world.humanHeight)) {
+    fail('world.cropHeight must be in (0, humanHeight)');
   }
   if (!(world.propHeight > 0 && world.propHeight < world.humanHeight)) {
     fail('world.propHeight must be in (0, humanHeight)');
