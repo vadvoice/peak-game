@@ -236,7 +236,287 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Idle_A for Rig_Medium. Kit: kaykit-character-animations-1.1."
+    "notes": "Idle_A / Interact for Rig_Medium. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-rig-medium-tools",
+    "path": "apps/game/public/models/animations/Rig_Medium_Tools.glb",
+    "role": "animation-ambient-work",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium Tools",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hammering for hub blacksmith ambient NPCs. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-rig-medium-simulation",
+    "path": "apps/game/public/models/animations/Rig_Medium_Simulation.glb",
+    "role": "animation-ambient-sit",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium Simulation",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Sit_Chair_Idle for hub bench ambient NPCs. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-bench",
+    "path": "apps/game/public/models/props/Bench.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Bench",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub relax POI. With Bench.bin + shared T_Trim_Furniture_* / T_Trim_Metal_*."
+  },
+  {
+    "id": "shipped-anvil",
+    "path": "apps/game/public/models/props/Anvil.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Anvil",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub blacksmith POI. With Anvil.bin + shared T_Trim_Metal_*."
+  },
+  {
+    "id": "shipped-market",
+    "path": "apps/game/public/models/environment/market.glb",
+    "role": "environment-building-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 market",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub maidan market. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-farm-plot",
+    "path": "apps/game/public/models/environment/farm_plot.glb",
+    "role": "environment-building-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 farm_plot",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft bed. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-lumbermill",
+    "path": "apps/game/public/models/environment/lumbermill.glb",
+    "role": "environment-building-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 lumbermill",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub west-edge shed/workshop. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-fence-planks",
+    "path": "apps/game/public/models/nature/fence_planks.glb",
+    "role": "environment-fence-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 fence_planks",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Domestic yard rail (not fort palisade)."
+  },
+  {
+    "id": "shipped-crops-wheat-b",
+    "path": "apps/game/public/models/nature/crops_wheatStageB.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_wheatStageB",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft wheat (visual-only)."
+  },
+  {
+    "id": "shipped-crops-dirt-row",
+    "path": "apps/game/public/models/nature/crops_dirtRow.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_dirtRow",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft dirt bed (visual-only)."
+  },
+  {
+    "id": "shipped-crop-carrot",
+    "path": "apps/game/public/models/nature/crop_carrot.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crop_carrot",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub garden carrot (visual-only)."
+  },
+  {
+    "id": "shipped-crop-pumpkin",
+    "path": "apps/game/public/models/nature/crop_pumpkin.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crop_pumpkin",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub garden pumpkin (visual-only)."
+  },
+  {
+    "id": "shipped-stall-empty",
+    "path": "apps/game/public/models/props/Stall_Empty.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Stall_Empty",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub maidan stall. With Stall_Empty.bin + T_Trim_* / T_Trim_Cloth_*."
+  },
+  {
+    "id": "shipped-stall-cart-empty",
+    "path": "apps/game/public/models/props/Stall_Cart_Empty.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Stall_Cart_Empty",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub maidan cart. With Stall_Cart_Empty.bin + shared trim atlases."
+  },
+  {
+    "id": "shipped-bucket-wooden",
+    "path": "apps/game/public/models/props/Bucket_Wooden_1.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Bucket_Wooden_1",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Well-side clutter. With Bucket_Wooden_1.bin + shared T_Trim_*."
+  },
+  {
+    "id": "shipped-farm-crate-apple",
+    "path": "apps/game/public/models/props/FarmCrate_Apple.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 FarmCrate_Apple",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub porch crate. With FarmCrate_Apple.bin + T_Trim_Props_*."
+  },
+  {
+    "id": "shipped-farm-crate-empty",
+    "path": "apps/game/public/models/props/FarmCrate_Empty.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 FarmCrate_Empty",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub porch crate. With FarmCrate_Empty.bin + shared T_Trim_*."
+  },
+  {
+    "id": "shipped-barrel-apples",
+    "path": "apps/game/public/models/props/Barrel_Apples.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Barrel_Apples",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub porch barrel. With Barrel_Apples.bin + T_Trim_Props_*."
+  },
+  {
+    "id": "shipped-props-trim-cloth-atlas",
+    "path": "apps/game/public/models/props/T_Trim_Cloth_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 cloth trim atlas",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for Stall_*."
+  },
+  {
+    "id": "shipped-props-trim-props-atlas",
+    "path": "apps/game/public/models/props/T_Trim_Props_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 props trim atlas",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for FarmCrate_Apple / Barrel_Apples."
   },
   {
     "id": "shipped-fence-wood-straight",
