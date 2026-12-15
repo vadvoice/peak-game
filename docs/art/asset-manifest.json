@@ -183,6 +183,34 @@
     "notes": "Stage 2b Follow squad bodies (SkeletonUtils clones). Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
   },
   {
+    "id": "shipped-rogue",
+    "path": "apps/game/public/models/characters/Rogue.glb",
+    "role": "character-villager",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Rogue",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hireable village NPC (unarmed); keeps mesh after hire. Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-rogue-hooded",
+    "path": "apps/game/public/models/characters/Rogue_Hooded.glb",
+    "role": "character-villager",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Rogue_Hooded",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hireable village NPC variety (unarmed). Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
     "id": "shipped-rig-medium-movement-basic",
     "path": "apps/game/public/models/animations/Rig_Medium_MovementBasic.glb",
     "role": "animation-locomotion",
@@ -838,7 +866,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "No file under public/; 64\u00d716 RGBA DataTexture generated at boot for §1.6 slash\u00d7mask pan on the Hetman ribbon."
+    "notes": "No file under public/; 64\u00d716 RGBA DataTexture generated at boot for \u00a71.6 slash\u00d7mask pan on the Hetman ribbon."
   },
   {
     "id": "shipped-loot-chest-iron",
@@ -910,214 +938,312 @@
     "ai_generated": false,
     "notes": "Shared with Normal/ORM for Sword_Bronze / Axe_Bronze."
   },
-{
-  "id": "shipped-sfx-whoosh_c",
-  "path": "apps/game/public/audio/sfx/whoosh_c.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #485278 \u2014 Wooden Stick Swing 1_5",
-    "url": "https://freesound.org/s/485278/",
-    "author": "Joao_Janz"
+  {
+    "id": "shipped-sfx-whoosh_c",
+    "path": "apps/game/public/audio/sfx/whoosh_c.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #485278 \u2014 Wooden Stick Swing 1_5",
+      "url": "https://freesound.org/s/485278/",
+      "author": "Joao_Janz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase A variant c \u2014 Wooden Stick Swing 1_5 (sibling to shipped whoosh_a #485277)"
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Phase A variant c \u2014 Wooden Stick Swing 1_5 (sibling to shipped whoosh_a #485277)"
-},
-{
-  "id": "shipped-sfx-impact_c",
-  "path": "apps/game/public/audio/sfx/impact_c.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #326850 \u2014 Sword_Clash (39).wav",
-    "url": "https://freesound.org/s/326850/",
-    "author": "JohnBuhr"
+  {
+    "id": "shipped-sfx-impact_c",
+    "path": "apps/game/public/audio/sfx/impact_c.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326850 \u2014 Sword_Clash (39).wav",
+      "url": "https://freesound.org/s/326850/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase A variant c \u2014 Sword_Clash (39), shorter lighter clash vs shipped impact_a #326862"
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Phase A variant c \u2014 Sword_Clash (39), shorter lighter clash vs shipped impact_a #326862"
-},
-{
-  "id": "shipped-sfx-hurt_b",
-  "path": "apps/game/public/audio/sfx/hurt_b.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #484001 \u2014 Body Slap 1_11",
-    "url": "https://freesound.org/s/484001/",
-    "author": "Joao_Janz"
+  {
+    "id": "shipped-sfx-hurt_b",
+    "path": "apps/game/public/audio/sfx/hurt_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #484001 \u2014 Body Slap 1_11",
+      "url": "https://freesound.org/s/484001/",
+      "author": "Joao_Janz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase A variant b \u2014 Body Slap 1_11, cloth/body thump no vocal"
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Phase A variant b \u2014 Body Slap 1_11, cloth/body thump no vocal"
-},
-{
-  "id": "shipped-sfx-windup_b",
-  "path": "apps/game/public/audio/sfx/windup_b.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #545695 \u2014 Sword drawn",
-    "url": "https://freesound.org/s/545695/",
-    "author": "colorsCrimsonTears"
+  {
+    "id": "shipped-sfx-windup_b",
+    "path": "apps/game/public/audio/sfx/windup_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #545695 \u2014 Sword drawn",
+      "url": "https://freesound.org/s/545695/",
+      "author": "colorsCrimsonTears"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase A variant b \u2014 Sword drawn, dry short unsheath vs shipped windup #529019"
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Phase A variant b \u2014 Sword drawn, dry short unsheath vs shipped windup #529019"
-},
-{
-  "id": "shipped-sfx-horn_a",
-  "path": "apps/game/public/audio/sfx/horn_a.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #392180 \u2014 Battle_horn_1",
-    "url": "https://freesound.org/s/392180/",
-    "author": "kirmm"
+  {
+    "id": "shipped-sfx-horn_a",
+    "path": "apps/game/public/audio/sfx/horn_a.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #392180 \u2014 Battle_horn_1",
+      "url": "https://freesound.org/s/392180/",
+      "author": "kirmm"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "War-horn variant a \u2014 Battle_horn_1 (~4.8s field call)"
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "War-horn variant a \u2014 Battle_horn_1 (~4.8s field call)"
-},
-{
-  "id": "shipped-sfx-horn_b",
-  "path": "apps/game/public/audio/sfx/horn_b.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #175946 \u2014 Horn002",
-    "url": "https://freesound.org/s/175946/",
-    "author": "freefire66"
+  {
+    "id": "shipped-sfx-horn_b",
+    "path": "apps/game/public/audio/sfx/horn_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #175946 \u2014 Horn002",
+      "url": "https://freesound.org/s/175946/",
+      "author": "freefire66"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "War-horn variant b \u2014 Horn002 (~4.5s alternate call tone)"
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "War-horn variant b \u2014 Horn002 (~4.5s alternate call tone)"
-},
-{
-  "id": "shipped-sfx-foot_dirt_walk_01",
-  "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_01.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #166511 \u2014 dirt/gravel footstep",
-    "url": "https://freesound.org/people/Yoyodaman234/sounds/166511/",
-    "author": "Yoyodaman234"
+  {
+    "id": "shipped-sfx-foot_dirt_walk_01",
+    "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #166511 \u2014 dirt/gravel footstep",
+      "url": "https://freesound.org/people/Yoyodaman234/sounds/166511/",
+      "author": "Yoyodaman234"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Soft outdoor dirt/gravel single step (~0.68s); warm path vibe; HQ preview."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Soft outdoor dirt/gravel single step (~0.68s); warm path vibe; HQ preview."
-},
-{
-  "id": "shipped-sfx-foot_dirt_walk_02",
-  "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_02.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #166510 \u2014 dirt/gravel footstep 2",
-    "url": "https://freesound.org/people/Yoyodaman234/sounds/166510/",
-    "author": "Yoyodaman234"
+  {
+    "id": "shipped-sfx-foot_dirt_walk_02",
+    "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #166510 \u2014 dirt/gravel footstep 2",
+      "url": "https://freesound.org/people/Yoyodaman234/sounds/166510/",
+      "author": "Yoyodaman234"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Sibling step 2 (~0.52s); distinct crunch from 01/03 for walk variation."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Sibling step 2 (~0.52s); distinct crunch from 01/03 for walk variation."
-},
-{
-  "id": "shipped-sfx-foot_dirt_walk_03",
-  "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_03.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #223153 \u2014 dirt/gravel footstep 4",
-    "url": "https://freesound.org/people/Yoyodaman234/sounds/223153/",
-    "author": "Yoyodaman234"
+  {
+    "id": "shipped-sfx-foot_dirt_walk_03",
+    "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #223153 \u2014 dirt/gravel footstep 4",
+      "url": "https://freesound.org/people/Yoyodaman234/sounds/223153/",
+      "author": "Yoyodaman234"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "dirt/gravel footstep 4 (~0.60s); third ID in rotation; rejected Joao_Janz slide/scrape clips (>1s)."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "dirt/gravel footstep 4 (~0.60s); third ID in rotation; rejected Joao_Janz slide/scrape clips (>1s)."
-},
-{
-  "id": "shipped-sfx-prop_break_01",
-  "path": "apps/game/public/audio/sfx/sfx_prop_break_01.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #443293 \u2014 Wood Break",
-    "url": "https://freesound.org/people/Deathscyp/sounds/443293/",
-    "author": "Deathscyp"
+  {
+    "id": "shipped-sfx-prop_break_01",
+    "path": "apps/game/public/audio/sfx/sfx_prop_break_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #443293 \u2014 Wood Break",
+      "url": "https://freesound.org/people/Deathscyp/sounds/443293/",
+      "author": "Deathscyp"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Short wood snap/crack (~0.86s); barrel/crate destructible primary."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Short wood snap/crack (~0.86s); barrel/crate destructible primary."
-},
-{
-  "id": "shipped-sfx-prop_break_02",
-  "path": "apps/game/public/audio/sfx/sfx_prop_break_02.mp3",
-  "role": "sfx",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #66780 \u2014 Crate Break 4",
-    "url": "https://freesound.org/people/kevinkace/sounds/66780/",
-    "author": "kevinkace"
+  {
+    "id": "shipped-sfx-prop_break_02",
+    "path": "apps/game/public/audio/sfx/sfx_prop_break_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #66780 \u2014 Crate Break 4",
+      "url": "https://freesound.org/people/kevinkace/sounds/66780/",
+      "author": "kevinkace"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Crate Break 4 (~1.2s); fuller wooden smash; alternate prop break."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Crate Break 4 (~1.2s); fuller wooden smash; alternate prop break."
-},
-{
-  "id": "shipped-amb-forest_steppe_a",
-  "path": "apps/game/public/audio/ambience/amb_forest_steppe_a.mp3",
-  "role": "ambience",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #487183 \u2014 ATM_EXT OpenFarmlandDayGrassBirdsMoreWind",
-    "url": "https://freesound.org/people/tbsound101/sounds/487183/",
-    "author": "tbsound101"
+  {
+    "id": "shipped-amb-forest_steppe_a",
+    "path": "apps/game/public/audio/ambience/amb_forest_steppe_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #487183 \u2014 ATM_EXT OpenFarmlandDayGrassBirdsMoreWind",
+      "url": "https://freesound.org/people/tbsound101/sounds/487183/",
+      "author": "tbsound101"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "ATM_EXT open farmland day \u2014 grass, distant birds, moderate wind (~68s HQ preview). Warm daytime steppe/clearing; no traffic. Loopable: good length for crossfade; steady bed, possible light level drift at seam \u2014 host playtest loop."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "ATM_EXT open farmland day \u2014 grass, distant birds, moderate wind (~68s HQ preview). Warm daytime steppe/clearing; no traffic. Loopable: good length for crossfade; steady bed, possible light level drift at seam \u2014 host playtest loop."
-},
-{
-  "id": "shipped-amb-fort_approach_a",
-  "path": "apps/game/public/audio/ambience/amb_fort_approach_a.mp3",
-  "role": "ambience",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #817185 \u2014 Cowboy Wind",
-    "url": "https://freesound.org/people/craigsmith/sounds/817185/",
-    "author": "craigsmith"
+  {
+    "id": "shipped-amb-fort_approach_a",
+    "path": "apps/game/public/audio/ambience/amb_fort_approach_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #817185 \u2014 Cowboy Wind",
+      "url": "https://freesound.org/people/craigsmith/sounds/817185/",
+      "author": "craigsmith"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Dry open-country wind (~61s); minimal birds vs farmland bed; no wood creak in CC0 search \u2014 name is 'Cowboy Wind' but tonally light prairie gusts/dry grass. Picked over nickmaysoundmusic Open_field_winds_summer (523374, 28s, softer but short). Loopable: moderate \u2014 wind texture may need ~2s crossfade."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Dry open-country wind (~61s); minimal birds vs farmland bed; no wood creak in CC0 search \u2014 name is 'Cowboy Wind' but tonally light prairie gusts/dry grass. Picked over nickmaysoundmusic Open_field_winds_summer (523374, 28s, softer but short). Loopable: moderate \u2014 wind texture may need ~2s crossfade."
-},
-{
-  "id": "shipped-mus-hub_a",
-  "path": "apps/game/public/audio/music/mus_hub_a.mp3",
-  "role": "music",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #449812 \u2014 Acoustic Guitar and Keys - Plains Soundtrack",
-    "url": "https://freesound.org/people/TheWandermiles/sounds/449812/",
-    "author": "TheWandermiles"
+  {
+    "id": "shipped-mus-hub_a",
+    "path": "apps/game/public/audio/music/mus_hub_a.mp3",
+    "role": "music",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #449812 \u2014 Acoustic Guitar and Keys - Plains Soundtrack",
+      "url": "https://freesound.org/people/TheWandermiles/sounds/449812/",
+      "author": "TheWandermiles"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Acoustic Guitar and Keys - Plains Soundtrack (~60s HQ preview). Warm open-plains folk instrumental; no vocals. Passes hub calm / autumn village vibe gate vs toy-guitar field recordings."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "Acoustic Guitar and Keys - Plains Soundtrack (~60s HQ preview). Warm open-plains folk instrumental; no vocals. Passes hub calm / autumn village vibe gate vs toy-guitar field recordings."
-},
-{
-  "id": "shipped-mus-skirmish_a",
-  "path": "apps/game/public/audio/music/mus_skirmish_a.mp3",
-  "role": "music",
-  "source": {
-    "kind": "third_party",
-    "name": "Freesound #877282 \u2014 cinematic_drum_loop_shortsword_140",
-    "url": "https://freesound.org/people/harrisonlace/sounds/877282/",
-    "author": "harrisonlace"
+  {
+    "id": "shipped-mus-skirmish_a",
+    "path": "apps/game/public/audio/music/mus_skirmish_a.mp3",
+    "role": "music",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #877282 \u2014 cinematic_drum_loop_shortsword_140",
+      "url": "https://freesound.org/people/harrisonlace/sounds/877282/",
+      "author": "harrisonlace"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "cinematic_drum_loop_shortsword_140 (~51s HQ preview). Percussion-led tension at 140 BPM; melee-skirmish title fit. Rejected clock-tock ambience, Halloween/horror drums, boss/chiptune loops, cyberpunk beds."
   },
-  "license": "CC0-1.0",
-  "ai_generated": false,
-  "notes": "cinematic_drum_loop_shortsword_140 (~51s HQ preview). Percussion-led tension at 140 BPM; melee-skirmish title fit. Rejected clock-tock ambience, Halloween/horror drums, boss/chiptune loops, cyberpunk beds."
-}
+  {
+    "id": "shipped-ui-icon-follow",
+    "path": "apps/game/public/ui/icons/follow.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 follow",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Follow order \u2014 figure + trail arrow. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-hold",
+    "path": "apps/game/public/ui/icons/hold.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 hold",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hold order \u2014 shield / stance block. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-charge",
+    "path": "apps/game/public/ui/icons/charge.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 charge",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Charge order \u2014 rush chevron. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-saber",
+    "path": "apps/game/public/ui/icons/saber.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 saber",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Saber / primary melee. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-dash",
+    "path": "apps/game/public/ui/icons/dash.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 dash",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Dash burst \u2014 speed streaks. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-horn",
+    "path": "apps/game/public/ui/icons/horn.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 horn",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Horn ability. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-interact",
+    "path": "apps/game/public/ui/icons/interact.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 interact",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Interact \u2014 chest / hire / pickup. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  }
 ]
