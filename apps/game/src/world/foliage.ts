@@ -48,8 +48,8 @@ function makeRand(seed0: number): () => number {
 function blocksPlayCorridor(x: number, z: number): boolean {
   const pathClear = CONFIG.landform.pathHalfWidthM + 1.1;
   if (Math.abs(x) < pathClear && z > -40 && z < 58) return true;
-  // Hire hub
-  if (Math.hypot(x, z - 50) < 11) return true;
+  // Hire hub (spacious khutir clearing)
+  if (Math.hypot(x, z - 50) < 26) return true;
   // Fort / gate yard
   if (Math.hypot(x, z + 26) < 13) return true;
   // Gate approach throat
