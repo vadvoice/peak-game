@@ -34,7 +34,7 @@ const KINDS: readonly VillagerKind[] = ['rogue', 'rogueHooded'];
 
 /**
  * Hireable hub NPCs on the same activity cycles as ambient life.
- * White hire outline uses a capsule proxy so work poses stay natural.
+ * Nearest hire cue is the world-space E prompt (see interactWorldPrompt).
  */
 export async function createVillagePeople(
   physics: PhysicsWorld,

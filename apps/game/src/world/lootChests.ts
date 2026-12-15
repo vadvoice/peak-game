@@ -12,7 +12,6 @@ import {
   loadGltf,
   placeProp,
 } from '../assets/loadGltf';
-import { ensureInteractOutline } from '../feel/interactOutline';
 import type { PhysicsWorld } from '../physics/world';
 import type { HetmanWeaponKind } from '../units/weapon';
 import { sampleHeight } from './landform';
@@ -142,8 +141,6 @@ export async function createLootChests(
     root.add(visualRoot);
     scene.add(root);
     solidify(physics, root, { sampleHeight }, Layers.PROP);
-
-    ensureInteractOutline(root);
 
     chests.push({
       root,

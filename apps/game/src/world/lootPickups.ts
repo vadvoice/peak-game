@@ -5,7 +5,6 @@ import {
   loadGltf,
   placeProp,
 } from '../assets/loadGltf';
-import { ensureInteractOutline } from '../feel/interactOutline';
 import type { HetmanWeaponKind } from '../units/weapon';
 import { sampleHeight } from './landform';
 
@@ -24,6 +23,7 @@ export type FloorPickup = {
   fromY: number;
   fromZ: number;
   toX: number;
+  /** Settled world Y (focus lift adds on top). */
   toY: number;
   toZ: number;
 };
@@ -121,22 +121,22 @@ export async function createLootPickups(
       mesh.rotation.z = Math.PI / 2;
     }
     root.add(mesh);
-    ensureInteractOutline(root);
     scene.add(root);
 
+    const toY = sampleHeight(spec.toX, spec.toZ) + 0.02;
     pickups.push({
       kind: spec.kind,
       root,
       mesh,
       x: spec.toX,
       z: spec.toZ,
+      toY,
       alive: true,
       arcT: 0,
       fromX: spec.fromX,
       fromY: spec.fromY,
       fromZ: spec.fromZ,
       toX: spec.toX,
-      toY: sampleHeight(spec.toX, spec.toZ) + 0.02,
       toZ: spec.toZ,
     });
   };
@@ -161,7 +161,6 @@ export async function createLootPickups(
 
   const update = (dt: number): void => {
     const dur = CONFIG.loot.ejectDurationSec;
-    const now = performance.now();
     for (const p of pickups) {
       if (!p.alive) continue;
       if (p.arcT < 1) {
@@ -180,8 +179,6 @@ export async function createLootPickups(
           p.x = p.toX;
           p.z = p.toZ;
         }
-      } else {
-        p.root.position.y = p.toY + Math.sin(now * 0.004) * 0.03;
       }
     }
   };

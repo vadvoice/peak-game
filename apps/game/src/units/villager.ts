@@ -12,7 +12,6 @@ import {
   createProceduralMotion,
   type ProceduralMotion,
 } from '../feel/proceduralMotion';
-import { ensureCharacterInteractOutline } from '../feel/interactOutline';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import {
@@ -138,12 +137,6 @@ export async function createVillager(
   mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
-  if (opts.hireable !== false) {
-    ensureCharacterInteractOutline(mesh, {
-      halfHeight: capsuleHalfHeight,
-      radius: capsuleRadius,
-    });
-  }
   scene.add(mesh);
 
   const animator = createCharacterAnimator(visual, clips);

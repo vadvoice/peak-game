@@ -370,6 +370,73 @@ canvas {
   display: none;
 }
 
+.interact-world-prompt {
+  position: fixed;
+  z-index: 15;
+  transform: translate(-50%, -100%);
+  margin-top: -10px;
+  pointer-events: none;
+  padding: 6px 12px;
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  border-radius: 6px;
+  background: rgba(10, 7, 4, 0.88);
+  border: 2px solid #e8c56a;
+  box-shadow:
+    0 0 14px rgba(232, 197, 106, 0.45),
+    inset 0 0 0 1px rgba(232, 197, 106, 0.25);
+  animation: interact-prompt-idle 1.6s ease-in-out infinite;
+}
+
+.interact-world-prompt-key {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #f3e6d0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  letter-spacing: 0.02em;
+}
+
+.interact-world-prompt.is-pulse {
+  animation: interact-prompt-pulse 0.32s ease-out;
+}
+
+@keyframes interact-prompt-idle {
+  0%,
+  100% {
+    box-shadow:
+      0 0 10px rgba(232, 197, 106, 0.35),
+      inset 0 0 0 1px rgba(232, 197, 106, 0.2);
+  }
+  50% {
+    box-shadow:
+      0 0 18px rgba(232, 197, 106, 0.55),
+      inset 0 0 0 1px rgba(232, 197, 106, 0.35);
+  }
+}
+
+@keyframes interact-prompt-pulse {
+  0% {
+    transform: translate(-50%, -100%) scale(1);
+  }
+  40% {
+    transform: translate(-50%, -100%) scale(1.14);
+  }
+  100% {
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interact-world-prompt {
+    animation: none;
+  }
+
+  .interact-world-prompt.is-pulse {
+    animation: none;
+  }
+}
+
 #death-overlay {
   position: fixed;
   inset: 0;

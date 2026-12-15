@@ -39,7 +39,6 @@ import { createProjectilePool } from './combat/projectilePool';
 import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
 import { createDustPool } from './feel/dustPool';
-import { focusInteractOutline } from './feel/interactOutline';
 import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
 import { createSwingTrailSystem } from './feel/swingTrail';
 import { createEncounter } from './game/encounter';
@@ -50,6 +49,12 @@ import { createAtmosphere } from './rendering/atmosphere';
 import { createRenderer } from './rendering/createRenderer';
 import { addLights } from './rendering/lights';
 import { createActionBar } from './ui/actionBar';
+import {
+  createInteractWorldPrompt,
+  INTERACT_ANCHOR_CHEST_Y,
+  INTERACT_ANCHOR_PICKUP_Y,
+  INTERACT_ANCHOR_VILLAGER_Y,
+} from './ui/interactWorldPrompt';
 import { createDeathOverlay } from './ui/deathOverlay';
 import { createHpHud } from './ui/hpHud';
 import { createHurtVignette } from './ui/hurtVignette';
@@ -192,6 +197,7 @@ async function boot(): Promise<void> {
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
+  const interactPrompt = createInteractWorldPrompt(app);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
   const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
   let prevDashCd = 0;
@@ -206,9 +212,8 @@ async function boot(): Promise<void> {
   let hornCooldown = 0;
   let hornBuffRemaining = 0;
   let footSfxCd = 0;
-  let wasInteractHint = '';
   let hireBusy = false;
-  let outlineFocus: THREE.Object3D | null = null;
+  let interactAvailable = false;
 
   const dropWeaponAtFeet = (kind: HetmanWeaponKind): void => {
     const t = hetman.body.translation();
@@ -312,6 +317,8 @@ async function boot(): Promise<void> {
     }
 
     if (hetman.downed) {
+      interactAvailable = false;
+      interactPrompt.clearAnchor();
       if (deathOverlay.canRespawn() && input.consumeJump()) {
         doRespawn();
       }
@@ -375,26 +382,40 @@ async function boot(): Promise<void> {
       const nearChest = lootChests.nearestClosed(ht.x, ht.z);
       const nearVillager = villagePeople.nearestHireable(ht.x, ht.z);
 
-      let hint = '';
-      let focusRoot: THREE.Object3D | null = null;
+      interactAvailable = false;
       if (nearPickup) {
-        hint = 'Press E to pick up';
-        focusRoot = nearPickup.root;
+        interactAvailable = true;
+        const p = nearPickup.root.position;
+        interactPrompt.setAnchor(
+          p.x,
+          p.y + INTERACT_ANCHOR_PICKUP_Y,
+          p.z,
+        );
       } else if (nearChest) {
-        hint = 'Press E to open chest';
-        focusRoot = nearChest.root;
+        interactAvailable = true;
+        const p = nearChest.root.position;
+        interactPrompt.setAnchor(
+          p.x,
+          p.y + INTERACT_ANCHOR_CHEST_Y,
+          p.z,
+        );
       } else if (nearVillager) {
-        hint = 'Press E to hire';
-        focusRoot = nearVillager.mesh;
+        interactAvailable = true;
+        const p = nearVillager.body.translation();
+        interactPrompt.setAnchor(
+          p.x,
+          p.y + INTERACT_ANCHOR_VILLAGER_Y,
+          p.z,
+        );
+      } else {
+        interactPrompt.clearAnchor();
       }
-      outlineFocus = focusInteractOutline(outlineFocus, focusRoot);
-      actionBar.setInteractAvailable(Boolean(hint));
-      if (hint && hint !== wasInteractHint) toast.show(hint);
-      wasInteractHint = hint;
+      actionBar.setInteractAvailable(interactAvailable);
 
       if (input.consumeInteract()) {
         if (nearPickup || nearChest || (nearVillager && !hireBusy)) {
           actionBar.flash('interact');
+          interactPrompt.pulse();
         }
         if (nearPickup) {
           const prevKind = hetman.weaponKind();
@@ -752,7 +773,6 @@ async function boot(): Promise<void> {
     actionBar.setPointerLockHint(!input.pointerLockedActive);
     if (hetman.downed) {
       actionBar.setInteractAvailable(false);
-      wasInteractHint = '';
     }
 
     hetman.syncMesh();
@@ -798,6 +818,8 @@ async function boot(): Promise<void> {
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
     atmosphere.update(dt);
+
+    interactPrompt.layout(camera, renderer.domElement);
 
     input.endFrame();
     renderer.render(scene, camera);
