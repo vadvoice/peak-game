@@ -50,16 +50,57 @@ export function emitMeleeOutcome(
   else events.push({ kind: 'hit', ...base, heavy });
 }
 
+/** World AABB used for long destructible smash queries (optional). */
+export type SmashBounds = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
+};
+
 /** Anything a melee cone can strike: dummies, hostiles, allies, the Hetman. */
 export type Damageable = {
   readonly team: Team;
   readonly alive: boolean;
-  /** Body centre in world space. */
+  /** Body / smash centre in world space. */
   position(): { x: number; y: number; z: number };
+  /**
+   * Optional world AABB for long props (fence rails). Melee uses the closest
+   * XZ point on this box so end-of-rail contact still registers.
+   */
+  smashBounds?(): SmashBounds | null;
   takeHit(hit: MeleeHit): HitResult;
   /** Materials to flash on impact (one per unit, shared by its meshes). */
   readonly flashMaterials: readonly THREE.MeshStandardMaterial[];
 };
+
+/** Closest point on smash AABB (or position) to (x,z); y from center. */
+export function smashSamplePoint(
+  target: Damageable,
+  x: number,
+  z: number,
+): { x: number; y: number; z: number; dist: number } {
+  const bounds = target.smashBounds?.() ?? null;
+  const p = target.position();
+  if (!bounds) {
+    return {
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      dist: Math.hypot(p.x - x, p.z - z),
+    };
+  }
+  const cx = Math.min(bounds.maxX, Math.max(bounds.minX, x));
+  const cz = Math.min(bounds.maxZ, Math.max(bounds.minZ, z));
+  return {
+    x: cx,
+    y: p.y,
+    z: cz,
+    dist: Math.hypot(cx - x, cz - z),
+  };
+}
 
 export type ConeQuery = {
   x: number;
@@ -87,33 +128,44 @@ export function sweepCone<T extends Damageable>(
   for (let i = 0; i < targets.length; i++) {
     const target = targets[i]!;
     if (!target.alive) continue;
-    const p = target.position();
-    if (Math.abs(p.y - q.y) > q.maxDy) continue;
-    const dx = p.x - q.x;
-    const dz = p.z - q.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist > q.range) continue;
-    // Overlapping bodies always connect — there is no meaningful bearing.
-    if (dist > 1e-3) {
-      const toward = (dx * q.facingX + dz * q.facingZ) / dist;
-      if (toward < q.coneDot) continue;
-    }
+    const p = queryPoint(q, target);
+    if (!inCone(q, p, p.dist)) continue;
     out.push(target);
   }
   return out;
 }
 
-function inCone(q: ConeQuery, p: { x: number; y: number; z: number }): boolean {
+function inCone(
+  q: ConeQuery,
+  p: { x: number; y: number; z: number },
+  dist: number,
+): boolean {
   if (Math.abs(p.y - q.y) > q.maxDy) return false;
-  const dx = p.x - q.x;
-  const dz = p.z - q.z;
-  const dist = Math.hypot(dx, dz);
   if (dist > q.range) return false;
   if (dist > 1e-3) {
+    const dx = p.x - q.x;
+    const dz = p.z - q.z;
     const toward = (dx * q.facingX + dz * q.facingZ) / dist;
     if (toward < q.coneDot) return false;
   }
   return true;
+}
+
+function queryPoint(
+  q: ConeQuery,
+  target: Damageable,
+): { x: number; y: number; z: number; dist: number } {
+  // Neutrals (destructibles) use closest AABB point; units stay center-based.
+  if (target.team === 'neutral') {
+    return smashSamplePoint(target, q.x, q.z);
+  }
+  const p = target.position();
+  return {
+    x: p.x,
+    y: p.y,
+    z: p.z,
+    dist: Math.hypot(p.x - q.x, p.z - q.z),
+  };
 }
 
 /** Closest alive target inside the cone on XZ, optionally filtered by team. */
@@ -128,11 +180,10 @@ export function nearestInCone<T extends Damageable>(
     const target = targets[i]!;
     if (!target.alive) continue;
     if (team !== undefined && target.team !== team) continue;
-    const p = target.position();
-    if (!inCone(q, p)) continue;
-    const dist = Math.hypot(p.x - q.x, p.z - q.z);
-    if (dist < bestDist) {
-      bestDist = dist;
+    const p = queryPoint(q, target);
+    if (!inCone(q, p, p.dist)) continue;
+    if (p.dist < bestDist) {
+      bestDist = p.dist;
       best = target;
     }
   }
@@ -160,8 +211,8 @@ export function resolveSwingTargets(
   for (let i = 0; i < combatTargets.length; i++) {
     const target = combatTargets[i]!;
     if (!target.alive || target.team === 'neutral') continue;
-    const p = target.position();
-    if (!inCone(q, p)) continue;
+    const p = queryPoint(q, target);
+    if (!inCone(q, p, p.dist)) continue;
     swingUnitsScratch.push(target);
   }
   const prop = nearestInCone(q, combatTargets, 'neutral');
@@ -182,10 +233,20 @@ export function nearestTarget<T extends Damageable>(
     const target = targets[i]!;
     if (!target.alive) continue;
     if (team !== undefined && target.team !== team) continue;
-    const p = target.position();
-    const dist = Math.hypot(p.x - x, p.z - z);
-    if (dist <= bestDist) {
-      bestDist = dist;
+    const sample =
+      target.team === 'neutral'
+        ? smashSamplePoint(target, x, z)
+        : (() => {
+            const p = target.position();
+            return {
+              x: p.x,
+              y: p.y,
+              z: p.z,
+              dist: Math.hypot(p.x - x, p.z - z),
+            };
+          })();
+    if (sample.dist <= bestDist) {
+      bestDist = sample.dist;
       best = target;
     }
   }

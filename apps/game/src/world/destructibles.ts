@@ -1,10 +1,17 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG, Layers, SCALE_TABLE } from '@peak/game-config';
-import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
+import {
+  NO_HIT,
+  type Damageable,
+  type HitResult,
+  type MeleeHit,
+  type SmashBounds,
+} from '../combat/melee';
 import { shareTintedMaterial } from '../units/weapon';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
+import { worldVisibleBounds } from './seatBounds';
 import { solidify, type SeatMode } from './seatSolid';
 import { removePropBody, type TrackedCollider } from './staticColliders';
 import type { HeightSampler } from './types';
@@ -17,6 +24,8 @@ export type DestructibleProp = Damageable & {
   hp: number;
   maxHp: number;
 };
+
+const _smashBox = new THREE.Box3();
 
 export type DestructibleBreakBudget = {
   tickBudget: (dt: number) => void;
@@ -145,6 +154,34 @@ export function createDestructibleProp(
     mode,
   });
 
+  // Smash query uses mesh AABB center (not feet) so long rails stay hittable.
+  worldVisibleBounds(root, _smashBox);
+  const smash: SmashBounds = _smashBox.isEmpty()
+    ? (() => {
+        const t = tracked.body.translation();
+        return {
+          minX: t.x - 0.3,
+          maxX: t.x + 0.3,
+          minY: t.y,
+          maxY: t.y + 1,
+          minZ: t.z - 0.3,
+          maxZ: t.z + 0.3,
+        };
+      })()
+    : {
+        minX: _smashBox.min.x,
+        maxX: _smashBox.max.x,
+        minY: _smashBox.min.y,
+        maxY: _smashBox.max.y,
+        minZ: _smashBox.min.z,
+        maxZ: _smashBox.max.z,
+      };
+  const smashCenter = {
+    x: (smash.minX + smash.maxX) * 0.5,
+    y: (smash.minY + smash.maxY) * 0.5,
+    z: (smash.minZ + smash.maxZ) * 0.5,
+  };
+
   const maxHp = entry.hp!;
   let alive = true;
   let hp = maxHp;
@@ -157,7 +194,6 @@ export function createDestructibleProp(
     hp = 0;
     root.userData.hitWobble = 0;
     root.visible = false;
-    const t = tracked.body.translation();
     if (!bodyRemoved) {
       removePropBody(physics, tracked.body);
       bodyRemoved = true;
@@ -165,9 +201,9 @@ export function createDestructibleProp(
     if (budget.tryConsumeBreak()) {
       const half = shardHalfExtents(colliderId, scale);
       debris.spawnBurst(
-        t.x,
-        t.y,
-        t.z,
+        smashCenter.x,
+        smashCenter.y,
+        smashCenter.z,
         hit.dirX,
         hit.dirZ,
         hit.impulse,
@@ -195,7 +231,8 @@ export function createDestructibleProp(
       return alive;
     },
     flashMaterials,
-    position: () => tracked.body.translation(),
+    position: () => smashCenter,
+    smashBounds: () => smash,
     takeHit(hit: MeleeHit): HitResult {
       if (!alive || hit.damage <= 0) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
