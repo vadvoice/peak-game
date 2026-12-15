@@ -407,6 +407,76 @@
     "notes": "Hub garden pumpkin (visual-only)."
   },
   {
+    "id": "shipped-crops-wheat-a",
+    "path": "apps/game/public/models/nature/crops_wheatStageA.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_wheatStageA",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft young wheat (visual-only)."
+  },
+  {
+    "id": "shipped-crops-corn-c",
+    "path": "apps/game/public/models/nature/crops_cornStageC.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_cornStageC",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft corn rows (visual-only)."
+  },
+  {
+    "id": "shipped-crop-turnip",
+    "path": "apps/game/public/models/nature/crop_turnip.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crop_turnip",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub garden turnip (visual-only)."
+  },
+  {
+    "id": "shipped-crop-melon",
+    "path": "apps/game/public/models/nature/crop_melon.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crop_melon",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub garden melon (visual-only)."
+  },
+  {
+    "id": "shipped-crops-leafs-b",
+    "path": "apps/game/public/models/nature/crops_leafsStageB.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_leafsStageB",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub leafy crop row (visual-only)."
+  },
+  {
     "id": "shipped-stall-empty",
     "path": "apps/game/public/models/props/Stall_Empty.gltf",
     "role": "environment-prop-hub",
