@@ -133,6 +133,15 @@ export type DummyConfig = {
   respawnSec: number;
 };
 
+/** KayKit chop timing for hostile melee (mirrors a saber combo step). */
+export type EnemyAttackClipConfig = {
+  clipStartAt: number;
+  clipStrikeAt: number;
+  clipEndAt: number;
+  /** When unset, runtime uses (clipStrikeAt − clipStartAt) / (windupMs / 1000). */
+  clipTimeScale?: number;
+};
+
 /** Hostile gate guard (Stage 2c). */
 export type EnemyConfig = {
   maxHp: number;
@@ -149,7 +158,10 @@ export type EnemyConfig = {
   attackDamage: number;
   /** Telegraph before the strike lands — the player's reaction window. */
   windupMs: number;
+  /** Active hurt frames after windup (cone resolve once at phase start). */
+  activeMs: number;
   recoverMs: number;
+  attackClip: EnemyAttackClipConfig;
   /** Stun after a Hetman hit; also cancels a windup. */
   staggerMs: number;
   /** Attack tokens: simultaneous attackers allowed on the Hetman. */
@@ -332,7 +344,6 @@ export type EncounterConfig = {
   dummies: readonly Vec3[];
   /** Hostile guard home positions; clearing all of them wins. */
   hostiles: readonly Vec2XZ[];
-  hostileSpawnY: number;
   /** Banner pole at the gate (flips colour on win). */
   banner: Vec2XZ;
   bannerYaw: number;

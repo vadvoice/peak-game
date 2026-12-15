@@ -180,6 +180,27 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(enemy.windupMs >= 250)) {
     fail('enemy.windupMs must be >= 250 (every hit on the Hetman is telegraphed)');
   }
+  if (!(enemy.activeMs > 0)) {
+    fail('enemy.activeMs must be > 0');
+  }
+  const ac = enemy.attackClip;
+  if (
+    !(
+      ac.clipStartAt >= 0 &&
+      ac.clipStartAt < ac.clipStrikeAt &&
+      ac.clipStrikeAt < ac.clipEndAt
+    )
+  ) {
+    fail('enemy.attackClip must satisfy clipStartAt < clipStrikeAt < clipEndAt');
+  }
+  if (ac.clipTimeScale !== undefined && !(ac.clipTimeScale > 0 && ac.clipTimeScale <= 4)) {
+    fail('enemy.attackClip.clipTimeScale must be in (0, 4] when set');
+  }
+  const windupSec = enemy.windupMs / 1000;
+  const impliedScale = (ac.clipStrikeAt - ac.clipStartAt) / windupSec;
+  if (!(impliedScale > 0.05 && impliedScale <= 4)) {
+    fail('enemy attack clip strike must be reachable within windupMs (implied clipTimeScale out of range)');
+  }
   if (!(enemy.recoverMs >= 0 && enemy.staggerMs >= 0)) {
     fail('enemy recoverMs/staggerMs must be >= 0');
   }
@@ -226,7 +247,6 @@ export function assertGameConfig(config: GameConfig): void {
   if (!Number.isFinite(encounter.banner.x + encounter.banner.z + encounter.bannerYaw)) {
     fail('encounter.banner must be finite');
   }
-  if (!(encounter.hostileSpawnY > 0)) fail('encounter.hostileSpawnY must be > 0');
 
   if (!(juice.hitstopMediumMs >= 0 && juice.shakeMeleeAmp >= 0)) {
     fail('juice hitstop/shake invalid');

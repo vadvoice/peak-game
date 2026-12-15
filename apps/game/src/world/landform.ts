@@ -32,6 +32,18 @@ export function sampleHeight(x: number, z: number): number {
   return getStripHeightSampler().sampleHeight(x, z);
 }
 
+/** Dynamic capsule center Y: feet on heightfield + half-height + radius. */
+export function capsuleCenterYFromHeightfield(
+  x: number,
+  z: number,
+  capsuleHalfHeight: number,
+  capsuleRadius: number,
+): number {
+  return (
+    sampleHeight(x, z) + capsuleHalfHeight + capsuleRadius
+  );
+}
+
 function clamp01(t: number): number {
   return t < 0 ? 0 : t > 1 ? 1 : t;
 }

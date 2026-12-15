@@ -22,6 +22,7 @@
 - **Stage 3 command feel (2026-12-13):** Follow/Hold/Charge bark squash + pooled ground pulse + staggered ally hops + stance offsets; Horn gold pulse/sparks + trauma.
 - **Charge rewrite (2026-12-14):** Windup → Hetman-radius rush (whisker detour around props) → engage at `allyRange` with normal saber ticks; KCC locomotion; one opening momentum impulse; Horn buff; auto-Follow on empty aggro.
 - **Loot chests sandbox (2026-12-13):** Three iron chests in a row (gold / light / heavy); full reveal → floor eject; `E` pick + primary drop-swap; white interact outline (§1.8 / §4.10).
+- **Hostile fight read (2026-12-16):** Chop clip synced to `CONFIG.enemy.windupMs` / `activeMs` / `recoverMs`; HP arc on ground ring after damage; heightfield capsule spawn (no `hostileSpawnY` float); light flinch on ally ticks.
 
 ## Repository Layout
 
