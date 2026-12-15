@@ -75,6 +75,11 @@ export class InputActions {
     return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
   }
 
+  /** True while the game canvas holds pointer lock. */
+  get pointerLockedActive(): boolean {
+    return this.pointerLocked;
+  }
+
   /** Edge-triggered jump (Space down this frame). */
   consumeJump(): boolean {
     if (this.jumpPressed) {
@@ -125,7 +130,7 @@ export class InputActions {
     return false;
   }
 
-  /** Edge-triggered interact (E) — hire at hub, etc. */
+  /** Edge-triggered interact (E) — loot / hire villager, etc. */
   consumeInteract(): boolean {
     if (this.interactPressed) {
       this.interactPressed = false;

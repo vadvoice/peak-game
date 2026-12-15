@@ -109,6 +109,8 @@ export type Hetman = Damageable & {
   timeSinceHurt: () => number;
   /** Follow cam look-at lead while dashing (0 strength when inactive). */
   dashCameraLead: () => DashCameraLead;
+  /** Remaining dash cooldown seconds (0 = ready). */
+  dashCooldownRemaining: () => number;
   /** Current hand loadout (default KayKit / light bronze saber / heavy bronze axe). */
   weaponKind: () => HetmanWeaponKind;
   /** Swap hand mesh + combat scales from loot (§1.8). */
@@ -721,6 +723,7 @@ export async function createHetman(
       dirZ: dashDirZ,
       strength: cameraLeadStrength,
     }),
+    dashCooldownRemaining: () => dashCooldownRem,
     weaponKind: () => weaponKind,
     async equipWeapon(kind) {
       weaponKind = kind;
