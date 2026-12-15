@@ -440,9 +440,9 @@ Budget **`openDurationSec` ≈ 2.4 s**. Phases are fractions in `CONFIG.loot.pha
 | Heavy | `Axe_Bronze.gltf` | damage 1.35 · duration 1.2 |
 | Default | KayKit `sword_1handed.gltf` | 1.0 / 1.0 |
 
-#### Interact outline
+#### Interact world prompt
 
-Any **`E` target** (closed chest, floor pickup, hireable villager) shows a **white edge border** (`EdgesGeometry`) when it is the **nearest** candidate. Priority: **pickup → closed chest → villager**. Toast is secondary.
+Nearest **`E` target** in range (closed chest, floor pickup, hireable villager) gets a **screen-projected gold E chip** above the object (Helldivers-style). Priority: **pickup → closed chest → villager**. Action bar interact slot enables in parallel; no proximity toast. Implementation: [interact-prompt-rules.md](./interact-prompt-rules.md).
 
 #### Assets (ship)
 
@@ -532,7 +532,7 @@ juice: {
 | 2b | `MeleeHit` impact core on saber (hitstop + flash + splat + shake) |
 | 2c | Saber arc/trail layers 1–5 intent (authored ribbon + procedural slash×mask; not bone tip); whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop; post-core sparks/ring |
 | 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
-| **4.10 sandbox** | `LootBoxReveal` — three iron chests (gold / light / heavy); floor pick + drop-swap + white outline |
+| **4.10 sandbox** | `LootBoxReveal` — three iron chests (gold / light / heavy); floor pick + drop-swap + world E prompt |
 
 ---
 
@@ -1110,7 +1110,7 @@ Tunables: `CONFIG.player.dash`, `CONFIG.camera.dashLookLeadM` / `dashLeadDecayMs
 
 ### 4.10 Loot box reveal (sandbox playable)
 
-**Goal:** Three **metal chests in a row** (gold / light / heavy); full RewardReveal open; contents **arc to the floor**; `E` picks gold or weapons with **primary drop-swap**; **white edge outline** on nearest interactable.
+**Goal:** Three **metal chests in a row** (gold / light / heavy); full RewardReveal open; contents **arc to the floor**; `E` picks gold or weapons with **primary drop-swap**; **world E prompt** on nearest interactable.
 
 **Out of scope:** Inventory UI, gold ledger, networking, smashable loot chests, OutlinePass, `Chest_Legendary` re-export.
 
@@ -1123,7 +1123,7 @@ Tunables: `CONFIG.player.dash`, `CONFIG.camera.dashLookLeadM` / `dashLeadDecayMs
 | LB-02 | Phased open per §1.8 ms table + `Chest_Open` |
 | LB-03 | Outcomes `gold` / `weapon_light` / `weapon_heavy` eject to floor pickups |
 | LB-04 | Weapon `E` equips and drops previous primary as floor pickup; gold `E` consumes |
-| LB-05 | White `EdgesGeometry` outline on nearest of pickup → chest → villager |
+| LB-05 | Screen-projected E chip on nearest of pickup → chest → villager |
 | LB-06 | Pooled VFX + trauma; no runtime lights |
 | LB-07 | `prefers-reduced-motion` short path |
 | LB-08 | Tunables in `CONFIG.loot` + validate |
@@ -1134,7 +1134,7 @@ Tunables: `CONFIG.player.dash`, `CONFIG.camera.dashLookLeadM` / `dashLeadDecayMs
 2. Open = anticipation → lid → juice → eject (gold pile or weapon on ground).
 3. Weapons on ground; `E` equips and old weapon appears on the floor; can swap back.
 4. Gold pile `E` → “Gold!” toast; no hand mesh.
-5. Nearest interactable shows a white edge border.
+5. Nearest interactable shows a gold E chip above it until you leave range.
 6. Wooden verge crates still smash-only.
 
 Tunables: `CONFIG.loot` in `@peak/game-config`.
