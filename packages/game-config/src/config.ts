@@ -459,8 +459,13 @@ export const CONFIG = {
       { kind: 'lumbermill', x: -22.0, z: 52.0, rotY: 0.55 },
     ],
     farmPlots: [
+      // East croft
       { x: 20.0, z: 52.0, rotY: 0.15 },
       { x: 19.0, z: 60.0, rotY: -0.4 },
+      { x: 22.5, z: 56.0, rotY: 0.05 },
+      // West croft (lumbermill lane)
+      { x: -20.0, z: 46.5, rotY: -0.2 },
+      { x: -21.0, z: 54.0, rotY: 0.35 },
     ],
     fences: [
       // West croft — gaps toward maidan / path
@@ -468,11 +473,17 @@ export const CONFIG = {
       { kind: 'simple', x: -18.0, z: 50.0, rotY: Math.PI / 2 },
       { kind: 'planks', x: -17.0, z: 56.0, rotY: 0.1 },
       { kind: 'simpleLow', x: -14.0, z: 58.5, rotY: -0.05 },
+      { kind: 'simple', x: -22.5, z: 44.5, rotY: 0.05 },
+      { kind: 'planks', x: -23.0, z: 50.5, rotY: Math.PI / 2 },
+      { kind: 'simpleLow', x: -22.0, z: 56.5, rotY: -0.15 },
       // East croft
       { kind: 'planks', x: 17.5, z: 44.0, rotY: -Math.PI / 2 },
       { kind: 'simple', x: 18.5, z: 50.5, rotY: -Math.PI / 2 },
       { kind: 'planks', x: 17.0, z: 56.5, rotY: 0.12 },
       { kind: 'simpleLow', x: 14.5, z: 58.0, rotY: 0.2 },
+      { kind: 'simple', x: 24.0, z: 48.0, rotY: -Math.PI / 2 },
+      { kind: 'planks', x: 24.5, z: 54.0, rotY: -0.08 },
+      { kind: 'simpleLow', x: 23.5, z: 60.0, rotY: 0.1 },
     ],
     props: [
       { kind: 'bench', x: -4.5, z: 55.5, rotY: 2.6, height: 0.55 },
@@ -486,13 +497,32 @@ export const CONFIG = {
       { kind: 'barrelApples', x: 15.8, z: 54.0, rotY: 0.3, height: 0.95 },
     ],
     crops: [
+      // East croft — wheat / garden mix
       { kind: 'dirtRow', x: 21.5, z: 50.0, rotY: 0.15, height: 0.08 },
       { kind: 'wheat', x: 22.0, z: 52.0, rotY: 0.2, height: 0.9 },
+      { kind: 'wheatA', x: 23.0, z: 53.2, rotY: 0.05, height: 0.7 },
       { kind: 'wheat', x: 22.5, z: 54.0, rotY: 0.1, height: 0.85 },
+      { kind: 'leafs', x: 21.2, z: 55.2, rotY: -0.15, height: 0.55 },
       { kind: 'carrot', x: 20.0, z: 56.5, rotY: -0.3, height: 0.45 },
-      { kind: 'pumpkin', x: 18.5, z: 61.5, rotY: 0.4, height: 0.4 },
-      { kind: 'dirtRow', x: 20.5, z: 61.0, rotY: -0.35, height: 0.08 },
+      { kind: 'turnip', x: 19.2, z: 57.8, rotY: 0.25, height: 0.4 },
       { kind: 'wheat', x: 21.0, z: 58.5, rotY: -0.3, height: 0.8 },
+      { kind: 'dirtRow', x: 20.5, z: 61.0, rotY: -0.35, height: 0.08 },
+      { kind: 'pumpkin', x: 18.5, z: 61.5, rotY: 0.4, height: 0.4 },
+      { kind: 'melon', x: 19.8, z: 62.2, rotY: -0.2, height: 0.35 },
+      { kind: 'corn', x: 23.5, z: 56.5, rotY: 0.1, height: 1.15 },
+      { kind: 'corn', x: 24.0, z: 58.0, rotY: -0.05, height: 1.1 },
+      // West croft — corn + root veg near lumbermill
+      { kind: 'dirtRow', x: -20.5, z: 45.5, rotY: -0.2, height: 0.08 },
+      { kind: 'corn', x: -21.0, z: 47.0, rotY: -0.15, height: 1.15 },
+      { kind: 'corn', x: -21.5, z: 48.8, rotY: 0.1, height: 1.2 },
+      { kind: 'wheatA', x: -20.0, z: 50.5, rotY: 0.2, height: 0.65 },
+      { kind: 'leafs', x: -19.5, z: 52.0, rotY: -0.25, height: 0.5 },
+      { kind: 'turnip', x: -21.5, z: 53.0, rotY: 0.35, height: 0.4 },
+      { kind: 'wheat', x: -22.0, z: 54.5, rotY: 0.3, height: 0.85 },
+      { kind: 'carrot', x: -20.5, z: 55.5, rotY: -0.4, height: 0.42 },
+      { kind: 'melon', x: -19.0, z: 56.5, rotY: 0.15, height: 0.35 },
+      { kind: 'dirtRow', x: -21.0, z: 57.5, rotY: 0.35, height: 0.08 },
+      { kind: 'pumpkin', x: -22.5, z: 52.5, rotY: -0.5, height: 0.4 },
     ],
     /** Hireable Rogue NPCs (remaining slots to partyHireableMax). */
     villagerCount: 5,
@@ -582,6 +612,47 @@ export const CONFIG = {
         faceYaw: -Math.PI * 0.45,
         durationSec: [1.4, 2.8],
       },
+    ],
+  },
+  /**
+   * Mid-strip forest wildlife (Quaternius UAA). Atmosphere only — see
+   * docs/fauna-behaviour-rules.md.
+   */
+  fauna: {
+    maxCount: 6,
+    walkSpeed: 1.6,
+    gallopSpeed: 5.5,
+    fleeRadiusM: 9,
+    fleeClearRadiusM: 14,
+    leashRadiusM: 7,
+    idleSec: [2.2, 5.5],
+    eatSec: [2.5, 5],
+    eatChance: 0.32,
+    walkTimeoutSec: 8,
+    species: {
+      deer: {
+        heightM: 1.35,
+        capsuleHalfHeight: 0.35,
+        capsuleRadius: 0.28,
+      },
+      stag: {
+        heightM: 1.55,
+        capsuleHalfHeight: 0.4,
+        capsuleRadius: 0.32,
+      },
+      fox: {
+        heightM: 0.55,
+        capsuleHalfHeight: 0.18,
+        capsuleRadius: 0.16,
+      },
+    },
+    spawns: [
+      { kind: 'deer', x: -12.5, z: 18 },
+      { kind: 'deer', x: 13.5, z: 10 },
+      { kind: 'stag', x: -15.5, z: 4 },
+      { kind: 'fox', x: 11.0, z: 22 },
+      { kind: 'fox', x: -9.5, z: 8 },
+      { kind: 'fox', x: 14.5, z: -4 },
     ],
   },
   /** 1 unit = 1 m. People + env target heights; see scale-table.json for kit natives. */

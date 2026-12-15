@@ -848,7 +848,17 @@ export function assertGameConfig(config: GameConfig): void {
       fail('hub.props height must be in (0, 8]');
     }
   }
-  const cropKinds = new Set(['wheat', 'dirtRow', 'carrot', 'pumpkin']);
+  const cropKinds = new Set([
+    'wheat',
+    'wheatA',
+    'dirtRow',
+    'carrot',
+    'pumpkin',
+    'turnip',
+    'melon',
+    'corn',
+    'leafs',
+  ]);
   for (const c of hub.crops) {
     if (!cropKinds.has(c.kind)) {
       fail(`hub.crops kind invalid: ${c.kind}`);

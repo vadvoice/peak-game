@@ -606,7 +606,16 @@ export type HubPropPlacement = {
   height?: number;
 };
 
-export type HubCropKind = 'wheat' | 'dirtRow' | 'carrot' | 'pumpkin';
+export type HubCropKind =
+  | 'wheat'
+  | 'wheatA'
+  | 'dirtRow'
+  | 'carrot'
+  | 'pumpkin'
+  | 'turnip'
+  | 'melon'
+  | 'corn'
+  | 'leafs';
 
 export type HubCropPlacement = {
   kind: HubCropKind;
