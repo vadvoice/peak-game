@@ -789,6 +789,39 @@ export type LootConfig = {
   };
 };
 
+/** Forest atmosphere wildlife kinds (Quaternius UAA). */
+export type FaunaKind = 'deer' | 'stag' | 'fox';
+
+export type FaunaSpawn = {
+  kind: FaunaKind;
+  x: number;
+  z: number;
+};
+
+export type FaunaSpeciesConfig = {
+  heightM: number;
+  capsuleHalfHeight: number;
+  capsuleRadius: number;
+};
+
+export type FaunaConfig = {
+  /** Hard cap on active fauna (atmosphere budget). */
+  maxCount: number;
+  walkSpeed: number;
+  gallopSpeed: number;
+  fleeRadiusM: number;
+  /** Clear flee when player farther than this (hysteresis). */
+  fleeClearRadiusM: number;
+  leashRadiusM: number;
+  idleSec: readonly [number, number];
+  eatSec: readonly [number, number];
+  /** Chance to eat instead of walk when leaving idle. */
+  eatChance: number;
+  walkTimeoutSec: number;
+  species: Record<FaunaKind, FaunaSpeciesConfig>;
+  spawns: readonly FaunaSpawn[];
+};
+
 export type GameConfig = {
   player: PlayerConfig;
   camera: CameraConfig;
@@ -811,5 +844,6 @@ export type GameConfig = {
   orders: OrdersConfig;
   spawn: SpawnConfig;
   hub: HubConfig;
+  fauna: FaunaConfig;
   world: WorldScaleConfig;
 };

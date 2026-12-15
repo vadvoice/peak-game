@@ -31,6 +31,7 @@ export function assertGameConfig(config: GameConfig): void {
     orders,
     spawn,
     hub,
+    fauna,
     world,
   } = config;
 
@@ -894,6 +895,52 @@ export function assertGameConfig(config: GameConfig): void {
     const [d0, d1] = a.durationSec;
     if (!(d0 > 0 && d1 >= d0 && d1 <= 60)) {
       fail(`hub.activities[${a.id}] durationSec must be (0,60] with min≤max`);
+    }
+  }
+
+  const faunaKinds = new Set(['deer', 'stag', 'fox']);
+  if (!(fauna.maxCount >= 1 && fauna.maxCount <= 6)) {
+    fail('fauna.maxCount must be in [1, 6]');
+  }
+  if (fauna.spawns.length > fauna.maxCount) {
+    fail('fauna.spawns length must be ≤ maxCount');
+  }
+  if (!(fauna.walkSpeed > 0.4 && fauna.walkSpeed <= 4)) {
+    fail('fauna.walkSpeed must be in (0.4, 4]');
+  }
+  if (!(fauna.gallopSpeed > fauna.walkSpeed && fauna.gallopSpeed <= 12)) {
+    fail('fauna.gallopSpeed must be in (walkSpeed, 12]');
+  }
+  if (!(fauna.fleeRadiusM >= 4 && fauna.fleeRadiusM <= 20)) {
+    fail('fauna.fleeRadiusM must be in [4, 20]');
+  }
+  if (!(fauna.fleeClearRadiusM > fauna.fleeRadiusM && fauna.fleeClearRadiusM <= 30)) {
+    fail('fauna.fleeClearRadiusM must be in (fleeRadiusM, 30]');
+  }
+  if (!(fauna.leashRadiusM >= 3 && fauna.leashRadiusM <= 16)) {
+    fail('fauna.leashRadiusM must be in [3, 16]');
+  }
+  if (!(fauna.eatChance >= 0 && fauna.eatChance <= 1)) {
+    fail('fauna.eatChance must be in [0, 1]');
+  }
+  for (const kind of faunaKinds) {
+    const sp = fauna.species[kind as 'deer' | 'stag' | 'fox'];
+    if (!sp) {
+      fail(`fauna.species missing ${kind}`);
+    }
+    if (!(sp.heightM > 0.2 && sp.heightM <= 2.5)) {
+      fail(`fauna.species.${kind}.heightM invalid`);
+    }
+    if (!(sp.capsuleHalfHeight > 0.05 && sp.capsuleRadius > 0.05)) {
+      fail(`fauna.species.${kind} capsule invalid`);
+    }
+  }
+  for (const s of fauna.spawns) {
+    if (!faunaKinds.has(s.kind)) {
+      fail(`fauna.spawns kind invalid: ${s.kind}`);
+    }
+    if (!Number.isFinite(s.x + s.z)) {
+      fail('fauna.spawns entries must be finite');
     }
   }
 
