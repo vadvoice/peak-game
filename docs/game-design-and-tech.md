@@ -801,7 +801,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | **P1** | **Dress approach strip** — continuous palisade + gate, Builder cabin/tower silhouettes, verge props, Kenney grass/tree masses; still one chunk, no hire UI |
 | **2c** | **Close the skirmish loop** — hostile damage, ally melee, saber swing read, skinned guards, clear-gate objective |
 | **P3** | **Identity pass** — Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; punchy SFX one-shots |
-| **P4 / 3a** | **Village hub + hire** — elongated strip, well+2 izbas, hire to `partyHireableMax()`; path hub→fort; streaming deferred |
+| **P4 / 3a** | **Village hub + hire** — elongated strip, khutir hub (well + izbas + market/crofts), hire to `partyHireableMax()`; path hub→fort; streaming deferred |
 | **M1** | **Choke-aware Follow** — Hetman trail + lateral compress + trail/file retarget (§4.8) |
 | **M2** | **Obstacle micro-steer** — capsule whiskers for Follow/Hold/Charge + hostiles; throat precision (§4.8d) |
 | **P1 solids** | **Solid props** — local scale-table templates → fixed `Layers.PROP` at dressing/foliage; grass none (§4.8b) |
@@ -855,12 +855,13 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 | ID | Requirement |
 | --- | --- |
-| P4-01 | ~80×160 strip; hub clearing = well + 2 izbas (`house.glb`); N wander hireable Rogue villagers (no hire ring) |
+| P4-01 | ~80×160 strip; hub clearing = well + ~5 izbas (`house.glb`) + market/lumbermill/farm/yard dress; N wander hireable Rogue villagers (no hire ring) |
 | P4-02 | `E` on nearest villager in `hub.interactRadius` promotes them while `allies.length < partyHireableMax()`; toast Hired / Party full |
 | P4-03 | Dirt path continuous hub → fort gate; spawn at hub; same scale table |
 | P4-04 | Streaming / WorldGraph / minimap **out of scope** (next: OPEN-WORLD-REGIONS W1) |
+| P4-05 | Ambient-only life NPCs (`hub.ambientCount`) cycle forever through authored POIs: walk / blacksmith (anvil) / horseCare (wagon stand-in) / relax (bench); KayKit sit/hammer/interact clips; not hireable |
 
-**Acceptance:** Walk hub → fort; hire villagers from 4 toward 9 allies; scale/gate/squad still playable.
+**Acceptance:** Walk hub → fort; hire villagers from 4 toward 9 allies; ambient NPCs keep cycling benches/forge/wagon/walks without stealing hire outlines; scale/gate/squad still playable.
 
 ### 4.5 Stage 2 — Squad Follow / Orders
 

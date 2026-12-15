@@ -14,8 +14,10 @@
 - **Collision / smash / stuck (2026-12-15):** Trees use trunk capsules; destructible smash uses AABB closest-point; whisker secondary angles + ally/enemy stuck recovery (no NavMesh).
 - **Stage 2c playable (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing/trail, gate clear objective; §4.7 host playtest soft.
 - **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
-- **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub (well+2 izbas); path → fort; streaming deferred (W1 later).
+- **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub; path → fort; streaming deferred (W1 later).
+- **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + yard fences + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept.
 - **Village NPC hire (2026-12-16):** Well-volume hire removed; Rogue / Rogue_Hooded wander NPCs at hub; `E` nearest villager promotes into squad (keeps mesh + sword).
+- **Hub ambient life (2026-12-16):** Separate ambient-only NPCs cycle walk / blacksmith / horseCare (wagon) / bench relax with KayKit activity clips; hire wanderers unchanged.
 - **M1 choke Follow (2026-12-13):** Hetman breadcrumb trail + lateral slot compress + trail/file retarget when slot blocked/far; player↔ally still non-colliding; §4.8 acceptance pending host gate playtest.
 - **M2 obstacle steer (2026-12-15):** Shared capsule whisker micro-steer (`obstacleSteer`) on Follow/Hold/Charge + hostile chase; thinner Hetman capsule/KCC skin + gate throat inflate; §4.8d. No NavMesh/Yuka; hostiles stay Dynamic.
 - **D1–D2 destructibles (2026-12-13):** Barrels/crates/verge fence posts — scale-table HP, shard pool, `propBreak` juice; break via saber / ally melee / Charge only; §4.8c.
