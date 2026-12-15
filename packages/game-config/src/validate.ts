@@ -201,6 +201,17 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('enemy corpseSinkStartSec/corpseDespawnSec invalid (§1.6 corpse budget)');
   }
+  if (
+    !(
+      enemy.steerWhiskerAngleDeg >= 20 &&
+      enemy.steerWhiskerAngleDeg <= 70
+    )
+  ) {
+    fail('enemy.steerWhiskerAngleDeg must be in [20, 70]');
+  }
+  if (!(enemy.steerWhiskerLength >= 1 && enemy.steerWhiskerLength <= 5)) {
+    fail('enemy.steerWhiskerLength must be in [1, 5]');
+  }
   if (!(enemy.capsuleHalfHeight > 0 && enemy.capsuleRadius > 0 && enemy.mass > 0)) {
     fail('enemy capsule sizes / mass must be > 0');
   }
@@ -587,6 +598,17 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(landform.slopeRockCount >= 0)) {
     fail('landform.slopeRockCount must be >= 0');
+  }
+  if (!(landform.vergeSettlementRadiusM > 0)) {
+    fail('landform.vergeSettlementRadiusM must be > 0');
+  }
+  if (
+    !(
+      landform.vergePathEdgeM >
+      landform.pathHalfWidthM
+    )
+  ) {
+    fail('landform.vergePathEdgeM must be > pathHalfWidthM');
   }
   if (typeof distanceMass.enabled !== 'boolean') {
     fail('distanceMass.enabled must be boolean');

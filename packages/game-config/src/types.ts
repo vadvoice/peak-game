@@ -168,6 +168,10 @@ export type EnemyConfig = {
   capsuleHalfHeight: number;
   capsuleRadius: number;
   mass: number;
+  /** Local obstacle whisker angle when chase path is blocked (degrees). */
+  steerWhiskerAngleDeg: number;
+  /** Local obstacle whisker length (m). */
+  steerWhiskerLength: number;
 };
 
 export type DestructiblesConfig = {
@@ -412,6 +416,13 @@ export type LandformConfig = {
   slopeTreeCount: number;
   /** Extra rocks on slopes / banks. */
   slopeRockCount: number;
+  /**
+   * Path-verge fences / settlement clutter only within this distance (m)
+   * of hireHub or fortYard APs (not overlook).
+   */
+  vergeSettlementRadiusM: number;
+  /** Lateral offset from path centerline for verge fence rails (m). */
+  vergePathEdgeM: number;
 };
 
 /** Far hill/tree proxies outside the play ring (stream C). */
@@ -499,9 +510,9 @@ export type PartyConfig = {
   /** Impulse applied to dummies when an ally contacts them on Charge. */
   chargeImpulse: number;
   chargeContactRange: number;
-  /** Rush feeler angle from forward when path is blocked (degrees). */
+  /** Ally obstacle whisker angle for Follow/Hold/Charge (degrees). */
   chargeWhiskerAngleDeg: number;
-  /** Rush feeler length (m). */
+  /** Ally obstacle whisker length (m). */
   chargeWhiskerLength: number;
   /** Hetman XZ breadcrumb sample spacing (m). */
   trailSampleSpacing: number;

@@ -10,8 +10,9 @@ export const CONFIG = {
     sprintSpeed: 11.5,
     jumpVelocity: 8.8,
     yawLerp: 12,
-    capsuleHalfHeight: 0.45,
-    capsuleRadius: 0.35,
+    /** half+radius keep total ≈ world.humanHeight (1.6); thinner radius for gate throats. */
+    capsuleHalfHeight: 0.48,
+    capsuleRadius: 0.32,
     /** Visual mesh height (capsule total ≈ 2*half + 2*radius). */
     eyeHeight: 1.4,
     dash: {
@@ -47,7 +48,8 @@ export const CONFIG = {
   physics: {
     gravity: -22,
     timestep: 1 / 60,
-    controllerOffset: 0.08,
+    /** Thinner KCC skin for precise holes; raise if mesh clips solids. */
+    controllerOffset: 0.05,
     autostepMaxHeight: 0.4,
     autostepMinWidth: 0.2,
     snapToGround: 0.4,
@@ -145,6 +147,8 @@ export const CONFIG = {
     capsuleHalfHeight: 0.4,
     capsuleRadius: 0.3,
     mass: 25,
+    steerWhiskerAngleDeg: 40,
+    steerWhiskerLength: 2.5,
   },
   /** Practice capsules removed from the strip. Hostiles are the skirmish targets. */
   encounter: {
@@ -300,9 +304,13 @@ export const CONFIG = {
     hubStampOuterM: 15,
     fortStampInnerM: 11,
     fortStampOuterM: 17,
-    slopeGrassCount: 420,
+    slopeGrassCount: 360,
     slopeTreeCount: 48,
-    slopeRockCount: 28,
+    slopeRockCount: 20,
+    /** Garden fences + verge clutter only near hub/fort (not mid wilderness). */
+    vergeSettlementRadiusM: 18,
+    /** Path-edge X for Kenney fence rails (outside combat half-width). */
+    vergePathEdgeM: 3.7,
   },
   /** Stream C — far hill/tree proxies outside the play ring (no physics). */
   distanceMass: {
