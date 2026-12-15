@@ -2,10 +2,20 @@ import * as THREE from 'three';
 
 /** Keep the base off the heightfield so coplanar triangles do not z-fight. */
 export const SOLID_CLEARANCE_M = 0.04;
+/** Tighter clearance for rocks that must sit flush (embed seat mode). */
+export const EMBED_CLEARANCE_M = 0.01;
+/**
+ * Neighborhood half-size around the support centroid for embed height average.
+ * Full-AABB max-lift on wide Kenney rocks hovered over depressions when one
+ * uphill corner raised the whole slab — plant near the centroid instead.
+ */
+export const EMBED_SAMPLE_RADIUS_M = 0.45;
 /** Footprints longer than this follow the slope instead of staying upright. */
 export const SOLID_LONG_M = 2.5;
 /** Vertices this close to the lowest point count as the ground contact. */
 export const SUPPORT_BAND_M = 0.12;
+/** Grid steps per axis when sampling embed footprint lift. */
+const EMBED_GRID = 3;
 
 const _v = new THREE.Vector3();
 const _corner = new THREE.Vector3();
@@ -21,6 +31,10 @@ export type SupportContact = {
   minY: number;
   /** Longer XZ span of the support band (meters). */
   span: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
 };
 
 function chainVisible(obj: THREE.Object3D, root: THREE.Object3D): boolean {
@@ -161,6 +175,10 @@ export function supportContact(root: THREE.Object3D): SupportContact | null {
     cz: sz / count,
     minY,
     span: Math.max(maxX - minX, maxZ - minZ),
+    minX,
+    maxX,
+    minZ,
+    maxZ,
   };
 }
 
@@ -172,6 +190,34 @@ export function uprightLift(
   const contact = supportContact(root);
   if (!contact) return 0;
   return sampleHeight(contact.cx, contact.cz) + SOLID_CLEARANCE_M - contact.minY;
+}
+
+/**
+ * World-Y delta so the rock sits on the heightfield under its support centroid.
+ * Averages a small XZ neighborhood (not max over the full support AABB) so wide
+ * rocks plant instead of hovering when one uphill corner is high. Far corners
+ * may bury slightly into the slope — that is the embed tradeoff. Pair with
+ * `conform` pitch for long footprints when the caller opts in.
+ */
+export function embedLift(
+  root: THREE.Object3D,
+  sampleHeight: (x: number, z: number) => number,
+): number {
+  const contact = supportContact(root);
+  if (!contact) return 0;
+  const { minY, cx, cz } = contact;
+  const rad = EMBED_SAMPLE_RADIUS_M;
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i <= EMBED_GRID; i++) {
+    const x = cx - rad + ((2 * rad) * i) / EMBED_GRID;
+    for (let j = 0; j <= EMBED_GRID; j++) {
+      const z = cz - rad + ((2 * rad) * j) / EMBED_GRID;
+      sum += sampleHeight(x, z);
+      n++;
+    }
+  }
+  return sum / Math.max(n, 1) + EMBED_CLEARANCE_M - minY;
 }
 
 /** Instance matrix Y so a geometry's lowest vertex meets the terrain. */

@@ -114,25 +114,23 @@ export async function addPathVerge(
   const fenceH = targetHeightFor('shipped-fence-simple', CONFIG.world);
   const propH = targetHeightFor('shipped-barrel', CONFIG.world);
   const fenceCanonH = CONFIG.world.vergeFenceHeight;
+  const edge = CONFIG.landform.vergePathEdgeM;
+  // Kenney fence_simple is long on local X; ±π/2 aligns rails with the ±Z road.
+  const alongWest = -Math.PI / 2;
+  const alongEast = Math.PI / 2;
 
+  // Sparse settlement-only rails (hub approach + fort approach). No mid-wilderness.
   const fencePosts: Array<{ x: number; z: number; rotY: number; low?: boolean }> =
     [
-      { x: -3.6, z: 46, rotY: 0.04 },
-      { x: 3.7, z: 44, rotY: Math.PI - 0.03 },
-      { x: -3.6, z: 36, rotY: 0.02, low: true },
-      { x: 3.7, z: 28, rotY: Math.PI + 0.05 },
-      { x: -3.6, z: 18, rotY: -0.04 },
-      { x: 3.7, z: 12, rotY: Math.PI + 0.02, low: true },
-      { x: -3.6, z: 4, rotY: 0.05 },
-      { x: -3.6, z: 1.2, rotY: 0.02 },
-      { x: -3.6, z: -1.5, rotY: -0.04 },
-      { x: -3.6, z: -4.2, rotY: 0.08, low: true },
-      { x: 3.7, z: 3.5, rotY: Math.PI + 0.04 },
-      { x: 3.7, z: 0.6, rotY: Math.PI - 0.03 },
-      { x: 3.7, z: -2.2, rotY: Math.PI + 0.06, low: true },
-      { x: 3.7, z: -5.5, rotY: Math.PI - 0.02 },
-      { x: -3.8, z: -10, rotY: 0.1 },
-      { x: 3.9, z: -12, rotY: Math.PI + 0.05, low: true },
+      // Hire-hub approach — asymmetric (west denser)
+      { x: -edge, z: 46, rotY: alongWest + 0.03 },
+      { x: edge, z: 43, rotY: alongEast - 0.02 },
+      { x: -edge, z: 38, rotY: alongWest - 0.04, low: true },
+      // Fort approach — east denser, gaps for uniqueness
+      { x: edge, z: -12, rotY: alongEast + 0.04, low: true },
+      { x: -edge + 0.1, z: -15, rotY: alongWest + 0.06 },
+      { x: edge + 0.15, z: -18, rotY: alongEast - 0.03 },
+      { x: -edge, z: -21, rotY: alongWest - 0.05, low: true },
     ];
 
   for (const p of fencePosts) {
@@ -155,13 +153,15 @@ export async function addPathVerge(
           mesh,
           scale,
           sampler,
+          'conform',
         ),
       );
     } else {
-      solidify(physics, mesh, sampler, Layers.PROP);
+      solidify(physics, mesh, sampler, Layers.PROP, { mode: 'conform' });
     }
   }
 
+  // Settlement clutter + a few mid-path smashables for playtest (not fence rows).
   const clutter: Array<{
     kind: 'barrel' | 'crate';
     x: number;
@@ -172,9 +172,7 @@ export async function addPathVerge(
     { kind: 'barrel', x: -2.8, z: 48, rotY: 0.5 },
     { kind: 'crate', x: 3.0, z: 36.5, rotY: -0.3 },
     { kind: 'barrel', x: -2.9, z: -3, rotY: 0.4 },
-    { kind: 'barrel', x: -3.1, z: -3.7, rotY: 1.1 },
     { kind: 'crate', x: 2.8, z: -6.5, rotY: 0.3 },
-    { kind: 'crate', x: 3.2, z: -7.1, rotY: 0.9 },
     { kind: 'barrel', x: 2.6, z: -16, rotY: 0.2 },
     { kind: 'crate', x: -2.7, z: -17.5, rotY: -0.4 },
     { kind: 'barrel', x: -4.2, z: -23, rotY: 0.6 },

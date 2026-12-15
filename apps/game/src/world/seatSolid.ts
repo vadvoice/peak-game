@@ -6,22 +6,29 @@ import type { PhysicsWorld } from '../physics/world';
 import {
   SOLID_CLEARANCE_M,
   SOLID_LONG_M,
+  embedLift,
   fillBodySpaceBounds,
+  supportContact,
   uprightLift,
   worldVisibleBounds,
 } from './seatBounds';
 import {
+  addBodyCapsule,
   addBodyCuboid,
   createFixedBody,
   type TrackedCollider,
 } from './staticColliders';
 import type { HeightSampler } from './types';
 
-export type SeatMode = 'upright' | 'conform';
+export type SeatMode = 'upright' | 'conform' | 'embed';
+
+/** `visible` = full mesh AABB; `trunk` = support-band capsule (trees). */
+export type ColliderBounds = 'visible' | 'trunk';
 
 export type SeatedColliderOptions = {
   /** Scales box half-extents (destructible pad). */
   pad?: number;
+  colliderBounds?: ColliderBounds;
 };
 
 export type PlaceSolidOptions = {
@@ -33,7 +40,13 @@ export type PlaceSolidOptions = {
   membership: LayerId;
   mode?: SeatMode;
   pad?: number;
+  colliderBounds?: ColliderBounds;
 };
+
+const TRUNK_RADIUS_MIN = 0.28;
+const TRUNK_RADIUS_MAX = 0.55;
+const TRUNK_HALF_MIN = 0.7;
+const TRUNK_HALF_MAX = 1.2;
 
 const _box = new THREE.Box3();
 const _door = new THREE.Box3();
@@ -138,6 +151,9 @@ function storeRest(root: THREE.Object3D): void {
  * Seat a placed prop on the heightfield.
  * `upright` — support band (the mesh base) on the sample at that contact, plus clearance.
  * `conform` — long walls and wagons pitch so both ends meet the ground.
+ * `embed` — pitch long footprints like `conform`, then plant on a small
+ * centroid neighborhood (~0.45 m) so rocks do not hover when the support AABB
+ * spans a multi-meter height delta (far corners may bury slightly).
  * Parent should be the scene or an untransformed group. Call after `placeProp` and parenting.
  */
 export function seatOnHeightfield(
@@ -155,6 +171,18 @@ export function seatOnHeightfield(
         return;
       }
     }
+  }
+
+  if (mode === 'embed') {
+    // Wide Kenney pancakes need slope pitch first; then centroid plant.
+    worldVisibleBounds(root, _box);
+    if (!_box.isEmpty()) {
+      const dy = conformPitch(root, sampler, _box);
+      if (dy !== 0) addWorldY(root, dy);
+    }
+    addWorldY(root, embedLift(root, sampler.sampleHeight));
+    storeRest(root);
+    return;
   }
 
   addWorldY(root, uprightLift(root, sampler.sampleHeight));
@@ -192,10 +220,37 @@ function pushSpan(parts: THREE.Box3[], min: THREE.Vector3, max: THREE.Vector3): 
   parts.push(new THREE.Box3(min.clone(), max.clone()));
 }
 
+/** Widen the door cut slightly so jamb AABBs do not eat the visual throat. */
+const DOOR_THROAT_INFLATE_M = 0.06;
+
+function inflateDoorCut(
+  local: THREE.Box3,
+  cut: THREE.Box3,
+  axis: 'x' | 'z',
+): THREE.Box3 {
+  const out = cut.clone();
+  if (axis === 'x') {
+    out.min.x -= DOOR_THROAT_INFLATE_M;
+    out.max.x += DOOR_THROAT_INFLATE_M;
+  } else {
+    out.min.z -= DOOR_THROAT_INFLATE_M;
+    out.max.z += DOOR_THROAT_INFLATE_M;
+  }
+  out.min.x = Math.max(out.min.x, local.min.x);
+  out.min.y = Math.max(out.min.y, local.min.y);
+  out.min.z = Math.max(out.min.z, local.min.z);
+  out.max.x = Math.min(out.max.x, local.max.x);
+  out.max.y = Math.min(out.max.y, local.max.y);
+  out.max.z = Math.min(out.max.z, local.max.z);
+  return out;
+}
+
 /** Jambs + lintel so a hidden door mesh is not filled by the frame AABB. */
-function openingParts(local: THREE.Box3, cut: THREE.Box3): THREE.Box3[] {
-  const axis = openingAxis(local, cut);
+function openingParts(local: THREE.Box3, cutIn: THREE.Box3): THREE.Box3[] {
+  // Axis from the raw door AABB — inflate may pin the cut to local edges.
+  const axis = openingAxis(local, cutIn);
   if (!axis) return [local.clone()];
+  const cut = inflateDoorCut(local, cutIn, axis);
   const parts: THREE.Box3[] = [];
   const y0 = local.min.y;
   const yDoor = cut.max.y;
@@ -249,6 +304,7 @@ function openingParts(local: THREE.Box3, cut: THREE.Box3): THREE.Box3[] {
 /**
  * Fixed collider matching a seated prop, in meters (scale included).
  * Hidden meshes named like a door are cut out so an open gate stays a throat.
+ * `trunk` uses a support-band capsule so canopy airspace stays walkable.
  * New blocking kits must call this — a visual-only place leaves a hole units walk through.
  */
 export function addSeatedCollider(
@@ -257,15 +313,47 @@ export function addSeatedCollider(
   membership: LayerId,
   options: SeatedColliderOptions = {},
 ): TrackedCollider {
+  root.getWorldPosition(_worldPos);
+  root.getWorldQuaternion(_worldQuat);
+  const body = createFixedBody(physics, _worldPos, _worldQuat);
+
+  if (options.colliderBounds === 'trunk') {
+    const contact = supportContact(root);
+    if (!contact) {
+      throw new Error('trunk collider has no support contact');
+    }
+    const radius = Math.min(
+      TRUNK_RADIUS_MAX,
+      Math.max(TRUNK_RADIUS_MIN, contact.span * 0.45),
+    );
+    const halfHeight = Math.min(
+      TRUNK_HALF_MAX,
+      Math.max(TRUNK_HALF_MIN, contact.span * 0.9 + 0.35),
+    );
+    // World contact → body-local offset (trees carry yaw).
+    _center.set(
+      contact.cx,
+      contact.minY + halfHeight + radius * 0.15,
+      contact.cz,
+    );
+    _center.sub(_worldPos);
+    _center.applyQuaternion(_worldQuat.clone().invert());
+    const collider = addBodyCapsule(
+      physics,
+      body,
+      halfHeight,
+      radius,
+      _center,
+      membership,
+    );
+    return { body, collider };
+  }
+
   const pad = options.pad ?? 1;
   fillBodySpaceBounds(root, _box, _door);
   if (_box.isEmpty()) {
     throw new Error('seated collider has no visible mesh');
   }
-
-  root.getWorldPosition(_worldPos);
-  root.getWorldQuaternion(_worldQuat);
-  const body = createFixedBody(physics, _worldPos, _worldQuat);
 
   let collider: RAPIER.Collider;
   if (!_door.isEmpty()) {
@@ -284,16 +372,23 @@ export function addSeatedCollider(
   return { body, collider };
 }
 
-/** Seat, then a meter cuboid. Use when the object graph is already parented. */
+/** Seat, then a meter cuboid (or trunk capsule). Use when the object graph is already parented. */
 export function solidify(
   physics: PhysicsWorld,
   root: THREE.Object3D,
   sampler: HeightSampler,
   membership: LayerId,
-  options: { mode?: SeatMode; pad?: number } = {},
+  options: {
+    mode?: SeatMode;
+    pad?: number;
+    colliderBounds?: ColliderBounds;
+  } = {},
 ): TrackedCollider {
   seatOnHeightfield(root, sampler, options.mode ?? 'upright');
-  return addSeatedCollider(physics, root, membership, { pad: options.pad });
+  return addSeatedCollider(physics, root, membership, {
+    pad: options.pad,
+    colliderBounds: options.colliderBounds,
+  });
 }
 
 /**

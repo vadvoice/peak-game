@@ -51,3 +51,22 @@ export function addBodyCuboid(
     body,
   );
 }
+
+/** Capsule on an existing fixed body (Y-up). Offsets are body-local meters. */
+export function addBodyCapsule(
+  physics: PhysicsWorld,
+  body: RAPIER.RigidBody,
+  halfHeight: number,
+  radius: number,
+  localCenter: THREE.Vector3,
+  membership: LayerId,
+): RAPIER.Collider {
+  const { rapier: RAPIER, world } = physics;
+  return world.createCollider(
+    RAPIER.ColliderDesc.capsule(halfHeight, radius)
+      .setTranslation(localCenter.x, localCenter.y, localCenter.z)
+      .setFriction(0.9)
+      .setCollisionGroups(collisionGroups(membership)),
+    body,
+  );
+}

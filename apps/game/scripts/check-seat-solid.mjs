@@ -29,7 +29,15 @@ const server = await createServer({
 
 try {
   const bounds = await server.ssrLoadModule('/src/world/seatBounds.ts');
-  const { bodySpaceBounds, supportContact, uprightLift, SOLID_CLEARANCE_M } = bounds;
+  const {
+    bodySpaceBounds,
+    supportContact,
+    uprightLift,
+    embedLift,
+    SOLID_CLEARANCE_M,
+    EMBED_CLEARANCE_M,
+    EMBED_SAMPLE_RADIUS_M,
+  } = bounds;
 
   const parent = new THREE.Group();
   parent.position.set(10, 3, -5);
@@ -95,6 +103,36 @@ try {
   assert(close(dy, expected, 1e-3), `lift ${dy} expected ${expected}`);
   const canopyHigh = slope(2 + 3, 4 + 3) + SOLID_CLEARANCE_M - contact.minY;
   assert(dy < canopyHigh - 1, `lift ${dy} followed the canopy sample ${canopyHigh}`);
+
+  // Wide flat rock on a ridge: full-AABB max-lift used to hover the slab over the
+  // low side. Embed must plant near the centroid, not a far uphill corner.
+  const rock = new THREE.Group();
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(6, 0.4, 4));
+  slab.position.y = 0.2;
+  rock.add(slab);
+  rock.position.set(6.2, 0, 13.5);
+  rock.updateWorldMatrix(true, true);
+  const ridge = (x, z) => 0.8 + (x - 6.2) * 0.35 + (z - 13.5) * 0.05;
+  const rockContact = supportContact(rock);
+  assert(rockContact, 'missing rock support contact');
+  const embedDy = embedLift(rock, ridge);
+  rock.position.y += embedDy;
+  rock.updateWorldMatrix(true, true);
+  const seated = supportContact(rock);
+  assert(seated, 'missing seated rock contact');
+  const groundAtCenter = ridge(rockContact.cx, rockContact.cz);
+  const hover = seated.minY - groundAtCenter;
+  assert(
+    hover >= EMBED_CLEARANCE_M - 0.05 && hover <= EMBED_CLEARANCE_M + 0.12,
+    `embed hover ${hover} m at centroid (clearance ${EMBED_CLEARANCE_M}, radius ${EMBED_SAMPLE_RADIUS_M})`,
+  );
+  // Far uphill corner of the 6 m slab must not dictate lift (would hover ~1 m+).
+  const farUphill = ridge(rockContact.cx + 2.8, rockContact.cz);
+  const naiveFullAabbLift = farUphill + EMBED_CLEARANCE_M - rockContact.minY;
+  assert(
+    embedDy < naiveFullAabbLift - 0.4,
+    `embed lift ${embedDy} still tracks full-AABB corner ${naiveFullAabbLift}`,
+  );
 
   console.log('seat bounds ok');
 } finally {

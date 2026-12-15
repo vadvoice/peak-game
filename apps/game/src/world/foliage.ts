@@ -5,6 +5,7 @@ import type { PhysicsWorld } from '../physics/world';
 import { riverCenterX } from './landform';
 import { groundedInstanceY } from './seatBounds';
 import { mountSolid } from './seatSolid';
+import { wildness } from './settlement';
 import type { HeightSampler } from './types';
 
 const _dummy = new THREE.Object3D();
@@ -159,7 +160,7 @@ export async function addGrassClumps(
       instanced.setMatrixAt(placed++, _dummy.matrix);
     }
 
-    // Slope / ridge / river-bank fill (rejection sample)
+    // Slope / ridge / river-bank fill (rejection sample; denser farther from towns)
     let attempts = 0;
     const maxAttempts = src.slope * 12;
     while (placed < count && attempts < maxAttempts) {
@@ -167,6 +168,8 @@ export async function addGrassClumps(
       const x = (rand() - 0.5) * 72;
       const z = -55 + rand() * 120;
       if (blocksPlayCorridor(x, z)) continue;
+      // Man→wild: reject more often near hub/fort
+      if (rand() > 0.22 + 0.78 * wildness(x, z)) continue;
       // Bias: prefer |height| or river banks / west ridge so curves read planted
       const y = sampler.sampleHeight(x, z);
       const bank = nearRiverBank(x, z);
@@ -182,12 +185,17 @@ export async function addGrassClumps(
       _dummy.updateMatrix();
       instanced.setMatrixAt(placed++, _dummy.matrix);
     }
-    // If rejection undershot, fill remaining with loose flank samples
-    while (placed < count) {
+    // Cap undershoot fill — do not dump a noise field of flank samples
+    const fillCap = Math.min(
+      count,
+      placed + Math.max(3, Math.floor(src.slope * 0.12)),
+    );
+    while (placed < fillCap) {
       const side = rand() > 0.5 ? 1 : -1;
-      const x = side * (8 + rand() * 26);
+      const x = side * (10 + rand() * 24);
       const z = -50 + rand() * 110;
       if (blocksPlayCorridor(x, z)) continue;
+      if (rand() > 0.35 + 0.65 * wildness(x, z)) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.7 + rand() * 0.8);
       _dummy.position.set(x, plantY(x, z, s), z);
@@ -339,6 +347,7 @@ export async function addNatureKitProps(
     }
     if (blocksPlayCorridor(x, z)) continue;
     if (Math.abs(x) > 36) continue;
+    if (rand() > 0.2 + 0.8 * wildness(x, z)) continue;
     // Avoid stacking on hand-placed verge trees
     let tooClose = false;
     for (const t of trees) {
@@ -357,6 +366,9 @@ export async function addNatureKitProps(
     });
   }
 
+  // Hand rocks: framing + fort/bank only — no mid-path wilderness scatter.
+  // Kenney rock_largeA is a flat pancake: height scale explodes XZ span, so
+  // keep large multipliers modest (embed samples a ~0.85 m disk, not full AABB).
   const rocks: Array<{
     kind: RockKind;
     x: number;
@@ -364,36 +376,39 @@ export async function addNatureKitProps(
     h: number;
     rotY: number;
   }> = [
-    { kind: 'largeA', x: -5.5, z: 14, h: rockHeight * 1.8, rotY: 0.4 },
-    { kind: 'largeA', x: 6.2, z: 13.5, h: rockHeight * 1.6, rotY: 1.7 },
+    { kind: 'largeA', x: -5.5, z: 14, h: rockHeight * 1.15, rotY: 0.4 },
+    { kind: 'largeA', x: 6.2, z: 13.5, h: rockHeight * 1.1, rotY: 1.7 },
     { kind: 'smallA', x: -4.0, z: 11, h: rockHeight, rotY: 0.2 },
-    { kind: 'smallB', x: -3.6, z: -2, h: rockHeight * 0.9, rotY: 0.9 },
-    { kind: 'smallA', x: 4.0, z: -9, h: rockHeight, rotY: 1.3 },
     { kind: 'smallB', x: -4.5, z: -14, h: rockHeight * 1.1, rotY: 2.0 },
-    { kind: 'largeA', x: 5.5, z: -19, h: rockHeight * 1.4, rotY: 0.6 },
+    { kind: 'largeA', x: 5.5, z: -19, h: rockHeight * 1.2, rotY: 0.6 },
     { kind: 'smallA', x: -5.2, z: -23, h: rockHeight, rotY: 1.5 },
   ];
 
   const rockKinds: RockKind[] = ['smallA', 'smallB', 'largeA'];
   const slopeRockN = CONFIG.landform.slopeRockCount;
+  const handRockN = rocks.length;
   let rockAttempts = 0;
-  while (rocks.length < 8 + slopeRockN && rockAttempts < slopeRockN * 16) {
+  while (rocks.length < handRockN + slopeRockN && rockAttempts < slopeRockN * 16) {
     rockAttempts++;
     const z = -50 + rand() * 105;
     let x: number;
-    if (rand() < 0.45) {
+    if (rand() < 0.55) {
+      // Prefer river banks over path-adjacent flanks
       const cx = riverCenterX(z);
       x = cx + (rand() > 0.5 ? 1 : -1) * (CONFIG.landform.riverHalfWidthM + 1 + rand() * 3);
     } else {
-      x = (rand() > 0.5 ? 1 : -1) * (7 + rand() * 24);
+      x = (rand() > 0.5 ? 1 : -1) * (10 + rand() * 22);
     }
     if (blocksPlayCorridor(x, z)) continue;
+    if (rand() > 0.18 + 0.82 * wildness(x, z)) continue;
+    // Keep procedural rocks off the immediate path verge
+    if (Math.abs(x) < 6.5) continue;
     const kind = rockKinds[Math.floor(rand() * rockKinds.length)]!;
     rocks.push({
       kind,
       x,
       z,
-      h: rockHeight * (kind === 'largeA' ? 1.2 + rand() * 0.7 : 0.75 + rand() * 0.5),
+      h: rockHeight * (kind === 'largeA' ? 1.0 + rand() * 0.25 : 0.75 + rand() * 0.45),
       rotY: rand() * Math.PI * 2,
     });
   }
@@ -408,6 +423,8 @@ export async function addNatureKitProps(
       targetHeight,
       sampler,
       membership: Layers.PROP,
+      // Trunk proxy only — canopy AABB blocked walkable gaps under leaves.
+      colliderBounds: 'trunk',
     });
   }
 
@@ -420,6 +437,7 @@ export async function addNatureKitProps(
       targetHeight: r.h,
       sampler,
       membership: Layers.PROP,
+      mode: 'embed',
     });
   }
 
