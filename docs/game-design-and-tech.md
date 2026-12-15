@@ -106,7 +106,8 @@ Observed (~68s vertical gameplay capture):
 #### HUD / feedback (adapt, don’t clone)
 
 - Top: match timer + capture letters A–F (team colors).
-- Bottom: thick HP bar + **`current/max`** and small regen tick (`+0.20`).
+- Bottom-left: thick HP bar + **`current/max`** and small regen tick (`+0.20`).
+- Bottom-center: WoW-style action tray — orders (1/2/3), saber (F), dash (double-tap Shift), horn (R), interact (E); key badges + press flash; dash/horn cooldown sweeps. Icons: shipped SVGs in `apps/game/public/ui/icons/` (no UI kit in refs yet).
 - Center toasts: e.g. **“HORN IS ON COOLDOWN.”**, level-up bursts.
 - Hit juice: big stylized color splats (team-tinted), not gore sim — choreography per **§1.6**.
 - Peak: same information hierarchy; body/labels in **Arsenal SC**; short accent toasts/titles in **Monomakh**; English strings first.
@@ -441,7 +442,7 @@ Budget **`openDurationSec` ≈ 2.4 s**. Phases are fractions in `CONFIG.loot.pha
 
 #### Interact outline
 
-Any **`E` target** (closed chest, floor pickup, hire well) shows a **white edge border** (`EdgesGeometry`) when it is the **nearest** candidate. Priority: **pickup → closed chest → hire**. Toast is secondary.
+Any **`E` target** (closed chest, floor pickup, hireable villager) shows a **white edge border** (`EdgesGeometry`) when it is the **nearest** candidate. Priority: **pickup → closed chest → villager**. Toast is secondary.
 
 #### Assets (ship)
 
@@ -854,12 +855,12 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 | ID | Requirement |
 | --- | --- |
-| P4-01 | ~80×160 strip; hub clearing = well + 2 izbas (`house.glb`) + hire radius marker |
-| P4-02 | `E` inside volume hires one ally while `allies.length < partyHireableMax()`; toast Hired / Party full |
+| P4-01 | ~80×160 strip; hub clearing = well + 2 izbas (`house.glb`); N wander hireable Rogue villagers (no hire ring) |
+| P4-02 | `E` on nearest villager in `hub.interactRadius` promotes them while `allies.length < partyHireableMax()`; toast Hired / Party full |
 | P4-03 | Dirt path continuous hub → fort gate; spawn at hub; same scale table |
 | P4-04 | Streaming / WorldGraph / minimap **out of scope** (next: OPEN-WORLD-REGIONS W1) |
 
-**Acceptance:** Walk hub → fort; hire from 4 toward 9 allies; scale/gate/squad still playable.
+**Acceptance:** Walk hub → fort; hire villagers from 4 toward 9 allies; scale/gate/squad still playable.
 
 ### 4.5 Stage 2 — Squad Follow / Orders
 
@@ -1120,7 +1121,7 @@ Tunables: `CONFIG.player.dash`, `CONFIG.camera.dashLookLeadM` / `dashLeadDecayMs
 | LB-02 | Phased open per §1.8 ms table + `Chest_Open` |
 | LB-03 | Outcomes `gold` / `weapon_light` / `weapon_heavy` eject to floor pickups |
 | LB-04 | Weapon `E` equips and drops previous primary as floor pickup; gold `E` consumes |
-| LB-05 | White `EdgesGeometry` outline on nearest of pickup → chest → hire |
+| LB-05 | White `EdgesGeometry` outline on nearest of pickup → chest → villager |
 | LB-06 | Pooled VFX + trauma; no runtime lights |
 | LB-07 | `prefers-reduced-motion` short path |
 | LB-08 | Tunables in `CONFIG.loot` + validate |

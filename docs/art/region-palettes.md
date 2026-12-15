@@ -29,7 +29,7 @@ Point at WORLD-GEN masks; this file only names the mesh.
 | Role | Rule |
 | --- | --- |
 | `hub_building` | Kits only at hire AP footprint (`CONFIG.hub.houses`); not L8 wild_fill. |
-| `hub_well` | Hire AP center (`CONFIG.hub.well`); interact/hire volume — not corridor clutter. |
+| `hub_well` | Hire AP center (`CONFIG.hub.well`); scenery landmark for villager leash — not an interact volume. |
 | `fort_palisade` | Fort AP / gate yard only (`addPalisadeGate`); continuous Hexagon fence + open gate. |
 | `fort_tower` | Fort yard kit (`addFortBuildings`); keep yardClear free of trees. |
 | `path_verge` | Sparse Kenney rails **along** the ±Z road (`rotY ±π/2`), only inside `vergeSettlementRadiusM` of hub/fort APs; asymmetric gaps OK; seat with `conform`. Not mid-wilderness, not inside yards. |
