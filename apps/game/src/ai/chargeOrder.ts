@@ -2,7 +2,7 @@ import { CONFIG } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 import type { PhysicsWorld } from '../physics/world';
 import type { Ally } from '../units/ally';
-import { avoidRushDirection } from './chargeAvoid';
+import { avoidRushDirection } from './obstacleSteer';
 import {
   chargeTargetValid,
   filterChargeHostiles,

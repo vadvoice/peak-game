@@ -23,6 +23,7 @@ import {
   type HitResult,
   type MeleeHit,
 } from '../combat/melee';
+import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { sampleHeight } from '../world/landform';
@@ -279,6 +280,65 @@ export async function createEnemy(
     body.setLinvel({ x: vx, y: v.y, z: vz }, true);
   };
 
+  const enemyCapsule = {
+    halfHeight: cfg.capsuleHalfHeight,
+    radius: cfg.capsuleRadius,
+  };
+  const enemyWhiskers = {
+    angleDeg: cfg.steerWhiskerAngleDeg,
+    length: cfg.steerWhiskerLength,
+  };
+
+  /** Chase / home locomotion — deflect around GROUND/PROP before applying vel. */
+  const setLinvelSteered = (vx: number, vz: number, lookAhead = 0): void => {
+    if (Math.hypot(vx, vz) < 0.05) {
+      setLinvelXZ(vx, vz);
+      return;
+    }
+    const steered = steerVelocityAroundObstacles(
+      RAPIER,
+      world,
+      { body, collider },
+      Layers.DUMMY,
+      enemyCapsule,
+      enemyWhiskers,
+      vx,
+      vz,
+      lookAhead,
+    );
+    setLinvelXZ(steered.vx, steered.vz);
+  };
+
+  /** Desired chase with no progress → side-slide then abandon to home. */
+  const ENEMY_STUCK_DESIRED = 0.4;
+  const ENEMY_STUCK_SPEED = 0.12;
+  const ENEMY_STUCK_SLIDE_SEC = 0.55;
+  const ENEMY_STUCK_HOME_SEC = 1.15;
+  let stuckSec = 0;
+  let stuckPrevX = home.x;
+  let stuckPrevZ = home.z;
+  let stuckSlideSide = 1;
+
+  const noteChaseProgress = (dt: number, desiredSpeed: number): 'ok' | 'slide' | 'home' => {
+    const cur = body.translation();
+    const moved =
+      Math.hypot(cur.x - stuckPrevX, cur.z - stuckPrevZ) / Math.max(dt, 1e-4);
+    stuckPrevX = cur.x;
+    stuckPrevZ = cur.z;
+    if (desiredSpeed > ENEMY_STUCK_DESIRED && moved < ENEMY_STUCK_SPEED) {
+      stuckSec += dt;
+    } else {
+      stuckSec = 0;
+    }
+    if (stuckSec >= ENEMY_STUCK_HOME_SEC) {
+      stuckSec = 0;
+      stuckSlideSide *= -1;
+      return 'home';
+    }
+    if (stuckSec >= ENEMY_STUCK_SLIDE_SEC) return 'slide';
+    return 'ok';
+  };
+
   const beginWindup = (
     focus: PartyTarget,
     tokens: AttackTokens,
@@ -528,7 +588,11 @@ export async function createEnemy(
         const dx = brain.homeX - t.x;
         const dz = brain.homeZ - t.z;
         const len = Math.hypot(dx, dz) || 1;
-        setLinvelXZ((dx / len) * cfg.moveSpeed * 0.7, (dz / len) * cfg.moveSpeed * 0.7);
+        setLinvelSteered(
+          (dx / len) * cfg.moveSpeed * 0.7,
+          (dz / len) * cfg.moveSpeed * 0.7,
+          homeDist,
+        );
         faceToward(brain.homeX, brain.homeZ, dt);
         horizontalSpeed = cfg.moveSpeed * 0.7;
         if (homeDist < 0.6) {
@@ -546,7 +610,11 @@ export async function createEnemy(
         const dz = brain.homeZ - t.z;
         const d = Math.hypot(dx, dz);
         if (d > 0.4) {
-          setLinvelXZ((dx / d) * cfg.moveSpeed * 0.5, (dz / d) * cfg.moveSpeed * 0.5);
+          setLinvelSteered(
+            (dx / d) * cfg.moveSpeed * 0.5,
+            (dz / d) * cfg.moveSpeed * 0.5,
+            d,
+          );
           faceToward(brain.homeX, brain.homeZ, dt);
           horizontalSpeed = cfg.moveSpeed * 0.5;
         } else {
@@ -562,6 +630,7 @@ export async function createEnemy(
       faceToward(p.x, p.z, dt);
 
       if (dist <= cfg.attackRange * 0.95) {
+        stuckSec = 0;
         if (beginWindup(target, tokens, events)) {
           setLinvelXZ(0, 0);
           horizontalSpeed = 0;
@@ -573,7 +642,7 @@ export async function createEnemy(
           const desired = cfg.ringRadius;
           const err = dist - desired;
           const speed = THREE.MathUtils.clamp(err * 2.2, -cfg.moveSpeed, cfg.moveSpeed);
-          setLinvelXZ((dx / len) * speed, (dz / len) * speed);
+          setLinvelSteered((dx / len) * speed, (dz / len) * speed, Math.abs(err) + 0.5);
           horizontalSpeed = Math.abs(speed);
         }
         return;
@@ -582,7 +651,32 @@ export async function createEnemy(
       const dx = p.x - t.x;
       const dz = p.z - t.z;
       const len = Math.hypot(dx, dz) || 1;
-      setLinvelXZ((dx / len) * cfg.moveSpeed, (dz / len) * cfg.moveSpeed);
+      const stuck = noteChaseProgress(dt, cfg.moveSpeed);
+      if (stuck === 'home') {
+        tokens.release(id);
+        brain.focus = null;
+        brain.phase = 'guard';
+        setLinvelSteered(
+          ((brain.homeX - t.x) / (homeDist || 1)) * cfg.moveSpeed * 0.7,
+          ((brain.homeZ - t.z) / (homeDist || 1)) * cfg.moveSpeed * 0.7,
+          homeDist,
+        );
+        faceToward(brain.homeX, brain.homeZ, dt);
+        horizontalSpeed = cfg.moveSpeed * 0.7;
+        return;
+      }
+      if (stuck === 'slide') {
+        const px = (-dz / len) * stuckSlideSide;
+        const pz = (dx / len) * stuckSlideSide;
+        setLinvelSteered(px * cfg.moveSpeed, pz * cfg.moveSpeed, 2.5);
+        horizontalSpeed = cfg.moveSpeed;
+        return;
+      }
+      setLinvelSteered(
+        (dx / len) * cfg.moveSpeed,
+        (dz / len) * cfg.moveSpeed,
+        dist,
+      );
       horizontalSpeed = cfg.moveSpeed;
     },
     syncMesh() {
@@ -603,6 +697,9 @@ export async function createEnemy(
       brain.phase = 'guard';
       brain.timer = 0;
       brain.focus = null;
+      stuckSec = 0;
+      stuckPrevX = brain.homeX;
+      stuckPrevZ = brain.homeZ;
       body.setTranslation({ x: brain.homeX, y, z: brain.homeZ }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       yaw = 0;

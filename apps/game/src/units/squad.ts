@@ -8,6 +8,7 @@ import {
   type HetmanPose,
   type SlotXZ,
 } from '../ai/formation';
+import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import type { Order } from '../ai/orders';
 import { createTrail } from '../ai/trail';
 import type { CombatEvents } from '../combat/events';
@@ -15,6 +16,7 @@ import {
   emitMeleeOutcome,
   nearestTarget,
   resolveSwingTargets,
+  smashSamplePoint,
   type Damageable,
 } from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
@@ -24,6 +26,11 @@ import { moveAlly } from './allyMove';
 import type { CharacterClips } from './characterAnimator';
 
 export type HireResult = 'hired' | 'full';
+
+/** Desired speed vs actual displacement — stuck recovery (not NavMesh). */
+const ALLY_STUCK_DESIRED = 0.45;
+const ALLY_STUCK_SPEED = 0.12;
+const ALLY_STUCK_SEC = 0.85;
 
 export type SquadUpdateOpts = {
   /** Remaining Horn buff time (s); >0 applies Charge speed/melee mult. */
@@ -114,6 +121,16 @@ export async function createSquad(
   let lastOrder: Order = 'follow';
   const localHostiles: Damageable[] = [];
   const chargeBrain = createChargeOrderBrain(physics);
+  /** Per-ally stuck timer + last XZ (Follow/Hold recovery). */
+  const allyStuckSec: number[] = [];
+  const allyStuckPrevX: number[] = [];
+  const allyStuckPrevZ: number[] = [];
+  for (let i = 0; i < allies.length; i++) {
+    const t = allies[i]!.body.translation();
+    allyStuckSec.push(0);
+    allyStuckPrevX.push(t.x);
+    allyStuckPrevZ.push(t.z);
+  }
 
   const enterCharge = (events: CombatEvents): void => {
     holdSlots = null;
@@ -204,6 +221,9 @@ export async function createSquad(
       obj.userData.skipCameraCollision = true;
     });
     allies.push(ally);
+    allyStuckSec.push(0);
+    allyStuckPrevX.push(slot.x);
+    allyStuckPrevZ.push(slot.z);
     holdSlots = null;
     return 'hired';
   };
@@ -338,6 +358,25 @@ export async function createSquad(
           );
           vx = (dx / dist) * speed;
           vz = (dz / dist) * speed;
+          const steered = steerVelocityAroundObstacles(
+            RAPIER,
+            world,
+            ally,
+            Layers.ALLY,
+            {
+              halfHeight: CONFIG.party.capsuleHalfHeight,
+              radius: CONFIG.party.capsuleRadius,
+            },
+            {
+              angleDeg: CONFIG.party.chargeWhiskerAngleDeg,
+              length: CONFIG.party.chargeWhiskerLength,
+            },
+            vx,
+            vz,
+            dist,
+          );
+          vx = steered.vx;
+          vz = steered.vz;
         }
         const foe = nearestTarget(
           t.x,
@@ -407,6 +446,28 @@ export async function createSquad(
           vz = (dz / dist) * speed;
         }
 
+        if (Math.hypot(vx, vz) > 0.05) {
+          const steered = steerVelocityAroundObstacles(
+            RAPIER,
+            world,
+            ally,
+            Layers.ALLY,
+            {
+              halfHeight: CONFIG.party.capsuleHalfHeight,
+              radius: CONFIG.party.capsuleRadius,
+            },
+            {
+              angleDeg: CONFIG.party.chargeWhiskerAngleDeg,
+              length: CONFIG.party.chargeWhiskerLength,
+            },
+            vx,
+            vz,
+            Math.max(dist, 0.5),
+          );
+          vx = steered.vx;
+          vz = steered.vz;
+        }
+
         vx += sepX[i]!;
         vz += sepZ[i]!;
 
@@ -437,7 +498,69 @@ export async function createSquad(
       vx += ally.pushVx;
       vz += ally.pushVz;
 
+      const desiredSpeed = Math.hypot(vx, vz);
       moveAlly(ally, vx, vz, dt);
+
+      // Stuck recovery: desired move but almost no displacement → trail snap.
+      if (order === 'follow' || order === 'hold') {
+        const after = ally.body.translation();
+        const moved =
+          Math.hypot(
+            after.x - (allyStuckPrevX[i] ?? after.x),
+            after.z - (allyStuckPrevZ[i] ?? after.z),
+          ) / Math.max(dt, 1e-4);
+        allyStuckPrevX[i] = after.x;
+        allyStuckPrevZ[i] = after.z;
+        if (desiredSpeed > ALLY_STUCK_DESIRED && moved < ALLY_STUCK_SPEED) {
+          allyStuckSec[i] = (allyStuckSec[i] ?? 0) + dt;
+        } else {
+          allyStuckSec[i] = 0;
+        }
+        if ((allyStuckSec[i] ?? 0) >= ALLY_STUCK_SEC) {
+          allyStuckSec[i] = 0;
+          const depth =
+            (i + 1) * CONFIG.party.trailAllySpacing + ally.slotLag + 2.5;
+          const pt =
+            trail.ready() ? trail.pointBehind(depth) : null;
+          const side = i % 2 === 0 ? 1 : -1;
+          const rx = Math.cos(pose.yaw);
+          const rz = -Math.sin(pose.yaw);
+          if (pt) {
+            const y = groundCapsuleY(
+              RAPIER,
+              world,
+              pt.x + rx * side * 1.2,
+              after.y + 2,
+              pt.z + rz * side * 1.2,
+            );
+            ally.snapTo(
+              pt.x + rx * side * 1.2,
+              y,
+              pt.z + rz * side * 1.2,
+              pose.yaw,
+            );
+            allyStuckPrevX[i] = pt.x + rx * side * 1.2;
+            allyStuckPrevZ[i] = pt.z + rz * side * 1.2;
+          } else {
+            const y = groundCapsuleY(
+              RAPIER,
+              world,
+              pose.x + rx * side * 1.5,
+              pose.y + 2,
+              pose.z + rz * side * 1.5,
+            );
+            ally.snapTo(
+              pose.x + rx * side * 1.5,
+              y,
+              pose.z + rz * side * 1.5,
+              pose.yaw,
+            );
+            allyStuckPrevX[i] = pose.x + rx * side * 1.5;
+            allyStuckPrevZ[i] = pose.z + rz * side * 1.5;
+          }
+        }
+      }
+
       tickAllyAttack(ally, combatTargets, dt, events, order, hornMelee);
 
       const yawRate =
@@ -618,11 +741,19 @@ function applyChargeImpulse(
   for (const target of combatTargets) {
     if (!target.alive) continue;
     if (ally.attackCd > 0.35) continue;
-    const dp = target.position();
-    const ddx = dp.x - at.x;
-    const ddz = dp.z - at.z;
-    const dist = Math.hypot(ddx, ddz);
-    if (dist > range || dist < 1e-3) continue;
+    const sample =
+      target.team === 'neutral'
+        ? smashSamplePoint(target, at.x, at.z)
+        : (() => {
+            const dp = target.position();
+            return {
+              x: dp.x,
+              y: dp.y,
+              z: dp.z,
+              dist: Math.hypot(dp.x - at.x, dp.z - at.z),
+            };
+          })();
+    if (sample.dist > range || sample.dist < 1e-3) continue;
     const mom = consumeMomentumMult(ally);
     const result = target.takeHit({
       damage: CONFIG.combat.chargeDamage * mom,
@@ -633,7 +764,7 @@ function applyChargeImpulse(
     });
     if (!result.hit) continue;
     ally.attackCd = 0.45 / hornMelee;
-    emitMeleeOutcome(events, 'ally', target, dp, fx, fz, result, true);
+    emitMeleeOutcome(events, 'ally', target, sample, fx, fz, result, true);
     return;
   }
 }
