@@ -447,8 +447,11 @@ export const CONFIG = {
       { x: -5.5, z: 50, rotY: 0.4 },
       { x: 5.8, z: 51.5, rotY: -0.55 },
     ],
-    /** Hire trigger radius around well (meters). */
-    hireRadius: 4.5,
+    /** Hireable Rogue NPCs (remaining slots to partyHireableMax). */
+    villagerCount: 5,
+    wanderRadius: 7,
+    interactRadius: 2.4,
+    walkSpeed: 1.35,
   },
   /** 1 unit = 1 m. People + env target heights; see scale-table.json for kit natives. */
   world: {

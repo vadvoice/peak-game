@@ -566,7 +566,14 @@ export type HubHousePlacement = {
 export type HubConfig = {
   well: { x: number; z: number };
   houses: readonly HubHousePlacement[];
-  hireRadius: number;
+  /** Hireable wander NPCs at hub (usually = remaining party slots). */
+  villagerCount: number;
+  /** Wander leash radius around the well (meters). */
+  wanderRadius: number;
+  /** E-to-hire distance to a villager (meters). */
+  interactRadius: number;
+  /** Villager walk speed (m/s). */
+  walkSpeed: number;
 };
 
 /**

@@ -779,7 +779,18 @@ export function assertGameConfig(config: GameConfig): void {
     fail('spawn.hetman must be finite');
   }
 
-  if (!(hub.hireRadius > 0)) fail('hub.hireRadius must be > 0');
+  if (!(hub.villagerCount >= 0 && hub.villagerCount <= hireable)) {
+    fail('hub.villagerCount must be in 0..hireable');
+  }
+  if (!(hub.wanderRadius >= 3 && hub.wanderRadius <= 20)) {
+    fail('hub.wanderRadius must be in [3, 20]');
+  }
+  if (!(hub.interactRadius > 0.5 && hub.interactRadius <= 6)) {
+    fail('hub.interactRadius must be in (0.5, 6]');
+  }
+  if (!(hub.walkSpeed > 0.4 && hub.walkSpeed <= 3)) {
+    fail('hub.walkSpeed must be in (0.4, 3]');
+  }
   if (!Number.isFinite(hub.well.x + hub.well.z)) {
     fail('hub.well must be finite');
   }
