@@ -1,0 +1,223 @@
+import * as THREE from 'three';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { CONFIG, type FaunaKind } from '@peak/game-config';
+import {
+  enableShadows,
+  fitHeightFeetOnGround,
+  loadGltf,
+  tintWarmAmber,
+} from '../assets/loadGltf';
+import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
+import { Layers, groups } from '../physics/layers';
+import type { PhysicsWorld } from '../physics/world';
+import { moveAlly } from '../units/allyMove';
+import { sampleHeight } from '../world/landform';
+import { createAnimalAnimator, type AnimalAnimator } from './animalAnimator';
+import {
+  createFaunaBehaviour,
+  stepFaunaBehaviour,
+  type FaunaBehaviourState,
+} from './faunaBehaviour';
+
+const ANIMAL_URL: Record<FaunaKind, string> = {
+  deer: '/models/animals/Deer.gltf',
+  stag: '/models/animals/Stag.gltf',
+  fox: '/models/animals/Fox.gltf',
+};
+
+type AnimalTemplate = {
+  scene: THREE.Object3D;
+  clips: THREE.AnimationClip[];
+};
+
+const templates = new Map<FaunaKind, AnimalTemplate>();
+
+async function loadTemplate(kind: FaunaKind): Promise<AnimalTemplate> {
+  const hit = templates.get(kind);
+  if (hit) return hit;
+  const gltf = await loadGltf(ANIMAL_URL[kind]);
+  const packed = { scene: gltf.scene, clips: gltf.animations ?? [] };
+  templates.set(kind, packed);
+  return packed;
+}
+
+export type FaunaAnimal = {
+  kind: FaunaKind;
+  mesh: THREE.Group;
+  body: import('@dimforge/rapier3d-compat').RigidBody;
+  collider: import('@dimforge/rapier3d-compat').Collider;
+  controller: import('@dimforge/rapier3d-compat').KinematicCharacterController;
+  yaw: number;
+  groundedY: number;
+  horizontalSpeed: number;
+  behaviour: FaunaBehaviourState;
+  animator: AnimalAnimator;
+  setTranslation: (x: number, y: number, z: number) => void;
+  syncMesh: () => void;
+};
+
+export type FaunaSystem = {
+  animals: readonly FaunaAnimal[];
+  update: (dt: number, playerX: number, playerZ: number) => void;
+  updateAnim: (dt: number) => void;
+  sync: () => void;
+};
+
+function yawToward(faceX: number, faceZ: number, current: number, dt: number): number {
+  if (faceX * faceX + faceZ * faceZ < 1e-6) return current;
+  const target = Math.atan2(faceX, faceZ);
+  let d = target - current;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  const k = 1 - Math.exp(-10 * dt);
+  return current + d * k;
+}
+
+async function createAnimal(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  kind: FaunaKind,
+  x: number,
+  z: number,
+): Promise<FaunaAnimal> {
+  const { rapier: RAPIER, world } = physics;
+  const species = CONFIG.fauna.species[kind];
+  const feetY = sampleHeight(x, z);
+  const capsuleHeight =
+    species.capsuleHalfHeight * 2 + species.capsuleRadius * 2;
+  const spawnY = feetY + capsuleHeight / 2;
+
+  const body = world.createRigidBody(
+    RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, spawnY, z),
+  );
+  const collider = world.createCollider(
+    RAPIER.ColliderDesc.capsule(
+      species.capsuleHalfHeight,
+      species.capsuleRadius,
+    )
+      .setFriction(0.6)
+      .setCollisionGroups(
+        groups(Layers.ALLY, Layers.GROUND | Layers.DUMMY | Layers.PROP),
+      ),
+    body,
+  );
+  const controller = world.createCharacterController(
+    CONFIG.physics.controllerOffset,
+  );
+  controller.setUp({ x: 0, y: 1, z: 0 });
+  controller.enableAutostep(
+    CONFIG.physics.autostepMaxHeight,
+    CONFIG.physics.autostepMinWidth,
+    true,
+  );
+  controller.enableSnapToGround(CONFIG.physics.snapToGround);
+  controller.setApplyImpulsesToDynamicBodies(false);
+  controller.setCharacterMass(CONFIG.physics.characterMass * 0.45);
+  controller.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+  controller.setMinSlopeSlideAngle((40 * Math.PI) / 180);
+
+  const template = await loadTemplate(kind);
+  const visual = SkeletonUtils.clone(template.scene);
+  enableShadows(visual);
+  fitHeightFeetOnGround(visual, species.heightM);
+  visual.position.y -= capsuleHeight / 2;
+  tintWarmAmber(visual);
+
+  const mesh = new THREE.Group();
+  mesh.add(visual);
+  mesh.traverse((obj) => {
+    obj.userData.skipCameraCollision = true;
+  });
+  scene.add(mesh);
+
+  const animator = createAnimalAnimator(visual, template.clips);
+
+  const animal: FaunaAnimal = {
+    kind,
+    mesh,
+    body,
+    collider,
+    controller,
+    yaw: Math.random() * Math.PI * 2,
+    groundedY: spawnY,
+    horizontalSpeed: 0,
+    behaviour: createFaunaBehaviour(x, z),
+    animator,
+    setTranslation(nx, ny, nz) {
+      body.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
+    },
+    syncMesh() {
+      const t = body.translation();
+      mesh.position.set(t.x, t.y, t.z);
+      mesh.rotation.y = animal.yaw;
+    },
+  };
+
+  return animal;
+}
+
+/**
+ * Authored mid-strip forest wildlife (Deer / Stag / Fox).
+ * @see docs/fauna-behaviour-rules.md
+ */
+export async function createFauna(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+): Promise<FaunaSystem> {
+  const spawns = CONFIG.fauna.spawns.slice(0, CONFIG.fauna.maxCount);
+  const animals: FaunaAnimal[] = [];
+  for (const s of spawns) {
+    animals.push(await createAnimal(physics, scene, s.kind, s.x, s.z));
+  }
+
+  return {
+    animals,
+    update(dt, playerX, playerZ) {
+      for (const animal of animals) {
+        const t = animal.body.translation();
+        const step = stepFaunaBehaviour(
+          animal.behaviour,
+          t.x,
+          t.z,
+          playerX,
+          playerZ,
+          dt,
+        );
+        animal.animator.setPhase(animal.behaviour.phase);
+
+        const species = CONFIG.fauna.species[animal.kind];
+        let vx = step.vx;
+        let vz = step.vz;
+        if (vx * vx + vz * vz > 1e-6) {
+          const steered = steerVelocityAroundObstacles(
+            physics.rapier,
+            physics.world,
+            animal,
+            Layers.ALLY,
+            {
+              halfHeight: species.capsuleHalfHeight,
+              radius: species.capsuleRadius,
+            },
+            {
+              angleDeg: CONFIG.party.chargeWhiskerAngleDeg,
+              length: Math.min(2.2, CONFIG.party.chargeWhiskerLength),
+            },
+            vx,
+            vz,
+          );
+          vx = steered.vx;
+          vz = steered.vz;
+        }
+
+        moveAlly(animal, vx, vz, dt);
+        animal.yaw = yawToward(step.faceX, step.faceZ, animal.yaw, dt);
+      }
+    },
+    updateAnim(dt) {
+      for (const animal of animals) animal.animator.update(dt);
+    },
+    sync() {
+      for (const animal of animals) animal.syncMesh();
+    },
+  };
+}

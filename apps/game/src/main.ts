@@ -58,6 +58,7 @@ import { createOrderToast } from './ui/orderToast';
 import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies } from './units/enemy';
 import { createSquad } from './units/squad';
+import { createFauna } from './life/fauna';
 import { createAmbientPeople } from './villages/ambientPeople';
 import { createHireHub } from './villages/hireHub';
 import { createVillagePeople } from './villages/villagePeople';
@@ -118,6 +119,7 @@ async function boot(): Promise<void> {
     clips,
     hireHub.center,
   );
+  const fauna = await createFauna(physics, scene);
 
   // Feet on heightfield; body Y = feet + capsule half-height + radius.
   const spawnCfg = CONFIG.spawn.hetman;
@@ -476,6 +478,10 @@ async function boot(): Promise<void> {
         }
         villagePeople.update(step);
         ambientPeople.update(step);
+        {
+          const ht = hetman.body.translation();
+          fauna.update(step, ht.x, ht.z);
+        }
         const party = partyTargets();
         for (const enemy of hostiles) {
           if (enemy.recycled) continue;
@@ -544,6 +550,7 @@ async function boot(): Promise<void> {
     squad.updateAnim(dt);
     villagePeople.updateAnim(dt);
     ambientPeople.updateAnim(dt);
+    fauna.updateAnim(dt);
     for (const enemy of hostiles) {
       if (enemy.recycled) continue;
       const froze = juice.isFrozen(enemy);
@@ -752,6 +759,7 @@ async function boot(): Promise<void> {
     squad.sync();
     villagePeople.sync();
     ambientPeople.sync();
+    fauna.sync();
     syncDummies(dummies);
     debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();
