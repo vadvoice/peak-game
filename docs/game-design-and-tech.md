@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Hetman dash playable (2026-12-13)** — double-tap WASD + juice (§1.7 / §4.9); tuning pending host playtest. M1 choke Follow playable. Streaming / W1 deferred.  
+> Status: **M2 obstacle steer playable (2026-12-15)** — Follow/Hold/Charge + hostile chase bypass GROUND/PROP via capsule whiskers (§4.8d); M1 choke Follow kept. Streaming / W1 deferred.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -128,7 +128,7 @@ Observed (~68s vertical gameplay capture):
 
 #### Purpose
 
-Peak’s arcade loop needs attacks and rewards to **read in one glance** on a high follow camera with up to ten allies on screen. Juice is **layered feedback** on a working verb (movement, hit detection, cooldown), not a substitute for it. Stage 1 shove proves knockback physics only; Stage 2+ adds the channels here.
+Peak’s arcade loop needs attacks and rewards to **read in one glance** on a high follow camera with up to ten allies on screen. Juice is **layered feedback** on a working verb (movement, hit detection, cooldown), not a substitute for it. Stage 1 proved knockback on dynamic targets; Stage 2+ adds the channels here (saber combo is the primary strike — F / LMB).
 
 #### Universal principles
 
@@ -186,7 +186,7 @@ Use **incremental layering** (typically 5–8 explicit steps per archetype). Pea
 
 Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref clips are 30 fps — convert holds to ms (e.g. 4 ref frames ≈ 67 ms at 60 Hz, cap non-combat holds ≤ 80 ms).
 
-**MeleeHit** — Hetman saber, Kozak shablya, Stage 2 **shove upgrade**
+**MeleeHit** — Hetman saber, Kozak shablya, Charge contact (destructibles via attack only)
 
 | Phase | Animation | VFX | Camera | Audio | Physics |
 | --- | --- | --- | --- | --- | --- |
@@ -801,7 +801,8 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | **2c** | **Close the skirmish loop** — hostile damage, ally melee, saber swing read, skinned guards, clear-gate objective |
 | **P3** | **Identity pass** — Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; punchy SFX one-shots |
 | **P4 / 3a** | **Village hub + hire** — elongated strip, well+2 izbas, hire to `partyHireableMax()`; path hub→fort; streaming deferred |
-| **M1** | **Choke-aware Follow** — Hetman trail + lateral compress + trail/file retarget; no new physics (§4.8) |
+| **M1** | **Choke-aware Follow** — Hetman trail + lateral compress + trail/file retarget (§4.8) |
+| **M2** | **Obstacle micro-steer** — capsule whiskers for Follow/Hold/Charge + hostiles; throat precision (§4.8d) |
 | **P1 solids** | **Solid props** — local scale-table templates → fixed `Layers.PROP` at dressing/foliage; grass none (§4.8b) |
 | 3b | Chunk streaming / wider map ([OPEN-WORLD-REGIONS](./architecture/OPEN-WORLD-REGIONS.md) W1+) |
 | 4 | Volley / Tabor / Kharakternyk + capture/gold skirmish rules |
@@ -828,7 +829,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | --- | --- |
 | P1-01 | Hero architecture = KayKit Medieval Builder (`house`, `watchtower`, `well`); keep Hexagon fence/gate for palisade; Quaternius only for missing props (wagon, barrels/crates) |
 | P1-02 | Continuous open-gate palisade + rear wall; remove greybox stakes / bare gate-floor box (dirt path through threshold) |
-| P1-03 | Path verge: Kenney fence posts + Quaternius barrels/crates/wagon |
+| P1-03 | Path verge: sparse along-road Kenney rails near hub/fort only + Quaternius settlement clutter/wagon |
 | P1-04 | Cone placeholders → instanced Kenney grass/bush clumps; 15–30 tree masses + FG rock/tree frames |
 | P1-05 | Optional 1–2 raised banks; warmer amber fog/lights/tint; all new ships in `asset-manifest.json` + `scale-table.json` |
 
@@ -877,7 +878,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | S2-05 | **Follow** (`1`): restore slot pursuit |
 | S2-06 | English bark toasts (Monomakh): `Follow!` / `Hold the line!` / `Charge!` |
 | S2-07 | Horn (`R`): toast + cooldown; timed buff (`hornBuffMs`) grants Charge move/melee mult while order is Charge |
-| S2-08 | One melee/impact SFX stub (procedural) on shove; bark cue on orders |
+| S2-08 | One melee/impact SFX stub (procedural) on saber; bark cue on orders |
 | S2-09 | Party tunables live in `@peak/game-config` (`CONFIG.party` / `CONFIG.orders`); `Layers.ALLY` |
 | S2-10 | Cap growth later toward `partyHireableMax()`; do not exceed `maxIncludingHetman` |
 
@@ -944,9 +945,9 @@ Tunables: `CONFIG.enemy` / `CONFIG.encounter` / extended `CONFIG.combat` / `CONF
 
 ### 4.8 M1 — Independent hero + choke-aware formation
 
-**Goal:** Walk the open gate with a full hired party without the Follow blob jamming the throat. Hetman stays free of ally physics; allies snake via breadcrumbs + compressed slots. **No new physics** (no ally KCC / shape-cast — that is M2).
+**Goal:** Walk the open gate with a full hired party without the Follow blob jamming the throat. Hetman stays free of ally physics; allies snake via breadcrumbs + compressed slots.
 
-**Out of scope:** M2 obstacle slide, M3 Hold/Charge choke polish, Yuka, debug trail overlay. Solid props: §4.8b.
+**Out of scope (at M1 ship):** local prop whiskers (later §4.8d M2), M3 Hold/Charge choke polish, Yuka, debug trail overlay. Solid props: §4.8b.
 
 #### Requirements
 
@@ -969,15 +970,15 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 
 ### 4.8b Solid props — map collision (P1 follow-on)
 
-**Goal:** Every play-ring solid sits on the heightfield at its base and blocks Hetman, allies, and hostiles, without jamming the open-gate throat or z-fighting the ground. Grass stays non-solid. Ally KCC/slide remains M2.
+**Goal:** Every play-ring solid sits on the heightfield at its base and blocks Hetman, allies, and hostiles, without jamming the open-gate throat or z-fighting the ground. Grass stays non-solid.
 
 #### Requirements
 
 | ID | Requirement |
 | --- | --- |
 | SP-01 | Scale-table keeps destructible HP. Box sizes come from the seated visible bounds in meters (prop scale included), not a second hand-placed layout |
-| SP-02 | `mountSolid` / `solidify` at every solid place site. Upright props sit on the height sample under the support band (lowest ~12 cm of the mesh) plus ~4 cm. Long palisade segments and the wagon pitch so both ends meet the ground. Palisade and gate stay `Layers.GROUND`; other solids stay `Layers.PROP` |
-| SP-03 | Foliage grass/bushes and distance proxies = no collider. Grass and bushes still sit on the heightfield at the model base. Every tree, rock, house, and crate blocks its full visible bounds |
+| SP-02 | `mountSolid` / `solidify` at every solid place site. Upright props sit on the height sample under the support band (lowest ~12 cm of the mesh) plus ~4 cm. Long palisade, wagon, and path-verge rails use `conform`; rocks use `embed` (pitch when long, then centroid-neighborhood plant ~0.45 m + ~1 cm — not full-AABB max-lift). Keep rock heights near `world.rockHeight` (flat Kenney meshes explode XZ when over-scaled). Palisade and gate stay `Layers.GROUND`; other solids stay `Layers.PROP` |
+| SP-03 | Foliage grass/bushes and distance proxies = no collider. Grass and bushes still sit on the heightfield at the model base. Rocks, houses, and crates block full visible bounds; **trees use a trunk capsule** (`colliderBounds: 'trunk'`) so canopy airspace stays walkable |
 | SP-04 | Hetman, allies, and hostiles already filter `GROUND \| PROP`. A hidden door mesh is omitted from the gate box so the throat stays open |
 | SP-05 | Hire-hub houses, both wells, fort buildings, verge rails, and loot chests use the same helper. A new blocking kit that only calls `placeProp` is a hole |
 
@@ -988,11 +989,11 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 3. Hire a full party; Follow through the open gate still clear.
 4. No gray practice capsules on the strip.
 
-**Out of scope:** M2 ally slide, trimesh hulls, migrating the gate off `GROUND`. (Verge fence posts and barrels/crates stay destructible in §4.8c; the body is the seated mesh, HP stays on the scale-table row.)
+**Out of scope (at P1 solids ship):** micro-steer (later §4.8d), trimesh hulls, migrating the gate off `GROUND`. (Verge fence posts and barrels/crates stay destructible in §4.8c; the body is the seated mesh, HP stays on the scale-table row.)
 
 ### 4.8c Destructible verge props (D1–D2)
 
-**Goal:** Saber / Charge / melee impulse can break tagged path clutter — collider removed, brief wood shards, path opens. Fort houses, wagon, and palisade stay solid.
+**Goal:** Saber / Charge / ally melee can break tagged path clutter — collider removed, brief wood shards, path opens. Fort houses, wagon, and palisade stay solid. All damage goes through the same scale-table HP + `takeHit` path. Walk/dash contact does **not** damage props.
 
 #### Requirements
 
@@ -1001,7 +1002,7 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 | DP-01 | Scale-table collider rows: `destructible: true` + per-type `hp` (`fence-post` ~2, `barrel` ~3, `crate` ~4 Hetman sabers at current `saberDamage`) |
 | DP-02 | Global tunables in `CONFIG.destructibles` (shard pool 24, sink ~2.5 s, despawn ~4 s, `maxBreaksPerSec`) |
 | DP-03 | Intact props = fixed `Layers.PROP` sized from the seated visible mesh; shards = dynamic `Layers.DEBRIS` (ground only — no KCC block) |
-| DP-04 | Hetman + ally melee cones and Charge contact damage destructibles |
+| DP-04 | Hetman + ally melee cones and Charge contact damage destructibles via `takeHit`; walk/dash into a prop does not |
 | DP-05 | `propBreak` combat event — light SFX + short shake (no kill hitstop) |
 | DP-06 | Saber and ally **swings** damage at most **one** neutral prop per swing (nearest in cone); **Charge** may still break multiple contacts |
 | DP-07 | Intact destructibles use padded `colliderScale`; wood flash + splat + wobble on non-lethal hits |
@@ -1013,6 +1014,34 @@ Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` 
 3. Charge through a post line stays near 60 FPS (pool cap + breaks/sec).
 4. Two barrels in one saber cone — only the **nearest** takes damage per swing; both block movement until broken.
 5. Prop hit shows flash/splat/wobble; break scatters shards farther with varied impulses.
+6. Walk or dash into a verge barrel — it stays intact; only saber / ally melee / Charge drains HP.
+
+### 4.8d M2 — Obstacle micro-steer + precise holes
+
+**Goal:** Allies and hostiles bypass solid props on the way to their goals; Hetman and the party fit open gate throats without jamming. Local whisker steering only — **no** NavMesh / Yuka / hostile KCC migration.
+
+**Out of scope:** Macro pathfinding, ally↔player Rapier collision, Rapier debug wireframe, trimesh world colliders.
+
+#### Requirements
+
+| ID | Requirement |
+| --- | --- |
+| M2-01 | Shared capsule shape-cast whiskers ([`apps/game/src/ai/obstacleSteer.ts`](../apps/game/src/ai/obstacleSteer.ts)) vs `GROUND \| PROP`; secondary ±75°/±110° + zero seek-blend when fully blocked |
+| M2-02 | Follow / Hold / Charge ally seek uses the shared helper before KCC `moveAlly` (Charge kept); ~0.85 s stuck → trail snap recovery |
+| M2-03 | Hostile chase / home / ring locomotion steers desired XZ before Dynamic `setLinvel`; stuck → side-slide then home |
+| M2-04 | Door cutouts inflate ~6 cm on the opening axis; Hetman capsule + `controllerOffset` stay hole-friendly |
+| M2-05 | M1 trail / choke compress unchanged; party↔party still non-colliding |
+| M2-06 | Trees block with trunk capsules only; destructible smash uses AABB closest-point |
+
+#### Acceptance criteria
+
+1. Hire to `partyHireableMax()`; Follow through the fort open gate without allies pinning on jambs.
+2. Allies walk around verge trees/crates toward slots instead of pressing into them; no permanent freeze in props.
+3. Hostiles chase around solids into melee range (still Dynamic bodies); jammed chase recovers or returns home.
+4. Hetman walks the visual throat and between trees / under canopy; PROP/GROUND still block dash/walk.
+5. Saber/Charge barrels and fence rails (including near an end) break.
+
+Tunables: `CONFIG.party.chargeWhisker*`, `CONFIG.enemy.steerWhisker*`, `CONFIG.physics.controllerOffset`, `CONFIG.player.capsule*`.
 
 ### 4.9 Hetman double-tap dash (playable)
 

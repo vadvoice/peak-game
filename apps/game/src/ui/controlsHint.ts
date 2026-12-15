@@ -6,7 +6,9 @@ export function addControlsHint(parent: HTMLElement): void {
     document.createElement('br'),
     document.createTextNode('WASD move · Shift sprint · double-tap Shift dash · Space jump'),
     document.createElement('br'),
-    document.createTextNode('Mouse orbit · Wheel zoom · F / LMB saber'),
+    document.createTextNode(
+      'Mouse orbit · Wheel zoom · F / LMB saber',
+    ),
     document.createElement('br'),
     document.createTextNode('1 Follow · 2 Hold · 3 Charge'),
     document.createElement('br'),

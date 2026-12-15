@@ -1,0 +1,21 @@
+---
+description: Heightfield seating for play-ring props (no floating rocks)
+globs:
+  - apps/game/src/world/**/*
+  - apps/game/src/assets/loadGltf.ts
+  - docs/physics-and-navigation-rules.md
+  - docs/architecture/WORLD-GEN-CONTRACT.md
+---
+
+# Prop seating on the heightfield
+
+- **One height authority:** feet Y comes from `HeightSampler.sampleHeight` after `buildLandformChunk`. Never invent a second ground mesh or hard-code world Y for solids.
+- **Entry points:** play-ring blockers use `mountSolid` / `solidify` (`seatSolid.ts`). Visual-only `placeProp` without seating is a hole units walk through (and often a floater).
+- **Seat modes:**
+  - `upright` — support band (~12 cm lowest verts) on one sample + ~4 cm clearance.
+  - `conform` — long walls / wagons / path-verge rails pitch so both ends meet the ground.
+  - `embed` — rocks only: pitch when the footprint is long (`conform` path), then plant on a **small centroid neighborhood average** (`EMBED_SAMPLE_RADIUS_M` ≈ 0.45 m) + ~1 cm. **Do not** max-lift over the full support AABB — wide Kenney pancakes hover when one uphill corner wins.
+- **Rock scale:** Kenney `rock_*` meshes are flat; large `targetHeight` explodes XZ span. Keep heights near `CONFIG.world.rockHeight` (small multipliers only).
+- **Grass / instances:** `groundedInstanceY` per instance; non-solid.
+- **Proof:** `node apps/game/scripts/check-seat-solid.mjs` (includes slope-embed hover regression).
+- **Canon:** `docs/physics-and-navigation-rules.md` §2 · `docs/architecture/WORLD-GEN-CONTRACT.md` (props on sampler) · GDD §4.8b SP-02.

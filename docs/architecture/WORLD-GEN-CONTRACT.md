@@ -48,7 +48,7 @@ Region IDs (`forest_steppe`, `dnipro`, `steppe`, `polissia`, `carpathians`, `pon
 2. **One height authority** — all feet, water, physics, and proxies sample the baked grid (or bilinear sampler from it). No second competing ground mesh as truth.
 3. **Nature before play** — drainage and organic height run **before** hub / fort / path / ford stamps.
 4. **Layer dependency** — layer *N* reads only earlier layers; never rewrite an earlier field except L7 stamps on height.
-5. **Props on sampler** — dressing / foliage / kits seat the **base** on footprint samples of `sampleHeight` (or the chunk-local equivalent), not a single pivot that lets a long mesh cut the heightfield. Every play-ring solid then gets a fixed primitive matching that seated pose. Grass clumps and distance proxies stay non-solid.
+5. **Props on sampler** — dressing / foliage / kits seat the **base** on `sampleHeight` (or the chunk-local equivalent). Long walls/rails use `conform` (pitch + multi-sample). Rocks use `embed`: pitch when the footprint is long, then plant on a **small centroid neighborhood average** (~0.45 m) — never max-lift over the full support AABB (wide meshes hover when one uphill corner dictates Y). Do not over-scale flat Kenney rocks (`targetHeight` ≈ `world.rockHeight`). Every play-ring solid then gets a fixed primitive matching that seated pose. Grass clumps and distance proxies stay non-solid.
 6. **Scale** — `CONFIG.world.metersPerUnit === 1`.
 7. **Border honesty** — proxy ring may show ridges/trees; it must not advertise fake quest POIs the player cannot reach.
 8. **Hybrid control** — forced AP overrides always win placement; generator fills land/river/path/ecology between them.
@@ -225,7 +225,7 @@ Checkable seeds for generators and playtests:
 | L5 APs | Forced overrides in `CONFIG.landform.aps` (hub / fort / overlook) | Add slope/water validation |
 | L6 path | Authored corridor stamp `pathMinZ`…`pathMaxZ` | Not graph-routed between APs |
 | L7 stamps | `stampCorridor` / `stampFlat` after carve from `aps` + stamp radii | **Order already correct** — keep |
-| L8 ecology | `foliage.ts` rejection sampling + counts | Weak `distPOI` / moisture; strengthen via masks |
+| L8 ecology | `foliage.ts` + `settlement.ts` `distPOI` / `wildness`; verge fences settlement-scoped in `dressing.ts` | Full L4 mask buffers still debt; moisture weak; strip dress already uses live `distPOI` |
 | Bake | Shared grid → mesh + Rapier + `HeightSampler` | **Keep as sink** — no ramp/bank/gate-floor ground boxes |
 | Seed / L0 | None | Add with W0 / generator |
 

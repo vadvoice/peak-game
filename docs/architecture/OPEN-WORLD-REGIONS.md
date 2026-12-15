@@ -53,7 +53,7 @@ WorldGraph (stylized Peak Ukraine, ~2–4 km traversable)
 | **A Atmosphere** | Sky + sun-linked fog / background | `apps/game/src/rendering/atmosphere.ts` → `createAtmosphere(scene, sun)` | `atmosphere` (+ legacy `fog` until A consolidates) | Fog/sky match sun color; no solid flat backdrop | Terrain meshes, props |
 | **B Landform** | Heightfield mesh + Rapier + river cut | `apps/game/src/world/landform.ts` → `sampleHeight` / `buildLandformChunk` | `landform` (`noiseAmpM`≈2.8, `rollAmpM`≈2.2, overlook≈4.6 m; path flat ≈4.5 m wide only) | Multi-meter rolling relief + river cut; combat flats kept | Sky, foliage instances |
 | **C Distance** | Far hill / tree proxies (no physics) | `apps/game/src/world/distanceMass.ts` → `createDistanceMass(scene, sampler, proxyRing?)` | `distanceMass` | Far ridges read under haze; no pop at play edge | Physics play ring |
-| **D Midground** | Paths, kits, smoke, water, ambience hooks | `dressChunk(..., sampler)` → dressing / foliage / riverWater / chimneySmoke | existing `world` / hub / encounter | Strip still playable; mid props sit on sampler | Fog/sky uniforms |
+| **D Midground** | Paths, kits, smoke, water, ambience hooks | `dressChunk(..., sampler)` → dressing / foliage / riverWater / chimneySmoke | existing `world` / hub / encounter | Strip still playable; mid props sit on sampler (`embed` rocks = centroid plant, not full-AABB max-lift — see [WORLD-GEN-CONTRACT](./WORLD-GEN-CONTRACT.md) §props / [physics rules](../physics-and-navigation-rules.md) §2) | Fog/sky uniforms |
 | **E Camera** | Overlook framing over follow | `apps/game/src/camera/overlookDirector.ts` → `createOverlookDirector(follow)` | `overlook` | Optional deeper framing without breaking combat cam | World geometry |
 | **F Streaming** | Chunk ids, 3×3, hysteresis; V0 = 1 play + proxy ring | `apps/game/src/world/chunkCoordinator.ts` → `createChunkCoordinator` | (W1 ring tunables later) | V0 always one play chunk; API ready for W1 | Combat systems |
 
@@ -174,7 +174,8 @@ apps/game/src/
     chunkCoordinator.ts        # F — createChunkCoordinator (V0 single play chunk)
     dressChunk.ts              # D — river → strip dress → chimney smoke
     buildStripChunk.ts         # D path dress / palisade / kits / verge / foliage
-    dressing.ts / foliage.ts   # D kits, verge, grass/trees (sampler feet)
+    dressing.ts / foliage.ts   # D kits, settlement verge, grass/trees
+    settlement.ts              # distPOI / wildness for dress + L8 density
     chimneySmoke.ts / riverWater.ts  # D pooled smoke + bed-aligned water ribbon (not tube)
     … combat/loot/hire helpers unchanged
   ui/

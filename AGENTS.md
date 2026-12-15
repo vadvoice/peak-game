@@ -3,17 +3,21 @@
 ## Current Phase
 
 - **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — Hetman move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
-- **Stage 2 playable (2026-12-12):** Tight Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka only if lerp fails on ramps.
+- **Stage 2 playable (2026-12-12):** Tight Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka deferred until NavMesh (physics-and-navigation-rules §5).
 - **Stage 2b closed (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies.
 - **P0 scale contract (2026-12-12):** 1 unit = 1 m via `CONFIG.world` + `scale-table.json`.
 - **P1 dress approach (2026-12-12):** Continuous Hexagon palisade + open gate, KayKit Builder house/tower, Quaternius verge props, Kenney grass/tree masses.
 - **V0 strip rebuild (2026-12-15):** Single authored hub→fort chunk via `composeStrip`; heightfield sole ground truth (no ramp/bank/gate-floor boxes); `buildStripChunk` midground; APs in `CONFIG.landform.aps`.
 - **P1 solid props (2026-12-15):** Play-ring solids seat on the heightfield and block with a mesh-matched fixed collider (palisade, verge, fort, hub, trees, rocks, chests). Grass and distance proxies stay non-solid. Practice dummy capsules are not spawned. §4.8b.
+- **Verge placement (2026-12-15):** Path fences run along the road (`conform`), only near hub/fort (`distPOI` / `vergeSettlementRadiusM`); rocks use `embed` seating; foliage density follows man→wild.
+- **Rock embed fix (2026-12-16):** `embed` pitches long footprints then plants on a ~0.45 m centroid neighborhood (not full-AABB max-lift) so wide Kenney rocks no longer hover; keep rock `targetHeight` near `world.rockHeight`.
+- **Collision / smash / stuck (2026-12-15):** Trees use trunk capsules; destructible smash uses AABB closest-point; whisker secondary angles + ally/enemy stuck recovery (no NavMesh).
 - **Stage 2c playable (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing/trail, gate clear objective; §4.7 host playtest soft.
 - **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub (well+2 izbas, E to hire to `partyHireableMax()`); path → fort; streaming deferred (W1 later).
-- **M1 choke Follow (2026-12-13):** Hetman breadcrumb trail + lateral slot compress + trail/file retarget when slot blocked/far; player↔ally still non-colliding; §4.8 acceptance pending host gate playtest. Full ally KCC still M2; Charge uses M2-lite shape-cast.
-- **D1–D2 destructibles (2026-12-13):** Barrels/crates/verge fence posts — scale-table HP, shard pool, `propBreak` juice; §4.8c acceptance pending host playtest.
+- **M1 choke Follow (2026-12-13):** Hetman breadcrumb trail + lateral slot compress + trail/file retarget when slot blocked/far; player↔ally still non-colliding; §4.8 acceptance pending host gate playtest.
+- **M2 obstacle steer (2026-12-15):** Shared capsule whisker micro-steer (`obstacleSteer`) on Follow/Hold/Charge + hostile chase; thinner Hetman capsule/KCC skin + gate throat inflate; §4.8d. No NavMesh/Yuka; hostiles stay Dynamic.
+- **D1–D2 destructibles (2026-12-13):** Barrels/crates/verge fence posts — scale-table HP, shard pool, `propBreak` juice; break via saber / ally melee / Charge only; §4.8c.
 - **Hetman dash (2026-12-13):** Double-tap Shift (camera-relative move dir) + juice layers per `docs/game-design-and-tech.md` §1.7 / §4.9; host playtest for tuning.
 - **Stage 3 command feel (2026-12-13):** Follow/Hold/Charge bark squash + pooled ground pulse + staggered ally hops + stance offsets; Horn gold pulse/sparks + trauma.
 - **Charge rewrite (2026-12-14):** Windup → Hetman-radius rush (whisker detour around props) → engage at `allyRange` with normal saber ticks; KCC locomotion; one opening momentum impulse; Horn buff; auto-Follow on empty aggro.
@@ -42,3 +46,4 @@
 5. **Party / camera:** Max 10 including Hetman (`CONFIG.party` in `@peak/game-config`); camera-relative WASD; high follow cam per `docs/game-design-and-tech.md` §1.5 and ADR-002.
 6. **Packages vs apps:** Reusable types/constants/config → `packages/*`; Zod boundary schemas → `@peak/contracts`; engine glue → `apps/*`. Edit gameplay tunables only in `packages/game-config/src/config.ts` (see `.claude/rules/packages.md`).
 7. **Visual scale juice:** After `fitHeight*` / `placeProp`, capture `rest = captureRestScale(root)`; squash/stretch = multiply from `rest`, restore with `copy(rest)` — never hard-code `(1,1,1)` ([ADR-003](docs/decisions/ADR-003-visual-scale-juice.md)).
+8. **Prop seating:** Solids use `mountSolid` / `solidify` on the strip `HeightSampler`. Rock `embed` = pitch when long + centroid neighborhood plant (not full-AABB max-lift); keep rock scale near `world.rockHeight` — see `.cursor/rules/prop-seating.mdc` and [physics-and-navigation-rules](docs/physics-and-navigation-rules.md) §2.

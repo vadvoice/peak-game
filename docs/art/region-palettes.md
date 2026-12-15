@@ -32,12 +32,12 @@ Point at WORLD-GEN masks; this file only names the mesh.
 | `hub_well` | Hire AP center (`CONFIG.hub.well`); interact/hire volume — not corridor clutter. |
 | `fort_palisade` | Fort AP / gate yard only (`addPalisadeGate`); continuous Hexagon fence + open gate. |
 | `fort_tower` | Fort yard kit (`addFortBuildings`); keep yardClear free of trees. |
-| `path_verge` | Corridor edge posts; outside combat path half-width; not inside hub/fort yards. |
-| `grass` | L8 wild_fill + path verge band; reject `blocksPlayCorridor` (path, hub, fort, gate throat). |
-| `tree` | L8 wild_fill / ridge / bank; never path corridor or combat yard clear. |
-| `rock` | L8 wild_fill + bank bias; not path/hub/fort clear masks. |
+| `path_verge` | Sparse Kenney rails **along** the ±Z road (`rotY ±π/2`), only inside `vergeSettlementRadiusM` of hub/fort APs; asymmetric gaps OK; seat with `conform`. Not mid-wilderness, not inside yards. |
+| `grass` | L8 wild_fill + path verge band; reject `blocksPlayCorridor`; density rises with `wildness` (`distPOI`). |
+| `tree` | L8 wild_fill / ridge / bank; never path corridor or combat yard clear; denser farther from settlements. |
+| `rock` | Bank/flank bias + man→wild; seat with `embed` (centroid neighborhood on heightfield — not full-AABB max-lift); keep scale near `world.rockHeight`; not path/hub/fort clear masks. |
 | `river_edge` | Water = code ribbon on river mask; bank props = grass/tree/rock with `nearRiverBank` bias. |
-| `prop_verge` | Authored path-side barrels/crates/fence posts (+ one wagon); destructible verge — not yard kits. |
+| `prop_verge` | Settlement clutter only (hub edge + fort approach barrels/crates + one wagon); destructible — not yard kits, not mid-path junk. |
 
 ## Palette tables
 

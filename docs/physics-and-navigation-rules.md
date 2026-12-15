@@ -36,7 +36,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 | Sensors & triggers (hitboxes, pickups, aggro) | **TARGET** | `ColliderDesc` with `setSensor(true)`; overlap via `EventQueue`; no physical depenetration. |
 | Combat / interact queries today | **LAW** | Melee cones, distance / AABB checks ([`apps/game/src/combat/melee.ts`](../apps/game/src/combat/melee.ts), loot / hire hubs). Legal until sensors land. |
 | Temporary dynamic props (debris) | **LAW** | Damping, sleep, pooling / cleanup. Membership `DEBRIS` must **not** block KCC. |
-| Play-ring solids (fences, trees, rocks, crates, buildings, wells, chests, banners) | **LAW** | `mountSolid` / `solidify`: scale with `placeProp`, then seat the support band (vertices within ~12 cm of the lowest point) on the height sample at that contact plus ~4 cm. The fixed cuboid is the visible bounds in the body's rigid frame, so prop scale stays in meters. Long walls and wagons may pitch so both ends meet the ground. Palisade and gate stay `GROUND`; other solids stay `PROP`. A hidden door mesh is cut out of the frame box so the open gate stays a throat. Grass, bushes, and distance cards stay non-solid; grass and bushes still use the model foot offset. |
+| Play-ring solids (fences, trees, rocks, crates, buildings, wells, chests, banners) | **LAW** | `mountSolid` / `solidify`: scale with `placeProp`, then seat by mode — **`upright`** (default): support band (~12 cm of lowest verts) on one height sample + ~4 cm; **`conform`**: long walls, wagons, and path-verge rails pitch so both ends meet the ground; **`embed`**: rocks pitch when the footprint is long, then plant on a **small centroid neighborhood average** (~0.45 m, + ~1 cm clearance) — never max-lift over the full support AABB (wide Kenney pancakes hover when one uphill corner wins). Far-corner burial on slopes is OK. Keep rock `targetHeight` near `CONFIG.world.rockHeight` so XZ span stays compact. Collider bounds: **`visible`** (default) = mesh AABB cuboid; **`trunk`** (trees) = support-band capsule so canopy gaps stay walkable. Palisade and gate stay `GROUND`; other solids stay `PROP`. A hidden door mesh is cut out of the frame box so the open gate stays a throat. Grass, bushes, and distance cards stay non-solid; grass and bushes still use the model foot offset. Destructible smash queries use mesh AABB center / closest XZ point, not feet-only body translation. |
 | Projectiles (future) | **TARGET** | Own reserved layer bit; damp / sleep / pool; CCD or short substeps when fast. Never alias onto `DEBRIS`. |
 
 ---
@@ -72,14 +72,13 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 ## 4. Anti-Clipping & Movement Polish Rules
 
 - **LAW:** Character controller parameters live only in `CONFIG.physics` (no magic literals in unit code):
-  - `controllerOffset` (skin / offset) — live `0.08`
+  - `controllerOffset` (skin / offset) — live `0.05` (M2 throat pass); raise toward `0.08` only if mesh clips solids; do not go below `0.03` without a clip playtest
   - `enableAutostep(autostepMaxHeight, autostepMinWidth, …)`
   - `enableSnapToGround(snapToGround)`
   - Max climb / min slide angles set on the controller at spawn
   - `characterMass`, gravity, timestep
 - **LAW:** Dash and walk use the **same KCC path** — no teleport through props (`docs/game-design-and-tech.md` §1.7 / §4.9).
-- **LAW:** Melee hit resolution = cone / range queries, not contact manifolds.
-- **TARGET:** After host playtest on heightfield, tune `controllerOffset` toward a thinner skin if clipping allows; do not treat 0.02–0.05 m as hard law without that playtest.
+- **LAW:** Melee hit resolution = cone / range queries, not contact manifolds. Destructibles take damage only from saber / ally melee / Charge via the same `takeHit` HP path (§4.8c) — walk/dash contact does not drain HP.
 - **TARGET:** When `PROJECTILE` Dynamics exist, use CCD or short substeps so fast bodies do not tunnel thin obstacles.
 
 ---
@@ -94,7 +93,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 ### Micro-steering & separation
 
 - **LAW:** Soft ally–ally separation ([`apps/game/src/units/squad.ts`](../apps/game/src/units/squad.ts), `CONFIG.party.separationRadius` / `separationStrength`) applied before `computeColliderMovement`.
-- **LAW:** Charge local obstacle dodge via whisker rays ([`apps/game/src/ai/chargeAvoid.ts`](../apps/game/src/ai/chargeAvoid.ts)) filtering `GROUND \| PROP`.
+- **LAW:** Follow / Hold / Charge + hostile chase use shared capsule whisker micro-steer ([`apps/game/src/ai/obstacleSteer.ts`](../apps/game/src/ai/obstacleSteer.ts)) filtering `GROUND \| PROP`. Primary ±angle, then secondary ±75°/±110° when blocked; fully boxed → seek-blend 0 (side-slide / reverse). Desired velocity is deflected before ally KCC / enemy `setLinvel`. Tunables: `CONFIG.party.chargeWhisker*`, `CONFIG.enemy.steerWhisker*`. Allies snap to a deeper trail sample after ~0.85 s stuck; hostiles side-slide then abandon chase to home — no NavMesh this milestone.
 - **LAW:** Agent budget — `CONFIG.party.maxIncludingHetman` ≤ **10** (Hetman + hireable allies); animated hostiles stay in the **tens** (see design doc §3.4). Design for Peak caps, not 30–80 skinned KCCs.
 
 ---
