@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   CONFIG,
+  Layers,
   type LootBoxOutcome,
   targetHeightFor,
 } from '@peak/game-config';
@@ -16,7 +17,7 @@ import type { PhysicsWorld } from '../physics/world';
 import type { HetmanWeaponKind } from '../units/weapon';
 import { sampleHeight } from './landform';
 import type { LootPickupSystem } from './lootPickups';
-import { addLocalTableCollider } from './staticColliders';
+import { solidify } from './seatSolid';
 
 export type LootChestState = 'closed' | 'opening' | 'opened';
 
@@ -140,16 +141,7 @@ export async function createLootChests(
     visualRoot.add(model);
     root.add(visualRoot);
     scene.add(root);
-
-    addLocalTableCollider(
-      physics,
-      'prop-loot-chest-iron',
-      place.x,
-      place.z,
-      place.rotY,
-      1,
-      feetY,
-    );
+    solidify(physics, root, { sampleHeight }, Layers.PROP);
 
     ensureInteractOutline(root);
 

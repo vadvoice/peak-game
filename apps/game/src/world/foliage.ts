@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { CONFIG, targetHeightFor } from '@peak/game-config';
-import { enableShadows, loadGltf, placeProp, tintWarmAmber } from '../assets/loadGltf';
+import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
+import { loadGltf, placeProp, tintWarmAmber } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import { riverCenterX } from './landform';
-import { addLocalTableCollider } from './staticColliders';
+import { groundedInstanceY } from './seatBounds';
+import { mountSolid } from './seatSolid';
 import type { HeightSampler } from './types';
 
 const _dummy = new THREE.Object3D();
@@ -136,6 +137,10 @@ export async function addGrassClumps(
     const probe = src.scene.clone(true);
     placeProp(probe, { targetHeight: src.h });
     const baseScale = probe.scale.x;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const geoMinY = geo.boundingBox?.min.y ?? 0;
+    const plantY = (x: number, z: number, scaleY: number): number =>
+      groundedInstanceY(geoMinY, scaleY, sampler.sampleHeight(x, z));
 
     let placed = 0;
     // Path verge band (kept readable next to combat strip)
@@ -145,10 +150,11 @@ export async function addGrassClumps(
       const lateral = side * (3.2 + (i % 9) * 0.45 + rand() * 2.4);
       const x = lateral + (rand() - 0.5) * 0.8;
       const z = along + (rand() - 0.5) * 1.2;
-      _dummy.position.set(x, sampler.sampleHeight(x, z), z);
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.75 + rand() * 0.7);
-      _dummy.scale.set(s, s * (0.85 + rand() * 0.35), s);
+      const sy = s * (0.85 + rand() * 0.35);
+      _dummy.position.set(x, plantY(x, z, sy), z);
+      _dummy.scale.set(s, sy, s);
       _dummy.updateMatrix();
       instanced.setMatrixAt(placed++, _dummy.matrix);
     }
@@ -168,10 +174,11 @@ export async function addGrassClumps(
       const slopeHint = Math.abs(y) > 0.45 || bank || ridge || Math.abs(x) > 8;
       if (!slopeHint && rand() > 0.35) continue;
 
-      _dummy.position.set(x, y, z);
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.7 + rand() * 0.85);
-      _dummy.scale.set(s, s * (0.8 + rand() * 0.45), s);
+      const sy = s * (0.8 + rand() * 0.45);
+      _dummy.position.set(x, plantY(x, z, sy), z);
+      _dummy.scale.set(s, sy, s);
       _dummy.updateMatrix();
       instanced.setMatrixAt(placed++, _dummy.matrix);
     }
@@ -181,9 +188,9 @@ export async function addGrassClumps(
       const x = side * (8 + rand() * 26);
       const z = -50 + rand() * 110;
       if (blocksPlayCorridor(x, z)) continue;
-      _dummy.position.set(x, sampler.sampleHeight(x, z), z);
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.7 + rand() * 0.8);
+      _dummy.position.set(x, plantY(x, z, s), z);
       _dummy.scale.set(s, s, s);
       _dummy.updateMatrix();
       instanced.setMatrixAt(placed++, _dummy.matrix);
@@ -275,40 +282,39 @@ export async function addNatureKitProps(
     z: number;
     canopyT: number;
     rotY: number;
-    collider: boolean;
   }> = [
     // Dark foreground frames (behind camera / near spawn)
-    { kind: 'tall', x: -9.5, z: 16, canopyT: 0.95, rotY: 0.3, collider: true },
-    { kind: 'fat', x: 10.2, z: 15, canopyT: 0.8, rotY: 1.4, collider: true },
-    { kind: 'oak', x: -11.5, z: 12, canopyT: 0.7, rotY: 2.1, collider: true },
-    { kind: 'detailed', x: 12.0, z: 11, canopyT: 0.85, rotY: 0.6, collider: true },
-    { kind: 'cone', x: -8.0, z: 18, canopyT: 0.55, rotY: 1.0, collider: true },
-    { kind: 'thin', x: 8.5, z: 17.5, canopyT: 0.6, rotY: 2.5, collider: true },
+    { kind: 'tall', x: -9.5, z: 16, canopyT: 0.95, rotY: 0.3 },
+    { kind: 'fat', x: 10.2, z: 15, canopyT: 0.8, rotY: 1.4 },
+    { kind: 'oak', x: -11.5, z: 12, canopyT: 0.7, rotY: 2.1 },
+    { kind: 'detailed', x: 12.0, z: 11, canopyT: 0.85, rotY: 0.6 },
+    { kind: 'cone', x: -8.0, z: 18, canopyT: 0.55, rotY: 1.0 },
+    { kind: 'thin', x: 8.5, z: 17.5, canopyT: 0.6, rotY: 2.5 },
     // Mid path verge masses
-    { kind: 'oak', x: -7.2, z: 4, canopyT: 0.4, rotY: 0.5, collider: true },
-    { kind: 'simple', x: 7.8, z: 3, canopyT: 0.5, rotY: 1.2, collider: true },
-    { kind: 'fat', x: -9.0, z: -1, canopyT: 0.65, rotY: 2.0, collider: true },
-    { kind: 'tall', x: 9.5, z: -3, canopyT: 0.75, rotY: 0.2, collider: true },
-    { kind: 'cone', x: -8.5, z: -7, canopyT: 0.35, rotY: 1.7, collider: true },
-    { kind: 'detailed', x: 8.8, z: -8, canopyT: 0.45, rotY: 2.8, collider: true },
-    { kind: 'oak', x: -10.5, z: -11, canopyT: 0.55, rotY: 0.9, collider: true },
-    { kind: 'thin', x: 10.0, z: -13, canopyT: 0.4, rotY: 1.5, collider: true },
-    { kind: 'fat', x: -9.2, z: -16, canopyT: 0.7, rotY: 2.3, collider: true },
-    { kind: 'simple', x: 9.8, z: -17, canopyT: 0.5, rotY: 0.4, collider: true },
-    { kind: 'tall', x: -11.0, z: -20, canopyT: 0.85, rotY: 1.1, collider: true },
-    { kind: 'cone', x: 11.2, z: -21, canopyT: 0.6, rotY: 2.6, collider: true },
+    { kind: 'oak', x: -7.2, z: 4, canopyT: 0.4, rotY: 0.5 },
+    { kind: 'simple', x: 7.8, z: 3, canopyT: 0.5, rotY: 1.2 },
+    { kind: 'fat', x: -9.0, z: -1, canopyT: 0.65, rotY: 2.0 },
+    { kind: 'tall', x: 9.5, z: -3, canopyT: 0.75, rotY: 0.2 },
+    { kind: 'cone', x: -8.5, z: -7, canopyT: 0.35, rotY: 1.7 },
+    { kind: 'detailed', x: 8.8, z: -8, canopyT: 0.45, rotY: 2.8 },
+    { kind: 'oak', x: -10.5, z: -11, canopyT: 0.55, rotY: 0.9 },
+    { kind: 'thin', x: 10.0, z: -13, canopyT: 0.4, rotY: 1.5 },
+    { kind: 'fat', x: -9.2, z: -16, canopyT: 0.7, rotY: 2.3 },
+    { kind: 'simple', x: 9.8, z: -17, canopyT: 0.5, rotY: 0.4 },
+    { kind: 'tall', x: -11.0, z: -20, canopyT: 0.85, rotY: 1.1 },
+    { kind: 'cone', x: 11.2, z: -21, canopyT: 0.6, rotY: 2.6 },
     // Gate / fort framing + fogged rear mass
-    { kind: 'oak', x: -13.5, z: -24, canopyT: 0.5, rotY: 0.7, collider: true },
-    { kind: 'detailed', x: 13.0, z: -25, canopyT: 0.55, rotY: 1.9, collider: true },
-    { kind: 'fat', x: -10.0, z: -29, canopyT: 0.45, rotY: 0.3, collider: true },
-    { kind: 'tall', x: 10.5, z: -30, canopyT: 0.9, rotY: 2.2, collider: true },
-    { kind: 'simple', x: -14.0, z: -32, canopyT: 0.35, rotY: 1.4, collider: true },
-    { kind: 'cone', x: 14.5, z: -33, canopyT: 0.4, rotY: 0.8, collider: true },
-    { kind: 'thin', x: -6.5, z: -36, canopyT: 0.3, rotY: 2.0, collider: true },
-    { kind: 'oak', x: 7.0, z: -37, canopyT: 0.25, rotY: 1.0, collider: true },
+    { kind: 'oak', x: -13.5, z: -24, canopyT: 0.5, rotY: 0.7 },
+    { kind: 'detailed', x: 13.0, z: -25, canopyT: 0.55, rotY: 1.9 },
+    { kind: 'fat', x: -10.0, z: -29, canopyT: 0.45, rotY: 0.3 },
+    { kind: 'tall', x: 10.5, z: -30, canopyT: 0.9, rotY: 2.2 },
+    { kind: 'simple', x: -14.0, z: -32, canopyT: 0.35, rotY: 1.4 },
+    { kind: 'cone', x: 14.5, z: -33, canopyT: 0.4, rotY: 0.8 },
+    { kind: 'thin', x: -6.5, z: -36, canopyT: 0.3, rotY: 2.0 },
+    { kind: 'oak', x: 7.0, z: -37, canopyT: 0.25, rotY: 1.0 },
   ];
 
-  // Procedural slope / ridge / bank trees (visual mass; sparse colliders)
+  // Procedural slope / ridge / bank trees — every trunk blocks.
   const slopeTreeN = CONFIG.landform.slopeTreeCount;
   let treeAttempts = 0;
   while (trees.length < 26 + slopeTreeN && treeAttempts < slopeTreeN * 20) {
@@ -348,7 +354,6 @@ export async function addNatureKitProps(
       z,
       canopyT: 0.25 + rand() * 0.7,
       rotY: rand() * Math.PI * 2,
-      collider: Math.abs(x) < 16 && rand() > 0.55,
     });
   }
 
@@ -395,36 +400,27 @@ export async function addNatureKitProps(
 
   for (const p of trees) {
     const inst = scenes[p.kind].clone(true);
-    enableShadows(inst);
     const targetHeight = treeCanopyMin + canopySpan * p.canopyT;
-    const feetY = sampler.sampleHeight(p.x, p.z);
-    inst.rotation.y = p.rotY;
-    placeProp(inst, { targetHeight, feetY });
-    inst.position.x += p.x;
-    inst.position.z += p.z;
-    root.add(inst);
-    if (p.collider) {
-      addLocalTableCollider(
-        physics,
-        'prop-tree-trunk',
-        p.x,
-        p.z,
-        p.rotY,
-        targetHeight / treeCanopyMin,
-        feetY,
-      );
-    }
+    mountSolid(physics, inst, root, {
+      x: p.x,
+      z: p.z,
+      rotY: p.rotY,
+      targetHeight,
+      sampler,
+      membership: Layers.PROP,
+    });
   }
 
   for (const r of rocks) {
     const inst = scenes[r.kind].clone(true);
-    enableShadows(inst);
-    const feetY = sampler.sampleHeight(r.x, r.z);
-    inst.rotation.y = r.rotY;
-    placeProp(inst, { targetHeight: r.h, feetY });
-    inst.position.x += r.x;
-    inst.position.z += r.z;
-    root.add(inst);
+    mountSolid(physics, inst, root, {
+      x: r.x,
+      z: r.z,
+      rotY: r.rotY,
+      targetHeight: r.h,
+      sampler,
+      membership: Layers.PROP,
+    });
   }
 
   tintWarmAmber(root);

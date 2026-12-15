@@ -210,21 +210,10 @@ async function main() {
   const wagonAabb = await measureAssetAabb('shipped-prop-wagon');
   const houseAabb = await measureAssetAabb('shipped-house');
   const towerAabb = await measureAssetAabb('shipped-watchtower');
-  const thinTreeAabb = await measureAssetAabb('shipped-tree-thin-fall');
 
   const FOOTPRINT_Y = 1.4;
   /** Buildings: shrink XZ so roof eaves don't jam the gate throat. */
   const BUILDING_XZ_SCALE = 0.65;
-  const trunkRadius = Number(
-    Math.min(
-      0.35,
-      Math.max(0.22, Math.min(thinTreeAabb.size.x, thinTreeAabb.size.z) / 5),
-    ).toFixed(3),
-  );
-  const trunkHalf = Number(
-    Math.min(1.1, Math.max(0.55, thinTreeAabb.size.y * 0.12)).toFixed(3),
-  );
-  const trunkCenterY = Number((trunkHalf + trunkRadius).toFixed(3));
 
   console.log('Prop AABB sizes:', {
     barrel: barrelAabb.size.toArray(),
@@ -232,7 +221,6 @@ async function main() {
     wagon: wagonAabb.size.toArray(),
     house: houseAabb.size.toArray(),
     tower: towerAabb.size.toArray(),
-    thinTree: thinTreeAabb.size.toArray(),
   });
 
   Object.assign(table.colliders, {
@@ -306,14 +294,6 @@ async function main() {
       `local watchtower footprint Y=${FOOTPRINT_Y}m xz*${BUILDING_XZ_SCALE} @ watchtowerHeight`,
       { footprintY: FOOTPRINT_Y, xzScale: BUILDING_XZ_SCALE },
     ),
-    'prop-tree-trunk': {
-      shape: 'capsule',
-      capsuleHalfHeight: trunkHalf,
-      capsuleRadius: trunkRadius,
-      position: [0, trunkCenterY, 0],
-      rotationY: 0,
-      notes: `local trunk from thin-tree AABB @ treeCanopyMin (r=${trunkRadius})`,
-    },
   });
 
   writeFileSync(tablePath, `${JSON.stringify(table, null, 2)}\n`);

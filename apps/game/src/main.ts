@@ -105,7 +105,18 @@ async function boot(): Promise<void> {
 
   const clips = await loadCharacterClips();
 
-  const spawn = CONFIG.spawn.hetman;
+  // Feet on heightfield; body Y = feet + capsule half-height + radius.
+  const spawnCfg = CONFIG.spawn.hetman;
+  const spawnFeetY = sampleHeight(spawnCfg.x, spawnCfg.z);
+  const spawnCenterY =
+    spawnFeetY +
+    CONFIG.player.capsuleHalfHeight +
+    CONFIG.player.capsuleRadius;
+  const spawn = {
+    x: spawnCfg.x,
+    y: spawnCenterY,
+    z: spawnCfg.z,
+  };
   const hetman = await createHetman(
     physics,
     scene,
@@ -119,11 +130,11 @@ async function boot(): Promise<void> {
   const squad = await createSquad(physics, scene, spawn, clips);
   const dummies = createDummies(physics, scene);
   const hostiles = await createEnemies(physics, scene, clips);
-  const banner = await createGateBanner(scene);
+  const banner = await createGateBanner(physics, scene);
 
   const scaleRuler = createScaleRuler(
     scene,
-    new THREE.Vector3(spawn.x + 2.5, 0, spawn.z - 2),
+    new THREE.Vector3(spawn.x + 2.5, spawnFeetY, spawn.z - 2),
   );
   const follow = createFollowCamera(camera);
   const overlook = createOverlookDirector(follow);

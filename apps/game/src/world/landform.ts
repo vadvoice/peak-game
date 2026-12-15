@@ -146,10 +146,11 @@ function riverCarve(x: number, z: number, depth: number, halfW: number): number 
 
 /** West overlook ridge — south/west of path, readable silhouette. */
 function overlookRaise(x: number, z: number, peak: number): number {
-  // Ridge spine roughly x=-28, z from ~5..55
-  const localZ = (z - 28) / 26;
+  const { x: ox, z: oz } = CONFIG.landform.aps.overlook;
+  // Ridge spine around forced overlook AP; Z falloff ~±26 m
+  const localZ = (z - oz) / 26;
   const along = Math.exp(-localZ * localZ);
-  const lateral = Math.exp(-(((x + 28) / 9) ** 2));
+  const lateral = Math.exp(-(((x - ox) / 9) ** 2));
   // Keep clear of path (x near 0) and hub clearing
   const pathGuard = smoothstep(6, 14, -x);
   const hubGuard = 1 - smoothstep(38, 48, z);
@@ -176,34 +177,59 @@ function approachKnolls(x: number, z: number): number {
   return east + west + south;
 }
 
+/**
+ * Authored strip height — WORLD-GEN pass order on one chunk:
+ * L1 macro rolls → L2 detail fBm + knolls/overlook → L3 river carve → L7 play stamps last.
+ */
 function authorHeight(x: number, z: number): number {
   const lf = CONFIG.landform;
-  let h = fbm2(x * lf.noiseFreq, z * lf.noiseFreq) * lf.noiseAmpM;
-  // Long readable rolls (combat-cam scale)
-  h +=
+  // L1 — macro rolls (combat-cam scale)
+  let h =
     lf.rollAmpM *
     Math.sin(x * lf.rollFreqX) *
     Math.cos(z * lf.rollFreqZ);
   h += 0.55 * lf.rollAmpM * Math.sin((x + z) * lf.rollFreqZ * 0.7);
-
-  h += overlookRaise(x, z, lf.overlookHeightM);
+  // L2 — detail fBm + soft knolls + overlook ridge
+  h += fbm2(x * lf.noiseFreq, z * lf.noiseFreq) * lf.noiseAmpM;
   h += approachKnolls(x, z);
+  h += overlookRaise(x, z, lf.overlookHeightM);
+  // L3 — river carve (dual-sine interim; flow-accumulation is follow-up debt)
   h += riverCarve(x, z, lf.riverDepthM, lf.riverHalfWidthM);
 
-  // Combat / kit footing flats near y=0 — narrow path only; hub + fort pads
+  // L7 — play stamps last (forced AP overrides + path corridor)
+  const { hireHub, fortYard } = lf.aps;
   h = stampCorridor(
     h,
     x,
     z,
     lf.pathHalfWidthM,
-    -36,
-    58,
+    lf.pathMinZ,
+    lf.pathMaxZ,
     lf.pathFeatherM,
     0,
   );
-  h = stampFlat(h, x, z, 0, 50, 9, 15, 0); // hire hub clearing
-  h = stampFlat(h, x, z, 0, -26, 11, 17, 0); // fort / gate yard
-  h = stampCorridor(h, x, z, 9, -38, -16, 3.5, 0); // fort slab widen
+  h = stampFlat(
+    h,
+    x,
+    z,
+    hireHub.x,
+    hireHub.z,
+    lf.hubStampInnerM,
+    lf.hubStampOuterM,
+    0,
+  );
+  h = stampFlat(
+    h,
+    x,
+    z,
+    fortYard.x,
+    fortYard.z,
+    lf.fortStampInnerM,
+    lf.fortStampOuterM,
+    0,
+  );
+  // Fort approach slab widen (gate choke)
+  h = stampCorridor(h, x, z, 9, -38, -16, 3.5, 0);
 
   return h;
 }

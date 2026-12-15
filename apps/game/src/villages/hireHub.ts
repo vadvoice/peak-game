@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { CONFIG, targetHeightFor } from '@peak/game-config';
-import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
+import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
+import { loadGltf } from '../assets/loadGltf';
 import { ensureInteractOutline } from '../feel/interactOutline';
 import type { PhysicsWorld } from '../physics/world';
 import { sampleHeight } from '../world/landform';
+import { mountSolid } from '../world/seatSolid';
 
 export type HireHub = {
   /** World XZ of the hire well. */
@@ -17,31 +18,12 @@ export type HireHub = {
   interactRoot: THREE.Object3D;
 };
 
-function placeClone(
-  src: THREE.Object3D,
-  parent: THREE.Group,
-  x: number,
-  z: number,
-  rotY: number,
-  targetHeight: number,
-  feetY: number,
-): THREE.Object3D {
-  const inst = src.clone(true);
-  enableShadows(inst);
-  inst.rotation.y = rotY;
-  placeProp(inst, { targetHeight, feetY });
-  inst.position.x += x;
-  inst.position.z += z;
-  parent.add(inst);
-  return inst;
-}
-
 /**
  * South hub clearing: well + 2 izbas + hire radius (P4).
  * Proximity volume is distance-based (no extra collision layer).
  */
 export async function createHireHub(
-  _physics: PhysicsWorld,
+  physics: PhysicsWorld,
   scene: THREE.Scene,
 ): Promise<HireHub> {
   const root = new THREE.Group();
@@ -55,27 +37,28 @@ export async function createHireHub(
   const houseH = targetHeightFor('shipped-house', CONFIG.world);
   const { well, houses, hireRadius } = CONFIG.hub;
 
+  const terrain = { sampleHeight };
   const wellFeet = sampleHeight(well.x, well.z);
-  const wellRoot = placeClone(
-    wellGltf.scene,
-    root,
-    well.x,
-    well.z,
-    0.6,
-    2.0,
-    wellFeet,
-  );
+  const wellRoot = wellGltf.scene.clone(true);
+  mountSolid(physics, wellRoot, root, {
+    x: well.x,
+    z: well.z,
+    rotY: 0.6,
+    targetHeight: 2.0,
+    sampler: terrain,
+    membership: Layers.PROP,
+  });
   ensureInteractOutline(wellRoot);
   for (const h of houses) {
-    placeClone(
-      houseGltf.scene,
-      root,
-      h.x,
-      h.z,
-      h.rotY,
-      houseH * 0.95,
-      sampleHeight(h.x, h.z),
-    );
+    const house = houseGltf.scene.clone(true);
+    mountSolid(physics, house, root, {
+      x: h.x,
+      z: h.z,
+      rotY: h.rotY,
+      targetHeight: houseH * 0.95,
+      sampler: terrain,
+      membership: Layers.PROP,
+    });
   }
 
   // Ground ring — readable hire volume without HUD spam.

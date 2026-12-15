@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { CONFIG, targetHeightFor } from '@peak/game-config';
+import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
 import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
+import type { PhysicsWorld } from '../physics/world';
 import { sampleHeight } from './landform';
+import { solidify } from './seatSolid';
 
 export type GateBanner = {
   root: THREE.Group;
@@ -10,7 +12,10 @@ export type GateBanner = {
   reset: () => void;
 };
 
-export async function createGateBanner(scene: THREE.Scene): Promise<GateBanner> {
+export async function createGateBanner(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+): Promise<GateBanner> {
   const [blueGltf, redGltf] = await Promise.all([
     loadGltf('/models/environment/flag_blue.gltf'),
     loadGltf('/models/environment/flag_red.gltf'),
@@ -35,6 +40,7 @@ export async function createGateBanner(scene: THREE.Scene): Promise<GateBanner> 
   red.visible = false;
   root.add(blue, red);
   scene.add(root);
+  solidify(physics, root, { sampleHeight }, Layers.PROP);
 
   let pop = 0;
   let captured = false;

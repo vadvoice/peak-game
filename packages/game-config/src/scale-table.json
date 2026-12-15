@@ -280,7 +280,7 @@
         -22
       ],
       "rotationY": 0,
-      "notes": "approach slab under gate opening"
+      "notes": "retired — heightfield + path stamp own gate threshold; kept for measure script history"
     },
     "palisade-left": {
       "halfExtents": [
@@ -446,18 +446,6 @@
       ],
       "rotationY": 0,
       "notes": "local watchtower footprint Y=1.4m xz*0.65 @ watchtowerHeight"
-    },
-    "prop-tree-trunk": {
-      "shape": "capsule",
-      "capsuleHalfHeight": 0.6,
-      "capsuleRadius": 0.35,
-      "position": [
-        0,
-        0.95,
-        0
-      ],
-      "rotationY": 0,
-      "notes": "local trunk from thin-tree AABB @ treeCanopyMin (r=0.35)"
     }
   }
 }

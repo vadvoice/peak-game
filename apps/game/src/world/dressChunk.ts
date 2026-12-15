@@ -1,7 +1,7 @@
 import { CONFIG } from '@peak/game-config';
 import type * as THREE from 'three';
 import type { PhysicsWorld } from '../physics/world';
-import { buildTestChunk } from './buildTestChunk';
+import { buildStripChunk } from './buildStripChunk';
 import { createChimneySmoke, type ChimneySmoke } from './chimneySmoke';
 import type { DebrisPool } from './debrisPool';
 import type {
@@ -26,7 +26,7 @@ export type DressChunkResult = {
 };
 
 /**
- * Stream D midground: height-aware kits/verge/foliage, river water band, chimney smoke.
+ * Stream D midground: river → strip dress → chimney smoke.
  * Compose calls this after landform sampler exists.
  */
 export async function dressChunk(
@@ -36,7 +36,7 @@ export async function dressChunk(
 
   addRiverWater(scene, sampler);
 
-  const destructibles = await buildTestChunk(
+  const destructibles = await buildStripChunk(
     physics,
     scene,
     debris,

@@ -1,15 +1,13 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { CONFIG, SCALE_TABLE } from '@peak/game-config';
+import { CONFIG, Layers, SCALE_TABLE } from '@peak/game-config';
 import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
 import { shareTintedMaterial } from '../units/weapon';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
-import {
-  addLocalTableColliderTracked,
-  removePropBody,
-  type TrackedCollider,
-} from './staticColliders';
+import { solidify, type SeatMode } from './seatSolid';
+import { removePropBody, type TrackedCollider } from './staticColliders';
+import type { HeightSampler } from './types';
 
 export type DestructibleProp = Damageable & {
   readonly colliderId: string;
@@ -91,6 +89,16 @@ function randomShardCount(): number {
 
 const WOBBLE_DURATION = 0.22;
 const WOBBLE_AMP = 0.09;
+const _wobbleEuler = new THREE.Euler(0, 0, 0, 'XYZ');
+const _wobbleQuat = new THREE.Quaternion();
+
+function restQuaternion(root: THREE.Object3D): THREE.Quaternion {
+  const stored = root.userData.restQuaternion as THREE.Quaternion | undefined;
+  if (stored) return stored;
+  const q = root.quaternion.clone();
+  root.userData.restQuaternion = q;
+  return q;
+}
 
 export function updateDestructibles(destructibles: DestructibleProp[], dt: number): void {
   const t = performance.now() * 0.001;
@@ -99,14 +107,20 @@ export function updateDestructibles(destructibles: DestructibleProp[], dt: numbe
     if (wobble <= 0 || !prop.alive) continue;
     const next = Math.max(0, wobble - dt);
     prop.root.userData.hitWobble = next;
+    const rest = restQuaternion(prop.root);
+    if (next <= 0) {
+      prop.root.quaternion.copy(rest);
+      continue;
+    }
     const fade = next / WOBBLE_DURATION;
     const phase = t * 42;
-    prop.root.rotation.x = Math.sin(phase) * WOBBLE_AMP * fade;
-    prop.root.rotation.z = Math.cos(phase * 1.3) * WOBBLE_AMP * 0.85 * fade;
-    if (next <= 0) {
-      prop.root.rotation.x = 0;
-      prop.root.rotation.z = 0;
-    }
+    _wobbleEuler.set(
+      Math.sin(phase) * WOBBLE_AMP * fade,
+      0,
+      Math.cos(phase * 1.3) * WOBBLE_AMP * 0.85 * fade,
+    );
+    _wobbleQuat.setFromEuler(_wobbleEuler);
+    prop.root.quaternion.copy(rest).multiply(_wobbleQuat);
   }
 }
 
@@ -116,27 +130,20 @@ export function createDestructibleProp(
   budget: DestructibleBreakBudget,
   colliderId: string,
   root: THREE.Object3D,
-  x: number,
-  z: number,
-  rotY: number,
   scale = 1,
-  groundY = 0,
+  sampler: HeightSampler,
+  mode: SeatMode = 'upright',
 ): DestructibleProp {
   const entry = SCALE_TABLE.colliders[colliderId];
   if (!entry?.destructible || !(entry.hp! > 0)) {
     throw new Error(`Collider "${colliderId}" is not destructible`);
   }
 
-  const tracked: TrackedCollider = addLocalTableColliderTracked(
-    physics,
-    colliderId,
-    x,
-    z,
-    rotY,
-    scale,
-    CONFIG.destructibles.colliderScale,
-    groundY,
-  );
+  // Seat the base, then a meter cuboid from the visible mesh. HP stays on the scale-table row.
+  const tracked: TrackedCollider = solidify(physics, root, sampler, Layers.PROP, {
+    pad: CONFIG.destructibles.colliderScale,
+    mode,
+  });
 
   const maxHp = entry.hp!;
   let alive = true;

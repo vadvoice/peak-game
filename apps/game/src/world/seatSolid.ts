@@ -1,0 +1,325 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
+import * as THREE from 'three';
+import type { LayerId } from '@peak/game-config';
+import { enableShadows, placeProp } from '../assets/loadGltf';
+import type { PhysicsWorld } from '../physics/world';
+import {
+  SOLID_CLEARANCE_M,
+  SOLID_LONG_M,
+  fillBodySpaceBounds,
+  uprightLift,
+  worldVisibleBounds,
+} from './seatBounds';
+import {
+  addBodyCuboid,
+  createFixedBody,
+  type TrackedCollider,
+} from './staticColliders';
+import type { HeightSampler } from './types';
+
+export type SeatMode = 'upright' | 'conform';
+
+export type SeatedColliderOptions = {
+  /** Scales box half-extents (destructible pad). */
+  pad?: number;
+};
+
+export type PlaceSolidOptions = {
+  x: number;
+  z: number;
+  rotY?: number;
+  targetHeight: number;
+  sampler: HeightSampler;
+  membership: LayerId;
+  mode?: SeatMode;
+  pad?: number;
+};
+
+const _box = new THREE.Box3();
+const _door = new THREE.Box3();
+const _worldPos = new THREE.Vector3();
+const _worldQuat = new THREE.Quaternion();
+const _size = new THREE.Vector3();
+const _center = new THREE.Vector3();
+const _pivot = new THREE.Vector3();
+const _axis = new THREE.Vector3();
+const _inv = new THREE.Matrix4();
+
+function addWorldY(root: THREE.Object3D, dy: number): void {
+  if (Math.abs(dy) < 1e-5) return;
+  root.getWorldPosition(_worldPos);
+  _worldPos.y += dy;
+  const parent = root.parent;
+  if (!parent) {
+    root.position.copy(_worldPos);
+    return;
+  }
+  parent.updateWorldMatrix(true, false);
+  _inv.copy(parent.matrixWorld).invert();
+  root.position.copy(_worldPos).applyMatrix4(_inv);
+}
+
+function setWorldPose(
+  root: THREE.Object3D,
+  worldPos: THREE.Vector3,
+  worldQuat: THREE.Quaternion,
+): void {
+  const parent = root.parent;
+  if (!parent) {
+    root.position.copy(worldPos);
+    root.quaternion.copy(worldQuat);
+    root.updateMatrix();
+    return;
+  }
+  parent.updateWorldMatrix(true, false);
+  const parentQuat = parent.getWorldQuaternion(new THREE.Quaternion());
+  root.quaternion.copy(parentQuat.invert()).multiply(worldQuat);
+  _inv.copy(parent.matrixWorld).invert();
+  root.position.copy(worldPos).applyMatrix4(_inv);
+  root.updateMatrix();
+}
+
+const SAMPLE_STEP_M = 1.5;
+
+/**
+ * Pitch a long footprint so both ends meet the heightfield.
+ * Returns the extra world-Y lift (clearance + bulge). 0 when the piece stays upright.
+ */
+function conformPitch(root: THREE.Object3D, sampler: HeightSampler, box: THREE.Box3): number {
+  const sizeX = box.max.x - box.min.x;
+  const sizeZ = box.max.z - box.min.z;
+  const alongX = sizeX >= sizeZ;
+  const length = alongX ? sizeX : sizeZ;
+  if (length <= SOLID_LONG_M) return 0;
+
+  const midX = (box.min.x + box.max.x) * 0.5;
+  const midZ = (box.min.z + box.max.z) * 0.5;
+  const h0 = alongX
+    ? sampler.sampleHeight(box.min.x, midZ)
+    : sampler.sampleHeight(midX, box.min.z);
+  const h1 = alongX
+    ? sampler.sampleHeight(box.max.x, midZ)
+    : sampler.sampleHeight(midX, box.max.z);
+  const slope = Math.atan2(h1 - h0, length);
+  const angle = alongX ? slope : -slope;
+  if (Math.abs(angle) < 0.01 || Math.abs(angle) > 0.6) return 0;
+
+  _pivot.set(midX, box.min.y, midZ);
+  _axis.set(alongX ? 0 : 1, 0, alongX ? 1 : 0);
+  const tilt = new THREE.Quaternion().setFromAxisAngle(_axis, angle);
+  const worldQuat = root.getWorldQuaternion(new THREE.Quaternion());
+  const nextQuat = tilt.clone().multiply(worldQuat);
+  const worldPos = root.getWorldPosition(new THREE.Vector3());
+  const offset = worldPos.sub(_pivot).applyQuaternion(tilt);
+  const nextPos = _pivot.clone().add(offset);
+  setWorldPose(root, nextPos, nextQuat);
+
+  const nx = Math.max(1, Math.ceil((box.max.x - box.min.x) / SAMPLE_STEP_M));
+  const nz = Math.max(1, Math.ceil((box.max.z - box.min.z) / SAMPLE_STEP_M));
+  let lift = SOLID_CLEARANCE_M;
+  for (let i = 0; i <= nx; i++) {
+    const x = box.min.x + ((box.max.x - box.min.x) * i) / nx;
+    for (let j = 0; j <= nz; j++) {
+      const z = box.min.z + ((box.max.z - box.min.z) * j) / nz;
+      const t = alongX ? (length > 1e-4 ? (x - box.min.x) / length : 0) : (z - box.min.z) / length;
+      const plane = h0 + (h1 - h0) * t;
+      lift = Math.max(lift, sampler.sampleHeight(x, z) + SOLID_CLEARANCE_M - plane);
+    }
+  }
+  const align = (h0 + h1) * 0.5 - box.min.y;
+  return align + lift;
+}
+
+function storeRest(root: THREE.Object3D): void {
+  root.userData.restQuaternion = root.quaternion.clone();
+}
+
+/**
+ * Seat a placed prop on the heightfield.
+ * `upright` — support band (the mesh base) on the sample at that contact, plus clearance.
+ * `conform` — long walls and wagons pitch so both ends meet the ground.
+ * Parent should be the scene or an untransformed group. Call after `placeProp` and parenting.
+ */
+export function seatOnHeightfield(
+  root: THREE.Object3D,
+  sampler: HeightSampler,
+  mode: SeatMode = 'upright',
+): void {
+  if (mode === 'conform') {
+    worldVisibleBounds(root, _box);
+    if (!_box.isEmpty()) {
+      const dy = conformPitch(root, sampler, _box);
+      if (dy !== 0) {
+        addWorldY(root, dy);
+        storeRest(root);
+        return;
+      }
+    }
+  }
+
+  addWorldY(root, uprightLift(root, sampler.sampleHeight));
+  storeRest(root);
+}
+
+function cuboidFromBox(
+  box: THREE.Box3,
+  pad: number,
+): { half: THREE.Vector3; center: THREE.Vector3 } {
+  box.getSize(_size);
+  box.getCenter(_center);
+  const half = _size.multiplyScalar(Math.max(pad, 1e-4) * 0.5);
+  half.x = Math.max(half.x, 0.02);
+  half.y = Math.max(half.y, 0.02);
+  half.z = Math.max(half.z, 0.02);
+  return { half: half.clone(), center: _center.clone() };
+}
+
+function openingAxis(local: THREE.Box3, cut: THREE.Box3): 'x' | 'z' | null {
+  const xInset = cut.min.x > local.min.x + 0.02 && cut.max.x < local.max.x - 0.02;
+  const zInset = cut.min.z > local.min.z + 0.02 && cut.max.z < local.max.z - 0.02;
+  if (xInset && zInset) {
+    const xOpen = cut.max.x - cut.min.x;
+    const zOpen = cut.max.z - cut.min.z;
+    return xOpen >= zOpen ? 'x' : 'z';
+  }
+  if (xInset) return 'x';
+  if (zInset) return 'z';
+  return null;
+}
+
+function pushSpan(parts: THREE.Box3[], min: THREE.Vector3, max: THREE.Vector3): void {
+  if (max.x - min.x < 0.05 || max.y - min.y < 0.05 || max.z - min.z < 0.05) return;
+  parts.push(new THREE.Box3(min.clone(), max.clone()));
+}
+
+/** Jambs + lintel so a hidden door mesh is not filled by the frame AABB. */
+function openingParts(local: THREE.Box3, cut: THREE.Box3): THREE.Box3[] {
+  const axis = openingAxis(local, cut);
+  if (!axis) return [local.clone()];
+  const parts: THREE.Box3[] = [];
+  const y0 = local.min.y;
+  const yDoor = cut.max.y;
+  const y1 = local.max.y;
+  if (axis === 'x') {
+    pushSpan(
+      parts,
+      new THREE.Vector3(local.min.x, y0, local.min.z),
+      new THREE.Vector3(cut.min.x, yDoor, local.max.z),
+    );
+    pushSpan(
+      parts,
+      new THREE.Vector3(cut.max.x, y0, local.min.z),
+      new THREE.Vector3(local.max.x, yDoor, local.max.z),
+    );
+    pushSpan(
+      parts,
+      new THREE.Vector3(local.min.x, yDoor, local.min.z),
+      new THREE.Vector3(local.max.x, y1, local.max.z),
+    );
+    pushSpan(
+      parts,
+      new THREE.Vector3(local.min.x, y0, local.min.z),
+      new THREE.Vector3(local.max.x, cut.min.y, local.max.z),
+    );
+  } else {
+    pushSpan(
+      parts,
+      new THREE.Vector3(local.min.x, y0, local.min.z),
+      new THREE.Vector3(local.max.x, yDoor, cut.min.z),
+    );
+    pushSpan(
+      parts,
+      new THREE.Vector3(local.min.x, y0, cut.max.z),
+      new THREE.Vector3(local.max.x, yDoor, local.max.z),
+    );
+    pushSpan(
+      parts,
+      new THREE.Vector3(local.min.x, yDoor, local.min.z),
+      new THREE.Vector3(local.max.x, y1, local.max.z),
+    );
+    pushSpan(
+      parts,
+      new THREE.Vector3(local.min.x, y0, local.min.z),
+      new THREE.Vector3(local.max.x, cut.min.y, local.max.z),
+    );
+  }
+  return parts.length > 0 ? parts : [local.clone()];
+}
+
+/**
+ * Fixed collider matching a seated prop, in meters (scale included).
+ * Hidden meshes named like a door are cut out so an open gate stays a throat.
+ * New blocking kits must call this — a visual-only place leaves a hole units walk through.
+ */
+export function addSeatedCollider(
+  physics: PhysicsWorld,
+  root: THREE.Object3D,
+  membership: LayerId,
+  options: SeatedColliderOptions = {},
+): TrackedCollider {
+  const pad = options.pad ?? 1;
+  fillBodySpaceBounds(root, _box, _door);
+  if (_box.isEmpty()) {
+    throw new Error('seated collider has no visible mesh');
+  }
+
+  root.getWorldPosition(_worldPos);
+  root.getWorldQuaternion(_worldQuat);
+  const body = createFixedBody(physics, _worldPos, _worldQuat);
+
+  let collider: RAPIER.Collider;
+  if (!_door.isEmpty()) {
+    const parts = openingParts(_box, _door);
+    const first = cuboidFromBox(parts[0]!, pad);
+    collider = addBodyCuboid(physics, body, first.half, first.center, membership);
+    for (let i = 1; i < parts.length; i++) {
+      const part = cuboidFromBox(parts[i]!, pad);
+      addBodyCuboid(physics, body, part.half, part.center, membership);
+    }
+  } else {
+    const box = cuboidFromBox(_box, pad);
+    collider = addBodyCuboid(physics, body, box.half, box.center, membership);
+  }
+
+  return { body, collider };
+}
+
+/** Seat, then a meter cuboid. Use when the object graph is already parented. */
+export function solidify(
+  physics: PhysicsWorld,
+  root: THREE.Object3D,
+  sampler: HeightSampler,
+  membership: LayerId,
+  options: { mode?: SeatMode; pad?: number } = {},
+): TrackedCollider {
+  seatOnHeightfield(root, sampler, options.mode ?? 'upright');
+  return addSeatedCollider(physics, root, membership, { pad: options.pad });
+}
+
+/**
+ * Scale, center, parent, seat on the support base, and block with a meter cuboid.
+ * `feetY` stays 0 — seating owns world Y. Call with a clone, not the loaded template.
+ */
+export function placeOnGround(
+  object: THREE.Object3D,
+  parent: THREE.Object3D,
+  opts: { x: number; z: number; rotY?: number; targetHeight: number },
+): void {
+  enableShadows(object);
+  object.rotation.y = opts.rotY ?? 0;
+  placeProp(object, { targetHeight: opts.targetHeight, feetY: 0 });
+  object.position.x += opts.x;
+  object.position.z += opts.z;
+  parent.add(object);
+}
+
+/** One entry for a play-ring solid. A visual-only place is a hole units walk through. */
+export function mountSolid(
+  physics: PhysicsWorld,
+  object: THREE.Object3D,
+  parent: THREE.Object3D,
+  opts: PlaceSolidOptions,
+): TrackedCollider {
+  placeOnGround(object, parent, opts);
+  return solidify(physics, object, opts.sampler, opts.membership, opts);
+}

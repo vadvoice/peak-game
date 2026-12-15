@@ -28,7 +28,7 @@ export type ComposeStripResult = {
 
 /**
  * Orchestrates the live hub→fort strip for V0.
- * Main depends on this — not `buildTestChunk` / `dressChunk` directly.
+ * Main depends on this — not `buildStripChunk` / `dressChunk` directly.
  * Landform (B) owns ground mesh/physics; midground via `dressChunk` (D).
  */
 export async function composeStrip(

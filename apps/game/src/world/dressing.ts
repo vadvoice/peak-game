@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { CONFIG, targetHeightFor } from '@peak/game-config';
-import { enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
+import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
+import { loadGltf } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
 import {
@@ -9,7 +9,7 @@ import {
   type DestructibleBreakBudget,
   type DestructibleProp,
 } from './destructibles';
-import { addLocalTableCollider } from './staticColliders';
+import { mountSolid, placeOnGround, solidify, type SeatMode } from './seatSolid';
 import type { HeightSampler } from './types';
 
 type PlaceOpts = {
@@ -17,21 +17,18 @@ type PlaceOpts = {
   z: number;
   rotY?: number;
   targetHeight: number;
-  feetY?: number;
+  sampler: HeightSampler;
+  mode?: SeatMode;
 };
 
-function placeClone(
+/** Visual only — caller must `solidify` or `createDestructibleProp` (which solidifies). */
+function placeVisual(
   src: THREE.Object3D,
   parent: THREE.Group,
-  { x, z, rotY = 0, targetHeight, feetY = 0 }: PlaceOpts,
+  { x, z, rotY = 0, targetHeight }: PlaceOpts,
 ): THREE.Object3D {
   const inst = src.clone(true);
-  enableShadows(inst);
-  inst.rotation.y = rotY;
-  placeProp(inst, { targetHeight, feetY });
-  inst.position.x += x;
-  inst.position.z += z;
-  parent.add(inst);
+  placeOnGround(inst, parent, { x, z, rotY, targetHeight });
   return inst;
 }
 
@@ -70,29 +67,22 @@ export async function addFortBuildings(
     z: number,
     rotY: number,
     targetHeight: number,
-  ): number => {
-    const feetY = sampler.sampleHeight(x, z);
-    placeClone(src, root, { x, z, rotY, targetHeight, feetY });
-    return feetY;
+  ): void => {
+    const inst = src.clone(true);
+    mountSolid(physics, inst, root, {
+      x,
+      z,
+      rotY,
+      targetHeight,
+      sampler,
+      membership: Layers.PROP,
+    });
   };
 
   // Flanking the open gate, just inside the palisade
-  {
-    const y = placeAt(houseGltf.scene, -5.5, -30, 0.35, houseH);
-    addLocalTableCollider(physics, 'prop-house', -5.5, -30, 0.35, 1, y);
-  }
-
-  {
-    const y = placeAt(houseGltf.scene, 5.2, -31.5, -0.55, houseH * 0.92);
-    addLocalTableCollider(physics, 'prop-house', 5.2, -31.5, -0.55, 0.92, y);
-  }
-
-  {
-    const y = placeAt(towerGltf.scene, -11.5, -26, 0.2, towerH);
-    addLocalTableCollider(physics, 'prop-watchtower', -11.5, -26, 0.2, 1, y);
-  }
-
-  // Yard well as scale anchor (visual only — no PROP collider this pass)
+  placeAt(houseGltf.scene, -5.5, -30, 0.35, houseH);
+  placeAt(houseGltf.scene, 5.2, -31.5, -0.55, houseH * 0.92);
+  placeAt(towerGltf.scene, -11.5, -26, 0.2, towerH);
   placeAt(wellGltf.scene, 1.8, -28.5, 0.8, 2.0);
 
   scene.add(root);
@@ -147,16 +137,15 @@ export async function addPathVerge(
 
   for (const p of fencePosts) {
     const postH = p.low ? fenceH * 0.75 : fenceH;
-    const feetY = sampler.sampleHeight(p.x, p.z);
-    const mesh = placeClone(p.low ? fenceLowGltf.scene : fenceGltf.scene, root, {
+    const mesh = placeVisual(p.low ? fenceLowGltf.scene : fenceGltf.scene, root, {
       x: p.x,
       z: p.z,
       rotY: p.rotY,
       targetHeight: postH,
-      feetY,
+      sampler,
     });
+    const scale = postH / fenceCanonH;
     if (isDestructibleEntry('prop-fence-post')) {
-      const scale = postH / fenceCanonH;
       destructibles.push(
         createDestructibleProp(
           physics,
@@ -164,13 +153,12 @@ export async function addPathVerge(
           breakBudget,
           'prop-fence-post',
           mesh,
-          p.x,
-          p.z,
-          p.rotY,
           scale,
-          feetY,
+          sampler,
         ),
       );
+    } else {
+      solidify(physics, mesh, sampler, Layers.PROP);
     }
   }
 
@@ -196,8 +184,7 @@ export async function addPathVerge(
   for (const c of clutter) {
     const h = c.h ?? propH;
     const colliderId = c.kind === 'barrel' ? 'prop-barrel' : 'prop-crate';
-    const feetY = sampler.sampleHeight(c.x, c.z);
-    const mesh = placeClone(
+    const mesh = placeVisual(
       c.kind === 'barrel' ? barrelGltf.scene : crateGltf.scene,
       root,
       {
@@ -205,7 +192,7 @@ export async function addPathVerge(
         z: c.z,
         rotY: c.rotY,
         targetHeight: h,
-        feetY,
+        sampler,
       },
     );
     const scale = h / propH;
@@ -217,37 +204,27 @@ export async function addPathVerge(
           breakBudget,
           colliderId,
           mesh,
-          c.x,
-          c.z,
-          c.rotY,
           scale,
-          feetY,
+          sampler,
         ),
       );
     } else {
-      addLocalTableCollider(physics, colliderId, c.x, c.z, c.rotY, scale, feetY);
+      solidify(physics, mesh, sampler, Layers.PROP);
     }
   }
 
   const wagonH = 1.85;
   {
-    const feetY = sampler.sampleHeight(-5.5, -21);
-    placeClone(wagonGltf.scene, root, {
+    const wagon = wagonGltf.scene.clone(true);
+    mountSolid(physics, wagon, root, {
       x: -5.5,
       z: -21,
       rotY: 1.15,
       targetHeight: wagonH,
-      feetY,
+      sampler,
+      membership: Layers.PROP,
+      mode: 'conform',
     });
-    addLocalTableCollider(
-      physics,
-      'prop-wagon',
-      -5.5,
-      -21,
-      1.15,
-      wagonH / propH,
-      feetY,
-    );
   }
 
   scene.add(root);
