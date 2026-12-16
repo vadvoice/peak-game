@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, type HostileArchetype, type HostileSpawn } from '@peak/game-config';
 import {
   createBrainState,
   distXZ,
@@ -10,11 +10,7 @@ import {
   type EnemyBrainState,
   type PartyTarget,
 } from '../ai/enemyBrain';
-import {
-  enableShadows,
-  fitHeightFeetOnGround,
-  loadGltf,
-} from '../assets/loadGltf';
+import { enableShadows, fitHeightFeetOnGround } from '../assets/loadGltf';
 import type { CombatEvents } from '../combat/events';
 import {
   emitMeleeOutcome,
@@ -34,13 +30,20 @@ import {
   type CharacterClips,
 } from './characterAnimator';
 import {
-  attachSword,
+  attachHostileWeapon,
+  attachShield,
   hideNamed,
   shareTintedMaterial,
 } from './weapon';
+import {
+  hostileArchetypeFromSpawn,
+  loadHostileCharacterMesh,
+  resolveHostileProfile,
+} from './hostileArchetype';
 
 export type Enemy = Damageable & {
   id: number;
+  archetype: HostileArchetype;
   mesh: THREE.Group;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
@@ -52,10 +55,8 @@ export type Enemy = Damageable & {
   animator: CharacterAnimator;
   flashMaterials: THREE.MeshStandardMaterial[];
   horizontalSpeed: number;
-  /** Ring marker under feet (hostile read). */
-  ring: THREE.Mesh;
-  /** HP arc on the ring track; visible after first damage. */
-  hpArc: THREE.Mesh;
+  /** Single ground ring: hostile read + HP remainder (arc angle). */
+  lifeRing: THREE.Mesh;
   /** Ground sector telegraph during windup. */
   telegraph: THREE.Mesh;
   update: (
@@ -75,77 +76,53 @@ export type Enemy = Damageable & {
 };
 
 let enemyId = 0;
-let knightTemplate: THREE.Object3D | null = null;
 
-async function loadKnightTemplate(): Promise<THREE.Object3D> {
-  if (knightTemplate) return knightTemplate;
-  const gltf = await loadGltf('/models/characters/Knight.glb');
-  knightTemplate = gltf.scene;
-  return knightTemplate;
-}
-
-const RING_COLOR = new THREE.Color(0xb3261e);
+const LIFE_RING_COLOR = new THREE.Color(0xb3261e);
 const TELEGRAPH_COLOR = new THREE.Color(0xff3a2a);
-const HP_ARC_COLOR = new THREE.Color(0xfff0a8);
 
-function windupClipTimeScale(cfg: (typeof CONFIG)['enemy']): number {
+function windupClipTimeScale(
+  cfg: (typeof CONFIG)['enemy'],
+  windupMs: number,
+): number {
   const ac = cfg.attackClip;
   const override = (ac as { clipTimeScale?: number }).clipTimeScale;
   if (override !== undefined && override > 0) return override;
-  return (ac.clipStrikeAt - ac.clipStartAt) / (cfg.windupMs / 1000);
+  return (ac.clipStrikeAt - ac.clipStartAt) / (windupMs / 1000);
 }
 
-function makeRing(): THREE.Mesh {
-  const geo = new THREE.RingGeometry(0.45, 0.62, 24);
-  const mat = new THREE.MeshBasicMaterial({
-    color: RING_COLOR,
-    transparent: true,
-    opacity: 0.55,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.04;
-  mesh.renderOrder = 8;
-  mesh.raycast = () => {};
-  mesh.userData.skipCameraCollision = true;
-  return mesh;
-}
-
-function makeHpArc(): THREE.Mesh {
-  const geo = new THREE.RingGeometry(
-    0.48,
-    0.59,
-    24,
-    1,
-    -Math.PI / 2,
-    Math.PI * 2,
+function makeLifeRing(): THREE.Mesh {
+  const mesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.48, 0.59, 24, 1, -Math.PI / 2, Math.PI * 2),
+    new THREE.MeshBasicMaterial({
+      color: LIFE_RING_COLOR,
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
   );
-  const mat = new THREE.MeshBasicMaterial({
-    color: HP_ARC_COLOR,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.045;
+  mesh.position.y = 0.042;
   mesh.renderOrder = 8;
-  mesh.visible = false;
   mesh.raycast = () => {};
   mesh.userData.skipCameraCollision = true;
   return mesh;
 }
 
-function setHpArc(mesh: THREE.Mesh, hp: number, maxHp: number): void {
+function setLifeRing(
+  mesh: THREE.Mesh,
+  hp: number,
+  maxHp: number,
+  aliveUnit: boolean,
+): void {
+  if (!aliveUnit) {
+    mesh.visible = false;
+    return;
+  }
   const ratio = maxHp > 0 ? THREE.MathUtils.clamp(hp / maxHp, 0, 1) : 0;
-  const show = ratio < 0.999;
-  mesh.visible = show;
+  mesh.visible = true;
   const mat = mesh.material as THREE.MeshBasicMaterial;
-  mat.opacity = show ? 0.88 : 0;
-  if (!show) return;
+  mat.opacity = ratio >= 0.999 ? 0.52 : 0.88;
   mesh.geometry.dispose();
   mesh.geometry = new THREE.RingGeometry(
     0.48,
@@ -194,11 +171,13 @@ function makeTelegraphSector(range: number, coneDot: number): THREE.Mesh {
 export async function createEnemy(
   physics: PhysicsWorld,
   scene: THREE.Scene,
-  home: { x: number; z: number },
+  home: HostileSpawn,
   clips: CharacterClips,
 ): Promise<Enemy> {
   const { rapier: RAPIER, world } = physics;
   const cfg = CONFIG.enemy;
+  const archetype = hostileArchetypeFromSpawn(home.archetype);
+  const profile = resolveHostileProfile(archetype);
   const y = hostileBodyY(home.x, home.z, cfg);
   const capsuleHeight = cfg.capsuleHalfHeight * 2 + cfg.capsuleRadius * 2;
   const id = enemyId++;
@@ -229,14 +208,14 @@ export async function createEnemy(
     body,
   );
 
-  const template = await loadKnightTemplate();
+  const template = await loadHostileCharacterMesh(profile.characterMesh);
   const visual = SkeletonUtils.clone(template);
   enableShadows(visual);
   fitHeightFeetOnGround(visual, CONFIG.world.allyHeight);
   /** Uniform scale from fitHeight — never reset to 1 (that restores raw KayKit size). */
   const visualBaseScale = visual.scale.x;
   visual.position.y -= capsuleHeight / 2;
-  hideNamed(visual, 'Knight_Cape');
+  if (profile.characterMesh === 'knight') hideNamed(visual, 'Knight_Cape');
   // Cold slate hostile tint (shift toward blue-grey).
   const flashMaterials = shareTintedMaterial(visual);
   for (const mat of flashMaterials) {
@@ -246,10 +225,8 @@ export async function createEnemy(
 
   const mesh = new THREE.Group();
   mesh.add(visual);
-  const ring = makeRing();
-  mesh.add(ring);
-  const hpArc = makeHpArc();
-  mesh.add(hpArc);
+  const lifeRing = makeLifeRing();
+  mesh.add(lifeRing);
   const telegraph = makeTelegraphSector(cfg.attackRange, cfg.attackConeDot);
   mesh.add(telegraph);
   mesh.traverse((obj) => {
@@ -257,7 +234,8 @@ export async function createEnemy(
   });
   scene.add(mesh);
 
-  const sword = await attachSword(visual);
+  const sword = await attachHostileWeapon(visual, profile.weaponKind);
+  if (profile.shield) await attachShield(visual);
   const swordMats: THREE.MeshStandardMaterial[] = [];
   if (sword) {
     sword.traverse((obj) => {
@@ -274,8 +252,9 @@ export async function createEnemy(
   const brain = createBrainState(home.x, home.z);
 
   let yaw = 0;
-  let hp: number = cfg.maxHp;
+  let hp: number = profile.maxHp;
   let alive = true;
+  let isBlocking = false;
   let horizontalSpeed = 0;
   let corpseTimer = 0;
   let recycled = false;
@@ -335,6 +314,13 @@ export async function createEnemy(
       mat.emissive.setHex(0x000000);
       mat.emissiveIntensity = 0;
     }
+  };
+
+  const setBlocking = (on: boolean): void => {
+    if (isBlocking === on) return;
+    isBlocking = on;
+    if (on) animator.setBrace(true);
+    else animator.setBrace(false);
   };
 
   const faceToward = (tx: number, tz: number, dt: number): void => {
@@ -416,15 +402,16 @@ export async function createEnemy(
     events: CombatEvents,
   ): boolean => {
     if (!tokens.tryClaim(id, focus)) return false;
+    setBlocking(false);
     brain.phase = 'windup';
-    brain.timer = cfg.windupMs / 1000;
+    brain.timer = profile.windupMs / 1000;
     brain.focus = focus;
     brain.strikeDone = false;
     recoverAnimStarted = false;
     const ac = cfg.attackClip;
-    animator.playUpper('chop', {
+    animator.playUpper(profile.attackClip, {
       startAt: ac.clipStartAt,
-      timeScale: windupClipTimeScale(cfg),
+      timeScale: windupClipTimeScale(cfg, profile.windupMs),
       fadeIn: 0.08,
       fadeOut: 0.12,
       endAt: ac.clipEndAt + 4,
@@ -456,7 +443,7 @@ export async function createEnemy(
     );
     for (const target of hitScratch) {
       const result = target.takeHit({
-        damage: cfg.attackDamage,
+        damage: profile.attackDamage,
         dirX: fx,
         dirZ: fz,
         impulse: 8,
@@ -468,7 +455,7 @@ export async function createEnemy(
       if ((target as PartyTarget).isMainCharacter) {
         events.push({
           kind: 'mainCharacterHurt',
-          damage: cfg.attackDamage,
+          damage: profile.attackDamage,
           dirX: fx,
           dirZ: fz,
         });
@@ -486,8 +473,8 @@ export async function createEnemy(
     brain.focus = null;
     corpseTimer = cfg.corpseDespawnSec;
     clearTelegraph();
-    ring.visible = false;
-    hpArc.visible = false;
+    setBlocking(false);
+    setLifeRing(lifeRing, 0, profile.maxHp, false);
     collider.setEnabled(false);
     body.wakeUp();
     animator.playFull('death', { hold: true, fadeIn: 0.1 });
@@ -495,6 +482,7 @@ export async function createEnemy(
 
   const enemy: Enemy = {
     id,
+    archetype,
     team: 'hostile',
     mesh,
     body,
@@ -506,7 +494,7 @@ export async function createEnemy(
     set hp(v) {
       hp = v;
     },
-    maxHp: cfg.maxHp,
+    maxHp: profile.maxHp,
     get alive() {
       return alive;
     },
@@ -517,8 +505,7 @@ export async function createEnemy(
     animator,
     flashMaterials,
     horizontalSpeed: 0,
-    ring,
-    hpArc,
+    lifeRing,
     telegraph,
     get recycled() {
       return recycled;
@@ -526,19 +513,31 @@ export async function createEnemy(
     position: () => body.translation(),
     takeHit(hit: MeleeHit): HitResult {
       if (!alive || hit.damage <= 0) return NO_HIT;
-      hp = Math.max(0, hp - hit.damage);
-      setHpArc(hpArc, hp, cfg.maxHp);
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      const frontal = hit.dirX * fx + hit.dirZ * fz;
+      const chipBlock =
+        isBlocking &&
+        profile.canBlock &&
+        !hit.stagger &&
+        brain.phase !== 'windup' &&
+        frontal >= profile.guardBlockDot;
+      let damage = hit.damage;
+      if (chipBlock) damage *= profile.guardDamageScale;
+      hp = Math.max(0, hp - damage);
+      setLifeRing(lifeRing, hp, profile.maxHp, alive);
       body.wakeUp();
       body.applyImpulse(
         {
-          x: hit.dirX * hit.impulse,
-          y: hit.impulse * 0.2,
-          z: hit.dirZ * hit.impulse,
+          x: hit.dirX * hit.impulse * (chipBlock ? 0.35 : 1),
+          y: hit.impulse * 0.2 * (chipBlock ? 0.35 : 1),
+          z: hit.dirZ * hit.impulse * (chipBlock ? 0.35 : 1),
         },
         true,
       );
       alertNeighbours?.(enemy);
       if (hit.stagger || brain.phase === 'windup') {
+        setBlocking(false);
         // Cancelling a windup is what makes the saber feel responsive.
         clearTelegraph();
         brain.phase = 'stagger';
@@ -546,7 +545,14 @@ export async function createEnemy(
         brain.focus = null;
         brain.strikeDone = false;
         animator.playFull('hit', { fadeIn: 0.04, fadeOut: 0.1, endAt: 0.4 });
+      } else if (chipBlock) {
+        animator.playUpper('blockHit', {
+          fadeIn: 0.03,
+          fadeOut: 0.1,
+          endAt: 0.35,
+        });
       } else if (brain.phase === 'guard' || brain.phase === 'chase') {
+        setBlocking(false);
         if (brain.phase === 'guard') brain.phase = 'chase';
         animator.playUpper('hit', {
           fadeIn: 0.04,
@@ -608,6 +614,7 @@ export async function createEnemy(
       const homeDist = distXZ(t.x, t.z, brain.homeX, brain.homeZ);
 
       if (brain.phase === 'stagger') {
+        setBlocking(false);
         setLinvelXZ(0, 0);
         horizontalSpeed = 0;
         brain.timer -= dt;
@@ -622,7 +629,7 @@ export async function createEnemy(
           const p = brain.focus.position();
           faceToward(p.x, p.z, dt);
         }
-        const progress = 1 - brain.timer / (cfg.windupMs / 1000);
+        const progress = 1 - brain.timer / (profile.windupMs / 1000);
         setTelegraph(true, progress);
         telegraph.rotation.z = -yaw;
         // Blade glint tell in the last windupGlintMs (fight-tips step 1).
@@ -693,12 +700,13 @@ export async function createEnemy(
         const dz = brain.homeZ - t.z;
         const len = Math.hypot(dx, dz) || 1;
         setLinvelSteered(
-          (dx / len) * cfg.moveSpeed * 0.7,
-          (dz / len) * cfg.moveSpeed * 0.7,
+          (dx / len) * profile.moveSpeed * 0.7,
+          (dz / len) * profile.moveSpeed * 0.7,
           homeDist,
         );
         faceToward(brain.homeX, brain.homeZ, dt);
-        horizontalSpeed = cfg.moveSpeed * 0.7;
+        horizontalSpeed = profile.moveSpeed * 0.7;
+        setBlocking(false);
         if (homeDist < 0.6) {
           setLinvelXZ(0, 0);
           horizontalSpeed = 0;
@@ -715,16 +723,17 @@ export async function createEnemy(
         const d = Math.hypot(dx, dz);
         if (d > 0.4) {
           setLinvelSteered(
-            (dx / d) * cfg.moveSpeed * 0.5,
-            (dz / d) * cfg.moveSpeed * 0.5,
+            (dx / d) * profile.moveSpeed * 0.5,
+            (dz / d) * profile.moveSpeed * 0.5,
             d,
           );
           faceToward(brain.homeX, brain.homeZ, dt);
-          horizontalSpeed = cfg.moveSpeed * 0.5;
+          horizontalSpeed = profile.moveSpeed * 0.5;
         } else {
           setLinvelXZ(0, 0);
           horizontalSpeed = 0;
         }
+        setBlocking(false);
         return;
       }
 
@@ -745,43 +754,52 @@ export async function createEnemy(
           const len = Math.hypot(dx, dz) || 1;
           const desired = cfg.ringRadius;
           const err = dist - desired;
-          const speed = THREE.MathUtils.clamp(err * 2.2, -cfg.moveSpeed, cfg.moveSpeed);
+          const speed = THREE.MathUtils.clamp(
+            err * 2.2,
+            -profile.moveSpeed,
+            profile.moveSpeed,
+          );
           setLinvelSteered((dx / len) * speed, (dz / len) * speed, Math.abs(err) + 0.5);
           horizontalSpeed = Math.abs(speed);
+          setBlocking(profile.canBlock && Math.abs(speed) < 0.25);
         }
         return;
       }
 
+      setBlocking(false);
+
       const dx = p.x - t.x;
       const dz = p.z - t.z;
       const len = Math.hypot(dx, dz) || 1;
-      const stuck = noteChaseProgress(dt, cfg.moveSpeed);
+      const stuck = noteChaseProgress(dt, profile.moveSpeed);
       if (stuck === 'home') {
         tokens.release(id);
         brain.focus = null;
         brain.phase = 'guard';
         setLinvelSteered(
-          ((brain.homeX - t.x) / (homeDist || 1)) * cfg.moveSpeed * 0.7,
-          ((brain.homeZ - t.z) / (homeDist || 1)) * cfg.moveSpeed * 0.7,
+          ((brain.homeX - t.x) / (homeDist || 1)) * profile.moveSpeed * 0.7,
+          ((brain.homeZ - t.z) / (homeDist || 1)) * profile.moveSpeed * 0.7,
           homeDist,
         );
         faceToward(brain.homeX, brain.homeZ, dt);
-        horizontalSpeed = cfg.moveSpeed * 0.7;
+        horizontalSpeed = profile.moveSpeed * 0.7;
+        setBlocking(false);
         return;
       }
       if (stuck === 'slide') {
         const px = (-dz / len) * stuckSlideSide;
         const pz = (dx / len) * stuckSlideSide;
-        setLinvelSteered(px * cfg.moveSpeed, pz * cfg.moveSpeed, 2.5);
-        horizontalSpeed = cfg.moveSpeed;
+        setLinvelSteered(px * profile.moveSpeed, pz * profile.moveSpeed, 2.5);
+        horizontalSpeed = profile.moveSpeed;
+        setBlocking(false);
         return;
       }
       setLinvelSteered(
-        (dx / len) * cfg.moveSpeed,
-        (dz / len) * cfg.moveSpeed,
+        (dx / len) * profile.moveSpeed,
+        (dz / len) * profile.moveSpeed,
         dist,
       );
-      horizontalSpeed = cfg.moveSpeed;
+      horizontalSpeed = profile.moveSpeed;
     },
     syncMesh() {
       if (recycled || (!alive && !mesh.visible)) return;
@@ -795,8 +813,9 @@ export async function createEnemy(
     },
     resetAliveHome() {
       if (!alive) return;
-      hp = cfg.maxHp;
+      hp = profile.maxHp;
       clearTelegraph();
+      setBlocking(false);
       tokensSafeRelease();
       brain.phase = 'guard';
       brain.timer = 0;
@@ -811,17 +830,17 @@ export async function createEnemy(
       animator.stopOneShots();
       recoverAnimStarted = false;
       mesh.visible = true;
-      ring.visible = true;
-      setHpArc(hpArc, hp, cfg.maxHp);
+      setLifeRing(lifeRing, hp, profile.maxHp, true);
       collider.setEnabled(true);
     },
     respawnHome() {
       alive = true;
       recycled = false;
-      hp = cfg.maxHp;
+      hp = profile.maxHp;
       corpseTimer = 0;
       resetCorpseVisuals();
       clearTelegraph();
+      setBlocking(false);
       brain.phase = 'guard';
       brain.timer = 0;
       brain.focus = null;
@@ -835,8 +854,7 @@ export async function createEnemy(
       recoverAnimStarted = false;
       mesh.visible = true;
       mesh.position.set(brain.homeX, homeY, brain.homeZ);
-      ring.visible = true;
-      setHpArc(hpArc, hp, cfg.maxHp);
+      setLifeRing(lifeRing, hp, profile.maxHp, true);
       visual.scale.setScalar(visualBaseScale);
     },
   };
@@ -851,6 +869,8 @@ export async function createEnemy(
     lastTokens = tokens;
     rawUpdate(dt, party, tokens, events);
   };
+
+  setLifeRing(lifeRing, hp, profile.maxHp, true);
 
   return enemy;
 }

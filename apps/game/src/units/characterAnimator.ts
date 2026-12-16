@@ -22,6 +22,10 @@ export type CharacterClips = {
   kick: THREE.AnimationClip;
   /** Unarmed straight punch — alternate ally kick-step variety. */
   punch: THREE.AnimationClip;
+  /** Two-hand chop — hostile brute windup. */
+  chop2h: THREE.AnimationClip;
+  /** Dual-wield slice — hostile raider windup. */
+  dualSlice: THREE.AnimationClip;
   /** Jump-chop — kick series Jump finisher (+ extra 1H). */
   jumpChop: THREE.AnimationClip;
   hit: THREE.AnimationClip;
@@ -74,6 +78,8 @@ export type OneShotName =
   | 'stab'
   | 'kick'
   | 'punch'
+  | 'chop2h'
+  | 'dualSlice'
   | 'jumpChop'
   | 'hit'
   | 'hitHeavy'
@@ -252,6 +258,8 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     stab: find(melee.animations, 'Melee_1H_Attack_Stab'),
     kick: find(melee.animations, 'Melee_Unarmed_Attack_Kick'),
     punch: find(melee.animations, 'Melee_Unarmed_Attack_Punch_A'),
+    chop2h: find(melee.animations, 'Melee_2H_Attack_Chop'),
+    dualSlice: find(melee.animations, 'Melee_Dualwield_Attack_Slice'),
     jumpChop: find(melee.animations, 'Melee_1H_Attack_Jump_Chop'),
     hit: find(general.animations, 'Hit_A'),
     hitHeavy: find(general.animations, 'Hit_B'),

@@ -4,6 +4,10 @@ import { enableShadows, fitHeight, loadGltf } from '../assets/loadGltf';
 
 /** GLTFLoader sanitises `handslot.r` → `handslotr`. */
 const HAND_SOCKET = 'handslotr';
+/** Left hand — shield mount (`handslot.l` → `handslotl`). */
+const SHIELD_SOCKET = 'handslotl';
+const SHIELD_PATH = '/models/weapons/shield_round.gltf';
+const SHIELD_SCALE_ID = 'shipped-shield-round';
 
 export type MainCharacterWeaponKind = 'default' | 'light' | 'heavy';
 
@@ -74,6 +78,44 @@ export async function equipMainCharacterWeapon(
   kind: MainCharacterWeaponKind,
 ): Promise<THREE.Object3D | null> {
   return attachSword(characterRoot, kind);
+}
+
+/** KayKit round shield on the left-hand socket (hostile shield guards). */
+export async function attachShield(
+  characterRoot: THREE.Object3D,
+): Promise<THREE.Object3D | null> {
+  const socket = characterRoot.getObjectByName(SHIELD_SOCKET);
+  if (!socket) {
+    console.warn(`[weapon] missing socket "${SHIELD_SOCKET}"`);
+    return null;
+  }
+  clearSocketChildren(socket);
+  const template = await loadWeaponTemplate(SHIELD_PATH);
+  const shield = template.clone(true);
+  enableShadows(shield);
+  fitHeight(
+    shield,
+    targetHeightFor(SHIELD_SCALE_ID, CONFIG.world),
+    'y',
+  );
+  shield.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  socket.add(shield);
+  return shield;
+}
+
+/** Hostile 1H vs 2H right-hand loadout. */
+export type HostileWeaponKind = 'sword1h' | 'axe2h';
+
+const HOSTILE_WEAPON_KIND: Record<HostileWeaponKind, MainCharacterWeaponKind> = {
+  sword1h: 'default',
+  axe2h: 'heavy',
+};
+
+export async function attachHostileWeapon(
+  characterRoot: THREE.Object3D,
+  kind: HostileWeaponKind,
+): Promise<THREE.Object3D | null> {
+  return attachSword(characterRoot, HOSTILE_WEAPON_KIND[kind]);
 }
 
 /**
