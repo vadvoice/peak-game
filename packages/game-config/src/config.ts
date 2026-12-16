@@ -143,14 +143,14 @@ export const CONFIG = {
     allyHitDelayMs: 180,
     allyImpulse: 6,
     allyEngageLeash: 2.2,
-    hetmanIFramesMs: 350,
-    hetmanKnockback: 5,
+    mainCharacterIFramesMs: 350,
+    mainCharacterKnockback: 5,
   },
   dummy: {
     maxHp: 100,
     respawnSec: 4,
   },
-  /** Stage 2c gate guard. Two attackers on a standing Hetman kill in ~6–7 s. */
+  /** Stage 2c gate guard. Two attackers on a standing MainCharacter kill in ~6–7 s. */
   enemy: {
     maxHp: 80,
     moveSpeed: 4.6,
@@ -169,10 +169,10 @@ export const CONFIG = {
       clipEndAt: 0.72,
     },
     staggerMs: 350,
-    maxAttackersOnHetman: 2,
+    maxAttackersOnMainCharacter: 2,
     maxAttackersOnAlly: 1,
     ringRadius: 2.8,
-    hetmanTargetBias: 0.75,
+    mainCharacterTargetBias: 0.75,
     allyPushback: 3.5,
     corpseSinkStartSec: 2.5,
     corpseDespawnSec: 3.5,
@@ -375,8 +375,8 @@ export const CONFIG = {
     sunIntensity: 2.75,
   },
   party: {
-    maxIncludingHetman: 10,
-    /** Stage 2 start: 4 allies (5 with Hetman); scale after playtest. */
+    maxIncludingMainCharacter: 10,
+    /** Stage 2 start: 4 allies (5 with MainCharacter); scale after playtest. */
     allyCount: 4,
     /** Orbit seeds for spawn/reform (not rear-rank Follow). Length ≥ hireable. */
     slotOffsets: [
@@ -466,7 +466,7 @@ export const CONFIG = {
   },
   spawn: {
     /** South hire hub on elongated strip (P4); path runs −Z to fort gate. */
-    hetman: { x: 0, y: 1.5, z: 48 },
+    mainCharacter: { x: 0, y: 1.5, z: 48 },
   },
   /**
    * Village hire hub (Stage 3 / P4) — spacious irregular khutir.
@@ -710,9 +710,9 @@ export const CONFIG = {
   },
 } as const satisfies GameConfig;
 
-/** Hireable slots = party max minus Hetman. */
+/** Hireable slots = party max minus MainCharacter. */
 export function partyHireableMax(
-  maxIncludingHetman: number = CONFIG.party.maxIncludingHetman,
+  maxIncludingMainCharacter: number = CONFIG.party.maxIncludingMainCharacter,
 ): number {
-  return Math.max(0, maxIncludingHetman - 1);
+  return Math.max(0, maxIncludingMainCharacter - 1);
 }

@@ -51,7 +51,7 @@ export type CameraConfig = {
   recenterLerp: number;
   collisionRadius: number;
   collisionPadding: number;
-  /** Look-at lead along Hetman dash dir (metres). */
+  /** Look-at lead along MainCharacter dash dir (metres). */
   dashLookLeadM: number;
   /** How fast dash camera lead decays after burst (ms). */
   dashLeadDecayMs: number;
@@ -144,10 +144,10 @@ export type CombatConfig = {
   allyImpulse: number;
   /** Follow: how far from its slot an ally may step out to fight (m). */
   allyEngageLeash: number;
-  /** Hetman invulnerability after taking a hit. */
-  hetmanIFramesMs: number;
-  /** Hetman knockback start speed when hit (m/s, decays). */
-  hetmanKnockback: number;
+  /** MainCharacter invulnerability after taking a hit. */
+  mainCharacterIFramesMs: number;
+  /** MainCharacter knockback start speed when hit (m/s, decays). */
+  mainCharacterKnockback: number;
 };
 
 export type DummyConfig = {
@@ -184,15 +184,15 @@ export type EnemyConfig = {
   activeMs: number;
   recoverMs: number;
   attackClip: EnemyAttackClipConfig;
-  /** Stun after a Hetman hit; also cancels a windup. */
+  /** Stun after a MainCharacter hit; also cancels a windup. */
   staggerMs: number;
-  /** Attack tokens: simultaneous attackers allowed on the Hetman. */
-  maxAttackersOnHetman: number;
+  /** Attack tokens: simultaneous attackers allowed on the MainCharacter. */
+  maxAttackersOnMainCharacter: number;
   maxAttackersOnAlly: number;
   /** Distance enemies without a token keep from their target. */
   ringRadius: number;
-  /** Distance multiplier for the Hetman when picking a target (< 1 = preferred). */
-  hetmanTargetBias: number;
+  /** Distance multiplier for the MainCharacter when picking a target (< 1 = preferred). */
+  mainCharacterTargetBias: number;
   /** Pushback speed an ally receives when struck (m/s, decays). */
   allyPushback: number;
   /** Seconds after death before sink + fade (knockback plays first). */
@@ -223,7 +223,7 @@ export type DestructiblesConfig = {
   angularDamping: number;
   /** Max intact prop breaks per second (shard/VFX budget). */
   maxBreaksPerSec: number;
-  /** Camera shake amplitude when Hetman breaks a prop. */
+  /** Camera shake amplitude when MainCharacter breaks a prop. */
   shakeAmp: number;
   /** Multiplier on intact destructible collider size (gameplay block, not visual). */
   colliderScale: number;
@@ -238,14 +238,14 @@ export type DestructiblesConfig = {
 
 export type JuiceConfig = {
   hitstopMediumMs: number;
-  /** Hitstop when the Hetman is struck. */
+  /** Hitstop when the MainCharacter is struck. */
   hitstopHurtMs: number;
-  /** Hitstop on a Hetman kill. */
+  /** Hitstop on a MainCharacter kill. */
   hitstopKillMs: number;
   shakeMeleeAmp: number;
   shakeHurtAmp: number;
   shakeKillAmp: number;
-  /** Trauma added on a hard Hetman landing (0–1). */
+  /** Trauma added on a hard MainCharacter landing (0–1). */
   traumaLand: number;
   /** Trauma decay rate (1/s) on the follow cam. */
   traumaDecay: number;
@@ -257,7 +257,7 @@ export type JuiceConfig = {
   trailFadeMs: number;
   /** Active-strike slash ribbon fade (ms). */
   slashFadeMs: number;
-  /** Red screen-edge pulse when the Hetman is hit. */
+  /** Red screen-edge pulse when the MainCharacter is hit. */
   vignetteMs: number;
   /** Steel spark count on saber connect. */
   sparkCount: number;
@@ -283,7 +283,7 @@ export type JuiceConfig = {
 };
 
 export type CommandFeelConfig = {
-  /** Hetman bark squash recover (ms). */
+  /** MainCharacter bark squash recover (ms). */
   barkSquashMs: number;
   barkStretchY: number;
   barkSquashXZ: number;
@@ -499,8 +499,8 @@ export type LightsConfig = {
 };
 
 export type PartyConfig = {
-  /** Max party size including Hetman (hireable = max - 1). */
-  maxIncludingHetman: number;
+  /** Max party size including MainCharacter (hireable = max - 1). */
+  maxIncludingMainCharacter: number;
   /** Stage 2 start ally count (cap later toward hireable max). */
   allyCount: number;
   /**
@@ -531,7 +531,7 @@ export type PartyConfig = {
   holdSlotScale: number;
   /** Charge rush = followMaxSpeed × this (1.25–1.35). */
   chargeSpeedMult: number;
-  /** Hostiles outside this radius of the Hetman are ignored on Charge (m). */
+  /** Hostiles outside this radius of the MainCharacter are ignored on Charge (m). */
   chargeAggroRadius: number;
   /** Brace/scan delay after barking Charge before rush (s). */
   chargeWindupSec: number;
@@ -554,7 +554,7 @@ export type PartyConfig = {
   chargeWhiskerAngleDeg: number;
   /** Ally obstacle whisker length (m). */
   chargeWhiskerLength: number;
-  /** Hetman XZ breadcrumb sample spacing (m). */
+  /** MainCharacter XZ breadcrumb sample spacing (m). */
   trailSampleSpacing: number;
   /** Ring-buffer capacity for Follow trail samples. */
   trailCapacity: number;
@@ -582,7 +582,7 @@ export type OrdersConfig = {
 };
 
 export type SpawnConfig = {
-  hetman: Vec3;
+  mainCharacter: Vec3;
 };
 
 export type HubHousePlacement = {
@@ -707,7 +707,7 @@ export type HubConfig = {
 export type WorldScaleConfig = {
   /** Must be 1 — documents the unit contract. */
   metersPerUnit: number;
-  /** Hetman / player visual height (KayKit squat band ~1.55–1.7). */
+  /** MainCharacter / player visual height (KayKit squat band ~1.55–1.7). */
   humanHeight: number;
   /** Ally visual height. */
   allyHeight: number;

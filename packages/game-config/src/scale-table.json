@@ -1,6 +1,6 @@
 {
   "assets": {
-    "shipped-hetman-barbarian": {
+    "shipped-main-character-barbarian": {
       "path": "apps/game/public/models/characters/Barbarian.glb",
       "nativeHeight": 2.3978,
       "targetKey": "humanHeight",
@@ -578,7 +578,7 @@
       "rotationY": 0,
       "destructible": true,
       "hp": 56,
-      "notes": "Kenney verge fence post @ vergeFenceHeight ~1.2; ~2 Hetman sabers @ 28 dmg"
+      "notes": "Kenney verge fence post @ vergeFenceHeight ~1.2; ~2 MainCharacter sabers @ 28 dmg"
     },
     "prop-wagon": {
       "shape": "box",

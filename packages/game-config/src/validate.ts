@@ -164,8 +164,8 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(combat.allyImpulse >= 0 && combat.allyEngageLeash >= 0)) {
     fail('combat allyImpulse/allyEngageLeash must be >= 0');
   }
-  if (!(combat.hetmanIFramesMs >= 0 && combat.hetmanKnockback >= 0)) {
-    fail('combat hetmanIFramesMs/hetmanKnockback must be >= 0');
+  if (!(combat.mainCharacterIFramesMs >= 0 && combat.mainCharacterKnockback >= 0)) {
+    fail('combat mainCharacterIFramesMs/mainCharacterKnockback must be >= 0');
   }
 
   if (!(dummy.maxHp > 0 && dummy.respawnSec > 0)) {
@@ -176,7 +176,7 @@ export function assertGameConfig(config: GameConfig): void {
     fail('enemy maxHp/attackDamage invalid');
   }
   if (!(enemy.moveSpeed > 0 && enemy.moveSpeed < player.walkSpeed)) {
-    fail('enemy.moveSpeed must be in (0, player.walkSpeed) so the Hetman can always disengage');
+    fail('enemy.moveSpeed must be in (0, player.walkSpeed) so the MainCharacter can always disengage');
   }
   if (!(enemy.aggroRadius > 0 && enemy.leashRadius > enemy.aggroRadius)) {
     fail('enemy.leashRadius must exceed aggroRadius');
@@ -186,7 +186,7 @@ export function assertGameConfig(config: GameConfig): void {
     fail('enemy attackRange/attackConeDot invalid');
   }
   if (!(enemy.windupMs >= 250)) {
-    fail('enemy.windupMs must be >= 250 (every hit on the Hetman is telegraphed)');
+    fail('enemy.windupMs must be >= 250 (every hit on the MainCharacter is telegraphed)');
   }
   if (!(enemy.activeMs > 0)) {
     fail('enemy.activeMs must be > 0');
@@ -212,14 +212,14 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(enemy.recoverMs >= 0 && enemy.staggerMs >= 0)) {
     fail('enemy recoverMs/staggerMs must be >= 0');
   }
-  if (!(enemy.maxAttackersOnHetman >= 1 && enemy.maxAttackersOnAlly >= 1)) {
+  if (!(enemy.maxAttackersOnMainCharacter >= 1 && enemy.maxAttackersOnAlly >= 1)) {
     fail('enemy attack token caps must be >= 1');
   }
   if (!(enemy.ringRadius > enemy.attackRange)) {
     fail('enemy.ringRadius must exceed attackRange');
   }
-  if (!(enemy.hetmanTargetBias > 0 && enemy.allyPushback >= 0)) {
-    fail('enemy hetmanTargetBias/allyPushback invalid');
+  if (!(enemy.mainCharacterTargetBias > 0 && enemy.allyPushback >= 0)) {
+    fail('enemy mainCharacterTargetBias/allyPushback invalid');
   }
   if (
     !(
@@ -677,10 +677,10 @@ export function assertGameConfig(config: GameConfig): void {
     fail('light intensities must be >= 0');
   }
 
-  if (!(party.maxIncludingHetman >= 1)) {
-    fail('party.maxIncludingHetman must be >= 1');
+  if (!(party.maxIncludingMainCharacter >= 1)) {
+    fail('party.maxIncludingMainCharacter must be >= 1');
   }
-  const hireable = party.maxIncludingHetman - 1;
+  const hireable = party.maxIncludingMainCharacter - 1;
   if (!(party.allyCount >= 0 && party.allyCount <= hireable)) {
     fail('party.allyCount must be in 0..hireable');
   }
@@ -786,8 +786,8 @@ export function assertGameConfig(config: GameConfig): void {
     fail('orders.hornMeleeMult must be in [1.05, 1.5]');
   }
 
-  if (!Number.isFinite(spawn.hetman.x + spawn.hetman.y + spawn.hetman.z)) {
-    fail('spawn.hetman must be finite');
+  if (!Number.isFinite(spawn.mainCharacter.x + spawn.mainCharacter.y + spawn.mainCharacter.z)) {
+    fail('spawn.mainCharacter must be finite');
   }
 
   if (!(hub.villagerCount >= 0 && hub.villagerCount <= hireable)) {
@@ -1026,11 +1026,11 @@ export function assertGameConfig(config: GameConfig): void {
     if (!(h > 0)) fail('world.rulerPosts entries must be > 0');
   }
 
-  const hetmanCapsule =
+  const mainCharacterCapsule =
     player.capsuleHalfHeight * 2 + player.capsuleRadius * 2;
-  if (Math.abs(hetmanCapsule - world.humanHeight) > CAPSULE_HEIGHT_EPS) {
+  if (Math.abs(mainCharacterCapsule - world.humanHeight) > CAPSULE_HEIGHT_EPS) {
     fail(
-      `player capsule total (${hetmanCapsule}) must ≈ world.humanHeight (${world.humanHeight})`,
+      `player capsule total (${mainCharacterCapsule}) must ≈ world.humanHeight (${world.humanHeight})`,
     );
   }
   const allyCapsule = party.capsuleHalfHeight * 2 + party.capsuleRadius * 2;
@@ -1048,7 +1048,7 @@ export function assertGameConfig(config: GameConfig): void {
   }
 
   const requiredAssets = [
-    'shipped-hetman-barbarian',
+    'shipped-main-character-barbarian',
     'shipped-ally-knight',
     'shipped-fence-wood-straight',
     'shipped-fence-wood-straight-gate',
