@@ -18,7 +18,7 @@ Catalog of **KayKit Character Animations 1.1** clip names for Rig_Medium / Rig_L
 
 ## Peak Game — main hero verb map
 
-**Canon defaults + Phase A/B checklist:** [main-hero-animation-matrix.md](main-hero-animation-matrix.md).
+**Canon defaults + Phase A/B checklist:** [main-hero-animation-matrix.md](main-hero-animation-matrix.md). **Squad allies:** [ally-animation-matrix.md](ally-animation-matrix.md).
 
 Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/models/animations/`.
 
@@ -29,17 +29,19 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `run` | **`Running_B`** | MovementBasic | Run + sprint (`timeScale`↑); **no `Running_C` in kit 1.1** |
 | `walkBack` | `Walking_Backwards` | MovementAdvanced | Main-hero S (camera-facing) |
 | `strafeLeft` / `strafeRight` | `Running_Strafe_Left` / `_Right` | MovementAdvanced | Main-hero A/D |
-| `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | Melee cycle step 1 |
-| `stab` | `Melee_1H_Attack_Stab` | CombatMelee | Melee cycle step 2 |
+| `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | Melee cycle step 1 (hero + allies) |
+| `stab` | `Melee_1H_Attack_Stab` | CombatMelee | Melee cycle step 2 (hero + allies) |
 | `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Melee cycle step 3 / hostile chop |
-| `slash` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | Melee cycle step 4 |
-| `slashDiagonal` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | Melee cycle step 5 (+ allies `playUpper`) |
+| `slash` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | Melee cycle step 4 (hero + allies) |
+| `slashDiagonal` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | Melee cycle step 5 (hero + allies `playUpper`) |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` | General | Light / heavy flinch |
 | `death` / `deathB` | `Death_A` / `Death_B` | General | KO (hold last frame) |
 | `pickup` | `PickUp` | General | Floor loot `E` |
 | `interact` | `Interact` | General | Chest / horse care / ambient |
 | `jumpFullShort` | `Jump_Full_Short` | MovementBasic | Phase A jump one-shot |
-| `dodgeForward` (+ L/R/Back) | `Dodge_*` | MovementAdvanced | Dash `playFull` |
+| `dodgeForward` (+ L/R/Back) | `Dodge_*` | MovementAdvanced | Hero dash; allies Charge open (`dodgeForward`) |
+| `blocking` | `Melee_Blocking` | CombatMelee | Ally Hold brace `setBrace` (upper; legs live) |
+| `cheering` / `waving` | `Cheering` / `Waving` | Simulation | Ally order ack after hear delay |
 | `lieIdle` | `Lie_Idle` | Simulation | Sleep / rest `setActivity` |
 | `sitIdle` | `Sit_Chair_Idle` | Simulation | Hub bench ambient |
 | `hammering` | `Hammering` | Tools | Hub blacksmith ambient |
@@ -299,7 +301,7 @@ The itch preview (`refs/inspiration/play/…`) advertises categories, not every 
 2. If bundle not in `public/models/animations/`, copy GLB from refs and add `asset-manifest.json` row.
 3. Extend `CharacterClips` + `loadCharacterClips` (and `OneShotName` / `ActivityAnimName` if needed).
 4. Prefer **`playFull`** for committed body moves (jump, dodge, main-hero melee); **`playUpper`** only when legs must keep locomotion (allies / hostiles).
-5. Main-hero defaults live in [main-hero-animation-matrix.md](main-hero-animation-matrix.md) — update that file when changing locked verbs.
+5. Main-hero defaults live in [main-hero-animation-matrix.md](main-hero-animation-matrix.md); ally verbs in [ally-animation-matrix.md](ally-animation-matrix.md) — update those when changing locked verbs.
 6. Update this catalog if you add clips agents should discover by name.
 
 ---

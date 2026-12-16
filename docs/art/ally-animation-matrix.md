@@ -1,0 +1,59 @@
+# Squad allies — KayKit verb map
+
+Locked clip bindings for Peak **squad members** (Knight / hired Rogue, Rig_Medium). Shared pack with the main hero via `loadCharacterClips()`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md). Hero mirror: [main-hero-animation-matrix.md](main-hero-animation-matrix.md).
+
+Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/squad.ts` + `apps/game/src/ai/hostOrders.ts` (+ `ally.ts`).
+
+**Convention:** Allies use **speed-only** loco (`update(dt, horizontalSpeed)` — no camera-relative strafe/back). Prefer **`playUpper`** for melee so legs can settle; **`playFull`** for committed opens (Charge dodge, order ack); **`setBrace(true)`** for Hold upper-body block (legs stay live).
+
+---
+
+## Phase A (now)
+
+| Verb | Clip(s) | Playback | Call site |
+| --- | --- | --- | --- |
+| **Idle / Walk / Run** | `Idle_A` / `Walking_B` / `Running_B` | loco `update(speed)` | `squad.updateAnim` |
+| **Order ack** | `Cheering` / `Waving` (odd/even) | `playFull` after hear delay | `hostOrders` ack phase |
+| **Charge open** | `Dodge_Forward` | `playFull` once after ack | `hostOrders` `chargeDodge` |
+| **Hold brace** | `Melee_Blocking` (upper) | `setBrace(true)` while settled on arc | `hostOrders` Hold |
+| **Hold riposte** | `Melee_Block_Attack` | `playUpper` on first melee step | `tickAllyAttack` Hold |
+| **Hold block hit** | `Melee_Block_Hit` | `playUpper` while `isGuarding` | `ally.takeHit` |
+| **Melee cycle** | same 5-step as hero (`kick`→`stab`→`chop`→`slash`→`slashDiagonal`) | `playUpper` + `CONFIG.combat.meleeCycle` | `tickAllyAttack` |
+| **Hit** | `Hit_A` | `playFull('hit')` when not guarding | `ally.takeHit` |
+
+Out of scope for allies (hero-only): walk back / strafe, dash L/R/Back, jump suite, pickup / lie, death.
+
+---
+
+## Melee cycle (ally)
+
+Same step table as the main hero (`CONFIG.combat.meleeCycle`). Allies advance `ally.meleeStep` on each resolved hit window; idle past `meleeCycle.resetSec` returns to kick.
+
+| # | Id | Clip key | KayKit name |
+| --- | --- | --- | --- |
+| 1 | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
+| 2 | `stab` | `stab` | `Melee_1H_Attack_Stab` |
+| 3 | `chop` | `chop` | `Melee_1H_Attack_Chop` |
+| 4 | `horizontal` | `slash` | `Melee_1H_Attack_Slice_Horizontal` |
+| 5 | `slice` | `slashDiagonal` | `Melee_1H_Attack_Slice_Diagonal` |
+
+Damage = `CONFIG.combat.allyDamage × step.damageScale`. Horn buff scales Charge cooldown / upper `timeScale` via `hornMeleeMult`.
+
+---
+
+## Orders ↔ anim
+
+| Order | Loco | Extra |
+| --- | --- | --- |
+| `none` | idle / slow walk catch-up | no combat seek |
+| `follow` (Form Up) | walk/run living flock (`formWalk` / `formCatchUp`); floor `formMinKeepSpeed` | hear→ack; melee if foe already in `allyRange` |
+| `hold` | shuffle at `holdShuffle` to drifting Hetman-anchored arc → brace | hear→ack; `setBrace`; riposte `blockAttack`; melee in range only (no chase) |
+| `charge` | dodge burst then `chargeJog` seek | hear→ack→`Dodge_Forward`→jog→melee; empty aggro → `none` |
+
+---
+
+## Checklist
+
+1. Verb map — this file.
+2. Shared clips already shipped (MovementAdvanced + CombatMelee block suite + Simulation Cheering/Waving).
+3. Code — `hostOrders` FSM; `squad` separation / stuck / hire; loco via `characterAnimator.update`.

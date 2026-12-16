@@ -61,7 +61,7 @@ Styles: [`apps/game/src/styles/main.css`](../apps/game/src/styles/main.css) (`.i
 ## 4. Input & gameplay (unchanged by prompt)
 
 - **LAW:** `InputActions.consumeInteract()` → same handlers: `lootPickups.take`, `lootChests.tryOpen`, `villagePeople.take` + `squad.tryHire`.
-- **LAW:** Hire uses async `hireBusy` gate; failed full party calls `villagePeople.restore`.
+- **LAW:** Hire uses async `hireBusy` gate through `CONFIG.hub.hireCommitDelayMs` (Interact on Hetman + villager, then promote); failed full party calls `villagePeople.restore`.
 
 ## 5. Adding a new `E` target
 

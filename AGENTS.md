@@ -4,8 +4,9 @@
 
 - **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — main character move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
 - **Main character + rank (2026-12-16):** Runtime type `MainCharacter` (`mainCharacterController.ts`); brotherhood rank in `@peak/contracts` (`CossackRank`, default **Kozak** → Hetman); **Hetman** is a rank title, not the player type name.
-- **Stage 2 playable (2026-12-12):** Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka deferred until NavMesh (physics-and-navigation-rules §5).
-- **Directional loco + keep-up flock (2026-12-16):** Main-hero body faces camera; W/S/A/D → walk/run / walkBack / strafe; Follow = soft keep-up orbit (`keepUpRadius` / `keepUpComfort`), not rear-rank slots; Hold freezes in place; Charge unchanged.
+- **Stage 2 playable (2026-12-12):** Squad orders + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka deferred until NavMesh (physics-and-navigation-rules §5).
+- **Directional loco (2026-12-16):** Main-hero body faces camera; W/S/A/D → walk/run / walkBack / strafe.
+- **Cossack host orders (2026-12-16):** Default `none` (loose `looseLeash`); `1` Form Up = living flock (`formWalk` / `formMinKeepSpeed`); `2` Hold = drifting saber-wall + brace/riposte; `3` Charge = hear→ack→`Dodge_Forward`→`chargeJog`; toggle / Esc clears; empty Charge → `none`. Ally verbs: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md).
 - **Stage 2b closed (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies.
 - **Main-hero anim Phase A (2026-12-16):** Verb map [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md) — defaults `Walking_B` / `Running_B` / `PickUp` / `Lie_Idle` / `Hit_A|B`; MovementAdvanced shipped for dash `Dodge_*`; CombatRanged = Phase B.
 - **Melee cycle (2026-12-16):** F/LMB kick→stab→chop→horizontal→slice (`combat.meleeCycle`); replaces old saber/kick series.
@@ -29,7 +30,7 @@
 - **D1–D2 destructibles (2026-12-13):** Barrels/crates/verge fence posts — scale-table HP, shard pool, `propBreak` juice; break via saber / ally melee / Charge only; §4.8c.
 - **Hetman dash (2026-12-13):** Double-tap Shift (camera-relative move dir) + juice layers per `docs/game-design-and-tech.md` §1.7 / §4.9; host playtest for tuning.
 - **Stage 3 command feel (2026-12-13):** Follow/Hold/Charge bark squash + pooled ground pulse + staggered ally hops + stance offsets; Horn gold pulse/sparks + trauma.
-- **Charge rewrite (2026-12-14):** Windup → Hetman-radius rush (whisker detour around props) → engage at `allyRange` with normal saber ticks; KCC locomotion; one opening momentum impulse; Horn buff; auto-Follow on empty aggro.
+- **Charge rewrite (2026-12-16):** Staggered hear→ack→dodge → `chargeJog` seek (Hetman-leashed, whisker detour) → engage at `allyRange`; Horn = melee + small jog nudge (not rocket); auto-`none` on empty aggro.
 - **Loot chests sandbox (2026-12-13):** Three iron chests in a row (gold / light / heavy); full reveal → floor eject; `E` pick + primary drop-swap; world E interact prompt (§1.8 / §4.10).
 - **Interact UX (2026-12-16):** Nearest-target `E` chip + action bar — canon [interact-prompt-rules.md](docs/interact-prompt-rules.md) (no outline, no prop float, no proximity toast).
 - **Hostile fight read (2026-12-16):** Chop clip synced to `CONFIG.enemy.windupMs` / `activeMs` / `recoverMs`; HP arc on ground ring after damage; heightfield capsule spawn (no `hostileSpawnY` float); light flinch on ally ticks.
@@ -43,7 +44,7 @@
 - `docs/GDD.md` — One-page GDD (expand with `game-docs` when core loop exists).
 - `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
 - `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
-- `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md).
+- `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md); ally verb map: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md).
 - `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**).
 - `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
 - `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).

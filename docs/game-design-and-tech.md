@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **Directional loco + keep-up flock (2026-12-16)** — camera-facing hero strafe/back; Follow = soft keep-up; Hold/Charge + whiskers (§4.8d). Streaming / W1 deferred.  
+> Status: **Cossack host orders (2026-12-16)** — Form Up living flock; Hold = drifting saber-wall; Charge = hear→ack→dodge→jog; ally anim matrix. Streaming / W1 deferred.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -48,9 +48,10 @@ Fight (melee/pistol) ⇄ Bark order (1–2 keys / radial) ⇄ Squad executes for
 
 | Order | Input intent | Squad behavior |
 | --- | --- | --- |
-| Follow | Default | Hold relative slots behind/beside Hetman |
-| Hold | Defensive | Freeze on current slots; raise bucklers / form line |
-| Charge | Aggression | Break formation → rush nearest enemy cluster |
+| *(none)* | Default | Loose slow catch-up when far; no combat seek |
+| Form Up (`1`) | Form up | Living host flock — hear→ack, tempo match, never freeze idle (toggle / Esc clears) |
+| Hold (`2`) | Defensive | Drifting saber-wall arc with Hetman; shuffle → brace; fight in range only |
+| Charge (`3`) | Aggression | Staggered hear→ack→`Dodge_Forward`→combat jog → melee |
 | Volley | Ranged | Striltsi stop, fire, then reload (Hetman may still move) |
 | Tabor | Cover | Move to wagon/pavise props; use as mobile hard cover |
 | Horn / Bulava | Buff | Short morale/speed aura (Hetman ability, not permanent) |
@@ -98,8 +99,8 @@ Observed (~68s vertical gameplay capture):
 
 | Trait | Observation | Peak rule |
 | --- | --- | --- |
-| Follow | Allies pack **tight** behind/beside commander like one organism | Default = elastic slot seek (independent XZ + ground Y); irregular spacing; **no jump-sync** with Hetman |
-| Formation | Shield wall / overhead shields in approach; breaks into melee scrum | Hold = denser slots; Charge = abandon slots → rush |
+| Follow | Allies pack **tight** behind/beside commander like one organism | Form Up = living flock (`formWalk` / `formMinKeepSpeed`); irregular spacing; **no jump-sync** with Hetman |
+| Formation | Shield wall / overhead shields in approach; breaks into melee scrum | Hold = drifting saber-wall; Charge = hear→dodge→jog rush |
 | Scale | ~handful to ~dozen allies on screen | Cap **10** total — browser- and readability-friendly |
 | Leader ID | Red crest/cape pops from identical squad | Hetman needs a strong silhouette accent (plume/hat/glow sash) |
 
@@ -866,7 +867,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 ### 4.5 Stage 2 — Squad Follow / Orders
 
-**Goal:** Commander-in-the-fray — walk the greybox approach path with a tight host packing behind the Hetman; bark Follow / Hold / Charge.
+**Goal:** Commander-in-the-fray — default **no order** (loose slow catch-up); bark Follow / Hold / Charge; toggle active order or Esc clears back to none.
 
 **Out of scope:** Yuka/NavMesh (optional 2e if ramps break lerp), hiring UI, Volley/Tabor, role variety, Ukrainian VO, full §1.6 saber VFX stack.
 
@@ -874,26 +875,26 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 | ID | Requirement |
 | --- | --- |
-| S2-01 | Spawn `CONFIG.party.allyCount` kinematic ally capsules (Stage 2 start = 4) in irregular tight slots behind Hetman |
-| S2-02 | Default **Follow**: elastic seek to Hetman-relative XZ slots (capped speed + catch-up + separation); ground-ray Y independent of Hetman jump |
-| S2-03 | **Hold** (`2`): denser frozen world-space slots (`holdSlotScale`); Hetman may leave the line |
-| S2-04 | **Charge** (`3`): windup brace (`chargeWindupSec`) then rush; Hetman-leashed aggro; weighted fan-out; ally KCC vs PROP/GROUND (no teleport); contact + momentum opening; Horn buff; auto-Follow if no local foes |
-| S2-05 | **Follow** (`1`): restore slot pursuit |
-| S2-06 | English bark toasts (Monomakh): `Follow!` / `Hold the line!` / `Charge!` |
-| S2-07 | Horn (`R`): toast + cooldown; timed buff (`hornBuffMs`) grants Charge move/melee mult while order is Charge |
-| S2-08 | One melee/impact SFX stub (procedural) on saber; bark cue on orders |
+| S2-01 | Spawn `CONFIG.party.allyCount` kinematic allies (Stage 2 start = 4) on a soft orbit; ground-ray Y independent of hero jump |
+| S2-02 | Default **`none`**: allies idle near hero; only slowly catch up beyond `looseLeash` at `looseMaxSpeed` — no orbit pressure, no combat seek |
+| S2-03 | **Form Up** (`1`): living keep-up flock — hear→ack, jittered orbit at `keepUpComfort` ± `keepUpJitter`, `formWalk` / `formCatchUp`, floor `formMinKeepSpeed`; toggle again → `none` |
+| S2-04 | **Hold** (`2`): Hetman-anchored front arc (`holdArc*` + `holdAnchorLagSec`) drifts with hero; shuffle at `holdShuffle`; brace (`setBrace` / `Melee_Blocking`); melee/riposte in range only — no chase off the line |
+| S2-05 | **Charge** (`3`): staggered hear→ack→`Dodge_Forward`→seek at `chargeJog` (not catch-up sprint); Hetman-leashed aggro; engage = ally melee cycle; Horn = melee + small jog nudge; empty aggro → auto `none` |
+| S2-06 | Clear: press active order again or **Esc** → `none` (no bark) |
+| S2-07 | English bark toasts (Monomakh): `Form up!` / `Hold the line!` / `Charge!` |
+| S2-08 | Horn (`R`): toast + cooldown; timed buff (`hornBuffMs`) grants Charge melee mult + small jog nudge (`hornChargeSpeedMult` ≤ 1.08) |
 | S2-09 | Party tunables live in `@peak/game-config` (`CONFIG.party` / `CONFIG.orders`); `Layers.ALLY` |
-| S2-10 | Cap growth later toward `partyHireableMax()`; do not exceed `maxIncludingHetman` |
+| S2-10 | Cap growth later toward `partyHireableMax()`; do not exceed `maxIncludingMainCharacter` |
+| S2-11 | Ally anim verbs per [ally-animation-matrix.md](./art/ally-animation-matrix.md) (ack + Charge dodge + Hold brace/riposte + melee cycle) |
 
 #### Acceptance criteria
 
-1. `pnpm --filter @peak/game dev` → playable with 4 allies packing tight on Follow.
-2. Camera-relative move/sprint drags the blob with visible catch-up lag; Hetman turn swings formation yaw; spacing reads uneven/natural.
-3. Hetman jump does **not** lift allies — they stay grounded and keep seeking slots.
-4. Hold densifies the line; Charge breaks into local hostiles (Hetman bubble, not map-wide); allies slide on props/walls; Follow reforms (manual or auto after empty aggro).
+1. `pnpm --filter @peak/game dev` → spawn with no order highlighted; walk far → slow catch-up only.
+2. `1` → Form Up living cloud (no idle freeze >0.3 s while ordered); `1` again or Esc → none.
+3. Near hostiles, `2` → front arc between you and the cluster; wall **drifts** when you move; braces when settled; fights in range without abandoning the line.
+4. `3` → rear ranks delay, ack, dodge, then jog into melee (not catch-up sprint); empty aggro → none.
 5. Order barks + horn cooldown toast readable (Arsenal/Monomakh hierarchy).
-6. Approach-path fantasy: host packs behind commander in one greybox chunk.
-7. Yuka not required to pass — add only if ground-seek fails on ramps/stakes.
+6. Yuka not required to pass — add only if ground-seek fails on ramps/stakes.
 
 ### 4.6 Stage 2b — Combat readability (greybox skirmish)
 
@@ -909,7 +910,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | S2b-02 | Dummies have HP / death / respawn (`CONFIG.dummy`); Charge contact applies `chargeDamage` |
 | S2b-03 | On saber connect: §1.6 impact core — hitstop + emissive flash + stylized splat + follow-cam shake (`CONFIG.juice`); `prefers-reduced-motion` skips shake |
 | S2b-04 | Impact SFX only when at least one dummy is hit |
-| S2b-05 | KayKit `Idle_A` / `Walking_B` / `Running_B` on main hero + 4 Knight allies via `AnimationMixer`; speed-driven crossfade (see `docs/art/main-hero-animation-matrix.md`) |
+| S2b-05 | KayKit `Idle_A` / `Walking_B` / `Running_B` on main hero + 4 Knight allies via `AnimationMixer`; speed-driven crossfade (see `docs/art/main-hero-animation-matrix.md`, `docs/art/ally-animation-matrix.md`) |
 | S2b-06 | Combat / juice / dummy tunables live in `@peak/game-config`; shipped GLBs listed in `docs/art/asset-manifest.json` |
 
 #### Acceptance criteria
@@ -933,7 +934,7 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | --- | --- |
 | S2c-00 | Shared `Damageable` + `sweepCone` + combat event queue; saber / Charge / juice no longer hard-typed to `Dummy`; player-involved hitstop only; mixers get `dt = 0` during freeze |
 | S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
-| S2c-02 | Allies saber-tick on Follow (leash), Hold (anvil), Charge (per-ally nearest + contact impulse); light-tier juice; allies flinch/pushback but do not lose HP |
+| S2c-02 | Allies melee-cycle on Follow / Hold (in range only) / Charge (per-ally nearest); light-tier juice; allies flinch/pushback but do not lose HP |
 | S2c-03 | KayKit 1H swing clip (upper-body layer) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–5 (authored ribbon + procedural slash×mask; not live tip sampling); whoosh on swing vs impact on connect |
 | S2c-04 | Combatants on the strip are skinned hostile Knights (cold tint, no cape, ground ring). Practice dummy capsules are not spawned |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
@@ -946,11 +947,11 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 
 Tunables: `CONFIG.enemy` / `CONFIG.encounter` / extended `CONFIG.combat` / `CONFIG.hp` / `CONFIG.juice` in `@peak/game-config`.
 
-### 4.8 Independent hero + keep-up flock (was M1 formation)
+### 4.8 Independent hero + squad orders (was M1 formation)
 
-**Goal:** Main hero moves freely with camera-facing directional loco (forward / back / strafe). Allies accompany as a soft keep-up flock and obey Hold/Charge — not a rear-rank formation blob.
+**Goal:** Main hero moves freely with camera-facing directional loco. Default squad state is **no command** (loose leash). Form Up is an explicit living flock; Hold is a Hetman-anchored drifting saber-wall; Charge is a staggered hear→dodge→jog attack signal.
 
-**Out of scope:** ally directional strafe/back clips, Yuka/NavMesh, new orders. Whiskers: §4.8d. Solid props: §4.8b.
+**Out of scope:** ally directional strafe/back clips, Yuka/NavMesh. Whiskers: §4.8d. Solid props: §4.8b. Full order table: §4.5.
 
 #### Requirements
 
@@ -958,18 +959,18 @@ Tunables: `CONFIG.enemy` / `CONFIG.encounter` / extended `CONFIG.combat` / `CONF
 | --- | --- |
 | M1-01 | Keep player↔ally (and ally↔ally) Rapier non-colliding; soft separation only |
 | M1-02 | Main-hero body yaw tracks camera forward; WASD camera-relative; loco uses walk/run / `Walking_Backwards` / `Running_Strafe_*` |
-| M1-03 | Follow: soft keep-up — catch up beyond `keepUpRadius`, prefer orbit at `keepUpComfort`; no continuous rear-slot seek |
-| M1-04 | Follow: if path to target blocked → trail breadcrumb fallback; stuck snap near hero |
-| M1-05 | Hold freezes allies at current world positions; Charge rush/engage unchanged; trail resets on reform/respawn |
+| M1-03 | Default `none`: catch up only beyond `looseLeash` at `looseMaxSpeed`; Form Up = liquid jittered keep-up (`keepUp*` + `formWalk` / `formCatchUp` / `formMinKeepSpeed`) |
+| M1-04 | Form Up: if path to target blocked → trail breadcrumb fallback; stuck snap near hero |
+| M1-05 | Hold = drifting front arc (`holdAnchorLagSec`); Charge = hear→ack→dodge→`chargeJog`; empty Charge aggro → `none`; trail resets on reform/respawn |
 
 #### Acceptance criteria
 
 1. Hire to `partyHireableMax()` (9); Follow through the open gate without requiring a rear-file snake.
 2. W/S/A/D at fixed camera: forward walk/run, back walk, left/right strafe; body stays camera-facing.
-3. Hetman never stops because of allies (collision filters unchanged).
-4. Open-field Follow reads as a loose cloud that keeps up, not a tight pack locked behind the hero.
+3. Main character never stops because of allies (collision filters unchanged).
+4. Open-field Follow reads as a liquid cloud; no-command reads as idle until distance grows large.
 
-Tunables: `CONFIG.party.keepUpRadius` / `keepUpComfort` / `follow*` / `trail*` in `@peak/game-config`.
+Tunables: `CONFIG.party.loose*` / `keepUp*` / `form*` / `hold*` / `chargeJog*` / `orderReact*` / `trail*` in `@peak/game-config`.
 
 ### 4.8b Solid props — map collision (P1 follow-on)
 
