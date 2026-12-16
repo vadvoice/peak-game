@@ -1,4 +1,6 @@
-export type Order = 'follow' | 'hold' | 'charge';
+export type Order = 'none' | 'follow' | 'hold' | 'charge';
+
+export type OrderCommand = Exclude<Order, 'none'>;
 
 export type OrderState = {
   current: Order;
@@ -6,7 +8,7 @@ export type OrderState = {
 };
 
 export function createOrderState(
-  initial: Order = 'follow',
+  initial: Order = 'none',
 ): OrderState {
   let current: Order = initial;
   return {
@@ -19,8 +21,13 @@ export function createOrderState(
   };
 }
 
-export const ORDER_BARKS: Record<Order, string> = {
-  follow: 'Follow!',
+export const ORDER_BARKS: Record<OrderCommand, string> = {
+  follow: 'Form up!',
   hold: 'Hold the line!',
   charge: 'Charge!',
 };
+
+/** Toggle: same command again clears to none; otherwise apply. */
+export function toggleOrder(current: Order, next: OrderCommand): Order {
+  return current === next ? 'none' : next;
+}
