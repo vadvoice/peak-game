@@ -561,6 +561,104 @@
     "notes": "Forest fox; Idle/Walk/Eating/Gallop. Atmosphere only."
   },
   {
+    "id": "shipped-animal-wolf",
+    "path": "apps/game/public/models/animals/Wolf.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Wolf",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest wolf; alert + flee. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-husky",
+    "path": "apps/game/public/models/animals/Husky.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Husky",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest husky; atmosphere only."
+  },
+  {
+    "id": "shipped-animal-shiba",
+    "path": "apps/game/public/models/animals/ShibaInu.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Shiba Inu",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest shiba; atmosphere only."
+  },
+  {
+    "id": "shipped-animal-cow",
+    "path": "apps/game/public/models/animals/Cow.gltf",
+    "role": "fauna-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Cow",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub livestock; graze + short flee. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-horse",
+    "path": "apps/game/public/models/animals/Horse.gltf",
+    "role": "fauna-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Horse",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub livestock near wagon lane; atmosphere only."
+  },
+  {
+    "id": "shipped-animal-alpaca",
+    "path": "apps/game/public/models/animals/Alpaca.gltf",
+    "role": "fauna-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Alpaca",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub east croft alpaca; atmosphere only."
+  },
+  {
+    "id": "shipped-animal-donkey",
+    "path": "apps/game/public/models/animals/Donkey.gltf",
+    "role": "fauna-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Donkey",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft donkey; atmosphere only."
+  },
+  {
     "id": "shipped-stall-empty",
     "path": "apps/game/public/models/props/Stall_Empty.gltf",
     "role": "environment-prop-hub",
