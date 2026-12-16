@@ -33,7 +33,7 @@
 - **Charge rewrite (2026-12-16):** Staggered hear→ack→dodge → `chargeJog` seek (Hetman-leashed, whisker detour) → engage at `allyRange`; Horn = melee + small jog nudge (not rocket); auto-`none` on empty aggro.
 - **Loot chests sandbox (2026-12-13):** Three iron chests in a row (gold / light / heavy); full reveal → floor eject; `E` pick + primary drop-swap; world E interact prompt (§1.8 / §4.10).
 - **Interact UX (2026-12-16):** Nearest-target `E` chip + action bar — canon [interact-prompt-rules.md](docs/interact-prompt-rules.md) (no outline, no prop float, no proximity toast).
-- **Hostile fight read (2026-12-16):** Chop clip synced to `CONFIG.enemy.windupMs` / `activeMs` / `recoverMs`; HP arc on ground ring after damage; heightfield capsule spawn (no `hostileSpawnY` float); light flinch on ally ticks.
+- **Hostile fight read (2026-12-17):** Three archetypes (`shieldGuard` / `twoHandBrute` / `lightRaider`) — [hostile-archetype-matrix.md](docs/art/hostile-archetype-matrix.md); single ground **life ring** = HP; windup **telegraph** separate; shield brace + KayKit `shield_round`.
 - **Ally anim + HP (2026-12-16):** Shared KayKit pack + `allyCombatFeel` — melee `clipEndAt`, kick/punch by `slotIndex`, `Hit_B`, `Death_A|B`; Kozak `allyMaxHp` / guard scale / corpse despawn; reform revives survivors.
 
 ## Repository Layout

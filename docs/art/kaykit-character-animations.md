@@ -32,7 +32,9 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | Melee cycle step 1 (hero; allies even slot) |
 | `punch` | `Melee_Unarmed_Attack_Punch_A` | CombatMelee | Ally melee step 1 (odd slot) — kick variety |
 | `stab` | `Melee_1H_Attack_Stab` | CombatMelee | Melee cycle step 2 (hero + allies) |
-| `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Melee cycle step 3 / hostile chop |
+| `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Melee cycle step 3 / shield-guard hostile chop |
+| `chop2h` | `Melee_2H_Attack_Chop` | CombatMelee | Two-hand brute hostile windup |
+| `dualSlice` | `Melee_Dualwield_Attack_Slice` | CombatMelee | Light raider hostile windup |
 | `slash` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | Melee cycle step 4 (hero + allies) |
 | `slashDiagonal` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | Melee cycle step 5 (hero + allies `playUpper`) |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` | General | Light / heavy flinch |

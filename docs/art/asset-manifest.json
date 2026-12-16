@@ -1289,6 +1289,20 @@
     "notes": "1H slash/chop/block for Stage 2c + main-hero combo. Kit: kaykit-character-animations-1.1."
   },
   {
+    "id": "shipped-shield-round",
+    "path": "apps/game/public/models/weapons/shield_round.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 shield_round",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hostile shield guard left-hand socket. Scale: scale-table.json shipped-shield-round."
+  },
+  {
     "id": "shipped-sword-1handed",
     "path": "apps/game/public/models/weapons/sword_1handed.gltf",
     "role": "weapon",

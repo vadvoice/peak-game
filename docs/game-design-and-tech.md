@@ -936,7 +936,7 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
 | S2c-02 | Allies melee-cycle on Follow / Hold (in range only) / Charge (per-ally nearest); KayKit hit/death parity + `allyMaxHp`; corpse despawn frees hire slot |
 | S2c-03 | KayKit 1H swing clip (upper-body layer) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–5 (authored ribbon + procedural slash×mask; not live tip sampling); whoosh on swing vs impact on connect |
-| S2c-04 | Combatants on the strip are skinned hostile Knights (cold tint, no cape, ground ring). Practice dummy capsules are not spawned |
+| S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; windup telegraph separate. Practice dummy capsules are not spawned |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
 
 #### Acceptance criteria
