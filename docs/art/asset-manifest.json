@@ -39,7 +39,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Locomotion/melee/ranged for KayKit rigs. Kit payload gitignored."
+    "notes": "Locomotion/melee/ranged for KayKit rigs. Main-hero verb map: docs/art/main-hero-animation-matrix.md. Kit payload gitignored."
   },
   {
     "id": "kaykit-medieval-builder-1.0",
@@ -236,7 +236,21 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Walking_A / Running_A for Rig_Medium. Kit: kaykit-character-animations-1.1."
+    "notes": "Walking_B / Running_B / Jump_* for Rig_Medium (main-hero defaults). Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-rig-medium-movement-advanced",
+    "path": "apps/game/public/models/animations/Rig_Medium_MovementAdvanced.glb",
+    "role": "animation-locomotion-advanced",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium MovementAdvanced",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Dodge_* / strafe / sneak for Phase A dash. Kit: kaykit-character-animations-1.1. Matrix: main-hero-animation-matrix.md."
   },
   {
     "id": "shipped-rig-medium-general",
@@ -250,7 +264,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Idle_A / Interact for Rig_Medium. Kit: kaykit-character-animations-1.1."
+    "notes": "Idle_A / PickUp / Interact / Hit_A|B / Death_A|B. Kit: kaykit-character-animations-1.1."
   },
   {
     "id": "shipped-rig-medium-tools",
@@ -278,7 +292,21 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Sit_Chair_Idle for hub bench ambient NPCs. Kit: kaykit-character-animations-1.1."
+    "notes": "Sit_Chair_* / Lie_* for hub bench + main-hero rest. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "phase-b-rig-medium-combat-ranged",
+    "path": "refs/assets/animations/KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
+    "role": "animation-ranged-phase-b",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium CombatRanged",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase B only — bow / gun / magic. Do not copy to public until ranged loadouts ship. Matrix: main-hero-animation-matrix.md."
   },
   {
     "id": "shipped-bench",
@@ -1160,7 +1188,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "1H slash/chop clips for Stage 2c. Kit: kaykit-character-animations-1.1."
+    "notes": "1H slash/chop/block for Stage 2c + main-hero combo. Kit: kaykit-character-animations-1.1."
   },
   {
     "id": "shipped-sword-1handed",
