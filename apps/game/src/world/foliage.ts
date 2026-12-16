@@ -5,6 +5,7 @@ import type { PhysicsWorld } from '../physics/world';
 import { riverCenterX } from './landform';
 import { groundedInstanceY } from './seatBounds';
 import { mountSolid } from './seatSolid';
+import { blocksPlayCorridor } from './playCorridor';
 import { wildness } from './settlement';
 import type { HeightSampler } from './types';
 
@@ -42,19 +43,6 @@ function makeRand(seed0: number): () => number {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
-}
-
-/** Keep combat path, hub clearing, fort/gate pad clear of dense cover. */
-function blocksPlayCorridor(x: number, z: number): boolean {
-  const pathClear = CONFIG.landform.pathHalfWidthM + 1.1;
-  if (Math.abs(x) < pathClear && z > -40 && z < 58) return true;
-  // Hire hub (spacious khutir clearing)
-  if (Math.hypot(x, z - 50) < 26) return true;
-  // Fort / gate yard
-  if (Math.hypot(x, z + 26) < 13) return true;
-  // Gate approach throat
-  if (Math.abs(x) < 6 && z > -40 && z < -18) return true;
-  return false;
 }
 
 function nearRiverBank(x: number, z: number): boolean {
