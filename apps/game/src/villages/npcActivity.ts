@@ -7,7 +7,7 @@ import {
 import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import type { PhysicsWorld } from '../physics/world';
 import type { ActivityAnimName } from '../units/characterAnimator';
-import { moveAlly } from '../units/allyMove';
+import { maybeHopAfterBlockedMove, moveAlly } from '../units/allyMove';
 import type { Villager } from '../units/villager';
 
 export type ActivityNpc = Villager & {
@@ -73,7 +73,19 @@ export function stepActivityNpc(
     vx = steered.vx;
     vz = steered.vz;
   }
+  const before = npc.body.translation();
   moveAlly(npc, vx, vz, dt);
+  const after = npc.body.translation();
+  maybeHopAfterBlockedMove(
+    npc,
+    physics.rapier,
+    physics.world,
+    vx,
+    vz,
+    after.x - before.x,
+    after.z - before.z,
+    dt,
+  );
 
   const flen = Math.hypot(step.faceX, step.faceZ);
   if (flen > 1e-3) {

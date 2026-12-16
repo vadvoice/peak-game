@@ -22,6 +22,7 @@ export { faunaMotionForKind, FAUNA_KINDS } from './faunaProfile';
 export type { FaunaMotionProfile, FaunaResolvedSpecies } from './faunaProfile';
 export {
   SCALE_TABLE,
+  hitsToBreakHp,
   runtimeScaleFor,
   targetHeightFor,
 } from './scaleTable';

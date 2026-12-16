@@ -193,30 +193,46 @@ export function nearestInCone<T extends Damageable>(
 export type SwingTargets = {
   /** Hostiles, dummies, party — all in cone. */
   units: Damageable[];
-  /** At most one neutral destructible (nearest in cone). */
+  /**
+   * Neutral destructibles in cone (nearest-first).
+   * Dense smash walls can clear several props per swing; break budget still caps VFX.
+   */
+  props: Damageable[];
+  /** @deprecated Prefer `props[0]` — nearest neutral for callers that expect one. */
   prop: Damageable | null;
 };
 
 const swingUnitsScratch: Damageable[] = [];
+const swingPropsScratch: Damageable[] = [];
 
 /**
- * Split a swing cone: every non-neutral in cone; a single nearest neutral prop.
- * Reuses internal scratch for `units` — consume before the next call.
+ * Split a swing cone: every non-neutral in cone; all neutrals nearest-first.
+ * Reuses internal scratch — consume before the next call.
  */
 export function resolveSwingTargets(
   q: ConeQuery,
   combatTargets: readonly Damageable[],
 ): SwingTargets {
   swingUnitsScratch.length = 0;
+  swingPropsScratch.length = 0;
   for (let i = 0; i < combatTargets.length; i++) {
     const target = combatTargets[i]!;
-    if (!target.alive || target.team === 'neutral') continue;
+    if (!target.alive) continue;
     const p = queryPoint(q, target);
     if (!inCone(q, p, p.dist)) continue;
-    swingUnitsScratch.push(target);
+    if (target.team === 'neutral') swingPropsScratch.push(target);
+    else swingUnitsScratch.push(target);
   }
-  const prop = nearestInCone(q, combatTargets, 'neutral');
-  return { units: swingUnitsScratch, prop };
+  swingPropsScratch.sort((a, b) => {
+    const da = queryPoint(q, a).dist;
+    const db = queryPoint(q, b).dist;
+    return da - db;
+  });
+  return {
+    units: swingUnitsScratch,
+    props: swingPropsScratch,
+    prop: swingPropsScratch[0] ?? null,
+  };
 }
 
 /** Nearest alive target on XZ within `maxRange`, or null. */

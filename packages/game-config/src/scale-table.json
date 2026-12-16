@@ -589,7 +589,10 @@
         0
       ],
       "rotationY": 0,
-      "notes": "local barrel @ propHeight scale 1.1136"
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "local barrel @ propHeight scale 1.1136; ~3 MainCharacter sabers @ 28 dmg"
     },
     "prop-crate": {
       "shape": "box",
@@ -604,7 +607,10 @@
         0
       ],
       "rotationY": 0,
-      "notes": "local crate @ propHeight scale 1.0742"
+      "destructible": true,
+      "hp": 112,
+      "breakProfile": "wood",
+      "notes": "local crate @ propHeight scale 1.0742; ~4 MainCharacter sabers @ 28 dmg"
     },
     "prop-loot-chest-iron": {
       "shape": "box",
@@ -634,6 +640,7 @@
       "rotationY": 0,
       "destructible": true,
       "hp": 56,
+      "breakProfile": "wood",
       "notes": "Kenney verge fence post @ vergeFenceHeight ~1.2; ~2 MainCharacter sabers @ 28 dmg"
     },
     "prop-wagon": {
@@ -680,6 +687,75 @@
       ],
       "rotationY": 0,
       "notes": "local watchtower footprint Y=1.4m xz*0.65 @ watchtowerHeight"
+    },
+    "prop-hub-fence": {
+      "shape": "capsule",
+      "capsuleHalfHeight": 0.45,
+      "capsuleRadius": 0.12,
+      "position": [
+        0,
+        0.6,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Hub yard fence segment; ~2 sabers @ 28; thin capsule so post gaps stay passable"
+    },
+    "prop-hub-stall": {
+      "shape": "box",
+      "halfExtents": [
+        0.7,
+        0.45,
+        0.5
+      ],
+      "position": [
+        0,
+        0.45,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 112,
+      "breakProfile": "wood",
+      "notes": "Hub stall / stall-cart wood; ~4 sabers; footprint collider at runtime"
+    },
+    "prop-hub-crate": {
+      "shape": "box",
+      "halfExtents": [
+        0.4,
+        0.28,
+        0.4
+      ],
+      "position": [
+        0,
+        0.28,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hub farm crate / bucket / barrel-apples; ~3 sabers"
+    },
+    "prop-hub-bench": {
+      "shape": "box",
+      "halfExtents": [
+        0.7,
+        0.28,
+        0.25
+      ],
+      "position": [
+        0,
+        0.28,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hub bench; ~3 sabers; walk-on via autostep"
     }
   }
 }

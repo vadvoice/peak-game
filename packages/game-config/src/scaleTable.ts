@@ -29,7 +29,20 @@ export type ScaleColliderEntry = {
   destructible?: boolean;
   /** Break HP; required when destructible is true. */
   hp?: number;
+  /**
+   * Break presentation profile. `wood` = Rapier debris + wood SFX;
+   * `soft` reserved for foliage part (no debris). Default wood when destructible.
+   */
+  breakProfile?: 'wood' | 'soft';
 };
+
+/** HP for N Hetman saber hits at current CONFIG.combat.saberDamage (ceil). */
+export function hitsToBreakHp(hits: number, saberDamage: number): number {
+  if (!(hits > 0) || !(saberDamage > 0)) {
+    throw new Error('hitsToBreakHp needs hits > 0 and saberDamage > 0');
+  }
+  return Math.ceil(hits * saberDamage);
+}
 
 export type ScaleTable = {
   assets: Record<string, ScaleAssetEntry>;

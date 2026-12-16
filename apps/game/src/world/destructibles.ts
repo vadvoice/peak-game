@@ -1,6 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG, Layers, SCALE_TABLE } from '@peak/game-config';
+import { captureRestScale } from '../assets/loadGltf';
 import {
   NO_HIT,
   type Damageable,
@@ -12,12 +13,19 @@ import { shareTintedMaterial } from '../units/weapon';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
 import { worldVisibleBounds } from './seatBounds';
-import { solidify, type SeatMode } from './seatSolid';
+import {
+  solidify,
+  type ColliderBounds,
+  type SeatMode,
+} from './seatSolid';
 import { removePropBody, type TrackedCollider } from './staticColliders';
 import type { HeightSampler } from './types';
 
+export type BreakProfile = 'wood' | 'soft';
+
 export type DestructibleProp = Damageable & {
   readonly colliderId: string;
+  readonly breakProfile: BreakProfile;
   root: THREE.Object3D;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
@@ -96,8 +104,8 @@ function randomShardCount(): number {
   return shardCountMin + Math.floor(Math.random() * span);
 }
 
-const WOBBLE_DURATION = 0.22;
-const WOBBLE_AMP = 0.09;
+const WOBBLE_DURATION = 0.28;
+const WOBBLE_AMP = 0.12;
 const _wobbleEuler = new THREE.Euler(0, 0, 0, 'XYZ');
 const _wobbleQuat = new THREE.Quaternion();
 
@@ -109,9 +117,35 @@ function restQuaternion(root: THREE.Object3D): THREE.Quaternion {
   return q;
 }
 
+type PendingBreak = {
+  hit: MeleeHit;
+  remaining: number;
+};
+
 export function updateDestructibles(destructibles: DestructibleProp[], dt: number): void {
   const t = performance.now() * 0.001;
+  const cfg = CONFIG.destructibles;
   for (const prop of destructibles) {
+    const pending = prop.root.userData.pendingBreak as PendingBreak | undefined;
+    if (pending) {
+      pending.remaining -= dt;
+      const rest = (prop.root.userData.restScale as THREE.Vector3) ?? captureRestScale(prop.root);
+      const u = Math.max(0, pending.remaining / Math.max(1e-3, cfg.breakSquashMs / 1000));
+      const squash = 1 - u;
+      prop.root.scale.set(
+        rest.x * (1 + (cfg.breakSquashXz - 1) * squash),
+        rest.y * (1 + (cfg.breakSquashY - 1) * squash),
+        rest.z * (1 + (cfg.breakSquashXz - 1) * squash),
+      );
+      if (pending.remaining <= 0) {
+        const finish = prop.root.userData.finishBreak as
+          | ((hit: MeleeHit) => void)
+          | undefined;
+        finish?.(pending.hit);
+      }
+      continue;
+    }
+
     const wobble = (prop.root.userData.hitWobble as number | undefined) ?? 0;
     if (wobble <= 0 || !prop.alive) continue;
     const next = Math.max(0, wobble - dt);
@@ -133,6 +167,11 @@ export function updateDestructibles(destructibles: DestructibleProp[], dt: numbe
   }
 }
 
+export type CreateDestructibleOptions = {
+  mode?: SeatMode;
+  colliderBounds?: ColliderBounds;
+};
+
 export function createDestructibleProp(
   physics: PhysicsWorld,
   debris: DebrisPool,
@@ -141,17 +180,23 @@ export function createDestructibleProp(
   root: THREE.Object3D,
   scale = 1,
   sampler: HeightSampler,
-  mode: SeatMode = 'upright',
+  modeOrOpts: SeatMode | CreateDestructibleOptions = 'upright',
 ): DestructibleProp {
+  const opts: CreateDestructibleOptions =
+    typeof modeOrOpts === 'string' ? { mode: modeOrOpts } : modeOrOpts;
+  const mode = opts.mode ?? 'upright';
+
   const entry = SCALE_TABLE.colliders[colliderId];
   if (!entry?.destructible || !(entry.hp! > 0)) {
     throw new Error(`Collider "${colliderId}" is not destructible`);
   }
+  const breakProfile: BreakProfile = entry.breakProfile === 'soft' ? 'soft' : 'wood';
 
   // Seat the base, then a meter cuboid from the visible mesh. HP stays on the scale-table row.
   const tracked: TrackedCollider = solidify(physics, root, sampler, Layers.PROP, {
     pad: CONFIG.destructibles.colliderScale,
     mode,
+    colliderBounds: opts.colliderBounds,
   });
 
   // Smash query uses mesh AABB center (not feet) so long rails stay hittable.
@@ -184,21 +229,27 @@ export function createDestructibleProp(
 
   const maxHp = entry.hp!;
   let alive = true;
+  let breaking = false;
   let hp = maxHp;
   let bodyRemoved = false;
   const flashMaterials = ensurePropFlashMaterials(root);
+  const restScale = captureRestScale(root);
+  root.userData.restScale = restScale;
 
-  const breakApart = (hit: MeleeHit): void => {
-    if (!alive) return;
+  const finishBreak = (hit: MeleeHit): void => {
+    if (!alive && bodyRemoved && !root.visible) return;
     alive = false;
+    breaking = false;
     hp = 0;
     root.userData.hitWobble = 0;
+    root.userData.pendingBreak = undefined;
+    root.scale.copy(restScale);
     root.visible = false;
     if (!bodyRemoved) {
       removePropBody(physics, tracked.body);
       bodyRemoved = true;
     }
-    if (budget.tryConsumeBreak()) {
+    if (breakProfile === 'wood' && budget.tryConsumeBreak()) {
       const half = shardHalfExtents(colliderId, scale);
       debris.spawnBurst(
         smashCenter.x,
@@ -212,10 +263,28 @@ export function createDestructibleProp(
       );
     }
   };
+  root.userData.finishBreak = finishBreak;
+
+  const beginBreak = (hit: MeleeHit): void => {
+    if (breaking || !alive) return;
+    breaking = true;
+    // Collider opens immediately so path clears during anticipation.
+    if (!bodyRemoved) {
+      removePropBody(physics, tracked.body);
+      bodyRemoved = true;
+    }
+    const squashSec = CONFIG.destructibles.breakSquashMs / 1000;
+    if (squashSec <= 0) {
+      finishBreak(hit);
+      return;
+    }
+    root.userData.pendingBreak = { hit, remaining: squashSec } satisfies PendingBreak;
+  };
 
   const prop: DestructibleProp = {
     team: 'neutral',
     colliderId,
+    breakProfile,
     root,
     get body() {
       return tracked.body;
@@ -228,19 +297,21 @@ export function createDestructibleProp(
     },
     maxHp,
     get alive() {
-      return alive;
+      return alive && !breaking;
     },
     flashMaterials,
     position: () => smashCenter,
     smashBounds: () => smash,
     takeHit(hit: MeleeHit): HitResult {
-      if (!alive || hit.damage <= 0) return NO_HIT;
+      if (hit.damage <= 0) return NO_HIT;
+      if (breaking) return { hit: true, killed: true, propBreak: true };
+      if (!alive) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
       if (hp > 0) {
         root.userData.hitWobble = WOBBLE_DURATION;
         return { hit: true, killed: false };
       }
-      breakApart(hit);
+      beginBreak(hit);
       return { hit: true, killed: true, propBreak: true };
     },
   };

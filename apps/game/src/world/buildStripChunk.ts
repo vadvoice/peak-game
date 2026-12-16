@@ -107,6 +107,7 @@ export async function buildStripChunk(
   debris: DebrisPool,
   breakBudget: DestructibleBreakBudget,
   sampler: HeightSampler = { sampleHeight: () => 0 },
+  softFoliage?: import('./softFoliage').SoftFoliageSystem,
 ): Promise<DestructibleProp[]> {
   // Visual path strip on the flattened heightfield corridor (no physics — sampler is ground truth).
   const pathY = sampler.sampleHeight(0, 10) + 0.03;
@@ -134,7 +135,7 @@ export async function buildStripChunk(
     breakBudget,
     sampler,
   );
-  await addGrassClumps(scene, sampler);
+  await addGrassClumps(scene, sampler, softFoliage);
   await addNatureKitProps(physics, scene, sampler);
   return destructibles;
 }

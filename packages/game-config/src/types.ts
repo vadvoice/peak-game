@@ -238,6 +238,12 @@ export type DestructiblesConfig = {
   burstUpImpulseMax: number;
   /** Light hitstop when a prop is struck but not destroyed (ms). */
   propHitstopMs: number;
+  /** Anticipation squash duration before prop hide (ms). */
+  breakSquashMs: number;
+  /** Y scale factor during break squash (ADR-003 rest ×). */
+  breakSquashY: number;
+  /** XZ scale factor during break squash. */
+  breakSquashXz: number;
 };
 
 export type JuiceConfig = {
@@ -626,9 +632,20 @@ export type PartyConfig = {
   chargeMomentumDamageMult: number;
   /** Ally–ally separation scale while Charge (vs Form Up strength). */
   chargeSeparationScale: number;
-  /** Legacy Charge contact impulse (unused). */
+  /** Charge body-contact knock impulse on props/foes. */
   chargeImpulse: number;
+  /** Charge body-contact range for destructible smash (m). */
   chargeContactRange: number;
+  /** Per-ally cooldown between Charge contact prop hits (s). */
+  chargeContactCdSec: number;
+  /** NPC short hop vertical speed onto PROP tops (m/s). */
+  npcHopVelocity: number;
+  /** Fraction of desired XZ blocked before hop may fire (0..1). */
+  npcHopBlockedFrac: number;
+  /** Cooldown between NPC hops (s). */
+  npcHopCdSec: number;
+  /** Max PROP top above feet a hop may clear (m). */
+  npcHopMaxTopM: number;
   /** Ally obstacle whisker angle for Form Up/Hold/Charge (degrees). */
   chargeWhiskerAngleDeg: number;
   /** Ally obstacle whisker length (m). */

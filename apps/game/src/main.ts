@@ -33,6 +33,8 @@ import {
   playMiss,
   playOrderBark,
   playPropBreak,
+  playPropChip,
+  playSoftFoliagePart,
   playSwingWhoosh,
   playWindupCue,
   preloadSfx,
@@ -89,6 +91,7 @@ import type { DestructibleProp } from './world/destructibles';
 import { sampleHeight } from './world/landform';
 import { createLootChests } from './world/lootChests';
 import { createLootPickups } from './world/lootPickups';
+import { createSoftFoliageSystem } from './world/softFoliage';
 import type { MainCharacterWeaponKind } from './units/weapon';
 
 async function boot(): Promise<void> {
@@ -104,16 +107,25 @@ async function boot(): Promise<void> {
   const physics = await createPhysicsWorld();
   const debris = createDebrisPool(physics, scene);
   const destructibleBudget = createDestructibleBreakBudget();
+  const softFoliage = createSoftFoliageSystem();
   const strip = await composeStrip({
     physics,
     scene,
     sun,
     debris,
     breakBudget: destructibleBudget,
+    softFoliage,
   });
   const destructibles: DestructibleProp[] = strip.destructibles;
   const chimneySmoke = strip.smoke;
-  const hireHub = await createHireHub(physics, scene);
+  const hireHub = await createHireHub(
+    physics,
+    scene,
+    debris,
+    destructibleBudget,
+    softFoliage,
+  );
+  destructibles.push(...hireHub.destructibles);
   const lootPickups = await createLootPickups(scene);
   const lootChests = await createLootChests(physics, scene, lootPickups);
 
@@ -556,6 +568,7 @@ async function boot(): Promise<void> {
 
     updateDummies(dummies, dt);
     updateDestructibles(destructibles, dt);
+    softFoliage.update(dt);
     destructibleBudget.tickBudget(dt);
     debris.update(dt);
     encounter.update(dt);
@@ -641,15 +654,27 @@ async function boot(): Promise<void> {
         case 'slashActive':
           if (ev.source === 'mainCharacter') {
             const t = mainCharacter.body.translation();
+            const yaw = mainCharacter.yaw();
             trails.emitArc({
               x: t.x,
               y: t.y,
               z: t.z,
-              yaw: mainCharacter.yaw(),
+              yaw,
               range: CONFIG.combat.saberRange,
               side: ev.side,
             });
             trails.beginStrike(ev.side);
+            const parted = softFoliage.partInCone({
+              x: t.x,
+              y: t.y,
+              z: t.z,
+              facingX: Math.sin(yaw),
+              facingZ: Math.cos(yaw),
+              range: CONFIG.combat.saberRange,
+              coneDot: CONFIG.combat.saberConeDot,
+              maxDy: CONFIG.combat.meleeMaxDy,
+            });
+            if (parted > 0) playSoftFoliagePart();
           }
           break;
         case 'land':
@@ -684,10 +709,14 @@ async function boot(): Promise<void> {
             );
           }
           if (fromMainCharacter) {
-            playMeleeImpact();
-            if (!propHit) playClash();
+            if (propHit) playPropChip();
+            else {
+              playMeleeImpact();
+              playClash();
+            }
           } else {
-            playLightImpact();
+            if (propHit) playPropChip();
+            else playLightImpact();
           }
           break;
         }
@@ -756,6 +785,9 @@ async function boot(): Promise<void> {
         case 'dashStart': {
           playDashWhoosh();
           juice.emitSmokePuff(ev.x, ev.y, ev.z, 1.15);
+          if (softFoliage.partNear(ev.x, ev.z, 1.4) > 0) {
+            playSoftFoliagePart();
+          }
           break;
         }
         case 'dashEnd': {
@@ -802,6 +834,7 @@ async function boot(): Promise<void> {
             );
           }
           playPropBreak();
+          dust.emit(ev.x, ev.y - 0.2, ev.z, 2);
           break;
         }
         default:

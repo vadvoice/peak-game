@@ -372,6 +372,7 @@ export async function createEnemy(
   const ENEMY_STUCK_SLIDE_SEC = 0.55;
   const ENEMY_STUCK_HOME_SEC = 1.15;
   let stuckSec = 0;
+  let hopCd = 0;
   let stuckPrevX = home.x;
   let stuckPrevZ = home.z;
   let stuckSlideSide = 1;
@@ -787,9 +788,21 @@ export async function createEnemy(
         return;
       }
       if (stuck === 'slide') {
+        hopCd = Math.max(0, hopCd - dt);
         const px = (-dz / len) * stuckSlideSide;
         const pz = (dx / len) * stuckSlideSide;
         setLinvelSteered(px * profile.moveSpeed, pz * profile.moveSpeed, 2.5);
+        // Short hop onto PROP when lateral slide alone isn't enough.
+        if (hopCd <= 0) {
+          const v = body.linvel();
+          if (Math.abs(v.y) < 0.4) {
+            body.setLinvel(
+              { x: v.x, y: CONFIG.party.npcHopVelocity * 0.85, z: v.z },
+              true,
+            );
+            hopCd = CONFIG.party.npcHopCdSec;
+          }
+        }
         horizontalSpeed = profile.moveSpeed;
         setBlocking(false);
         return;

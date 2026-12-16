@@ -419,9 +419,9 @@ export async function createMainCharacter(
       coneDot: CONFIG.combat.saberConeDot,
       maxDy: CONFIG.combat.meleeMaxDy,
     };
-    const { units, prop } = resolveSwingTargets(cone, hostiles);
+    const { units, props } = resolveSwingTargets(cone, hostiles);
 
-    if (units.length === 0 && !prop) {
+    if (units.length === 0 && props.length === 0) {
       events.push({ kind: 'miss', source: 'mainCharacter' });
       return;
     }
@@ -451,7 +451,7 @@ export async function createMainCharacter(
     };
 
     for (const target of units) applyHit(target);
-    if (prop) applyHit(prop);
+    for (const prop of props) applyHit(prop);
   };
 
   const mainCharacter: MainCharacter = {

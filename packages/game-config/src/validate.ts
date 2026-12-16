@@ -520,6 +520,19 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(destructibles.propHitstopMs >= 0 && destructibles.propHitstopMs <= 67)) {
     fail('destructibles.propHitstopMs must be in 0..67');
   }
+  if (!(destructibles.breakSquashMs >= 0 && destructibles.breakSquashMs <= 120)) {
+    fail('destructibles.breakSquashMs must be in 0..120');
+  }
+  if (
+    !(
+      destructibles.breakSquashY > 0.4 &&
+      destructibles.breakSquashY <= 1 &&
+      destructibles.breakSquashXz >= 1 &&
+      destructibles.breakSquashXz <= 1.4
+    )
+  ) {
+    fail('destructibles break squash scale invalid');
+  }
 
   if (!(loot.interactRadius > 0.5 && loot.interactRadius <= 6)) {
     fail('loot.interactRadius must be in (0.5, 6]');
@@ -834,6 +847,21 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(party.chargeImpulse > 0 && party.chargeContactRange > 0)) {
     fail('party chargeImpulse/contactRange must be > 0');
+  }
+  if (!(party.chargeContactCdSec > 0 && party.chargeContactCdSec <= 2)) {
+    fail('party.chargeContactCdSec must be in (0, 2]');
+  }
+  if (!(party.npcHopVelocity > 0 && party.npcHopVelocity <= 12)) {
+    fail('party.npcHopVelocity must be in (0, 12]');
+  }
+  if (!(party.npcHopBlockedFrac > 0.2 && party.npcHopBlockedFrac < 1)) {
+    fail('party.npcHopBlockedFrac must be in (0.2, 1)');
+  }
+  if (!(party.npcHopCdSec > 0 && party.npcHopCdSec <= 3)) {
+    fail('party.npcHopCdSec must be in (0, 3]');
+  }
+  if (!(party.npcHopMaxTopM > 0.4 && party.npcHopMaxTopM <= 2.5)) {
+    fail('party.npcHopMaxTopM must be in (0.4, 2.5]');
   }
   if (
     !(party.chargeWhiskerAngleDeg >= 20 && party.chargeWhiskerAngleDeg <= 70)

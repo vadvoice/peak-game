@@ -49,17 +49,23 @@ export function createDebrisPool(
   let orderSeq = 0;
   let fifoCursor = 0;
 
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  const baseMat = new THREE.MeshStandardMaterial({
-    color: 0x8b6914,
-    roughness: 0.85,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 1,
-  });
+  // Plank-ish boxes: thin X or Z for wood-shard read (not uniform cubes).
+  const plankGeos = [
+    new THREE.BoxGeometry(1, 0.22, 0.45),
+    new THREE.BoxGeometry(0.4, 0.2, 1),
+    new THREE.BoxGeometry(0.7, 0.28, 0.35),
+  ];
+  const woodColors = [0x8b6914, 0xa67c3a, 0x6e4f1c, 0xb8894a];
 
   for (let i = 0; i < poolSize; i++) {
-    const mat = baseMat.clone();
+    const geo = plankGeos[i % plankGeos.length]!;
+    const mat = new THREE.MeshStandardMaterial({
+      color: woodColors[i % woodColors.length]!,
+      roughness: 0.88,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 1,
+    });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;

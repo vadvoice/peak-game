@@ -188,7 +188,7 @@ Use **incremental layering** (typically 5–8 explicit steps per archetype). Pea
 
 Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref clips are 30 fps — convert holds to ms (e.g. 4 ref frames ≈ 67 ms at 60 Hz, cap non-combat holds ≤ 80 ms).
 
-**MeleeHit** — Hetman saber, Kozak shablya, Charge contact (destructibles via attack only)
+**MeleeHit** — Hetman saber, Kozak shablya, Charge body-contact + ally melee (destructibles via `takeHit`; walk/dash do not)
 
 | Phase | Animation | VFX | Camera | Audio | Physics |
 | --- | --- | --- | --- | --- | --- |
@@ -995,30 +995,31 @@ Tunables: `CONFIG.party.loose*` / `keepUp*` / `form*` / `hold*` / `chargeJog*` /
 
 **Out of scope (at P1 solids ship):** micro-steer (later §4.8d), trimesh hulls, migrating the gate off `GROUND`. (Verge fence posts and barrels/crates stay destructible in §4.8c; the body is the seated mesh, HP stays on the scale-table row.)
 
-### 4.8c Destructible verge props (D1–D2)
+### 4.8c Destructible wood + soft candy (D1–D3)
 
-**Goal:** Saber / Charge / ally melee can break tagged path clutter — collider removed, brief wood shards, path opens. Fort houses, wagon, and palisade stay solid. All damage goes through the same scale-table HP + `takeHit` path. Walk/dash contact does **not** damage props.
+**Goal:** Saber / Charge / ally melee break tagged **wood** clutter — collider removed, wood-plank shards + squash anticipation, path opens. Hub yard fences/stalls/crates/benches smash the same way. Soft crops/verge grass **part** on saber/dash (visual only, no PROP). Fort houses, wagon, palisade, rocks, wells, loot chests, fauna stay solid / non-combat. Walk/dash contact does **not** drain prop HP.
 
 #### Requirements
 
 | ID | Requirement |
 | --- | --- |
-| DP-01 | Scale-table collider rows: `destructible: true` + per-type `hp` (`fence-post` ~2, `barrel` ~3, `crate` ~4 Hetman sabers at current `saberDamage`) |
-| DP-02 | Global tunables in `CONFIG.destructibles` (shard pool 24, sink ~2.5 s, despawn ~4 s, `maxBreaksPerSec`) |
-| DP-03 | Intact props = fixed `Layers.PROP` sized from the seated visible mesh; shards = dynamic `Layers.DEBRIS` (ground only — no KCC block) |
-| DP-04 | Hetman + ally melee cones and Charge contact damage destructibles via `takeHit`; walk/dash into a prop does not |
-| DP-05 | `propBreak` combat event — light SFX + short shake (no kill hitstop) |
-| DP-06 | Saber and ally **swings** damage at most **one** neutral prop per swing (nearest in cone); **Charge** may still break multiple contacts |
-| DP-07 | Intact destructibles use padded `colliderScale`; wood flash + splat + wobble on non-lethal hits |
+| DP-01 | Scale-table: `destructible: true` + `hp` + `breakProfile: wood` (`fence-post` ~2, `barrel` ~3, `crate` ~4 sabers; hub fence/stall/crate/bench rows). Helper `hitsToBreakHp` documents saber math |
+| DP-02 | `CONFIG.destructibles` — shard pool 24, sink ~2.5 s, despawn ~4 s, `maxBreaksPerSec` 12, `colliderScale` ~1.02, break squash ms |
+| DP-03 | Intact = fixed `PROP` (visible AABB or `footprint` slab / trunk capsule); shards = dynamic `DEBRIS` (no KCC block) |
+| DP-04 | Hetman + ally melee cones **and** Charge body-contact (`chargeDamage` / `chargeContactRange`) call `takeHit`; walk/dash do not |
+| DP-05 | `propBreak` — wood SFX + smoke/dust + shake (no kill hitstop); non-lethal = chip SFX + wobble |
+| DP-06 | Swings hit **all** neutrals in cone (nearest-first); break budget still caps shard VFX |
+| DP-07 | Soft foliage (hub crops + verge grass instances) part on saber cone / dash radius — no HP, no fauna |
 
 #### Acceptance criteria
 
-1. Smash three barrels during a gate fight; walk through broken spots; shards gone by ~4 s.
-2. Crates and verge fence posts break; houses / wagon / palisade do not.
-3. Charge through a post line stays near 60 FPS (pool cap + breaks/sec).
-4. Two barrels in one saber cone — only the **nearest** takes damage per swing; both block movement until broken.
-5. Prop hit shows flash/splat/wobble; break scatters shards farther with varied impulses.
-6. Walk or dash into a verge barrel — it stays intact; only saber / ally melee / Charge drains HP.
+1. Smash barrels/crates/fence during a gate fight; walk through broken spots; shards gone by ~4 s.
+2. Hub wood smash opens yard gaps; houses / wagon / palisade / chests do not break.
+3. Charge body-contact opens clutter; walk/dash into a barrel leaves it intact.
+4. Several props in one saber cone can all take damage; FPS holds under pool + breaks/sec.
+5. Prop hit: wood flash/splat/wobble + chip SFX; break: squash → plank shards + smoke/dust.
+6. Crops/grass part on swing/dash; fauna untouched.
+7. Autostep ~0.85 m walks onto benches; Hetman jump / NPC hop mounts taller crates.
 
 ### 4.8d M2 — Obstacle micro-steer + precise holes
 

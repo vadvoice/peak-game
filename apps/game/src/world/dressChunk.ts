@@ -10,6 +10,7 @@ import type {
 } from './destructibles';
 import { FORT_SMOKE_SOURCES } from './dressing';
 import { addRiverWater } from './riverWater';
+import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
 export type DressChunkArgs = {
@@ -18,6 +19,7 @@ export type DressChunkArgs = {
   debris: DebrisPool;
   breakBudget: DestructibleBreakBudget;
   sampler: HeightSampler;
+  softFoliage?: SoftFoliageSystem;
 };
 
 export type DressChunkResult = {
@@ -32,7 +34,7 @@ export type DressChunkResult = {
 export async function dressChunk(
   args: DressChunkArgs,
 ): Promise<DressChunkResult> {
-  const { physics, scene, debris, breakBudget, sampler } = args;
+  const { physics, scene, debris, breakBudget, sampler, softFoliage } = args;
 
   addRiverWater(scene, sampler);
 
@@ -42,6 +44,7 @@ export async function dressChunk(
     debris,
     breakBudget,
     sampler,
+    softFoliage,
   );
 
   const smokeSources = [

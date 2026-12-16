@@ -50,9 +50,10 @@ export const CONFIG = {
     timestep: 1 / 60,
     /** Thinner KCC skin for precise holes; raise if mesh clips solids. */
     controllerOffset: 0.05,
-    autostepMaxHeight: 0.4,
+    /** Walk-on benches/crates (~0.55); barrels (~1.0) still need jump/hop. */
+    autostepMaxHeight: 0.85,
     autostepMinWidth: 0.2,
-    snapToGround: 0.4,
+    snapToGround: 0.85,
     characterMass: 80,
     shoveImpulse: 24,
   },
@@ -252,14 +253,19 @@ export const CONFIG = {
     shardMass: 2.5,
     linearDamping: 0.4,
     angularDamping: 1.2,
-    maxBreaksPerSec: 8,
+    maxBreaksPerSec: 12,
     shakeAmp: 0.065,
-    colliderScale: 1.08,
+    /** Near-mesh pad so smashables are not fattened past the visible prop. */
+    colliderScale: 1.02,
     burstRadialImpulseMin: 3.5,
     burstRadialImpulseMax: 9,
     burstUpImpulseMin: 1.2,
     burstUpImpulseMax: 4.5,
     propHitstopMs: 28,
+    /** Anticipation squash frames before hide (ADR-003 rest scale). */
+    breakSquashMs: 50,
+    breakSquashY: 0.72,
+    breakSquashXz: 1.18,
   },
   juice: {
     hitstopMediumMs: 50,
@@ -478,6 +484,16 @@ export const CONFIG = {
     chargeSeparationScale: 0.72,
     chargeImpulse: 14,
     chargeContactRange: 1.35,
+    /** Cooldown between Charge-body prop hits per ally (sec). */
+    chargeContactCdSec: 0.35,
+    /** Short hop onto PROP tops when Form/Charge is blocked (m/s). */
+    npcHopVelocity: 6.2,
+    /** Min blocked fraction of desired XZ before hop tries (0..1). */
+    npcHopBlockedFrac: 0.55,
+    /** Cooldown between NPC hops (sec). */
+    npcHopCdSec: 0.85,
+    /** Max PROP top height above feet that hop can clear (m). */
+    npcHopMaxTopM: 1.15,
     chargeWhiskerAngleDeg: 40,
     chargeWhiskerLength: 2.5,
     /** M1: breadcrumb + choke-aware Follow. */

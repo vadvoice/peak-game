@@ -11,6 +11,7 @@ import type {
 import { createDistanceMass } from './distanceMass';
 import { dressChunk } from './dressChunk';
 import { buildLandformChunk, getStripHeightSampler } from './landform';
+import type { SoftFoliageSystem } from './softFoliage';
 import type { WorldContext } from './types';
 
 export type ComposeStripArgs = {
@@ -19,6 +20,7 @@ export type ComposeStripArgs = {
   sun: THREE.DirectionalLight;
   debris: DebrisPool;
   breakBudget: DestructibleBreakBudget;
+  softFoliage?: SoftFoliageSystem;
 };
 
 export type ComposeStripResult = {
@@ -34,7 +36,7 @@ export type ComposeStripResult = {
 export async function composeStrip(
   args: ComposeStripArgs,
 ): Promise<ComposeStripResult> {
-  const { physics, scene, sun, debris, breakBudget } = args;
+  const { physics, scene, sun, debris, breakBudget, softFoliage } = args;
 
   const ctx: WorldContext = {
     scene,
@@ -69,6 +71,7 @@ export async function composeStrip(
     debris,
     breakBudget,
     sampler,
+    softFoliage,
   });
 
   return {

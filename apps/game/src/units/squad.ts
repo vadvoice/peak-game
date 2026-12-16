@@ -17,7 +17,8 @@ import {
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createAlly, type Ally } from './ally';
-import { moveAlly } from './allyMove';
+import { applyChargeContactDamage } from '../combat/chargeContact';
+import { maybeHopAfterBlockedMove, moveAlly } from './allyMove';
 import { cancelAllySwing } from './ally';
 import { playAllyMeleeStep } from './allyCombatFeel';
 import type { CharacterClips } from './characterAnimator';
@@ -360,7 +361,19 @@ export async function createSquad(
       }
 
       const desiredSpeed = Math.hypot(vx, vz);
+      const beforeHop = ally.body.translation();
       moveAlly(ally, vx, vz, dt);
+      const afterHop = ally.body.translation();
+      maybeHopAfterBlockedMove(
+        ally,
+        RAPIER,
+        world,
+        vx,
+        vz,
+        afterHop.x - beforeHop.x,
+        afterHop.z - beforeHop.z,
+        dt,
+      );
 
       // Stuck recovery: desired move but almost no displacement → trail snap.
       if (order === 'follow' || order === 'hold' || order === 'none') {
@@ -468,6 +481,8 @@ export async function createSquad(
     if (corpseRemove.length > 0) {
       hostBrain.ensureCapacity(allies.length);
     }
+
+    applyChargeContactDamage(allies, order, combatTargets, events, dt);
 
     return autoOrder;
   };
@@ -619,8 +634,8 @@ function tickAllyAttack(
         coneDot: CONFIG.combat.allyConeDot,
         maxDy: CONFIG.combat.meleeMaxDy,
       };
-      const { units, prop } = resolveSwingTargets(cone, combatTargets);
-      if (units.length === 0 && !prop) {
+      const { units, props } = resolveSwingTargets(cone, combatTargets);
+      if (units.length === 0 && props.length === 0) {
         events.push({ kind: 'miss', source: 'ally' });
       } else {
         const dmg = CONFIG.combat.allyDamage * step.damageScale;
@@ -636,7 +651,7 @@ function tickAllyAttack(
           emitMeleeOutcome(events, 'ally', target, p, fx, fz, result, false);
         };
         for (const target of units) strike(target);
-        if (prop) strike(prop);
+        for (const prop of props) strike(prop);
       }
       ally.meleeStep = (ally.meleeStep + 1) % cycle.steps.length;
       ally.meleeIdleLeft = 0;

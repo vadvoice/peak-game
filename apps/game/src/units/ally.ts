@@ -69,6 +69,12 @@ export type Ally = Damageable & {
   chargeSprintTime: number;
   /** 0–1; armed opening-strike window after sprint build. */
   chargeMomentum: number;
+  /** Cooldown before next Charge body-contact prop hit (s). */
+  chargeContactCd: number;
+  /** Cooldown before next PROP hop (s). */
+  hopCd: number;
+  /** Vertical velocity for short hops (m/s); gravity applied in moveAlly. */
+  verticalVel: number;
   animator: CharacterAnimator;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
@@ -219,6 +225,9 @@ export async function createAlly(
     chargeRetargetCd: 0,
     chargeSprintTime: 0,
     chargeMomentum: 0,
+    chargeContactCd: 0,
+    hopCd: 0,
+    verticalVel: 0,
     animator,
     motion,
     flashMaterials,

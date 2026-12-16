@@ -43,6 +43,8 @@ export type Villager = {
   lastYaw: number;
   groundedY: number;
   horizontalSpeed: number;
+  hopCd: number;
+  verticalVel: number;
   animator: CharacterAnimator;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
@@ -154,6 +156,8 @@ export async function createVillager(
     lastYaw: 0,
     groundedY: spawn.y,
     horizontalSpeed: 0,
+    hopCd: 0,
+    verticalVel: 0,
     animator,
     motion,
     flashMaterials,
@@ -217,6 +221,9 @@ export async function promoteVillagerToAlly(
     chargeRetargetCd: 0,
     chargeSprintTime: 0,
     chargeMomentum: 0,
+    chargeContactCd: 0,
+    hopCd: 0,
+    verticalVel: 0,
     animator: villager.animator,
     motion: villager.motion,
     flashMaterials: villager.flashMaterials,

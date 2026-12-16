@@ -7,6 +7,7 @@ import { groundedInstanceY } from './seatBounds';
 import { mountSolid } from './seatSolid';
 import { blocksPlayCorridor } from './playCorridor';
 import { wildness } from './settlement';
+import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
 const _dummy = new THREE.Object3D();
@@ -58,6 +59,7 @@ function nearRiverBank(x: number, z: number): boolean {
 export async function addGrassClumps(
   scene: THREE.Scene,
   sampler: HeightSampler = { sampleHeight: () => 0 },
+  softFoliage?: SoftFoliageSystem,
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
   root.name = 'grassClumps';
@@ -145,7 +147,10 @@ export async function addGrassClumps(
       _dummy.position.set(x, plantY(x, z, sy), z);
       _dummy.scale.set(s, sy, s);
       _dummy.updateMatrix();
-      instanced.setMatrixAt(placed++, _dummy.matrix);
+      const idx = placed++;
+      instanced.setMatrixAt(idx, _dummy.matrix);
+      // Verge grass is soft-cut candy (combat strip); slope fill stays atmosphere-only.
+      softFoliage?.registerInstance(instanced, idx, x, z);
     }
 
     // Slope / ridge / river-bank fill (rejection sample; denser farther from towns)

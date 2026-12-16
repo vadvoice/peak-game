@@ -59,6 +59,7 @@ const FLASH_HIT = new THREE.Color(0xffe8c8);
 const FLASH_HURT = new THREE.Color(0xff5a3c);
 const SPLAT_WARM = new THREE.Color(0xd98a2e);
 const SPLAT_HURT = new THREE.Color(0xb3261e);
+const SPLAT_WOOD = new THREE.Color(0xc4a06a);
 const SPARK_COLOR = new THREE.Color(0xffe6a0);
 const RING_COLOR = new THREE.Color(0xfff0c0);
 const HORN_GOLD = new THREE.Color(0xffd56a);
@@ -582,9 +583,12 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
         ev.dirX,
         ev.dirZ,
       );
+      // Short wood dust puff on break (pooled smoke).
+      emitSmokePuff(ev.x, ev.y - 0.15, ev.z, 0.95);
     }
 
-    const color = hurt ? SPLAT_HURT : SPLAT_WARM;
+    const color =
+      hurt ? SPLAT_HURT : ev.tier === 'prop' || ev.tier === 'propHit' ? SPLAT_WOOD : SPLAT_WARM;
     if (ev.tier === 'kill' || ev.tier === 'prop') {
       const burst = ev.tier === 'kill' ? 1 : 0.75;
       spawnSplat(ev.x, ev.y, ev.z, 0.95 * burst, color);

@@ -62,6 +62,9 @@ export type FaunaAnimal = {
   yaw: number;
   groundedY: number;
   horizontalSpeed: number;
+  /** Unused for fauna hop (always 0) — satisfies KccMover for moveAlly. */
+  hopCd: number;
+  verticalVel: number;
   behaviour: FaunaBehaviourState;
   animator: AnimalAnimator;
   setTranslation: (x: number, y: number, z: number) => void;
@@ -154,6 +157,8 @@ async function createAnimal(
     yaw: Math.random() * Math.PI * 2,
     groundedY: spawnY,
     horizontalSpeed: 0,
+    hopCd: 0,
+    verticalVel: 0,
     behaviour: createFaunaBehaviour(kind, band, x, z),
     animator,
     setTranslation(nx, ny, nz) {

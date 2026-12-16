@@ -329,6 +329,32 @@ export function playPropBreak(): void {
   beep(55, 0.14, 'triangle', 0.04);
 }
 
+/** Non-lethal wood chip (higher pitch reuse of break pool). */
+export function playPropChip(): void {
+  if (
+    playFromPool(['sfx_prop_break_01', 'sfx_prop_break_02'], {
+      gain: 0.18,
+      playbackRate: pitch() * 1.35,
+    })
+  ) {
+    return;
+  }
+  beep(140, 0.05, 'square', 0.04);
+}
+
+/** Soft crop/grass part (leaf rustle via whoosh pool). */
+export function playSoftFoliagePart(): void {
+  if (
+    playFromPool([...WHOOSH_POOL], {
+      gain: 0.14,
+      playbackRate: pitch() * 1.25,
+    })
+  ) {
+    return;
+  }
+  beep(220, 0.06, 'triangle', 0.03);
+}
+
 /** Hire confirm at village hub (P4). */
 export function playHireConfirm(): void {
   const hit = playFromPool([...IMPACT_POOL], {

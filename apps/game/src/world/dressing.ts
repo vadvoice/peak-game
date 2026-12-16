@@ -222,6 +222,7 @@ export async function addPathVerge(
       sampler,
       membership: Layers.PROP,
       mode: 'conform',
+      colliderBounds: 'footprint',
     });
   }
 

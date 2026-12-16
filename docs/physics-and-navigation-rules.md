@@ -36,7 +36,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 | Sensors & triggers (hitboxes, pickups, aggro) | **TARGET** | `ColliderDesc` with `setSensor(true)`; overlap via `EventQueue`; no physical depenetration. |
 | Combat / interact queries today | **LAW** | Melee cones, distance / AABB checks ([`apps/game/src/combat/melee.ts`](../apps/game/src/combat/melee.ts), loot / hire hubs). Legal until sensors land. |
 | Temporary dynamic props (debris) | **LAW** | Damping, sleep, pooling / cleanup. Membership `DEBRIS` must **not** block KCC. |
-| Play-ring solids (fences, trees, rocks, crates, buildings, wells, chests, banners) | **LAW** | `mountSolid` / `solidify`: scale with `placeProp`, then seat by mode — **`upright`** (default): support band (~12 cm of lowest verts) on one height sample + ~4 cm; **`conform`**: long walls, wagons, and path-verge rails pitch so both ends meet the ground; **`embed`**: rocks pitch when the footprint is long, then plant on a **small centroid neighborhood average** (~0.45 m, + ~1 cm clearance) — never max-lift over the full support AABB (wide Kenney pancakes hover when one uphill corner wins). Far-corner burial on slopes is OK. Keep rock `targetHeight` near `CONFIG.world.rockHeight` so XZ span stays compact. Collider bounds: **`visible`** (default) = mesh AABB cuboid; **`trunk`** (trees) = support-band capsule so canopy gaps stay walkable. Palisade and gate stay `GROUND`; other solids stay `PROP`. A hidden door mesh is cut out of the frame box so the open gate stays a throat. Grass, bushes, and distance cards stay non-solid; grass and bushes still use the model foot offset. Destructible smash queries use mesh AABB center / closest XZ point, not feet-only body translation. |
+| Play-ring solids (fences, trees, rocks, crates, buildings, wells, chests, banners) | **LAW** | `mountSolid` / `solidify`: scale with `placeProp`, then seat by mode — **`upright`** (default): support band (~12 cm of lowest verts) on one height sample + ~4 cm; **`conform`**: long walls, wagons, and path-verge rails pitch so both ends meet the ground; **`embed`**: rocks pitch when the footprint is long, then plant on a **small centroid neighborhood average** (~0.45 m, + ~1 cm clearance) — never max-lift over the full support AABB (wide Kenney pancakes hover when one uphill corner wins). Far-corner burial on slopes is OK. Keep rock `targetHeight` near `CONFIG.world.rockHeight` so XZ span stays compact. Collider bounds: **`visible`** (default) = mesh AABB cuboid; **`trunk`** (trees) = support-band capsule so canopy gaps stay walkable; **`footprint`** = thin ground slab (~0.44 m tall) for hollow/overhang kits (stalls, wagons, farm plots) so units can stand near/under visual volume. Palisade and gate stay `GROUND`; other solids stay `PROP`. A hidden door mesh is cut out of the frame box so the open gate stays a throat. Grass, bushes, and distance cards stay non-solid (soft-cut candy on saber/dash). Destructible smash queries use mesh AABB center / closest XZ point, not feet-only body translation. |
 | Projectiles (future) | **TARGET** | Own reserved layer bit; damp / sleep / pool; CCD or short substeps when fast. Never alias onto `DEBRIS`. |
 
 ---
@@ -74,12 +74,13 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 - **LAW:** Character controller parameters live only in `CONFIG.physics` (no magic literals in unit code):
   - `controllerOffset` (skin / offset) — live `0.05` (M2 throat pass); raise toward `0.08` only if mesh clips solids; do not go below `0.03` without a clip playtest
-  - `enableAutostep(autostepMaxHeight, autostepMinWidth, …)`
+  - `enableAutostep(autostepMaxHeight, autostepMinWidth, …)` — live `autostepMaxHeight` / `snapToGround` **~0.85 m** so benches/low crates are walk-on for every KCC
   - `enableSnapToGround(snapToGround)`
   - Max climb / min slide angles set on the controller at spawn
   - `characterMass`, gravity, timestep
+- **LAW:** Humanoid NPCs (allies, ambient, hostiles) may **short-hop** onto PROP tops via `CONFIG.party.npcHop*` when desired XZ is blocked; fauna do not hop. Hetman keeps full jump.
 - **LAW:** Dash and walk use the **same KCC path** — no teleport through props (`docs/game-design-and-tech.md` §1.7 / §4.9).
-- **LAW:** Melee hit resolution = cone / range queries, not contact manifolds. Destructibles take damage only from saber / ally melee / Charge via the same `takeHit` HP path (§4.8c) — walk/dash contact does not drain HP.
+- **LAW:** Melee hit resolution = cone / range queries, not contact manifolds. Destructibles take damage only from saber / ally melee / Charge body-contact via the same `takeHit` HP path (§4.8c) — walk/dash contact does not drain HP.
 - **TARGET:** When `PROJECTILE` Dynamics exist, use CCD or short substeps so fast bodies do not tunnel thin obstacles.
 
 ---

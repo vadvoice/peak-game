@@ -22,8 +22,15 @@ import type { HeightSampler } from './types';
 
 export type SeatMode = 'upright' | 'conform' | 'embed';
 
-/** `visible` = full mesh AABB; `trunk` = support-band capsule (trees). */
-export type ColliderBounds = 'visible' | 'trunk';
+/**
+ * `visible` = full mesh AABB;
+ * `trunk` = support-band capsule (trees);
+ * `footprint` = thin ground slab (stalls / wagons / hollow kits).
+ */
+export type ColliderBounds = 'visible' | 'trunk' | 'footprint';
+
+/** Footprint slab half-height (m) — walk-under / near geometry stays freer. */
+const FOOTPRINT_HALF_Y = 0.22;
 
 export type SeatedColliderOptions = {
   /** Scales box half-extents (destructible pad). */
@@ -353,6 +360,15 @@ export function addSeatedCollider(
   fillBodySpaceBounds(root, _box, _door);
   if (_box.isEmpty()) {
     throw new Error('seated collider has no visible mesh');
+  }
+
+  if (options.colliderBounds === 'footprint') {
+    // Thin slab from support base so hollow/overhang kits stay passable above.
+    const foot = _box.clone();
+    foot.max.y = foot.min.y + FOOTPRINT_HALF_Y * 2;
+    const box = cuboidFromBox(foot, pad);
+    const collider = addBodyCuboid(physics, body, box.half, box.center, membership);
+    return { body, collider };
   }
 
   let collider: RAPIER.Collider;
