@@ -209,6 +209,7 @@ export type EnemyConfig = {
   steerWhiskerAngleDeg: number;
   /** Local obstacle whisker length (m). */
   steerWhiskerLength: number;
+  archetypes: Record<HostileArchetype, HostileArchetypeConfig>;
 };
 
 export type DestructiblesConfig = {
@@ -363,12 +364,39 @@ export type Vec2XZ = {
   z: number;
 };
 
+export type HostileArchetype = 'shieldGuard' | 'twoHandBrute' | 'lightRaider';
+
+export type HostileCharacterMesh = 'knight' | 'rogue' | 'rogueHooded';
+
+export type HostileAttackClipKey = 'chop' | 'chop2h' | 'dualSlice';
+
+export type HostileArchetypeConfig = {
+  characterMesh: HostileCharacterMesh;
+  /** KayKit shield on `handslotl` when true. */
+  shield: boolean;
+  /** Right-hand weapon loadout. */
+  weaponKind: 'sword1h' | 'axe2h';
+  attackClip: HostileAttackClipKey;
+  canBlock: boolean;
+  guardDamageScale: number;
+  /** Min facing·incoming hit direction to count as a block (cosine). */
+  guardBlockDot: number;
+  maxHpMult: number;
+  moveSpeedMult: number;
+  windupMsMult: number;
+  attackDamageMult: number;
+};
+
+export type HostileSpawn = Vec2XZ & {
+  archetype?: HostileArchetype;
+};
+
 /** Stage 2c gate skirmish layout (one objective on the hub→fort strip). */
 export type EncounterConfig = {
   /** Passive practice dummies (respawn; do not count for the objective). */
   dummies: readonly Vec3[];
   /** Hostile guard home positions; clearing all of them wins. */
-  hostiles: readonly Vec2XZ[];
+  hostiles: readonly HostileSpawn[];
   /** Banner pole at the gate (flips colour on win). */
   banner: Vec2XZ;
   bannerYaw: number;
@@ -800,6 +828,8 @@ export type WorldScaleConfig = {
   vergeFenceHeight: number;
   /** One-handed sword, pommel to tip, in the hand socket. */
   swordLength: number;
+  /** Round shield height on left-hand socket. */
+  shieldHeight: number;
   /** Objective banner pole height. */
   bannerHeight: number;
   /** Debug ruler post heights. */
@@ -826,6 +856,7 @@ export type WorldHeightKey =
   | 'grassHeight'
   | 'vergeFenceHeight'
   | 'swordLength'
+  | 'shieldHeight'
   | 'bannerHeight';
 
 /** Loot chest outcome after lid peak (§1.8). */

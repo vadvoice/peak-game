@@ -257,10 +257,31 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(enemy.capsuleHalfHeight > 0 && enemy.capsuleRadius > 0 && enemy.mass > 0)) {
     fail('enemy capsule sizes / mass must be > 0');
   }
+  const archetypes = enemy.archetypes;
+  const kinds = ['shieldGuard', 'twoHandBrute', 'lightRaider'] as const;
+  for (const kind of kinds) {
+    const a = archetypes[kind];
+    if (!a) fail(`enemy.archetypes.${kind} missing`);
+    if (!(a.maxHpMult > 0 && a.moveSpeedMult > 0 && a.windupMsMult > 0)) {
+      fail(`enemy.archetypes.${kind} mults must be > 0`);
+    }
+    if (!(a.attackDamageMult >= 0 && a.guardDamageScale >= 0 && a.guardDamageScale <= 1)) {
+      fail(`enemy.archetypes.${kind} damage/guard scale invalid`);
+    }
+    if (a.canBlock && a.shield === false) {
+      fail(`enemy.archetypes.${kind} canBlock requires shield`);
+    }
+  }
 
   if (encounter.hostiles.length < 1) fail('encounter.hostiles must be non-empty');
   for (const h of encounter.hostiles) {
     if (!Number.isFinite(h.x + h.z)) fail('encounter.hostiles entries must be finite');
+    if (
+      h.archetype !== undefined &&
+      !kinds.includes(h.archetype as (typeof kinds)[number])
+    ) {
+      fail('encounter.hostiles archetype must be shieldGuard|twoHandBrute|lightRaider');
+    }
   }
   for (const d of encounter.dummies) {
     if (!Number.isFinite(d.x + d.y + d.z)) fail('encounter.dummies entries must be finite');
@@ -1114,6 +1135,9 @@ export function assertGameConfig(config: GameConfig): void {
     !(world.vergeFenceHeight > 0 && world.vergeFenceHeight < world.fenceHeight)
   ) {
     fail('world.vergeFenceHeight must be in (0, fenceHeight)');
+  }
+  if (!(world.shieldHeight > 0 && world.shieldHeight < world.humanHeight)) {
+    fail('world.shieldHeight must be in (0, humanHeight)');
   }
   if (!(world.swordLength > 0 && world.swordLength < world.humanHeight)) {
     fail('world.swordLength must be in (0, humanHeight)');

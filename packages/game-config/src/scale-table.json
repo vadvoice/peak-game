@@ -329,6 +329,13 @@
       "runtimeScale": 1.1488,
       "notes": "native Y=0.8269m \u2192 swordLength=0.95m (scale 1.1488)"
     },
+    "shipped-shield-round": {
+      "path": "apps/game/public/models/weapons/shield_round.gltf",
+      "nativeHeight": 0.749,
+      "targetKey": "shieldHeight",
+      "runtimeScale": 0.7744,
+      "notes": "KayKit shield_round \u2192 shieldHeight=0.58m (hostile brace read)"
+    },
     "shipped-coin-pile": {
       "path": "apps/game/public/models/props/Coin_Pile.gltf",
       "nativeHeight": 0.0735,
