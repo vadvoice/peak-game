@@ -10,6 +10,17 @@ export { Layers } from './layers';
 export type { LayerId } from './layers';
 export { assertGameConfig } from './validate';
 export {
+  blocksPathCorridor,
+  blocksPlayCorridor,
+  checkFaunaSpawnPlacement,
+  distHireHub,
+  distPOI,
+  wildness,
+} from './faunaPlacement';
+export type { FaunaPlacementError } from './faunaPlacement';
+export { faunaMotionForKind, FAUNA_KINDS } from './faunaProfile';
+export type { FaunaMotionProfile, FaunaResolvedSpecies } from './faunaProfile';
+export {
   SCALE_TABLE,
   runtimeScaleFor,
   targetHeightFor,
@@ -28,10 +39,12 @@ export type {
   DummyConfig,
   EncounterConfig,
   EnemyConfig,
+  FaunaBand,
   FaunaConfig,
   FaunaKind,
   FaunaSpawn,
   FaunaSpeciesConfig,
+  FaunaTemperament,
   FogConfig,
   GameConfig,
   HpConfig,

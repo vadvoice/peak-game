@@ -405,6 +405,55 @@
       "targetKey": "allyHeight",
       "runtimeScale": 0.705,
       "notes": "Fit via CONFIG.fauna.species.fox.heightM (0.55m) at runtime"
+    },
+    "shipped-animal-wolf": {
+      "path": "apps/game/public/models/animals/Wolf.gltf",
+      "nativeHeight": 1.05,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.876,
+      "notes": "Fit via CONFIG.fauna.species.wolf.heightM (0.92m) at runtime"
+    },
+    "shipped-animal-husky": {
+      "path": "apps/game/public/models/animals/Husky.gltf",
+      "nativeHeight": 0.88,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.705,
+      "notes": "Fit via CONFIG.fauna.species.husky.heightM (0.62m) at runtime"
+    },
+    "shipped-animal-shiba": {
+      "path": "apps/game/public/models/animals/ShibaInu.gltf",
+      "nativeHeight": 0.72,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.667,
+      "notes": "Fit via CONFIG.fauna.species.shiba.heightM (0.48m) at runtime"
+    },
+    "shipped-animal-cow": {
+      "path": "apps/game/public/models/animals/Cow.gltf",
+      "nativeHeight": 1.62,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.833,
+      "notes": "Fit via CONFIG.fauna.species.cow.heightM (1.35m) at runtime"
+    },
+    "shipped-animal-horse": {
+      "path": "apps/game/public/models/animals/Horse.gltf",
+      "nativeHeight": 1.95,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.769,
+      "notes": "Fit via CONFIG.fauna.species.horse.heightM (1.5m) at runtime"
+    },
+    "shipped-animal-alpaca": {
+      "path": "apps/game/public/models/animals/Alpaca.gltf",
+      "nativeHeight": 1.28,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.82,
+      "notes": "Fit via CONFIG.fauna.species.alpaca.heightM (1.05m) at runtime"
+    },
+    "shipped-animal-donkey": {
+      "path": "apps/game/public/models/animals/Donkey.gltf",
+      "nativeHeight": 1.38,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.833,
+      "notes": "Fit via CONFIG.fauna.species.donkey.heightM (1.15m) at runtime"
     }
   },
   "colliders": {

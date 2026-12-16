@@ -144,6 +144,9 @@ export type CombatConfig = {
   allyImpulse: number;
   /** Follow: how far from its slot an ally may step out to fight (m). */
   allyEngageLeash: number;
+  allyMaxHp: number;
+  allyIFramesMs: number;
+  allyGuardDamageScale: number;
   /** MainCharacter invulnerability after taking a hit. */
   mainCharacterIFramesMs: number;
   /** MainCharacter knockback start speed when hit (m/s, decays). */
@@ -616,6 +619,7 @@ export type PartyConfig = {
   openWidth: number;
   /** Max length of left/right choke clearance rays (m). */
   chokeRayLength: number;
+  allyCorpseDespawnSec: number;
 };
 
 export type OrdersConfig = {
@@ -872,11 +876,26 @@ export type LootConfig = {
   };
 };
 
-/** Forest atmosphere wildlife kinds (Quaternius UAA). */
-export type FaunaKind = 'deer' | 'stag' | 'fox';
+/** Quaternius UAA atmosphere wildlife kinds. */
+export type FaunaKind =
+  | 'deer'
+  | 'stag'
+  | 'fox'
+  | 'wolf'
+  | 'husky'
+  | 'shiba'
+  | 'cow'
+  | 'horse'
+  | 'alpaca'
+  | 'donkey';
+
+export type FaunaBand = 'forest' | 'hub';
+
+export type FaunaTemperament = 'prey' | 'canine' | 'livestock';
 
 export type FaunaSpawn = {
   kind: FaunaKind;
+  band: FaunaBand;
   x: number;
   z: number;
 };
@@ -885,11 +904,20 @@ export type FaunaSpeciesConfig = {
   heightM: number;
   capsuleHalfHeight: number;
   capsuleRadius: number;
+  temperament: FaunaTemperament;
+  walkSpeed?: number;
+  gallopSpeed?: number;
+  fleeRadiusM?: number;
+  fleeClearRadiusM?: number;
+  leashRadiusM?: number;
+  eatChance?: number;
 };
 
 export type FaunaConfig = {
   /** Hard cap on active fauna (atmosphere budget). */
   maxCount: number;
+  minForestWildness: number;
+  hubLivestockRadiusM: number;
   walkSpeed: number;
   gallopSpeed: number;
   fleeRadiusM: number;

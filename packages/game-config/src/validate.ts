@@ -1,3 +1,5 @@
+import { checkFaunaSpawnPlacement } from './faunaPlacement';
+import { FAUNA_KINDS } from './faunaProfile';
 import { SCALE_TABLE } from './scaleTable';
 import type { GameConfig } from './types';
 
@@ -163,6 +165,17 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(combat.allyImpulse >= 0 && combat.allyEngageLeash >= 0)) {
     fail('combat allyImpulse/allyEngageLeash must be >= 0');
+  }
+  if (!(combat.allyMaxHp > 0 && combat.allyIFramesMs >= 0)) {
+    fail('combat allyMaxHp/allyIFramesMs invalid');
+  }
+  if (
+    !(
+      combat.allyGuardDamageScale >= 0 &&
+      combat.allyGuardDamageScale <= 1
+    )
+  ) {
+    fail('combat.allyGuardDamageScale must be in 0..1');
   }
   if (!(combat.mainCharacterIFramesMs >= 0 && combat.mainCharacterKnockback >= 0)) {
     fail('combat mainCharacterIFramesMs/mainCharacterKnockback must be >= 0');
@@ -821,6 +834,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.chokeRayLength > 0)) {
     fail('party.chokeRayLength must be > 0');
   }
+  if (!(party.allyCorpseDespawnSec > 0 && party.allyCorpseDespawnSec <= 12)) {
+    fail('party.allyCorpseDespawnSec must be in (0, 12]');
+  }
 
   if (!(orders.barkDurationMs > 0 && orders.hornCooldownMs > 0)) {
     fail('orders barkDurationMs/hornCooldownMs must be > 0');
@@ -968,12 +984,18 @@ export function assertGameConfig(config: GameConfig): void {
     }
   }
 
-  const faunaKinds = new Set(['deer', 'stag', 'fox']);
-  if (!(fauna.maxCount >= 1 && fauna.maxCount <= 6)) {
-    fail('fauna.maxCount must be in [1, 6]');
+  const faunaKinds = new Set<string>(FAUNA_KINDS);
+  if (!(fauna.maxCount >= 1 && fauna.maxCount <= 14)) {
+    fail('fauna.maxCount must be in [1, 14]');
   }
   if (fauna.spawns.length > fauna.maxCount) {
     fail('fauna.spawns length must be ≤ maxCount');
+  }
+  if (!(fauna.minForestWildness >= 0.2 && fauna.minForestWildness <= 0.95)) {
+    fail('fauna.minForestWildness must be in [0.2, 0.95]');
+  }
+  if (!(fauna.hubLivestockRadiusM >= 12 && fauna.hubLivestockRadiusM <= 32)) {
+    fail('fauna.hubLivestockRadiusM must be in [12, 32]');
   }
   if (!(fauna.walkSpeed > 0.4 && fauna.walkSpeed <= 4)) {
     fail('fauna.walkSpeed must be in (0.4, 4]');
@@ -993,8 +1015,8 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(fauna.eatChance >= 0 && fauna.eatChance <= 1)) {
     fail('fauna.eatChance must be in [0, 1]');
   }
-  for (const kind of faunaKinds) {
-    const sp = fauna.species[kind as 'deer' | 'stag' | 'fox'];
+  for (const kind of FAUNA_KINDS) {
+    const sp = fauna.species[kind];
     if (!sp) {
       fail(`fauna.species missing ${kind}`);
     }
@@ -1004,13 +1026,31 @@ export function assertGameConfig(config: GameConfig): void {
     if (!(sp.capsuleHalfHeight > 0.05 && sp.capsuleRadius > 0.05)) {
       fail(`fauna.species.${kind} capsule invalid`);
     }
+    if (!['prey', 'canine', 'livestock'].includes(sp.temperament)) {
+      fail(`fauna.species.${kind}.temperament invalid`);
+    }
   }
   for (const s of fauna.spawns) {
     if (!faunaKinds.has(s.kind)) {
       fail(`fauna.spawns kind invalid: ${s.kind}`);
     }
+    if (s.band !== 'forest' && s.band !== 'hub') {
+      fail('fauna.spawns band must be forest or hub');
+    }
     if (!Number.isFinite(s.x + s.z)) {
       fail('fauna.spawns entries must be finite');
+    }
+    const placement = checkFaunaSpawnPlacement(
+      s,
+      s.band,
+      landform,
+      fauna.minForestWildness,
+      fauna.hubLivestockRadiusM,
+    );
+    if (placement) {
+      fail(
+        `fauna spawn ${placement.kind} @ ${placement.x},${placement.z}: ${placement.reason}`,
+      );
     }
   }
 
