@@ -5,7 +5,7 @@ import { z } from 'zod';
  * Values should stay aligned with `CONFIG.party` in `@peak/game-config`.
  */
 export const PartyLimitsSchema = z.object({
-  maxIncludingHetman: z.number().int().min(1).max(64),
+  maxIncludingMainCharacter: z.number().int().min(1).max(64),
   hireableMax: z.number().int().min(0),
 });
 
