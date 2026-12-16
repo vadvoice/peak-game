@@ -696,8 +696,53 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.followArriveRadius > 0)) {
     fail('party.followArriveRadius must be > 0');
   }
+  if (!(party.looseLeash > party.keepUpRadius && party.looseMaxSpeed > 0)) {
+    fail('party.looseLeash must be > keepUpRadius and looseMaxSpeed > 0');
+  }
+  if (!(party.looseCatchUp > 0)) {
+    fail('party.looseCatchUp must be > 0');
+  }
   if (!(party.keepUpComfort > 0 && party.keepUpRadius > party.keepUpComfort)) {
     fail('party.keepUpComfort must be > 0 and keepUpRadius > keepUpComfort');
+  }
+  if (!(party.keepUpJitter >= 0 && party.keepUpReseedSec > 0)) {
+    fail('party.keepUpJitter >= 0 and keepUpReseedSec > 0');
+  }
+  if (!(party.formWalk > 0 && party.formCatchUp >= party.formWalk)) {
+    fail('party.formWalk > 0 and formCatchUp >= formWalk');
+  }
+  if (
+    !(party.formMinKeepSpeed >= 0.45 && party.formMinKeepSpeed <= party.formWalk)
+  ) {
+    fail('party.formMinKeepSpeed must be in [0.45, formWalk]');
+  }
+  if (!(party.holdShuffle > 0 && party.holdShuffle <= party.formWalk)) {
+    fail('party.holdShuffle must be in (0, formWalk]');
+  }
+  if (!(party.chargeJog > 0 && party.chargeJog < party.formWalk)) {
+    fail('party.chargeJog must be in (0, formWalk)');
+  }
+  if (
+    !(
+      party.chargeDodgeBurstMult >= 0.4 && party.chargeDodgeBurstMult <= 1
+    )
+  ) {
+    fail('party.chargeDodgeBurstMult must be in [0.4, 1]');
+  }
+  if (!(party.orderReactBaseSec >= 0 && party.orderReactBaseSec <= 0.4)) {
+    fail('party.orderReactBaseSec must be in [0, 0.4]');
+  }
+  if (!(party.orderReactPerMeter >= 0 && party.orderReactPerMeter <= 0.1)) {
+    fail('party.orderReactPerMeter must be in [0, 0.1]');
+  }
+  if (!(party.orderReactJitterSec >= 0 && party.orderReactJitterSec <= 0.25)) {
+    fail('party.orderReactJitterSec must be in [0, 0.25]');
+  }
+  if (!(party.orderAckSec >= 0.12 && party.orderAckSec <= 0.6)) {
+    fail('party.orderAckSec must be in [0.12, 0.6]');
+  }
+  if (!(party.holdAnchorLagSec >= 0.1 && party.holdAnchorLagSec <= 1.2)) {
+    fail('party.holdAnchorLagSec must be in [0.1, 1.2]');
   }
   if (!(party.separationRadius > 0 && party.separationStrength >= 0)) {
     fail('party separationRadius/strength invalid');
@@ -711,14 +756,20 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.holdSlotScale > 0 && party.holdSlotScale <= 1)) {
     fail('party.holdSlotScale must be in (0, 1]');
   }
-  if (!(party.chargeSpeedMult >= 1.25 && party.chargeSpeedMult <= 1.35)) {
-    fail('party.chargeSpeedMult must be in [1.25, 1.35]');
+  if (!(party.holdArcRadius > 0 && party.holdArcSpanRad > 0)) {
+    fail('party.holdArcRadius/holdArcSpanRad must be > 0');
+  }
+  if (!(party.holdClusterRadius >= 8 && party.holdClusterRadius <= 40)) {
+    fail('party.holdClusterRadius must be in [8, 40]');
+  }
+  if (!(party.chargeSpeedMult >= 1 && party.chargeSpeedMult <= 1.35)) {
+    fail('party.chargeSpeedMult must be in [1, 1.35]');
   }
   if (!(party.chargeAggroRadius >= 8 && party.chargeAggroRadius <= 40)) {
     fail('party.chargeAggroRadius must be in [8, 40]');
   }
-  if (!(party.chargeWindupSec >= 0.25 && party.chargeWindupSec <= 1.2)) {
-    fail('party.chargeWindupSec must be in [0.25, 1.2]');
+  if (!(party.chargeWindupSec >= 0 && party.chargeWindupSec <= 1.2)) {
+    fail('party.chargeWindupSec must be in [0, 1.2]');
   }
   if (!(party.chargeMaxAttackers >= 1 && party.chargeMaxAttackers <= 6)) {
     fail('party.chargeMaxAttackers must be in 1..6');
@@ -778,9 +829,9 @@ export function assertGameConfig(config: GameConfig): void {
     fail('orders.hornBuffMs must be in [1000, 10000]');
   }
   if (
-    !(orders.hornChargeSpeedMult >= 1.05 && orders.hornChargeSpeedMult <= 1.4)
+    !(orders.hornChargeSpeedMult >= 1 && orders.hornChargeSpeedMult <= 1.12)
   ) {
-    fail('orders.hornChargeSpeedMult must be in [1.05, 1.4]');
+    fail('orders.hornChargeSpeedMult must be in [1, 1.12]');
   }
   if (!(orders.hornMeleeMult >= 1.05 && orders.hornMeleeMult <= 1.5)) {
     fail('orders.hornMeleeMult must be in [1.05, 1.5]');
@@ -801,6 +852,15 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(hub.interactRadius > 0.5 && hub.interactRadius <= 6)) {
     fail('hub.interactRadius must be in (0.5, 6]');
+  }
+  if (
+    !(
+      hub.hireCommitDelayMs >= 200 &&
+      hub.hireCommitDelayMs <= 3000 &&
+      Number.isInteger(hub.hireCommitDelayMs)
+    )
+  ) {
+    fail('hub.hireCommitDelayMs must be an integer in [200, 3000]');
   }
   if (!(hub.walkSpeed > 0.4 && hub.walkSpeed <= 3)) {
     fail('hub.walkSpeed must be in (0.4, 3]');

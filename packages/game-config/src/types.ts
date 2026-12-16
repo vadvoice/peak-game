@@ -510,16 +510,58 @@ export type PartyConfig = {
   slotOffsets: readonly Vec3[];
   capsuleHalfHeight: number;
   capsuleRadius: number;
-  /** Max horizontal seek speed toward hero / Hold points (m/s). */
+  /**
+   * Legacy catch-up cap (m/s). Prefer formCatchUp for Form Up;
+   * kept for validate / older call sites.
+   */
   followMaxSpeed: number;
   /** Extra catch-up speed factor vs distance (1/s → m/s). */
   followCatchUp: number;
-  /** Within this of the keep-up target, ease to a stop. */
+  /** Within this of the keep-up / Hold slot target, ease (m). */
   followArriveRadius: number;
-  /** Beyond this distance from hero, Follow allies catch up hard. */
+  /**
+   * No-command loose leash: beyond this from hero, allies slowly catch up (m).
+   */
+  looseLeash: number;
+  /** Cap speed while loose catch-up (m/s) — walk-ish, not Form Up rush. */
+  looseMaxSpeed: number;
+  /** Loose catch-up factor vs distance (1/s → m/s). */
+  looseCatchUp: number;
+  /** Beyond this distance from hero, Form Up allies catch up hard. */
   keepUpRadius: number;
   /** Preferred orbit distance from hero while keeping up (m). */
   keepUpComfort: number;
+  /** Extra polar radius jitter for liquid Form Up slots (m). */
+  keepUpJitter: number;
+  /** Seconds between re-rolling a Form Up liquid orbit target. */
+  keepUpReseedSec: number;
+  /**
+   * Form Up keep-up walk band (m/s) — match Hetman tempo, never Charge rocket.
+   */
+  formWalk: number;
+  /** Form Up hard catch-up when beyond keepUpRadius (m/s). */
+  formCatchUp: number;
+  /**
+   * Minimum horizontal speed under Form Up so loco never sits in idle (m/s).
+   * Must stay above characterAnimator WALK_SPEED (~0.45).
+   */
+  formMinKeepSpeed: number;
+  /** Hold line relocate / drift with Hetman (m/s). */
+  holdShuffle: number;
+  /** Charge seek after dodge — combat jog, below hero walk (m/s). */
+  chargeJog: number;
+  /** Charge dodge-window forward burst as fraction of chargeJog. */
+  chargeDodgeBurstMult: number;
+  /** Base hear delay before order ack (s). */
+  orderReactBaseSec: number;
+  /** Extra hear delay per meter from Hetman (s/m). */
+  orderReactPerMeter: number;
+  /** Per-ally random add on reaction delay (s). */
+  orderReactJitterSec: number;
+  /** Order ack one-shot duration before behavior (s). */
+  orderAckSec: number;
+  /** Soft lag for Hold arc anchor following Hetman (s). */
+  holdAnchorLagSec: number;
   /** Soft push between allies. */
   separationRadius: number;
   separationStrength: number;
@@ -527,30 +569,36 @@ export type PartyConfig = {
   allySpeedScales: readonly number[];
   /** Per-ally trail / stuck depth bias (m); not formation lag. */
   allySlotLags: readonly number[];
-  /** Unused for Hold snapshot (kept for validate / future denser hold). */
+  /** Legacy denser-hold scale (kept for validate / spawn seeds). */
   holdSlotScale: number;
-  /** Charge rush = followMaxSpeed × this (1.25–1.35). */
+  /** Distance from hero along threat axis for Hold front-arc center (m). */
+  holdArcRadius: number;
+  /** Full angular span of the Hold front arc (radians). */
+  holdArcSpanRad: number;
+  /** Hostiles within this of hero count toward Hold threat cluster (m). */
+  holdClusterRadius: number;
+  /** Legacy Charge speed mult (unused; Charge uses chargeJog). */
   chargeSpeedMult: number;
   /** Hostiles outside this radius of the MainCharacter are ignored on Charge (m). */
   chargeAggroRadius: number;
-  /** Brace/scan delay after barking Charge before rush (s). */
+  /** Charge open dodge committed window after ack (s). */
   chargeWindupSec: number;
   /** Soft cap: allies past this on one foe get a score penalty. */
   chargeMaxAttackers: number;
   /** Seconds between Charge target re-scores. */
   chargeRetargetSec: number;
-  /** No local target this long → auto Follow (s). */
+  /** No local target this long → auto clear to none (s). */
   chargeFallbackSec: number;
-  /** Sprint with a target this long to arm opening-strike momentum (s). */
+  /** Legacy momentum build (unused; Charge no longer arms opening hits). */
   chargeMomentumBuildSec: number;
-  /** Damage multiplier on first hit while chargeMomentum is armed. */
+  /** Legacy momentum damage mult (unused). */
   chargeMomentumDamageMult: number;
-  /** Ally–ally separation scale while Charge (vs Follow strength). */
+  /** Ally–ally separation scale while Charge (vs Form Up strength). */
   chargeSeparationScale: number;
-  /** Impulse applied to dummies when an ally contacts them on Charge. */
+  /** Legacy Charge contact impulse (unused). */
   chargeImpulse: number;
   chargeContactRange: number;
-  /** Ally obstacle whisker angle for Follow/Hold/Charge (degrees). */
+  /** Ally obstacle whisker angle for Form Up/Hold/Charge (degrees). */
   chargeWhiskerAngleDeg: number;
   /** Ally obstacle whisker length (m). */
   chargeWhiskerLength: number;
@@ -573,9 +621,11 @@ export type PartyConfig = {
 export type OrdersConfig = {
   barkDurationMs: number;
   hornCooldownMs: number;
-  /** Horn buff duration after R (ms). Active gameplay while Charge. */
+  /** Horn buff duration after R (ms). */
   hornBuffMs: number;
-  /** Extra move mult while Horn buff + Charge. */
+  /**
+   * Small Charge jog nudge while Horn buff (≤ ~1.08). Morale, not rocket.
+   */
   hornChargeSpeedMult: number;
   /** Extra melee impulse / attack cadence while Horn buff + Charge. */
   hornMeleeMult: number;
@@ -694,6 +744,10 @@ export type HubConfig = {
   wanderRadius: number;
   /** E-to-hire distance to a villager (meters). */
   interactRadius: number;
+  /**
+   * Ms after `E` before `tryHire` promotes — keeps Interact playing on both sides.
+   */
+  hireCommitDelayMs: number;
   /** Villager / ambient walk speed (m/s). */
   walkSpeed: number;
   /** Cyclical activity POIs (bench, forge, wagon, walk spots). */
