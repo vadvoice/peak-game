@@ -1,6 +1,6 @@
 # Peak Game — Design & Tech Analysis
 
-> Status: **M2 obstacle steer playable (2026-12-15)** — Follow/Hold/Charge + hostile chase bypass GROUND/PROP via capsule whiskers (§4.8d); M1 choke Follow kept. Streaming / W1 deferred.  
+> Status: **Directional loco + keep-up flock (2026-12-16)** — camera-facing hero strafe/back; Follow = soft keep-up; Hold/Charge + whiskers (§4.8d). Streaming / W1 deferred.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -196,7 +196,7 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 | Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
 | Recover | Return to guard (overshoot then damp) | Trail off | — | — | Friction on dummy |
 
-**Hetman saber combo (locked):** Left (`slash` Horizontal) → Right (`slashDiagonal`) → Direct (`chop`) → wrap. Phase lock — full windup/active/recover must finish before the next swing; one input buffer only. Idle **1 s** without a new swing resets to Left (`combat.saberCombo`). L/R is lean + trail mirror (kit has no separate L/R clips).
+**Main-hero melee cycle (locked):** kick → stab → chop → horizontal (`slash`) → slice (`slashDiagonal`) → wrap. Phase lock — full windup/active/recover must finish before the next hit; one input buffer only. Idle **1 s** without a new press resets to kick (`combat.meleeCycle`). Input **F / LMB**.
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
@@ -210,7 +210,7 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 
 | Phase | Player read | Ref technique | Peak implementation |
 | --- | --- | --- | --- |
-| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Hetman: per-step `saberCombo.steps[].windupMs` + `setStrikeOverlay('windup', side)` + clip (`slash` / `slashDiagonal` / `chop`); enemies: `enemy.windupMs` + sector telegraph |
+| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: per-step `meleeCycle.steps[].windupMs` + `setStrikeOverlay('windup', side)` + clip; enemies: `enemy.windupMs` + sector telegraph |
 | Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + lunge; slash trail / ribbon during active only (mirrored for L/R) |
 | Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Impact core: `juice.hitstop*Ms`, flash, shake, knockback, ting/clang; sparks/ring **after** core frame |
 | Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs`; next swing only after phase idle (hard lock); combo advances then `resetSec` (1 s) |
@@ -909,7 +909,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | S2b-02 | Dummies have HP / death / respawn (`CONFIG.dummy`); Charge contact applies `chargeDamage` |
 | S2b-03 | On saber connect: §1.6 impact core — hitstop + emissive flash + stylized splat + follow-cam shake (`CONFIG.juice`); `prefers-reduced-motion` skips shake |
 | S2b-04 | Impact SFX only when at least one dummy is hit |
-| S2b-05 | KayKit `Idle_A` / `Walking_A` / `Running_A` on Hetman + 4 Knight allies via `AnimationMixer`; speed-driven crossfade |
+| S2b-05 | KayKit `Idle_A` / `Walking_B` / `Running_B` on main hero + 4 Knight allies via `AnimationMixer`; speed-driven crossfade (see `docs/art/main-hero-animation-matrix.md`) |
 | S2b-06 | Combat / juice / dummy tunables live in `@peak/game-config`; shipped GLBs listed in `docs/art/asset-manifest.json` |
 
 #### Acceptance criteria
@@ -946,30 +946,30 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 
 Tunables: `CONFIG.enemy` / `CONFIG.encounter` / extended `CONFIG.combat` / `CONFIG.hp` / `CONFIG.juice` in `@peak/game-config`.
 
-### 4.8 M1 — Independent hero + choke-aware formation
+### 4.8 Independent hero + keep-up flock (was M1 formation)
 
-**Goal:** Walk the open gate with a full hired party without the Follow blob jamming the throat. Hetman stays free of ally physics; allies snake via breadcrumbs + compressed slots.
+**Goal:** Main hero moves freely with camera-facing directional loco (forward / back / strafe). Allies accompany as a soft keep-up flock and obey Hold/Charge — not a rear-rank formation blob.
 
-**Out of scope (at M1 ship):** local prop whiskers (later §4.8d M2), M3 Hold/Charge choke polish, Yuka, debug trail overlay. Solid props: §4.8b.
+**Out of scope:** ally directional strafe/back clips, Yuka/NavMesh, new orders. Whiskers: §4.8d. Solid props: §4.8b.
 
 #### Requirements
 
 | ID | Requirement |
 | --- | --- |
 | M1-01 | Keep player↔ally (and ally↔ally) Rapier non-colliding; soft separation only |
-| M1-02 | Hetman XZ breadcrumb trail (`trailSampleSpacing` ~0.4 m, ring `trailCapacity` ~25) |
-| M1-03 | Follow: compress slot lateral X from left/right clearance width vs walls (`chokeWidth`→0 … `openWidth`→1) |
-| M1-04 | Follow: if slot LOS blocked / far / deep choke → seek trail point (single-file spacing) instead of rigid blob |
-| M1-05 | Hold / Charge behavior unchanged; trail resets on reform/respawn |
+| M1-02 | Main-hero body yaw tracks camera forward; WASD camera-relative; loco uses walk/run / `Walking_Backwards` / `Running_Strafe_*` |
+| M1-03 | Follow: soft keep-up — catch up beyond `keepUpRadius`, prefer orbit at `keepUpComfort`; no continuous rear-slot seek |
+| M1-04 | Follow: if path to target blocked → trail breadcrumb fallback; stuck snap near hero |
+| M1-05 | Hold freezes allies at current world positions; Charge rush/engage unchanged; trail resets on reform/respawn |
 
 #### Acceptance criteria
 
-1. Hire to `partyHireableMax()` (9); Follow through the open gate at the fort throat.
-2. Allies snake in file through the ~2 m opening — not a 3 m-wide blob stuck on wings.
+1. Hire to `partyHireableMax()` (9); Follow through the open gate without requiring a rear-file snake.
+2. W/S/A/D at fixed camera: forward walk/run, back walk, left/right strafe; body stays camera-facing.
 3. Hetman never stops because of allies (collision filters unchanged).
-4. Open-field Follow still reads as a tight irregular pack.
+4. Open-field Follow reads as a loose cloud that keeps up, not a tight pack locked behind the hero.
 
-Tunables: `CONFIG.party.trail*` / `chokeWidth` / `openWidth` / `chokeRayLength` in `@peak/game-config`.
+Tunables: `CONFIG.party.keepUpRadius` / `keepUpComfort` / `follow*` / `trail*` in `@peak/game-config`.
 
 ### 4.8b Solid props — map collision (P1 follow-on)
 

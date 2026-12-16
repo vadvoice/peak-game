@@ -3,8 +3,11 @@
 ## Current Phase
 
 - **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — Hetman move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
-- **Stage 2 playable (2026-12-12):** Tight Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka deferred until NavMesh (physics-and-navigation-rules §5).
+- **Stage 2 playable (2026-12-12):** Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka deferred until NavMesh (physics-and-navigation-rules §5).
+- **Directional loco + keep-up flock (2026-12-16):** Main-hero body faces camera; W/S/A/D → walk/run / walkBack / strafe; Follow = soft keep-up orbit (`keepUpRadius` / `keepUpComfort`), not rear-rank slots; Hold freezes in place; Charge unchanged.
 - **Stage 2b closed (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies.
+- **Main-hero anim Phase A (2026-12-16):** Verb map [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md) — defaults `Walking_B` / `Running_B` / `PickUp` / `Lie_Idle` / `Hit_A|B`; MovementAdvanced shipped for dash `Dodge_*`; CombatRanged = Phase B.
+- **Melee cycle (2026-12-16):** F/LMB kick→stab→chop→horizontal→slice (`combat.meleeCycle`); replaces old saber/kick series.
 - **P0 scale contract (2026-12-12):** 1 unit = 1 m via `CONFIG.world` + `scale-table.json`.
 - **P1 dress approach (2026-12-12):** Continuous Hexagon palisade + open gate, KayKit Builder house/tower, Quaternius verge props, Kenney grass/tree masses.
 - **V0 strip rebuild (2026-12-15):** Single authored hub→fort chunk via `composeStrip`; heightfield sole ground truth (no ramp/bank/gate-floor boxes); `buildStripChunk` midground; APs in `CONFIG.landform.aps`.
@@ -20,7 +23,7 @@
 - **Forest fauna (2026-12-16):** Quaternius UAA Deer/Stag/Fox on mid-strip; Idle/Walk/Eating/Gallop cycle + flee; atmosphere only — [fauna-behaviour-rules](docs/fauna-behaviour-rules.md).
 - **Village NPC hire (2026-12-16):** Well-volume hire removed; Rogue / Rogue_Hooded wander NPCs at hub; `E` nearest villager promotes into squad (keeps mesh + sword).
 - **Hub ambient life (2026-12-16):** Separate ambient-only NPCs cycle walk / blacksmith / horseCare (wagon) / bench relax with KayKit activity clips; hire wanderers unchanged.
-- **M1 choke Follow (2026-12-13):** Hetman breadcrumb trail + lateral slot compress + trail/file retarget when slot blocked/far; player↔ally still non-colliding; §4.8 acceptance pending host gate playtest.
+- **M1 choke Follow (2026-12-13):** Superseded for formation shape by keep-up flock (2026-12-16); trail retained as blocked-path / stuck fallback only; player↔ally still non-colliding.
 - **M2 obstacle steer (2026-12-15):** Shared capsule whisker micro-steer (`obstacleSteer`) on Follow/Hold/Charge + hostile chase; thinner Hetman capsule/KCC skin + gate throat inflate; §4.8d. No NavMesh/Yuka; hostiles stay Dynamic.
 - **D1–D2 destructibles (2026-12-13):** Barrels/crates/verge fence posts — scale-table HP, shard pool, `propBreak` juice; break via saber / ally melee / Charge only; §4.8c.
 - **Hetman dash (2026-12-13):** Double-tap Shift (camera-relative move dir) + juice layers per `docs/game-design-and-tech.md` §1.7 / §4.9; host playtest for tuning.
@@ -39,7 +42,7 @@
 - `docs/GDD.md` — One-page GDD (expand with `game-docs` when core loop exists).
 - `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
 - `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
-- `docs/art/` — Art brief, sourcing, `asset-manifest.json`.
+- `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md).
 - `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**).
 - `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
 - `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).
