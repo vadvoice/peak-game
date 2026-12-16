@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { CONFIG, type FaunaKind } from '@peak/game-config';
+import {
+  CONFIG,
+  faunaMotionForKind,
+  type FaunaBand,
+  type FaunaKind,
+} from '@peak/game-config';
 import {
   enableShadows,
   fitHeightFeetOnGround,
@@ -23,6 +28,13 @@ const ANIMAL_URL: Record<FaunaKind, string> = {
   deer: '/models/animals/Deer.gltf',
   stag: '/models/animals/Stag.gltf',
   fox: '/models/animals/Fox.gltf',
+  wolf: '/models/animals/Wolf.gltf',
+  husky: '/models/animals/Husky.gltf',
+  shiba: '/models/animals/ShibaInu.gltf',
+  cow: '/models/animals/Cow.gltf',
+  horse: '/models/animals/Horse.gltf',
+  alpaca: '/models/animals/Alpaca.gltf',
+  donkey: '/models/animals/Donkey.gltf',
 };
 
 type AnimalTemplate = {
@@ -77,6 +89,7 @@ async function createAnimal(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   kind: FaunaKind,
+  band: FaunaBand,
   x: number,
   z: number,
 ): Promise<FaunaAnimal> {
@@ -141,7 +154,7 @@ async function createAnimal(
     yaw: Math.random() * Math.PI * 2,
     groundedY: spawnY,
     horizontalSpeed: 0,
-    behaviour: createFaunaBehaviour(x, z),
+    behaviour: createFaunaBehaviour(kind, band, x, z),
     animator,
     setTranslation(nx, ny, nz) {
       body.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
@@ -167,12 +180,40 @@ export async function createFauna(
   const spawns = CONFIG.fauna.spawns.slice(0, CONFIG.fauna.maxCount);
   const animals: FaunaAnimal[] = [];
   for (const s of spawns) {
-    animals.push(await createAnimal(physics, scene, s.kind, s.x, s.z));
+    animals.push(
+      await createAnimal(physics, scene, s.kind, s.band, s.x, s.z),
+    );
   }
+
+  const applySeparation = (): void => {
+    const minD = 1.2;
+    const strength = 0.45;
+    for (let i = 0; i < animals.length; i++) {
+      const a = animals[i];
+      const ta = a.body.translation();
+      for (let j = i + 1; j < animals.length; j++) {
+        const b = animals[j];
+        const tb = b.body.translation();
+        const dx = ta.x - tb.x;
+        const dz = ta.z - tb.z;
+        const d = Math.hypot(dx, dz);
+        if (d < minD && d > 1e-4) {
+          const push = ((minD - d) / minD) * strength;
+          const nx = dx / d;
+          const nz = dz / d;
+          a.behaviour.goalX += nx * push * 0.5;
+          a.behaviour.goalZ += nz * push * 0.5;
+          b.behaviour.goalX -= nx * push * 0.5;
+          b.behaviour.goalZ -= nz * push * 0.5;
+        }
+      }
+    }
+  };
 
   return {
     animals,
     update(dt, playerX, playerZ) {
+      applySeparation();
       for (const animal of animals) {
         const t = animal.body.translation();
         const step = stepFaunaBehaviour(
@@ -185,10 +226,23 @@ export async function createFauna(
         );
         animal.animator.setPhase(animal.behaviour.phase);
 
+        const motion = faunaMotionForKind(animal.kind, CONFIG.fauna);
         const species = CONFIG.fauna.species[animal.kind];
         let vx = step.vx;
         let vz = step.vz;
-        if (vx * vx + vz * vz > 1e-6) {
+        const hSpeed = Math.hypot(vx, vz);
+        const ref =
+          animal.behaviour.phase === 'flee'
+            ? motion.gallopSpeed
+            : motion.walkSpeed;
+        const ratio = ref > 1e-3 ? hSpeed / ref : 1;
+        animal.animator.setSpeedRatio(
+          animal.behaviour.phase === 'idle' || animal.behaviour.phase === 'eat'
+            ? 1
+            : ratio,
+        );
+
+        if (hSpeed > 1e-6) {
           const steered = steerVelocityAroundObstacles(
             physics.rapier,
             physics.world,

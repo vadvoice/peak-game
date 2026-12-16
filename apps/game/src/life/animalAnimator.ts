@@ -4,6 +4,7 @@ import type { FaunaPhase } from './faunaBehaviour';
 export type AnimalAnimator = {
   update: (dt: number) => void;
   setPhase: (phase: FaunaPhase) => void;
+  setSpeedRatio: (ratio: number) => void;
 };
 
 type ClipMap = {
@@ -36,11 +37,14 @@ function buildClipMap(clips: THREE.AnimationClip[]): ClipMap | null {
 function clipForPhase(map: ClipMap, phase: FaunaPhase): THREE.AnimationClip {
   switch (phase) {
     case 'walk':
+    case 'return':
       return map.walk;
     case 'eat':
       return map.eat;
     case 'flee':
       return map.gallop;
+    case 'alert':
+    case 'idle':
     default:
       return map.idle;
   }
@@ -57,6 +61,13 @@ export function createAnimalAnimator(
   const mixer = new THREE.AnimationMixer(root);
   let current: THREE.AnimationAction | null = null;
   let phase: FaunaPhase = 'idle';
+  let speedRatio = 1;
+
+  const applyTimeScale = (): void => {
+    if (current) {
+      current.timeScale = Math.max(0.35, Math.min(2.2, speedRatio));
+    }
+  };
 
   const play = (next: FaunaPhase, fade = 0.2): void => {
     if (!map) return;
@@ -73,6 +84,7 @@ export function createAnimalAnimator(
       action.play();
     }
     current = action;
+    applyTimeScale();
   };
 
   play('idle', 0);
@@ -84,6 +96,10 @@ export function createAnimalAnimator(
     setPhase(next) {
       if (next === phase) return;
       play(next);
+    },
+    setSpeedRatio(ratio) {
+      speedRatio = ratio;
+      applyTimeScale();
     },
   };
 }
