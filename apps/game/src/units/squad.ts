@@ -1,8 +1,10 @@
 import type * as THREE from 'three';
 import { CONFIG, partyHireableMax } from '@peak/game-config';
-import { createChargeOrderBrain } from '../ai/chargeOrder';
-import { type MainCharacterPose, type SlotXZ } from '../ai/formation';
-import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
+import {
+  createHostOrdersBrain,
+  type HostOrdersBrain,
+} from '../ai/hostOrders';
+import type { MainCharacterPose, SlotXZ } from '../ai/formation';
 import type { Order } from '../ai/orders';
 import { createTrail } from '../ai/trail';
 import type { CombatEvents } from '../combat/events';
@@ -10,14 +12,16 @@ import {
   emitMeleeOutcome,
   nearestTarget,
   resolveSwingTargets,
-  smashSamplePoint,
   type Damageable,
 } from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createAlly, type Ally } from './ally';
 import { moveAlly } from './allyMove';
-import type { CharacterClips } from './characterAnimator';
+import type {
+  CharacterClips,
+  OneShotName,
+} from './characterAnimator';
 import { promoteVillagerToAlly, type Villager } from './villager';
 
 export type HireResult = 'hired' | 'full';
@@ -27,7 +31,7 @@ const ALLY_STUCK_DESIRED = 0.45;
 const ALLY_STUCK_SPEED = 0.12;
 const ALLY_STUCK_SEC = 0.85;
 
-/** Orbit point around hero for spawn / reform / keep-up soft targets. */
+/** Even orbit for spawn / reform only. */
 function keepUpOrbit(
   pose: Pick<MainCharacterPose, 'x' | 'z'>,
   index: number,
@@ -43,14 +47,14 @@ function keepUpOrbit(
 }
 
 export type SquadUpdateOpts = {
-  /** Remaining Horn buff time (s); >0 applies Charge speed/melee mult. */
+  /** Remaining Horn buff time (s); >0 applies Charge melee / small jog nudge. */
   hornBuffRemaining: number;
 };
 
 export type Squad = {
   allies: Ally[];
   /**
-   * Advances squad AI. Returns `'follow'` when Charge auto-falls back
+   * Advances squad AI. Returns `'none'` when Charge auto-falls back
    * (silent); otherwise `null` (caller keeps current order).
    */
   update: (
@@ -63,7 +67,18 @@ export type Squad = {
   ) => Order | null;
   updateAnim: (dt: number) => void;
   sync: () => void;
-  snapshotHoldSlots: (pose: MainCharacterPose) => void;
+  /**
+   * @deprecated Hold slots drift each tick — kept as no-op for callers.
+   */
+  snapshotHoldSlots: (
+    pose: MainCharacterPose,
+    combatTargets: readonly Damageable[],
+  ) => void;
+  /** Notify brain of a newly issued order (hear→ack stagger). */
+  onOrderBroadcast: (
+    order: Exclude<Order, 'none'>,
+    pose: MainCharacterPose,
+  ) => void;
   /** Snap allies onto a soft orbit around the hero (respawn / restart). */
   reform: (pose: MainCharacterPose) => void;
   /** Promote a village NPC into the squad (keeps Rogue mesh). */
@@ -121,11 +136,11 @@ export async function createSquad(
     );
   }
 
-  let holdSlots: SlotXZ[] | null = null;
-  let lastOrder: Order = 'follow';
+  const hostBrain: HostOrdersBrain = createHostOrdersBrain(physics);
+  hostBrain.ensureCapacity(allies.length);
+
   const localHostiles: Damageable[] = [];
-  const chargeBrain = createChargeOrderBrain(physics);
-  /** Per-ally stuck timer + last XZ (Follow/Hold recovery). */
+  /** Per-ally stuck timer + last XZ. */
   const allyStuckSec: number[] = [];
   const allyStuckPrevX: number[] = [];
   const allyStuckPrevZ: number[] = [];
@@ -136,45 +151,11 @@ export async function createSquad(
     allyStuckPrevZ.push(t.z);
   }
 
-  const enterCharge = (events: CombatEvents): void => {
-    holdSlots = null;
-    chargeBrain.enter();
-    const feet =
-      CONFIG.party.capsuleHalfHeight + CONFIG.party.capsuleRadius;
-    for (const ally of allies) {
-      ally.isGuarding = false;
-      ally.clearChargeState();
-      const p = ally.body.translation();
-      events.push({
-        kind: 'footDust',
-        x: p.x,
-        y: p.y - feet,
-        z: p.z,
-        count: 1,
-      });
-    }
-  };
-
-  const exitCharge = (): void => {
-    chargeBrain.exit();
-    for (const ally of allies) {
-      ally.isGuarding = true;
-      ally.clearChargeState();
-    }
-  };
-
-  const snapshotHoldSlots = (_pose: MainCharacterPose): void => {
-    // Freeze where they stand — listen and hold, not a rear formation.
-    holdSlots = allies.map((a) => {
-      const p = a.body.translation();
-      return { x: p.x, z: p.z };
-    });
-  };
+  let lastOrder: Order = 'none';
 
   const reform = (pose: MainCharacterPose): void => {
-    holdSlots = null;
-    lastOrder = 'follow';
-    exitCharge();
+    lastOrder = 'none';
+    hostBrain.clear(allies);
     trail.reset(pose.x, pose.z);
     const n = allies.length;
     for (let i = 0; i < n; i++) {
@@ -187,6 +168,9 @@ export async function createSquad(
         slot.z,
       );
       allies[i]!.snapTo(slot.x, y, slot.z, pose.yaw);
+      allyStuckSec[i] = 0;
+      allyStuckPrevX[i] = slot.x;
+      allyStuckPrevZ[i] = slot.z;
     }
   };
 
@@ -205,8 +189,16 @@ export async function createSquad(
     allyStuckSec.push(0);
     allyStuckPrevX.push(t.x);
     allyStuckPrevZ.push(t.z);
-    holdSlots = null;
+    hostBrain.ensureCapacity(allies.length);
     return 'hired';
+  };
+
+  const onOrderBroadcast = (
+    order: Exclude<Order, 'none'>,
+    pose: MainCharacterPose,
+  ): void => {
+    hostBrain.broadcast(order, allies, pose);
+    lastOrder = order;
   };
 
   const update = (
@@ -223,34 +215,19 @@ export async function createSquad(
     const hornMelee = hornBuff ? CONFIG.orders.hornMeleeMult : 1;
     const hornMove = hornBuff ? CONFIG.orders.hornChargeSpeedMult : 1;
 
-    if (order === 'charge' && lastOrder !== 'charge') {
-      enterCharge(events);
-    } else if (order !== 'charge' && lastOrder === 'charge') {
-      exitCharge();
+    if (order === 'none' && lastOrder !== 'none') {
+      hostBrain.clear(allies);
     }
     lastOrder = order;
 
     const hostiles = combatTargets.filter((t) => t.team === 'hostile');
-    chargeBrain.fillLocal(pose, hostiles, localHostiles);
 
-    let autoFollow: Order | null = null;
-    if (order === 'charge') {
-      if (chargeBrain.tickSquad(dt, localHostiles.length)) {
-        exitCharge();
-        autoFollow = 'follow';
-        order = 'follow';
-        lastOrder = 'follow';
-      }
-    } else if (chargeBrain.phase !== 'idle') {
-      chargeBrain.exit();
-    }
-
-    let slotTargets: SlotXZ[] | null = null;
-    if (order === 'hold') {
-      if (!holdSlots) snapshotHoldSlots(pose);
-      slotTargets = holdSlots!;
-    } else {
-      holdSlots = null;
+    let autoOrder: Order | null = null;
+    if (hostBrain.tickSquad(dt, order, pose, hostiles, localHostiles)) {
+      hostBrain.clear(allies);
+      autoOrder = 'none';
+      order = 'none';
+      lastOrder = 'none';
     }
 
     const sepX = new Float64Array(n);
@@ -260,14 +237,41 @@ export async function createSquad(
     if (order === 'charge') {
       sepStr *= CONFIG.party.chargeSeparationScale;
     }
+    const heroSepR =
+      CONFIG.player.capsuleRadius + CONFIG.party.capsuleRadius + 0.42;
+    const heroSepStr = sepStr * 0.92;
     for (let i = 0; i < n; i++) {
       const ai = allies[i]!.body.translation();
+      const hdx = ai.x - pose.x;
+      const hdz = ai.z - pose.z;
+      const hdist = Math.hypot(hdx, hdz);
+      if (hdist < heroSepR) {
+        if (hdist < 1e-4) {
+          const ang = (i + 1) * 2.399963;
+          sepX[i]! += Math.cos(ang) * heroSepStr;
+          sepZ[i]! += Math.sin(ang) * heroSepStr;
+        } else {
+          const push = ((heroSepR - hdist) / heroSepR) * heroSepStr;
+          sepX[i]! += (hdx / hdist) * push;
+          sepZ[i]! += (hdz / hdist) * push;
+        }
+      }
       for (let j = i + 1; j < n; j++) {
         const aj = allies[j]!.body.translation();
         const dx = ai.x - aj.x;
         const dz = ai.z - aj.z;
         const dist = Math.hypot(dx, dz);
-        if (dist >= sepR || dist < 1e-4) continue;
+        if (dist >= sepR) continue;
+        if (dist < 1e-4) {
+          const ang = (i + j + 1) * 2.399963;
+          const nx = Math.cos(ang);
+          const nz = Math.sin(ang);
+          sepX[i]! += nx * sepStr;
+          sepZ[i]! += nz * sepStr;
+          sepX[j]! -= nx * sepStr;
+          sepZ[j]! -= nz * sepStr;
+          continue;
+        }
         const push = ((sepR - dist) / sepR) * sepStr;
         const nx = dx / dist;
         const nz = dz / dist;
@@ -290,198 +294,62 @@ export async function createSquad(
         ally.pushVz = 0;
       }
 
-      let vx = 0;
-      let vz = 0;
+      const steer = hostBrain.steerAlly(
+        i,
+        ally,
+        allies,
+        order,
+        pose,
+        hostiles,
+        localHostiles,
+        dt,
+        hornMove,
+      );
 
-      if (order === 'charge') {
-        const steer = chargeBrain.steerAlly(
-          ally,
-          allies,
-          pose,
-          localHostiles,
-          dt,
-          hornMove,
-        );
-        vx = steer.vx + sepX[i]!;
-        vz = steer.vz + sepZ[i]!;
-        if (steer.yaw !== null) ally.yaw = steer.yaw;
-        // Opening body-check only while rushing with armed momentum — not in melee engage.
-        if (steer.mode === 'rush' && ally.chargeMomentum >= 0.5) {
-          applyChargeImpulse(ally, combatTargets, events, hornMelee);
-        }
-      } else if (order === 'hold') {
-        const slot = slotTargets![i]!;
-        const dx = slot.x - t.x;
-        const dz = slot.z - t.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist > CONFIG.party.followArriveRadius) {
-          const speed = Math.min(
-            CONFIG.party.followMaxSpeed * 0.55 * ally.speedScale,
-            dist * CONFIG.party.followCatchUp,
-          );
-          vx = (dx / dist) * speed;
-          vz = (dz / dist) * speed;
-          const steered = steerVelocityAroundObstacles(
-            RAPIER,
-            world,
-            ally,
-            Layers.ALLY,
-            {
-              halfHeight: CONFIG.party.capsuleHalfHeight,
-              radius: CONFIG.party.capsuleRadius,
-            },
-            {
-              angleDeg: CONFIG.party.chargeWhiskerAngleDeg,
-              length: CONFIG.party.chargeWhiskerLength,
-            },
-            vx,
-            vz,
-            dist,
-          );
-          vx = steered.vx;
-          vz = steered.vz;
-        }
-        const foe = nearestTarget(
-          t.x,
-          t.z,
-          hostiles,
-          CONFIG.combat.allyRange + 0.4,
-          'hostile',
-        );
-        if (foe) {
-          const p = foe.position();
-          ally.yaw = easeYaw(
-            ally.yaw,
-            Math.atan2(p.x - t.x, p.z - t.z),
-            dt,
-          );
-        } else {
-          ally.yaw = easeYaw(ally.yaw, pose.yaw, dt);
-        }
-      } else {
-        // Follow: soft keep-up flock — catch up when far, orbit when comfortable.
-        const distHero = Math.hypot(pose.x - t.x, pose.z - t.z);
-        const orbit = keepUpOrbit(pose, i, n, CONFIG.party.keepUpComfort);
-        let targetX = orbit.x;
-        let targetZ = orbit.z;
+      let vx = steer.vx + sepX[i]! + ally.pushVx;
+      let vz = steer.vz + sepZ[i]! + ally.pushVz;
 
-        if (distHero > CONFIG.party.keepUpRadius) {
-          targetX = pose.x;
-          targetZ = pose.z;
-        }
-
-        const foe = nearestTarget(
-          pose.x,
-          pose.z,
-          hostiles,
-          CONFIG.combat.allyEngageLeash + CONFIG.party.keepUpComfort,
-          'hostile',
-        );
-        if (foe && distHero < CONFIG.party.keepUpRadius + 1.5) {
-          const p = foe.position();
-          const toFoe = Math.hypot(p.x - t.x, p.z - t.z);
-          if (toFoe < CONFIG.combat.allyEngageLeash + 1) {
-            targetX = p.x;
-            targetZ = p.z;
-          }
-        }
-
+      // Trail fallback when Form Up path to soft target is blocked.
+      if (order === 'follow' && trail.ready()) {
         const blocked = slotBlockedByProp(
           RAPIER,
           world,
           t.x,
           t.y,
           t.z,
-          targetX,
-          targetZ,
+          t.x + vx,
+          t.z + vz,
           ally,
         );
-        if (blocked && trail.ready()) {
+        if (blocked && Math.hypot(vx, vz) > 0.4) {
           const depth =
             (i + 1) * CONFIG.party.trailAllySpacing + ally.slotLag;
           const pt = trail.pointBehind(depth);
           if (pt) {
-            targetX = pt.x;
-            targetZ = pt.z;
-          }
-        }
-
-        const dx = targetX - t.x;
-        const dz = targetZ - t.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist > CONFIG.party.followArriveRadius) {
-          const catchSpeed = dist * CONFIG.party.followCatchUp;
-          const maxSpeed = CONFIG.party.followMaxSpeed * ally.speedScale;
-          const speed = Math.min(maxSpeed, catchSpeed);
-          vx = (dx / dist) * speed;
-          vz = (dz / dist) * speed;
-        } else if (dist > 1e-4) {
-          const speed =
-            (dist / CONFIG.party.followArriveRadius) *
-            CONFIG.party.followMaxSpeed *
-            0.35 *
-            ally.speedScale;
-          vx = (dx / dist) * speed;
-          vz = (dz / dist) * speed;
-        }
-
-        if (Math.hypot(vx, vz) > 0.05) {
-          const steered = steerVelocityAroundObstacles(
-            RAPIER,
-            world,
-            ally,
-            Layers.ALLY,
-            {
-              halfHeight: CONFIG.party.capsuleHalfHeight,
-              radius: CONFIG.party.capsuleRadius,
-            },
-            {
-              angleDeg: CONFIG.party.chargeWhiskerAngleDeg,
-              length: CONFIG.party.chargeWhiskerLength,
-            },
-            vx,
-            vz,
-            Math.max(dist, 0.5),
-          );
-          vx = steered.vx;
-          vz = steered.vz;
-        }
-
-        vx += sepX[i]!;
-        vz += sepZ[i]!;
-
-        const moveLen = Math.hypot(vx, vz);
-        if (moveLen > 0.35) {
-          ally.yaw = easeYaw(ally.yaw, Math.atan2(vx, vz), dt);
-        } else {
-          const nearFoe = nearestTarget(
-            t.x,
-            t.z,
-            hostiles,
-            CONFIG.combat.allyRange + 0.6,
-            'hostile',
-          );
-          if (nearFoe) {
-            const p = nearFoe.position();
-            ally.yaw = easeYaw(
-              ally.yaw,
-              Math.atan2(p.x - t.x, p.z - t.z),
-              dt,
-            );
-          } else {
-            ally.yaw = easeYaw(ally.yaw, pose.yaw, dt);
+            const dx = pt.x - t.x;
+            const dz = pt.z - t.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 0.2) {
+              const speed = Math.min(
+                CONFIG.party.formCatchUp * ally.speedScale,
+                dist * CONFIG.party.followCatchUp,
+              );
+              vx = (dx / dist) * speed + sepX[i]! + ally.pushVx;
+              vz = (dz / dist) * speed + sepZ[i]! + ally.pushVz;
+            }
           }
         }
       }
 
-      vx += ally.pushVx;
-      vz += ally.pushVz;
+      if (steer.yaw !== null) {
+        ally.yaw = easeYaw(ally.yaw, steer.yaw, dt);
+      }
 
       const desiredSpeed = Math.hypot(vx, vz);
       moveAlly(ally, vx, vz, dt);
 
       // Stuck recovery: desired move but almost no displacement → trail snap.
-      if (order === 'follow' || order === 'hold') {
+      if (order === 'follow' || order === 'hold' || order === 'none') {
         const after = ally.body.translation();
         const moved =
           Math.hypot(
@@ -499,8 +367,7 @@ export async function createSquad(
           allyStuckSec[i] = 0;
           const depth =
             (i + 1) * CONFIG.party.trailAllySpacing + ally.slotLag + 2.5;
-          const pt =
-            trail.ready() ? trail.pointBehind(depth) : null;
+          const pt = trail.ready() ? trail.pointBehind(depth) : null;
           const side = i % 2 === 0 ? 1 : -1;
           const rx = Math.cos(pose.yaw);
           const rz = -Math.sin(pose.yaw);
@@ -540,7 +407,15 @@ export async function createSquad(
         }
       }
 
-      tickAllyAttack(ally, combatTargets, dt, events, order, hornMelee);
+      tickAllyAttack(
+        ally,
+        combatTargets,
+        dt,
+        events,
+        order,
+        hornMelee,
+        steer.allowMelee,
+      );
 
       const yawRate =
         shortestYawDelta(ally.lastYaw, ally.yaw) / Math.max(dt, 1e-5);
@@ -567,7 +442,7 @@ export async function createSquad(
       }
     }
 
-    return autoFollow;
+    return autoOrder;
   };
 
   const updateAnim = (dt: number): void => {
@@ -585,7 +460,10 @@ export async function createSquad(
     update,
     updateAnim,
     sync,
-    snapshotHoldSlots,
+    snapshotHoldSlots: () => {
+      /* Hold arc drifts each tick via hostOrders. */
+    },
+    onOrderBroadcast,
     reform,
     tryHire,
   };
@@ -596,50 +474,35 @@ function easeYaw(current: number, target: number, dt: number): number {
 }
 
 function shortestYawDelta(from: number, to: number): number {
-  let delta = to - from;
-  while (delta > Math.PI) delta -= Math.PI * 2;
-  while (delta < -Math.PI) delta += Math.PI * 2;
-  return delta;
+  let d = to - from;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
 }
 
 function groundCapsuleY(
   RAPIER: PhysicsWorld['rapier'],
   world: PhysicsWorld['world'],
   x: number,
-  rayOriginY: number,
+  fromY: number,
   z: number,
-  ally?: Ally,
 ): number {
-  const half = CONFIG.party.capsuleHalfHeight;
-  const radius = CONFIG.party.capsuleRadius;
-  const capsuleCenterAboveFoot = half + radius;
-
-  const ray = new RAPIER.Ray(
-    { x, y: rayOriginY, z },
-    { x: 0, y: -1, z: 0 },
-  );
-  const filterGroups = groups(Layers.ALLY, Layers.GROUND);
+  const feet = CONFIG.party.capsuleHalfHeight + CONFIG.party.capsuleRadius;
+  const origin = { x, y: fromY, z };
+  const ray = new RAPIER.Ray(origin, { x: 0, y: -1, z: 0 });
   const hit = world.castRay(
     ray,
     GROUND_RAY_MAX,
     true,
     undefined,
-    filterGroups,
-    ally?.collider,
-    ally?.body,
+    groups(Layers.ALLY, Layers.GROUND),
   );
-
   if (hit) {
-    const groundY = rayOriginY - hit.timeOfImpact;
-    const y = groundY + capsuleCenterAboveFoot;
-    if (ally) ally.groundedY = y;
-    return y;
+    return fromY - hit.timeOfImpact + feet;
   }
-
-  return ally?.groundedY ?? rayOriginY;
+  return fromY;
 }
 
-/** True when a wall (GROUND/PROP) sits between ally and keep-up target on XZ. */
 function slotBlockedByProp(
   RAPIER: PhysicsWorld['rapier'],
   world: PhysicsWorld['world'],
@@ -655,10 +518,13 @@ function slotBlockedByProp(
   const dist = Math.hypot(dx, dz);
   if (dist < 0.2) return false;
   const ray = new RAPIER.Ray(
-    { x: fromX, y: fromY + 0.35, z: fromZ },
+    { x: fromX, y: fromY, z: fromZ },
     { x: dx / dist, y: 0, z: dz / dist },
   );
-  const filterGroups = groups(Layers.ALLY, Layers.GROUND | Layers.PROP);
+  const filterGroups = groups(
+    Layers.ALLY,
+    Layers.GROUND | Layers.PROP | Layers.DUMMY,
+  );
   const hit = world.castRay(
     ray,
     dist,
@@ -672,57 +538,6 @@ function slotBlockedByProp(
   return hit.timeOfImpact < dist - SLOT_LOS_EPS;
 }
 
-function consumeMomentumMult(ally: Ally): number {
-  if (ally.chargeMomentum < 0.5) return 1;
-  ally.chargeMomentum = 0;
-  ally.chargeSprintTime = 0;
-  return CONFIG.party.chargeMomentumDamageMult;
-}
-
-/** Single opening Charge contact while momentum is armed; clears momentum on hit. */
-function applyChargeImpulse(
-  ally: Ally,
-  combatTargets: readonly Damageable[],
-  events: CombatEvents,
-  hornMelee: number,
-): void {
-  if (ally.chargeMomentum < 0.5) return;
-  const at = ally.body.translation();
-  const range = CONFIG.party.chargeContactRange;
-  const fx = Math.sin(ally.yaw);
-  const fz = Math.cos(ally.yaw);
-
-  for (const target of combatTargets) {
-    if (!target.alive) continue;
-    if (ally.attackCd > 0.35) continue;
-    const sample =
-      target.team === 'neutral'
-        ? smashSamplePoint(target, at.x, at.z)
-        : (() => {
-            const dp = target.position();
-            return {
-              x: dp.x,
-              y: dp.y,
-              z: dp.z,
-              dist: Math.hypot(dp.x - at.x, dp.z - at.z),
-            };
-          })();
-    if (sample.dist > range || sample.dist < 1e-3) continue;
-    const mom = consumeMomentumMult(ally);
-    const result = target.takeHit({
-      damage: CONFIG.combat.chargeDamage * mom,
-      dirX: fx,
-      dirZ: fz,
-      impulse: CONFIG.party.chargeImpulse * mom * hornMelee,
-      stagger: true,
-    });
-    if (!result.hit) continue;
-    ally.attackCd = 0.45 / hornMelee;
-    emitMeleeOutcome(events, 'ally', target, sample, fx, fz, result, true);
-    return;
-  }
-}
-
 function tickAllyAttack(
   ally: Ally,
   combatTargets: readonly Damageable[],
@@ -730,13 +545,37 @@ function tickAllyAttack(
   events: CombatEvents,
   order: Order,
   hornMelee: number,
+  allowMelee: boolean,
 ): void {
+  if (order === 'none' || !allowMelee) {
+    if (ally.attackTimer < 0) {
+      ally.meleeIdleLeft += dt;
+      if (ally.meleeIdleLeft >= CONFIG.combat.meleeCycle.resetSec) {
+        ally.meleeStep = 0;
+        ally.meleeIdleLeft = 0;
+      }
+      if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
+      return;
+    }
+  }
+
   if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
+
+  if (ally.attackTimer < 0) {
+    ally.meleeIdleLeft += dt;
+    if (ally.meleeIdleLeft >= CONFIG.combat.meleeCycle.resetSec) {
+      ally.meleeStep = 0;
+      ally.meleeIdleLeft = 0;
+    }
+  }
 
   if (ally.attackTimer >= 0) {
     ally.attackTimer -= dt;
     if (!ally.attackHitDone && ally.attackTimer <= 0) {
       ally.attackHitDone = true;
+      const cycle = CONFIG.combat.meleeCycle;
+      const step =
+        cycle.steps[Math.min(ally.meleeStep, cycle.steps.length - 1)]!;
       const t = ally.body.translation();
       const fx = Math.sin(ally.yaw);
       const fz = Math.cos(ally.yaw);
@@ -754,35 +593,28 @@ function tickAllyAttack(
       if (units.length === 0 && !prop) {
         events.push({ kind: 'miss', source: 'ally' });
       } else {
-        let mom = 1;
-        if (order === 'charge') mom = consumeMomentumMult(ally);
+        const dmg = CONFIG.combat.allyDamage * step.damageScale;
         const strike = (target: Damageable): void => {
           const p = target.position();
           const result = target.takeHit({
-            damage: CONFIG.combat.allyDamage * mom,
+            damage: dmg,
             dirX: fx,
             dirZ: fz,
-            impulse: CONFIG.combat.allyImpulse * mom * hornMelee,
-            stagger: mom > 1.05,
+            impulse: CONFIG.combat.allyImpulse * hornMelee,
+            stagger: false,
           });
-          emitMeleeOutcome(
-            events,
-            'ally',
-            target,
-            p,
-            fx,
-            fz,
-            result,
-            mom > 1.05,
-          );
+          emitMeleeOutcome(events, 'ally', target, p, fx, fz, result, false);
         };
         for (const target of units) strike(target);
         if (prop) strike(prop);
       }
+      ally.meleeStep = (ally.meleeStep + 1) % cycle.steps.length;
+      ally.meleeIdleLeft = 0;
     }
     return;
   }
 
+  if (!allowMelee) return;
   if (ally.attackCd > 0) return;
 
   const t = ally.body.translation();
@@ -796,19 +628,38 @@ function tickAllyAttack(
   );
   if (!foe) return;
 
+  // Clear brace so the swing upper body can play.
+  if (order === 'hold') ally.animator.setBrace(false);
+
+  const cycle = CONFIG.combat.meleeCycle;
+  const step =
+    cycle.steps[Math.min(ally.meleeStep, cycle.steps.length - 1)]!;
   const p = foe.position();
   ally.yaw = Math.atan2(p.x - t.x, p.z - t.z);
-  ally.attackTimer = CONFIG.combat.allyHitDelayMs / 1000;
+
+  ally.attackTimer = step.windupMs / 1000;
   ally.attackHitDone = false;
   const jitter = 0.85 + Math.random() * 0.3;
   const cdScale = order === 'charge' ? hornMelee : 1;
-  ally.attackCd = (CONFIG.combat.allyCooldown * jitter) / cdScale;
-  ally.animator.playUpper('slashDiagonal', {
-    startAt: 0.12,
-    timeScale: 1.2 * (order === 'charge' ? hornMelee : 1),
-    fadeIn: 0.05,
-    fadeOut: 0.12,
-    endAt: 0.7,
-  });
-  events.push({ kind: 'swing', source: 'ally' });
+  const swingSec =
+    (step.windupMs + step.activeMs + step.recoverMs) / 1000;
+  ally.attackCd =
+    Math.max(CONFIG.combat.allyCooldown * jitter, swingSec) / cdScale;
+
+  // Hold riposte opener from block, then normal melee cycle steps.
+  if (order === 'hold' && ally.meleeStep === 0) {
+    ally.animator.playUpper('blockAttack', {
+      fadeIn: 0.04,
+      fadeOut: 0.1,
+      timeScale: 1.1,
+      endAt: 0.45,
+    });
+  } else {
+    ally.animator.playUpper(step.clip as OneShotName, {
+      startAt: step.clipStartAt,
+      timeScale: step.clipTimeScale * (order === 'charge' ? hornMelee : 1),
+      fadeIn: 0.05,
+      fadeOut: 0.12,
+    });
+  }
 }

@@ -199,6 +199,8 @@ export async function promoteVillagerToAlly(
     attackCd: 0.2 + Math.random() * 0.4,
     attackTimer: -1,
     attackHitDone: true,
+    meleeStep: 0,
+    meleeIdleLeft: 0,
     pushVx: 0,
     pushVz: 0,
     isGuarding: true,
@@ -244,6 +246,8 @@ export async function promoteVillagerToAlly(
       ally.attackTimer = -1;
       ally.attackHitDone = true;
       ally.attackCd = 0.2 + Math.random() * 0.5;
+      ally.meleeStep = 0;
+      ally.meleeIdleLeft = 0;
       ally.isGuarding = true;
       ally.clearChargeState();
       ally.animator.stopOneShots();

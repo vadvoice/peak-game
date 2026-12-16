@@ -45,6 +45,10 @@ export type Ally = Damageable & {
   attackTimer: number;
   /** True once the swing's hit window has resolved. */
   attackHitDone: boolean;
+  /** Next index in CONFIG.combat.meleeCycle.steps. */
+  meleeStep: number;
+  /** Idle time since last swing; resets cycle when past meleeCycle.resetSec. */
+  meleeIdleLeft: number;
   /** Decaying pushback from enemy hits (m/s). */
   pushVx: number;
   pushVz: number;
@@ -164,6 +168,8 @@ export async function createAlly(
     attackCd: 0.2 + Math.random() * 0.4,
     attackTimer: -1,
     attackHitDone: true,
+    meleeStep: 0,
+    meleeIdleLeft: 0,
     pushVx: 0,
     pushVz: 0,
     isGuarding: true,
@@ -182,11 +188,19 @@ export async function createAlly(
       const push = CONFIG.enemy.allyPushback;
       ally.pushVx = hit.dirX * push;
       ally.pushVz = hit.dirZ * push;
-      ally.animator.playFull('hit', {
-        fadeIn: 0.04,
-        fadeOut: 0.1,
-        endAt: 0.4,
-      });
+      if (ally.isGuarding) {
+        ally.animator.playUpper('blockHit', {
+          fadeIn: 0.03,
+          fadeOut: 0.1,
+          endAt: 0.35,
+        });
+      } else {
+        ally.animator.playFull('hit', {
+          fadeIn: 0.04,
+          fadeOut: 0.1,
+          endAt: 0.4,
+        });
+      }
       return { hit: true, killed: false };
     },
     setTranslation(x, y, z) {
@@ -210,6 +224,8 @@ export async function createAlly(
       ally.attackTimer = -1;
       ally.attackHitDone = true;
       ally.attackCd = 0.2 + Math.random() * 0.5;
+      ally.meleeStep = 0;
+      ally.meleeIdleLeft = 0;
       ally.isGuarding = true;
       ally.clearChargeState();
       ally.animator.stopOneShots();

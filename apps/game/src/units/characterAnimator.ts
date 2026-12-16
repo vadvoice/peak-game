@@ -59,6 +59,10 @@ export type CharacterClips = {
   blocking: THREE.AnimationClip;
   blockAttack: THREE.AnimationClip;
   blockHit: THREE.AnimationClip;
+  /** Order ack / morale — Simulation Cheering. */
+  cheering: THREE.AnimationClip;
+  /** Order ack alternate — Simulation Waving. */
+  waving: THREE.AnimationClip;
 };
 
 export type OneShotName =
@@ -89,7 +93,9 @@ export type OneShotName =
   | 'sitChairStandUp'
   | 'block'
   | 'blockAttack'
-  | 'blockHit';
+  | 'blockHit'
+  | 'cheering'
+  | 'waving';
 
 export type ActivityAnimName =
   | 'sitIdle'
@@ -101,6 +107,14 @@ export type ActivityAnimName =
   | 'crouching'
   | 'sneaking'
   | 'crawling';
+
+export type ActivityOpts = {
+  /**
+   * Keep speed-driven leg loco under the activity (Hold brace while shuffling).
+   * Default false — full-body freeze (hub sit / parked block).
+   */
+  legsLive?: boolean;
+};
 
 export type OneShotOpts = {
   /** Clip time to start from (skip authored anticipation). */
@@ -140,9 +154,15 @@ export type CharacterAnimator = {
   stopOneShots: () => void;
   /**
    * Loop a full-body ambient activity clip (sit / hammer / lie / interact).
-   * Pass null to return to locomotion.
+   * Pass null to return to locomotion. Use `legsLive` for Hold brace so legs
+   * can still walk when the wall drifts.
    */
-  setActivity: (name: ActivityAnimName | null) => void;
+  setActivity: (name: ActivityAnimName | null, opts?: ActivityOpts) => void;
+  /**
+   * Upper-body Melee_Blocking loop (legs stay on loco). Preferred Hold brace
+   * while the line may still micro-adjust.
+   */
+  setBrace: (on: boolean) => void;
 };
 
 type LocoState =
@@ -255,6 +275,8 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     blocking: find(melee.animations, 'Melee_Blocking'),
     blockAttack: find(melee.animations, 'Melee_Block_Attack'),
     blockHit: find(melee.animations, 'Melee_Block_Hit'),
+    cheering: find(simulation.animations, 'Cheering'),
+    waving: find(simulation.animations, 'Waving'),
   };
   return cachedClips;
 }
@@ -335,6 +357,9 @@ export function createCharacterAnimator(
   const upperChannel = makeChannel();
   const fullChannel = makeChannel();
   let activityName: ActivityAnimName | null = null;
+  /** When true, activity/brace does not force idle loco. */
+  let activityLegsLive = false;
+  let bracing = false;
 
   /** Speed-only (allies / NPCs / hostiles). */
   const pickStateSpeed = (speed: number): LocoState => {
@@ -419,15 +444,22 @@ export function createCharacterAnimator(
     channel.target = 0;
   };
 
+  const clearBraceLoop = (): void => {
+    if (!bracing) return;
+    bracing = false;
+    cut(upperChannel);
+  };
+
   return {
     mixer,
     update(dt, horizontalSpeed, relative = null) {
       if (dt <= 0) return;
 
-      // Ambient activity clips force idle loco under a full-body loop.
-      const locoSpeed = activityName ? 0 : horizontalSpeed;
+      // Full-body activities freeze legs unless legsLive (Hold shuffle brace).
+      const freezeLegs = !!activityName && !activityLegsLive;
+      const locoSpeed = freezeLegs ? 0 : horizontalSpeed;
       const next =
-        activityName || !relative
+        freezeLegs || !relative
           ? pickStateSpeed(locoSpeed)
           : pickStateRelative(locoSpeed, relative.localX, relative.localZ);
       const blend = dt / FADE;
@@ -446,13 +478,18 @@ export function createCharacterAnimator(
       }
       tuneTimeScale(locoSpeed, next);
 
-      stepChannel(upperChannel, dt);
+      if (!bracing) stepChannel(upperChannel, dt);
+      else if (upperChannel.action) {
+        upperChannel.weight = 1;
+        upperChannel.target = 1;
+      }
       if (!activityName) stepChannel(fullChannel, dt);
       else if (fullChannel.action) {
         fullChannel.weight = 1;
         fullChannel.target = 1;
       }
-      const full = fullChannel.weight;
+      // legsLive activity uses upper-only block via setBrace; full channel off.
+      const full = activityLegsLive ? 0 : fullChannel.weight;
       const up = upperChannel.weight;
       const legs = 1 - full;
       const torso = (1 - up) * legs;
@@ -467,21 +504,49 @@ export function createCharacterAnimator(
       mixer.update(dt);
     },
     playUpper(name, opts = {}) {
+      if (bracing || activityLegsLive) {
+        activityName = null;
+        activityLegsLive = false;
+        clearBraceLoop();
+      }
       start(upperChannel, splitClip(clips[name]).upper, opts);
     },
     playFull(name, opts = {}) {
       start(fullChannel, clips[name], opts);
     },
     stopOneShots() {
+      clearBraceLoop();
       cut(upperChannel);
       if (!activityName) cut(fullChannel);
     },
-    setActivity(name) {
-      if (name === activityName) return;
+    setActivity(name, opts = {}) {
+      const legsLive = opts.legsLive === true;
+      if (name === activityName && legsLive === activityLegsLive) return;
       activityName = name;
+      activityLegsLive = !!name && legsLive;
+      clearBraceLoop();
       cut(upperChannel);
       cut(fullChannel);
       if (!name) return;
+      if (legsLive) {
+        // Upper-only loop — legs keep loco (same as setBrace).
+        bracing = true;
+        const action = mixer.clipAction(splitClip(clips[name]).upper);
+        action.reset();
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.clampWhenFinished = false;
+        action.setEffectiveTimeScale(1);
+        action.setEffectiveWeight(1);
+        action.play();
+        upperChannel.action = action;
+        upperChannel.weight = 1;
+        upperChannel.target = 1;
+        upperChannel.hold = true;
+        upperChannel.fadeIn = 0.12;
+        upperChannel.fadeOut = 0.18;
+        upperChannel.endAt = Number.POSITIVE_INFINITY;
+        return;
+      }
       const action = mixer.clipAction(clips[name]);
       action.reset();
       action.setLoop(THREE.LoopRepeat, Infinity);
@@ -496,6 +561,34 @@ export function createCharacterAnimator(
       fullChannel.fadeIn = 0.12;
       fullChannel.fadeOut = 0.18;
       fullChannel.endAt = Number.POSITIVE_INFINITY;
+    },
+    setBrace(on) {
+      if (on) {
+        if (bracing && activityName === 'blocking' && activityLegsLive) return;
+        activityName = 'blocking';
+        activityLegsLive = true;
+        bracing = true;
+        cut(fullChannel);
+        const action = mixer.clipAction(splitClip(clips.blocking).upper);
+        action.reset();
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.clampWhenFinished = false;
+        action.setEffectiveTimeScale(1);
+        action.setEffectiveWeight(1);
+        action.play();
+        upperChannel.action = action;
+        upperChannel.weight = 1;
+        upperChannel.target = 1;
+        upperChannel.hold = true;
+        upperChannel.fadeIn = 0.1;
+        upperChannel.fadeOut = 0.15;
+        upperChannel.endAt = Number.POSITIVE_INFINITY;
+        return;
+      }
+      if (!bracing && activityName !== 'blocking') return;
+      activityName = null;
+      activityLegsLive = false;
+      clearBraceLoop();
     },
   };
 }
