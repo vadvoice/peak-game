@@ -29,7 +29,8 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `run` | **`Running_B`** | MovementBasic | Run + sprint (`timeScale`↑); **no `Running_C` in kit 1.1** |
 | `walkBack` | `Walking_Backwards` | MovementAdvanced | Main-hero S (camera-facing) |
 | `strafeLeft` / `strafeRight` | `Running_Strafe_Left` / `_Right` | MovementAdvanced | Main-hero A/D |
-| `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | Melee cycle step 1 (hero + allies) |
+| `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | Melee cycle step 1 (hero; allies even slot) |
+| `punch` | `Melee_Unarmed_Attack_Punch_A` | CombatMelee | Ally melee step 1 (odd slot) — kick variety |
 | `stab` | `Melee_1H_Attack_Stab` | CombatMelee | Melee cycle step 2 (hero + allies) |
 | `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Melee cycle step 3 / hostile chop |
 | `slash` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | Melee cycle step 4 (hero + allies) |

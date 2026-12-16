@@ -16,7 +16,7 @@ Live hub→fort strip (`composeStrip` → `dressChunk` → `buildStripChunk` / `
 | Call site | Roles covered |
 | --- | --- |
 | `villages/hireHub.ts` | `hub_building`, `hub_well`, `hub_market`, `hub_lumbermill`, `hub_farm`, `hub_yard_fence`, `hub_crop`, `hub_prop` |
-| `life/fauna.ts` | `fauna_forest` |
+| `life/fauna.ts` | `fauna_forest`, `fauna_hub` |
 | `buildStripChunk.ts` → `addPalisadeGate` | `fort_palisade` |
 | `dressing.ts` → `addFortBuildings` | fort yard izbas (reuse `hub_building`), `fort_tower`, fort yard well (reuse `hub_well`) |
 | `dressing.ts` → `addPathVerge` | `path_verge`, `prop_verge` (+ wagon) |
@@ -36,7 +36,8 @@ Point at WORLD-GEN masks; this file only names the mesh.
 | `hub_farm` | Croft beds (`CONFIG.hub.farmPlots`); solid farm_plot. |
 | `hub_yard_fence` | Domestic rails (`CONFIG.hub.fences`); seat `conform`; not fort palisade. |
 | `hub_crop` | Visual-only Kenney crops (`CONFIG.hub.crops`); no collider. |
-| `fauna_forest` | Authored mid-strip Deer/Stag/Fox (`CONFIG.fauna`); atmosphere; no combat. |
+| `fauna_forest` | Authored mid-strip wild band (`CONFIG.fauna` spawns `band: forest`); atmosphere; no combat. |
+| `fauna_hub` | Hub-yard livestock (`band: hub`); graze + short flee; no combat. |
 | `hub_prop` | Maidan/porch clutter + activity props (bench/anvil/wagon); authored in `CONFIG.hub.props` / activities. |
 | `fort_palisade` | Fort AP / gate yard only (`addPalisadeGate`); continuous Hexagon fence + open gate. |
 | `fort_tower` | Fort yard kit (`addFortBuildings`); keep yardClear free of trees. |
@@ -62,7 +63,8 @@ Paths are repo paths; load URL = strip `apps/game/public/` → `/…`.
 | `hub_farm` | `…/farm_plot.glb` · `shipped-farm-plot` | KayKit Builder croft. |
 | `hub_yard_fence` | `fence_planks.glb` · `shipped-fence-planks` + existing `shipped-fence-simple*` | Kenney domestic rails. |
 | `hub_crop` | wheat A/B, dirt row, carrot, pumpkin, turnip, melon, corn C, leafs B · `shipped-crops-*` / `shipped-crop-*` | Kenney; visual-only. |
-| `fauna_forest` | `Deer.gltf` / `Stag.gltf` / `Fox.gltf` · `shipped-animal-*` | Quaternius UAA; Idle/Walk/Eating/Gallop. |
+| `fauna_forest` | Deer / Stag / Fox / Wolf / Husky / ShibaInu · `shipped-animal-*` | Quaternius UAA; Idle/Walk/Eating/Gallop + alert/return. |
+| `fauna_hub` | Cow / Horse / Alpaca / Donkey · `shipped-animal-*` | Quaternius UAA; hub croft yards only. |
 | `hub_prop` | Stall / cart / bucket / farm crates / barrel apples / bench / anvil / wagon · `shipped-stall-*` etc. | Quaternius clutter + life POIs. |
 | `fort_palisade` | `…/fence_wood_straight.gltf` · `shipped-fence-wood-straight` + `…/fence_wood_straight_gate.gltf` · `shipped-fence-wood-straight-gate` | KayKit Hexagon; atlas `shipped-hexagons-medieval-atlas`. |
 | `fort_tower` | `apps/game/public/models/environment/watchtower.glb` · `shipped-watchtower` | KayKit Builder. |

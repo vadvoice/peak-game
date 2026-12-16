@@ -17,13 +17,15 @@ Atmosphere wildlife on the hub→fort strip. Binding for agents — do not contr
 ## 1. Role
 
 - **LAW:** Fauna is **atmosphere only** — not combat targets, not hireable, no loot, no HP, no Attack/Death clips in v1.
-- **LAW:** Species this pass: **Deer**, **Stag**, **Fox** only (hoofed + canine from Quaternius UAA). No chickens/rabbits until a kit ships them.
-- **LAW:** Budget ≤ `CONFIG.fauna.maxCount` (≤6). Authored `spawns` only — no procedural flood.
+- **LAW:** Species: full Quaternius UAA set — **Deer / Stag / Fox / Wolf / Husky / Shiba** (forest band) + **Cow / Horse / Alpaca / Donkey** (hub livestock band).
+- **LAW:** Budget ≤ `CONFIG.fauna.maxCount` (≤14). Authored `spawns` only — no procedural flood.
 
 ## 2. Placement
 
-- **LAW:** Spawn in the mid-strip wild band: high `wildness`, clear of hire-hub stamp, fort AP, and path corridor (`blocksPlayCorridor` intent).
-- **LAW:** Home XZ = spawn point; leash radius `leashRadiusM` around home.
+- **LAW:** `band: 'forest'` — mid-strip wild: `wildness` ≥ `minForestWildness`, outside play corridor (`blocksPlayCorridor`).
+- **LAW:** `band: 'hub'` — hire clearing yards: within `hubLivestockRadiusM` of settlement APs, outside path corridor.
+- **LAW:** Home XZ = spawn point; leash radius per species (fallback `leashRadiusM`).
+- **LAW:** Config import validates every spawn against placement rules (`faunaPlacement.ts`).
 - **TARGET:** Region-aware density when W2 streaming lands.
 
 ## 3. Locomotion & collision
@@ -42,21 +44,34 @@ stateDiagram-v2
   Walk --> Idle: arrive_or_timeout
   Idle --> Eat: chance
   Eat --> Idle: timer
-  Idle --> Flee: playerNear
-  Walk --> Flee: playerNear
-  Eat --> Flee: playerNear
-  Flee --> Idle: clear_and_home
+  Idle --> Alert: player_mid
+  Alert --> Idle: timer
+  Alert --> Flee: player_close
+  Idle --> Flee: player_close
+  Walk --> Flee: player_close
+  Eat --> Flee: player_close
+  Flee --> Return: clear_far_from_home
+  Flee --> Idle: clear_near_home
+  Return --> Idle: home
 ```
 
-| Phase | Clip (hoofed) | Clip (fox) | Motion |
-| --- | --- | --- | --- |
-| Idle | `Idle` | `Idle` | Stand; timer then walk or eat |
-| Walk | `Walk` | `Walk` | Seek random point in leash at `walkSpeed` |
-| Eat | `Eating` | `Eating` | In place |
-| Flee | `Gallop` | `Gallop` | Away from Hetman at `gallopSpeed` while within `fleeRadiusM`; return home when clear |
+| Temperament | Species | Flee / read |
+| --- | --- | --- |
+| **prey** | deer, stag | Default flee; **alert** when Hetman in outer ring — face player, then idle or flee |
+| **canine** | fox, husky, shiba | Slightly shorter flee radius; alert brief |
+| **canine** | wolf | Longer alert linger; still flees (no attack clip) |
+| **livestock** | cow, horse, alpaca, donkey | Slower walk, higher eat chance, tighter leash; short flee then **return** home |
 
+| Phase | Clip | Motion |
+| --- | --- | --- |
+| Idle / Alert | `Idle` | Stand; alert faces Hetman |
+| Walk / Return | `Walk` | Seek leash goal or home at `walkSpeed` |
+| Eat | `Eating` | In place |
+| Flee | `Gallop` | Away at `gallopSpeed` until `fleeClearRadiusM` |
+
+- **LAW:** Leash goals reject play corridor and wrong-band wildness (forest vs hub).
+- **LAW:** `AnimationMixer` timeScale tracks horizontal speed vs reference walk/gallop.
 - **LAW:** No Attack / Death / Jump clips wired in v1.
-- **LAW:** Timers and flee radius live in `@peak/game-config` (`CONFIG.fauna`).
 
 ## 5. Presentation
 
@@ -65,7 +80,7 @@ stateDiagram-v2
 
 ## 6. Acceptance (host)
 
-1. Hub crofts read denser (west + east vegetation).
-2. ≥2 forest animals idle / walk / eat in the mid-strip.
-3. Approach Hetman → animals gallop away; no saber damage / no combat UI.
+1. Hub crofts show livestock grazing (cow/horse/alpaca/donkey).
+2. ≥4 forest animals idle / walk / eat / alert on the mid-strip.
+3. Approach Hetman → animals gallop away; livestock shuffle back after; no combat UI.
 4. Hetman walks through animals without getting stuck.

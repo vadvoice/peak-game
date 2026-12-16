@@ -22,7 +22,7 @@
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub; path → fort; streaming deferred (W1 later).
 - **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + yard fences + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept.
 - **Hub farm densify (2026-12-16):** West + east crofts (more `farmPlots` / fences); Kenney wheat A, corn, turnip, melon, leafs shipped; crops remain visual-only.
-- **Forest fauna (2026-12-16):** Quaternius UAA Deer/Stag/Fox on mid-strip; Idle/Walk/Eating/Gallop cycle + flee; atmosphere only — [fauna-behaviour-rules](docs/fauna-behaviour-rules.md).
+- **Forest fauna (2026-12-16):** Full Quaternius UAA — forest band (deer/stag/fox/wolf/husky/shiba) + hub livestock (cow/horse/alpaca/donkey); alert/return + temperament AI; atmosphere only — [fauna-behaviour-rules](docs/fauna-behaviour-rules.md).
 - **Village NPC hire (2026-12-16):** Well-volume hire removed; Rogue / Rogue_Hooded wander NPCs at hub; `E` nearest villager promotes into squad (keeps mesh + sword).
 - **Hub ambient life (2026-12-16):** Separate ambient-only NPCs cycle walk / blacksmith / horseCare (wagon) / bench relax with KayKit activity clips; hire wanderers unchanged.
 - **M1 choke Follow (2026-12-13):** Superseded for formation shape by keep-up flock (2026-12-16); trail retained as blocked-path / stuck fallback only; player↔ally still non-colliding.
@@ -34,6 +34,7 @@
 - **Loot chests sandbox (2026-12-13):** Three iron chests in a row (gold / light / heavy); full reveal → floor eject; `E` pick + primary drop-swap; world E interact prompt (§1.8 / §4.10).
 - **Interact UX (2026-12-16):** Nearest-target `E` chip + action bar — canon [interact-prompt-rules.md](docs/interact-prompt-rules.md) (no outline, no prop float, no proximity toast).
 - **Hostile fight read (2026-12-16):** Chop clip synced to `CONFIG.enemy.windupMs` / `activeMs` / `recoverMs`; HP arc on ground ring after damage; heightfield capsule spawn (no `hostileSpawnY` float); light flinch on ally ticks.
+- **Ally anim + HP (2026-12-16):** Shared KayKit pack + `allyCombatFeel` — melee `clipEndAt`, kick/punch by `slotIndex`, `Hit_B`, `Death_A|B`; Kozak `allyMaxHp` / guard scale / corpse despawn; reform revives survivors.
 
 ## Repository Layout
 

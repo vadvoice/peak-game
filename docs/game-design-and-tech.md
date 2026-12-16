@@ -861,7 +861,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | P4-03 | Dirt path continuous hub → fort gate; spawn at hub; same scale table |
 | P4-04 | Streaming / WorldGraph / minimap **out of scope** (next: OPEN-WORLD-REGIONS W1) |
 | P4-05 | Ambient-only life NPCs (`hub.ambientCount`) cycle forever through authored POIs: walk / blacksmith (anvil) / horseCare (wagon stand-in) / relax (bench); KayKit sit/hammer/interact clips; not hireable |
-| P4-06 | Hub crofts denser (west+east Kenney crops); mid-strip forest fauna (Deer/Stag/Fox) Idle/Walk/Eating + Gallop flee; atmosphere only — [fauna-behaviour-rules](fauna-behaviour-rules.md) |
+| P4-06 | Hub crofts denser (west+east Kenney crops); full UAA fauna — forest band + hub livestock; alert/return + temperament AI; atmosphere only — [fauna-behaviour-rules](fauna-behaviour-rules.md) |
 
 **Acceptance:** Walk hub → fort; hire villagers from 4 toward 9 allies; ambient NPCs keep cycling benches/forge/wagon/walks without stealing hire outlines; scale/gate/squad still playable.
 
@@ -934,7 +934,7 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | --- | --- |
 | S2c-00 | Shared `Damageable` + `sweepCone` + combat event queue; saber / Charge / juice no longer hard-typed to `Dummy`; player-involved hitstop only; mixers get `dt = 0` during freeze |
 | S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
-| S2c-02 | Allies melee-cycle on Follow / Hold (in range only) / Charge (per-ally nearest); light-tier juice; allies flinch/pushback but do not lose HP |
+| S2c-02 | Allies melee-cycle on Follow / Hold (in range only) / Charge (per-ally nearest); KayKit hit/death parity + `allyMaxHp`; corpse despawn frees hire slot |
 | S2c-03 | KayKit 1H swing clip (upper-body layer) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–5 (authored ribbon + procedural slash×mask; not live tip sampling); whoosh on swing vs impact on connect |
 | S2c-04 | Combatants on the strip are skinned hostile Knights (cold tint, no cape, ground ring). Practice dummy capsules are not spawned |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |

@@ -2,7 +2,7 @@
 
 Locked clip bindings for Peak **squad members** (Knight / hired Rogue, Rig_Medium). Shared pack with the main hero via `loadCharacterClips()`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md). Hero mirror: [main-hero-animation-matrix.md](main-hero-animation-matrix.md).
 
-Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/squad.ts` + `apps/game/src/ai/hostOrders.ts` (+ `ally.ts`).
+Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/allyCombatFeel.ts` + `apps/game/src/units/squad.ts` + `apps/game/src/ai/hostOrders.ts` (+ `ally.ts`).
 
 **Convention:** Allies use **speed-only** loco (`update(dt, horizontalSpeed)` — no camera-relative strafe/back). Prefer **`playUpper`** for melee so legs can settle; **`playFull`** for committed opens (Charge dodge, order ack); **`setBrace(true)`** for Hold upper-body block (legs stay live).
 
@@ -18,10 +18,13 @@ Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/squad
 | **Hold brace** | `Melee_Blocking` (upper) | `setBrace(true)` while settled on arc | `hostOrders` Hold |
 | **Hold riposte** | `Melee_Block_Attack` | `playUpper` on first melee step | `tickAllyAttack` Hold |
 | **Hold block hit** | `Melee_Block_Hit` | `playUpper` while `isGuarding` | `ally.takeHit` |
-| **Melee cycle** | same 5-step as hero (`kick`→`stab`→`chop`→`slash`→`slashDiagonal`) | `playUpper` + `CONFIG.combat.meleeCycle` | `tickAllyAttack` |
-| **Hit** | `Hit_A` | `playFull('hit')` when not guarding | `ally.takeHit` |
+| **Melee cycle** | same 5-step as hero; step 1 even slot `kick` / odd `punch` | `playUpper` + `clipEndAt` via `allyCombatFeel` | `tickAllyAttack` |
+| **Hit** | `Hit_A` / `Hit_B` | `playUpper` if moving, else `playFull`; guard → `blockHit` | `allyCombatFeel.playAllyHit` |
+| **Death** | `Death_A` / `Death_B` | `playFull` + `hold` | `ally.takeHit` → 0 HP |
 
-Out of scope for allies (hero-only): walk back / strafe, dash L/R/Back, jump suite, pickup / lie, death.
+**HP:** `CONFIG.combat.allyMaxHp`, i-frames, guard damage scale; corpse despawn `CONFIG.party.allyCorpseDespawnSec` (frees hire slot).
+
+Out of scope for allies (hero-only): walk back / strafe, dash L/R/Back, jump suite, pickup / lie.
 
 ---
 
@@ -31,7 +34,7 @@ Same step table as the main hero (`CONFIG.combat.meleeCycle`). Allies advance `a
 
 | # | Id | Clip key | KayKit name |
 | --- | --- | --- | --- |
-| 1 | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
+| 1 | `kick` | `kick` or `punch` | `Melee_Unarmed_Attack_Kick` / `Melee_Unarmed_Attack_Punch_A` (by `slotIndex`) |
 | 2 | `stab` | `stab` | `Melee_1H_Attack_Stab` |
 | 3 | `chop` | `chop` | `Melee_1H_Attack_Chop` |
 | 4 | `horizontal` | `slash` | `Melee_1H_Attack_Slice_Horizontal` |
@@ -48,7 +51,7 @@ Damage = `CONFIG.combat.allyDamage × step.damageScale`. Horn buff scales Charge
 | `none` | idle / slow walk catch-up | no combat seek |
 | `follow` (Form Up) | walk/run living flock (`formWalk` / `formCatchUp`); floor `formMinKeepSpeed` | hear→ack; melee if foe already in `allyRange` |
 | `hold` | shuffle at `holdShuffle` to drifting Hetman-anchored arc → brace | hear→ack; `setBrace`; riposte `blockAttack`; melee in range only (no chase) |
-| `charge` | dodge burst then `chargeJog` seek | hear→ack→`Dodge_Forward`→jog→melee; empty aggro → `none` |
+| `charge` | dodge burst then `chargeJog` seek | hear→ack→`Dodge_Forward`→**release full**→jog loco→upper melee; empty aggro → `none` |
 
 ---
 
