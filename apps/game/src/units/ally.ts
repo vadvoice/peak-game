@@ -13,7 +13,6 @@ import {
   type ProceduralMotion,
 } from '../feel/proceduralMotion';
 import {
-  NO_HIT,
   type Damageable,
   type HitResult,
   type MeleeHit,
@@ -25,6 +24,7 @@ import {
   type CharacterAnimator,
   type CharacterClips,
 } from './characterAnimator';
+import { allyTakeHit } from './allyCombatFeel';
 import { applyAllyEarthTint } from './mainCharacterAccent';
 import { attachSword, shareTintedMaterial } from './weapon';
 
@@ -37,6 +37,13 @@ export type Ally = Damageable & {
   lastYaw: number;
   speedScale: number;
   slotLag: number;
+  /** Formation / kick-punch variety index. */
+  slotIndex: number;
+  hp: number;
+  maxHp: number;
+  iFrames: number;
+  /** Seconds until corpse removed from squad (≤0 while alive). */
+  corpseTimer: number;
   groundedY: number;
   horizontalSpeed: number;
   /** Seconds until the next ally saber tick. */
@@ -69,9 +76,19 @@ export type Ally = Damageable & {
   syncMesh: () => void;
   /** Snap to a world pose (respawn / encounter restart). */
   snapTo: (x: number, y: number, z: number, yaw: number) => void;
+  /** Full HP + collider on (Hetman respawn / reform). */
+  reviveAtFullHp: () => void;
   /** Clear Charge-only AI fields (order exit / reform). */
   clearChargeState: () => void;
 };
+
+/** Abort in-flight melee without touching full-body order clips (e.g. Charge dodge). */
+export function cancelAllySwing(ally: Ally): void {
+  if (ally.attackTimer < 0) return;
+  ally.attackTimer = -1;
+  ally.attackHitDone = true;
+  ally.animator.releaseUpperOneShot();
+}
 
 let knightTemplate: THREE.Object3D | null = null;
 
@@ -87,7 +104,12 @@ export async function createAlly(
   scene: THREE.Scene,
   spawn: { x: number; y: number; z: number },
   clips: CharacterClips,
-  opts: { tintHue?: number; speedScale?: number; slotLag?: number } = {},
+  opts: {
+    tintHue?: number;
+    speedScale?: number;
+    slotLag?: number;
+    slotIndex?: number;
+  } = {},
 ): Promise<Ally> {
   const { rapier: RAPIER, world } = physics;
   const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
@@ -153,6 +175,21 @@ export async function createAlly(
     Math.random(),
   );
 
+  const maxHp = CONFIG.combat.allyMaxHp;
+  let alive = true;
+
+  const clearCombatOnDeath = (): void => {
+    ally.attackTimer = -1;
+    ally.attackHitDone = true;
+    ally.attackCd = 0;
+    ally.meleeStep = 0;
+    ally.meleeIdleLeft = 0;
+    ally.pushVx = 0;
+    ally.pushVz = 0;
+    ally.clearChargeState();
+    ally.animator.stopOneShots();
+  };
+
   const ally: Ally = {
     team: 'party',
     mesh,
@@ -163,6 +200,11 @@ export async function createAlly(
     lastYaw: 0,
     speedScale: opts.speedScale ?? 1,
     slotLag: opts.slotLag ?? 0,
+    slotIndex: opts.slotIndex ?? 0,
+    hp: maxHp,
+    maxHp,
+    iFrames: 0,
+    corpseTimer: 0,
     groundedY: spawn.y,
     horizontalSpeed: 0,
     attackCd: 0.2 + Math.random() * 0.4,
@@ -180,28 +222,15 @@ export async function createAlly(
     animator,
     motion,
     flashMaterials,
-    alive: true,
+    get alive() {
+      return alive;
+    },
+    set alive(v: boolean) {
+      alive = v;
+    },
     position: () => body.translation(),
     takeHit(hit: MeleeHit): HitResult {
-      // Stage 2c: allies flinch and get pushed, but do not lose HP.
-      if (hit.damage <= 0) return NO_HIT;
-      const push = CONFIG.enemy.allyPushback;
-      ally.pushVx = hit.dirX * push;
-      ally.pushVz = hit.dirZ * push;
-      if (ally.isGuarding) {
-        ally.animator.playUpper('blockHit', {
-          fadeIn: 0.03,
-          fadeOut: 0.1,
-          endAt: 0.35,
-        });
-      } else {
-        ally.animator.playFull('hit', {
-          fadeIn: 0.04,
-          fadeOut: 0.1,
-          endAt: 0.4,
-        });
-      }
-      return { hit: true, killed: false };
+      return allyTakeHit(ally, hit, clearCombatOnDeath);
     },
     setTranslation(x, y, z) {
       body.setNextKinematicTranslation({ x, y, z });
@@ -228,9 +257,17 @@ export async function createAlly(
       ally.meleeIdleLeft = 0;
       ally.isGuarding = true;
       ally.clearChargeState();
-      ally.animator.stopOneShots();
+      ally.reviveAtFullHp();
       mesh.position.set(x, y, z);
       mesh.rotation.y = yaw;
+    },
+    reviveAtFullHp() {
+      alive = true;
+      ally.hp = ally.maxHp;
+      ally.iFrames = 0;
+      ally.corpseTimer = 0;
+      ally.collider.setEnabled(true);
+      ally.animator.stopOneShots();
     },
     syncMesh() {
       const t = body.translation();

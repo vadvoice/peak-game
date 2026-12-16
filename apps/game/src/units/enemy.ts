@@ -17,6 +17,7 @@ import {
 } from '../assets/loadGltf';
 import type { CombatEvents } from '../combat/events';
 import {
+  emitMeleeOutcome,
   NO_HIT,
   sweepCone,
   type Damageable,
@@ -462,6 +463,8 @@ export async function createEnemy(
         stagger: false,
       });
       if (!result.hit) continue;
+      const p = target.position();
+      emitMeleeOutcome(events, 'enemy', target, p, fx, fz, result, false);
       if ((target as PartyTarget).isMainCharacter) {
         events.push({
           kind: 'mainCharacterHurt',

@@ -18,10 +18,9 @@ import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createAlly, type Ally } from './ally';
 import { moveAlly } from './allyMove';
-import type {
-  CharacterClips,
-  OneShotName,
-} from './characterAnimator';
+import { cancelAllySwing } from './ally';
+import { playAllyMeleeStep } from './allyCombatFeel';
+import type { CharacterClips } from './characterAnimator';
 import { promoteVillagerToAlly, type Villager } from './villager';
 
 export type HireResult = 'hired' | 'full';
@@ -131,6 +130,7 @@ export async function createSquad(
           tintHue: 0.06 + i * 0.03,
           speedScale: CONFIG.party.allySpeedScales[i] ?? 1,
           slotLag: CONFIG.party.allySlotLags[i] ?? 0,
+          slotIndex: i,
         },
       ),
     );
@@ -180,6 +180,7 @@ export async function createSquad(
     const ally = await promoteVillagerToAlly(villager, {
       speedScale: CONFIG.party.allySpeedScales[i] ?? 1,
       slotLag: CONFIG.party.allySlotLags[i] ?? 0.4,
+      slotIndex: i,
     });
     ally.mesh.traverse((obj) => {
       obj.userData.skipCameraCollision = true;
@@ -241,6 +242,7 @@ export async function createSquad(
       CONFIG.player.capsuleRadius + CONFIG.party.capsuleRadius + 0.42;
     const heroSepStr = sepStr * 0.92;
     for (let i = 0; i < n; i++) {
+      if (!allies[i]!.alive) continue;
       const ai = allies[i]!.body.translation();
       const hdx = ai.x - pose.x;
       const hdz = ai.z - pose.z;
@@ -257,6 +259,7 @@ export async function createSquad(
         }
       }
       for (let j = i + 1; j < n; j++) {
+        if (!allies[j]!.alive) continue;
         const aj = allies[j]!.body.translation();
         const dx = ai.x - aj.x;
         const dz = ai.z - aj.z;
@@ -282,8 +285,19 @@ export async function createSquad(
       }
     }
 
+    const corpseRemove: number[] = [];
+
     for (let i = 0; i < allies.length; i++) {
       const ally = allies[i]!;
+      if (!ally.alive) {
+        ally.corpseTimer = Math.max(0, ally.corpseTimer - dt);
+        ally.horizontalSpeed = 0;
+        if (ally.corpseTimer <= 0) corpseRemove.push(i);
+        continue;
+      }
+
+      ally.iFrames = Math.max(0, ally.iFrames - dt);
+
       const t = ally.body.translation();
 
       const pushDecay = Math.exp(-6 * dt);
@@ -442,6 +456,19 @@ export async function createSquad(
       }
     }
 
+    for (let r = corpseRemove.length - 1; r >= 0; r--) {
+      const idx = corpseRemove[r]!;
+      const dead = allies[idx]!;
+      dead.mesh.parent?.remove(dead.mesh);
+      allies.splice(idx, 1);
+      allyStuckSec.splice(idx, 1);
+      allyStuckPrevX.splice(idx, 1);
+      allyStuckPrevZ.splice(idx, 1);
+    }
+    if (corpseRemove.length > 0) {
+      hostBrain.ensureCapacity(allies.length);
+    }
+
     return autoOrder;
   };
 
@@ -548,6 +575,7 @@ function tickAllyAttack(
   allowMelee: boolean,
 ): void {
   if (order === 'none' || !allowMelee) {
+    if (!allowMelee) cancelAllySwing(ally);
     if (ally.attackTimer < 0) {
       ally.meleeIdleLeft += dt;
       if (ally.meleeIdleLeft >= CONFIG.combat.meleeCycle.resetSec) {
@@ -557,6 +585,8 @@ function tickAllyAttack(
       if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
       return;
     }
+    cancelAllySwing(ally);
+    return;
   }
 
   if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
@@ -655,11 +685,8 @@ function tickAllyAttack(
       endAt: 0.45,
     });
   } else {
-    ally.animator.playUpper(step.clip as OneShotName, {
-      startAt: step.clipStartAt,
+    playAllyMeleeStep(ally.animator, step, ally.slotIndex, {
       timeScale: step.clipTimeScale * (order === 'charge' ? hornMelee : 1),
-      fadeIn: 0.05,
-      fadeOut: 0.12,
     });
   }
 }

@@ -25,12 +25,9 @@ import {
   type CharacterClips,
 } from './characterAnimator';
 import type { Ally } from './ally';
+import { allyTakeHit } from './allyCombatFeel';
 import { attachSword, shareTintedMaterial } from './weapon';
-import {
-  NO_HIT,
-  type HitResult,
-  type MeleeHit,
-} from '../combat/melee';
+import type { HitResult, MeleeHit } from '../combat/melee';
 
 export type VillagerKind = 'rogue' | 'rogueHooded';
 
@@ -180,9 +177,16 @@ export async function createVillager(
  */
 export async function promoteVillagerToAlly(
   villager: Villager,
-  opts: { speedScale?: number; slotLag?: number } = {},
+  opts: {
+    speedScale?: number;
+    slotLag?: number;
+    slotIndex?: number;
+  } = {},
 ): Promise<Ally> {
   await attachSword(villager.visual);
+
+  const maxHp = CONFIG.combat.allyMaxHp;
+  let alive = true;
 
   const ally: Ally = {
     team: 'party',
@@ -194,6 +198,11 @@ export async function promoteVillagerToAlly(
     lastYaw: villager.lastYaw,
     speedScale: opts.speedScale ?? 1,
     slotLag: opts.slotLag ?? 0,
+    slotIndex: opts.slotIndex ?? 0,
+    hp: maxHp,
+    maxHp,
+    iFrames: 0,
+    corpseTimer: 0,
     groundedY: villager.groundedY,
     horizontalSpeed: 0,
     attackCd: 0.2 + Math.random() * 0.4,
@@ -211,19 +220,15 @@ export async function promoteVillagerToAlly(
     animator: villager.animator,
     motion: villager.motion,
     flashMaterials: villager.flashMaterials,
-    alive: true,
+    get alive() {
+      return alive;
+    },
+    set alive(v: boolean) {
+      alive = v;
+    },
     position: () => villager.body.translation(),
     takeHit(hit: MeleeHit): HitResult {
-      if (hit.damage <= 0) return NO_HIT;
-      const push = CONFIG.enemy.allyPushback;
-      ally.pushVx = hit.dirX * push;
-      ally.pushVz = hit.dirZ * push;
-      ally.animator.playFull('hit', {
-        fadeIn: 0.04,
-        fadeOut: 0.1,
-        endAt: 0.4,
-      });
-      return { hit: true, killed: false };
+      return allyTakeHit(ally, hit, clearCombatOnDeath);
     },
     setTranslation(x, y, z) {
       villager.body.setNextKinematicTranslation({ x, y, z });
@@ -250,7 +255,7 @@ export async function promoteVillagerToAlly(
       ally.meleeIdleLeft = 0;
       ally.isGuarding = true;
       ally.clearChargeState();
-      ally.animator.stopOneShots();
+      ally.reviveAtFullHp();
       villager.mesh.position.set(x, y, z);
       villager.mesh.rotation.y = yaw;
     },
@@ -259,6 +264,26 @@ export async function promoteVillagerToAlly(
       villager.mesh.position.set(t.x, t.y, t.z);
       villager.mesh.rotation.y = ally.yaw;
     },
+    reviveAtFullHp() {
+      alive = true;
+      ally.hp = ally.maxHp;
+      ally.iFrames = 0;
+      ally.corpseTimer = 0;
+      ally.collider.setEnabled(true);
+      ally.animator.stopOneShots();
+    },
+  };
+
+  const clearCombatOnDeath = (): void => {
+    ally.attackTimer = -1;
+    ally.attackHitDone = true;
+    ally.attackCd = 0;
+    ally.meleeStep = 0;
+    ally.meleeIdleLeft = 0;
+    ally.pushVx = 0;
+    ally.pushVz = 0;
+    ally.clearChargeState();
+    ally.animator.stopOneShots();
   };
 
   return ally;

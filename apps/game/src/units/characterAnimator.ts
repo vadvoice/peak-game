@@ -20,6 +20,8 @@ export type CharacterClips = {
   stab: THREE.AnimationClip;
   /** Unarmed front kick — kick series Front / Round. */
   kick: THREE.AnimationClip;
+  /** Unarmed straight punch — alternate ally kick-step variety. */
+  punch: THREE.AnimationClip;
   /** Jump-chop — kick series Jump finisher (+ extra 1H). */
   jumpChop: THREE.AnimationClip;
   hit: THREE.AnimationClip;
@@ -71,6 +73,7 @@ export type OneShotName =
   | 'chop'
   | 'stab'
   | 'kick'
+  | 'punch'
   | 'jumpChop'
   | 'hit'
   | 'hitHeavy'
@@ -152,6 +155,13 @@ export type CharacterAnimator = {
   playFull: (name: OneShotName, opts?: OneShotOpts) => void;
   /** Cut every one-shot and return to locomotion (respawn / reset). */
   stopOneShots: () => void;
+  /**
+   * End the full-body one-shot so leg loco can take over. Immediate cut by default;
+   * pass `fadeOut` for a short blend at order phase boundaries.
+   */
+  releaseFullBodyOneShot: (fadeOut?: number) => void;
+  /** End upper-body one-shot; leaves brace / full-body clips intact. */
+  releaseUpperOneShot: () => void;
   /**
    * Loop a full-body ambient activity clip (sit / hammer / lie / interact).
    * Pass null to return to locomotion. Use `legsLive` for Hold brace so legs
@@ -241,6 +251,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     chop: find(melee.animations, 'Melee_1H_Attack_Chop'),
     stab: find(melee.animations, 'Melee_1H_Attack_Stab'),
     kick: find(melee.animations, 'Melee_Unarmed_Attack_Kick'),
+    punch: find(melee.animations, 'Melee_Unarmed_Attack_Punch_A'),
     jumpChop: find(melee.animations, 'Melee_1H_Attack_Jump_Chop'),
     hit: find(general.animations, 'Hit_A'),
     hitHeavy: find(general.animations, 'Hit_B'),
@@ -450,6 +461,12 @@ export function createCharacterAnimator(
     cut(upperChannel);
   };
 
+  const clearActivityState = (): void => {
+    activityName = null;
+    activityLegsLive = false;
+    clearBraceLoop();
+  };
+
   return {
     mixer,
     update(dt, horizontalSpeed, relative = null) {
@@ -504,20 +521,35 @@ export function createCharacterAnimator(
       mixer.update(dt);
     },
     playUpper(name, opts = {}) {
+      cut(fullChannel);
       if (bracing || activityLegsLive) {
-        activityName = null;
-        activityLegsLive = false;
-        clearBraceLoop();
+        clearActivityState();
       }
       start(upperChannel, splitClip(clips[name]).upper, opts);
     },
     playFull(name, opts = {}) {
+      clearActivityState();
+      cut(upperChannel);
       start(fullChannel, clips[name], opts);
     },
     stopOneShots() {
-      clearBraceLoop();
+      clearActivityState();
       cut(upperChannel);
-      if (!activityName) cut(fullChannel);
+      cut(fullChannel);
+    },
+    releaseFullBodyOneShot(fadeOut) {
+      if (!fullChannel.action) return;
+      if (fadeOut === undefined || fadeOut <= 0) {
+        cut(fullChannel);
+        return;
+      }
+      fullChannel.hold = false;
+      fullChannel.target = 0;
+      fullChannel.fadeOut = fadeOut;
+    },
+    releaseUpperOneShot() {
+      if (bracing) return;
+      cut(upperChannel);
     },
     setActivity(name, opts = {}) {
       const legsLive = opts.legsLive === true;

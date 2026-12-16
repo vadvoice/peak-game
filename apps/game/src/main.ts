@@ -692,16 +692,25 @@ async function boot(): Promise<void> {
           break;
         }
         case 'kill': {
+          const allyDowned =
+            ev.target.team === 'party' &&
+            ev.target !== mainCharacter;
           juice.emitImpact({
             x: ev.x,
             y: ev.y,
             z: ev.z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
-            tier: ev.source === 'mainCharacter' ? 'kill' : 'light',
+            tier:
+              ev.source === 'mainCharacter'
+                ? 'kill'
+                : allyDowned
+                  ? 'medium'
+                  : 'light',
             target: ev.target,
             attacker: ev.source === 'mainCharacter' ? mainCharacter : undefined,
-            playerInvolved: ev.source === 'mainCharacter',
+            playerInvolved:
+              ev.source === 'mainCharacter' || allyDowned,
           });
           if (ev.source === 'mainCharacter') {
             follow.addTrauma(

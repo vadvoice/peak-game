@@ -1,6 +1,6 @@
 import { CONFIG } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
-import type { Ally } from '../units/ally';
+import { cancelAllySwing, type Ally } from '../units/ally';
 import type { PhysicsWorld } from '../physics/world';
 import { Layers } from '../physics/layers';
 import {
@@ -167,9 +167,9 @@ export function createHostOrdersBrain(
     }
   };
 
-  const clearAllyVisual = (ally: Ally): void => {
-    ally.animator.setBrace(false);
-    ally.animator.setActivity(null);
+  const resetOrderAnims = (ally: Ally): void => {
+    cancelAllySwing(ally);
+    ally.animator.stopOneShots();
   };
 
   const clear = (allies: readonly Ally[]): void => {
@@ -187,7 +187,7 @@ export function createHostOrdersBrain(
       const ally = allies[i]!;
       ally.isGuarding = true;
       ally.clearChargeState();
-      clearAllyVisual(ally);
+      resetOrderAnims(ally);
     }
   };
 
@@ -215,7 +215,7 @@ export function createHostOrdersBrain(
       st.orbit = seedOrbit(i);
       ally.clearChargeState();
       ally.isGuarding = order !== 'charge';
-      clearAllyVisual(ally);
+      resetOrderAnims(ally);
     }
   };
 
@@ -301,12 +301,16 @@ export function createHostOrdersBrain(
     // charge
     st.phase = 'chargeDodge';
     ally.isGuarding = false;
-    ally.animator.setBrace(false);
+    cancelAllySwing(ally);
+    ally.animator.releaseFullBodyOneShot();
+    const dodgeScale = 1.15;
+    const dodgeEndClip =
+      CONFIG.party.chargeWindupSec * dodgeScale;
     ally.animator.playFull('dodgeForward', {
       fadeIn: 0.04,
       fadeOut: 0.1,
-      timeScale: 1.15,
-      endAt: 0.55,
+      timeScale: dodgeScale,
+      endAt: dodgeEndClip,
     });
   };
 
@@ -362,7 +366,7 @@ export function createHostOrdersBrain(
       if (order === 'none') {
         if (st.phase !== 'idle') {
           st.phase = 'idle';
-          clearAllyVisual(ally);
+          resetOrderAnims(ally);
           ally.isGuarding = true;
           ally.clearChargeState();
         }
@@ -680,7 +684,6 @@ function steerCharge(
   RAPIER: PhysicsWorld['rapier'],
   world: PhysicsWorld['world'],
 ): HostSteer {
-  ally.animator.setBrace(false);
   const t = ally.body.translation();
 
   if (st.phase === 'chargeDodge') {
@@ -716,6 +719,7 @@ function steerCharge(
     if (st.phaseT >= dodgeSec) {
       st.phase = 'chargeJog';
       st.phaseT = 0;
+      ally.animator.releaseFullBodyOneShot();
     }
     return {
       vx: fx * burst,
