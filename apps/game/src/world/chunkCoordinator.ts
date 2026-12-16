@@ -4,7 +4,7 @@
  * V0: one always-loaded authored play chunk (`V0_PLAY_CHUNK_ID`) + proxy-ring
  * ids for distance mass (stream C). Active set is never unloaded.
  *
- * W1 (deferred): expand `getActiveChunks` to a real 3×3 around Hetman, load /
+ * W1 (deferred): expand `getActiveChunks` to a real 3×3 around MainCharacter, load /
  * unload full meshes + physics with hysteresis, and optionally drop proxies.
  * Multi-chunk unload is intentionally not implemented here.
  *
@@ -52,15 +52,15 @@ export type ProxyRing = {
 
 export type ChunkCoordinator = {
   /**
-   * Full play chunks around Hetman.
+   * Full play chunks around MainCharacter.
    * V0: always `[V0_PLAY_CHUNK_ID]` — never unload the combat strip.
    * W1: 3×3 grid ids from {@link activeChunkCoords}.
    */
-  getActiveChunks(hetmanXZ: Vec2XZ): readonly ChunkId[];
+  getActiveChunks(mainCharacterXZ: Vec2XZ): readonly ChunkId[];
   /** Next ring outside the active 3×3 (Chebyshev distance 2). */
-  getProxyRing(hetmanXZ: Vec2XZ): ProxyRing;
+  getProxyRing(mainCharacterXZ: Vec2XZ): ProxyRing;
   /** Sticky grid cell after hysteresis (W1 seam stability). */
-  getStickyCoord(hetmanXZ: Vec2XZ): ChunkCoord;
+  getStickyCoord(mainCharacterXZ: Vec2XZ): ChunkCoord;
   dispose(): void;
 };
 
@@ -183,17 +183,17 @@ export function chunkCoordWithHysteresis(
   return sticky;
 }
 
-/** Proxy ring for Hetman XZ (pure; stream C can call without a coordinator). */
-export function getProxyRing(hetmanXZ: Vec2XZ): ProxyRing {
-  const center = chunkCoordFromXZ(hetmanXZ);
+/** Proxy ring for MainCharacter XZ (pure; stream C can call without a coordinator). */
+export function getProxyRing(mainCharacterXZ: Vec2XZ): ProxyRing {
+  const center = chunkCoordFromXZ(mainCharacterXZ);
   return {
     chunkIds: proxyRingCoords(center).map(gridChunkId),
   };
 }
 
-/** True when `chunkId` is in the proxy ring for this Hetman position. */
-export function isProxyRing(chunkId: ChunkId, hetmanXZ: Vec2XZ): boolean {
-  const ring = getProxyRing(hetmanXZ);
+/** True when `chunkId` is in the proxy ring for this MainCharacter position. */
+export function isProxyRing(chunkId: ChunkId, mainCharacterXZ: Vec2XZ): boolean {
+  const ring = getProxyRing(mainCharacterXZ);
   return ring.chunkIds.includes(chunkId);
 }
 
@@ -208,18 +208,18 @@ export function createChunkCoordinator(
   let sticky: ChunkCoord | null = null;
 
   return {
-    getActiveChunks(_hetmanXZ: Vec2XZ): readonly ChunkId[] {
+    getActiveChunks(_mainCharacterXZ: Vec2XZ): readonly ChunkId[] {
       // V0: combat strip stays resident. W1: return activeChunkCoords(sticky).map(gridChunkId).
       return activeV0;
     },
-    getProxyRing(hetmanXZ: Vec2XZ): ProxyRing {
-      sticky = chunkCoordWithHysteresis(hetmanXZ, sticky, hysteresis);
+    getProxyRing(mainCharacterXZ: Vec2XZ): ProxyRing {
+      sticky = chunkCoordWithHysteresis(mainCharacterXZ, sticky, hysteresis);
       return {
         chunkIds: proxyRingCoords(sticky).map(gridChunkId),
       };
     },
-    getStickyCoord(hetmanXZ: Vec2XZ): ChunkCoord {
-      sticky = chunkCoordWithHysteresis(hetmanXZ, sticky, hysteresis);
+    getStickyCoord(mainCharacterXZ: Vec2XZ): ChunkCoord {
+      sticky = chunkCoordWithHysteresis(mainCharacterXZ, sticky, hysteresis);
       return sticky;
     },
     dispose(): void {

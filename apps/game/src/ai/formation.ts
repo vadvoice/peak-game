@@ -1,6 +1,6 @@
 import type { Vec3 } from '@peak/game-config';
 
-export type HetmanPose = {
+export type MainCharacterPose = {
   x: number;
   y: number;
   z: number;
@@ -10,11 +10,11 @@ export type HetmanPose = {
 export type SlotXZ = { x: number; z: number };
 
 /**
- * Rotate local Hetman-space offset (−Z = behind facing) into world XZ.
+ * Rotate local MainCharacter-space offset (−Z = behind facing) into world XZ.
  * Y is intentionally omitted — allies ground independently.
  */
 export function slotWorldXZ(
-  pose: Pick<HetmanPose, 'x' | 'z' | 'yaw'>,
+  pose: Pick<MainCharacterPose, 'x' | 'z' | 'yaw'>,
   offset: Vec3,
   lagAlongBack = 0,
 ): SlotXZ {
@@ -32,7 +32,7 @@ export function slotWorldXZ(
  * @param lateralScale — choke compress (0 = single-file on −Z, 1 = full blob).
  */
 export function computeFollowSlots(
-  pose: Pick<HetmanPose, 'x' | 'z' | 'yaw'>,
+  pose: Pick<MainCharacterPose, 'x' | 'z' | 'yaw'>,
   offsets: readonly Vec3[],
   count: number,
   lags: readonly number[] = [],
@@ -69,7 +69,7 @@ export function lateralScaleFromClearWidth(
 
 /** Denser Hold grid from the same irregular offsets (scale < 1). */
 export function computeHoldSlots(
-  pose: Pick<HetmanPose, 'x' | 'z' | 'yaw'>,
+  pose: Pick<MainCharacterPose, 'x' | 'z' | 'yaw'>,
   offsets: readonly Vec3[],
   count: number,
   scale: number,

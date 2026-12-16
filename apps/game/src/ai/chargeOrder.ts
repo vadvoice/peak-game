@@ -8,7 +8,7 @@ import {
   filterChargeHostiles,
   pickChargeTarget,
 } from './chargeTarget';
-import type { HetmanPose } from './formation';
+import type { MainCharacterPose } from './formation';
 
 export type ChargeSteerMode = 'hold' | 'rush' | 'engage';
 
@@ -30,14 +30,14 @@ export type ChargeOrderBrain = {
   steerAlly: (
     ally: Ally,
     allies: readonly Ally[],
-    pose: HetmanPose,
+    pose: MainCharacterPose,
     hostiles: readonly Damageable[],
     dt: number,
     hornMove: number,
   ) => ChargeSteer;
   tickSquad: (dt: number, localHostileCount: number) => boolean;
   fillLocal: (
-    pose: HetmanPose,
+    pose: MainCharacterPose,
     hostiles: readonly Damageable[],
     out: Damageable[],
   ) => void;

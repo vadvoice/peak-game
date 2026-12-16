@@ -38,6 +38,9 @@ importers:
       '@dimforge/rapier3d-compat':
         specifier: 'catalog:'
         version: 0.21.0
+      '@peak/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@peak/game-config':
         specifier: workspace:*
         version: link:../../packages/game-config

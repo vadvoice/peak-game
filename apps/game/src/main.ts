@@ -1,5 +1,6 @@
 import './styles/main.css';
 import * as THREE from 'three';
+import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import { createOrderState, ORDER_BARKS } from './ai/orders';
@@ -44,7 +45,7 @@ import { createSwingTrailSystem } from './feel/swingTrail';
 import { createEncounter } from './game/encounter';
 import { InputActions } from './input/actions';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
-import { createHetman } from './player/hetmanController';
+import { createMainCharacter } from './player/mainCharacterController';
 import { createAtmosphere } from './rendering/atmosphere';
 import { createRenderer } from './rendering/createRenderer';
 import { addLights } from './rendering/lights';
@@ -83,7 +84,7 @@ import type { DestructibleProp } from './world/destructibles';
 import { sampleHeight } from './world/landform';
 import { createLootChests } from './world/lootChests';
 import { createLootPickups } from './world/lootPickups';
-import type { HetmanWeaponKind } from './units/weapon';
+import type { MainCharacterWeaponKind } from './units/weapon';
 
 async function boot(): Promise<void> {
   const app = document.querySelector<HTMLElement>('#app');
@@ -127,7 +128,7 @@ async function boot(): Promise<void> {
   const fauna = await createFauna(physics, scene);
 
   // Feet on heightfield; body Y = feet + capsule half-height + radius.
-  const spawnCfg = CONFIG.spawn.hetman;
+  const spawnCfg = CONFIG.spawn.mainCharacter;
   const spawnFeetY = sampleHeight(spawnCfg.x, spawnCfg.z);
   const spawnCenterY =
     spawnFeetY +
@@ -138,13 +139,13 @@ async function boot(): Promise<void> {
     y: spawnCenterY,
     z: spawnCfg.z,
   };
-  const hetman = await createHetman(
+  const mainCharacter = await createMainCharacter(
     physics,
     scene,
     new THREE.Vector3(spawn.x, spawn.y, spawn.z),
     clips,
   );
-  hetman.mesh.traverse((obj) => {
+  mainCharacter.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
 
@@ -166,23 +167,23 @@ async function boot(): Promise<void> {
   const dust = createDustPool(scene);
   const projectiles = createProjectilePool(scene);
   const trails = createSwingTrailSystem(scene);
-  trails.attach(hetman.visualRoot);
+  trails.attach(mainCharacter.visualRoot);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   const commandFeel = createCommandFeel(events);
   const tokens = createAttackTokens();
 
-  const hetmanFeetY =
+  const mainCharacterFeetY =
     CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius;
 
-  const emitOrderPulseAtHetman = (kind: OrderPulseKind): void => {
-    const t = hetman.body.translation();
-    juice.emitOrderPulse(t.x, t.y - hetmanFeetY, t.z, kind);
+  const emitOrderPulseAtMainCharacter = (kind: OrderPulseKind): void => {
+    const t = mainCharacter.body.translation();
+    juice.emitOrderPulse(t.x, t.y - mainCharacterFeetY, t.z, kind);
   };
 
   const playOrderFeel = (kind: 'follow' | 'hold' | 'charge'): void => {
-    hetman.motion.impulseBark();
-    emitOrderPulseAtHetman(kind);
+    mainCharacter.motion.impulseBark();
+    emitOrderPulseAtMainCharacter(kind);
     commandFeel.queueAckHops(squad.allies);
   };
 
@@ -193,6 +194,7 @@ async function boot(): Promise<void> {
   };
 
   const hpHud = createHpHud(app);
+  hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const objective = createObjectiveHud(app);
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
@@ -215,9 +217,9 @@ async function boot(): Promise<void> {
   let hireBusy = false;
   let interactAvailable = false;
 
-  const dropWeaponAtFeet = (kind: HetmanWeaponKind): void => {
-    const t = hetman.body.translation();
-    const yaw = hetman.yaw();
+  const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
+    const t = mainCharacter.body.translation();
+    const yaw = mainCharacter.yaw();
     const fx = Math.sin(yaw);
     const fz = Math.cos(yaw);
     lootPickups.spawn({
@@ -254,7 +256,7 @@ async function boot(): Promise<void> {
   };
 
   const partyTargets = (): PartyTarget[] => [
-    hetman,
+    mainCharacter,
     ...squad.allies,
   ];
 
@@ -267,8 +269,8 @@ async function boot(): Promise<void> {
     debris.clear();
     tokens.clear();
     hornBuffRemaining = 0;
-    hetman.respawn(spawn);
-    hpHud.setHp(hetman.hp, hetman.maxHp);
+    mainCharacter.respawn(spawn);
+    hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
     orders.set('follow');
     actionBar.setOrder('follow');
     squad.reform({
@@ -277,7 +279,7 @@ async function boot(): Promise<void> {
       z: spawn.z,
       yaw: 0,
     });
-    encounter.onHetmanDown();
+    encounter.onMainCharacterDown();
   };
 
   const doRestart = (): void => {
@@ -290,8 +292,8 @@ async function boot(): Promise<void> {
     tokens.clear();
     hornBuffRemaining = 0;
     hornCooldown = 0;
-    hetman.respawn(spawn);
-    hpHud.setHp(hetman.hp, hetman.maxHp);
+    mainCharacter.respawn(spawn);
+    hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
     orders.set('follow');
     actionBar.setOrder('follow');
     actionBar.setCooldown('dash', 0, dashCdMax);
@@ -316,7 +318,7 @@ async function boot(): Promise<void> {
       doRestart();
     }
 
-    if (hetman.downed) {
+    if (mainCharacter.downed) {
       interactAvailable = false;
       interactPrompt.clearAnchor();
       if (deathOverlay.canRespawn() && input.consumeJump()) {
@@ -332,12 +334,12 @@ async function boot(): Promise<void> {
         playOrderFeel('follow');
       }
       if (input.consumeOrderHold()) {
-        const t = hetman.body.translation();
+        const t = mainCharacter.body.translation();
         squad.snapshotHoldSlots({
           x: t.x,
           y: t.y,
           z: t.z,
-          yaw: hetman.yaw(),
+          yaw: mainCharacter.yaw(),
         });
         orders.set('hold');
         actionBar.setOrder('hold');
@@ -366,8 +368,8 @@ async function boot(): Promise<void> {
           actionBar.setCooldown('horn', hornCooldown, hornCdMax);
           toast.show('Horn!');
           playHorn();
-          emitOrderPulseAtHetman('horn');
-          const ht = hetman.body.translation();
+          emitOrderPulseAtMainCharacter('horn');
+          const ht = mainCharacter.body.translation();
           juice.emitBuffBurst(ht.x, ht.y, ht.z);
           for (const ally of squad.allies) {
             const p = ally.body.translation();
@@ -377,7 +379,7 @@ async function boot(): Promise<void> {
         }
       }
 
-      const ht = hetman.body.translation();
+      const ht = mainCharacter.body.translation();
       const nearPickup = lootPickups.nearest(ht.x, ht.z);
       const nearChest = lootChests.nearestClosed(ht.x, ht.z);
       const nearVillager = villagePeople.nearestHireable(ht.x, ht.z);
@@ -418,15 +420,15 @@ async function boot(): Promise<void> {
           interactPrompt.pulse();
         }
         if (nearPickup) {
-          const prevKind = hetman.weaponKind();
+          const prevKind = mainCharacter.weaponKind();
           const taken = lootPickups.take(nearPickup);
-          if (taken) hetman.playPickup();
+          if (taken) mainCharacter.playPickup();
           if (taken === 'gold') {
             playLootGold();
             toast.show('Gold!');
           } else if (taken) {
             dropWeaponAtFeet(prevKind);
-            void hetman.equipWeapon(taken).then(() => {
+            void mainCharacter.equipWeapon(taken).then(() => {
               if (taken === 'light') {
                 playLootWeaponLight();
                 toast.show(`${CONFIG.loot.weapons.light.displayName} (light)`);
@@ -440,7 +442,7 @@ async function boot(): Promise<void> {
           }
         } else if (nearChest) {
           if (lootChests.tryOpen(nearChest)) {
-            hetman.playInteract();
+            mainCharacter.playInteract();
             playLootOpen();
             follow.addTrauma(0.12, 0, 1);
           }
@@ -471,26 +473,26 @@ async function boot(): Promise<void> {
     }
 
     const move = input.getMove();
-    const moving = !hetman.downed && move.x * move.x + move.z * move.z > 1e-6;
+    const moving = !mainCharacter.downed && move.x * move.x + move.z * move.z > 1e-6;
 
     juice.tickHitstop(dt);
-    if (!hetman.downed) {
+    if (!mainCharacter.downed) {
       accumulator += dt;
       while (accumulator >= step) {
         const targets = buildCombatTargets();
-        hetman.update(
+        mainCharacter.update(
           step,
           input,
           follow.yaw(),
           targets,
           events,
-          juice.isFrozen(hetman),
+          juice.isFrozen(mainCharacter),
         );
-        const t = hetman.body.translation();
+        const t = mainCharacter.body.translation();
         const autoOrder = squad.update(
           step,
           orders.current,
-          { x: t.x, y: t.y, z: t.z, yaw: hetman.yaw() },
+          { x: t.x, y: t.y, z: t.z, yaw: mainCharacter.yaw() },
           targets,
           events,
           { hornBuffRemaining },
@@ -502,7 +504,7 @@ async function boot(): Promise<void> {
         villagePeople.update(step);
         ambientPeople.update(step);
         {
-          const ht = hetman.body.translation();
+          const ht = mainCharacter.body.translation();
           fauna.update(step, ht.x, ht.z);
         }
         const party = partyTargets();
@@ -567,11 +569,11 @@ async function boot(): Promise<void> {
     }
 
     {
-      const frozen = juice.isFrozen(hetman) || hetman.downed;
-      hetman.animator.update(
+      const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
+      mainCharacter.animator.update(
         frozen ? 0 : dt,
-        frozen ? 0 : hetman.horizontalSpeed(),
-        frozen ? null : hetman.locoRelative(),
+        frozen ? 0 : mainCharacter.horizontalSpeed(),
+        frozen ? null : mainCharacter.locoRelative(),
       );
     }
     squad.updateAnim(dt);
@@ -590,15 +592,15 @@ async function boot(): Promise<void> {
       switch (ev.kind) {
         case 'swing': {
           playSwingWhoosh();
-          if (ev.source === 'hetman') {
+          if (ev.source === 'mainCharacter') {
             actionBar.flash('saber');
-            const t = hetman.body.translation();
+            const t = mainCharacter.body.translation();
             // Anticipation tell only — bright arc waits for slashActive.
             trails.emitGround({
               x: t.x,
               y: t.y,
               z: t.z,
-              yaw: hetman.yaw(),
+              yaw: mainCharacter.yaw(),
               range: CONFIG.combat.saberRange,
               side: ev.side,
             });
@@ -606,13 +608,13 @@ async function boot(): Promise<void> {
           break;
         }
         case 'slashActive':
-          if (ev.source === 'hetman') {
-            const t = hetman.body.translation();
+          if (ev.source === 'mainCharacter') {
+            const t = mainCharacter.body.translation();
             trails.emitArc({
               x: t.x,
               y: t.y,
               z: t.z,
-              yaw: hetman.yaw(),
+              yaw: mainCharacter.yaw(),
               range: CONFIG.combat.saberRange,
               side: ev.side,
             });
@@ -623,10 +625,10 @@ async function boot(): Promise<void> {
           follow.addTrauma(CONFIG.juice.traumaLand, 0, 1);
           break;
         case 'miss':
-          if (ev.source === 'hetman') playMiss();
+          if (ev.source === 'mainCharacter') playMiss();
           break;
         case 'hit': {
-          const fromHetman = ev.source === 'hetman';
+          const fromMainCharacter = ev.source === 'mainCharacter';
           const propHit = ev.target.team === 'neutral';
           juice.emitImpact({
             x: ev.x,
@@ -634,12 +636,12 @@ async function boot(): Promise<void> {
             z: ev.z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
-            tier: propHit ? 'propHit' : fromHetman ? 'medium' : 'light',
+            tier: propHit ? 'propHit' : fromMainCharacter ? 'medium' : 'light',
             target: ev.target,
-            attacker: fromHetman ? hetman : undefined,
-            playerInvolved: fromHetman,
+            attacker: fromMainCharacter ? mainCharacter : undefined,
+            playerInvolved: fromMainCharacter,
           });
-          if (fromHetman) {
+          if (fromMainCharacter) {
             follow.addTrauma(
               traumaFromAmp(
                 propHit
@@ -650,7 +652,7 @@ async function boot(): Promise<void> {
               ev.dirZ,
             );
           }
-          if (fromHetman) {
+          if (fromMainCharacter) {
             playMeleeImpact();
             if (!propHit) playClash();
           } else {
@@ -665,19 +667,19 @@ async function boot(): Promise<void> {
             z: ev.z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
-            tier: ev.source === 'hetman' ? 'kill' : 'light',
+            tier: ev.source === 'mainCharacter' ? 'kill' : 'light',
             target: ev.target,
-            attacker: ev.source === 'hetman' ? hetman : undefined,
-            playerInvolved: ev.source === 'hetman',
+            attacker: ev.source === 'mainCharacter' ? mainCharacter : undefined,
+            playerInvolved: ev.source === 'mainCharacter',
           });
-          if (ev.source === 'hetman') {
+          if (ev.source === 'mainCharacter') {
             follow.addTrauma(
               traumaFromAmp(CONFIG.juice.shakeKillAmp),
               ev.dirX,
               ev.dirZ,
             );
           }
-          if (ev.source === 'hetman') {
+          if (ev.source === 'mainCharacter') {
             playMeleeImpact();
             playClash();
           } else playLightImpact();
@@ -686,18 +688,18 @@ async function boot(): Promise<void> {
         case 'windup':
           playWindupCue();
           break;
-        case 'hetmanHurt':
-          hpHud.setHp(hetman.hp, hetman.maxHp);
+        case 'mainCharacterHurt':
+          hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
           vignette.pulse();
           playHurt();
           juice.emitImpact({
-            x: hetman.position().x,
-            y: hetman.position().y,
-            z: hetman.position().z,
+            x: mainCharacter.position().x,
+            y: mainCharacter.position().y,
+            z: mainCharacter.position().z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
             tier: 'hurt',
-            target: hetman,
+            target: mainCharacter,
             playerInvolved: true,
           });
           follow.addTrauma(
@@ -706,8 +708,8 @@ async function boot(): Promise<void> {
             ev.dirZ,
           );
           break;
-        case 'hetmanDown':
-          hpHud.setHp(0, hetman.maxHp);
+        case 'mainCharacterDown':
+          hpHud.setHp(0, mainCharacter.maxHp);
           deathOverlay.show();
           playDeath();
           break;
@@ -727,9 +729,9 @@ async function boot(): Promise<void> {
         }
         case 'footDust': {
           dust.emit(ev.x, ev.y, ev.z, ev.count);
-          // Hetman steps only — ally/hop dust is farther from the player capsule.
+          // MainCharacter steps only — ally/hop dust is farther from the player capsule.
           {
-            const ht = hetman.body.translation();
+            const ht = mainCharacter.body.translation();
             const dx = ev.x - ht.x;
             const dz = ev.z - ht.z;
             if (footSfxCd <= 0 && dx * dx + dz * dz < 0.45 * 0.45) {
@@ -740,7 +742,7 @@ async function boot(): Promise<void> {
           break;
         }
         case 'propBreak': {
-          const fromHetman = ev.source === 'hetman';
+          const fromMainCharacter = ev.source === 'mainCharacter';
           juice.emitImpact({
             x: ev.x,
             y: ev.y,
@@ -749,10 +751,10 @@ async function boot(): Promise<void> {
             dirZ: ev.dirZ,
             tier: 'prop',
             target: ev.target,
-            attacker: fromHetman ? hetman : undefined,
-            playerInvolved: fromHetman,
+            attacker: fromMainCharacter ? mainCharacter : undefined,
+            playerInvolved: fromMainCharacter,
           });
-          if (fromHetman) {
+          if (fromMainCharacter) {
             follow.addTrauma(
               traumaFromAmp(CONFIG.destructibles.shakeAmp),
               ev.dirX,
@@ -767,21 +769,21 @@ async function boot(): Promise<void> {
       }
     });
 
-    const regenerating = hetman.tickRegen(dt);
-    if (regenerating) hpHud.setHp(hetman.hp, hetman.maxHp);
+    const regenerating = mainCharacter.tickRegen(dt);
+    if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
     hpHud.setRegenVisible(regenerating);
 
-    const dashCd = hetman.dashCooldownRemaining();
+    const dashCd = mainCharacter.dashCooldownRemaining();
     if (dashCd > prevDashCd + 0.05) actionBar.flash('dash');
     prevDashCd = dashCd;
     actionBar.setCooldown('dash', dashCd, dashCdMax);
     actionBar.setCooldown('horn', hornCooldown, hornCdMax);
     actionBar.setPointerLockHint(!input.pointerLockedActive);
-    if (hetman.downed) {
+    if (mainCharacter.downed) {
       actionBar.setInteractAvailable(false);
     }
 
-    hetman.syncMesh();
+    mainCharacter.syncMesh();
     squad.sync();
     villagePeople.sync();
     ambientPeople.sync();
@@ -790,7 +792,7 @@ async function boot(): Promise<void> {
     debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();
 
-    const t = hetman.body.translation();
+    const t = mainCharacter.body.translation();
     target.set(t.x, t.y, t.z);
     sun.target.position.copy(target);
     sun.position.set(target.x + 18, target.y + 32, target.z + 20);
@@ -814,13 +816,13 @@ async function boot(): Promise<void> {
       }
     }
 
-    const dashLead = hetman.dashCameraLead();
+    const dashLead = mainCharacter.dashCameraLead();
     // Overlook bias before follow so this frame’s framing includes ridge mix.
     overlook.update(dt, { x: t.x, z: t.z });
     follow.update(dt, input, target, scene, {
-      characterYaw: hetman.yaw(),
+      characterYaw: mainCharacter.yaw(),
       moving,
-      death: hetman.downed,
+      death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
     atmosphere.update(dt);

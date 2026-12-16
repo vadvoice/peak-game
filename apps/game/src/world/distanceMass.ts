@@ -298,7 +298,7 @@ export function createDistanceMass(
 
   return {
     update(_dt: number): void {
-      // World-fixed outside the strip; no soft-follow until a Hetman XZ hook exists.
+      // World-fixed outside the strip; no soft-follow until a MainCharacter XZ hook exists.
     },
     dispose(): void {
       scene.remove(root);

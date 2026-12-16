@@ -26,7 +26,7 @@ export type SwingTrailSystem = {
     range: number;
     side?: SaberComboSide;
   }) => void;
-  /** Parent pooled slash ribbons to the Hetman visualRoot (once). */
+  /** Parent pooled slash ribbons to the MainCharacter visualRoot (once). */
   attach: (visualRoot: THREE.Object3D) => void;
   /** Show a slash ribbon on the attached visualRoot (active strike). */
   beginStrike: (side?: SaberComboSide) => void;

@@ -462,14 +462,14 @@ export async function createEnemy(
         stagger: false,
       });
       if (!result.hit) continue;
-      if ((target as PartyTarget).isHetman) {
+      if ((target as PartyTarget).isMainCharacter) {
         events.push({
-          kind: 'hetmanHurt',
+          kind: 'mainCharacterHurt',
           damage: cfg.attackDamage,
           dirX: fx,
           dirZ: fz,
         });
-        if (result.killed) events.push({ kind: 'hetmanDown' });
+        if (result.killed) events.push({ kind: 'mainCharacterDown' });
       }
     }
   };

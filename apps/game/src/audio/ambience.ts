@@ -88,7 +88,7 @@ function startLoop(id: Exclude<AmbId, 'none'>): void {
 }
 
 /**
- * Resolve strip ambience from Hetman Z.
+ * Resolve strip ambience from MainCharacter Z.
  * River / overlook zones are marked for future beds; today they reuse the two shipped loops.
  */
 export function ambienceIdForZ(z: number): Exclude<AmbId, 'none'> {

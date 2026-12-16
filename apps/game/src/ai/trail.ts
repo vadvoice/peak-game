@@ -1,7 +1,7 @@
 export type TrailPoint = { x: number; z: number };
 
 export type Trail = {
-  /** Record Hetman XZ when moved ≥ sampleSpacing from last sample. */
+  /** Record MainCharacter XZ when moved ≥ sampleSpacing from last sample. */
   push: (x: number, z: number) => void;
   /** Clear samples and seed with a single point (respawn / reform). */
   reset: (x: number, z: number) => void;
@@ -12,7 +12,7 @@ export type Trail = {
 };
 
 /**
- * Ring-buffer breadcrumb of Hetman XZ for choke-aware Follow.
+ * Ring-buffer breadcrumb of MainCharacter XZ for choke-aware Follow.
  * Newest sample is at the write head; `pointBehind` walks toward older samples.
  */
 export function createTrail(

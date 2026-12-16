@@ -1,7 +1,13 @@
 import { CONFIG } from '@peak/game-config';
+import {
+  COSSACK_RANK_LABELS,
+  DEFAULT_COSSACK_RANK,
+} from '@peak/contracts';
 
 export type HpHud = {
   setHp: (current: number, max: number) => void;
+  /** Rank title above the bar (Kozak → Hetman). */
+  setRankLabel: (label: string) => void;
   /** Show the regen tick only while actually regenerating. */
   setRegenVisible: (visible: boolean) => void;
   root: HTMLElement;
@@ -13,7 +19,7 @@ export function createHpHud(parent: HTMLElement): HpHud {
 
   const accent = document.createElement('div');
   accent.className = 'hp-accent';
-  accent.textContent = 'Hetman';
+  accent.textContent = COSSACK_RANK_LABELS[DEFAULT_COSSACK_RANK];
 
   const row = document.createElement('div');
   row.className = 'hp-row';
@@ -55,6 +61,9 @@ export function createHpHud(parent: HTMLElement): HpHud {
   setHp(CONFIG.hp.max, CONFIG.hp.max);
   return {
     setHp,
+    setRankLabel(label) {
+      accent.textContent = label;
+    },
     setRegenVisible(visible) {
       regen.hidden = !visible;
     },

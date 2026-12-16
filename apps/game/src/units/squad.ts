@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import { CONFIG, partyHireableMax } from '@peak/game-config';
 import { createChargeOrderBrain } from '../ai/chargeOrder';
-import { type HetmanPose, type SlotXZ } from '../ai/formation';
+import { type MainCharacterPose, type SlotXZ } from '../ai/formation';
 import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import type { Order } from '../ai/orders';
 import { createTrail } from '../ai/trail';
@@ -29,7 +29,7 @@ const ALLY_STUCK_SEC = 0.85;
 
 /** Orbit point around hero for spawn / reform / keep-up soft targets. */
 function keepUpOrbit(
-  pose: Pick<HetmanPose, 'x' | 'z'>,
+  pose: Pick<MainCharacterPose, 'x' | 'z'>,
   index: number,
   count: number,
   radius: number,
@@ -56,16 +56,16 @@ export type Squad = {
   update: (
     dt: number,
     order: Order,
-    pose: HetmanPose,
+    pose: MainCharacterPose,
     combatTargets: readonly Damageable[],
     events: CombatEvents,
     opts?: SquadUpdateOpts,
   ) => Order | null;
   updateAnim: (dt: number) => void;
   sync: () => void;
-  snapshotHoldSlots: (pose: HetmanPose) => void;
+  snapshotHoldSlots: (pose: MainCharacterPose) => void;
   /** Snap allies onto a soft orbit around the hero (respawn / restart). */
-  reform: (pose: HetmanPose) => void;
+  reform: (pose: MainCharacterPose) => void;
   /** Promote a village NPC into the squad (keeps Rogue mesh). */
   tryHire: (villager: Villager) => Promise<HireResult>;
 };
@@ -77,7 +77,7 @@ const SLOT_LOS_EPS = 0.15;
 export async function createSquad(
   physics: PhysicsWorld,
   scene: THREE.Scene,
-  hetmanSpawn: { x: number; y: number; z: number },
+  mainCharacterSpawn: { x: number; y: number; z: number },
   clips: CharacterClips,
 ): Promise<Squad> {
   const { rapier: RAPIER, world } = physics;
@@ -86,12 +86,12 @@ export async function createSquad(
     CONFIG.party.trailCapacity,
     CONFIG.party.trailSampleSpacing,
   );
-  trail.reset(hetmanSpawn.x, hetmanSpawn.z);
+  trail.reset(mainCharacterSpawn.x, mainCharacterSpawn.z);
 
-  const initialPose: HetmanPose = {
-    x: hetmanSpawn.x,
-    y: hetmanSpawn.y,
-    z: hetmanSpawn.z,
+  const initialPose: MainCharacterPose = {
+    x: mainCharacterSpawn.x,
+    y: mainCharacterSpawn.y,
+    z: mainCharacterSpawn.z,
     yaw: 0,
   };
   const startCount = CONFIG.party.allyCount;
@@ -103,7 +103,7 @@ export async function createSquad(
       RAPIER,
       world,
       slot.x,
-      hetmanSpawn.y + 2,
+      mainCharacterSpawn.y + 2,
       slot.z,
     );
     allies.push(
@@ -163,7 +163,7 @@ export async function createSquad(
     }
   };
 
-  const snapshotHoldSlots = (_pose: HetmanPose): void => {
+  const snapshotHoldSlots = (_pose: MainCharacterPose): void => {
     // Freeze where they stand — listen and hold, not a rear formation.
     holdSlots = allies.map((a) => {
       const p = a.body.translation();
@@ -171,7 +171,7 @@ export async function createSquad(
     });
   };
 
-  const reform = (pose: HetmanPose): void => {
+  const reform = (pose: MainCharacterPose): void => {
     holdSlots = null;
     lastOrder = 'follow';
     exitCharge();
@@ -212,7 +212,7 @@ export async function createSquad(
   const update = (
     dt: number,
     order: Order,
-    pose: HetmanPose,
+    pose: MainCharacterPose,
     combatTargets: readonly Damageable[],
     events: CombatEvents,
     opts?: SquadUpdateOpts,

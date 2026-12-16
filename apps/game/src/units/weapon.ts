@@ -5,15 +5,15 @@ import { enableShadows, fitHeight, loadGltf } from '../assets/loadGltf';
 /** GLTFLoader sanitises `handslot.r` → `handslotr`. */
 const HAND_SOCKET = 'handslotr';
 
-export type HetmanWeaponKind = 'default' | 'light' | 'heavy';
+export type MainCharacterWeaponKind = 'default' | 'light' | 'heavy';
 
-const WEAPON_PATH: Record<HetmanWeaponKind, string> = {
+const WEAPON_PATH: Record<MainCharacterWeaponKind, string> = {
   default: '/models/weapons/sword_1handed.gltf',
   light: '/models/weapons/Sword_Bronze.gltf',
   heavy: '/models/weapons/Axe_Bronze.gltf',
 };
 
-const WEAPON_SCALE_ID: Record<HetmanWeaponKind, string> = {
+const WEAPON_SCALE_ID: Record<MainCharacterWeaponKind, string> = {
   default: 'shipped-sword-1handed',
   light: 'shipped-sword-bronze',
   heavy: 'shipped-axe-bronze',
@@ -41,7 +41,7 @@ function clearSocketChildren(socket: THREE.Object3D): void {
  */
 export async function attachSword(
   characterRoot: THREE.Object3D,
-  kind: HetmanWeaponKind = 'default',
+  kind: MainCharacterWeaponKind = 'default',
 ): Promise<THREE.Object3D | null> {
   const socket = characterRoot.getObjectByName(HAND_SOCKET);
   if (!socket) {
@@ -67,11 +67,11 @@ export async function attachSword(
 }
 
 /**
- * Swap the Hetman hand weapon mesh. Callers apply combat loadout separately.
+ * Swap the MainCharacter hand weapon mesh. Callers apply combat loadout separately.
  */
-export async function equipHetmanWeapon(
+export async function equipMainCharacterWeapon(
   characterRoot: THREE.Object3D,
-  kind: HetmanWeaponKind,
+  kind: MainCharacterWeaponKind,
 ): Promise<THREE.Object3D | null> {
   return attachSword(characterRoot, kind);
 }

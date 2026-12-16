@@ -18,7 +18,7 @@ import {
   createWanderState,
   type VillagerWanderState,
 } from '../ai/villagerWander';
-import { applyAllyEarthTint } from './hetmanAccent';
+import { applyAllyEarthTint } from './mainCharacterAccent';
 import {
   createCharacterAnimator,
   type CharacterAnimator,

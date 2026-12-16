@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '@peak/game-config';
 import {
+  DEFAULT_COSSACK_RANK,
+  type CossackRank,
+} from '@peak/contracts';
+import {
   enableShadows,
   fitHeightFeetOnGround,
   loadGltf,
@@ -31,12 +35,12 @@ import {
   type LocoRelative,
   type OneShotName,
 } from '../units/characterAnimator';
-import { applyHetmanIdentity } from '../units/hetmanAccent';
+import { applyMainCharacterIdentity } from '../units/mainCharacterAccent';
 import {
   attachSword,
-  equipHetmanWeapon,
+  equipMainCharacterWeapon,
   shareTintedMaterial,
-  type HetmanWeaponKind,
+  type MainCharacterWeaponKind,
 } from '../units/weapon';
 
 /** FSM name `anticipation` = fight-tips / motion windup phase. */
@@ -94,14 +98,17 @@ function dashEaseSegment(
   return distance * (frac0 - frac1);
 }
 
-export type Hetman = Damageable & {
+export type MainCharacter = Damageable & {
   mesh: THREE.Group;
   visualRoot: THREE.Group;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   controller: RAPIER.KinematicCharacterController;
-  /** Enemy targeting prefers the Hetman. */
-  isHetman: true;
+  /** Enemy targeting prefers the main character. */
+  isMainCharacter: true;
+  /** Brotherhood rank (starts Kozak; Hetman is highest). */
+  rank: CossackRank;
+  setRank: (rank: CossackRank) => void;
   yaw: () => number;
   horizontalSpeed: () => number;
   /** Move vs body facing for directional loco (+Z forward, +X right). */
@@ -134,9 +141,9 @@ export type Hetman = Damageable & {
   /** Remaining dash cooldown seconds (0 = ready). */
   dashCooldownRemaining: () => number;
   /** Current hand loadout (default KayKit / light bronze saber / heavy bronze axe). */
-  weaponKind: () => HetmanWeaponKind;
+  weaponKind: () => MainCharacterWeaponKind;
   /** Swap hand mesh + combat scales from loot (§1.8). */
-  equipWeapon: (kind: HetmanWeaponKind) => Promise<void>;
+  equipWeapon: (kind: MainCharacterWeaponKind) => Promise<void>;
   /** Floor loot `E` — full-body PickUp. */
   playPickup: () => void;
   /** Chest / use `E` — full-body Interact. */
@@ -149,12 +156,12 @@ export type Hetman = Damageable & {
   syncMesh: () => void;
 };
 
-export async function createHetman(
+export async function createMainCharacter(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   spawn: THREE.Vector3 = new THREE.Vector3(0, 2, 8),
   clips: CharacterClips,
-): Promise<Hetman> {
+): Promise<MainCharacter> {
   const { rapier: RAPIER, world } = physics;
   const { capsuleHalfHeight, capsuleRadius } = CONFIG.player;
   const visualHeight = CONFIG.world.humanHeight;
@@ -200,7 +207,7 @@ export async function createHetman(
   fitHeightFeetOnGround(barbarian, visualHeight);
   barbarian.position.y -= capsuleHeight / 2;
   const flashMaterials = shareTintedMaterial(barbarian);
-  applyHetmanIdentity(barbarian, flashMaterials);
+  applyMainCharacterIdentity(barbarian, flashMaterials);
   const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
   const motion = createProceduralMotion(visualRoot, restScale, 0.17);
   const reducedMotion = prefersReducedMotion();
@@ -209,7 +216,9 @@ export async function createHetman(
   const animator = createCharacterAnimator(barbarian, clips);
   scene.add(mesh);
 
-  let weaponKind: HetmanWeaponKind = 'default';
+  let rank: CossackRank = DEFAULT_COSSACK_RANK;
+
+  let weaponKind: MainCharacterWeaponKind = 'default';
   let weaponDamageScale = 1;
   let weaponDurationScale = 1;
 
@@ -390,7 +399,7 @@ export async function createHetman(
       fadeOut: 0.14,
       endAt: step.clipEndAt,
     });
-    events.push({ kind: 'swing', source: 'hetman', side: step.side });
+    events.push({ kind: 'swing', source: 'mainCharacter', side: step.side });
   };
 
   const resolveMelee = (
@@ -413,7 +422,7 @@ export async function createHetman(
     const { units, prop } = resolveSwingTargets(cone, hostiles);
 
     if (units.length === 0 && !prop) {
-      events.push({ kind: 'miss', source: 'hetman' });
+      events.push({ kind: 'miss', source: 'mainCharacter' });
       return;
     }
 
@@ -431,7 +440,7 @@ export async function createHetman(
       });
       emitMeleeOutcome(
         events,
-        'hetman',
+        'mainCharacter',
         target,
         p,
         f.x,
@@ -445,9 +454,15 @@ export async function createHetman(
     if (prop) applyHit(prop);
   };
 
-  const hetman: Hetman = {
+  const mainCharacter: MainCharacter = {
     team: 'party',
-    isHetman: true,
+    isMainCharacter: true,
+    get rank() {
+      return rank;
+    },
+    setRank(next) {
+      rank = next;
+    },
     mesh,
     visualRoot,
     body,
@@ -482,9 +497,9 @@ export async function createHetman(
     takeHit(hit: MeleeHit): HitResult {
       if (!alive || downed || hit.damage <= 0 || iFrames > 0) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
-      iFrames = CONFIG.combat.hetmanIFramesMs / 1000;
+      iFrames = CONFIG.combat.mainCharacterIFramesMs / 1000;
       sinceHurt = 0;
-      const speed = CONFIG.combat.hetmanKnockback;
+      const speed = CONFIG.combat.mainCharacterKnockback;
       knockVx = hit.dirX * speed;
       knockVz = hit.dirZ * speed;
       motion.impulseRecoil();
@@ -761,7 +776,7 @@ export async function createHetman(
           motion.setStrikeOverlay('active', step.side);
           events.push({
             kind: 'slashActive',
-            source: 'hetman',
+            source: 'mainCharacter',
             side: step.side,
           });
         } else if (attackPhase === 'active') {
@@ -854,7 +869,7 @@ export async function createHetman(
         weaponDamageScale = 1;
         weaponDurationScale = 1;
       }
-      await equipHetmanWeapon(barbarian, kind);
+      await equipMainCharacterWeapon(barbarian, kind);
     },
     respawn(spawnPos) {
       hp = maxHp;
@@ -902,5 +917,5 @@ export async function createHetman(
     },
   };
 
-  return hetman;
+  return mainCharacter;
 }

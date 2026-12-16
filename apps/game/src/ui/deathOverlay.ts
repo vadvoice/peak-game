@@ -3,7 +3,7 @@ import { CONFIG } from '@peak/game-config';
 export type DeathOverlay = {
   show: () => void;
   hide: () => void;
-  /** True once Space may rise the Hetman. */
+  /** True once Space may rise the MainCharacter. */
   canRespawn: () => boolean;
   root: HTMLElement;
 };

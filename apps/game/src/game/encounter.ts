@@ -15,7 +15,7 @@ export type Encounter = {
   /** Call when a hostile dies. */
   onKill: () => void;
   /** Soft-fail: surviving guards heal + return home; kills persist. */
-  onHetmanDown: () => void;
+  onMainCharacterDown: () => void;
   /** Full restart (Enter). */
   restart: () => void;
   update: (dt: number) => void;
@@ -73,7 +73,7 @@ export function createEncounter(opts: {
       refreshHud();
       checkWin();
     },
-    onHetmanDown() {
+    onMainCharacterDown() {
       falls += 1;
       for (const e of hostiles) e.resetAliveHome();
     },

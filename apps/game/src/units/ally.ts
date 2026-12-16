@@ -25,7 +25,7 @@ import {
   type CharacterAnimator,
   type CharacterClips,
 } from './characterAnimator';
-import { applyAllyEarthTint } from './hetmanAccent';
+import { applyAllyEarthTint } from './mainCharacterAccent';
 import { attachSword, shareTintedMaterial } from './weapon';
 
 export type Ally = Damageable & {

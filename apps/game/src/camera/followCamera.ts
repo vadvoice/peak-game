@@ -9,7 +9,7 @@ export type FollowCameraUpdateOpts = {
   moving: boolean;
   /** Soft-fail death beat: tip down onto the body and tighten framing. */
   death?: boolean;
-  /** Hetman dash look-ahead (world XZ, 0–1 strength). */
+  /** MainCharacter dash look-ahead (world XZ, 0–1 strength). */
   dashLead?: { dirX: number; dirZ: number; strength: number };
 };
 

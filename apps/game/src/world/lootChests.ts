@@ -13,7 +13,7 @@ import {
   placeProp,
 } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
-import type { HetmanWeaponKind } from '../units/weapon';
+import type { MainCharacterWeaponKind } from '../units/weapon';
 import { sampleHeight } from './landform';
 import type { LootPickupSystem } from './lootPickups';
 import { solidify } from './seatSolid';
@@ -34,7 +34,7 @@ export type LootChest = {
 
 export type LootChestEject = {
   chest: LootChest;
-  kind: 'gold' | HetmanWeaponKind;
+  kind: 'gold' | MainCharacterWeaponKind;
 };
 
 export type LootChestSystem = {
@@ -76,7 +76,7 @@ function prefersReducedMotion(): boolean {
 
 function outcomeToPickup(
   outcome: LootBoxOutcome,
-): 'gold' | HetmanWeaponKind {
+): 'gold' | MainCharacterWeaponKind {
   if (outcome === 'gold') return 'gold';
   if (outcome === 'weapon_light') return 'light';
   return 'heavy';

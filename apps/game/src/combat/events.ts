@@ -1,7 +1,7 @@
 import type { SaberComboSide } from '@peak/game-config';
 import type { Damageable } from './melee';
 
-export type CombatSource = 'hetman' | 'ally' | 'enemy';
+export type CombatSource = 'mainCharacter' | 'ally' | 'enemy';
 
 /**
  * Plain facts emitted by the fixed step. Presentation (juice, SFX, HUD,
@@ -40,8 +40,8 @@ export type CombatEvent =
     }
   /** An enemy began its telegraphed attack. */
   | { kind: 'windup'; x: number; y: number; z: number }
-  | { kind: 'hetmanHurt'; damage: number; dirX: number; dirZ: number }
-  | { kind: 'hetmanDown' }
+  | { kind: 'mainCharacterHurt'; damage: number; dirX: number; dirZ: number }
+  | { kind: 'mainCharacterDown' }
   | {
       kind: 'propBreak';
       source: CombatSource;

@@ -10,10 +10,10 @@ export type EnemyPhase =
   | 'stagger'
   | 'dead';
 
-/** Party member a hostile can chase / hit (Hetman or ally). */
+/** Party member a hostile can chase / hit (MainCharacter or ally). */
 export type PartyTarget = Damageable & {
-  /** Prefer Hetman when scoring distance. */
-  isHetman?: boolean;
+  /** Prefer MainCharacter when scoring distance. */
+  isMainCharacter?: boolean;
 };
 
 export type EnemyBrainState = {
@@ -59,8 +59,8 @@ export function createAttackTokens(): AttackTokens {
       for (const t of claims.values()) {
         if (t === target) count += 1;
       }
-      const cap = target.isHetman
-        ? CONFIG.enemy.maxAttackersOnHetman
+      const cap = target.isMainCharacter
+        ? CONFIG.enemy.maxAttackersOnMainCharacter
         : CONFIG.enemy.maxAttackersOnAlly;
       if (count >= cap) return false;
       claims.set(attackerId, target);
@@ -75,7 +75,7 @@ export function createAttackTokens(): AttackTokens {
   };
 }
 
-/** Score party targets; Hetman preferred via distance bias. */
+/** Score party targets; MainCharacter preferred via distance bias. */
 export function pickTarget(
   x: number,
   z: number,
@@ -88,7 +88,7 @@ export function pickTarget(
     if (!p.alive) continue;
     const pos = p.position();
     let dist = Math.hypot(pos.x - x, pos.z - z);
-    if (p.isHetman) dist *= CONFIG.enemy.hetmanTargetBias;
+    if (p.isMainCharacter) dist *= CONFIG.enemy.mainCharacterTargetBias;
     if (dist <= bestScore) {
       bestScore = dist;
       best = p;

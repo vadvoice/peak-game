@@ -161,7 +161,7 @@ export function duckMusicBrief(): void {
   duckMusic();
 }
 
-/** Hetman dash burst (louder than saber whoosh). */
+/** MainCharacter dash burst (louder than saber whoosh). */
 export function playDashWhoosh(): void {
   if (
     playFromPool([...WHOOSH_POOL], {

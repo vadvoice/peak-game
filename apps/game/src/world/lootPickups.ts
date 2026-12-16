@@ -5,10 +5,10 @@ import {
   loadGltf,
   placeProp,
 } from '../assets/loadGltf';
-import type { HetmanWeaponKind } from '../units/weapon';
+import type { MainCharacterWeaponKind } from '../units/weapon';
 import { sampleHeight } from './landform';
 
-export type FloorPickupKind = 'gold' | HetmanWeaponKind;
+export type FloorPickupKind = 'gold' | MainCharacterWeaponKind;
 
 export type FloorPickup = {
   kind: FloorPickupKind;
@@ -44,13 +44,13 @@ export type LootPickupSystem = {
   update: (dt: number) => void;
 };
 
-const WEAPON_PATH: Record<HetmanWeaponKind, string> = {
+const WEAPON_PATH: Record<MainCharacterWeaponKind, string> = {
   default: '/models/weapons/sword_1handed.gltf',
   light: '/models/weapons/Sword_Bronze.gltf',
   heavy: '/models/weapons/Axe_Bronze.gltf',
 };
 
-const WEAPON_SCALE: Record<HetmanWeaponKind, string> = {
+const WEAPON_SCALE: Record<MainCharacterWeaponKind, string> = {
   default: 'shipped-sword-1handed',
   light: 'shipped-sword-bronze',
   heavy: 'shipped-axe-bronze',

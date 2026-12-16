@@ -10,7 +10,7 @@ const EARTH_TARGET = new THREE.Color(0x8a5a32);
  * Runtime identity pass: warm-earth body tint + crimson sash + hat plume.
  * Separate materials so hit-flash on body mats does not wipe the sash.
  */
-export function applyHetmanIdentity(
+export function applyMainCharacterIdentity(
   barbarian: THREE.Object3D,
   flashMaterials: THREE.MeshStandardMaterial[],
 ): void {
@@ -33,7 +33,7 @@ export function applyHetmanIdentity(
     new THREE.TorusGeometry(0.28, 0.045, 6, 20, Math.PI * 1.15),
     sashMat,
   );
-  sash.name = 'HetmanSash';
+  sash.name = 'MainCharacterSash';
   sash.rotation.set(0.35, 0.15, 0.95);
   sash.position.set(0.02, 0.72, 0.06);
   sash.castShadow = true;
@@ -49,7 +49,7 @@ export function applyHetmanIdentity(
     new THREE.ConeGeometry(0.035, 0.28, 6),
     sashMat,
   );
-  plume.name = 'HetmanPlume';
+  plume.name = 'MainCharacterPlume';
   plume.position.set(0.02, hat ? 0.22 : 1.35, hat ? 0.05 : 0);
   plume.rotation.x = -0.35;
   plume.castShadow = true;

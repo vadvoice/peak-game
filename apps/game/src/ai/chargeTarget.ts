@@ -1,17 +1,17 @@
 import { CONFIG } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 import type { Ally } from '../units/ally';
-import type { HetmanPose } from './formation';
+import type { MainCharacterPose } from './formation';
 
 /** Overcrowd penalty added to distance score when attackers exceed max. */
 const OVERCROWD_PENALTY = 4;
 
 /**
- * Alive hostiles inside chargeAggroRadius of the Hetman.
+ * Alive hostiles inside chargeAggroRadius of the MainCharacter.
  * Appends into `out` (cleared first). TODO: Striltsi hold-at-range role branch.
  */
 export function filterChargeHostiles(
-  pose: HetmanPose,
+  pose: MainCharacterPose,
   hostiles: readonly Damageable[],
   out: Damageable[],
 ): Damageable[] {

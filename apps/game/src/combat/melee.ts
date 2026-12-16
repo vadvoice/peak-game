@@ -60,7 +60,7 @@ export type SmashBounds = {
   maxZ: number;
 };
 
-/** Anything a melee cone can strike: dummies, hostiles, allies, the Hetman. */
+/** Anything a melee cone can strike: dummies, hostiles, allies, the MainCharacter. */
 export type Damageable = {
   readonly team: Team;
   readonly alive: boolean;

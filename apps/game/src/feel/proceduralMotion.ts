@@ -12,7 +12,7 @@ export type ProceduralMotionInput = {
   yawRate: number;
   grounded: boolean;
   sprinting: boolean;
-  /** Squad formation pose; Hetman stays `'follow'` (locomotion only). */
+  /** Squad formation pose; MainCharacter stays `'follow'` (locomotion only). */
   stance?: Order;
 };
 

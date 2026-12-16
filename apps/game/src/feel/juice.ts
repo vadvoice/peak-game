@@ -5,9 +5,9 @@ import type { Damageable } from '../combat/melee';
 /**
  * §1.6 intensity tiers.
  * - light: ally tick — flash + small splat only.
- * - medium: Hetman saber connect — full impact core + clash sparks/ring.
- * - kill: Hetman finishing blow — longer stop, bigger shake, splat burst.
- * - hurt: the Hetman is struck — red flash, hurt stop + shake.
+ * - medium: MainCharacter saber connect — full impact core + clash sparks/ring.
+ * - kill: MainCharacter finishing blow — longer stop, bigger shake, splat burst.
+ * - hurt: the MainCharacter is struck — red flash, hurt stop + shake.
  */
 export type ImpactTier = 'light' | 'medium' | 'kill' | 'hurt' | 'propHit' | 'prop';
 
@@ -35,9 +35,9 @@ export type JuiceSystem = {
   emitImpact: (ev: ImpactEvent) => void;
   /** Pooled musket/pistol smoke puff (no alloc; for future RangedHit). */
   emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void;
-  /** Hetman dash afterimage (pooled silhouette). */
+  /** MainCharacter dash afterimage (pooled silhouette). */
   emitDashGhost: (x: number, y: number, z: number, yaw: number) => void;
-  /** Flat ground ring from the Hetman's feet (Follow / Hold / Charge / Horn). */
+  /** Flat ground ring from the MainCharacter's feet (Follow / Hold / Charge / Horn). */
   emitOrderPulse: (
     x: number,
     y: number,
