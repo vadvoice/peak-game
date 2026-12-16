@@ -2,7 +2,8 @@
 
 ## Current Phase
 
-- **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — Hetman move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
+- **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — main character move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
+- **Main character + rank (2026-12-16):** Runtime type `MainCharacter` (`mainCharacterController.ts`); brotherhood rank in `@peak/contracts` (`CossackRank`, default **Kozak** → Hetman); **Hetman** is a rank title, not the player type name.
 - **Stage 2 playable (2026-12-12):** Follow squad (4 allies) + Hold/Charge + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka deferred until NavMesh (physics-and-navigation-rules §5).
 - **Directional loco + keep-up flock (2026-12-16):** Main-hero body faces camera; W/S/A/D → walk/run / walkBack / strafe; Follow = soft keep-up orbit (`keepUpRadius` / `keepUpComfort`), not rear-rank slots; Hold freezes in place; Charge unchanged.
 - **Stage 2b closed (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies.

@@ -169,9 +169,9 @@
     "notes": "Accent titles/toasts only \u2014 not body UI. License: apps/game/public/fonts/OFL-Monomakh.txt"
   },
   {
-    "id": "shipped-hetman-barbarian",
+    "id": "shipped-main-character-barbarian",
     "path": "apps/game/public/models/characters/Barbarian.glb",
-    "role": "character-hetman",
+    "role": "character-main-hero",
     "source": {
       "kind": "third_party",
       "name": "KayKit Adventurers 2.0 FREE \u2014 Barbarian",
@@ -180,7 +180,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Stage 1 theme-wedge Hetman body. Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
+    "notes": "Main-hero Barbarian body (crimson sash). Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
   },
   {
     "id": "shipped-ally-knight",

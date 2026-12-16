@@ -1,6 +1,6 @@
 # Main hero — KayKit verb map
 
-Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/hetmanController.ts`.
+Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts`.
 
 **Pack fact:** MovementBasic has `Walking_A|B|C` and `Running_A|B` only — **no `Running_C`**. “Run profile C” → `Running_B` (+ sprint = higher `timeScale` via speed).
 
@@ -82,7 +82,7 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
    - Sit / sleep / lie — `setActivity('sitIdle' | 'lieIdle' | …)`
    - Pickup — `playFull('pickup')` on loot `E` (`main.ts` + controller helper)
    - Dash — `playFull('dodge*')` in `beginDash`
-   - Facing — `hetmanController` yaw → camera forward (not move vector)
+   - Facing — `mainCharacterController` yaw → camera forward (not move vector)
 5. **Phase A / B** — A = everything except ranged/magic GLB; B = shooting + spells.
 
 ---

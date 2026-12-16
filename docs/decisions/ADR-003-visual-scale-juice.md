@@ -24,5 +24,5 @@ Peak Game bug (2026-12-13): Hetman dash reset `scale` to `(1,1,1)` while rest sc
 ## References
 
 - `apps/game/src/assets/loadGltf.ts` — `fitHeight` multiplies scale
-- `apps/game/src/player/hetmanController.ts` — `visualRestScale`, dash squash
+- `apps/game/src/player/mainCharacterController.ts` — `visualRestScale`, dash squash
 - `docs/game-design-and-tech.md` §1.7 — dash stretch (mesh only)
