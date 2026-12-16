@@ -1,13 +1,7 @@
 import type * as THREE from 'three';
 import { CONFIG, partyHireableMax } from '@peak/game-config';
 import { createChargeOrderBrain } from '../ai/chargeOrder';
-import {
-  computeFollowSlots,
-  computeHoldSlots,
-  lateralScaleFromClearWidth,
-  type HetmanPose,
-  type SlotXZ,
-} from '../ai/formation';
+import { type HetmanPose, type SlotXZ } from '../ai/formation';
 import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import type { Order } from '../ai/orders';
 import { createTrail } from '../ai/trail';
@@ -33,6 +27,21 @@ const ALLY_STUCK_DESIRED = 0.45;
 const ALLY_STUCK_SPEED = 0.12;
 const ALLY_STUCK_SEC = 0.85;
 
+/** Orbit point around hero for spawn / reform / keep-up soft targets. */
+function keepUpOrbit(
+  pose: Pick<HetmanPose, 'x' | 'z'>,
+  index: number,
+  count: number,
+  radius: number,
+): SlotXZ {
+  const n = Math.max(1, count);
+  const angle = (index / n) * Math.PI * 2 + 0.35;
+  return {
+    x: pose.x + Math.cos(angle) * radius,
+    z: pose.z + Math.sin(angle) * radius,
+  };
+}
+
 export type SquadUpdateOpts = {
   /** Remaining Horn buff time (s); >0 applies Charge speed/melee mult. */
   hornBuffRemaining: number;
@@ -55,7 +64,7 @@ export type Squad = {
   updateAnim: (dt: number) => void;
   sync: () => void;
   snapshotHoldSlots: (pose: HetmanPose) => void;
-  /** Snap allies onto Follow slots (respawn / restart). */
+  /** Snap allies onto a soft orbit around the hero (respawn / restart). */
   reform: (pose: HetmanPose) => void;
   /** Promote a village NPC into the squad (keeps Rogue mesh). */
   tryHire: (villager: Villager) => Promise<HireResult>;
@@ -64,7 +73,7 @@ export type Squad = {
 const GROUND_RAY_MAX = 8;
 const YAW_EASE = 10;
 const SLOT_LOS_EPS = 0.15;
-const CHOKE_ENGAGE_SCALE = 0.5;
+
 export async function createSquad(
   physics: PhysicsWorld,
   scene: THREE.Scene,
@@ -72,7 +81,6 @@ export async function createSquad(
   clips: CharacterClips,
 ): Promise<Squad> {
   const { rapier: RAPIER, world } = physics;
-  const offsets = CONFIG.party.slotOffsets;
   const allies: Ally[] = [];
   const trail = createTrail(
     CONFIG.party.trailCapacity,
@@ -87,15 +95,10 @@ export async function createSquad(
     yaw: 0,
   };
   const startCount = CONFIG.party.allyCount;
-  const spawnSlots = computeFollowSlots(
-    initialPose,
-    offsets,
-    startCount,
-    CONFIG.party.allySlotLags,
-  );
+  const comfort = CONFIG.party.keepUpComfort;
 
   for (let i = 0; i < startCount; i++) {
-    const slot = spawnSlots[i]!;
+    const slot = keepUpOrbit(initialPose, i, startCount, comfort);
     const y = groundCapsuleY(
       RAPIER,
       world,
@@ -160,13 +163,12 @@ export async function createSquad(
     }
   };
 
-  const snapshotHoldSlots = (pose: HetmanPose): void => {
-    holdSlots = computeHoldSlots(
-      pose,
-      offsets,
-      allies.length,
-      CONFIG.party.holdSlotScale,
-    );
+  const snapshotHoldSlots = (_pose: HetmanPose): void => {
+    // Freeze where they stand — listen and hold, not a rear formation.
+    holdSlots = allies.map((a) => {
+      const p = a.body.translation();
+      return { x: p.x, z: p.z };
+    });
   };
 
   const reform = (pose: HetmanPose): void => {
@@ -174,14 +176,9 @@ export async function createSquad(
     lastOrder = 'follow';
     exitCharge();
     trail.reset(pose.x, pose.z);
-    const slots = computeFollowSlots(
-      pose,
-      offsets,
-      allies.length,
-      allies.map((a) => a.slotLag),
-    );
-    for (let i = 0; i < allies.length; i++) {
-      const slot = slots[i]!;
+    const n = allies.length;
+    for (let i = 0; i < n; i++) {
+      const slot = keepUpOrbit(pose, i, n, CONFIG.party.keepUpComfort);
       const y = groundCapsuleY(
         RAPIER,
         world,
@@ -248,37 +245,19 @@ export async function createSquad(
       chargeBrain.exit();
     }
 
-    const lateralScale =
-      order === 'follow'
-        ? lateralScaleFromClearWidth(
-            measureClearWidth(RAPIER, world, pose),
-            CONFIG.party.chokeWidth,
-            CONFIG.party.openWidth,
-          )
-        : 1;
-
-    let slotTargets: SlotXZ[];
+    let slotTargets: SlotXZ[] | null = null;
     if (order === 'hold') {
       if (!holdSlots) snapshotHoldSlots(pose);
       slotTargets = holdSlots!;
     } else {
       holdSlots = null;
-      slotTargets = computeFollowSlots(
-        pose,
-        offsets,
-        n,
-        allies.map((a) => a.slotLag),
-        order === 'follow' ? lateralScale : 1,
-      );
     }
 
     const sepX = new Float64Array(n);
     const sepZ = new Float64Array(n);
     const sepR = CONFIG.party.separationRadius;
     let sepStr = CONFIG.party.separationStrength;
-    if (order === 'follow' && lateralScale < 0.35) {
-      sepStr *= 0.45;
-    } else if (order === 'charge') {
+    if (order === 'charge') {
       sepStr *= CONFIG.party.chargeSeparationScale;
     }
     for (let i = 0; i < n; i++) {
@@ -301,7 +280,6 @@ export async function createSquad(
 
     for (let i = 0; i < allies.length; i++) {
       const ally = allies[i]!;
-      const slot = slotTargets[i]!;
       const t = ally.body.translation();
 
       const pushDecay = Math.exp(-6 * dt);
@@ -332,6 +310,7 @@ export async function createSquad(
           applyChargeImpulse(ally, combatTargets, events, hornMelee);
         }
       } else if (order === 'hold') {
+        const slot = slotTargets![i]!;
         const dx = slot.x - t.x;
         const dz = slot.z - t.z;
         const dist = Math.hypot(dx, dz);
@@ -380,34 +359,50 @@ export async function createSquad(
           ally.yaw = easeYaw(ally.yaw, pose.yaw, dt);
         }
       } else {
-        let targetX = slot.x;
-        let targetZ = slot.z;
-        const slotDist = Math.hypot(slot.x - t.x, slot.z - t.z);
-        const useTrail =
-          lateralScale < 0.35 ||
-          slotDist > CONFIG.party.trailFarDistance ||
-          slotBlockedByProp(RAPIER, world, t.x, t.y, t.z, slot.x, slot.z, ally);
+        // Follow: soft keep-up flock — catch up when far, orbit when comfortable.
+        const distHero = Math.hypot(pose.x - t.x, pose.z - t.z);
+        const orbit = keepUpOrbit(pose, i, n, CONFIG.party.keepUpComfort);
+        let targetX = orbit.x;
+        let targetZ = orbit.z;
 
-        if (useTrail && trail.ready()) {
+        if (distHero > CONFIG.party.keepUpRadius) {
+          targetX = pose.x;
+          targetZ = pose.z;
+        }
+
+        const foe = nearestTarget(
+          pose.x,
+          pose.z,
+          hostiles,
+          CONFIG.combat.allyEngageLeash + CONFIG.party.keepUpComfort,
+          'hostile',
+        );
+        if (foe && distHero < CONFIG.party.keepUpRadius + 1.5) {
+          const p = foe.position();
+          const toFoe = Math.hypot(p.x - t.x, p.z - t.z);
+          if (toFoe < CONFIG.combat.allyEngageLeash + 1) {
+            targetX = p.x;
+            targetZ = p.z;
+          }
+        }
+
+        const blocked = slotBlockedByProp(
+          RAPIER,
+          world,
+          t.x,
+          t.y,
+          t.z,
+          targetX,
+          targetZ,
+          ally,
+        );
+        if (blocked && trail.ready()) {
           const depth =
             (i + 1) * CONFIG.party.trailAllySpacing + ally.slotLag;
           const pt = trail.pointBehind(depth);
           if (pt) {
             targetX = pt.x;
             targetZ = pt.z;
-          }
-        } else if (lateralScale > CHOKE_ENGAGE_SCALE) {
-          const foe = nearestTarget(
-            slot.x,
-            slot.z,
-            hostiles,
-            CONFIG.combat.allyEngageLeash,
-            'hostile',
-          );
-          if (foe) {
-            const p = foe.position();
-            targetX = p.x;
-            targetZ = p.z;
           }
         }
 
@@ -459,15 +454,15 @@ export async function createSquad(
         if (moveLen > 0.35) {
           ally.yaw = easeYaw(ally.yaw, Math.atan2(vx, vz), dt);
         } else {
-          const foe = nearestTarget(
+          const nearFoe = nearestTarget(
             t.x,
             t.z,
             hostiles,
             CONFIG.combat.allyRange + 0.6,
             'hostile',
           );
-          if (foe) {
-            const p = foe.position();
+          if (nearFoe) {
+            const p = nearFoe.position();
             ally.yaw = easeYaw(
               ally.yaw,
               Math.atan2(p.x - t.x, p.z - t.z),
@@ -644,32 +639,7 @@ function groundCapsuleY(
   return ally?.groundedY ?? rayOriginY;
 }
 
-/** Left+right clearance vs PROP from Hetman (m). Misses count as full ray length. */
-function measureClearWidth(
-  RAPIER: PhysicsWorld['rapier'],
-  world: PhysicsWorld['world'],
-  pose: HetmanPose,
-): number {
-  const maxLen = CONFIG.party.chokeRayLength;
-  const cos = Math.cos(pose.yaw);
-  const sin = Math.sin(pose.yaw);
-  // Local +X / −X in world XZ (same basis as slotWorldXZ).
-  const rightX = cos;
-  const rightZ = -sin;
-  const y = pose.y + 0.9;
-  // Palisade/gate = GROUND; verge props / trunks / house footprints = PROP.
-  const filterGroups = groups(Layers.ALLY, Layers.GROUND | Layers.PROP);
-
-  const castSide = (sx: number, sz: number): number => {
-    const ray = new RAPIER.Ray({ x: pose.x, y, z: pose.z }, { x: sx, y: 0, z: sz });
-    const hit = world.castRay(ray, maxLen, true, undefined, filterGroups);
-    return hit ? hit.timeOfImpact : maxLen;
-  };
-
-  return castSide(rightX, rightZ) + castSide(-rightX, -rightZ);
-}
-
-/** True when a wall (GROUND/PROP) sits between ally and Follow slot on XZ. */
+/** True when a wall (GROUND/PROP) sits between ally and keep-up target on XZ. */
 function slotBlockedByProp(
   RAPIER: PhysicsWorld['rapier'],
   world: PhysicsWorld['world'],
