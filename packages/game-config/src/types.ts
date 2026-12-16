@@ -69,31 +69,52 @@ export type PhysicsConfig = {
   shoveImpulse: number;
 };
 
+/** Lean / trail mirror side for melee tells. */
 export type SaberComboSide = 'left' | 'right' | 'center';
-export type SaberComboClip = 'slash' | 'slashDiagonal' | 'chop';
 
-export type SaberComboStep = {
-  id: 'left' | 'right' | 'direct';
+/** Main-hero melee cycle clips (kick → stab → chop → horizontal → slice). */
+export type MeleeCycleClip =
+  | 'kick'
+  | 'stab'
+  | 'chop'
+  | 'slash'
+  | 'slashDiagonal';
+
+export type MeleeCycleStepId =
+  | 'kick'
+  | 'stab'
+  | 'chop'
+  | 'horizontal'
+  | 'slice';
+
+export type MeleeCycleStep = {
+  id: MeleeCycleStepId;
   side: SaberComboSide;
-  clip: SaberComboClip;
+  clip: MeleeCycleClip;
   windupMs: number;
   activeMs: number;
   recoverMs: number;
   /** Forward KCC lunge during active (m/s). */
   lungeSpeed: number;
   damageScale: number;
-  /** Upper-clip window so contact ≈ end of windup. */
+  /** Clip window so contact ≈ end of windup. */
   clipStartAt: number;
   clipEndAt: number;
   clipTimeScale: number;
 };
 
-/** Locked 3-hit Hetman cycle: Left → Right → Direct; 1 s idle resets to Left. */
-export type SaberComboConfig = {
+/** Single attack button cycles these clips in order; idle resetSec returns to kick. */
+export type MeleeCycleConfig = {
   resetSec: number;
   /** Remember one press this long while locked mid-swing (ms). */
   bufferMs: number;
-  steps: [SaberComboStep, SaberComboStep, SaberComboStep];
+  steps: [
+    MeleeCycleStep,
+    MeleeCycleStep,
+    MeleeCycleStep,
+    MeleeCycleStep,
+    MeleeCycleStep,
+  ];
 };
 
 export type CombatConfig = {
@@ -103,7 +124,8 @@ export type CombatConfig = {
   saberDamage: number;
   /** HP damage of an ally's first contact after a Charge order. */
   chargeDamage: number;
-  saberCombo: SaberComboConfig;
+  /** F / LMB cycles kick → stab → chop → horizontal → slice. */
+  meleeCycle: MeleeCycleConfig;
   /** Aim assist (no move input): min facing·toward-target to snap onto a foe. */
   aimAssistDot: number;
   /** Aim assist search range (m). */
@@ -481,24 +503,31 @@ export type PartyConfig = {
   maxIncludingHetman: number;
   /** Stage 2 start ally count (cap later toward hireable max). */
   allyCount: number;
-  /** Local offsets in Hetman space (−Z = behind). Length should match allyCount. */
+  /**
+   * Legacy spawn/orbit seeds (length ≥ hireable). Follow no longer seeks these
+   * as a rear formation — keep-up flock uses keepUp* radii instead.
+   */
   slotOffsets: readonly Vec3[];
   capsuleHalfHeight: number;
   capsuleRadius: number;
-  /** Max horizontal seek speed toward Follow/Hold slots (m/s). */
+  /** Max horizontal seek speed toward hero / Hold points (m/s). */
   followMaxSpeed: number;
-  /** Extra catch-up speed factor vs distance to slot (1/s → m/s). */
+  /** Extra catch-up speed factor vs distance (1/s → m/s). */
   followCatchUp: number;
-  /** Within this radius, ease to a stop at the slot. */
+  /** Within this of the keep-up target, ease to a stop. */
   followArriveRadius: number;
+  /** Beyond this distance from hero, Follow allies catch up hard. */
+  keepUpRadius: number;
+  /** Preferred orbit distance from hero while keeping up (m). */
+  keepUpComfort: number;
   /** Soft push between allies. */
   separationRadius: number;
   separationStrength: number;
   /** Per-ally speed multipliers (cycled by index). */
   allySpeedScales: readonly number[];
-  /** Per-ally slot lag along −forward (meters behind ideal). */
+  /** Per-ally trail / stuck depth bias (m); not formation lag. */
   allySlotLags: readonly number[];
-  /** Scale applied to offsets when snapping Hold formation (< 1 = denser). */
+  /** Unused for Hold snapshot (kept for validate / future denser hold). */
   holdSlotScale: number;
   /** Charge rush = followMaxSpeed × this (1.25–1.35). */
   chargeSpeedMult: number;

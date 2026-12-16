@@ -101,25 +101,39 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(combat.chargeDamage >= 0)) fail('combat.chargeDamage must be >= 0');
   {
-    const combo = combat.saberCombo;
-    if (!(combo.resetSec === 1)) {
-      fail('combat.saberCombo.resetSec must be 1');
+    const cycle = combat.meleeCycle;
+    if (!(cycle.resetSec === 1)) {
+      fail('combat.meleeCycle.resetSec must be 1');
     }
-    if (!(combo.bufferMs >= 0 && combo.bufferMs <= 500)) {
-      fail('combat.saberCombo.bufferMs must be in 0..500');
+    if (!(cycle.bufferMs >= 0 && cycle.bufferMs <= 500)) {
+      fail('combat.meleeCycle.bufferMs must be in 0..500');
     }
-    if (combo.steps.length !== 3) {
-      fail('combat.saberCombo.steps must have length 3');
+    if (cycle.steps.length !== 5) {
+      fail('combat.meleeCycle.steps must have length 5');
     }
-    for (const step of combo.steps) {
-      if (!(step.windupMs >= 250)) {
-        fail(`combat.saberCombo step ${step.id} windupMs must be >= 250`);
+    const expected = ['kick', 'stab', 'chop', 'horizontal', 'slice'] as const;
+    const expectedClips = [
+      'kick',
+      'stab',
+      'chop',
+      'slash',
+      'slashDiagonal',
+    ] as const;
+    for (let i = 0; i < cycle.steps.length; i++) {
+      const step = cycle.steps[i]!;
+      if (step.id !== expected[i] || step.clip !== expectedClips[i]) {
+        fail(
+          `combat.meleeCycle.steps[${i}] must be ${expected[i]}/${expectedClips[i]}`,
+        );
+      }
+      if (!(step.windupMs >= 200)) {
+        fail(`combat.meleeCycle step ${step.id} windupMs must be >= 200`);
       }
       if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.lungeSpeed >= 0)) {
-        fail(`combat.saberCombo step ${step.id} active/recover/lunge invalid`);
+        fail(`combat.meleeCycle step ${step.id} active/recover/lunge invalid`);
       }
       if (!(step.damageScale > 0 && step.damageScale <= 2)) {
-        fail(`combat.saberCombo step ${step.id} damageScale out of range`);
+        fail(`combat.meleeCycle step ${step.id} damageScale out of range`);
       }
       if (
         !(
@@ -128,15 +142,8 @@ export function assertGameConfig(config: GameConfig): void {
           step.clipTimeScale > 0
         )
       ) {
-        fail(`combat.saberCombo step ${step.id} clip window invalid`);
+        fail(`combat.meleeCycle step ${step.id} clip window invalid`);
       }
-    }
-    if (
-      combo.steps[0]!.id !== 'left' ||
-      combo.steps[1]!.id !== 'right' ||
-      combo.steps[2]!.id !== 'direct'
-    ) {
-      fail('combat.saberCombo.steps must be left, right, direct');
     }
   }
   if (!(combat.aimAssistDot >= -1 && combat.aimAssistDot <= 1)) {
@@ -688,6 +695,9 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(party.followArriveRadius > 0)) {
     fail('party.followArriveRadius must be > 0');
+  }
+  if (!(party.keepUpComfort > 0 && party.keepUpRadius > party.keepUpComfort)) {
+    fail('party.keepUpComfort must be > 0 and keepUpRadius > keepUpComfort');
   }
   if (!(party.separationRadius > 0 && party.separationStrength >= 0)) {
     fail('party separationRadius/strength invalid');
