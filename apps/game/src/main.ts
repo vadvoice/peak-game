@@ -420,6 +420,7 @@ async function boot(): Promise<void> {
         if (nearPickup) {
           const prevKind = hetman.weaponKind();
           const taken = lootPickups.take(nearPickup);
+          if (taken) hetman.playPickup();
           if (taken === 'gold') {
             playLootGold();
             toast.show('Gold!');
@@ -439,6 +440,7 @@ async function boot(): Promise<void> {
           }
         } else if (nearChest) {
           if (lootChests.tryOpen(nearChest)) {
+            hetman.playInteract();
             playLootOpen();
             follow.addTrauma(0.12, 0, 1);
           }
@@ -564,10 +566,14 @@ async function boot(): Promise<void> {
       else if (ej.kind === 'heavy') playLootWeaponHeavy();
     }
 
-    hetman.animator.update(
-      juice.isFrozen(hetman) || hetman.downed ? 0 : dt,
-      juice.isFrozen(hetman) || hetman.downed ? 0 : hetman.horizontalSpeed(),
-    );
+    {
+      const frozen = juice.isFrozen(hetman) || hetman.downed;
+      hetman.animator.update(
+        frozen ? 0 : dt,
+        frozen ? 0 : hetman.horizontalSpeed(),
+        frozen ? null : hetman.locoRelative(),
+      );
+    }
     squad.updateAnim(dt);
     villagePeople.updateAnim(dt);
     ambientPeople.updateAnim(dt);

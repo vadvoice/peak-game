@@ -25,8 +25,11 @@ import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import {
   createCharacterAnimator,
+  type ActivityAnimName,
   type CharacterAnimator,
   type CharacterClips,
+  type LocoRelative,
+  type OneShotName,
 } from '../units/characterAnimator';
 import { applyHetmanIdentity } from '../units/hetmanAccent';
 import {
@@ -39,6 +42,23 @@ import {
 /** FSM name `anticipation` = fight-tips / motion windup phase. */
 type AttackPhase = 'idle' | 'anticipation' | 'active' | 'recover';
 type DashPhase = 'idle' | 'windup' | 'burst';
+
+type RestActivity = Extract<ActivityAnimName, 'lieIdle' | 'sitIdle'>;
+
+/** Pick dodge clip from dash dir vs current facing (before yaw snaps into dash). */
+function dodgeClipForDash(
+  facingYaw: number,
+  dirX: number,
+  dirZ: number,
+): OneShotName {
+  const fx = Math.sin(facingYaw);
+  const fz = Math.cos(facingYaw);
+  const forwardDot = dirX * fx + dirZ * fz;
+  const cross = fx * dirZ - fz * dirX;
+  if (forwardDot >= 0.45) return 'dodgeForward';
+  if (forwardDot <= -0.45) return 'dodgeBack';
+  return cross > 0 ? 'dodgeLeft' : 'dodgeRight';
+}
 
 export type DashCameraLead = {
   dirX: number;
@@ -84,6 +104,8 @@ export type Hetman = Damageable & {
   isHetman: true;
   yaw: () => number;
   horizontalSpeed: () => number;
+  /** Move vs body facing for directional loco (+Z forward, +X right). */
+  locoRelative: () => LocoRelative;
   hp: number;
   maxHp: number;
   alive: boolean;
@@ -115,6 +137,15 @@ export type Hetman = Damageable & {
   weaponKind: () => HetmanWeaponKind;
   /** Swap hand mesh + combat scales from loot (§1.8). */
   equipWeapon: (kind: HetmanWeaponKind) => Promise<void>;
+  /** Floor loot `E` — full-body PickUp. */
+  playPickup: () => void;
+  /** Chest / use `E` — full-body Interact. */
+  playInteract: () => void;
+  /**
+   * Hub rest: `lieIdle` sleep loop, `sitIdle` bench, or null to stand.
+   * Plays Lie_Down / Sit_Chair_Down on enter and Lie_StandUp / Sit_Chair_StandUp on exit.
+   */
+  setRestActivity: (name: RestActivity | null) => void;
   syncMesh: () => void;
 };
 
@@ -188,6 +219,8 @@ export async function createHetman(
   let verticalVelocity = 0;
   let jumpBuffer = 0;
   let horizontalSpeed = 0;
+  let locoLocalX = 0;
+  let locoLocalZ = 0;
   let hp: number = CONFIG.hp.max;
   const maxHp: number = CONFIG.hp.max;
   let alive = true;
@@ -200,15 +233,15 @@ export async function createHetman(
   let sinceHurt = 999;
   let attackPhase: AttackPhase = 'idle';
   let attackTimer = 0;
-  /** Index into CONFIG.combat.saberCombo.steps (0 Left → 1 Right → 2 Direct). */
-  let comboStep = 0;
-  /** Seconds left before comboStep resets to 0 while idle. */
-  let comboResetTimer = 0;
+  /** Next index in `meleeCycle.steps` (kick → stab → chop → horizontal → slice). */
+  let cycleStep = 0;
+  /** Seconds left before cycleStep resets to 0 while idle. */
+  let cycleResetTimer = 0;
   /** One queued press; fires only when phase returns to idle. */
   let attackBuffered = false;
   let attackBufferLeft = 0;
   let hitResolved = false;
-  /** Step that is currently playing (damage / lean / trail). */
+  /** Step currently playing (damage / lean / trail). */
   let activeStepIndex = 0;
   let dashPhase: DashPhase = 'idle';
   let dashPhaseTimer = 0;
@@ -218,6 +251,7 @@ export async function createHetman(
   let dashDirZ = 0;
   let dashGhostTimer = 0;
   let dashGhostsSpawned = 0;
+  let restActivity: RestActivity | null = null;
   let cameraLeadStrength = 0;
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
@@ -267,7 +301,10 @@ export async function createHetman(
     moveDir.normalize();
     dashDirX = moveDir.x;
     dashDirZ = moveDir.z;
-    yaw = Math.atan2(dashDirX, dashDirZ);
+    // Keep body camera-facing so Dodge_Left/Right/Back match move vs facing.
+    const faceYaw = Math.atan2(forward.x, forward.z);
+    yaw = faceYaw;
+    const dodgeName = dodgeClipForDash(faceYaw, dashDirX, dashDirZ);
     dashPhase = 'windup';
     dashPhaseTimer = d.windupFrames / 60;
     dashBurstElapsed = 0;
@@ -279,6 +316,12 @@ export async function createHetman(
     iFrames = Math.max(iFrames, travelSec);
     motion.setDashOverlay('windup');
     horizontalSpeed = CONFIG.player.sprintSpeed;
+    const dodgeClip = clips[dodgeName];
+    animator.playFull(dodgeName, {
+      timeScale: dodgeClip.duration / Math.max(0.25, travelSec),
+      fadeIn: 0.04,
+      fadeOut: 0.1,
+    });
   };
 
   const endDash = (events: CombatEvents): void => {
@@ -301,15 +344,17 @@ export async function createHetman(
     hostiles: readonly Damageable[],
     events: CombatEvents,
   ): void => {
-    const combo = CONFIG.combat.saberCombo;
-    activeStepIndex = comboStep;
-    const step = combo.steps[activeStepIndex]!;
+    const cycle = CONFIG.combat.meleeCycle;
+    activeStepIndex = cycleStep;
+    const step = cycle.steps[activeStepIndex]!;
+    // Kick has no weapon mesh timing; sword steps scale with loadout.
+    const durationScale = step.clip === 'kick' ? 1 : weaponDurationScale;
 
     attackPhase = 'anticipation';
-    attackTimer = (step.windupMs / 1000) * weaponDurationScale;
+    attackTimer = (step.windupMs / 1000) * durationScale;
     attackBuffered = false;
     attackBufferLeft = 0;
-    comboResetTimer = 0;
+    cycleResetTimer = 0;
     hitResolved = false;
 
     // Light aim assist when standing still.
@@ -338,7 +383,7 @@ export async function createHetman(
     }
 
     motion.setStrikeOverlay('windup', step.side);
-    animator.playUpper(step.clip, {
+    animator.playFull(step.clip, {
       startAt: step.clipStartAt,
       timeScale: step.clipTimeScale,
       fadeIn: 0.05,
@@ -348,11 +393,11 @@ export async function createHetman(
     events.push({ kind: 'swing', source: 'hetman', side: step.side });
   };
 
-  const resolveSaber = (
+  const resolveMelee = (
     hostiles: readonly Damageable[],
     events: CombatEvents,
   ): void => {
-    const step = CONFIG.combat.saberCombo.steps[activeStepIndex]!;
+    const step = CONFIG.combat.meleeCycle.steps[activeStepIndex]!;
     const t = body.translation();
     const f = facing();
     const cone = {
@@ -372,8 +417,9 @@ export async function createHetman(
       return;
     }
 
+    const weaponScale = step.clip === 'kick' ? 1 : weaponDamageScale;
     const damage =
-      CONFIG.combat.saberDamage * step.damageScale * weaponDamageScale;
+      CONFIG.combat.saberDamage * step.damageScale * weaponScale;
     const applyHit = (target: Damageable): void => {
       const p = target.position();
       const result = target.takeHit({
@@ -383,7 +429,16 @@ export async function createHetman(
         impulse: CONFIG.physics.shoveImpulse,
         stagger: true,
       });
-      emitMeleeOutcome(events, 'hetman', target, p, f.x, f.z, result, false);
+      emitMeleeOutcome(
+        events,
+        'hetman',
+        target,
+        p,
+        f.x,
+        f.z,
+        result,
+        step.id === 'chop',
+      );
     };
 
     for (const target of units) applyHit(target);
@@ -400,6 +455,7 @@ export async function createHetman(
     controller,
     yaw: () => yaw,
     horizontalSpeed: () => horizontalSpeed,
+    locoRelative: () => ({ localX: locoLocalX, localZ: locoLocalZ }),
     get hp() {
       return hp;
     },
@@ -432,12 +488,20 @@ export async function createHetman(
       knockVx = hit.dirX * speed;
       knockVz = hit.dirZ * speed;
       motion.impulseRecoil();
-      animator.playFull('hit', { fadeIn: 0.04, fadeOut: 0.12, endAt: 0.45 });
+      const heavy = hit.damage >= CONFIG.combat.saberDamage * 0.85;
+      animator.playFull(heavy ? 'hitHeavy' : 'hit', {
+        fadeIn: 0.04,
+        fadeOut: 0.12,
+        endAt: heavy ? 0.55 : 0.45,
+      });
       if (hp <= 0) {
         alive = false;
         downed = true;
         hp = 0;
-        animator.playFull('death', { hold: true, fadeIn: 0.08 });
+        restActivity = null;
+        animator.setActivity(null);
+        const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
+        animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
         return { hit: true, killed: true };
       }
       return { hit: true, killed: false };
@@ -445,13 +509,15 @@ export async function createHetman(
     update(dt, input, cameraYaw, hostiles, events, frozen = false) {
       if (downed) {
         horizontalSpeed = 0;
+        locoLocalX = 0;
+        locoLocalZ = 0;
         return;
       }
 
       if (frozen) {
         if (input.consumeShove() && dashPhase === 'idle') {
           attackBuffered = true;
-          attackBufferLeft = CONFIG.combat.saberCombo.bufferMs / 1000;
+          attackBufferLeft = CONFIG.combat.meleeCycle.bufferMs / 1000;
         }
         return;
       }
@@ -562,23 +628,43 @@ export async function createHetman(
         ? CONFIG.player.sprintSpeed
         : CONFIG.player.walkSpeed;
 
+      forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
+      right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+      // Body faces camera (strafe/back/dodge read); hold yaw only mid-swing.
+      if (attackPhase === 'idle') {
+        easeYawToward(
+          Math.atan2(forward.x, forward.z),
+          dt,
+          CONFIG.player.yawLerp,
+        );
+      }
+
       if (!dashing) {
-        forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
-        right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
         moveDir.set(0, 0, 0);
         moveDir.addScaledVector(forward, -move.z);
         moveDir.addScaledVector(right, move.x);
         if (moveDir.lengthSq() > 1e-6) {
           moveDir.normalize();
           horizontalSpeed = speed;
-          easeYawToward(
-            Math.atan2(moveDir.x, moveDir.z),
-            dt,
-            CONFIG.player.yawLerp,
-          );
+          const fx = Math.sin(yaw);
+          const fz = Math.cos(yaw);
+          const rx = Math.cos(yaw);
+          const rz = -Math.sin(yaw);
+          locoLocalZ = moveDir.x * fx + moveDir.z * fz;
+          locoLocalX = moveDir.x * rx + moveDir.z * rz;
         } else {
           horizontalSpeed = 0;
+          locoLocalX = 0;
+          locoLocalZ = 0;
         }
+      } else {
+        // Under full-body Dodge_*; local axes still match dash vs facing.
+        const fx = Math.sin(yaw);
+        const fz = Math.cos(yaw);
+        const rx = Math.cos(yaw);
+        const rz = -Math.sin(yaw);
+        locoLocalZ = dashDirX * fx + dashDirZ * fz;
+        locoLocalX = dashDirX * rx + dashDirZ * rz;
       }
 
       if (!dashing && input.consumeJump()) jumpBuffer = 0.12;
@@ -592,6 +678,10 @@ export async function createHetman(
           verticalVelocity = CONFIG.player.jumpVelocity;
           jumpBuffer = 0;
           motion.impulseJump();
+          animator.playFull('jumpFullShort', {
+            fadeIn: 0.04,
+            fadeOut: 0.12,
+          });
           pushFootDust(events, 2);
         }
       } else {
@@ -632,39 +722,39 @@ export async function createHetman(
       }
       wasGrounded = groundedNow;
 
-      const combo = CONFIG.combat.saberCombo;
+      const cycle = CONFIG.combat.meleeCycle;
       const tryStartSwing = (): void => {
         beginSwing(hostiles, events);
       };
 
-      // Hard lock: mid-swing only buffers one press; idle starts immediately.
       if (input.consumeShove() && dashPhase === 'idle') {
         if (attackPhase === 'idle') {
           tryStartSwing();
         } else {
           attackBuffered = true;
-          attackBufferLeft = combo.bufferMs / 1000;
+          attackBufferLeft = cycle.bufferMs / 1000;
         }
       }
 
       if (attackPhase === 'idle') {
         if (attackBuffered) {
           tryStartSwing();
-        } else if (comboResetTimer > 0) {
-          comboResetTimer -= dt;
-          if (comboResetTimer <= 0) {
-            comboResetTimer = 0;
-            comboStep = 0;
+        } else if (cycleResetTimer > 0) {
+          cycleResetTimer -= dt;
+          if (cycleResetTimer <= 0) {
+            cycleResetTimer = 0;
+            cycleStep = 0;
           }
         }
       }
 
       if (attackPhase !== 'idle') {
-        const step = combo.steps[activeStepIndex]!;
+        const step = cycle.steps[activeStepIndex]!;
+        const durationScale = step.clip === 'kick' ? 1 : weaponDurationScale;
         attackTimer -= dt;
         if (attackPhase === 'anticipation' && attackTimer <= 0) {
           attackPhase = 'active';
-          attackTimer = (step.activeMs / 1000) * weaponDurationScale;
+          attackTimer = (step.activeMs / 1000) * durationScale;
           const f = facing();
           lungeVx = f.x * step.lungeSpeed;
           lungeVz = f.z * step.lungeSpeed;
@@ -677,11 +767,11 @@ export async function createHetman(
         } else if (attackPhase === 'active') {
           if (!hitResolved) {
             hitResolved = true;
-            resolveSaber(hostiles, events);
+            resolveMelee(hostiles, events);
           }
           if (attackTimer <= 0) {
             attackPhase = 'recover';
-            attackTimer = (step.recoverMs / 1000) * weaponDurationScale;
+            attackTimer = (step.recoverMs / 1000) * durationScale;
             lungeVx = 0;
             lungeVz = 0;
             motion.setStrikeOverlay('recover', step.side);
@@ -689,8 +779,8 @@ export async function createHetman(
         } else if (attackPhase === 'recover' && attackTimer <= 0) {
           attackPhase = 'idle';
           motion.setStrikeOverlay('idle');
-          comboStep = (activeStepIndex + 1) % combo.steps.length;
-          comboResetTimer = combo.resetSec;
+          cycleStep = (activeStepIndex + 1) % cycle.steps.length;
+          cycleResetTimer = cycle.resetSec;
           if (attackBuffered) {
             tryStartSwing();
           }
@@ -725,6 +815,33 @@ export async function createHetman(
     }),
     dashCooldownRemaining: () => dashCooldownRem,
     weaponKind: () => weaponKind,
+    playPickup() {
+      if (!alive || downed) return;
+      animator.playFull('pickup', { fadeIn: 0.05, fadeOut: 0.12 });
+    },
+    playInteract() {
+      if (!alive || downed) return;
+      animator.playFull('interact', { fadeIn: 0.05, fadeOut: 0.12 });
+    },
+    setRestActivity(name) {
+      if (!alive || downed) return;
+      if (name === restActivity) return;
+      const prev = restActivity;
+      restActivity = name;
+      if (prev === 'lieIdle' && name !== 'lieIdle') {
+        animator.setActivity(null);
+        animator.playFull('lieStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
+      } else if (prev === 'sitIdle' && name !== 'sitIdle') {
+        animator.setActivity(null);
+        animator.playFull('sitChairStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
+      }
+      if (!name) {
+        if (prev == null) animator.setActivity(null);
+        return;
+      }
+      // Enter rest: loop activity (Lie_Down / Sit_Chair_Down available via playFull).
+      animator.setActivity(name);
+    },
     async equipWeapon(kind) {
       weaponKind = kind;
       if (kind === 'light') {
@@ -743,6 +860,8 @@ export async function createHetman(
       hp = maxHp;
       alive = true;
       downed = false;
+      restActivity = null;
+      animator.setActivity(null);
       iFrames = CONFIG.hp.respawnInvulnSec;
       sinceHurt = 999;
       knockVx = 0;
@@ -751,8 +870,8 @@ export async function createHetman(
       lungeVz = 0;
       attackPhase = 'idle';
       attackTimer = 0;
-      comboStep = 0;
-      comboResetTimer = 0;
+      cycleStep = 0;
+      cycleResetTimer = 0;
       attackBuffered = false;
       attackBufferLeft = 0;
       activeStepIndex = 0;

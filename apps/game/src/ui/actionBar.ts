@@ -56,7 +56,7 @@ const SLOTS: readonly SlotDef[] = [
   {
     id: 'saber',
     key: 'F',
-    label: 'Saber',
+    label: 'Melee',
     icon: '/ui/icons/saber.svg',
     group: 'combat',
   },
@@ -95,7 +95,7 @@ export function createActionBar(parent: HTMLElement): ActionBar {
 
   const loco = document.createElement('div');
   loco.className = 'action-bar-loco';
-  loco.textContent = 'WASD move · Shift sprint · Space jump · Mouse look';
+  loco.textContent = 'WASD move · Shift sprint · Space jump · F/LMB melee · Mouse look';
 
   const tray = document.createElement('div');
   tray.className = 'action-bar-tray';
