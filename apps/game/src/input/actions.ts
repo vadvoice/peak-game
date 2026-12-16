@@ -19,6 +19,7 @@ export class InputActions {
   private orderFollowPressed = false;
   private orderHoldPressed = false;
   private orderChargePressed = false;
+  private orderClearPressed = false;
   private hornPressed = false;
   private interactPressed = false;
   private debugScaleRulerPressed = false;
@@ -122,6 +123,15 @@ export class InputActions {
     return false;
   }
 
+  /** Edge-triggered clear orders (Escape). */
+  consumeOrderClear(): boolean {
+    if (this.orderClearPressed) {
+      this.orderClearPressed = false;
+      return true;
+    }
+    return false;
+  }
+
   consumeHorn(): boolean {
     if (this.hornPressed) {
       this.hornPressed = false;
@@ -196,6 +206,10 @@ export class InputActions {
     }
     if (e.code === 'Digit3' || e.code === 'Numpad3') {
       this.orderChargePressed = true;
+    }
+    if (e.code === 'Escape') {
+      this.orderClearPressed = true;
+      e.preventDefault();
     }
     if (e.code === 'KeyR') this.hornPressed = true;
     if (e.code === 'KeyE') this.interactPressed = true;

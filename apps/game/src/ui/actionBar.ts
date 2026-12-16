@@ -35,7 +35,7 @@ const SLOTS: readonly SlotDef[] = [
   {
     id: 'follow',
     key: '1',
-    label: 'Follow',
+    label: 'Form Up',
     icon: '/ui/icons/follow.svg',
     group: 'orders',
   },
@@ -200,7 +200,7 @@ export function createActionBar(parent: HTMLElement): ActionBar {
     slot.classList.add('is-flash');
   };
 
-  setOrder('follow');
+  setOrder('none');
 
   return {
     root,

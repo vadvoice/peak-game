@@ -3,7 +3,12 @@ import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
-import { createOrderState, ORDER_BARKS } from './ai/orders';
+import {
+  createOrderState,
+  ORDER_BARKS,
+  toggleOrder,
+  type OrderCommand,
+} from './ai/orders';
 import {
   AMB_Z_FOREST,
   ambienceIdForZ,
@@ -63,7 +68,7 @@ import { createObjectiveHud } from './ui/objectiveHud';
 import { createOrderToast } from './ui/orderToast';
 import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies } from './units/enemy';
-import { createSquad } from './units/squad';
+import { createSquad, type HireResult } from './units/squad';
 import { createFauna } from './life/fauna';
 import { createAmbientPeople } from './villages/ambientPeople';
 import { createHireHub } from './villages/hireHub';
@@ -161,7 +166,7 @@ async function boot(): Promise<void> {
   const follow = createFollowCamera(camera);
   const overlook = createOverlookDirector(follow);
   const input = new InputActions(renderer.domElement);
-  const orders = createOrderState('follow');
+  const orders = createOrderState('none');
   const toast = createOrderToast(app);
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
@@ -215,6 +220,9 @@ async function boot(): Promise<void> {
   let hornBuffRemaining = 0;
   let footSfxCd = 0;
   let hireBusy = false;
+  /** Villager mid promote — still needs animator ticks until `tryHire` settles. */
+  let hirePendingAnim: { animator: { update: (d: number, s: number) => void } } | null =
+    null;
   let interactAvailable = false;
 
   const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
@@ -271,8 +279,8 @@ async function boot(): Promise<void> {
     hornBuffRemaining = 0;
     mainCharacter.respawn(spawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
-    orders.set('follow');
-    actionBar.setOrder('follow');
+    orders.set('none');
+    actionBar.setOrder('none');
     squad.reform({
       x: spawn.x,
       y: spawn.y,
@@ -294,8 +302,8 @@ async function boot(): Promise<void> {
     hornCooldown = 0;
     mainCharacter.respawn(spawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
-    orders.set('follow');
-    actionBar.setOrder('follow');
+    orders.set('none');
+    actionBar.setOrder('none');
     actionBar.setCooldown('dash', 0, dashCdMax);
     actionBar.setCooldown('horn', 0, hornCdMax);
     squad.reform({
@@ -305,6 +313,30 @@ async function boot(): Promise<void> {
       yaw: 0,
     });
     encounter.restart();
+  };
+
+  const applyOrderCommand = (cmd: OrderCommand): void => {
+    const next = toggleOrder(orders.current, cmd);
+    if (next === 'none') {
+      orders.set('none');
+      actionBar.setOrder('none');
+      return;
+    }
+    const t = mainCharacter.body.translation();
+    const pose = {
+      x: t.x,
+      y: t.y,
+      z: t.z,
+      yaw: mainCharacter.yaw(),
+    };
+    orders.set(next);
+    actionBar.setOrder(next);
+    actionBar.flash(next);
+    toast.show(ORDER_BARKS[next]);
+    playOrderBark();
+    if (next === 'charge') playWindupCue();
+    playOrderFeel(next);
+    squad.onOrderBroadcast(next, pose);
   };
 
   renderer.setAnimationLoop(() => {
@@ -325,37 +357,15 @@ async function boot(): Promise<void> {
         doRespawn();
       }
     } else {
-      if (input.consumeOrderFollow()) {
-        orders.set('follow');
-        actionBar.setOrder('follow');
-        actionBar.flash('follow');
-        toast.show(ORDER_BARKS.follow);
-        playOrderBark();
-        playOrderFeel('follow');
-      }
-      if (input.consumeOrderHold()) {
-        const t = mainCharacter.body.translation();
-        squad.snapshotHoldSlots({
-          x: t.x,
-          y: t.y,
-          z: t.z,
-          yaw: mainCharacter.yaw(),
-        });
-        orders.set('hold');
-        actionBar.setOrder('hold');
-        actionBar.flash('hold');
-        toast.show(ORDER_BARKS.hold);
-        playOrderBark();
-        playOrderFeel('hold');
-      }
-      if (input.consumeOrderCharge()) {
-        orders.set('charge');
-        actionBar.setOrder('charge');
-        actionBar.flash('charge');
-        toast.show(ORDER_BARKS.charge);
-        playOrderBark();
-        playWindupCue();
-        playOrderFeel('charge');
+      if (input.consumeOrderClear()) {
+        if (orders.current !== 'none') {
+          orders.set('none');
+          actionBar.setOrder('none');
+        }
+      } else {
+        if (input.consumeOrderFollow()) applyOrderCommand('follow');
+        if (input.consumeOrderHold()) applyOrderCommand('hold');
+        if (input.consumeOrderCharge()) applyOrderCommand('charge');
       }
 
       if (input.consumeHorn()) {
@@ -448,12 +458,32 @@ async function boot(): Promise<void> {
           }
         } else if (nearVillager && !hireBusy) {
           hireBusy = true;
+          mainCharacter.playInteract();
           const candidate = nearVillager;
+          const vp = candidate.body.translation();
+          const dx = ht.x - vp.x;
+          const dz = ht.z - vp.z;
+          if (dx * dx + dz * dz > 0.04) {
+            candidate.yaw = Math.atan2(dx, dz);
+            candidate.syncMesh();
+          }
+          candidate.animator.playFull('interact', {
+            fadeIn: 0.05,
+            fadeOut: 0.12,
+          });
+          hirePendingAnim = candidate;
           if (!villagePeople.take(candidate)) {
             hireBusy = false;
+            hirePendingAnim = null;
           } else {
-            void squad.tryHire(candidate).then((result) => {
+            const commitAfterMs = CONFIG.hub.hireCommitDelayMs;
+            void new Promise<HireResult>((resolve) => {
+              window.setTimeout(() => {
+                void squad.tryHire(candidate).then(resolve);
+              }, commitAfterMs);
+            }).then((result) => {
               hireBusy = false;
+              hirePendingAnim = null;
               if (result === 'hired') {
                 toast.show(`Hired! (${squad.allies.length} allies)`);
                 playHireConfirm();
@@ -577,6 +607,7 @@ async function boot(): Promise<void> {
       );
     }
     squad.updateAnim(dt);
+    hirePendingAnim?.animator.update(dt, 0);
     villagePeople.updateAnim(dt);
     ambientPeople.updateAnim(dt);
     fauna.updateAnim(dt);
