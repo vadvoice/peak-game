@@ -673,7 +673,7 @@ Verified against Context7 `/mugen87/yuka`:
 | Draw calls | Shared materials; `InstancedMesh` for grass/trees/props (three.js pattern) |
 | Open map | Chunked terrain; stream/activate props by proximity; no full-world physics |
 | Foliage | GPU-friendly: instanced cards/clumps, wind via cheap vertex anim; density LOD by distance |
-| Lighting | **One** warm directional + soft hemisphere/ambient; optional light fog; avoid many realtime lights |
+| Lighting | **One** warm directional + Sky PMREM bounce (`environmentIntensity`); Exp2 fog; post split-tone + strict bloom — [lighting-and-atmosphere.md](./art/lighting-and-atmosphere.md) |
 | Shadows | Single shadow cascade / map tuned small; blob shadows under units first |
 | Physics | Fixed step; sleep bodies; Hetman kinematic; dummies/enemies dynamic only when near |
 | AI (Stage 2) | 10–20 Hz squad updates; render 60 |
@@ -690,7 +690,7 @@ Stage 1 uses a **hand-authored greybox strip**. Later world gen should still loo
 | Biomes | Village clearing, dirt path, grass verge, pine/steppe edge |
 | Plants | Instanced grass clumps + simple tree billboards/low-poly trunks |
 | Fog | `Scene.fog` Exp2 or linear in warm amber-grey (art brief) |
-| Lights | Golden key sun + cool-weak fill; long soft shadows |
+| Lights | Fixed golden-hour sun + sky bounce; warm-dark grade; hub pinpricks; forest sunbeams mid-strip |
 | Villages | Modular kits (izba, fence, well, church silhouette) placed by rules, not 1:1 maps |
 | Nav | Bake/load per-chunk NavMesh for Yuka when exploration AI exists |
 

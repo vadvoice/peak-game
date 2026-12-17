@@ -111,6 +111,10 @@
 
 ---
 
+## Runtime lighting (engine)
+
+Implemented stack (tunables, tuning): [lighting-and-atmosphere.md](./lighting-and-atmosphere.md).
+
 ## Technical Frame
 
 - **2D / 3D:** Stylized 3D

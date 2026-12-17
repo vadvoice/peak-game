@@ -36,6 +36,7 @@
 - **Interact UX (2026-12-16):** Nearest-target `E` chip + action bar — canon [interact-prompt-rules.md](docs/interact-prompt-rules.md) (no outline, no prop float, no proximity toast).
 - **Hostile fight read (2026-12-17):** Three archetypes (`shieldGuard` / `twoHandBrute` / `lightRaider`) — [hostile-archetype-matrix.md](docs/art/hostile-archetype-matrix.md); single ground **life ring** = HP; windup **telegraph** separate; shield brace + KayKit `shield_round`.
 - **Ally anim + HP (2026-12-16):** Shared KayKit pack + `allyCombatFeel` — melee `clipEndAt`, kick/punch by `slotIndex`, `Hit_B`, `Death_A|B`; Kozak `allyMaxHp` / guard scale / corpse despawn; reform revives survivors.
+- **Golden-hour lighting (2026-12-17):** Sole `DirectionalLight` (world-fixed sun) + Sky PMREM as bounce (`environmentIntensity`); no hemi/fill; warm-dark split-tone + high-threshold bloom; hub/fort orange pinpricks; mid-strip sunbeams + motes; Sky.js clouds scaled for strip — `CONFIG.lights` / `CONFIG.atmosphere`.
 
 ## Repository Layout
 
