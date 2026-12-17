@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '@peak/game-config';
 
 export function createRenderer(container: HTMLElement): {
   renderer: THREE.WebGLRenderer;
@@ -10,7 +11,7 @@ export function createRenderer(container: HTMLElement): {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = CONFIG.lights.toneMappingExposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);

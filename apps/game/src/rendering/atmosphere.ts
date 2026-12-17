@@ -17,14 +17,25 @@ const SKY_MIE_DIRECTIONAL_G = 0.82;
 const SKY_SCALE = 180;
 
 /**
- * Sky + sun-linked fog/background.
- * Perceived curvature via haze/sky match — no planetary sphere. Must not touch terrain/props.
+ * Sky + sun-linked fog + one-shot sky PMREM as the only fill (no hemi/fill lights).
+ * Must not touch terrain/props.
  */
 export function createAtmosphere(
   scene: THREE.Scene,
   sun: THREE.DirectionalLight,
+  renderer: THREE.WebGLRenderer,
 ): Atmosphere {
-  const { hazeHeightRefM, hazeHeightMul, fogDensity } = CONFIG.atmosphere;
+  const {
+    hazeHeightRefM,
+    hazeHeightMul,
+    fogDensity,
+    cloudScale,
+    cloudSpeed,
+    cloudCoverage,
+    cloudDensity,
+    cloudElevation,
+    environmentIntensity,
+  } = CONFIG.atmosphere;
 
   const sky = new Sky();
   sky.name = 'atmosphereSky';
@@ -35,22 +46,23 @@ export function createAtmosphere(
   uniforms['rayleigh'].value = SKY_RAYLEIGH;
   uniforms['mieCoefficient'].value = SKY_MIE_COEFFICIENT;
   uniforms['mieDirectionalG'].value = SKY_MIE_DIRECTIONAL_G;
-  // Light cloud veil — keeps amber horizon readable
-  uniforms['cloudCoverage'].value = 0.22;
-  uniforms['cloudDensity'].value = 0.35;
+  uniforms['cloudScale'].value = cloudScale;
+  uniforms['cloudSpeed'].value = cloudSpeed;
+  uniforms['cloudCoverage'].value = cloudCoverage;
+  uniforms['cloudDensity'].value = cloudDensity;
+  uniforms['cloudElevation'].value = cloudElevation;
 
   const sunDir = new THREE.Vector3();
   let lastCameraY = 0;
+  let skyTime = 0;
 
   const densityForCameraY = (y: number): number => {
     if (!(hazeHeightRefM > 0) || hazeHeightMul >= 1) return fogDensity;
     const t = THREE.MathUtils.clamp(y / hazeHeightRefM, 0, 1);
-    // Valley (low y) denser; ridges thin toward fogDensity × hazeHeightMul
     return THREE.MathUtils.lerp(fogDensity, fogDensity * hazeHeightMul, t);
   };
 
   const syncSunSkyFog = (cameraY: number): void => {
-    // DirectionalLight shines from position → target; sky disc sits along that axis.
     sunDir.copy(sun.position).sub(sun.target.position);
     if (sunDir.lengthSq() < 1e-8) {
       sunDir.set(18, 32, 20);
@@ -59,19 +71,34 @@ export function createAtmosphere(
     syncAtmosphereFog(scene, sun, densityForCameraY(cameraY));
   };
 
-  // Track camera so the unit-box dome stays around the view (short camera.far).
+  // Bake sky into IBL once (no sun disc — avoids specular hotspots). Sky bounce ≠ a 2nd light.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const showSun = uniforms['showSunDisc'];
+  const prevShow = showSun?.value ?? 1;
+  if (showSun) showSun.value = 0;
+  // Seed sun dir before bake so sky radiosity matches golden hour.
+  syncSunSkyFog(0);
+  envScene.add(sky);
+  const envRT = pmrem.fromScene(envScene, 0.04);
+  scene.add(sky);
+  if (showSun) showSun.value = prevShow;
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = environmentIntensity;
+  pmrem.dispose();
+
   sky.onBeforeRender = (_renderer, _scene, camera) => {
     sky.position.copy(camera.position);
     lastCameraY = camera.position.y;
     syncSunSkyFog(lastCameraY);
   };
 
-  scene.add(sky);
   syncSunSkyFog(0);
 
   return {
-    update(_dt: number): void {
-      // Refresh if sun moves between frames; height haze uses last rendered camera Y.
+    update(dt: number): void {
+      skyTime += dt;
+      uniforms['time'].value = skyTime;
       syncSunSkyFog(lastCameraY);
     },
     dispose(): void {
@@ -79,6 +106,8 @@ export function createAtmosphere(
       scene.remove(sky);
       sky.geometry.dispose();
       sky.material.dispose();
+      envRT.dispose();
+      scene.environment = null;
       scene.fog = null;
       scene.background = null;
     },
