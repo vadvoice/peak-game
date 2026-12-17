@@ -176,10 +176,19 @@ function storeRest(root: THREE.Object3D): void {
  * spans a multi-meter height delta (far corners may bury slightly).
  * Parent should be the scene or an untransformed group. Call after `placeProp` and parenting.
  */
+function contactFilterForBounds(
+  bounds: ColliderBounds | undefined,
+): SolidMeshFilter | undefined {
+  if (bounds === 'building') return 'walls';
+  if (bounds === 'workshop') return 'structure';
+  return undefined;
+}
+
 export function seatOnHeightfield(
   root: THREE.Object3D,
   sampler: HeightSampler,
   mode: SeatMode = 'upright',
+  contactFilter?: SolidMeshFilter,
 ): void {
   if (mode === 'conform') {
     worldVisibleBounds(root, _box);
@@ -200,12 +209,12 @@ export function seatOnHeightfield(
       const dy = conformPitch(root, sampler, _box);
       if (dy !== 0) addWorldY(root, dy);
     }
-    addWorldY(root, embedLift(root, sampler.sampleHeight));
+    addWorldY(root, embedLift(root, sampler.sampleHeight, contactFilter));
     storeRest(root);
     return;
   }
 
-  addWorldY(root, uprightLift(root, sampler.sampleHeight));
+  addWorldY(root, uprightLift(root, sampler.sampleHeight, contactFilter));
   storeRest(root);
 }
 
@@ -524,7 +533,8 @@ export function solidify(
     colliderBounds?: ColliderBounds;
   } = {},
 ): TrackedCollider {
-  seatOnHeightfield(root, sampler, options.mode ?? 'upright');
+  const contactFilter = contactFilterForBounds(options.colliderBounds);
+  seatOnHeightfield(root, sampler, options.mode ?? 'upright', contactFilter);
   return addSeatedCollider(physics, root, membership, {
     pad: options.pad,
     colliderBounds: options.colliderBounds,

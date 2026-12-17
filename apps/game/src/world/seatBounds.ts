@@ -123,79 +123,6 @@ export function meshPassesSolidFilter(
 }
 
 /**
- * KayKit izba `BrownDark` mixes wall timber with porch yard rails that stick
- * past the stone footprint. Colliders already ignore BrownDark (`walls`
- * filter); this drops the rail triangles so the visual matches.
- * Mutates BrownDark geometries in place — call once on the loaded template
- * before cloning house instances.
- */
-export function stripKayKitYardRails(root: THREE.Object3D): void {
-  root.updateWorldMatrix(true, true);
-  const footprint = new THREE.Box3();
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    if (!meshPassesSolidFilter(obj, 'walls')) return;
-    expandMeshCorners(obj, footprint, null);
-  });
-  if (footprint.isEmpty()) return;
-
-  // Small pad so wall timber flush with stone faces is kept.
-  const pad = 0.04;
-  footprint.min.x -= pad;
-  footprint.min.z -= pad;
-  footprint.max.x += pad;
-  footprint.max.z += pad;
-
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    if (!/^BrownDark$/i.test(meshMaterialName(obj))) return;
-    const geom = obj.geometry;
-    const pos = geom.getAttribute('position');
-    if (!pos) return;
-
-    const index = geom.index;
-    const triCount = index ? index.count / 3 : pos.count / 3;
-    if (triCount < 1) return;
-
-    const keep: number[] = [];
-    const a = new THREE.Vector3();
-    const b = new THREE.Vector3();
-    const c = new THREE.Vector3();
-    const mid = new THREE.Vector3();
-    const toWorld = (i: number, out: THREE.Vector3): void => {
-      out.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
-    };
-    const outsideXZ = (v: THREE.Vector3): boolean =>
-      v.x < footprint.min.x ||
-      v.x > footprint.max.x ||
-      v.z < footprint.min.z ||
-      v.z > footprint.max.z;
-
-    for (let t = 0; t < triCount; t++) {
-      const i0 = index ? index.getX(t * 3) : t * 3;
-      const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
-      const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
-      toWorld(i0, a);
-      toWorld(i1, b);
-      toWorld(i2, c);
-      // Centroid outside stone/white XZ = porch rail (drops straddling stubs).
-      mid.set((a.x + b.x + c.x) / 3, 0, (a.z + b.z + c.z) / 3);
-      if (outsideXZ(mid)) continue;
-      keep.push(i0, i1, i2);
-    }
-
-    if (keep.length === index?.count) return;
-    if (keep.length === 0) {
-      obj.visible = false;
-      return;
-    }
-    geom.setIndex(keep);
-    geom.computeBoundingBox();
-    geom.computeBoundingSphere();
-  });
-}
-
-/**
  * Visible-mesh AABB in the root's rigid frame (world position + rotation, scale 1).
  * Corners stay in meters, so a `placeProp` scale is part of the box.
  * Hidden door meshes go into `doors` for the open-gate cutout.
@@ -297,12 +224,17 @@ export function railCapBox(rail: THREE.Box3, capHalfHeight: number): THREE.Box3 
 /**
  * Ground contact under the mesh base, not the canopy or roof.
  * Average of vertices within `SUPPORT_BAND_M` of the lowest visible point.
+ * Optional `meshFilter` matches KayKit collider meshes (izba `walls` skips apron/porch dress).
  */
-export function supportContact(root: THREE.Object3D): SupportContact | null {
+export function supportContact(
+  root: THREE.Object3D,
+  meshFilter?: SolidMeshFilter,
+): SupportContact | null {
   root.updateWorldMatrix(true, true);
   let minY = Infinity;
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !chainVisible(obj, root)) return;
+    if (meshFilter && !meshPassesSolidFilter(obj, meshFilter)) return;
     const pos = obj.geometry.getAttribute('position');
     if (!pos) return;
     for (let i = 0; i < pos.count; i++) {
@@ -322,6 +254,7 @@ export function supportContact(root: THREE.Object3D): SupportContact | null {
   let maxZ = -Infinity;
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !chainVisible(obj, root)) return;
+    if (meshFilter && !meshPassesSolidFilter(obj, meshFilter)) return;
     const pos = obj.geometry.getAttribute('position');
     if (!pos) return;
     for (let i = 0; i < pos.count; i++) {
@@ -353,8 +286,9 @@ export function supportContact(root: THREE.Object3D): SupportContact | null {
 export function uprightLift(
   root: THREE.Object3D,
   sampleHeight: (x: number, z: number) => number,
+  meshFilter?: SolidMeshFilter,
 ): number {
-  const contact = supportContact(root);
+  const contact = supportContact(root, meshFilter);
   if (!contact) return 0;
   return sampleHeight(contact.cx, contact.cz) + SOLID_CLEARANCE_M - contact.minY;
 }
@@ -369,8 +303,9 @@ export function uprightLift(
 export function embedLift(
   root: THREE.Object3D,
   sampleHeight: (x: number, z: number) => number,
+  meshFilter?: SolidMeshFilter,
 ): number {
-  const contact = supportContact(root);
+  const contact = supportContact(root, meshFilter);
   if (!contact) return 0;
   const { minY, cx, cz } = contact;
   const rad = EMBED_SAMPLE_RADIUS_M;

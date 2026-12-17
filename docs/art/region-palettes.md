@@ -34,7 +34,7 @@ Point at WORLD-GEN masks; this file only names the mesh.
 | `hub_market` | Maidan kit near well (`CONFIG.hub.landmarks` kind `market`); solid. |
 | `hub_lumbermill` | West-edge shed (`CONFIG.hub.landmarks` kind `lumbermill`); outside path corridor. |
 | `hub_farm` | Croft beds (`CONFIG.hub.farmPlots`); solid farm_plot. |
-| `hub_yard_fence` | Domestic Kenney rails (`CONFIG.hub.fences` — empty until croft rings return). Izba porch stubs are KayKit `BrownDark` (stripped at load), not this role. |
+| `hub_yard_fence` | Domestic Kenney rails (`CONFIG.hub.fences` — empty until croft rings return). Izba porch rails are KayKit house `BrownDark`, not this role. |
 | `hub_crop` | Visual-only Kenney crops (`CONFIG.hub.crops`); no collider. |
 | `fauna_forest` | Authored mid-strip wild band (`CONFIG.fauna` spawns `band: forest`); atmosphere; no combat. |
 | `fauna_hub` | Hub-yard livestock (`band: hub`); graze + short flee; no combat. |

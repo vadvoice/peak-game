@@ -9,7 +9,6 @@ import {
   type DestructibleBreakBudget,
   type DestructibleProp,
 } from './destructibles';
-import { stripKayKitYardRails } from './seatBounds';
 import { mountSolid, placeOnGround, solidify, type SeatMode } from './seatSolid';
 import type { HeightSampler } from './types';
 
@@ -61,9 +60,6 @@ export async function addFortBuildings(
 
   const houseH = targetHeightFor('shipped-house', CONFIG.world);
   const towerH = targetHeightFor('shipped-watchtower', CONFIG.world);
-
-  // Drop KayKit porch yard rails baked into BrownDark (past stone footprint).
-  stripKayKitYardRails(houseGltf.scene);
 
   const placeAt = (
     src: THREE.Object3D,

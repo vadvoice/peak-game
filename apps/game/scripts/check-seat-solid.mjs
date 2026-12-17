@@ -40,7 +40,6 @@ try {
     clampRailHalfThickness,
     railCapBox,
     meshPassesSolidFilter,
-    stripKayKitYardRails,
     supportContact,
     uprightLift,
     embedLift,
@@ -173,25 +172,20 @@ try {
   const workshopParts = collectBodySpaceMeshBoxes(izba, 'structure');
   assert(workshopParts.length === 3, `structure keeps stone/white/roof (${workshopParts.length})`);
 
-  // Yard rails: BrownDark tris fully outside stone/white footprint are dropped.
-  const porch = new THREE.Group();
-  const porchStone = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), namedMat('Stone'));
-  porchStone.position.y = 0.5;
-  const timber = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.2, 1.6), namedMat('BrownDark'));
-  timber.position.set(0, 0.3, 0);
-  const railL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, 1.2), namedMat('BrownDark'));
-  railL.position.set(-1.4, 0.2, 0);
-  const railR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, 1.2), namedMat('BrownDark'));
-  railR.position.set(1.4, 0.2, 0);
-  porch.add(porchStone, timber, railL, railR);
-  porch.updateWorldMatrix(true, true);
-  const before = bodySpaceBounds(porch).getSize(new THREE.Vector3());
-  stripKayKitYardRails(porch);
-  const after = bodySpaceBounds(porch).getSize(new THREE.Vector3());
-  assert(after.x < before.x - 0.5, `yard-rail strip X ${before.x} → ${after.x}`);
-  assert(railL.visible === false || (railL.geometry.index && railL.geometry.index.count === 0), 'left rail stripped');
-  assert(railR.visible === false || (railR.geometry.index && railR.geometry.index.count === 0), 'right rail stripped');
-  assert(timber.visible, 'wall timber kept');
+  // Izba seat: foundation (walls filter), not apron / porch dress.
+  const seatKit = new THREE.Group();
+  const seatApron = new THREE.Mesh(new THREE.BoxGeometry(5, 0.04, 4.5), namedMat('Beige'));
+  seatApron.position.y = -0.03;
+  const seatStone = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 3.2), namedMat('Stone'));
+  seatStone.position.y = 0.5;
+  const seatPorch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.4, 1.2), namedMat('BrownDark'));
+  seatPorch.position.set(2.6, 0.05, 0);
+  seatKit.add(seatApron, seatStone, seatPorch);
+  seatKit.updateWorldMatrix(true, true);
+  const flat = () => 0;
+  const liftApron = uprightLift(seatKit, flat);
+  const liftWalls = uprightLift(seatKit, flat, 'walls');
+  assert(liftWalls < liftApron, `walls seat lowers foundation (${liftWalls} < ${liftApron})`);
 
   // Fence rail + landing cap
   const fence = new THREE.Group();

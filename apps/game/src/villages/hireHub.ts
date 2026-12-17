@@ -20,7 +20,6 @@ import {
   type DestructibleProp,
 } from '../world/destructibles';
 import { sampleHeight } from '../world/landform';
-import { stripKayKitYardRails } from '../world/seatBounds';
 import {
   mountSolid,
   placeOnGround,
@@ -160,10 +159,6 @@ export async function createHireHub(
     if (!src) throw new Error(`hireHub missing template ${url}`);
     return src.clone(true);
   };
-
-  // KayKit house BrownDark includes porch yard rails past the stone — drop them.
-  const houseTpl = loaded.get('/models/environment/house.glb');
-  if (houseTpl) stripKayKitYardRails(houseTpl);
 
   mountSolid(physics, clone('/models/environment/well.glb'), root, {
     x: hub.well.x,
