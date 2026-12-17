@@ -624,6 +624,20 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(atmosphere.hazeHeightMul > 0 && atmosphere.hazeHeightMul <= 1)) {
     fail('atmosphere.hazeHeightMul must be in (0, 1]');
   }
+  if (!(atmosphere.cloudScale > 0)) fail('atmosphere.cloudScale must be > 0');
+  if (!(atmosphere.cloudSpeed >= 0)) fail('atmosphere.cloudSpeed must be >= 0');
+  if (!(atmosphere.cloudCoverage >= 0 && atmosphere.cloudCoverage <= 1)) {
+    fail('atmosphere.cloudCoverage must be in [0, 1]');
+  }
+  if (!(atmosphere.cloudDensity >= 0 && atmosphere.cloudDensity <= 1)) {
+    fail('atmosphere.cloudDensity must be in [0, 1]');
+  }
+  if (!(atmosphere.cloudElevation >= 0 && atmosphere.cloudElevation <= 1)) {
+    fail('atmosphere.cloudElevation must be in [0, 1]');
+  }
+  if (!(atmosphere.environmentIntensity >= 0)) {
+    fail('atmosphere.environmentIntensity must be >= 0');
+  }
   if (!(landform.stripWidthM > 0 && landform.stripLengthM > 0)) {
     fail('landform stripWidthM/stripLengthM must be > 0');
   }
@@ -737,15 +751,17 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(overlook.blendInSec > 0 && overlook.blendOutSec > 0)) {
     fail('overlook.blendInSec/blendOutSec must be > 0');
   }
-  if (!(lights.hemiIntensity >= 0 && lights.sunIntensity >= 0)) {
-    fail('light intensities must be >= 0');
+  if (!(lights.sunIntensity >= 0)) {
+    fail('lights.sunIntensity must be >= 0');
   }
-  if (!(lights.fillIntensity >= 0)) fail('lights.fillIntensity must be >= 0');
+  if (!(lights.toneMappingExposure > 0 && lights.toneMappingExposure <= 4)) {
+    fail('lights.toneMappingExposure must be in (0, 4]');
+  }
   if (!(lights.sunElevationDeg > 0 && lights.sunElevationDeg < 90)) {
     fail('lights.sunElevationDeg must be in (0, 90)');
   }
-  if (!(Number.isFinite(lights.sunAzimuthFromCameraDeg))) {
-    fail('lights.sunAzimuthFromCameraDeg must be finite');
+  if (!(Number.isFinite(lights.sunAzimuthDeg))) {
+    fail('lights.sunAzimuthDeg must be finite');
   }
   if (!(lights.sunDistanceM > 0)) fail('lights.sunDistanceM must be > 0');
   if (!(lights.shadowExtentM > 0)) fail('lights.shadowExtentM must be > 0');

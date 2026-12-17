@@ -437,6 +437,18 @@ export type AtmosphereConfig = {
   hazeHeightRefM: number;
   /** Density scale at/above hazeHeightRefM (1 = flat; <1 = thinner on ridges). */
   hazeHeightMul: number;
+  /**
+   * Sky.js cloudScale — smaller = larger world-scale banks.
+   * Default three.js is 0.0002 (fine pepper); Peak wants soft masses.
+   */
+  cloudScale: number;
+  cloudSpeed: number;
+  cloudCoverage: number;
+  cloudDensity: number;
+  /** 0 = high distant banks; 1 = lower / closer projection. */
+  cloudElevation: number;
+  /** Sky PMREM fill strength (bounce from sky — not a second light). */
+  environmentIntensity: number;
 };
 
 /** Forced action-point XZ on the authored V0 strip (WORLD-GEN overrides). */
@@ -537,26 +549,22 @@ export type OverlookConfig = {
 };
 
 export type LightsConfig = {
-  hemiSky: number;
-  hemiGround: number;
-  hemiIntensity: number;
   sunColor: number;
   sunIntensity: number;
+  /** ACES exposure on the renderer / OutputPass (1 = neutral; <1 softens whites). */
+  toneMappingExposure: number;
   /**
-   * Golden-hour key elevation above the horizon (degrees).
+   * Golden-hour elevation above the horizon (degrees).
    * Low values (~8–15) give long rims; noon (~60+) flattens the strip.
    */
   sunElevationDeg: number;
   /**
-   * Yaw of the key relative to camera look (degrees).
-   * 0 = sun behind the look-at (true backlight); ±30 = slight side rim.
+   * World azimuth (degrees): 0 = from −Z (toward fort), +90 = from +X (east).
+   * Fixed world sun — not camera-relative.
    */
-  sunAzimuthFromCameraDeg: number;
+  sunAzimuthDeg: number;
   /** Distance (m) of the directional key from the player target. */
   sunDistanceM: number;
-  /** Unshadowed front fill (camera-side) — keeps faces readable under backlight. */
-  fillColor: number;
-  fillIntensity: number;
   /** Orthographic shadow half-extent around the player (m). */
   shadowExtentM: number;
   /** Warm-dark split-tone: shadow / mid push color (never cold blue). */
@@ -565,7 +573,10 @@ export type LightsConfig = {
   shadowTintAmount: number;
   /** 0 = off; how hard lights pull toward sunColor. */
   highlightTintAmount: number;
-  /** UnrealBloom threshold — high so only orange pinpricks / horn gold bloom. */
+  /**
+   * UnrealBloom threshold (0–1). Must sit above lit white albedo (~0.98+)
+   * so KayKit White walls do not bloom — only true emissives.
+   */
   bloomThreshold: number;
   bloomStrength: number;
   bloomRadius: number;

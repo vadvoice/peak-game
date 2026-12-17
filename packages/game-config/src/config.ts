@@ -362,6 +362,14 @@ export const CONFIG = {
     sunLinkedFog: true,
     hazeHeightRefM: 12,
     hazeHeightMul: 0.55,
+    /** Larger soft banks than three.js default 0.0002. */
+    cloudScale: 0.000055,
+    cloudSpeed: 0.000012,
+    cloudCoverage: 0.32,
+    cloudDensity: 0.48,
+    cloudElevation: 0.28,
+    /** Sky bounce only — keep low so White plaster does not wash out. */
+    environmentIntensity: 0.28,
   },
   /** Stream B — strip AABB + heightfield authoring. */
   landform: {
@@ -429,30 +437,31 @@ export const CONFIG = {
     blendOutSec: 1,
   },
   lights: {
-    hemiSky: 0xffe4b8,
-    hemiGround: 0x4a3824,
-    hemiIntensity: 1.05,
-    sunColor: 0xffc070,
-    /** Slightly under legacy 2.75 — backlight rims blow out easily. */
-    sunIntensity: 2.35,
-    sunElevationDeg: 12,
-    sunAzimuthFromCameraDeg: 8,
+    sunColor: 0xffb060,
+    /**
+     * Sole realtime light. 2.85+ blew KayKit White walls to HDR clip;
+     * ~1.65 keeps golden rims without chalk plaster.
+     */
+    sunIntensity: 1.65,
+    toneMappingExposure: 0.88,
+    sunElevationDeg: 16,
+    /** From west-southwest so the hub→fort path gets long golden rims. */
+    sunAzimuthDeg: -55,
     sunDistanceM: 48,
-    fillColor: 0xffe8d0,
-    fillIntensity: 0.45,
     shadowExtentM: 55,
-    shadowTint: 0x3a2418,
-    shadowTintAmount: 0.22,
-    highlightTintAmount: 0.08,
-    bloomThreshold: 0.9,
-    bloomStrength: 0.55,
-    bloomRadius: 0.35,
+    shadowTint: 0x2e1c12,
+    shadowTintAmount: 0.28,
+    highlightTintAmount: 0.03,
+    /** Above lit albedo so walls never bloom; pinpricks still pass. */
+    bloomThreshold: 0.985,
+    bloomStrength: 0.18,
+    bloomRadius: 0.22,
     pinprickColor: 0xff7a28,
-    pinprickIntensity: 4.5,
-    pinprickRadiusM: 0.22,
-    shaftCount: 5,
+    pinprickIntensity: 2.2,
+    pinprickRadiusM: 0.18,
+    shaftCount: 6,
     shaftOpacity: 0.12,
-    motePoolSize: 64,
+    motePoolSize: 72,
     /** Aligns with AMB_Z_FOREST / fort approach — mid-strip only. */
     forestAirMaxZ: 28,
     forestAirMinZ: -10,
