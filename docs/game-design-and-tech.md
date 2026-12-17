@@ -982,7 +982,7 @@ Tunables: `CONFIG.party.loose*` / `keepUp*` / `form*` / `hold*` / `chargeJog*` /
 | --- | --- |
 | SP-01 | Scale-table keeps destructible HP. Box sizes come from the seated visible bounds in meters (prop scale included), not a second hand-placed layout |
 | SP-02 | `mountSolid` / `solidify` at every solid place site. Upright props sit on the height sample under the support band (lowest ~12 cm of the mesh) plus ~4 cm. Long palisade, wagon, and path-verge rails use `conform`; rocks use `embed` (pitch when long, then centroid-neighborhood plant ~0.45 m + ~1 cm — not full-AABB max-lift). Keep rock heights near `world.rockHeight` (flat Kenney meshes explode XZ when over-scaled). Palisade and gate stay `Layers.GROUND`; other solids stay `Layers.PROP` |
-| SP-03 | Foliage grass/bushes and distance proxies = no collider. Grass and bushes still sit on the heightfield at the model base. Rocks, houses, and crates block full visible bounds; **trees use a trunk capsule** (`colliderBounds: 'trunk'`) so canopy airspace stays walkable |
+| SP-03 | Grass/bushes/distance proxies = no collider. Rocks/crates = visible AABB; **houses** = `building` (Stone/White/Metal meshes); **market/lumbermill** = `workshop`; **hub crops** = visible + soft candy; **fences** = `rail`+cap; **wagon** = `shell`; **trees** = trunk |
 | SP-04 | Hetman, allies, and hostiles already filter `GROUND \| PROP`. A hidden door mesh is omitted from the gate box so the throat stays open |
 | SP-05 | Hire-hub houses, both wells, fort buildings, verge rails, and loot chests use the same helper. A new blocking kit that only calls `placeProp` is a hole |
 

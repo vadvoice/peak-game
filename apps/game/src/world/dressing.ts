@@ -9,6 +9,7 @@ import {
   type DestructibleBreakBudget,
   type DestructibleProp,
 } from './destructibles';
+import { stripKayKitYardRails } from './seatBounds';
 import { mountSolid, placeOnGround, solidify, type SeatMode } from './seatSolid';
 import type { HeightSampler } from './types';
 
@@ -61,12 +62,16 @@ export async function addFortBuildings(
   const houseH = targetHeightFor('shipped-house', CONFIG.world);
   const towerH = targetHeightFor('shipped-watchtower', CONFIG.world);
 
+  // Drop KayKit porch yard rails baked into BrownDark (past stone footprint).
+  stripKayKitYardRails(houseGltf.scene);
+
   const placeAt = (
     src: THREE.Object3D,
     x: number,
     z: number,
     rotY: number,
     targetHeight: number,
+    colliderBounds: 'building' | undefined = 'building',
   ): void => {
     const inst = src.clone(true);
     mountSolid(physics, inst, root, {
@@ -76,6 +81,7 @@ export async function addFortBuildings(
       targetHeight,
       sampler,
       membership: Layers.PROP,
+      colliderBounds,
     });
   };
 
@@ -83,7 +89,7 @@ export async function addFortBuildings(
   placeAt(houseGltf.scene, -5.5, -30, 0.35, houseH);
   placeAt(houseGltf.scene, 5.2, -31.5, -0.55, houseH * 0.92);
   placeAt(towerGltf.scene, -11.5, -26, 0.2, towerH);
-  placeAt(wellGltf.scene, 1.8, -28.5, 0.8, 2.0);
+  placeAt(wellGltf.scene, 1.8, -28.5, 0.8, 2.0, undefined);
 
   scene.add(root);
   return root;
@@ -122,7 +128,7 @@ export async function addPathVerge(
   // Sparse settlement-only rails (hub approach + fort approach). No mid-wilderness.
   const fencePosts: Array<{ x: number; z: number; rotY: number; low?: boolean }> =
     [
-      // Hire-hub approach — asymmetric (west denser)
+      // Hire-hub approach — asymmetric (west denser); path edge only (|x|≈3.7).
       { x: -edge, z: 46, rotY: alongWest + 0.03 },
       { x: edge, z: 43, rotY: alongEast - 0.02 },
       { x: -edge, z: 38, rotY: alongWest - 0.04, low: true },
@@ -153,11 +159,14 @@ export async function addPathVerge(
           mesh,
           scale,
           sampler,
-          'conform',
+          { mode: 'conform', colliderBounds: 'rail' },
         ),
       );
     } else {
-      solidify(physics, mesh, sampler, Layers.PROP, { mode: 'conform' });
+      solidify(physics, mesh, sampler, Layers.PROP, {
+        mode: 'conform',
+        colliderBounds: 'rail',
+      });
     }
   }
 
@@ -222,7 +231,7 @@ export async function addPathVerge(
       sampler,
       membership: Layers.PROP,
       mode: 'conform',
-      colliderBounds: 'footprint',
+      colliderBounds: 'shell',
     });
   }
 

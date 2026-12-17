@@ -186,14 +186,12 @@ async function main() {
 
   /**
    * Local box template at prop feet: halfExtents + center [0, hy, 0].
-   * Optional footprintY / xzScale shrink building AABBs (eaves inflate XZ).
+   * Reference / debris sizing only — live blockers come from seatSolid mesh bounds.
    */
-  function localBoxFromAabb(size, notes, { footprintY, xzScale = 1 } = {}) {
-    const hx = Number(((size.x / 2) * xzScale).toFixed(3));
-    const hz = Number(((size.z / 2) * xzScale).toFixed(3));
-    const hy = Number(
-      (footprintY != null ? footprintY / 2 : size.y / 2).toFixed(3),
-    );
+  function localBoxFromAabb(size, notes) {
+    const hx = Number((size.x / 2).toFixed(3));
+    const hz = Number((size.z / 2).toFixed(3));
+    const hy = Number((size.y / 2).toFixed(3));
     return {
       shape: 'box',
       halfExtents: [hx, hy, hz],
@@ -214,10 +212,6 @@ async function main() {
   const wagonAabb = await measureAssetAabb('shipped-prop-wagon');
   const houseAabb = await measureAssetAabb('shipped-house');
   const towerAabb = await measureAssetAabb('shipped-watchtower');
-
-  const FOOTPRINT_Y = 1.4;
-  /** Buildings: shrink XZ so roof eaves don't jam the gate throat. */
-  const BUILDING_XZ_SCALE = 0.65;
 
   console.log('Prop AABB sizes:', {
     barrel: barrelAabb.size.toArray(),
@@ -290,13 +284,11 @@ async function main() {
     ),
     'prop-house': localBoxFromAabb(
       houseAabb.size,
-      `local house footprint Y=${FOOTPRINT_Y}m xz*${BUILDING_XZ_SCALE} @ houseHeight`,
-      { footprintY: FOOTPRINT_Y, xzScale: BUILDING_XZ_SCALE },
+      `reference mesh AABB @ houseHeight — live block = seatSolid building band`,
     ),
     'prop-watchtower': localBoxFromAabb(
       towerAabb.size,
-      `local watchtower footprint Y=${FOOTPRINT_Y}m xz*${BUILDING_XZ_SCALE} @ watchtowerHeight`,
-      { footprintY: FOOTPRINT_Y, xzScale: BUILDING_XZ_SCALE },
+      `reference mesh AABB @ watchtowerHeight — live block = seatSolid building band`,
     ),
   });
 

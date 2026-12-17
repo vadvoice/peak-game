@@ -91,6 +91,110 @@ export function worldVisibleBounds(root: THREE.Object3D, target: THREE.Box3): vo
   });
 }
 
+/** KayKit / Quaternius material name on a mesh (empty if unnamed). */
+export function meshMaterialName(mesh: THREE.Mesh): string {
+  const mat = mesh.material;
+  if (Array.isArray(mat)) {
+    for (const m of mat) {
+      if (m?.name) return m.name;
+    }
+    return '';
+  }
+  return mat?.name ?? '';
+}
+
+/**
+ * Which KayKit meshes should drive a solid collider.
+ * - `walls`: Stone / White / Metal — izba foundation + walls (drops Beige apron + Brown roof).
+ * - `structure`: everything except Beige apron — workshops with cargo / hay.
+ */
+export type SolidMeshFilter = 'walls' | 'structure';
+
+export function meshPassesSolidFilter(
+  mesh: THREE.Mesh,
+  filter: SolidMeshFilter,
+): boolean {
+  const name = meshMaterialName(mesh);
+  if (filter === 'walls') {
+    return /^(Stone|White|Metal)$/i.test(name);
+  }
+  // structure: keep wood/stone/cargo; drop beige ground / fabric pads.
+  return !/^Beige$/i.test(name);
+}
+
+/**
+ * KayKit izba `BrownDark` mixes wall timber with porch yard rails that stick
+ * past the stone footprint. Colliders already ignore BrownDark (`walls`
+ * filter); this drops the rail triangles so the visual matches.
+ * Mutates BrownDark geometries in place — call once on the loaded template
+ * before cloning house instances.
+ */
+export function stripKayKitYardRails(root: THREE.Object3D): void {
+  root.updateWorldMatrix(true, true);
+  const footprint = new THREE.Box3();
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    if (!meshPassesSolidFilter(obj, 'walls')) return;
+    expandMeshCorners(obj, footprint, null);
+  });
+  if (footprint.isEmpty()) return;
+
+  // Small pad so wall timber flush with stone faces is kept.
+  const pad = 0.04;
+  footprint.min.x -= pad;
+  footprint.min.z -= pad;
+  footprint.max.x += pad;
+  footprint.max.z += pad;
+
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    if (!/^BrownDark$/i.test(meshMaterialName(obj))) return;
+    const geom = obj.geometry;
+    const pos = geom.getAttribute('position');
+    if (!pos) return;
+
+    const index = geom.index;
+    const triCount = index ? index.count / 3 : pos.count / 3;
+    if (triCount < 1) return;
+
+    const keep: number[] = [];
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    const mid = new THREE.Vector3();
+    const toWorld = (i: number, out: THREE.Vector3): void => {
+      out.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+    };
+    const outsideXZ = (v: THREE.Vector3): boolean =>
+      v.x < footprint.min.x ||
+      v.x > footprint.max.x ||
+      v.z < footprint.min.z ||
+      v.z > footprint.max.z;
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = index ? index.getX(t * 3) : t * 3;
+      const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+      toWorld(i0, a);
+      toWorld(i1, b);
+      toWorld(i2, c);
+      // Centroid outside stone/white XZ = porch rail (drops straddling stubs).
+      mid.set((a.x + b.x + c.x) / 3, 0, (a.z + b.z + c.z) / 3);
+      if (outsideXZ(mid)) continue;
+      keep.push(i0, i1, i2);
+    }
+
+    if (keep.length === index?.count) return;
+    if (keep.length === 0) {
+      obj.visible = false;
+      return;
+    }
+    geom.setIndex(keep);
+    geom.computeBoundingBox();
+    geom.computeBoundingSphere();
+  });
+}
+
 /**
  * Visible-mesh AABB in the root's rigid frame (world position + rotation, scale 1).
  * Corners stay in meters, so a `placeProp` scale is part of the box.
@@ -100,6 +204,7 @@ export function fillBodySpaceBounds(
   root: THREE.Object3D,
   visible: THREE.Box3,
   doors: THREE.Box3,
+  filter?: SolidMeshFilter,
 ): void {
   root.updateWorldMatrix(true, true);
   root.getWorldPosition(_pos);
@@ -115,16 +220,78 @@ export function fillBodySpaceBounds(
       return;
     }
     if (!chainVisible(obj, root)) return;
+    if (filter && !meshPassesSolidFilter(obj, filter)) return;
     expandMeshCorners(obj, visible, _inv);
   });
 }
 
+/**
+ * One body-local AABB per visible mesh (optional KayKit solid filter).
+ * Used to decompose buildings into wall/foundation cuboids instead of one fat roof box.
+ */
+export function collectBodySpaceMeshBoxes(
+  root: THREE.Object3D,
+  filter?: SolidMeshFilter,
+): THREE.Box3[] {
+  root.updateWorldMatrix(true, true);
+  root.getWorldPosition(_pos);
+  root.getWorldQuaternion(_quat);
+  _body.compose(_pos, _quat, _unit);
+  _inv.copy(_body).invert();
+  const parts: THREE.Box3[] = [];
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    if (isHiddenDoor(obj, root)) return;
+    if (!chainVisible(obj, root)) return;
+    if (filter && !meshPassesSolidFilter(obj, filter)) return;
+    const box = new THREE.Box3();
+    expandMeshCorners(obj, box, _inv);
+    if (!box.isEmpty()) parts.push(box);
+  });
+  return parts;
+}
+
 /** Visible bounds in the rigid body frame. See `fillBodySpaceBounds`. */
-export function bodySpaceBounds(root: THREE.Object3D): THREE.Box3 {
+export function bodySpaceBounds(
+  root: THREE.Object3D,
+  filter?: SolidMeshFilter,
+): THREE.Box3 {
   const box = new THREE.Box3();
   const doors = new THREE.Box3();
-  fillBodySpaceBounds(root, box, doors);
+  fillBodySpaceBounds(root, box, doors, filter);
   return box;
+}
+
+/**
+ * Thin a body-space AABB along its short horizontal axis for fence rails.
+ * Long axis and Y stay mesh-sized; short half-extent clamps to `halfThickness`.
+ */
+export function clampRailHalfThickness(box: THREE.Box3, halfThickness: number): void {
+  if (box.isEmpty()) return;
+  const sizeX = box.max.x - box.min.x;
+  const sizeZ = box.max.z - box.min.z;
+  const cap = Math.max(halfThickness, 0.02);
+  if (sizeX <= sizeZ) {
+    const cx = (box.min.x + box.max.x) * 0.5;
+    const hx = Math.min(sizeX * 0.5, cap);
+    box.min.x = cx - hx;
+    box.max.x = cx + hx;
+  } else {
+    const cz = (box.min.z + box.max.z) * 0.5;
+    const hz = Math.min(sizeZ * 0.5, cap);
+    box.min.z = cz - hz;
+    box.max.z = cz + hz;
+  }
+}
+
+/** Flat landing slab on top of a rail AABB (same XZ as the rail, thin Y). */
+export function railCapBox(rail: THREE.Box3, capHalfHeight: number): THREE.Box3 {
+  const hy = Math.max(capHalfHeight, 0.03);
+  const midY = rail.max.y;
+  return new THREE.Box3(
+    new THREE.Vector3(rail.min.x, midY - hy, rail.min.z),
+    new THREE.Vector3(rail.max.x, midY + hy, rail.max.z),
+  );
 }
 
 /**

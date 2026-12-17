@@ -1,16 +1,20 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import type { LayerId } from '@peak/game-config';
+import { CONFIG, type LayerId } from '@peak/game-config';
 import { enableShadows, placeProp } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import {
   SOLID_CLEARANCE_M,
   SOLID_LONG_M,
+  clampRailHalfThickness,
+  collectBodySpaceMeshBoxes,
   embedLift,
   fillBodySpaceBounds,
+  railCapBox,
   supportContact,
   uprightLift,
   worldVisibleBounds,
+  type SolidMeshFilter,
 } from './seatBounds';
 import {
   addBodyCapsule,
@@ -25,9 +29,20 @@ export type SeatMode = 'upright' | 'conform' | 'embed';
 /**
  * `visible` = full mesh AABB;
  * `trunk` = support-band capsule (trees);
- * `footprint` = thin ground slab (stalls / wagons / hollow kits).
+ * `footprint` = thin ground slab (stalls / farm plots / crops);
+ * `building` = per-mesh cuboids for KayKit Stone/White/Metal (izba walls);
+ * `workshop` = per-mesh cuboids excluding Beige apron (mill/market + cargo);
+ * `rail` = thin fence wall + flat top cap (jump-landable);
+ * `shell` = hollow wagon: floor slab + four wall plates.
  */
-export type ColliderBounds = 'visible' | 'trunk' | 'footprint';
+export type ColliderBounds =
+  | 'visible'
+  | 'trunk'
+  | 'footprint'
+  | 'building'
+  | 'workshop'
+  | 'rail'
+  | 'shell';
 
 /** Footprint slab half-height (m) — walk-under / near geometry stays freer. */
 const FOOTPRINT_HALF_Y = 0.22;
@@ -50,10 +65,8 @@ export type PlaceSolidOptions = {
   colliderBounds?: ColliderBounds;
 };
 
-const TRUNK_RADIUS_MIN = 0.28;
-const TRUNK_RADIUS_MAX = 0.55;
 const TRUNK_HALF_MIN = 0.7;
-const TRUNK_HALF_MAX = 1.2;
+const TRUNK_HALF_MAX = 1.35;
 
 const _box = new THREE.Box3();
 const _door = new THREE.Box3();
@@ -308,6 +321,88 @@ function openingParts(local: THREE.Box3, cutIn: THREE.Box3): THREE.Box3[] {
   return parts.length > 0 ? parts : [local.clone()];
 }
 
+function addCuboidsFromBoxes(
+  physics: PhysicsWorld,
+  body: RAPIER.RigidBody,
+  parts: THREE.Box3[],
+  pad: number,
+  membership: LayerId,
+): RAPIER.Collider {
+  const first = cuboidFromBox(parts[0]!, pad);
+  const collider = addBodyCuboid(physics, body, first.half, first.center, membership);
+  for (let i = 1; i < parts.length; i++) {
+    const part = cuboidFromBox(parts[i]!, pad);
+    addBodyCuboid(physics, body, part.half, part.center, membership);
+  }
+  return collider;
+}
+
+/** Per-mesh cuboids from a KayKit solid filter; falls back to full visible AABB. */
+function addFilteredMeshCuboids(
+  physics: PhysicsWorld,
+  body: RAPIER.RigidBody,
+  root: THREE.Object3D,
+  filter: SolidMeshFilter,
+  pad: number,
+  membership: LayerId,
+): RAPIER.Collider {
+  let parts = collectBodySpaceMeshBoxes(root, filter);
+  if (parts.length === 0) {
+    fillBodySpaceBounds(root, _box, _door);
+    if (_box.isEmpty()) {
+      throw new Error('seated collider has no visible mesh');
+    }
+    parts = [_box.clone()];
+  }
+  return addCuboidsFromBoxes(physics, body, parts, pad, membership);
+}
+
+/**
+ * Hollow prop: thin floor + four wall plates so the bed is enterable but sides block.
+ */
+function addShellColliders(
+  physics: PhysicsWorld,
+  body: RAPIER.RigidBody,
+  box: THREE.Box3,
+  pad: number,
+  membership: LayerId,
+): RAPIER.Collider {
+  const wall = CONFIG.physics.shellWallHalfThickness;
+  const sizeX = box.max.x - box.min.x;
+  const sizeY = box.max.y - box.min.y;
+  const sizeZ = box.max.z - box.min.z;
+
+  // Guard tiny shells — solid box instead of hollow.
+  if (sizeX < wall * 4 || sizeZ < wall * 4 || sizeY < 0.2) {
+    return addCuboidsFromBoxes(physics, body, [box.clone()], pad, membership);
+  }
+
+  const foot = box.clone();
+  foot.max.y = foot.min.y + FOOTPRINT_HALF_Y * 2;
+  const parts: THREE.Box3[] = [
+    foot,
+    // ±X walls
+    new THREE.Box3(
+      new THREE.Vector3(box.min.x, box.min.y, box.min.z),
+      new THREE.Vector3(box.min.x + wall * 2, box.max.y, box.max.z),
+    ),
+    new THREE.Box3(
+      new THREE.Vector3(box.max.x - wall * 2, box.min.y, box.min.z),
+      new THREE.Vector3(box.max.x, box.max.y, box.max.z),
+    ),
+    // ±Z walls
+    new THREE.Box3(
+      new THREE.Vector3(box.min.x, box.min.y, box.min.z),
+      new THREE.Vector3(box.max.x, box.max.y, box.min.z + wall * 2),
+    ),
+    new THREE.Box3(
+      new THREE.Vector3(box.min.x, box.min.y, box.max.z - wall * 2),
+      new THREE.Vector3(box.max.x, box.max.y, box.max.z),
+    ),
+  ];
+  return addCuboidsFromBoxes(physics, body, parts, pad, membership);
+}
+
 /**
  * Fixed collider matching a seated prop, in meters (scale included).
  * Hidden meshes named like a door are cut out so an open gate stays a throat.
@@ -323,21 +418,22 @@ export function addSeatedCollider(
   root.getWorldPosition(_worldPos);
   root.getWorldQuaternion(_worldQuat);
   const body = createFixedBody(physics, _worldPos, _worldQuat);
+  const pad = options.pad ?? 1;
+  const mode = options.colliderBounds ?? 'visible';
 
-  if (options.colliderBounds === 'trunk') {
+  if (mode === 'trunk') {
     const contact = supportContact(root);
     if (!contact) {
       throw new Error('trunk collider has no support contact');
     }
     const radius = Math.min(
-      TRUNK_RADIUS_MAX,
-      Math.max(TRUNK_RADIUS_MIN, contact.span * 0.45),
+      CONFIG.physics.trunkRadiusMax,
+      Math.max(CONFIG.physics.trunkRadiusMin, contact.span * 0.65),
     );
     const halfHeight = Math.min(
       TRUNK_HALF_MAX,
-      Math.max(TRUNK_HALF_MIN, contact.span * 0.9 + 0.35),
+      Math.max(TRUNK_HALF_MIN, contact.span * 0.9 + 0.45),
     );
-    // World contact → body-local offset (trees carry yaw).
     _center.set(
       contact.cx,
       contact.minY + halfHeight + radius * 0.15,
@@ -356,14 +452,48 @@ export function addSeatedCollider(
     return { body, collider };
   }
 
-  const pad = options.pad ?? 1;
+  if (mode === 'building') {
+    const collider = addFilteredMeshCuboids(
+      physics,
+      body,
+      root,
+      'walls',
+      pad,
+      membership,
+    );
+    return { body, collider };
+  }
+
+  if (mode === 'workshop') {
+    const collider = addFilteredMeshCuboids(
+      physics,
+      body,
+      root,
+      'structure',
+      pad,
+      membership,
+    );
+    return { body, collider };
+  }
+
   fillBodySpaceBounds(root, _box, _door);
   if (_box.isEmpty()) {
     throw new Error('seated collider has no visible mesh');
   }
 
-  if (options.colliderBounds === 'footprint') {
-    // Thin slab from support base so hollow/overhang kits stay passable above.
+  if (mode === 'shell') {
+    const collider = addShellColliders(physics, body, _box, pad, membership);
+    return { body, collider };
+  }
+
+  if (mode === 'rail') {
+    clampRailHalfThickness(_box, CONFIG.physics.railHalfThickness);
+    const cap = railCapBox(_box, CONFIG.physics.railCapHalfHeight);
+    const collider = addCuboidsFromBoxes(physics, body, [_box.clone(), cap], pad, membership);
+    return { body, collider };
+  }
+
+  if (mode === 'footprint') {
     const foot = _box.clone();
     foot.max.y = foot.min.y + FOOTPRINT_HALF_Y * 2;
     const box = cuboidFromBox(foot, pad);
@@ -371,20 +501,14 @@ export function addSeatedCollider(
     return { body, collider };
   }
 
-  let collider: RAPIER.Collider;
+  // visible (default) — door cutouts when present
   if (!_door.isEmpty()) {
     const parts = openingParts(_box, _door);
-    const first = cuboidFromBox(parts[0]!, pad);
-    collider = addBodyCuboid(physics, body, first.half, first.center, membership);
-    for (let i = 1; i < parts.length; i++) {
-      const part = cuboidFromBox(parts[i]!, pad);
-      addBodyCuboid(physics, body, part.half, part.center, membership);
-    }
-  } else {
-    const box = cuboidFromBox(_box, pad);
-    collider = addBodyCuboid(physics, body, box.half, box.center, membership);
+    const collider = addCuboidsFromBoxes(physics, body, parts, pad, membership);
+    return { body, collider };
   }
-
+  const box = cuboidFromBox(_box, pad);
+  const collider = addBodyCuboid(physics, body, box.half, box.center, membership);
   return { body, collider };
 }
 

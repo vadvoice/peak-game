@@ -20,6 +20,7 @@ import {
   type DestructibleProp,
 } from '../world/destructibles';
 import { sampleHeight } from '../world/landform';
+import { stripKayKitYardRails } from '../world/seatBounds';
 import {
   mountSolid,
   placeOnGround,
@@ -160,6 +161,10 @@ export async function createHireHub(
     return src.clone(true);
   };
 
+  // KayKit house BrownDark includes porch yard rails past the stone — drop them.
+  const houseTpl = loaded.get('/models/environment/house.glb');
+  if (houseTpl) stripKayKitYardRails(houseTpl);
+
   mountSolid(physics, clone('/models/environment/well.glb'), root, {
     x: hub.well.x,
     z: hub.well.z,
@@ -177,10 +182,12 @@ export async function createHireHub(
       targetHeight: houseH * 0.95,
       sampler: terrain,
       membership: Layers.PROP,
+      colliderBounds: 'building',
     });
   }
 
   for (const lm of hub.landmarks) {
+    // Per-mesh structure cuboids (hay/cargo kept; Beige apron dropped).
     mountSolid(physics, clone(LANDMARK_URL[lm.kind]), root, {
       x: lm.x,
       z: lm.z,
@@ -188,6 +195,7 @@ export async function createHireHub(
       targetHeight: targetHeightFor(LANDMARK_ASSET[lm.kind], CONFIG.world),
       sampler: terrain,
       membership: Layers.PROP,
+      colliderBounds: 'workshop',
     });
   }
 
@@ -216,6 +224,7 @@ export async function createHireHub(
       targetHeight,
     });
     const scale = targetHeight / CONFIG.world.vergeFenceHeight;
+    // upright + visible: Kenney segments are short; conform/rail left some with no readable box.
     if (isDestructibleEntry('prop-hub-fence')) {
       destructibles.push(
         createDestructibleProp(
@@ -226,11 +235,14 @@ export async function createHireHub(
           mesh,
           scale,
           terrain,
-          { mode: 'conform' },
+          { mode: 'upright', colliderBounds: 'visible' },
         ),
       );
     } else {
-      solidify(physics, mesh, terrain, Layers.PROP, { mode: 'conform' });
+      solidify(physics, mesh, terrain, Layers.PROP, {
+        mode: 'upright',
+        colliderBounds: 'visible',
+      });
     }
   }
 
@@ -276,7 +288,7 @@ export async function createHireHub(
       sampler: terrain,
       membership: Layers.PROP,
       mode: propKind === 'wagon' ? 'conform' : 'upright',
-      colliderBounds: propKind === 'wagon' ? 'footprint' : undefined,
+      colliderBounds: propKind === 'wagon' ? 'shell' : undefined,
     });
   }
 
@@ -304,7 +316,10 @@ export async function createHireHub(
       rotY: c.rotY,
       targetHeight: c.height ?? targetHeightFor(CROP_ASSET[cropKind], CONFIG.world),
     });
-    seatOnHeightfield(mesh, terrain, 'upright');
+    // Full crop AABB blocks walk-through; soft foliage still parts on saber/dash.
+    solidify(physics, mesh, terrain, Layers.PROP, {
+      colliderBounds: 'visible',
+    });
     softFoliage.register(mesh);
   }
 

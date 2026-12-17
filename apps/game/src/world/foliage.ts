@@ -416,7 +416,7 @@ export async function addNatureKitProps(
       targetHeight,
       sampler,
       membership: Layers.PROP,
-      // Trunk proxy only — canopy AABB blocked walkable gaps under leaves.
+      // Trunk proxy only (fat radius in CONFIG.physics) — canopy stays walkable.
       colliderBounds: 'trunk',
     });
   }
