@@ -59,6 +59,7 @@ import { createComposer } from './rendering/createComposer';
 import { createForestAir } from './rendering/forestAir';
 import { createRenderer } from './rendering/createRenderer';
 import { addLights, syncSun } from './rendering/lights';
+import { toggleTimeOfDay } from './rendering/timeOfDay';
 import { createActionBar } from './ui/actionBar';
 import {
   createInteractWorldPrompt,
@@ -524,6 +525,18 @@ async function boot(): Promise<void> {
     }
     if (input.consumeDebugPhysics()) {
       physicsDebug.setVisible(!physicsDebug.visible());
+    }
+    if (input.consumeDebugTimeOfDay()) {
+      const id = toggleTimeOfDay({
+        scene,
+        sun,
+        renderer,
+        atmosphere,
+        composer,
+        forestAir,
+        sunTarget: target,
+      });
+      toast.show(id === 'night' ? 'Night' : 'Day');
     }
 
     const move = input.getMove();

@@ -8,6 +8,8 @@ export type ForestAir = {
     sun: THREE.DirectionalLight,
     camera: THREE.PerspectiveCamera,
   ) => void;
+  /** TOD swap — night sets opacity 0; day restores shaft tint. */
+  setTod: (shaftOpacity: number, sunColor: number) => void;
   dispose: () => void;
 };
 
@@ -58,8 +60,10 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
 
   const reduced = prefersReducedMotion();
   if (reduced || (shaftCount <= 0 && motePoolSize <= 0)) {
-    return { update() {}, dispose() {} };
+    return { update() {}, setTod() {}, dispose() {} };
   }
+
+  let liveShaftOpacity: number = shaftOpacity;
 
   const root = new THREE.Group();
   root.name = 'forestAir';
@@ -217,7 +221,7 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
         0,
         1,
       );
-      shaftMat.opacity = shaftOpacity * (0.25 + 0.75 * towardSun);
+      shaftMat.opacity = liveShaftOpacity * (0.25 + 0.75 * towardSun);
 
       _right.crossVectors(_sunDir, _up);
       if (_right.lengthSq() < 1e-8) _right.set(1, 0, 0);
@@ -278,6 +282,11 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
         writeMote(slot, fade);
       }
       if (dirty) moteMesh.instanceMatrix.needsUpdate = true;
+    },
+    setTod(nextOpacity: number, nextSunColor: number) {
+      liveShaftOpacity = nextOpacity;
+      shaftMat.color.set(nextSunColor);
+      shaftMat.opacity = nextOpacity;
     },
     dispose() {
       scene.remove(root);

@@ -9,6 +9,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 export type GameComposer = {
   render: () => void;
   setSize: (width: number, height: number) => void;
+  /** Re-read split-tone + bloom from live `CONFIG.lights` (TOD swap). */
+  applyLightsGrade: () => void;
   dispose: () => void;
 };
 
@@ -103,11 +105,23 @@ export function createComposer(
   };
   window.addEventListener('resize', onResize);
 
+  const applyLightsGrade = (): void => {
+    const L = CONFIG.lights;
+    grade.uniforms.shadowTint.value.set(L.shadowTint);
+    grade.uniforms.sunTint.value.set(L.sunColor);
+    grade.uniforms.shadowAmount.value = reduced ? 0 : L.shadowTintAmount;
+    grade.uniforms.highlightAmount.value = reduced ? 0 : L.highlightTintAmount;
+    bloom.threshold = L.bloomThreshold;
+    bloom.strength = reduced ? 0 : L.bloomStrength;
+    bloom.radius = L.bloomRadius;
+  };
+
   return {
     render: () => {
       composer.render();
     },
     setSize,
+    applyLightsGrade,
     dispose: () => {
       window.removeEventListener('resize', onResize);
       composer.dispose();

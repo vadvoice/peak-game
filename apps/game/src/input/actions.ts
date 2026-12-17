@@ -24,6 +24,7 @@ export class InputActions {
   private interactPressed = false;
   private debugScaleRulerPressed = false;
   private debugPhysicsPressed = false;
+  private debugTimeOfDayPressed = false;
   private restartPressed = false;
   private lastShiftUpTime = 0;
   private dashQueued = false;
@@ -168,6 +169,15 @@ export class InputActions {
     return false;
   }
 
+  /** Edge-triggered day/night lighting toggle (N). */
+  consumeDebugTimeOfDay(): boolean {
+    if (this.debugTimeOfDayPressed) {
+      this.debugTimeOfDayPressed = false;
+      return true;
+    }
+    return false;
+  }
+
   /** Edge-triggered encounter restart (Enter). */
   consumeRestart(): boolean {
     if (this.restartPressed) {
@@ -227,6 +237,7 @@ export class InputActions {
       if (e.shiftKey) this.debugPhysicsPressed = true;
       else this.debugScaleRulerPressed = true;
     }
+    if (e.code === 'KeyN') this.debugTimeOfDayPressed = true;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       this.restartPressed = true;
     }
