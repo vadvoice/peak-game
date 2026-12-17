@@ -70,21 +70,21 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
   scene.add(root);
 
   // --- Shafts ---
-  // Soft falloff so beams read as volume, not hard quads.
+  // Soft falloff so beams read as volume, not hard quads (128² for smoother edges).
   const shaftCanvas = document.createElement('canvas');
-  shaftCanvas.width = 64;
+  shaftCanvas.width = 128;
   shaftCanvas.height = 256;
   {
     const ctx = shaftCanvas.getContext('2d')!;
-    const img = ctx.createImageData(64, 256);
+    const img = ctx.createImageData(128, 256);
     for (let y = 0; y < 256; y++) {
       const v = y / 255;
-      const along = Math.sin(Math.PI * v); // fade both ends
-      for (let x = 0; x < 64; x++) {
-        const u = (x - 32) / 32;
+      const along = Math.sin(Math.PI * v);
+      for (let x = 0; x < 128; x++) {
+        const u = (x - 64) / 64;
         const across = Math.max(0, 1 - u * u);
-        const a = Math.round(255 * along * across * across);
-        const i = (y * 64 + x) * 4;
+        const a = Math.round(255 * along * across * across * across);
+        const i = (y * 128 + x) * 4;
         img.data[i] = 255;
         img.data[i + 1] = 255;
         img.data[i + 2] = 255;
@@ -96,8 +96,8 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
   const shaftTex = new THREE.CanvasTexture(shaftCanvas);
   shaftTex.colorSpace = THREE.SRGBColorSpace;
 
-  const shaftGeo = new THREE.PlaneGeometry(3.6, 36);
-  shaftGeo.translate(0, -12, 0);
+  const shaftGeo = new THREE.PlaneGeometry(5.5, 52);
+  shaftGeo.translate(0, -18, 0);
   const shaftMat = new THREE.MeshBasicMaterial({
     map: shaftTex,
     color: sunColor,
@@ -215,30 +215,28 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
       }
 
       camera.getWorldDirection(_look);
-      // Fade shafts when looking away from the sun (sun behind camera → low).
-      const towardSun = THREE.MathUtils.clamp(
-        -_look.dot(_sunDir),
-        0,
-        1,
-      );
-      shaftMat.opacity = liveShaftOpacity * (0.25 + 0.75 * towardSun);
+      // Fade shafts when looking away (look · sunDir high when facing the disc).
+      const towardSun = THREE.MathUtils.clamp(_look.dot(_sunDir), 0, 1);
+      shaftMat.opacity = liveShaftOpacity * (0.2 + 0.8 * towardSun);
 
       _right.crossVectors(_sunDir, _up);
       if (_right.lengthSq() < 1e-8) _right.set(1, 0, 0);
       else _right.normalize();
 
+      // Anchor shafts near the player so overlook / wander still get god-light.
+      const px = sun.target.position.x;
+      const pz = sun.target.position.z;
+      const py = sun.target.position.y;
       for (let i = 0; i < shafts.length; i++) {
         const mesh = shafts[i]!;
         const seed = shaftSeeds[i]!;
-        const y = sun.target.position.y + 14;
-        _shaftPos.set(seed.x, y, seed.z);
+        _shaftPos.set(px + seed.x, py + 12 + (i % 3) * 2.5, pz + seed.z * 0.35);
         mesh.position.copy(_shaftPos);
         // Align plane long axis with sun direction (hang from above).
         _sunNeg.copy(_sunDir).negate();
         mesh.quaternion.setFromUnitVectors(_down, _sunNeg);
-        // Slight lateral yaw variety
         mesh.rotateOnAxis(_sunDir, (i * 0.7) % Math.PI);
-        mesh.visible = towardSun > 0.05;
+        mesh.visible = towardSun > 0.08;
       }
 
       if (!moteMesh) return;

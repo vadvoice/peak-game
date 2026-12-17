@@ -58,6 +58,7 @@ function prefersReducedMotion(): boolean {
 
 /**
  * RenderPass → warm-dark split-tone → high-threshold bloom → OutputPass (ACES/sRGB).
+ * No screen-space god rays — radial luma blur banded + smeared silhouettes.
  */
 export function createComposer(
   renderer: THREE.WebGLRenderer,

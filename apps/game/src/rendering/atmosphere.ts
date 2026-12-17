@@ -16,10 +16,18 @@ export type Atmosphere = {
   dispose(): void;
 };
 
-const SKY_MIE_COEFFICIENT = 0.0045;
-const SKY_MIE_DIRECTIONAL_G = 0.82;
+/** Soften Preetham sun halo so the disc does not white-out the upper frame. */
+const SKY_MIE_COEFFICIENT = 0.0022;
+const SKY_MIE_DIRECTIONAL_G = 0.68;
+/** Cap Sky HDR before tonemap — keeps look-into-sun amber, not chalk. */
+const SKY_HDR_CLAMP = 1.35;
+/** Soft disc; full 1.0 + HDR sundisc white-outs overlooks. */
+const DAY_SUN_DISC = 0.22;
 /** Keep under createRenderer camera.far (~200) so the dome is not clipped. */
 const SKY_SCALE = 180;
+/** Soft additive corona (replaces broken screen-space god-ray glow). */
+const CORONA_DISTANCE_M = 90;
+const CORONA_SIZE_M = 28;
 /** Moon sits along the key direction from the camera (inside sky dome). */
 const MOON_DISTANCE_M = 95;
 const MOON_RADIUS_M = 2.4;
@@ -59,6 +67,17 @@ export function createAtmosphere(
   uniforms['cloudDensity'].value = cloudDensity;
   uniforms['cloudElevation'].value = cloudElevation;
 
+  // Soften raw sundisc; clamp scattering so look-into-sun stays amber, not chalk.
+  if (uniforms['showSunDisc']) uniforms['showSunDisc'].value = DAY_SUN_DISC;
+  sky.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'gl_FragColor = vec4( texColor, 1.0 );',
+      `texColor = min( texColor, vec3( ${SKY_HDR_CLAMP.toFixed(2)} ) );
+			gl_FragColor = vec4( texColor, 1.0 );`,
+    );
+  };
+  sky.material.needsUpdate = true;
+
   const moonMat = new THREE.MeshBasicMaterial({
     color: 0xe8eef8,
     fog: false,
@@ -72,8 +91,43 @@ export function createAtmosphere(
   moon.renderOrder = -1;
   scene.add(moon);
 
+  // Soft sun corona — smooth radial falloff, no screen-space smear.
+  const coronaCanvas = document.createElement('canvas');
+  coronaCanvas.width = 128;
+  coronaCanvas.height = 128;
+  {
+    const ctx = coronaCanvas.getContext('2d')!;
+    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.18, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  const coronaTex = new THREE.CanvasTexture(coronaCanvas);
+  coronaTex.colorSpace = THREE.SRGBColorSpace;
+  const coronaMat = new THREE.MeshBasicMaterial({
+    map: coronaTex,
+    color: CONFIG.lights.sunColor,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+    depthTest: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: true,
+    side: THREE.DoubleSide,
+  });
+  const corona = new THREE.Mesh(new THREE.PlaneGeometry(CORONA_SIZE_M, CORONA_SIZE_M), coronaMat);
+  corona.name = 'atmosphereSunCorona';
+  corona.frustumCulled = false;
+  corona.renderOrder = -2;
+  scene.add(corona);
+
   const sunDir = new THREE.Vector3();
   const moonDir = new THREE.Vector3();
+  const coronaPos = new THREE.Vector3();
   let lastCameraY = 0;
   let skyTime = 0;
   let envRT: THREE.WebGLRenderTarget | null = null;
@@ -103,6 +157,17 @@ export function createAtmosphere(
     moon.position.copy(camera.position).addScaledVector(moonDir, MOON_DISTANCE_M);
   };
 
+  const placeCorona = (camera: THREE.Camera): void => {
+    if (!corona.visible) return;
+    sunDir.copy(sun.position).sub(sun.target.position);
+    if (sunDir.lengthSq() < 1e-8) sunDir.set(0.3, 0.8, 0.4);
+    else sunDir.normalize();
+    coronaPos.copy(camera.position).addScaledVector(sunDir, CORONA_DISTANCE_M);
+    corona.position.copy(coronaPos);
+    corona.quaternion.copy(camera.quaternion);
+    coronaMat.color.copy(sun.color);
+  };
+
   const bakeEnvironment = (): void => {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
@@ -110,7 +175,9 @@ export function createAtmosphere(
     const prevShow = showSun?.value ?? 1;
     if (showSun) showSun.value = 0;
     const moonWasVisible = moon.visible;
+    const coronaWasVisible = corona.visible;
     moon.visible = false;
+    corona.visible = false;
     syncSunSkyFog(lastCameraY);
     const wasInScene = sky.parent === scene;
     if (wasInScene) scene.remove(sky);
@@ -120,6 +187,7 @@ export function createAtmosphere(
     scene.add(sky);
     if (showSun) showSun.value = prevShow;
     moon.visible = moonWasVisible;
+    corona.visible = coronaWasVisible;
     if (envRT) envRT.dispose();
     envRT = next;
     scene.environment = envRT.texture;
@@ -134,6 +202,7 @@ export function createAtmosphere(
     lastCameraY = camera.position.y;
     syncSunSkyFog(lastCameraY);
     placeMoon(camera);
+    placeCorona(camera);
   };
 
   syncSunSkyFog(0);
@@ -154,9 +223,11 @@ export function createAtmosphere(
       if (mode === 'moon') {
         if (showSun) showSun.value = 0;
         moon.visible = true;
+        corona.visible = false;
       } else {
-        if (showSun) showSun.value = 1;
+        if (showSun) showSun.value = DAY_SUN_DISC;
         moon.visible = false;
+        corona.visible = true;
       }
     },
     rebakeEnvironment(): void {
@@ -166,19 +237,25 @@ export function createAtmosphere(
       if (celestialMode === 'moon') {
         if (showSun) showSun.value = 0;
         moon.visible = true;
+        corona.visible = false;
       } else {
-        if (showSun) showSun.value = 1;
+        if (showSun) showSun.value = DAY_SUN_DISC;
         moon.visible = false;
+        corona.visible = true;
       }
     },
     dispose(): void {
       sky.onBeforeRender = () => {};
       scene.remove(sky);
       scene.remove(moon);
+      scene.remove(corona);
       sky.geometry.dispose();
       sky.material.dispose();
       moon.geometry.dispose();
       moonMat.dispose();
+      corona.geometry.dispose();
+      coronaMat.dispose();
+      coronaTex.dispose();
       envRT?.dispose();
       envRT = null;
       scene.environment = null;
