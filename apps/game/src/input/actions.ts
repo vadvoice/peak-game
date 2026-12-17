@@ -23,6 +23,7 @@ export class InputActions {
   private hornPressed = false;
   private interactPressed = false;
   private debugScaleRulerPressed = false;
+  private debugPhysicsPressed = false;
   private restartPressed = false;
   private lastShiftUpTime = 0;
   private dashQueued = false;
@@ -158,6 +159,15 @@ export class InputActions {
     return false;
   }
 
+  /** Edge-triggered Rapier collider wireframe toggle (Shift+Backquote). */
+  consumeDebugPhysics(): boolean {
+    if (this.debugPhysicsPressed) {
+      this.debugPhysicsPressed = false;
+      return true;
+    }
+    return false;
+  }
+
   /** Edge-triggered encounter restart (Enter). */
   consumeRestart(): boolean {
     if (this.restartPressed) {
@@ -213,7 +223,10 @@ export class InputActions {
     }
     if (e.code === 'KeyR') this.hornPressed = true;
     if (e.code === 'KeyE') this.interactPressed = true;
-    if (e.code === 'Backquote') this.debugScaleRulerPressed = true;
+    if (e.code === 'Backquote') {
+      if (e.shiftKey) this.debugPhysicsPressed = true;
+      else this.debugScaleRulerPressed = true;
+    }
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       this.restartPressed = true;
     }

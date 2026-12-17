@@ -51,6 +51,7 @@ import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
 import { createSwingTrailSystem } from './feel/swingTrail';
 import { createEncounter } from './game/encounter';
 import { InputActions } from './input/actions';
+import { createPhysicsDebugRenderer } from './physics/debugRenderer';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createMainCharacter } from './player/mainCharacterController';
 import { createAtmosphere } from './rendering/atmosphere';
@@ -175,6 +176,7 @@ async function boot(): Promise<void> {
     scene,
     new THREE.Vector3(spawn.x + 2.5, spawnFeetY, spawn.z - 2),
   );
+  const physicsDebug = createPhysicsDebugRenderer(scene, physics);
   const follow = createFollowCamera(camera);
   const overlook = createOverlookDirector(follow);
   const input = new InputActions(renderer.domElement);
@@ -512,6 +514,9 @@ async function boot(): Promise<void> {
 
     if (input.consumeDebugScaleRuler()) {
       scaleRuler.visible = !scaleRuler.visible;
+    }
+    if (input.consumeDebugPhysics()) {
+      physicsDebug.setVisible(!physicsDebug.visible());
     }
 
     const move = input.getMove();
@@ -864,6 +869,7 @@ async function boot(): Promise<void> {
     syncDummies(dummies);
     debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();
+    physicsDebug.sync();
 
     const t = mainCharacter.body.translation();
     target.set(t.x, t.y, t.z);
