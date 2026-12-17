@@ -355,21 +355,22 @@ export const CONFIG = {
   },
   /** Stream A — Sky.js + sun-linked Exp2 haze (warm amber; midground-readable density). */
   atmosphere: {
-    fogColor: 0xc9a66a,
-    /** Slightly under legacy 0.034 so midground reads through Exp2. */
-    fogDensity: 0.022,
-    backgroundMul: 0.55,
+    fogColor: 0x8f7345,
+    /** Thin Exp2 — depth cue without amber wall. */
+    fogDensity: 0.01,
+    backgroundMul: 0.5,
     sunLinkedFog: true,
     hazeHeightRefM: 12,
     hazeHeightMul: 0.55,
     /** Larger soft banks than three.js default 0.0002. */
-    cloudScale: 0.000055,
-    cloudSpeed: 0.000012,
-    cloudCoverage: 0.32,
-    cloudDensity: 0.48,
-    cloudElevation: 0.28,
+    cloudScale: 0.000045,
+    cloudSpeed: 0.00003,
+    cloudCoverage: 0.62,
+    cloudDensity: 0.9,
+    /** Higher = lower/closer banks — readable in combat-cam sky band. */
+    cloudElevation: 0.55,
     /** Sky bounce only — keep low so White plaster does not wash out. */
-    environmentIntensity: 0.28,
+    environmentIntensity: 0.26,
   },
   /** Stream B — strip AABB + heightfield authoring. */
   landform: {
@@ -443,31 +444,37 @@ export const CONFIG = {
     sunColor: 0xffb060,
     /**
      * Sole realtime light. 2.85+ blew KayKit White walls to HDR clip;
-     * ~1.65 keeps golden rims without chalk plaster.
+     * ~1.15 keeps golden rims without chalk + fog wall.
      */
-    sunIntensity: 1.65,
-    toneMappingExposure: 0.88,
-    sunElevationDeg: 22,
-    /** From west-southwest so the hub→fort path gets long golden rims. */
-    sunAzimuthDeg: -55,
+    sunIntensity: 1.35,
+    toneMappingExposure: 0.78,
+    sunElevationDeg: 18,
+    /**
+     * From southeast (behind when facing fort/−Z). Prior −55 put the HDR sun
+     * disc in the combat-cam upper frame and white-out the approach.
+     */
+    sunAzimuthDeg: 125,
     sunDistanceM: 48,
     shadowExtentM: 55,
     shadowTint: 0x2e1c12,
-    shadowTintAmount: 0.28,
-    highlightTintAmount: 0.03,
-    /** Above lit albedo so walls never bloom; pinpricks still pass. */
-    bloomThreshold: 0.985,
-    bloomStrength: 0.18,
-    bloomRadius: 0.22,
+    shadowTintAmount: 0.3,
+    highlightTintAmount: 0.04,
+    /**
+     * Day bloom off — UnrealBloom runs pre-ACES and turns HDR Sky sun into white-out.
+     * Pinpricks still read as warm emissives; night preset re-enables bloom.
+     */
+    bloomThreshold: 0.998,
+    bloomStrength: 0.06,
+    bloomRadius: 0.14,
     pinprickColor: 0xff7a28,
     pinprickIntensity: 2.2,
     pinprickRadiusM: 0.18,
-    shaftCount: 6,
-    shaftOpacity: 0.12,
+    shaftCount: 8,
+    shaftOpacity: 0.14,
     motePoolSize: 72,
-    /** Aligns with AMB_Z_FOREST / fort approach — mid-strip only. */
-    forestAirMaxZ: 28,
-    forestAirMinZ: -10,
+    /** Wider band so overlook / ridge still gets world shafts. */
+    forestAirMaxZ: 55,
+    forestAirMinZ: -30,
     /**
      * Day = shipped golden-hour (mirrors flat fields). Night = cool low moon for
      * contrast; apply via `applyTimeOfDay` (dev `N`).
@@ -475,22 +482,23 @@ export const CONFIG = {
     tod: {
       day: {
         sunColor: 0xffb060,
-        sunIntensity: 1.65,
-        toneMappingExposure: 0.88,
-        sunElevationDeg: 22,
-        sunAzimuthDeg: -55,
+        sunIntensity: 1.35,
+        toneMappingExposure: 0.78,
+        sunElevationDeg: 18,
+        sunAzimuthDeg: 125,
         shadowTint: 0x2e1c12,
-        shadowTintAmount: 0.28,
+        shadowTintAmount: 0.3,
         highlightTintAmount: 0.03,
-        bloomThreshold: 0.985,
-        bloomStrength: 0.18,
-        bloomRadius: 0.22,
-        shaftOpacity: 0.12,
-        fogColor: 0xc9a66a,
-        fogDensity: 0.022,
-        environmentIntensity: 0.28,
-        skyTurbidity: 7,
-        skyRayleigh: 2.15,
+        bloomThreshold: 0.998,
+        bloomStrength: 0.06,
+        bloomRadius: 0.14,
+        shaftOpacity: 0.14,
+        fogColor: 0x8f7345,
+        fogDensity: 0.01,
+        environmentIntensity: 0.26,
+        /** Soft golden haze — too-low turbidity sharpens a piercing sun disc. */
+        skyTurbidity: 5.2,
+        skyRayleigh: 1.45,
       },
       night: {
         /** Cool moonlight — low key, still walkable silhouettes. */
@@ -498,7 +506,7 @@ export const CONFIG = {
         sunIntensity: 0.38,
         toneMappingExposure: 0.52,
         sunElevationDeg: 28,
-        sunAzimuthDeg: -55,
+        sunAzimuthDeg: 125,
         shadowTint: 0x080c10,
         shadowTintAmount: 0.36,
         highlightTintAmount: 0.03,
