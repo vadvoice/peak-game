@@ -50,6 +50,15 @@ export const CONFIG = {
     timestep: 1 / 60,
     /** Thinner KCC skin for precise holes; raise if mesh clips solids. */
     controllerOffset: 0.05,
+    /** Fence rail short-axis half-thickness (m); landable with top cap. */
+    railHalfThickness: 0.25,
+    /** Flat cap on fence rails so jump can settle on top. */
+    railCapHalfHeight: 0.08,
+    /** Hollow wagon / cart wall plate half-thickness. */
+    shellWallHalfThickness: 0.1,
+    /** Trunk capsule — wide enough that low blocky canopies clip less. */
+    trunkRadiusMin: 0.5,
+    trunkRadiusMax: 0.85,
     /** Walk-on benches/crates (~0.55); barrels (~1.0) still need jump/hop. */
     autostepMaxHeight: 0.85,
     autostepMinWidth: 0.2,
@@ -578,24 +587,9 @@ export const CONFIG = {
       { x: -20.0, z: 46.5, rotY: -0.2 },
       { x: -21.0, z: 54.0, rotY: 0.35 },
     ],
-    fences: [
-      // West croft — gaps toward maidan / path
-      { kind: 'planks', x: -17.5, z: 44.0, rotY: Math.PI / 2 },
-      { kind: 'simple', x: -18.0, z: 50.0, rotY: Math.PI / 2 },
-      { kind: 'planks', x: -17.0, z: 56.0, rotY: 0.1 },
-      { kind: 'simpleLow', x: -14.0, z: 58.5, rotY: -0.05 },
-      { kind: 'simple', x: -22.5, z: 44.5, rotY: 0.05 },
-      { kind: 'planks', x: -23.0, z: 50.5, rotY: Math.PI / 2 },
-      { kind: 'simpleLow', x: -22.0, z: 56.5, rotY: -0.15 },
-      // East croft
-      { kind: 'planks', x: 17.5, z: 44.0, rotY: -Math.PI / 2 },
-      { kind: 'simple', x: 18.5, z: 50.5, rotY: -Math.PI / 2 },
-      { kind: 'planks', x: 17.0, z: 56.5, rotY: 0.12 },
-      { kind: 'simpleLow', x: 14.5, z: 58.0, rotY: 0.2 },
-      { kind: 'simple', x: 24.0, z: 48.0, rotY: -Math.PI / 2 },
-      { kind: 'planks', x: 24.5, z: 54.0, rotY: -0.08 },
-      { kind: 'simpleLow', x: 23.5, z: 60.0, rotY: 0.1 },
-    ],
+    // Croft rings deferred — Kenney segments at ±17–23 sat next to izbas.
+    // House-corner wood stubs are KayKit BrownDark (stripped in seatBounds).
+    fences: [],
     props: [
       { kind: 'bench', x: -4.5, z: 55.5, rotY: 2.6, height: 0.55 },
       { kind: 'anvil', x: 5.5, z: 47.5, rotY: -0.9, height: 0.75 },

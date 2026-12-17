@@ -94,6 +94,23 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(physics.characterMass > 0)) fail('physics.characterMass must be > 0');
   if (!(physics.shoveImpulse > 0)) fail('physics.shoveImpulse must be > 0');
+  if (!(physics.railHalfThickness > 0 && physics.railHalfThickness <= 0.5)) {
+    fail('physics.railHalfThickness must be in (0, 0.5]');
+  }
+  if (!(physics.railCapHalfHeight > 0 && physics.railCapHalfHeight <= 0.3)) {
+    fail('physics.railCapHalfHeight must be in (0, 0.3]');
+  }
+  if (
+    !(physics.shellWallHalfThickness > 0 && physics.shellWallHalfThickness <= 0.4)
+  ) {
+    fail('physics.shellWallHalfThickness must be in (0, 0.4]');
+  }
+  if (!(physics.trunkRadiusMin > 0 && physics.trunkRadiusMin <= physics.trunkRadiusMax)) {
+    fail('physics.trunkRadiusMin must be in (0, trunkRadiusMax]');
+  }
+  if (!(physics.trunkRadiusMax > 0 && physics.trunkRadiusMax <= 1.5)) {
+    fail('physics.trunkRadiusMax must be in (0, 1.5]');
+  }
 
   if (!(combat.saberRange > 0 && combat.saberConeDot >= -1 && combat.saberConeDot <= 1)) {
     fail('combat saberRange/coneDot invalid');

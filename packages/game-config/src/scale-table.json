@@ -641,7 +641,7 @@
       "destructible": true,
       "hp": 56,
       "breakProfile": "wood",
-      "notes": "Kenney verge fence post @ vergeFenceHeight ~1.2; ~2 MainCharacter sabers @ 28 dmg"
+      "notes": "Verge fence HP/shards @ vergeFenceHeight; live block = seatSolid rail (~2 sabers @ 28)"
     },
     "prop-wagon": {
       "shape": "box",
@@ -671,7 +671,7 @@
         0
       ],
       "rotationY": 0,
-      "notes": "local house footprint Y=1.4m xz*0.65 @ houseHeight"
+      "notes": "reference mesh AABB @ houseHeight — live block = seatSolid building band (not this box)"
     },
     "prop-watchtower": {
       "shape": "box",
@@ -686,7 +686,7 @@
         0
       ],
       "rotationY": 0,
-      "notes": "local watchtower footprint Y=1.4m xz*0.65 @ watchtowerHeight"
+      "notes": "reference mesh AABB @ watchtowerHeight — live block = seatSolid building band (not this box)"
     },
     "prop-hub-fence": {
       "shape": "capsule",
@@ -701,7 +701,7 @@
       "destructible": true,
       "hp": 56,
       "breakProfile": "wood",
-      "notes": "Hub yard fence segment; ~2 sabers @ 28; thin capsule so post gaps stay passable"
+      "notes": "Hub yard fence HP/shards; live block = seatSolid rail (railHalfThickness ~0.12)"
     },
     "prop-hub-stall": {
       "shape": "box",

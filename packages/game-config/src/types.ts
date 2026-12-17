@@ -61,6 +61,15 @@ export type PhysicsConfig = {
   gravity: number;
   timestep: number;
   controllerOffset: number;
+  /** Max short-axis half-extent (m) for fence `rail` wall colliders. */
+  railHalfThickness: number;
+  /** Half-height (m) of the flat landing cap on fence rails. */
+  railCapHalfHeight: number;
+  /** Half-thickness (m) of hollow `shell` wagon side walls. */
+  shellWallHalfThickness: number;
+  /** Tree trunk capsule radius clamp (m) — fat enough for low canopy kits. */
+  trunkRadiusMin: number;
+  trunkRadiusMax: number;
   autostepMaxHeight: number;
   autostepMinWidth: number;
   snapToGround: number;
