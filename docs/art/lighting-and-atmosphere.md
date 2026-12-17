@@ -10,11 +10,13 @@
 | --- | --- | --- |
 | Golden-hour sun + shadows | Whole strip | Sole realtime `DirectionalLight` |
 | Sky gradient + soft clouds | Dome follows camera | Sky.js shader |
+| Soft sun corona | Billboard on sun dir | Additive radial sprite (`atmosphere`) |
 | Warm bounce in shaded faces | PBR on kits / characters | `scene.environment` (Sky PMREM bake) |
 | Amber haze depth | Valley → ridge | `FogExp2` + sun-linked tint |
 | Warm-dark shadows, soft highlights | Full frame | Split-tone `ShaderPass` before bloom |
 | Orange chimney glow | Hub izbas + fort roofs | Emissive spheres + strict bloom |
-| Sunbeams + dust | Mid-strip forest band only | Additive quads + instanced motes |
+| God light (crepuscular) | Near player when facing sun | World shaft quads (`forestAir`) — **not** screen-space |
+| Sunbeams + dust | Forest / overlook band | Additive quads + instanced motes |
 
 **HUD / UI** (unchanged by this pass): screen-space only — HP, orders, interact `E` chip, action bar, hurt vignette (CSS). No world lights or post tied to HUD.
 
@@ -23,10 +25,11 @@
 1. **One sun** — no hemisphere, fill, or extra directionals. Indirect light = sky IBL only (`atmosphere.environmentIntensity`).
 2. **Fixed world sun** — direction from `CONFIG.lights.sunElevationDeg` + `sunAzimuthDeg`; shadow frustum follows the player (`syncSun`).
 3. **KayKit White plaster** — tempered at load (`temperPlasterMaterials`) so albedo does not clip under sun + IBL.
-4. **Bloom** — high threshold (`bloomThreshold` ~0.98+) so lit walls do not bloom; only emissive accents pop.
-5. **Exposure** — `toneMappingExposure` below 1.0 when whites run hot; ACES via `OutputPass`.
-6. **Day/night (dev)** — `N` cycles `CONFIG.lights.tod.day|night` via `applyTimeOfDay` (re-bakes sky PMREM, fog, grade, shafts). Boot = day (golden hour). Night hides Sky sun disc and shows a cool moon sphere on the key; brighter readable moonlight preset.
-7. **River** — `MeshPhysicalMaterial` Fresnel via clearcoat + env; no custom water GLSL.
+4. **Bloom** — day `bloomStrength` ~0.06 + threshold ~0.998. Night uses stronger bloom for moon/pinpricks.
+5. **Exposure** — day `toneMappingExposure` ~0.7 (ACES via `OutputPass`); keep below 1.0 when whites run hot.
+6. **No screen-space god rays** — radial luma blur caused blocky shafts + silhouette smear; god light = corona + world shafts only.
+7. **Day/night (dev)** — `N` cycles `CONFIG.lights.tod.day|night` via `applyTimeOfDay` (re-bakes sky PMREM, fog, grade, shafts). Boot = day (golden hour). Night hides Sky sun disc / corona and shows a cool moon sphere on the key.
+8. **River** — `MeshPhysicalMaterial` Fresnel via clearcoat + env; no custom water GLSL.
 
 ## CONFIG map
 
@@ -37,7 +40,7 @@
 | | `shadowTint`, `shadowTintAmount`, `highlightTintAmount` | Post split-tone |
 | | `bloomThreshold`, `bloomStrength`, `bloomRadius` | Pinprick-only bloom |
 | | `pinprick*` | Hub/fort chimney emissive orbs |
-| | `shaftCount`, `shaftOpacity`, `motePoolSize`, `forestAirMinZ`, `forestAirMaxZ` | Forest sunbeams |
+| | `shaftCount`, `shaftOpacity`, `motePoolSize`, `forestAirMinZ`, `forestAirMaxZ` | World shaft quads |
 | | `tod.day` / `tod.night` | Presets copied onto live lights + fog/IBL/sky on `N` |
 | `CONFIG.atmosphere` | `fogColor`, `fogDensity`, `sunLinkedFog`, `hazeHeight*` | Exp2 haze (live) |
 | | `cloudScale`, `cloudSpeed`, `cloudCoverage`, `cloudDensity`, `cloudElevation` | Sky.js clouds (scale ↓ = larger banks) |
@@ -52,13 +55,13 @@ Types: `packages/game-config/src/types.ts` (`LightsConfig`, `AtmosphereConfig`, 
 ```text
 apps/game/src/rendering/
   lights.ts           addLights() → { sun }; syncSun(sun, target)
-  atmosphere.ts       createAtmosphere → sky + PMREM + fog; rebakeEnvironment on TOD
+  atmosphere.ts       createAtmosphere → sky + corona + PMREM + fog; rebakeEnvironment on TOD
   timeOfDay.ts        applyTimeOfDay / toggleTimeOfDay (dev N)
   fog.ts              syncAtmosphereFog — sun-tinted Exp2
   createRenderer.ts   WebGL + ACES + exposure from CONFIG
   createComposer.ts   RenderPass → split-tone → UnrealBloomPass → OutputPass; applyLightsGrade
   pinpricks.ts        Orange emissive at chimney XY (dressChunk smoke source list)
-  forestAir.ts        Mid-strip shafts + motes; setTod for night opacity 0
+  forestAir.ts        Player-anchored shaft quads + motes; setTod for night opacity 0
 
 apps/game/src/world/riverWater.ts
   MeshPhysicalMaterial clearcoat + env Fresnel
@@ -72,20 +75,40 @@ main.ts (frame order)
 
 Boot: `syncSun` once at origin before `createAtmosphere` so the PMREM bake matches sun direction.
 
+## Day shipped baseline (2026-12-17)
+
+| Knob | Day value | Notes |
+| --- | --- | --- |
+| `sunIntensity` | 1.2 | Less chalk on plaster/foliage |
+| `toneMappingExposure` | 0.7 | Was 0.88 |
+| `sunAzimuthDeg` | 125 | SE / behind fort approach |
+| `sunElevationDeg` | 18 | Low golden hour |
+| `environmentIntensity` | 0.22 | Was 0.28 |
+| `fogColor` / `fogDensity` | `0x8f7345` / 0.01 | Darker amber, thin Exp2 |
+| `bloomThreshold` / `strength` / `radius` | 0.998 / 0.06 / 0.14 | Pinprick-only |
+| `skyTurbidity` / `skyRayleigh` | 5.2 / 1.45 | Soft golden haze |
+| `shaftOpacity` | 0.14 | World god-light beams |
+| `cloudCoverage` / `density` / `elevation` / `speed` | 0.62 / 0.9 / 0.55 / 0.00003 | Drifting banks |
+| Sky mie / disc / clamp | 0.0022 / 0.68 / disc 0.22 / HDR≤1.35 | Soft disc + corona sprite |
+
 ## Tuning playbook
 
 | Symptom | Try first |
 | --- | --- |
+| White-out / amber fog wall | ↓ Sky HDR clamp / disc; ↓ `fogDensity`; ↓ bloom / exposure |
 | White walls / chalk bloom | ↓ `sunIntensity`, ↓ `environmentIntensity`, ↓ `toneMappingExposure`; ↑ `bloomThreshold` |
-| Flat, muddy midtones | Slight ↑ `sunIntensity` (≤1.8) or ↑ `environmentIntensity` (≤0.35) |
+| Flat, muddy midtones | Slight ↑ `sunIntensity` (≤1.5) or ↑ `environmentIntensity` (≤0.28) |
+| Clouds washed / invisible | ↑ `cloudCoverage` / `cloudDensity`; ↓ `skyTurbidity` |
 | Clouds too fine / huge | Adjust `cloudScale` (default `0.000055` vs three.js `0.0002`) |
 | Faces too dark in backlight | ↑ `environmentIntensity` only — still one sun |
-| Beams too strong | ↓ `shaftOpacity`; narrow Z with `forestAirMinZ` / `MaxZ` |
+| Beams too strong | ↓ `shaftOpacity` |
+| God light missing | Face sun; ↑ `shaftOpacity`; check forestAir Z band |
 | Orange dots too loud | ↓ `pinprickIntensity` or `bloomStrength` |
+| Blocky / smeared shafts | Do **not** re-add screen-space radial god rays |
 
 ## Out of scope (current)
 
-- Second realtime light / HemisphereLight, point/spot shadows, HDR file IBL, volumetric raymarch / radial god-ray pass, foliage wrap/wind shaders, distance-mass window glow, character `layers` rim light.
+- Second realtime light / HemisphereLight, point/spot shadows, HDR file IBL, volumetric raymarch / **screen-space radial god-ray pass**, foliage wrap/wind shaders, distance-mass window glow, character `layers` rim light.
 
 ## Related
 
