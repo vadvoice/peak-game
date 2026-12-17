@@ -37,6 +37,7 @@
 - **Hostile fight read (2026-12-17):** Three archetypes (`shieldGuard` / `twoHandBrute` / `lightRaider`) — [hostile-archetype-matrix.md](docs/art/hostile-archetype-matrix.md); single ground **life ring** = HP; windup **telegraph** separate; shield brace + KayKit `shield_round`.
 - **Ally anim + HP (2026-12-16):** Shared KayKit pack + `allyCombatFeel` — melee `clipEndAt`, kick/punch by `slotIndex`, `Hit_B`, `Death_A|B`; Kozak `allyMaxHp` / guard scale / corpse despawn; reform revives survivors.
 - **Golden-hour lighting (2026-12-17):** Sole `DirectionalLight` (world-fixed sun) + Sky PMREM as bounce (`environmentIntensity`); no hemi/fill; warm-dark split-tone + high-threshold bloom; hub/fort orange pinpricks; mid-strip sunbeams + motes; Sky.js clouds scaled for strip — `CONFIG.lights` / `CONFIG.atmosphere`.
+- **Day/night TOD + river Fresnel (2026-12-17):** Dev `N` cycles `CONFIG.lights.tod.day|night` (re-bake PMREM, fog, grade, shafts); river uses `MeshPhysicalMaterial` clearcoat/env Fresnel — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
 
 ## Repository Layout
 
