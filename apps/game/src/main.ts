@@ -55,8 +55,10 @@ import { createPhysicsDebugRenderer } from './physics/debugRenderer';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createMainCharacter } from './player/mainCharacterController';
 import { createAtmosphere } from './rendering/atmosphere';
+import { createComposer } from './rendering/createComposer';
+import { createForestAir } from './rendering/forestAir';
 import { createRenderer } from './rendering/createRenderer';
-import { addLights, syncKeyAndFill } from './rendering/lights';
+import { addLights, syncSun } from './rendering/lights';
 import { createActionBar } from './ui/actionBar';
 import {
   createInteractWorldPrompt,
@@ -102,8 +104,12 @@ async function boot(): Promise<void> {
   preloadSfx();
 
   const { renderer, scene, camera } = createRenderer(app);
-  const { sun, fill } = addLights(scene);
-  const atmosphere = createAtmosphere(scene, sun);
+  const { sun } = addLights(scene);
+  // Seed sun before sky PMREM bake so IBL matches golden-hour direction.
+  syncSun(sun, new THREE.Vector3(0, 0, 0));
+  const atmosphere = createAtmosphere(scene, sun, renderer);
+  const composer = createComposer(renderer, scene, camera);
+  const forestAir = createForestAir(scene);
 
   const physics = await createPhysicsWorld();
   const debris = createDebrisPool(physics, scene);
@@ -119,6 +125,7 @@ async function boot(): Promise<void> {
   });
   const destructibles: DestructibleProp[] = strip.destructibles;
   const chimneySmoke = strip.smoke;
+  const pinpricks = strip.pinpricks;
   const hireHub = await createHireHub(
     physics,
     scene,
@@ -581,6 +588,7 @@ async function boot(): Promise<void> {
     commandFeel.update(dt);
     dust.update(dt);
     chimneySmoke.update(dt);
+    pinpricks.update(dt);
     projectiles.update(dt);
     trails.update(dt);
     vignette.update(dt);
@@ -902,14 +910,15 @@ async function boot(): Promise<void> {
       death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
-    // Backlight key + front fill after camera settles (Sky/fog follow sun→target).
-    syncKeyAndFill(sun, fill, camera, target);
+    // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.
+    syncSun(sun, target);
     atmosphere.update(dt);
+    forestAir.update(dt, t.z, sun, camera);
 
     interactPrompt.layout(camera, renderer.domElement);
 
     input.endFrame();
-    renderer.render(scene, camera);
+    composer.render();
   });
 }
 

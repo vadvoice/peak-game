@@ -10,7 +10,11 @@ import {
   type HubPropKind,
   type HubPropPlacement,
 } from '@peak/game-config';
-import { loadGltf, tintWarmAmber } from '../assets/loadGltf';
+import {
+  loadGltf,
+  temperPlasterMaterials,
+  tintWarmAmber,
+} from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from '../world/debrisPool';
 import {
@@ -150,6 +154,16 @@ export async function createHireHub(
   await Promise.all(
     [...uniqueUrls].map(async (url) => {
       const gltf = await loadGltf(url);
+      // KayKit White plaster clips under sun+IBL — cream + roughen once on template.
+      if (
+        url.includes('/house.') ||
+        url.includes('/well.') ||
+        url.includes('/market.') ||
+        url.includes('/lumbermill.') ||
+        url.includes('/watchtower.')
+      ) {
+        temperPlasterMaterials(gltf.scene);
+      }
       loaded.set(url, gltf.scene);
     }),
   );

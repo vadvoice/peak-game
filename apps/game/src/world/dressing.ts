@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
-import { loadGltf } from '../assets/loadGltf';
+import { loadGltf, temperPlasterMaterials } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
 import {
@@ -57,6 +57,9 @@ export async function addFortBuildings(
     loadGltf('/models/environment/watchtower.glb'),
     loadGltf('/models/environment/well.glb'),
   ]);
+  temperPlasterMaterials(houseGltf.scene);
+  temperPlasterMaterials(towerGltf.scene);
+  temperPlasterMaterials(wellGltf.scene);
 
   const houseH = targetHeightFor('shipped-house', CONFIG.world);
   const towerH = targetHeightFor('shipped-watchtower', CONFIG.world);

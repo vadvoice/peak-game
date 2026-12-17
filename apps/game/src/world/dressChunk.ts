@@ -1,6 +1,10 @@
 import { CONFIG } from '@peak/game-config';
 import type * as THREE from 'three';
 import type { PhysicsWorld } from '../physics/world';
+import {
+  createOrangePinpricks,
+  type OrangePinpricks,
+} from '../rendering/pinpricks';
 import { buildStripChunk } from './buildStripChunk';
 import { createChimneySmoke, type ChimneySmoke } from './chimneySmoke';
 import type { DebrisPool } from './debrisPool';
@@ -25,10 +29,11 @@ export type DressChunkArgs = {
 export type DressChunkResult = {
   destructibles: DestructibleProp[];
   smoke: ChimneySmoke;
+  pinpricks: OrangePinpricks;
 };
 
 /**
- * Stream D midground: river → strip dress → chimney smoke.
+ * Stream D midground: river → strip dress → chimney smoke + orange pinpricks.
  * Compose calls this after landform sampler exists.
  */
 export async function dressChunk(
@@ -60,6 +65,7 @@ export async function dressChunk(
     })),
   ];
   const smoke = createChimneySmoke(scene, smokeSources);
+  const pinpricks = createOrangePinpricks(scene, smokeSources);
 
-  return { destructibles, smoke };
+  return { destructibles, smoke, pinpricks };
 }

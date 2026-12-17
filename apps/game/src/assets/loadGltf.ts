@@ -108,6 +108,29 @@ export function placeProp(
   return applied;
 }
 
+/**
+ * Soften KayKit White / near-white plaster so PBR + sun does not clip to chalk.
+ * Call on building kits (house, tower, market) — not characters.
+ */
+export function temperPlasterMaterials(root: THREE.Object3D): void {
+  const cream = new THREE.Color(0xe2d0b4);
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of mats) {
+      if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+      const lum =
+        mat.color.r * 0.2126 + mat.color.g * 0.7152 + mat.color.b * 0.0722;
+      const namedWhite = /white/i.test(mat.name);
+      if (!namedWhite && lum < 0.78) continue;
+      mat.color.lerp(cream, namedWhite ? 0.5 : 0.35);
+      mat.roughness = Math.max(mat.roughness, 0.82);
+      mat.envMapIntensity = Math.min(mat.envMapIntensity, 0.3);
+      mat.metalness = Math.min(mat.metalness, 0.05);
+    }
+  });
+}
+
 /** Warm amber tint for Kenney-style material colors (art brief autumn). */
 export function tintWarmAmber(root: THREE.Object3D): void {
   const amber = new THREE.Color(0xd48420);
