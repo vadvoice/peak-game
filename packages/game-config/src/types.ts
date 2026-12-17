@@ -493,6 +493,13 @@ export type LandformConfig = {
   waterSurfaceOffsetM: number;
   /** Overlook ridge peak height (m). */
   overlookHeightM: number;
+  /**
+   * Perimeter mountain rim peak height (m) — raises heightfield at strip AABB
+   * edges so the playable world does not cliff into void.
+   */
+  edgeRaiseHeightM: number;
+  /** Inward feather width of the perimeter rim (m). */
+  edgeRaiseWidthM: number;
   /** Forced AP overrides for L7 stamps / overlook spine. */
   aps: StripActionPoints;
   /** Hire-hub stamp radii (inner flatten / outer feather), m. */

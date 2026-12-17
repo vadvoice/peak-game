@@ -14,8 +14,12 @@ export type DistanceMass = {
 
 /** Local instance budgets — keep far proxies cheap (few draw calls). */
 const NEAR_RIDGE_COUNT = 28;
+/** Extra near ridges hugging the strip min-Z edge (past fort / sky wash). */
+const MIN_Z_RIDGE_COUNT = 10;
 const FAR_RIDGE_COUNT = 20;
 const TREE_CARD_COUNT = 96;
+/** Extra tree cards stacked on the min-Z near ring behind the end-cap wall. */
+const MIN_Z_TREE_CARD_COUNT = 28;
 const NEAR_PAD_M = 14;
 const FAR_RING_SCALE = 1.35;
 
@@ -147,7 +151,8 @@ export function createDistanceMass(
   });
   // +proxy ring (≤16 Chebyshev-d=2 cells) so F seeds never overflow the pool.
   const proxyBudget = proxyRing?.chunkIds.length ?? 0;
-  const ridgeTotal = NEAR_RIDGE_COUNT + FAR_RIDGE_COUNT + proxyBudget;
+  const ridgeTotal =
+    NEAR_RIDGE_COUNT + MIN_Z_RIDGE_COUNT + FAR_RIDGE_COUNT + proxyBudget;
   const ridges = new THREE.InstancedMesh(hillGeo, ridgeMat, ridgeTotal);
   ridges.castShadow = false;
   ridges.receiveShadow = false;
@@ -163,7 +168,8 @@ export function createDistanceMass(
     side: THREE.DoubleSide,
     fog: true,
   });
-  const trees = new THREE.InstancedMesh(treeGeo, treeMat, TREE_CARD_COUNT);
+  const treeTotal = TREE_CARD_COUNT + MIN_Z_TREE_CARD_COUNT;
+  const trees = new THREE.InstancedMesh(treeGeo, treeMat, treeTotal);
   trees.castShadow = false;
   trees.receiveShadow = false;
   trees.frustumCulled = true;
@@ -206,6 +212,24 @@ export function createDistanceMass(
     placeRidge(px, pz, sx, sy, sz, rand() * Math.PI * 2);
   }
 
+  // Min-Z end-cap ridges — denser hill mass behind fort so sky wash has a soft backstop.
+  const minZEdge = stripCenterZ - halfL - NEAR_PAD_M;
+  for (let i = 0; i < MIN_Z_RIDGE_COUNT; i++) {
+    const t = (i + 0.2 * rand()) / MIN_Z_RIDGE_COUNT;
+    let x = -halfW - NEAR_PAD_M * 0.5 + t * (stripWidthM + NEAR_PAD_M);
+    let z = minZEdge - 4 - rand() * 12;
+    const dist = Math.hypot(x, z - stripCenterZ);
+    if (dist < proxyStartM) {
+      const s = proxyStartM / Math.max(dist, 1e-3);
+      x *= s;
+      z = stripCenterZ + (z - stripCenterZ) * s;
+    }
+    const sx = 11 + rand() * 16;
+    const sy = 6 + rand() * 9;
+    const sz = 9 + rand() * 14;
+    placeRidge(x, z, sx, sy, sz, rand() * Math.PI * 2);
+  }
+
   // Far mass — elliptical ring past proxyStartM for layered silhouettes.
   for (let i = 0; i < FAR_RIDGE_COUNT; i++) {
     const angle = (i / FAR_RIDGE_COUNT) * Math.PI * 2 + rand() * 0.08;
@@ -245,10 +269,30 @@ export function createDistanceMass(
   ridges.instanceMatrix.needsUpdate = true;
 
   // Tree cards clustered on both rings, facing strip center (static billboard cards).
+  let treeIdx = 0;
+  const placeTreeCard = (x0: number, z0: number, near: boolean): void => {
+    if (treeIdx >= treeTotal) return;
+    let x = x0;
+    let z = z0;
+    const dist = Math.hypot(x, z - stripCenterZ);
+    if (near && dist < proxyStartM * 0.92) {
+      const s = (proxyStartM * 0.92) / Math.max(dist, 1e-3);
+      x *= s;
+      z = stripCenterZ + (z - stripCenterZ) * s;
+    }
+    const ground = sampler.sampleHeight(x, z);
+    const scale = near ? 3.2 + rand() * 4.5 : 5 + rand() * 7;
+    // Face strip center (+Z → look at center) so cards read from the play strip.
+    const yaw = Math.atan2(-x, stripCenterZ - z);
+    _dummy.position.set(x, ground, z);
+    _dummy.rotation.set(0, yaw, 0);
+    _dummy.scale.set(scale, scale * (0.85 + rand() * 0.4), scale);
+    _dummy.updateMatrix();
+    trees.setMatrixAt(treeIdx++, _dummy.matrix);
+  };
+
   for (let i = 0; i < TREE_CARD_COUNT; i++) {
     const near = i < TREE_CARD_COUNT * 0.55;
-    let x: number;
-    let z: number;
     if (near) {
       const u = (i + rand()) / (TREE_CARD_COUNT * 0.55);
       const p = pointOnExpandedAabb(
@@ -258,14 +302,7 @@ export function createDistanceMass(
         stripCenterZ,
         NEAR_PAD_M + 4 + rand() * 10,
       );
-      x = p.x;
-      z = p.z;
-      const dist = Math.hypot(x, z - stripCenterZ);
-      if (dist < proxyStartM * 0.92) {
-        const s = (proxyStartM * 0.92) / Math.max(dist, 1e-3);
-        x *= s;
-        z = stripCenterZ + (z - stripCenterZ) * s;
-      }
+      placeTreeCard(p.x, p.z, true);
     } else {
       const angle = (i / TREE_CARD_COUNT) * Math.PI * 2 + rand() * 0.2;
       const p = pointOnFarEllipse(
@@ -276,20 +313,24 @@ export function createDistanceMass(
         proxyStartM,
         (rand() - 0.35) * 0.18,
       );
-      x = p.x;
-      z = p.z;
+      placeTreeCard(p.x, p.z, false);
     }
-
-    const ground = sampler.sampleHeight(x, z);
-    const scale = near ? 3.2 + rand() * 4.5 : 5 + rand() * 7;
-    // Face strip center (+Z → look at center) so cards read from the play strip.
-    const yaw = Math.atan2(-x, stripCenterZ - z);
-    _dummy.position.set(x, ground, z);
-    _dummy.rotation.set(0, yaw, 0);
-    _dummy.scale.set(scale, scale * (0.85 + rand() * 0.4), scale);
-    _dummy.updateMatrix();
-    trees.setMatrixAt(i, _dummy.matrix);
   }
+
+  // Dense min-Z tree-card belt behind the real end-cap forest wall.
+  for (let i = 0; i < MIN_Z_TREE_CARD_COUNT; i++) {
+    const t = (i + rand()) / MIN_Z_TREE_CARD_COUNT;
+    let x = -halfW - 6 + t * (stripWidthM + 12) + (rand() - 0.5) * 4;
+    let z = minZEdge - 2 - rand() * 18;
+    const dist = Math.hypot(x, z - stripCenterZ);
+    if (dist < proxyStartM * 0.88) {
+      const s = (proxyStartM * 0.88) / Math.max(dist, 1e-3);
+      x *= s;
+      z = stripCenterZ + (z - stripCenterZ) * s;
+    }
+    placeTreeCard(x, z, true);
+  }
+  trees.count = treeIdx;
   trees.instanceMatrix.needsUpdate = true;
 
   root.add(ridges);

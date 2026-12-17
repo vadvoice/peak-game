@@ -393,6 +393,9 @@ export const CONFIG = {
     riverHalfWidthM: 3.6,
     waterSurfaceOffsetM: 0.12,
     overlookHeightM: 4.6,
+    /** Perimeter mountain rim — blocks fall-off past strip AABB. */
+    edgeRaiseHeightM: 12,
+    edgeRaiseWidthM: 16,
     /** Forced AP overrides (WORLD-GEN L5/L7) — strip V0. */
     aps: {
       hireHub: { x: 0, z: 50 },

@@ -1093,6 +1093,132 @@
     "notes": "Extra verge rock."
   },
   {
+    "id": "shipped-cliff-large-rock",
+    "path": "apps/game/public/models/nature/cliff_large_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — cliff_large_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge mountain wall mass."
+  },
+  {
+    "id": "shipped-cliff-block-rock",
+    "path": "apps/game/public/models/nature/cliff_block_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — cliff_block_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge cliff block."
+  },
+  {
+    "id": "shipped-cliff-half-rock",
+    "path": "apps/game/public/models/nature/cliff_half_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — cliff_half_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge cliff half."
+  },
+  {
+    "id": "shipped-cliff-block-slope-rock",
+    "path": "apps/game/public/models/nature/cliff_blockSlope_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — cliff_blockSlope_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge cliff slope."
+  },
+  {
+    "id": "shipped-cliff-top-rock",
+    "path": "apps/game/public/models/nature/cliff_top_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — cliff_top_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge cliff top."
+  },
+  {
+    "id": "shipped-rock-tall-a",
+    "path": "apps/game/public/models/nature/rock_tallA.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — rock_tallA",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge tall rock filler."
+  },
+  {
+    "id": "shipped-rock-tall-c",
+    "path": "apps/game/public/models/nature/rock_tallC.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — rock_tallC",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge tall rock filler."
+  },
+  {
+    "id": "shipped-rock-tall-e",
+    "path": "apps/game/public/models/nature/rock_tallE.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — rock_tallE",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge tall rock filler."
+  },
+  {
+    "id": "shipped-rock-tall-g",
+    "path": "apps/game/public/models/nature/rock_tallG.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — rock_tallG",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge tall rock filler."
+  },
+  {
     "id": "shipped-barrel",
     "path": "apps/game/public/models/props/Barrel.gltf",
     "role": "environment-prop",

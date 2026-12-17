@@ -8,6 +8,7 @@ import type {
   DestructibleBreakBudget,
   DestructibleProp,
 } from './destructibles';
+import { addStripEdgeCap } from './edgeCap';
 import { addGrassClumps, addNatureKitProps } from './foliage';
 import { mountSolid } from './seatSolid';
 import type { HeightSampler } from './types';
@@ -137,5 +138,7 @@ export async function buildStripChunk(
   );
   await addGrassClumps(scene, sampler, softFoliage);
   await addNatureKitProps(physics, scene, sampler);
+  // Perimeter mountains + containment walls — finish strip edge, no void fall-off
+  await addStripEdgeCap(physics, scene, sampler);
   return destructibles;
 }

@@ -153,6 +153,34 @@ export async function addGrassClumps(
       softFoliage?.registerInstance(instanced, idx, x, z);
     }
 
+    // North end-cap understory — fill canopy gaps past fort so sky wash doesn't flash through
+    const endCapBudget = Math.max(
+      2,
+      Math.floor(src.slope * (src.h > grassH * 1.4 ? 0.22 : 0.1)),
+    );
+    let endCapPlaced = 0;
+    let endCapAttempts = 0;
+    while (
+      endCapPlaced < endCapBudget &&
+      placed < count &&
+      endCapAttempts < endCapBudget * 14
+    ) {
+      endCapAttempts++;
+      const side = rand() > 0.5 ? 1 : -1;
+      const x = side * (8 + rand() * 22);
+      const z = -65 + rand() * 25;
+      if (blocksPlayCorridor(x, z)) continue;
+      if (Math.abs(x) < 7) continue;
+      _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+      const s = baseScale * (0.75 + rand() * 0.9);
+      const sy = s * (0.85 + rand() * 0.4);
+      _dummy.position.set(x, plantY(x, z, sy), z);
+      _dummy.scale.set(s, sy, s);
+      _dummy.updateMatrix();
+      instanced.setMatrixAt(placed++, _dummy.matrix);
+      endCapPlaced++;
+    }
+
     // Slope / ridge / river-bank fill (rejection sample; denser farther from towns)
     let attempts = 0;
     const maxAttempts = src.slope * 12;
@@ -167,7 +195,9 @@ export async function addGrassClumps(
       const y = sampler.sampleHeight(x, z);
       const bank = nearRiverBank(x, z);
       const ridge = x < -16 && z > 0 && z < 55;
-      const slopeHint = Math.abs(y) > 0.45 || bank || ridge || Math.abs(x) > 8;
+      const endCap = z < -40 && z > -65 && Math.abs(x) > 8;
+      const slopeHint =
+        Math.abs(y) > 0.45 || bank || ridge || endCap || Math.abs(x) > 8;
       if (!slopeHint && rand() > 0.35) continue;
 
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
@@ -313,12 +343,49 @@ export async function addNatureKitProps(
     { kind: 'cone', x: 14.5, z: -33, canopyT: 0.4, rotY: 0.8 },
     { kind: 'thin', x: -6.5, z: -36, canopyT: 0.3, rotY: 2.0 },
     { kind: 'oak', x: 7.0, z: -37, canopyT: 0.25, rotY: 1.0 },
+    // North strip end-cap — forest on rising mountain rim past fort
+    { kind: 'tall', x: -18.0, z: -42, canopyT: 0.95, rotY: 0.4 },
+    { kind: 'fat', x: 17.5, z: -43, canopyT: 0.9, rotY: 1.8 },
+    { kind: 'oak', x: -12.0, z: -44, canopyT: 0.85, rotY: 2.3 },
+    { kind: 'tall', x: 11.5, z: -45, canopyT: 0.92, rotY: 0.7 },
+    { kind: 'fat', x: -22.0, z: -47, canopyT: 0.8, rotY: 1.2 },
+    { kind: 'oak', x: 21.0, z: -48, canopyT: 0.88, rotY: 2.6 },
+    { kind: 'detailed', x: -9.5, z: -49, canopyT: 0.75, rotY: 0.3 },
+    { kind: 'tall', x: 9.0, z: -50, canopyT: 0.98, rotY: 1.5 },
+    { kind: 'fat', x: -15.5, z: -52, canopyT: 0.82, rotY: 2.0 },
+    { kind: 'oak', x: 16.0, z: -53, canopyT: 0.9, rotY: 0.9 },
+    { kind: 'tall', x: -24.5, z: -55, canopyT: 0.95, rotY: 1.7 },
+    { kind: 'fat', x: 23.5, z: -56, canopyT: 0.85, rotY: 0.2 },
+    { kind: 'oak', x: -11.0, z: -57, canopyT: 0.88, rotY: 2.4 },
+    { kind: 'tall', x: 12.5, z: -58, canopyT: 0.96, rotY: 1.1 },
+    { kind: 'fat', x: -19.0, z: -60, canopyT: 0.78, rotY: 0.6 },
+    { kind: 'oak', x: 18.5, z: -61, canopyT: 0.86, rotY: 2.1 },
+    { kind: 'tall', x: -14.0, z: -63, canopyT: 0.94, rotY: 1.4 },
+    { kind: 'fat', x: 14.5, z: -64, canopyT: 0.9, rotY: 0.5 },
+    { kind: 'oak', x: -26.0, z: -62, canopyT: 0.8, rotY: 2.8 },
+    { kind: 'tall', x: 25.5, z: -65, canopyT: 0.92, rotY: 1.9 },
+    // South rim behind hub + east/west flank mountain dress
+    { kind: 'tall', x: -20.0, z: 78, canopyT: 0.9, rotY: 0.5 },
+    { kind: 'fat', x: 18.0, z: 80, canopyT: 0.85, rotY: 1.6 },
+    { kind: 'oak', x: -12.0, z: 82, canopyT: 0.88, rotY: 2.2 },
+    { kind: 'tall', x: 14.0, z: 84, canopyT: 0.95, rotY: 0.8 },
+    { kind: 'fat', x: -28.0, z: 76, canopyT: 0.8, rotY: 1.1 },
+    { kind: 'oak', x: 27.0, z: 77, canopyT: 0.82, rotY: 2.7 },
+    { kind: 'tall', x: -32.0, z: 20, canopyT: 0.9, rotY: 0.3 },
+    { kind: 'fat', x: -33.0, z: 0, canopyT: 0.85, rotY: 1.4 },
+    { kind: 'oak', x: -31.5, z: -20, canopyT: 0.88, rotY: 2.0 },
+    { kind: 'tall', x: -32.5, z: -40, canopyT: 0.92, rotY: 0.7 },
+    { kind: 'fat', x: 32.0, z: 25, canopyT: 0.86, rotY: 1.9 },
+    { kind: 'oak', x: 33.0, z: 5, canopyT: 0.84, rotY: 0.4 },
+    { kind: 'tall', x: 31.5, z: -15, canopyT: 0.9, rotY: 2.3 },
+    { kind: 'fat', x: 32.5, z: -35, canopyT: 0.88, rotY: 1.2 },
   ];
 
   // Procedural slope / ridge / bank trees — every trunk blocks.
   const slopeTreeN = CONFIG.landform.slopeTreeCount;
+  const handTreeN = trees.length;
   let treeAttempts = 0;
-  while (trees.length < 26 + slopeTreeN && treeAttempts < slopeTreeN * 20) {
+  while (trees.length < handTreeN + slopeTreeN && treeAttempts < slopeTreeN * 20) {
     treeAttempts++;
     const roll = rand();
     let x: number;
@@ -375,6 +442,13 @@ export async function addNatureKitProps(
     { kind: 'smallB', x: -4.5, z: -14, h: rockHeight * 1.1, rotY: 2.0 },
     { kind: 'largeA', x: 5.5, z: -19, h: rockHeight * 1.2, rotY: 0.6 },
     { kind: 'smallA', x: -5.2, z: -23, h: rockHeight, rotY: 1.5 },
+    // North end-cap ground fill (flanks only — keep gate throat clear)
+    { kind: 'largeA', x: -10.5, z: -46, h: rockHeight * 1.15, rotY: 0.8 },
+    { kind: 'largeA', x: 11.0, z: -51, h: rockHeight * 1.1, rotY: 2.1 },
+    { kind: 'smallB', x: -16.5, z: -54, h: rockHeight * 1.05, rotY: 1.3 },
+    { kind: 'smallA', x: 15.0, z: -59, h: rockHeight, rotY: 0.4 },
+    { kind: 'largeA', x: -8.5, z: -62, h: rockHeight * 1.2, rotY: 2.5 },
+    { kind: 'smallB', x: 9.5, z: -64, h: rockHeight * 1.1, rotY: 1.0 },
   ];
 
   const rockKinds: RockKind[] = ['smallA', 'smallB', 'largeA'];

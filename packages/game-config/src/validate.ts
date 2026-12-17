@@ -696,6 +696,12 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('landform fortStampInnerM/OuterM invalid');
   }
+  if (!(landform.edgeRaiseHeightM > 0 && landform.edgeRaiseHeightM < 40)) {
+    fail('landform.edgeRaiseHeightM must be in (0, 40)');
+  }
+  if (!(landform.edgeRaiseWidthM > 4 && landform.edgeRaiseWidthM < 40)) {
+    fail('landform.edgeRaiseWidthM must be in (4, 40)');
+  }
   if (!(landform.slopeGrassCount >= 0)) {
     fail('landform.slopeGrassCount must be >= 0');
   }

@@ -169,6 +169,33 @@ function overlookRaise(x: number, z: number, peak: number): number {
   return peak * along * lateral * pathGuard * hubGuard;
 }
 
+/**
+ * Perimeter mountain rim inside the strip AABB.
+ * Applied after play stamps so hub/fort/path stay flat while edges rise into walls.
+ */
+function edgeRaise(
+  x: number,
+  z: number,
+  peak: number,
+  width: number,
+): number {
+  const lf = CONFIG.landform;
+  const halfW = lf.stripWidthM * 0.5;
+  const halfL = lf.stripLengthM * 0.5;
+  const minZ = lf.stripCenterZ - halfL;
+  const maxZ = lf.stripCenterZ + halfL;
+  const dEdge = Math.min(halfW - Math.abs(x), z - minZ, maxZ - z);
+  if (dEdge >= width) return 0;
+  const t = 1 - smoothstep(0, width, Math.max(0, dEdge));
+  // Jagged mountain silhouette along the rim
+  const jagged =
+    0.55 +
+    0.45 *
+      (0.5 +
+        0.5 * Math.sin(x * 0.31 + z * 0.17) * Math.cos(x * 0.09 - z * 0.22));
+  return peak * t * t * jagged;
+}
+
 /** Soft mid-strip knolls so approach/east flanks undulate (not only west overlook). */
 function approachKnolls(x: number, z: number): number {
   // East flank between path and river
@@ -242,6 +269,9 @@ function authorHeight(x: number, z: number): number {
   );
   // Fort approach slab widen (gate choke)
   h = stampCorridor(h, x, z, 9, -38, -16, 3.5, 0);
+
+  // Perimeter rim last — mountain walls at strip AABB so hero cannot walk into void
+  h += edgeRaise(x, z, lf.edgeRaiseHeightM, lf.edgeRaiseWidthM);
 
   return h;
 }
