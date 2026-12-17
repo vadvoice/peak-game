@@ -56,7 +56,7 @@ import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createMainCharacter } from './player/mainCharacterController';
 import { createAtmosphere } from './rendering/atmosphere';
 import { createRenderer } from './rendering/createRenderer';
-import { addLights } from './rendering/lights';
+import { addLights, syncKeyAndFill } from './rendering/lights';
 import { createActionBar } from './ui/actionBar';
 import {
   createInteractWorldPrompt,
@@ -102,7 +102,7 @@ async function boot(): Promise<void> {
   preloadSfx();
 
   const { renderer, scene, camera } = createRenderer(app);
-  const sun = addLights(scene);
+  const { sun, fill } = addLights(scene);
   const atmosphere = createAtmosphere(scene, sun);
 
   const physics = await createPhysicsWorld();
@@ -873,8 +873,6 @@ async function boot(): Promise<void> {
 
     const t = mainCharacter.body.translation();
     target.set(t.x, t.y, t.z);
-    sun.target.position.copy(target);
-    sun.position.set(target.x + 18, target.y + 32, target.z + 20);
 
     // Region beds + music: south hub calm vs fort approach / skirmish.
     setAmbience(ambienceIdForZ(t.z));
@@ -904,6 +902,8 @@ async function boot(): Promise<void> {
       death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
+    // Backlight key + front fill after camera settles (Sky/fog follow sun→target).
+    syncKeyAndFill(sun, fill, camera, target);
     atmosphere.update(dt);
 
     interactPrompt.layout(camera, renderer.domElement);

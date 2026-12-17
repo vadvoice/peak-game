@@ -740,6 +740,42 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(lights.hemiIntensity >= 0 && lights.sunIntensity >= 0)) {
     fail('light intensities must be >= 0');
   }
+  if (!(lights.fillIntensity >= 0)) fail('lights.fillIntensity must be >= 0');
+  if (!(lights.sunElevationDeg > 0 && lights.sunElevationDeg < 90)) {
+    fail('lights.sunElevationDeg must be in (0, 90)');
+  }
+  if (!(Number.isFinite(lights.sunAzimuthFromCameraDeg))) {
+    fail('lights.sunAzimuthFromCameraDeg must be finite');
+  }
+  if (!(lights.sunDistanceM > 0)) fail('lights.sunDistanceM must be > 0');
+  if (!(lights.shadowExtentM > 0)) fail('lights.shadowExtentM must be > 0');
+  if (
+    !(lights.shadowTintAmount >= 0 && lights.shadowTintAmount <= 1) ||
+    !(lights.highlightTintAmount >= 0 && lights.highlightTintAmount <= 1)
+  ) {
+    fail('lights shadow/highlight tint amounts must be in [0, 1]');
+  }
+  if (!(lights.bloomThreshold >= 0 && lights.bloomThreshold <= 1)) {
+    fail('lights.bloomThreshold must be in [0, 1]');
+  }
+  if (!(lights.bloomStrength >= 0 && lights.bloomRadius >= 0)) {
+    fail('lights.bloomStrength/bloomRadius must be >= 0');
+  }
+  if (!(lights.pinprickIntensity >= 0 && lights.pinprickRadiusM > 0)) {
+    fail('lights.pinprickIntensity >= 0 and pinprickRadiusM > 0');
+  }
+  if (!(lights.shaftCount >= 0 && lights.shaftCount <= 12)) {
+    fail('lights.shaftCount must be in 0..12');
+  }
+  if (!(lights.shaftOpacity >= 0 && lights.shaftOpacity <= 1)) {
+    fail('lights.shaftOpacity must be in [0, 1]');
+  }
+  if (!(lights.motePoolSize >= 0 && lights.motePoolSize <= 256)) {
+    fail('lights.motePoolSize must be in 0..256');
+  }
+  if (!(lights.forestAirMinZ < lights.forestAirMaxZ)) {
+    fail('lights.forestAirMinZ must be < forestAirMaxZ');
+  }
 
   if (!(party.maxIncludingMainCharacter >= 1)) {
     fail('party.maxIncludingMainCharacter must be >= 1');

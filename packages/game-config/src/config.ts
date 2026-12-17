@@ -431,9 +431,31 @@ export const CONFIG = {
   lights: {
     hemiSky: 0xffe4b8,
     hemiGround: 0x4a3824,
-    hemiIntensity: 0.9,
+    hemiIntensity: 1.05,
     sunColor: 0xffc070,
-    sunIntensity: 2.75,
+    /** Slightly under legacy 2.75 — backlight rims blow out easily. */
+    sunIntensity: 2.35,
+    sunElevationDeg: 12,
+    sunAzimuthFromCameraDeg: 8,
+    sunDistanceM: 48,
+    fillColor: 0xffe8d0,
+    fillIntensity: 0.45,
+    shadowExtentM: 55,
+    shadowTint: 0x3a2418,
+    shadowTintAmount: 0.22,
+    highlightTintAmount: 0.08,
+    bloomThreshold: 0.9,
+    bloomStrength: 0.55,
+    bloomRadius: 0.35,
+    pinprickColor: 0xff7a28,
+    pinprickIntensity: 4.5,
+    pinprickRadiusM: 0.22,
+    shaftCount: 5,
+    shaftOpacity: 0.12,
+    motePoolSize: 64,
+    /** Aligns with AMB_Z_FOREST / fort approach — mid-strip only. */
+    forestAirMaxZ: 28,
+    forestAirMinZ: -10,
   },
   party: {
     maxIncludingMainCharacter: 10,
@@ -588,7 +610,7 @@ export const CONFIG = {
       { x: -21.0, z: 54.0, rotY: 0.35 },
     ],
     // Croft rings deferred — Kenney segments at ±17–23 sat next to izbas.
-    // House-corner wood stubs are KayKit BrownDark (stripped in seatBounds).
+    // Porch yard rails stay as KayKit house BrownDark (visual dress).
     fences: [],
     props: [
       { kind: 'bench', x: -4.5, z: 55.5, rotY: 2.6, height: 0.55 },
