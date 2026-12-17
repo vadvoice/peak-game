@@ -60,10 +60,14 @@ export function addRiverWater(
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
   geo.computeVertexNormals();
 
-  const mat = new THREE.MeshStandardMaterial({
+  // Physical + env Fresnel: sky/IBL pops at grazing angles; bed still reads through.
+  const mat = new THREE.MeshPhysicalMaterial({
     color: 0x3d6a78,
-    roughness: 0.28,
-    metalness: 0.08,
+    roughness: 0.22,
+    metalness: 0.02,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.18,
+    envMapIntensity: 1.1,
     transparent: true,
     opacity: 0.68,
     depthWrite: false,
