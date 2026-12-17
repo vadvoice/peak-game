@@ -798,6 +798,44 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(lights.forestAirMinZ < lights.forestAirMaxZ)) {
     fail('lights.forestAirMinZ must be < forestAirMaxZ');
   }
+  if (!lights.tod?.day || !lights.tod?.night) {
+    fail('lights.tod must define day and night presets');
+  }
+  for (const id of ['day', 'night'] as const) {
+    const p = lights.tod[id];
+    if (!(p.sunIntensity >= 0)) fail(`lights.tod.${id}.sunIntensity must be >= 0`);
+    if (!(p.toneMappingExposure > 0 && p.toneMappingExposure <= 4)) {
+      fail(`lights.tod.${id}.toneMappingExposure must be in (0, 4]`);
+    }
+    if (!(p.sunElevationDeg > 0 && p.sunElevationDeg < 90)) {
+      fail(`lights.tod.${id}.sunElevationDeg must be in (0, 90)`);
+    }
+    if (!Number.isFinite(p.sunAzimuthDeg)) {
+      fail(`lights.tod.${id}.sunAzimuthDeg must be finite`);
+    }
+    if (
+      !(p.shadowTintAmount >= 0 && p.shadowTintAmount <= 1) ||
+      !(p.highlightTintAmount >= 0 && p.highlightTintAmount <= 1)
+    ) {
+      fail(`lights.tod.${id} shadow/highlight tint amounts must be in [0, 1]`);
+    }
+    if (!(p.bloomThreshold >= 0 && p.bloomThreshold <= 1)) {
+      fail(`lights.tod.${id}.bloomThreshold must be in [0, 1]`);
+    }
+    if (!(p.bloomStrength >= 0 && p.bloomRadius >= 0)) {
+      fail(`lights.tod.${id}.bloomStrength/bloomRadius must be >= 0`);
+    }
+    if (!(p.shaftOpacity >= 0 && p.shaftOpacity <= 1)) {
+      fail(`lights.tod.${id}.shaftOpacity must be in [0, 1]`);
+    }
+    if (!(p.fogDensity >= 0)) fail(`lights.tod.${id}.fogDensity must be >= 0`);
+    if (!(p.environmentIntensity >= 0 && p.environmentIntensity <= 2)) {
+      fail(`lights.tod.${id}.environmentIntensity must be in [0, 2]`);
+    }
+    if (!(p.skyTurbidity > 0 && p.skyRayleigh > 0)) {
+      fail(`lights.tod.${id}.skyTurbidity/skyRayleigh must be > 0`);
+    }
+  }
 
   if (!(party.maxIncludingMainCharacter >= 1)) {
     fail('party.maxIncludingMainCharacter must be >= 1');

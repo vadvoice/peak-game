@@ -555,6 +555,36 @@ export type OverlookConfig = {
   blendOutSec: number;
 };
 
+/** Dev day/night lighting swap (`N` in game). */
+export type TimeOfDayId = 'day' | 'night';
+
+/**
+ * Mutable lighting + haze subset copied onto live `lights` / `atmosphere` on TOD apply.
+ * Day mirrors shipped golden-hour; night is a cool low-sun contrast preset.
+ */
+export type LightingTodPreset = {
+  sunColor: number;
+  sunIntensity: number;
+  toneMappingExposure: number;
+  sunElevationDeg: number;
+  sunAzimuthDeg: number;
+  shadowTint: number;
+  shadowTintAmount: number;
+  highlightTintAmount: number;
+  bloomThreshold: number;
+  bloomStrength: number;
+  bloomRadius: number;
+  /** Forest shaft opacity; night ≈ 0. */
+  shaftOpacity: number;
+  fogColor: number;
+  fogDensity: number;
+  environmentIntensity: number;
+  /** Sky.js Preetham turbidity. */
+  skyTurbidity: number;
+  /** Sky.js Rayleigh scattering. */
+  skyRayleigh: number;
+};
+
 export type LightsConfig = {
   sunColor: number;
   sunIntensity: number;
@@ -598,6 +628,8 @@ export type LightsConfig = {
   /** Player Z must be ≤ this (and ≥ fort band) for shafts/motes. */
   forestAirMaxZ: number;
   forestAirMinZ: number;
+  /** Day/night presets — flat fields above are the live (boot = day) values. */
+  tod: Record<TimeOfDayId, LightingTodPreset>;
 };
 
 export type PartyConfig = {

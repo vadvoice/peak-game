@@ -67,6 +67,8 @@ export type {
   LandformConfig,
   StripActionPoints,
   LightsConfig,
+  LightingTodPreset,
+  TimeOfDayId,
   LootBoxOutcome,
   LootChestPlace,
   LootConfig,

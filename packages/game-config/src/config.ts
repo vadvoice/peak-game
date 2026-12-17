@@ -447,7 +447,7 @@ export const CONFIG = {
      */
     sunIntensity: 1.65,
     toneMappingExposure: 0.88,
-    sunElevationDeg: 16,
+    sunElevationDeg: 22,
     /** From west-southwest so the hub→fort path gets long golden rims. */
     sunAzimuthDeg: -55,
     sunDistanceM: 48,
@@ -468,6 +468,51 @@ export const CONFIG = {
     /** Aligns with AMB_Z_FOREST / fort approach — mid-strip only. */
     forestAirMaxZ: 28,
     forestAirMinZ: -10,
+    /**
+     * Day = shipped golden-hour (mirrors flat fields). Night = cool low moon for
+     * contrast; apply via `applyTimeOfDay` (dev `N`).
+     */
+    tod: {
+      day: {
+        sunColor: 0xffb060,
+        sunIntensity: 1.65,
+        toneMappingExposure: 0.88,
+        sunElevationDeg: 22,
+        sunAzimuthDeg: -55,
+        shadowTint: 0x2e1c12,
+        shadowTintAmount: 0.28,
+        highlightTintAmount: 0.03,
+        bloomThreshold: 0.985,
+        bloomStrength: 0.18,
+        bloomRadius: 0.22,
+        shaftOpacity: 0.12,
+        fogColor: 0xc9a66a,
+        fogDensity: 0.022,
+        environmentIntensity: 0.28,
+        skyTurbidity: 7,
+        skyRayleigh: 2.15,
+      },
+      night: {
+        /** Cool moonlight — low key, still walkable silhouettes. */
+        sunColor: 0x98a8c4,
+        sunIntensity: 0.38,
+        toneMappingExposure: 0.52,
+        sunElevationDeg: 28,
+        sunAzimuthDeg: -55,
+        shadowTint: 0x080c10,
+        shadowTintAmount: 0.36,
+        highlightTintAmount: 0.03,
+        bloomThreshold: 0.94,
+        bloomStrength: 0.18,
+        bloomRadius: 0.26,
+        shaftOpacity: 0,
+        fogColor: 0x1a2430,
+        fogDensity: 0.024,
+        environmentIntensity: 0.14,
+        skyTurbidity: 2.2,
+        skyRayleigh: 0.85,
+      },
+    },
   },
   party: {
     maxIncludingMainCharacter: 10,
@@ -894,7 +939,8 @@ export const CONFIG = {
     bannerHeight: 3.2,
     rulerPosts: [1, 2],
   },
-} as const satisfies GameConfig;
+} satisfies GameConfig;
+// Mutable: day/night TOD copies presets onto live lights/atmosphere fields.
 
 /** Hireable slots = party max minus MainCharacter. */
 export function partyHireableMax(
