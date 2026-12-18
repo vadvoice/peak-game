@@ -1,6 +1,6 @@
 # @peak/game
 
-Runnable browser app (Peak hub→fort strip / V0). Workspace package under `apps/game/`.
+Runnable browser app for **Volya** (hub→fort strip / V0). Workspace package under `apps/game/`.
 
 ## Run
 

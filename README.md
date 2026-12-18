@@ -1,6 +1,6 @@
-# Peak Game
+# Volya
 
-Browser Kozak tactical game: Hetman-in-the-fray, party of 10, stylized 3D, warm autumn vibe.
+Browser Kozak adventure: muster a brotherhood, seek the reason, deliver justice — Hetman-in-the-fray, party of 10, stylized autumn world.
 
 ## Map
 

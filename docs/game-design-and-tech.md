@@ -1,4 +1,4 @@
-# Peak Game — Design & Tech Analysis
+# Volya — Design & Tech Analysis
 
 > Status: **Cossack host orders (2026-12-16)** — Form Up living flock; Hold = drifting saber-wall; Charge = hear→ack→dodge→jog; ally anim matrix. Streaming / W1 deferred.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
@@ -472,13 +472,15 @@ type LootBoxOutcome = 'gold' | 'weapon_light' | 'weapon_heavy';
 
 **Screen stack:** `title` → `playing` (death overlay stays under playing). Title mounts before heavy awaits so brand paints early.
 
-**Engage:** DOM chrome — Monomakh wordmark, Arsenal **Play** + tagline, full-bleed campfire key art (`public/ui/title/campfire-hetman.webp`), honest stage progress bar. Play disabled until critical path finishes; click (or Enter/Space) unlocks Web Audio and enters play.
+**Engage:** DOM chrome — Monomakh **Volya**, Arsenal tagline (*Muster the brotherhood. Seek the reason. Deliver justice.*) + **Play**, full-bleed campfire key art (`public/ui/title/campfire-hetman.webp`), OG still `og-volya.webp`, favicon mark. Play disabled until critical path finishes; click (or Enter/Space) unlocks Web Audio and enters play.
 
 **Critical path (gates Play):** renderer/lights/atmosphere → Rapier → strip midground **without** nature kit + edge cliffs → hire hub + loot → character clips → village hireables + Hetman + squad + hostiles + banner.
 
 **Background (after Play):** nature kit trees/rocks, perimeter edge cliffs, ambient hub NPCs, fauna. Shared `loadGltf` URL cache so strip/hub do not double-fetch.
 
 **Art:** Title still = quiet campfire rest tableau (dignified Kozak kit, warm amber). Typography/mood per art brief. No third-party game names in UI or committed prompts.
+
+**Motion (CSS polish):** Slow Ken Burns drift on the still (`titleWatchDrift`, hearth-centered origin); hearth-zone embers + soft coal glow from the plate fire pocket. No WebGL on title. `prefers-reduced-motion` → static plate, embers off.
 
 ### Intensity tiers
 
@@ -771,6 +773,9 @@ apps/game/
   tsconfig.json
   public/
     favicon.svg
+    apple-touch-icon.png
+    ui/title/campfire-hetman.webp
+    ui/title/og-volya.webp
   src/
     main.ts                 # boot renderer + loop
     config.ts               # speeds, camera clamps, physics constants

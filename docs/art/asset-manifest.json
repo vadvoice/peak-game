@@ -1931,5 +1931,47 @@
     "license": "CC0-1.0",
     "ai_generated": true,
     "notes": "DOM title full-bleed still. Prompted from art brief + refs/inspiration/art/getman.jpeg, forest-golden-hour.jpg, world.jpeg (squat heroic Kozak by night campfire, warm amber). Intended pipeline NANO_BANANA_API_KEY / Gemini image; ship seed via Cursor image gen after Gemini 429. Re-bake with Nano Banana when quota allows. No third-party game names in prompt or UI."
+  },
+  {
+    "id": "shipped-ui-favicon-volya",
+    "path": "apps/game/public/favicon.svg",
+    "role": "ui-favicon",
+    "source": {
+      "kind": "original",
+      "name": "Volya favicon mark (campfire spark + saber)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hand SVG 32 viewBox; #3d2a1a ground, #d4a017 spark, #c45c3a saber. No lettering."
+  },
+  {
+    "id": "shipped-ui-apple-touch-volya",
+    "path": "apps/game/public/apple-touch-icon.png",
+    "role": "ui-favicon",
+    "source": {
+      "kind": "original",
+      "name": "Volya apple-touch icon",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "180x180 PNG derived from favicon mark."
+  },
+  {
+    "id": "shipped-ui-og-volya",
+    "path": "apps/game/public/ui/title/og-volya.webp",
+    "role": "ui-og-preview",
+    "source": {
+      "kind": "ai",
+      "name": "Volya Open Graph preview (campfire Hetman)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "1200x630 social preview. Nano Banana (gemini-2.5-flash-image) 429 free-tier; Cursor image gen + campfire-hetman.webp ref; cover-cropped to OG size. No baked text/logo. Re-bake with NANO_BANANA_API_KEY when quota allows."
   }
 ]

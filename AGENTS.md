@@ -1,4 +1,4 @@
-# Peak Game — Project Instructions
+# Volya — Project Instructions
 
 ## Current Phase
 

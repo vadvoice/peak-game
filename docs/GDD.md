@@ -4,10 +4,10 @@
 
 ## Core Summary
 
-- **Title:** Peak Game (working title)
+- **Title:** Volya
 - **Platform:** Browser
 - **Engine:** Vite + TypeScript + **three.js r187** + **Rapier3D** (`docs/decisions/ADR-001-tech-stack.md`)
-- **Core Loop:** Commander-in-the-fray — fight while barking Form Up / Hold / Charge; clear the gate guard with the host (see `docs/game-design-and-tech.md` §1 + §4.5–4.7)
+- **Core Loop:** Muster a brotherhood, investigate the reason, deliver justice — fight in the fray while barking Form Up / Hold / Charge (see `docs/game-design-and-tech.md` §1 + §4.5–4.7)
 
 ## Feature Index
 
