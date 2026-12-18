@@ -45,11 +45,24 @@ export function createGameShell(parent: HTMLElement): GameShell {
   const root = document.createElement('div');
   root.id = 'game-shell';
   root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', 'Peak title');
+  root.setAttribute('aria-label', 'Volya title');
 
   const art = document.createElement('div');
   art.className = 'title-art';
   art.setAttribute('aria-hidden', 'true');
+
+  const plate = document.createElement('div');
+  plate.className = 'title-art-plate';
+  art.appendChild(plate);
+
+  const hearth = document.createElement('div');
+  hearth.className = 'title-hearth';
+  hearth.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 7; i++) {
+    const ember = document.createElement('span');
+    ember.className = 'title-ember';
+    hearth.appendChild(ember);
+  }
 
   const veil = document.createElement('div');
   veil.className = 'title-veil';
@@ -59,11 +72,11 @@ export function createGameShell(parent: HTMLElement): GameShell {
 
   const brand = document.createElement('h1');
   brand.className = 'title-brand';
-  brand.textContent = 'Peak';
+  brand.textContent = 'Volya';
 
   const tagline = document.createElement('p');
   tagline.className = 'title-tagline';
-  tagline.textContent = 'Command the host. Clear the gate.';
+  tagline.textContent = 'Muster the brotherhood. Seek the reason. Deliver justice.';
 
   const playBtn = document.createElement('button');
   playBtn.type = 'button';
@@ -87,7 +100,8 @@ export function createGameShell(parent: HTMLElement): GameShell {
   track.appendChild(fill);
 
   panel.append(brand, tagline, playBtn, status, track);
-  root.append(art, veil, panel);
+  // Hearth above veil so embers read over the bottom darken (still under panel).
+  root.append(art, veil, hearth, panel);
   parent.appendChild(root);
 
   let playing = false;
