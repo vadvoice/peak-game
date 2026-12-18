@@ -466,6 +466,20 @@ type LootBoxOutcome = 'gold' | 'weapon_light' | 'weapon_heavy';
 - [ASSUMPTION] One open at a time; gold has no economy ledger yet.
 - Equipment (shield/hat) deferred.
 
+### 1.9 Title shell + critical-path preload
+
+> In-app start screen (same Vite URL). Not a separate marketing site. Pause/settings deferred.
+
+**Screen stack:** `title` → `playing` (death overlay stays under playing). Title mounts before heavy awaits so brand paints early.
+
+**Engage:** DOM chrome — Monomakh wordmark, Arsenal **Play** + tagline, full-bleed campfire key art (`public/ui/title/campfire-hetman.webp`), honest stage progress bar. Play disabled until critical path finishes; click (or Enter/Space) unlocks Web Audio and enters play.
+
+**Critical path (gates Play):** renderer/lights/atmosphere → Rapier → strip midground **without** nature kit + edge cliffs → hire hub + loot → character clips → village hireables + Hetman + squad + hostiles + banner.
+
+**Background (after Play):** nature kit trees/rocks, perimeter edge cliffs, ambient hub NPCs, fauna. Shared `loadGltf` URL cache so strip/hub do not double-fetch.
+
+**Art:** Title still = quiet campfire rest tableau (dignified Kozak kit, warm amber). Typography/mood per art brief. No third-party game names in UI or committed prompts.
+
 ### Intensity tiers
 
 | Tier | Examples | Hitstop (60 Hz) | Shake amp | Trail / particles |

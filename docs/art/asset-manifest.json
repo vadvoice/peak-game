@@ -1917,5 +1917,19 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Interact \u2014 chest / hire / pickup. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-title-campfire-hetman",
+    "path": "apps/game/public/ui/title/campfire-hetman.webp",
+    "role": "ui-title-key-art",
+    "source": {
+      "kind": "ai",
+      "name": "Title campfire rest tableau (Hetman)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "DOM title full-bleed still. Prompted from art brief + refs/inspiration/art/getman.jpeg, forest-golden-hour.jpg, world.jpeg (squat heroic Kozak by night campfire, warm amber). Intended pipeline NANO_BANANA_API_KEY / Gemini image; ship seed via Cursor image gen after Gemini 429. Re-bake with Nano Banana when quota allows. No third-party game names in prompt or UI."
   }
 ]

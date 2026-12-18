@@ -94,6 +94,12 @@
 - Depth cues: dark foreground frames → lit midground → faded amber distance
 - Visual hierarchy: glow / face / accent cloth → character silhouette → environment masses
 
+### Title / start still
+
+- **Role:** DOM title full-bleed key art (`apps/game/public/ui/title/campfire-hetman.webp`) — quiet campfire rest before the road
+- **Keep:** Solitary Hetman by fire; warm amber night (never cold blue default); squat heroic silhouette; authentic sash / cloak / shablya read; orange fire accent
+- **Ignore:** Photoreal pores; cartoon propaganda mascot kit; logos/text in the plate; third-party game names in prompts or UI copy
+
 ---
 
 ## Typography

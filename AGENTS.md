@@ -38,6 +38,7 @@
 - **Ally anim + HP (2026-12-16):** Shared KayKit pack + `allyCombatFeel` — melee `clipEndAt`, kick/punch by `slotIndex`, `Hit_B`, `Death_A|B`; Kozak `allyMaxHp` / guard scale / corpse despawn; reform revives survivors.
 - **Golden-hour lighting (2026-12-17):** Sole `DirectionalLight` (world-fixed sun) + Sky PMREM bounce; soft Sky disc/HDR clamp + corona sprite; god light = player-anchored shaft quads (no screen-space radial pass — banding/smeat); sun azimuth 125°; day tune `CONFIG.lights` / `CONFIG.atmosphere` — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
 - **Day/night TOD + river Fresnel (2026-12-17):** Dev `N` cycles `CONFIG.lights.tod.day|night` (re-bake PMREM, fog, grade, shafts); river uses `MeshPhysicalMaterial` clearcoat/env Fresnel — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
+- **Title shell + critical preload (2026-12-18):** DOM title (`gameShell`) + campfire key art; Play gated on Rapier/hub strip/actors; nature/edge/fauna/ambient after enter; shared `loadGltf` cache — §1.9.
 
 ## Repository Layout
 
