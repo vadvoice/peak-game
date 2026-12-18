@@ -493,3 +493,135 @@ canvas {
 #hurt-vignette.is-on {
   opacity: 0.85;
 }
+
+/* —— Title / start shell —— */
+#game-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: auto;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
+}
+
+#game-shell.is-playing {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.title-art {
+  position: absolute;
+  inset: 0;
+  background-color: #1a120c;
+  background-image: url('/ui/title/campfire-hetman.webp');
+  background-size: cover;
+  background-position: center 35%;
+  background-repeat: no-repeat;
+}
+
+.title-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 10, 6, 0.25) 0%,
+    rgba(18, 10, 6, 0.35) 40%,
+    rgba(12, 6, 4, 0.88) 78%,
+    rgba(10, 5, 3, 0.96) 100%
+  );
+}
+
+.title-panel {
+  position: relative;
+  z-index: 1;
+  width: min(28rem, calc(100% - 2.5rem));
+  margin-bottom: max(2.5rem, env(safe-area-inset-bottom));
+  padding: 0 0.5rem 0.25rem;
+  text-align: center;
+  color: #f3e6d0;
+}
+
+.title-brand {
+  margin: 0 0 0.35rem;
+  font-family: 'Monomakh', 'Times New Roman', serif;
+  font-size: clamp(2.6rem, 8vw, 4rem);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: #f3e6d0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+
+.title-tagline {
+  margin: 0 0 1.35rem;
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-size: clamp(0.95rem, 2.4vw, 1.15rem);
+  letter-spacing: 0.04em;
+  color: rgba(243, 230, 208, 0.88);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+.title-play {
+  display: inline-block;
+  min-width: 9.5rem;
+  padding: 0.7rem 1.8rem;
+  border: 1px solid rgba(212, 160, 23, 0.65);
+  background: linear-gradient(180deg, #6b2a18 0%, #3e160e 100%);
+  color: #f3e6d0;
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.title-play:hover:not(:disabled),
+.title-play:focus-visible:not(:disabled) {
+  border-color: #e8c56a;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.title-play:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.title-status {
+  margin: 1rem 0 0.45rem;
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  color: rgba(232, 197, 106, 0.9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  min-height: 1.2em;
+}
+
+.title-progress-track {
+  height: 8px;
+  background: rgba(20, 14, 8, 0.7);
+  border: 1px solid rgba(212, 160, 23, 0.35);
+  overflow: hidden;
+}
+
+.title-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #8b1e1e, #d48420);
+  transition: width 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game-shell,
+  .title-play,
+  .title-progress-fill {
+    transition: none;
+  }
+}
