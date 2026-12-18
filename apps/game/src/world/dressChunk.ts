@@ -24,6 +24,8 @@ export type DressChunkArgs = {
   breakBudget: DestructibleBreakBudget;
   sampler: HeightSampler;
   softFoliage?: SoftFoliageSystem;
+  /** Skip nature kit + edge cliffs (loaded after Play). */
+  criticalOnly?: boolean;
 };
 
 export type DressChunkResult = {
@@ -39,7 +41,15 @@ export type DressChunkResult = {
 export async function dressChunk(
   args: DressChunkArgs,
 ): Promise<DressChunkResult> {
-  const { physics, scene, debris, breakBudget, sampler, softFoliage } = args;
+  const {
+    physics,
+    scene,
+    debris,
+    breakBudget,
+    sampler,
+    softFoliage,
+    criticalOnly,
+  } = args;
 
   addRiverWater(scene, sampler);
 
@@ -49,7 +59,7 @@ export async function dressChunk(
     debris,
     breakBudget,
     sampler,
-    softFoliage,
+    { softFoliage, criticalOnly },
   );
 
   const smokeSources = [

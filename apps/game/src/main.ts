@@ -67,7 +67,9 @@ import {
   INTERACT_ANCHOR_PICKUP_Y,
   INTERACT_ANCHOR_VILLAGER_Y,
 } from './ui/interactWorldPrompt';
+import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
+import { createGameShell } from './ui/gameShell';
 import { createHpHud } from './ui/hpHud';
 import { createHurtVignette } from './ui/hurtVignette';
 import { createObjectiveHud } from './ui/objectiveHud';
@@ -75,11 +77,15 @@ import { createOrderToast } from './ui/orderToast';
 import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies } from './units/enemy';
 import { createSquad, type HireResult } from './units/squad';
-import { createFauna } from './life/fauna';
-import { createAmbientPeople } from './villages/ambientPeople';
+import { createFauna, type FaunaSystem } from './life/fauna';
+import {
+  createAmbientPeople,
+  type AmbientPeople,
+} from './villages/ambientPeople';
 import { createHireHub } from './villages/hireHub';
 import { createVillagePeople } from './villages/villagePeople';
 import { createGateBanner } from './world/banner';
+import { dressStripBackground } from './world/buildStripChunk';
 import { composeStrip } from './world/composeStrip';
 import { createDebrisPool } from './world/debrisPool';
 import {
@@ -92,17 +98,35 @@ import {
   updateDummies,
 } from './world/dummies';
 import type { DestructibleProp } from './world/destructibles';
-import { sampleHeight } from './world/landform';
+import { getStripHeightSampler, sampleHeight } from './world/landform';
 import { createLootChests } from './world/lootChests';
 import { createLootPickups } from './world/lootPickups';
 import { createSoftFoliageSystem } from './world/softFoliage';
 import type { MainCharacterWeaponKind } from './units/weapon';
 
+const EMPTY_AMBIENT: AmbientPeople = {
+  npcs: [],
+  update() {},
+  updateAnim() {},
+  sync() {},
+};
+
+const EMPTY_FAUNA: FaunaSystem = {
+  animals: [],
+  update() {},
+  updateAnim() {},
+  sync() {},
+};
+
 async function boot(): Promise<void> {
   const app = document.querySelector<HTMLElement>('#app');
   if (!app) throw new Error('#app missing');
 
+  const shell = createGameShell(app);
+  shell.setPhase('shell', 1);
+
   preloadSfx();
+  shell.setPhase('engine', 0.05);
 
   const { renderer, scene, camera } = createRenderer(app);
   const { sun } = addLights(scene);
@@ -111,11 +135,15 @@ async function boot(): Promise<void> {
   const atmosphere = createAtmosphere(scene, sun, renderer);
   const composer = createComposer(renderer, scene, camera);
   const forestAir = createForestAir(scene);
+  shell.setPhase('engine', 0.45);
 
   const physics = await createPhysicsWorld();
   const debris = createDebrisPool(physics, scene);
   const destructibleBudget = createDestructibleBreakBudget();
   const softFoliage = createSoftFoliageSystem();
+  shell.setPhase('engine', 1);
+
+  shell.setPhase('criticalWorld', 0.05);
   const strip = await composeStrip({
     physics,
     scene,
@@ -123,10 +151,13 @@ async function boot(): Promise<void> {
     debris,
     breakBudget: destructibleBudget,
     softFoliage,
+    criticalOnly: true,
   });
   const destructibles: DestructibleProp[] = strip.destructibles;
   const chimneySmoke = strip.smoke;
   const pinpricks = strip.pinpricks;
+  shell.setPhase('criticalWorld', 0.45);
+
   const hireHub = await createHireHub(
     physics,
     scene,
@@ -135,23 +166,15 @@ async function boot(): Promise<void> {
     softFoliage,
   );
   destructibles.push(...hireHub.destructibles);
+  shell.setPhase('criticalWorld', 0.75);
+
   const lootPickups = await createLootPickups(scene);
   const lootChests = await createLootChests(physics, scene, lootPickups);
+  shell.setPhase('criticalWorld', 1);
 
+  shell.setPhase('criticalActors', 0.05);
   const clips = await loadCharacterClips();
-  const villagePeople = await createVillagePeople(
-    physics,
-    scene,
-    clips,
-    hireHub.center,
-  );
-  const ambientPeople = await createAmbientPeople(
-    physics,
-    scene,
-    clips,
-    hireHub.center,
-  );
-  const fauna = await createFauna(physics, scene);
+  shell.setPhase('criticalActors', 0.35);
 
   // Feet on heightfield; body Y = feet + capsule half-height + radius.
   const spawnCfg = CONFIG.spawn.mainCharacter;
@@ -165,20 +188,34 @@ async function boot(): Promise<void> {
     y: spawnCenterY,
     z: spawnCfg.z,
   };
-  const mainCharacter = await createMainCharacter(
-    physics,
-    scene,
-    new THREE.Vector3(spawn.x, spawn.y, spawn.z),
-    clips,
-  );
+
+  const [villagePeople, mainCharacter, squad, hostiles, banner] =
+    await Promise.all([
+      createVillagePeople(physics, scene, clips, hireHub.center),
+      createMainCharacter(
+        physics,
+        scene,
+        new THREE.Vector3(spawn.x, spawn.y, spawn.z),
+        clips,
+      ),
+      createSquad(physics, scene, spawn, clips),
+      createEnemies(physics, scene, clips),
+      createGateBanner(physics, scene),
+    ]);
   mainCharacter.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
 
-  const squad = await createSquad(physics, scene, spawn, clips);
+  let ambientPeople: AmbientPeople = EMPTY_AMBIENT;
+  let fauna: FaunaSystem = EMPTY_FAUNA;
+
   const dummies = createDummies(physics, scene);
-  const hostiles = await createEnemies(physics, scene, clips);
-  const banner = await createGateBanner(physics, scene);
+  shell.setPhase('criticalActors', 1);
+
+  shell.setPhase('audioCore', 1);
+  shell.setReady();
+  await shell.waitForPlay();
+  resumeAudio();
 
   const scaleRuler = createScaleRuler(
     scene,
@@ -237,6 +274,25 @@ async function boot(): Promise<void> {
     objective,
     toast,
   });
+
+  // Background dress after Play — nature, edge, ambient life, fauna.
+  void (async () => {
+    try {
+      shell.setPhase('background', 0.05);
+      const sampler = getStripHeightSampler();
+      await dressStripBackground(physics, scene, sampler);
+      shell.setPhase('background', 0.45);
+      const [ambient, faunaSys] = await Promise.all([
+        createAmbientPeople(physics, scene, clips, hireHub.center),
+        createFauna(physics, scene),
+      ]);
+      ambientPeople = ambient;
+      fauna = faunaSys;
+      shell.setPhase('background', 1);
+    } catch (err) {
+      console.warn('Background dress failed', err);
+    }
+  })();
 
   let hornCooldown = 0;
   let hornBuffRemaining = 0;

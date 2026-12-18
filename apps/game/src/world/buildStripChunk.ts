@@ -11,6 +11,7 @@ import type {
 import { addStripEdgeCap } from './edgeCap';
 import { addGrassClumps, addNatureKitProps } from './foliage';
 import { mountSolid } from './seatSolid';
+import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
 async function addPalisadeGate(
@@ -97,6 +98,15 @@ async function addPalisadeGate(
   }
 }
 
+export type BuildStripChunkOptions = {
+  softFoliage?: SoftFoliageSystem;
+  /**
+   * Critical boot: path, palisade, fort, verge, grass.
+   * Nature kit + edge cliffs load later via `dressStripBackground`.
+   */
+  criticalOnly?: boolean;
+};
+
 /**
  * Authored V0 strip midground: path dress, fort/palisade, verge, foliage.
  * Ground mesh/physics owned by landform; props use `sampler` feet Y.
@@ -108,8 +118,11 @@ export async function buildStripChunk(
   debris: DebrisPool,
   breakBudget: DestructibleBreakBudget,
   sampler: HeightSampler = { sampleHeight: () => 0 },
-  softFoliage?: import('./softFoliage').SoftFoliageSystem,
+  opts: BuildStripChunkOptions = {},
 ): Promise<DestructibleProp[]> {
+  const softFoliage = opts.softFoliage;
+  const criticalOnly = opts.criticalOnly === true;
+
   // Visual path strip on the flattened heightfield corridor (no physics — sampler is ground truth).
   const pathY = sampler.sampleHeight(0, 10) + 0.03;
   const path = new THREE.Mesh(
@@ -137,8 +150,20 @@ export async function buildStripChunk(
     sampler,
   );
   await addGrassClumps(scene, sampler, softFoliage);
-  await addNatureKitProps(physics, scene, sampler);
-  // Perimeter mountains + containment walls — finish strip edge, no void fall-off
-  await addStripEdgeCap(physics, scene, sampler);
+  if (!criticalOnly) {
+    await addNatureKitProps(physics, scene, sampler);
+    // Perimeter mountains + containment walls — finish strip edge, no void fall-off
+    await addStripEdgeCap(physics, scene, sampler);
+  }
   return destructibles;
+}
+
+/** Post-Play background dress: trees/rocks + perimeter edge. */
+export async function dressStripBackground(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  sampler: HeightSampler,
+): Promise<void> {
+  await addNatureKitProps(physics, scene, sampler);
+  await addStripEdgeCap(physics, scene, sampler);
 }

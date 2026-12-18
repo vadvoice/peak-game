@@ -22,6 +22,8 @@ export type ComposeStripArgs = {
   debris: DebrisPool;
   breakBudget: DestructibleBreakBudget;
   softFoliage?: SoftFoliageSystem;
+  /** Critical boot: defer nature kit + edge cliffs. */
+  criticalOnly?: boolean;
 };
 
 export type ComposeStripResult = {
@@ -38,7 +40,8 @@ export type ComposeStripResult = {
 export async function composeStrip(
   args: ComposeStripArgs,
 ): Promise<ComposeStripResult> {
-  const { physics, scene, sun, debris, breakBudget, softFoliage } = args;
+  const { physics, scene, sun, debris, breakBudget, softFoliage, criticalOnly } =
+    args;
 
   const ctx: WorldContext = {
     scene,
@@ -74,6 +77,7 @@ export async function composeStrip(
     breakBudget,
     sampler,
     softFoliage,
+    criticalOnly,
   });
 
   return {

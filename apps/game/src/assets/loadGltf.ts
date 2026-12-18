@@ -4,12 +4,23 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const loader = new GLTFLoader();
 
+/** Shared URL → in-flight/completed GLTF promise (strip + hub share houses/fences). */
+const gltfCache = new Map<string, Promise<GLTF>>();
+
 const _box = new THREE.Box3();
 const _size = new THREE.Vector3();
 const _center = new THREE.Vector3();
 
 export async function loadGltf(url: string): Promise<GLTF> {
-  return loader.loadAsync(url);
+  let pending = gltfCache.get(url);
+  if (!pending) {
+    pending = loader.loadAsync(url).catch((err) => {
+      gltfCache.delete(url);
+      throw err;
+    });
+    gltfCache.set(url, pending);
+  }
+  return pending;
 }
 
 /** Scene.clone(true) breaks skinned glTF; use SkeletonUtils when needed. */
