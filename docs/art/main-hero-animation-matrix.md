@@ -50,7 +50,7 @@ One button advances a fixed clip cycle (phase lock + 1 s idle reset to kick):
 | 4 | `horizontal` | `slash` | `Melee_1H_Attack_Slice_Horizontal` |
 | 5 | `slice` | `slashDiagonal` | `Melee_1H_Attack_Slice_Diagonal` |
 
-Config: `CONFIG.combat.meleeCycle`. Playback: **`playFull`**. Weapon damage scale applies to sword steps; kick uses base damage only. `clipStartAt` / `clipEndAt` must still show coil and recover inside `windupMs` / `recoverMs` — [animation-principles.md](animation-principles.md).
+Config: `CONFIG.combat.meleeCycle`. Playback: **`playFull` from `t=0` through `clipRecoverAt`**. The hero plants (`plantMs` **80**), steps on the active window, and holds yaw for the verb. Weapon damage scale applies to sword steps; kick uses base damage only. Armed steps trail the live weapon (grip-to-tip ribbon); kick draws no sword swipe. Runtime: `apps/game/src/player/melee.ts` + `combat/strikeClock.ts` + `feel/swingTrail.ts`. Quality lock: [animation-principles.md](animation-principles.md).
 
 | Also loaded | Clips |
 | --- | --- |

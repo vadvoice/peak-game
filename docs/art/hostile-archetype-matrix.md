@@ -1,6 +1,6 @@
 # Hostile archetypes — KayKit verb map
 
-Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCharacterClips`](../../apps/game/src/units/characterAnimator.ts). Profiles: [`hostileArchetype.ts`](../../apps/game/src/units/hostileArchetype.ts) + `CONFIG.enemy.archetypes`. Hostile anticipation stays longer than the hero coil — [animation-principles.md](animation-principles.md).
+Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCharacterClips`](../../apps/game/src/units/characterAnimator.ts). Profiles: [`hostileArchetype.ts`](../../apps/game/src/units/hostileArchetype.ts) + `CONFIG.enemy.archetypes`. Hostile anticipation stays longer than the hero coil — [animation-principles.md](animation-principles.md). Hostiles still `playUpper` and plant translation only; committed `playFull` legs are the follow-up after the hero pass.
 
 ---
 

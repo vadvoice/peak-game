@@ -4,7 +4,7 @@ Locked clip bindings for Peak **squad members** (Knight / hired Rogue, Rig_Mediu
 
 Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/allyCombatFeel.ts` + `apps/game/src/units/squad.ts` + `apps/game/src/ai/hostOrders.ts` (+ `ally.ts`).
 
-**Convention:** Allies use **speed-only** loco (`update(dt, horizontalSpeed)` — no camera-relative strafe/back). Prefer **`playUpper`** for melee so legs can settle; **`playFull`** for committed opens (Charge dodge, order ack); **`setBrace(true)`** for Hold upper-body block (legs stay live).
+**Convention:** Allies use **speed-only** loco (`update(dt, horizontalSpeed)` — no camera-relative strafe/back). Prefer **`playUpper`** for melee so legs can settle; **`playFull`** for committed opens (Charge dodge, order ack); **`setBrace(true)`** for Hold upper-body block (legs stay live). Hero melee already plants + `playFull`; ally/hostile body-commit is the follow-up pass.
 
 ---
 
@@ -18,7 +18,7 @@ Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/allyC
 | **Hold brace** | `Melee_Blocking` (upper) | `setBrace(true)` while settled on arc | `hostOrders` Hold |
 | **Hold riposte** | `Melee_Block_Attack` | `playUpper` on first melee step | `tickAllyAttack` Hold |
 | **Hold block hit** | `Melee_Block_Hit` | `playUpper` while `isGuarding` | `ally.takeHit` |
-| **Melee cycle** | same 5-step as hero; step 1 even slot `kick` / odd `punch` | `playUpper` + `clipEndAt` via `allyCombatFeel` | `tickAllyAttack` |
+| **Melee cycle** | same 5-step as hero; step 1 even slot `kick` / odd `punch` | `playUpper` from `t=0` through `clipRecoverAt` via `allyCombatFeel` | `tickAllyAttack` |
 | **Hit** | `Hit_A` / `Hit_B` | `playUpper` if moving, else `playFull`; guard → `blockHit` | `allyCombatFeel.playAllyHit` |
 | **Death** | `Death_A` / `Death_B` | `playFull` + `hold` | `ally.takeHit` → 0 HP |
 

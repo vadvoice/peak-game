@@ -48,7 +48,7 @@
 
 Types: `packages/game-config/src/types.ts` (`LightsConfig`, `AtmosphereConfig`, `LightingTodPreset`, `TimeOfDayId`).
 
-**Debug keys:** `` ` `` scale ruler · Shift+`` ` `` Rapier wire · **`N`** day/night.
+**Debug keys:** `` ` `` scale ruler · Shift+`` ` `` Rapier wire + hero anim clip chip · **`N`** day/night.
 
 ## Code map
 

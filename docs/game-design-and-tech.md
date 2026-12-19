@@ -130,7 +130,7 @@ Observed (~68s vertical gameplay capture):
 
 #### Purpose
 
-Peak’s arcade loop needs attacks and rewards to **read in one glance** on a high follow camera with up to ten allies on screen. Juice is **layered feedback** on a working verb (movement, hit detection, cooldown), not a substitute for it. Stage 1 proved knockback on dynamic targets; Stage 2+ adds the channels here (saber combo is the primary strike — F / LMB).
+Peak’s arcade loop needs attacks and rewards to **read in one glance** on a high follow camera with up to ten allies on screen. Juice is **layered feedback** on a working verb (movement, hit detection, cooldown), not a substitute for it. Stage 1 proved knockback on dynamic targets; Stage 2+ adds the channels here (the melee cycle is the primary strike — F / LMB).
 
 #### Universal principles
 
@@ -192,12 +192,12 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 
 | Phase | Animation | VFX | Camera | Audio | Physics |
 | --- | --- | --- | --- | --- | --- |
-| Anticipation | Lean opposite strike side; Hetman combo step **`windupMs` ≥ 280** (Direct 350); enemies use long `enemy.windupMs` | — | — | Soft whoosh wind-up | — |
-| Strike | Body follows arc; optional short lunge (must not extend hitbox beyond tuned range) | Arc ribbon mesh or masked slash sheet; **fade tail** along sweep; L/R mirror | — | Swing layer | Active hit frames only |
+| Anticipation | Plant WASD (`plantMs` **80**) and `playFull` the KayKit coil from `t=0`; Hetman `windupMs` **260–320**; enemies use long `enemy.windupMs` | Hero armed steps: live grip-to-tip ribbon starts with the coil; ground sector tell. Kick: no sword trail | — | Soft whoosh wind-up | Ease ground speed to 0; no WASD skate |
+| Strike | Body follows the authored arc; ease-out `stepDistanceM` along facing (must not extend hitbox beyond tuned range) | Same live ribbon fills the swept blade volume; **fade tail** along the tip path | — | Swing layer | Active hit frames only; cone sweep, hit-once |
 | Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
 | Recover | Return to guard (overshoot then damp) | Trail off | — | — | Friction on dummy |
 
-**Main-hero melee cycle (locked):** kick → stab → chop → horizontal (`slash`) → slice (`slashDiagonal`) → wrap. Phase lock — full windup/active/recover must finish before the next hit; one input buffer only. Idle **1 s** without a new press resets to kick (`combat.meleeCycle`). Input **F / LMB**.
+**Main-hero melee cycle (locked):** kick → stab → chop → horizontal (`slash`) → slice (`slashDiagonal`) → wrap. Each swing plants (`plantMs` **80**), plays the KayKit clip from `t=0`, steps on the active window, and holds until recover. Phase lock — full windup/active/recover must finish before the next hit; one input buffer only. Idle **1 s** without a new press resets to kick (`combat.meleeCycle`). Input **F / LMB**. Runtime: `player/melee.ts` + `combat/strikeClock.ts`.
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
@@ -211,21 +211,21 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 
 | Phase | Player read | Ref technique | Peak implementation |
 | --- | --- | --- | --- |
-| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: per-step `meleeCycle.steps[].windupMs` + `setStrikeOverlay('windup', side)` + clip; enemies: `enemy.windupMs` + sector telegraph |
-| Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + lunge; slash trail / ribbon during active only (mirrored for L/R) |
+| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside `meleeCycle.steps[].windupMs`; enemies: `enemy.windupMs` + sector telegraph |
+| Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + `stepDistanceM` ease-out; hero ribbon keeps sampling the live blade through windup+active (KayKit slash arcs start in the coil) |
 | Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Impact core: `juice.hitstop*Ms`, flash, shake, knockback, ting/clang; sparks/ring **after** core frame |
 | Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs`; next swing only after phase idle (hard lock); combo advances then `resetSec` (1 s) |
 
-Hetman combo timings (default): Left/Right **280 / 80 / 240** ms; Direct **350 / 90 / 280** ms. No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap swings; 1 s idle returns to Left.
+Hetman cycle timings live in `CONFIG.combat.meleeCycle.steps[]` (windup **260–320 ms**; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap swings; 1 s idle returns to kick.
 
 **Enemy tell:** blade glint runs only in the last `windupGlintMs` (160) of `windupMs` (470) — reaction window is the full windup, intensifying tell in the final ~34%.
 
 **Five-step swipe VFX pipeline (ref layers on top of rhythm)**
 
-1. Trace the tip — author from blade-tip path; hit frames only in the fast middle of the arc. **Shipped:** static authored ribbon (not bone-attached tip sampling).
-2. Make an arc — wide XZ sweep (~240° fan), body rotates with hilt-to-tip coverage.
-3. Make it a mesh — ribbon/fan geometry (readable at follow-cam distance).
-4. Fade the tail — trail alpha 0 at tail origin, opaque near blade (`trailFadeMs`, `slashFadeMs`); ground tell on swing, bright arc on `slashActive`.
+1. Trace the tip — sample the live weapon grip + tip while the hero is committed (windup+active). Hit frames stay the fast middle of the arc. **Shipped:** bone/mesh tip sampling on the main hero (`swingTrail`). Kick is unarmed and draws no sword ribbon. Allies/hostiles keep their own tells.
+2. Make an arc — the mesh follows that live hilt-to-tip coverage (stab = short thrust streak; chop = downward smear; horizontal/slice = crescent). Not a body-locked ~240° fan.
+3. Make it a mesh — world-space grip-to-tip ribbon (readable at follow-cam distance). Not parented to `visualRoot` squash.
+4. Fade the tail — trail alpha 0 at tail origin, opaque near the leading blade (`slashFadeMs`); ground tell on `swing`. Sampling stops at recover; the last ribbon fades.
 5. Slash × mask — tiled streak with panned UV mask (`swingTrail` runtime DataTexture; see asset-manifest).
 
 **Impact hierarchy (do not start every channel on frame 0):** frame 0 — knockback, hitstop, hit flash, impact SFX, shake peak; following frames — sparks, expanding ring, splat, trail fade.
@@ -235,7 +235,7 @@ Hetman combo timings (default): Left/Right **280 / 80 / 240** ms; Direct **350 /
 **Host playtest — “I feel every strike”**
 
 1. Wind-up visible (lean / enemy glint) before active hurt frames; mash cannot overlap swings.
-2. Combo reads Left → Right → Chop; wait >1 s → next hit is Left again.
+2. Combo reads kick → stab → chop → horizontal → slice; wait >1 s → next hit is kick again. Kick has no sword crescent. Armed swipes sit on the live blade (stab streak, chop drop, slash crescent), not a canned fan.
 3. Connect = one frozen instant (stop + flash + sound + knockback together).
 4. Recovery beat before the next meaningful swing (phase lock).
 5. VFX ramps after core (ring/sparks), not all at t=0.
@@ -546,7 +546,7 @@ juice: {
 | 1 (done) | Knockback impulse only; doc baseline for what’s missing |
 | 2 | Order `UIToast` stagger for horn CD |
 | 2b | `MeleeHit` impact core on saber (hitstop + flash + splat + shake) |
-| 2c | Saber arc/trail layers 1–5 intent (authored ribbon + procedural slash×mask; not bone tip); whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop; post-core sparks/ring |
+| 2c | Saber arc/trail layers 1–5 (hero live grip-to-tip ribbon + procedural slash×mask); whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop; post-core sparks/ring |
 | 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
 | **4.10 sandbox** | `LootBoxReveal` — three iron chests (gold / light / heavy); floor pick + drop-swap + world E prompt |
 
@@ -561,8 +561,8 @@ Cheap character motion is a pile of safest defaults: instant speed, linear blend
 | Order | Movement first. Juice (§1.6) and lighting do not rescue a linear gait |
 | Speed | Ground travel eases in and out. One steady m/s is the cheap tell. Dash already ease-outs (§1.7) |
 | Gait | Walk/run/strafe keep stride phase across blends; mixer `timeScale` follows actual speed |
-| Anticipation | Hero coil stays inside current `meleeCycle.windupMs`. Hostiles keep a longer telegraph |
-| Follow-through | Recover may play after control returns. Mash lock stays on the gameplay phase |
+| Anticipation | Hero plants and plays the authored coil inside `meleeCycle.windupMs`. Hostiles keep a longer telegraph |
+| Follow-through | Hero recover plays through `clipRecoverAt`. Mash lock stays on the gameplay phase. Capsule stays planted for the verb |
 | Jump | Shipped suite: plant **100 ms** → `Jump_Start` → `Jump_Idle` → `Jump_Land` (**180 ms** recover). Hop `jumpVelocity` **7.6**, air gravity **−18** (apex ~**1.60 m**). Keep mesh squash (ADR-003). World gravity stays **−22**. |
 | Staging | High follow cam + one focal bright (sun, hit flash, hostile glint) |
 | Sound | Whoosh / contact / land / step give weight. Silent apex = fail |
@@ -972,7 +972,7 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | S2c-00 | Shared `Damageable` + `sweepCone` + combat event queue; saber / Charge / juice no longer hard-typed to `Dummy`; player-involved hitstop only; mixers get `dt = 0` during freeze |
 | S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
 | S2c-02 | Allies melee-cycle on Follow / Hold (in range only) / Charge (per-ally nearest); KayKit hit/death parity + `allyMaxHp`; corpse despawn frees hire slot |
-| S2c-03 | KayKit 1H swing clip (upper-body layer) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–5 (authored ribbon + procedural slash×mask; not live tip sampling); whoosh on swing vs impact on connect |
+| S2c-03 | KayKit 1H swing clip (`playFull` on the hero) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–5 (live grip-to-tip ribbon + procedural slash×mask); whoosh on swing vs impact on connect |
 | S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; windup telegraph separate. Practice dummy capsules are not spawned |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
 
