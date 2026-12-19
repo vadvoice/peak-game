@@ -28,12 +28,15 @@ import type { InputActions } from '../input/actions';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import {
+  createHeroDash,
+  type DashCameraLead,
+} from './dash';
+import {
   createCharacterAnimator,
   type ActivityAnimName,
   type CharacterAnimator,
   type CharacterClips,
   type LocoRelative,
-  type OneShotName,
 } from '../units/characterAnimator';
 import { applyMainCharacterIdentity } from '../units/mainCharacterAccent';
 import {
@@ -45,30 +48,10 @@ import {
 
 /** FSM name `anticipation` = fight-tips / motion windup phase. */
 type AttackPhase = 'idle' | 'anticipation' | 'active' | 'recover';
-type DashPhase = 'idle' | 'windup' | 'burst';
 
 type RestActivity = Extract<ActivityAnimName, 'lieIdle' | 'sitIdle'>;
 
-/** Pick dodge clip from dash dir vs current facing (before yaw snaps into dash). */
-function dodgeClipForDash(
-  facingYaw: number,
-  dirX: number,
-  dirZ: number,
-): OneShotName {
-  const fx = Math.sin(facingYaw);
-  const fz = Math.cos(facingYaw);
-  const forwardDot = dirX * fx + dirZ * fz;
-  const cross = fx * dirZ - fz * dirX;
-  if (forwardDot >= 0.45) return 'dodgeForward';
-  if (forwardDot <= -0.45) return 'dodgeBack';
-  return cross > 0 ? 'dodgeLeft' : 'dodgeRight';
-}
-
-export type DashCameraLead = {
-  dirX: number;
-  dirZ: number;
-  strength: number;
-};
+export type { DashCameraLead };
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -80,22 +63,6 @@ function shortestYawDelta(from: number, to: number): number {
   while (delta > Math.PI) delta -= Math.PI * 2;
   while (delta < -Math.PI) delta += Math.PI * 2;
   return delta;
-}
-
-/** Metres travelled from t∈[elapsed, elapsed+dt] on ease-out curve (u = 1 − t/duration)^k. */
-function dashEaseSegment(
-  elapsed: number,
-  dt: number,
-  duration: number,
-  distance: number,
-  k: number,
-): number {
-  const t1 = Math.min(duration, elapsed + dt);
-  const u0 = 1 - elapsed / duration;
-  const u1 = 1 - t1 / duration;
-  const frac0 = Math.pow(Math.max(0, u0), k);
-  const frac1 = Math.pow(Math.max(0, u1), k);
-  return distance * (frac0 - frac1);
 }
 
 export type MainCharacter = Damageable & {
@@ -252,16 +219,8 @@ export async function createMainCharacter(
   let hitResolved = false;
   /** Step currently playing (damage / lean / trail). */
   let activeStepIndex = 0;
-  let dashPhase: DashPhase = 'idle';
-  let dashPhaseTimer = 0;
-  let dashBurstElapsed = 0;
-  let dashCooldownRem = 0;
-  let dashDirX = 0;
-  let dashDirZ = 0;
-  let dashGhostTimer = 0;
-  let dashGhostsSpawned = 0;
+  const dash = createHeroDash();
   let restActivity: RestActivity | null = null;
-  let cameraLeadStrength = 0;
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const moveDir = new THREE.Vector3();
@@ -294,59 +253,6 @@ export async function createMainCharacter(
       z: t.z,
       count,
     });
-  };
-
-  const beginDash = (
-    axes: { x: number; z: number },
-    cameraYaw: number,
-  ): void => {
-    const d = CONFIG.player.dash;
-    forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
-    right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
-    moveDir.set(0, 0, 0);
-    moveDir.addScaledVector(forward, -axes.z);
-    moveDir.addScaledVector(right, axes.x);
-    if (moveDir.lengthSq() < 1e-6) return;
-    moveDir.normalize();
-    dashDirX = moveDir.x;
-    dashDirZ = moveDir.z;
-    // Keep body camera-facing so Dodge_Left/Right/Back match move vs facing.
-    const faceYaw = Math.atan2(forward.x, forward.z);
-    yaw = faceYaw;
-    const dodgeName = dodgeClipForDash(faceYaw, dashDirX, dashDirZ);
-    dashPhase = 'windup';
-    dashPhaseTimer = d.windupFrames / 60;
-    dashBurstElapsed = 0;
-    dashGhostTimer = 0;
-    dashGhostsSpawned = 0;
-    dashCooldownRem = d.cooldownSec;
-    cameraLeadStrength = 1;
-    const travelSec = d.windupFrames / 60 + d.durationMs / 1000;
-    iFrames = Math.max(iFrames, travelSec);
-    motion.setDashOverlay('windup');
-    horizontalSpeed = CONFIG.player.sprintSpeed;
-    const dodgeClip = clips[dodgeName];
-    animator.playFull(dodgeName, {
-      timeScale: dodgeClip.duration / Math.max(0.25, travelSec),
-      fadeIn: 0.04,
-      fadeOut: 0.1,
-    });
-  };
-
-  const endDash = (events: CombatEvents): void => {
-    const t = body.translation();
-    events.push({
-      kind: 'dashEnd',
-      x: t.x,
-      y: t.y,
-      z: t.z,
-      dirX: dashDirX,
-      dirZ: dashDirZ,
-    });
-    dashPhase = 'idle';
-    dashPhaseTimer = 0;
-    dashBurstElapsed = 0;
-    motion.setDashOverlay('idle');
   };
 
   const beginSwing = (
@@ -495,7 +401,11 @@ export async function createMainCharacter(
     flashMaterials,
     position: () => body.translation(),
     takeHit(hit: MeleeHit): HitResult {
-      if (!alive || downed || hit.damage <= 0 || iFrames > 0) return NO_HIT;
+      const dashIFrames =
+        dash.phase() === 'windup' || dash.phase() === 'burst';
+      if (!alive || downed || hit.damage <= 0 || iFrames > 0 || dashIFrames) {
+        return NO_HIT;
+      }
       hp = Math.max(0, hp - hit.damage);
       iFrames = CONFIG.combat.mainCharacterIFramesMs / 1000;
       sinceHurt = 0;
@@ -515,9 +425,15 @@ export async function createMainCharacter(
         hp = 0;
         restActivity = null;
         animator.setActivity(null);
+        dash.reset();
+        motion.setDashOverlay('idle');
         const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
         animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
         return { hit: true, killed: true };
+      }
+      if (dash.active()) {
+        dash.interrupt();
+        motion.setDashOverlay('idle');
       }
       return { hit: true, killed: false };
     },
@@ -526,11 +442,15 @@ export async function createMainCharacter(
         horizontalSpeed = 0;
         locoLocalX = 0;
         locoLocalZ = 0;
+        if (dash.active()) {
+          dash.reset();
+          motion.setDashOverlay('idle');
+        }
         return;
       }
 
       if (frozen) {
-        if (input.consumeShove() && dashPhase === 'idle') {
+        if (input.consumeShove() && !dash.active()) {
           attackBuffered = true;
           attackBufferLeft = CONFIG.combat.meleeCycle.bufferMs / 1000;
         }
@@ -548,15 +468,7 @@ export async function createMainCharacter(
         attackBufferLeft = Math.max(0, attackBufferLeft - dt);
         if (attackBufferLeft <= 0) attackBuffered = false;
       }
-      dashCooldownRem = Math.max(0, dashCooldownRem - dt);
-
-      if (cameraLeadStrength > 0 && dashPhase === 'idle') {
-        const decay = CONFIG.camera.dashLeadDecayMs / 1000;
-        cameraLeadStrength = Math.max(
-          0,
-          cameraLeadStrength - dt / Math.max(1e-3, decay),
-        );
-      }
+      dash.tickIdle(dt);
 
       // Decay knockback (walls still block via character controller).
       const knockDecay = Math.exp(-8 * dt);
@@ -567,77 +479,58 @@ export async function createMainCharacter(
         knockVz = 0;
       }
 
-      if (dashPhase === 'idle') {
+      if (!dash.active()) {
         const canDash =
-          dashCooldownRem <= 0 &&
+          dash.cooldownRemaining() <= 0 &&
           attackPhase !== 'anticipation' &&
           attackPhase !== 'active' &&
           controller.computedGrounded();
         if (canDash) {
           const axes = input.consumeDash();
-          if (axes) beginDash(axes, cameraYaw);
+          if (axes) {
+            const began = dash.tryBegin(
+              axes,
+              cameraYaw,
+              (name) => clips[name].duration,
+            );
+            if (began) {
+              yaw = began.yaw;
+              motion.setDashOverlay('windup');
+              horizontalSpeed = 0;
+              animator.playFull(began.clip, {
+                timeScale: began.timeScale,
+                fadeIn: 0.04,
+                fadeOut: CONFIG.player.dash.recoverMs / 1000,
+              });
+            }
+          }
         }
       }
 
-      const dCfg = CONFIG.player.dash;
-      const dashDurationSec = dCfg.durationMs / 1000;
-      let dashSeg = 0;
-
-      if (dashPhase === 'windup') {
-        dashPhaseTimer -= dt;
-        motion.setDashOverlay('windup');
+      const dashBefore = dash.phase();
+      const tDash = body.translation();
+      const dashSeg = dash.tick(
+        dt,
+        tDash,
+        yaw,
+        events,
+        reducedMotion,
+      ).segment;
+      const dashPhase = dash.phase();
+      if (dashPhase !== 'idle' || dashBefore !== 'idle') {
+        motion.setDashOverlay(dashPhase);
+      }
+      if (dashBefore === 'burst' && dashPhase === 'recover') {
+        animator.releaseFullBodyOneShot(CONFIG.player.dash.recoverMs / 1000);
+      }
+      if (dashPhase === 'windup' || dashPhase === 'recover') {
         horizontalSpeed = 0;
-        if (dashPhaseTimer <= 0) {
-          dashPhase = 'burst';
-          dashBurstElapsed = 0;
-          motion.setDashOverlay('burst');
-          const t = body.translation();
-          events.push({
-            kind: 'dashStart',
-            x: t.x,
-            y: t.y,
-            z: t.z,
-            dirX: dashDirX,
-            dirZ: dashDirZ,
-          });
-        }
       } else if (dashPhase === 'burst') {
-        dashSeg = dashEaseSegment(
-          dashBurstElapsed,
-          dt,
-          dashDurationSec,
-          dCfg.distance,
-          dCfg.easeK,
-        );
-        dashBurstElapsed += dt;
-        motion.setDashOverlay('burst');
         horizontalSpeed = dashSeg / Math.max(dt, 1e-5);
-
-        dashGhostTimer += dt;
-        const ghostInterval = CONFIG.juice.dashGhostIntervalMs / 1000;
-        if (
-          !reducedMotion &&
-          dashGhostsSpawned < dCfg.ghostCount &&
-          dashGhostTimer >= ghostInterval
-        ) {
-          dashGhostTimer = 0;
-          dashGhostsSpawned += 1;
-          const t = body.translation();
-          events.push({
-            kind: 'dashGhost',
-            x: t.x,
-            y: t.y,
-            z: t.z,
-            yaw,
-          });
-        }
-
-        if (dashBurstElapsed >= dashDurationSec) {
-          endDash(events);
-        }
       }
 
-      const dashing = dashPhase !== 'idle';
+      const dashing = dash.active();
+      const dashDir = dash.dir();
       const move = dashing ? { x: 0, z: 0 } : input.getMove();
       const speed = input.sprint
         ? CONFIG.player.sprintSpeed
@@ -678,8 +571,8 @@ export async function createMainCharacter(
         const fz = Math.cos(yaw);
         const rx = Math.cos(yaw);
         const rz = -Math.sin(yaw);
-        locoLocalZ = dashDirX * fx + dashDirZ * fz;
-        locoLocalX = dashDirX * rx + dashDirZ * rz;
+        locoLocalZ = dashDir.x * fx + dashDir.z * fz;
+        locoLocalX = dashDir.x * rx + dashDir.z * rz;
       }
 
       if (!dashing && input.consumeJump()) jumpBuffer = 0.12;
@@ -704,9 +597,9 @@ export async function createMainCharacter(
       }
 
       if (dashing) {
-        desired.x = dashDirX * dashSeg + knockVx * dt;
+        desired.x = dashDir.x * dashSeg + knockVx * dt;
         desired.y = verticalVelocity * dt;
-        desired.z = dashDirZ * dashSeg + knockVz * dt;
+        desired.z = dashDir.z * dashSeg + knockVz * dt;
       } else {
         desired.x = moveDir.x * speed * dt + knockVx * dt + lungeVx * dt;
         desired.y = verticalVelocity * dt;
@@ -721,6 +614,13 @@ export async function createMainCharacter(
         y: pos.y + mv.y,
         z: pos.z + mv.z,
       });
+      const phaseBeforeTravel = dash.phase();
+      dash.noteTravel(mv.x, mv.z, pos, events);
+      if (phaseBeforeTravel === 'burst' && dash.phase() === 'recover') {
+        motion.setDashOverlay('recover');
+        animator.releaseFullBodyOneShot(CONFIG.player.dash.recoverMs / 1000);
+        horizontalSpeed = 0;
+      }
 
       const groundedNow = controller.computedGrounded();
       if (
@@ -742,7 +642,7 @@ export async function createMainCharacter(
         beginSwing(hostiles, events);
       };
 
-      if (input.consumeShove() && dashPhase === 'idle') {
+      if (input.consumeShove() && !dash.active()) {
         if (attackPhase === 'idle') {
           tryStartSwing();
         } else {
@@ -823,12 +723,8 @@ export async function createMainCharacter(
       return true;
     },
     timeSinceHurt: () => sinceHurt,
-    dashCameraLead: () => ({
-      dirX: dashDirX,
-      dirZ: dashDirZ,
-      strength: cameraLeadStrength,
-    }),
-    dashCooldownRemaining: () => dashCooldownRem,
+    dashCameraLead: () => dash.cameraLead(),
+    dashCooldownRemaining: () => dash.cooldownRemaining(),
     weaponKind: () => weaponKind,
     playPickup() {
       if (!alive || downed) return;
@@ -891,11 +787,8 @@ export async function createMainCharacter(
       attackBufferLeft = 0;
       activeStepIndex = 0;
       verticalVelocity = 0;
-      dashPhase = 'idle';
-      dashPhaseTimer = 0;
-      dashBurstElapsed = 0;
-      dashCooldownRem = 0;
-      cameraLeadStrength = 0;
+      dash.reset();
+      motion.setDashOverlay('idle');
       prevYaw = 0;
       wasGrounded = true;
       motion.reset();

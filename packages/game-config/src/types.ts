@@ -7,14 +7,18 @@ export type Vec3 = {
 };
 
 export type PlayerDashConfig = {
-  /** Max ms between release and re-press of the same move key. */
+  /** Max ms between Shift release and re-press. */
   tapWindowMs: number;
   /** Attempted burst travel on XZ (metres). */
   distance: number;
-  durationMs: number;
+  /** Plant / coil before travel (ms). */
+  windupMs: number;
+  /** Ease-out KCC travel (ms). */
+  burstMs: number;
+  /** Plant / clip settle after travel (ms). */
+  recoverMs: number;
   easeK: number;
   cooldownSec: number;
-  windupFrames: number;
   /** Mesh squash/stretch amount (not collider). */
   stretch: number;
   /** Pooled afterimages during burst. */

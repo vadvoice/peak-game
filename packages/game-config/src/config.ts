@@ -18,10 +18,11 @@ export const CONFIG = {
     dash: {
       tapWindowMs: 250,
       distance: 4.5,
-      durationMs: 160,
+      windupMs: 70,
+      burstMs: 240,
+      recoverMs: 90,
       easeK: 1.8,
       cooldownSec: 0.7,
-      windupFrames: 3,
       stretch: 0.18,
       ghostCount: 4,
     },

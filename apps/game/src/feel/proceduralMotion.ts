@@ -3,7 +3,7 @@ import { CONFIG } from '@peak/game-config';
 import type { Order } from '../ai/orders';
 import { captureRestScale } from '../assets/loadGltf';
 
-export type DashVisualPhase = 'idle' | 'windup' | 'burst';
+export type DashVisualPhase = 'idle' | 'windup' | 'burst' | 'recover';
 export type StrikeVisualPhase = 'idle' | 'windup' | 'active' | 'recover';
 export type StrikeSide = 'left' | 'right' | 'center';
 
@@ -103,6 +103,11 @@ export function createProceduralMotion(
       dy = 1 - dash * 0.65;
       dz = 1 + dash;
       dashPitch = -dash * 0.35;
+    } else if (!reduced && dashPhase === 'recover') {
+      dx = 1 + dash * 0.25;
+      dy = 1 - dash * 0.2;
+      dz = 1 + dash * 0.25;
+      dashPitch = dash * 0.2;
     }
 
     const striking = strikePhase !== 'idle';

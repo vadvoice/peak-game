@@ -50,12 +50,15 @@ export function assertGameConfig(config: GameConfig): void {
     fail('player.dash.tapWindowMs must be in (100, 400]');
   }
   if (!(dash.distance > 0)) fail('player.dash.distance must be > 0');
-  if (!(dash.durationMs > 0)) fail('player.dash.durationMs must be > 0');
+  if (!(dash.windupMs > 0)) fail('player.dash.windupMs must be > 0');
+  if (!(dash.burstMs > 0)) fail('player.dash.burstMs must be > 0');
+  if (!(dash.recoverMs > 0)) fail('player.dash.recoverMs must be > 0');
   if (!(dash.easeK > 0)) fail('player.dash.easeK must be > 0');
-  if (!(dash.cooldownSec >= dash.durationMs / 1000)) {
-    fail('player.dash.cooldownSec must be >= duration');
+  const dashVerbSec =
+    (dash.windupMs + dash.burstMs + dash.recoverMs) / 1000;
+  if (!(dash.cooldownSec >= dashVerbSec)) {
+    fail('player.dash.cooldownSec must be >= windup+burst+recover');
   }
-  if (!(dash.windupFrames >= 0)) fail('player.dash.windupFrames must be >= 0');
   if (!(dash.stretch >= 0 && dash.stretch < 0.6)) {
     fail('player.dash.stretch out of range');
   }
