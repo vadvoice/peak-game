@@ -5,7 +5,7 @@
 > **Owns:** Road-first settlement grammar, irregular khutir lots, river-in-settlement treatment, seed rebuild vs persist, role → brick mapping.  
 > **Does not own:** Height / masks / AP suitability / path stamps → [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md); streaming / depth A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); which mesh → [region-palettes.md](../art/region-palettes.md); kit tiers / ship gate → [asset-sourcing.md](../art/asset-sourcing.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
 > **Play ref (local):** `refs/inspiration/play/village:cities build rules.mp4` — ~45 s vertical reel. Map the **rules**, not the Mediterranean kit, CTA, or third-party name in public copy.  
-> **Scale:** `CONFIG.world` + [`scale-table.json`](../../packages/game-config/src/scale-table.json). A brick without a public mesh + manifest row + scale-table row is not rebuild-ready. Live exceptions (manifested, no scale-table row yet): edge-cap cliffs / `rock_tall*`, `fence_simpleLow`, `plant_bushLarge`, `campfire_logs`.
+> **Scale:** `CONFIG.world` + [`scale-table.json`](../../packages/game-config/src/scale-table.json). A brick without a public mesh + manifest row + scale-table row is not rebuild-ready. Live exceptions (manifested, no scale-table row yet): edge-cap cliffs / `rock_tall*`, `fence_simpleLow`, `plant_bushLarge`.
 
 ## What you see in play
 

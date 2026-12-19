@@ -29,13 +29,13 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `run` | **`Running_B`** | MovementBasic | Run + sprint (`timeScale`↑); **no `Running_C` in kit 1.1** |
 | `walkBack` | `Walking_Backwards` | MovementAdvanced | Main-hero S (camera-facing) |
 | `strafeLeft` / `strafeRight` | `Running_Strafe_Left` / `_Right` | MovementAdvanced | Main-hero A/D; clip pick mirrored so mesh-left `+X` matches travel |
-| `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | 1H hero/ally melee pool |
-| `punch` | `Melee_Unarmed_Attack_Punch_A` | CombatMelee | 1H hero/ally melee pool |
-| `chop` | `Melee_1H_Attack_Chop` | CombatMelee | 1H hero/ally melee pool + shield-guard hostile chop |
-| `sliceH` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | 1H hero/ally melee pool |
-| `sliceD` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | 1H hero/ally melee pool |
-| `stab1h` | `Melee_1H_Attack_Stab` | CombatMelee | 1H hero/ally melee pool |
-| `jumpChop` | `Melee_1H_Attack_Jump_Chop` | CombatMelee | 1H hero/ally melee pool; mesh hops, capsule stays grounded |
+| `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | Hero + hired Rogue 1H pool |
+| `punch` | `Melee_Unarmed_Attack_Punch_A` | CombatMelee | Hero + hired Rogue 1H pool; archer/mage point-blank |
+| `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Hero / starting fighter / hired Rogue + shield-guard hostile chop |
+| `sliceH` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | Hero / starting fighter / hired Rogue |
+| `sliceD` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | Hero / starting fighter / hired Rogue |
+| `stab1h` | `Melee_1H_Attack_Stab` | CombatMelee | Hero / starting fighter / hired Rogue |
+| `jumpChop` | `Melee_1H_Attack_Jump_Chop` | CombatMelee | Hero + hired Rogue 1H pool; mesh hops, capsule stays grounded |
 | `stab2h` | `Melee_2H_Attack_Stab` | CombatMelee | 2H hero melee pool + two-hand brute windup |
 | `spinning2h` | `Melee_2H_Attack_Spinning` | CombatMelee | 2H hero melee pool |
 | `chop2h` | `Melee_2H_Attack_Chop` | CombatMelee | 2H hero melee pool |
@@ -49,13 +49,16 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `jumpStart` / `jumpIdle` / `jumpLand` | `Jump_Start` / `Jump_Idle` / `Jump_Land` | MovementBasic | Hero jump suite (plant → air → land) |
 | `jumpFullShort` | `Jump_Full_Short` | MovementBasic | Loaded fallback; runtime uses the suite |
 | `dodgeForward` (+ L/R/Back) | `Dodge_*` | MovementAdvanced | Hero dash; allies Charge open (`dodgeForward`); A/D L/R pick mirrored with strafe |
-| `blocking` | `Melee_Blocking` | CombatMelee | Ally Hold brace `setBrace` (upper; legs live) |
+| `blocking` | `Melee_Blocking` | CombatMelee | Fighter Hold brace `setBrace` (upper; legs live) |
 | `cheering` / `waving` | `Cheering` / `Waving` | Simulation | Ally order ack after hear delay |
 | `lieIdle` | `Lie_Idle` | Simulation | Sleep / rest `setActivity` |
 | `sitIdle` | `Sit_Chair_Idle` | Simulation | Hub bench ambient |
 | `hammering` | `Hammering` | Tools | Hub blacksmith ambient |
+| `runBow` | `Running_HoldingBow` | MovementAdvanced | Squad archer combat run |
+| `bowDraw` / `bowDrawUp` / `bowRelease` / `bowReleaseUp` | `Ranged_Bow_Draw` / `_Draw_Up` / `_Release` / `_Release_Up` | CombatRanged | Squad archer shot |
+| `magicRaise` / `magicCast` / `magicCastLong` / `magicShoot` | `Ranged_Magic_Raise` / `_Spellcasting` / `_Spellcasting_Long` / `_Shoot` | CombatRanged | Squad mage cast |
 
-Phase B ranged/magic needs `Rig_Medium_CombatRanged.glb` — see matrix. Other kit clips: sections below.
+Squad archer/mage load `Rig_Medium_CombatRanged.glb`. Hero Phase B ranged stays later. No muskets; `Ranged_Magic_Summon` unused. Other kit clips: sections below.
 
 ---
 
@@ -92,7 +95,7 @@ Phase B ranged/magic needs `Rig_Medium_CombatRanged.glb` — see matrix. Other k
 | `Walking_Backwards` | Reverse walk — aim or retreat while facing camera/ enemy. |
 | `Running_Strafe_Left` | Run sideways left — strafe combat locomotion. |
 | `Running_Strafe_Right` | Run sideways right — strafe combat locomotion. |
-| `Running_HoldingBow` | Run with bow raised — archer chase / kiting. |
+| `Running_HoldingBow` | Run with bow raised — squad archer combat run; used in game. |
 | `Running_HoldingRifle` | Run with two-hand gun posture — shooter pursuit. |
 | `Sneaking` | Low, quiet walk — stealth approach. |
 | `Crouching` | Crouch idle or slow crouch move — cover / stealth hold. |
@@ -181,29 +184,29 @@ Phase B ranged/magic needs `Rig_Medium_CombatRanged.glb` — see matrix. Other k
 
 ## Rig_Medium — CombatRanged
 
-**File:** `Rig_Medium_CombatRanged.glb` — **Phase B** (refs only until ranged/magic ships). See [main-hero-animation-matrix.md](main-hero-animation-matrix.md).
+**File:** `Rig_Medium_CombatRanged.glb` — **shipped** for squad archer/mage. Hero Phase B still later. See [ally-animation-matrix.md](ally-animation-matrix.md).
 
 | Clip | Explanation |
 | --- | --- |
-| `Ranged_1H_Aiming` | One-hand gun aim idle — pistol / crossbow ADS loop. |
-| `Ranged_1H_Shooting` | Fire loop — repeated pistol shots. |
-| `Ranged_1H_Shoot` | Single one-hand shot — one-shot fire event. |
-| `Ranged_1H_Reload` | Pistol / single-hand reload — magazine or bolt. |
-| `Ranged_2H_Aiming` | Rifle aim idle — shouldered weapon ready. |
-| `Ranged_2H_Shooting` | Automatic or repeat rifle fire loop. |
-| `Ranged_2H_Shoot` | Single rifle shot — bolt-action moment. |
-| `Ranged_2H_Reload` | Two-hand reload — magazine swap or pump. |
-| `Ranged_Bow_Idle` | Bow relaxed hold — explorer with bow equipped. |
-| `Ranged_Bow_Aiming_Idle` | Drawn aim loop — hold full draw on target. |
-| `Ranged_Bow_Draw` | Pull string to aim — start attack windup. |
-| `Ranged_Bow_Draw_Up` | High-angle draw — arcing shot windup. |
-| `Ranged_Bow_Release` | Loosen arrow — fire at horizontal target. |
-| `Ranged_Bow_Release_Up` | Release high shot — lob / indirect fire. |
-| `Ranged_Magic_Raise` | Lift staff or hands — begin cast. |
-| `Ranged_Magic_Spellcasting` | Short cast loop — quick spell channel. |
-| `Ranged_Magic_Spellcasting_Long` | Long channel — big spell charge. |
-| `Ranged_Magic_Shoot` | Projectile or beam release — spell fire frame. |
-| `Ranged_Magic_Summon` | Summoning gesture — minion or zone spawn. |
+| `Ranged_1H_Aiming` | One-hand gun aim idle — unused (no muskets). |
+| `Ranged_1H_Shooting` | Fire loop — unused. |
+| `Ranged_1H_Shoot` | Single one-hand shot — unused. |
+| `Ranged_1H_Reload` | Pistol / single-hand reload — unused. |
+| `Ranged_2H_Aiming` | Rifle aim idle — unused. |
+| `Ranged_2H_Shooting` | Automatic or repeat rifle fire loop — unused. |
+| `Ranged_2H_Shoot` | Single rifle shot — unused. |
+| `Ranged_2H_Reload` | Two-hand reload — unused. |
+| `Ranged_Bow_Idle` | Bow relaxed hold — unused; archer loco uses `Running_HoldingBow`. |
+| `Ranged_Bow_Aiming_Idle` | Drawn aim loop — unused. |
+| `Ranged_Bow_Draw` | Pull string to aim — squad archer windup; used in game. |
+| `Ranged_Bow_Draw_Up` | High-angle draw — archer lob windup; used in game. |
+| `Ranged_Bow_Release` | Loosen arrow — archer fire; used in game. |
+| `Ranged_Bow_Release_Up` | Release high shot — archer lob; used in game. |
+| `Ranged_Magic_Raise` | Lift staff — mage windup; used in game. |
+| `Ranged_Magic_Spellcasting` | Short cast — mage windup; used in game. |
+| `Ranged_Magic_Spellcasting_Long` | Long channel — mage windup; used in game. |
+| `Ranged_Magic_Shoot` | Spell release — mage fire; used in game. |
+| `Ranged_Magic_Summon` | Summoning gesture — unused. |
 | `T-Pose` | Bind pose. |
 
 ---

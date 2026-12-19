@@ -1,6 +1,6 @@
 # Volya — Design & Tech Analysis
 
-> Status: **Cossack host orders (2026-12-16)** — Form Up living flock; Hold = drifting saber-wall; Charge = hear→ack→dodge→jog; ally anim matrix. Streaming / W1 deferred.  
+> Status: **Starting squad roles (2026-12-20)** — mix fighter / fighter / archer / mage; CombatRanged for squad; Hetman stays melee. Form Up living flock; Hold = fighters front+brace, ranged rear shoot; Charge = fighters close, ranged stop at fire range. Streaming / W1 deferred.  
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
@@ -50,8 +50,8 @@ Fight (melee/pistol) ⇄ Bark order (1–2 keys / radial) ⇄ Squad executes for
 | --- | --- | --- |
 | *(none)* | Default | Loose slow catch-up when far; no combat seek |
 | Form Up (`1`) | Form up | Living host flock — hear→ack, tempo match, never freeze idle (toggle / Esc clears) |
-| Hold (`2`) | Defensive | Drifting saber-wall arc with Hetman; shuffle → brace; fight in range only |
-| Charge (`3`) | Aggression | Staggered hear→ack→`Dodge_Forward`→combat jog → melee |
+| Hold (`2`) | Defensive | Drifting arc with Hetman; fighters front + brace; archer/mage rear shoot; fight in range only |
+| Charge (`3`) | Aggression | Staggered hear→ack→`Dodge_Forward`→combat jog; fighters close to melee; ranged stop at fire range |
 | Volley | Ranged | Striltsi stop, fire, then reload (Hetman may still move) |
 | Tabor | Cover | Move to wagon/pavise props; use as mobile hard cover |
 | Horn / Bulava | Buff | Short morale/speed aura (Hetman ability, not permanent) |
@@ -100,7 +100,7 @@ Observed (~68s vertical gameplay capture):
 | Trait | Observation | Peak rule |
 | --- | --- | --- |
 | Follow | Allies pack **tight** behind/beside commander like one organism | Form Up = living flock (`formWalk` / `formMinKeepSpeed`); irregular spacing; **no jump-sync** with Hetman |
-| Formation | Shield wall / overhead shields in approach; breaks into melee scrum | Hold = drifting saber-wall; Charge = hear→dodge→jog rush |
+| Formation | Shield wall / overhead shields in approach; breaks into melee scrum | Hold = fighters front+brace, ranged rear shoot; Charge = fighters close, ranged stop at fire range |
 | Scale | ~handful to ~dozen allies on screen | Cap **10** total — browser- and readability-friendly |
 | Leader ID | Red crest/cape pops from identical squad | Hetman needs a strong silhouette accent (plume/hat/glow sash) |
 
@@ -197,7 +197,7 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 | Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
 | Recover | Return to guard (overshoot then damp) | Trail off | — | — | Friction on dummy |
 
-**Main-hero melee pool (locked):** 1H (default sword / bronze saber) random `Melee_Unarmed_Attack_Kick`, `Melee_Unarmed_Attack_Punch_A`, `Melee_1H_Attack_Chop`, `Melee_1H_Attack_Slice_Horizontal`, `Melee_1H_Attack_Slice_Diagonal`, `Melee_1H_Attack_Stab`, or `Melee_1H_Attack_Jump_Chop`; 2H (bronze axe) random `Melee_2H_Attack_Stab`, `Melee_2H_Attack_Spinning`, `Melee_2H_Attack_Chop`, `Melee_2H_Attack_Slice`, or `Melee_2H_Attack_Spin`; no immediate repeat. KayKit 1.1 Rig_Medium ships one kick clip; the 1H pool cannot add Kick_B from this kit. `Jump_Chop` stays on the grounded plant: the mesh hops in the clip, the capsule does not take jump velocity, and the hit window is the landing chop. Each swing plants (`plantMs` **80**), plays the KayKit clip from `t=0`, steps on the active window, and holds until recover. Phase lock — full windup/active/recover must finish before the next hit; one input buffer only. Idle **1 s** clears the last-clip lock (`combat.meleeCycle`). Input **F / LMB**. Allies use the 1H pool (`jumpChop` is `playFull`). Runtime: `player/melee.ts` + `combat/strikeClock.ts`.
+**Main-hero melee pool (locked):** 1H (default sword / bronze saber) random `Melee_Unarmed_Attack_Kick`, `Melee_Unarmed_Attack_Punch_A`, `Melee_1H_Attack_Chop`, `Melee_1H_Attack_Slice_Horizontal`, `Melee_1H_Attack_Slice_Diagonal`, `Melee_1H_Attack_Stab`, or `Melee_1H_Attack_Jump_Chop`; 2H (bronze axe) random `Melee_2H_Attack_Stab`, `Melee_2H_Attack_Spinning`, `Melee_2H_Attack_Chop`, `Melee_2H_Attack_Slice`, or `Melee_2H_Attack_Spin`; no immediate repeat. KayKit 1.1 Rig_Medium ships one kick clip; the 1H pool cannot add Kick_B from this kit. `Jump_Chop` stays on the grounded plant: the mesh hops in the clip, the capsule does not take jump velocity, and the hit window is the landing chop. Each swing plants (`plantMs` **80**), plays the KayKit clip from `t=0`, steps on the active window, and holds until recover. Phase lock — full windup/active/recover must finish before the next hit; one input buffer only. Idle **1 s** clears the last-clip lock (`combat.meleeCycle`). Input **F / LMB**. Starting fighters use `fighterMeleeSteps`; hired Rogues keep the 1H pool (`jumpChop` is `playFull`). Archer/mage point-blank `punch`. Runtime: `player/melee.ts` + `combat/strikeClock.ts`.
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
@@ -902,7 +902,9 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 **Goal:** Commander-in-the-fray — default **no order** (loose slow catch-up); bark Follow / Hold / Charge; toggle active order or Esc clears back to none.
 
-**Out of scope:** Yuka/NavMesh (optional 2e if ramps break lerp), hiring UI, Volley/Tabor, role variety, Ukrainian VO, full §1.6 saber VFX stack.
+**Out of scope:** Yuka/NavMesh (optional 2e if ramps break lerp), hiring UI, Volley/Tabor, Ukrainian VO, full §1.6 saber VFX stack.
+
+**Starting roles (2026-12-20):** mix `fighter, fighter, archer, mage` (`allyCount` 4). Follow-cam read: Knight + sword + `shield_round`, Ranger + `bow_withString`, Mage + staff. Archer range ~8; mage ~7. Hired Rogues stay sword fighters (full 1H pool; no hire class picker). Combat only on Follow / Hold / Charge. Hetman stays melee. No muskets, no `Ranged_Magic_Summon`, hero Phase B later.
 
 #### Requirements
 
@@ -911,21 +913,21 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | S2-01 | Spawn `CONFIG.party.allyCount` kinematic allies (Stage 2 start = 4) on a soft orbit; ground-ray Y independent of hero jump |
 | S2-02 | Default **`none`**: allies idle near hero; only slowly catch up beyond `looseLeash` at `looseMaxSpeed` — no orbit pressure, no combat seek |
 | S2-03 | **Form Up** (`1`): living keep-up flock — hear→ack, jittered orbit at `keepUpComfort` ± `keepUpJitter`, `formWalk` / `formCatchUp`, floor `formMinKeepSpeed`; toggle again → `none` |
-| S2-04 | **Hold** (`2`): Hetman-anchored front arc (`holdArc*` + `holdAnchorLagSec`) drifts with hero; shuffle at `holdShuffle`; brace (`setBrace` / `Melee_Blocking`); melee/riposte in range only — no chase off the line |
-| S2-05 | **Charge** (`3`): staggered hear→ack→`Dodge_Forward`→seek at `chargeJog` (not catch-up sprint); Hetman-leashed aggro; engage = ally melee cycle; Horn = melee + small jog nudge; empty aggro → auto `none` |
+| S2-04 | **Hold** (`2`): Hetman-anchored front arc (`holdArc*` + `holdAnchorLagSec`) drifts with hero; shuffle at `holdShuffle`; fighters front + brace (`setBrace` / `Melee_Blocking`); ranged sit `holdRangedBackM` behind and shoot (no brace); fight in range only — no chase off the line |
+| S2-05 | **Charge** (`3`): staggered hear→ack→`Dodge_Forward`→seek at `chargeJog` (not catch-up sprint); Hetman-leashed aggro; fighters close to melee; ranged stop at fire range; Horn = damage mult + small jog nudge; empty aggro → auto `none` |
 | S2-06 | Clear: press active order again or **Esc** → `none` (no bark) |
 | S2-07 | English bark toasts (Monomakh): `Form up!` / `Hold the line!` / `Charge!` |
-| S2-08 | Horn (`R`): toast + cooldown; timed buff (`hornBuffMs`) grants Charge melee mult + small jog nudge (`hornChargeSpeedMult` ≤ 1.08) |
+| S2-08 | Horn (`R`): toast + cooldown; timed buff (`hornBuffMs`) grants Charge damage mult + small jog nudge (`hornChargeSpeedMult` ≤ 1.08) |
 | S2-09 | Party tunables live in `@peak/game-config` (`CONFIG.party` / `CONFIG.orders`); `Layers.ALLY` |
 | S2-10 | Cap growth later toward `partyHireableMax()`; do not exceed `maxIncludingMainCharacter` |
-| S2-11 | Ally anim verbs per [ally-animation-matrix.md](./art/ally-animation-matrix.md) (ack + Charge dodge + Hold brace/riposte + melee cycle) |
+| S2-11 | Ally anim verbs per [ally-animation-matrix.md](./art/ally-animation-matrix.md) (ack + Charge dodge + fighter Hold brace/riposte + fighter melee + archer bow + mage cast) |
 
 #### Acceptance criteria
 
 1. `pnpm --filter @peak/game dev` → spawn with no order highlighted; walk far → slow catch-up only.
 2. `1` → Form Up living cloud (no idle freeze >0.3 s while ordered); `1` again or Esc → none.
-3. Near hostiles, `2` → front arc between you and the cluster; wall **drifts** when you move; braces when settled; fights in range without abandoning the line.
-4. `3` → rear ranks delay, ack, dodge, then jog into melee (not catch-up sprint); empty aggro → none.
+3. Near hostiles, `2` → fighters on the front arc brace when settled; archer/mage sit rear and shoot; wall **drifts** when you move; fight in range without abandoning the line.
+4. `3` → rear ranks delay, ack, dodge, then jog (not catch-up sprint); fighters close to melee; ranged stop at fire range; empty aggro → none.
 5. Order barks + horn cooldown toast readable (Arsenal/Monomakh hierarchy).
 6. Yuka not required to pass — add only if ground-seek fails on ramps/stakes.
 
@@ -953,7 +955,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 3. Hetman (Barbarian) + 4 Knight allies play idle/walk/run matching horizontal speed on Follow/Charge.
 4. Greybox reads as a skirmish loop, not a walking sim.
 
-The live strip no longer spawns the gray practice capsules (`encounter.dummies` is empty). Saber practice on the map is the hostile Knights — see S2c-04.
+The live strip no longer spawns the gray practice capsules (`encounter.dummies` is empty). Saber practice on the map is the hostile Knights — see S2c-04. Live start mix is Knight / Ranger / Mage — see §4.5 starting roles.
 
 ### 4.7 Stage 2c — Close the skirmish loop (P2)
 
@@ -967,7 +969,7 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | --- | --- |
 | S2c-00 | Shared `Damageable` + `sweepCone` + combat event queue; saber / Charge / juice no longer hard-typed to `Dummy`; player-involved hitstop only; mixers get `dt = 0` during freeze |
 | S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
-| S2c-02 | Allies 1H melee pool on Follow / Hold (in range only) / Charge (per-ally nearest); KayKit hit/death parity + `allyMaxHp`; corpse despawn frees hire slot |
+| S2c-02 | Allies fight by role on Follow / Hold (in range only) / Charge (per-ally nearest): fighters melee, archer/mage shoot then point-blank punch; KayKit hit/death parity + `squadRoles.*.maxHp`; corpse despawn frees hire slot |
 | S2c-03 | KayKit weapon-class pool clip (`playFull` on the hero) + sword on `handslotr`; attack buffer; whoosh on swing vs impact on connect |
 | S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; windup telegraph separate. Practice dummy capsules are not spawned |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |

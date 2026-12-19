@@ -11,7 +11,7 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 | Phase | Scope |
 | --- | --- |
 | **A (now)** | All verbs below except ranged/magic. Ship `MovementAdvanced`. Wire loco, jump, dodge, pickup, lie, hits, 1H melee. |
-| **B (later)** | Ship `Rig_Medium_CombatRanged.glb`; bow / 1H gun / 2H gun / magic by weapon kind. |
+| **B (later)** | Hero bow / gun / magic. Squad already loads `Rig_Medium_CombatRanged.glb` for archer/mage. |
 
 ---
 
@@ -57,7 +57,7 @@ One button picks a random clip from the weapon-class pool (phase lock + no immed
 | 2H bronze axe | `slice2h` | `slice2h` | `Melee_2H_Attack_Slice` |
 | 2H bronze axe | `spin2h` | `spin2h` | `Melee_2H_Attack_Spin` |
 
-**Kick inventory (KayKit Character Animations 1.1):** Rig_Medium CombatMelee ships one kick — `Melee_Unarmed_Attack_Kick`. There is no `Kick_B` or second Medium kick. Rig_Large `Melee_Unarmed_Kick` is a different rest pose and does not play on the Adventurer Medium rig. The 1H pool therefore keeps this single kick and adds the grounded 1H sword swings. Allies share `oneHandSteps`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md).
+**Kick inventory (KayKit Character Animations 1.1):** Rig_Medium CombatMelee ships one kick — `Melee_Unarmed_Attack_Kick`. There is no `Kick_B` or second Medium kick. Rig_Large `Melee_Unarmed_Kick` is a different rest pose and does not play on the Adventurer Medium rig. The 1H pool therefore keeps this single kick and adds the grounded 1H sword swings. Hired Rogues share `oneHandSteps`. Starting fighters use `fighterMeleeSteps` (chop / sliceH / sliceD / stab1h). Archer/mage point-blank is `punch`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md).
 
 **Jump chop:** `Melee_1H_Attack_Jump_Chop` is in the 1H pool. The clip hops hips ~0.67 m / feet ~0.87 m, lands, then chops. Hero melee stays on the grounded plant FSM — `playFull` shows the hop, the capsule does not take jump velocity. Windup **260 ms** lands `clipStrikeAt` **0.733** on the landing chop (`clipTimeScale` **2.819**). Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` uses a **390 ms** coil so `clipTimeScale` stays ≤ 3.
 
@@ -71,14 +71,14 @@ Config: `CONFIG.combat.meleeCycle.oneHandSteps` / `twoHandSteps`. Playback: **`p
 
 ## Phase B — ranged / magic
 
-Ship `Rig_Medium_CombatRanged.glb` when implementing.
+`Rig_Medium_CombatRanged.glb` is shipped for squad archer/mage. Hero bow / gun / magic stay later. No muskets; `Ranged_Magic_Summon` unused. Squad verbs: [ally-animation-matrix.md](ally-animation-matrix.md).
 
 | Loadout | Clips |
 | --- | --- |
-| **Bow** | `Ranged_Bow_Idle`, `Draw`, `Release`; move `Running_HoldingBow` |
+| **Bow** (hero later; squad archer now) | `Ranged_Bow_Draw`→`Release`, `Draw_Up`→`Release_Up`; move `Running_HoldingBow` |
 | **1H gun** | `Ranged_1H_Aiming`, `Shoot(ing)`, `Reload` |
 | **2H gun** | `Ranged_2H_Aiming`, `Shoot(ing)`, `Reload` |
-| **Magic** | `Ranged_Magic_Raise`, `Spellcasting`, `Spellcasting_Long`, `Shoot`, `Summon` |
+| **Magic** (hero later; squad mage now) | `Ranged_Magic_Raise` / `Spellcasting` / `Spellcasting_Long` → `Ranged_Magic_Shoot` |
 
 ---
 
@@ -86,7 +86,7 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
 
 1. **Verb map** — this file (defaults + Phase B).
 2. **Defaults row** — `Walking_B` / `Running_B` / `Lie_Idle` / `PickUp` / `Hit_A|B` / `Death_A|B`.
-3. **Ship list** — MovementAdvanced in `asset-manifest.json` + `public/models/animations/`; CombatRanged Phase B only.
+3. **Ship list** — MovementAdvanced in `asset-manifest.json` + `public/models/animations/`; CombatRanged shipped for squad archer/mage; hero Phase B still later.
 4. **Code pointers**
    - `loadCharacterClips` bindings — `characterAnimator.ts`
    - Loco thresholds + relative move — `update(dt, speed, { localX, localZ })` (hero); allies speed-only
@@ -94,7 +94,7 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
    - Pickup — `playFull('pickup')` on loot `E` (`main.ts` + controller helper)
    - Dash — `playFull('dodge*')` in `beginDash`
    - Facing — `mainCharacterController` yaw → camera forward (not move vector)
-5. **Phase A / B** — A = everything except ranged/magic GLB; B = shooting + spells.
+5. **Phase A / B** — A = hero melee + MovementAdvanced; B = hero bow / gun / magic. CombatRanged GLB already loaded for squad.
 
 ---
 
@@ -105,7 +105,7 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
 | `idle` | `Idle_A` |
 | `walk` | `Walking_B` |
 | `run` | `Running_B` |
-| `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` / `jumpChop` | Random 1H melee pool (hero + allies) |
+| `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` / `jumpChop` | Random 1H melee pool (hero + hired Rogues). Starting fighters: chop / slices / stab1h. Archer/mage close: `punch` |
 | `stab2h` / `spinning2h` / `chop2h` / `slice2h` / `spin2h` | Random 2H melee pool (hero axe) |
 | `chop` | Also shield-guard hostile tell |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` |
@@ -118,3 +118,6 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
 | `sitIdle` / `sitChairDown` / `sitChairStandUp` | `Sit_Chair_*` |
 | `block` / `blocking` / `blockAttack` / `blockHit` | `Melee_Block*` |
 | `hammering` | `Hammering` (hub ambient; shared pack) |
+| `runBow` | `Running_HoldingBow` (squad archer) |
+| `bowDraw` / `bowDrawUp` / `bowRelease` / `bowReleaseUp` | Squad archer CombatRanged |
+| `magicRaise` / `magicCast` / `magicCastLong` / `magicShoot` | Squad mage CombatRanged |
