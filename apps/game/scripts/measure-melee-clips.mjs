@@ -66,8 +66,15 @@ function kneeAngle(hip, knee, ankle) {
 const STEPS = [
   { id: 'kick', clip: 'Melee_Unarmed_Attack_Kick', windupMs: 260 },
   { id: 'punch', clip: 'Melee_Unarmed_Attack_Punch_A', windupMs: 240 },
+  { id: 'chop', clip: 'Melee_1H_Attack_Chop', windupMs: 260 },
+  { id: 'sliceH', clip: 'Melee_1H_Attack_Slice_Horizontal', windupMs: 220 },
+  { id: 'sliceD', clip: 'Melee_1H_Attack_Slice_Diagonal', windupMs: 240 },
+  { id: 'stab1h', clip: 'Melee_1H_Attack_Stab', windupMs: 250 },
   { id: 'stab2h', clip: 'Melee_2H_Attack_Stab', windupMs: 280 },
   { id: 'spinning2h', clip: 'Melee_2H_Attack_Spinning', windupMs: 220 },
+  { id: 'chop2h', clip: 'Melee_2H_Attack_Chop', windupMs: 280 },
+  { id: 'slice2h', clip: 'Melee_2H_Attack_Slice', windupMs: 240 },
+  { id: 'spin2h', clip: 'Melee_2H_Attack_Spin', windupMs: 390 },
 ];
 
 const char = await loadGltf(

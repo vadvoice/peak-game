@@ -10,16 +10,28 @@ export type CharacterClips = {
   idle: THREE.AnimationClip;
   walk: THREE.AnimationClip;
   run: THREE.AnimationClip;
-  /** Overhead chop — shield-guard hostile windup. */
+  /** Overhead chop — 1H hero/ally pool + shield-guard hostile windup. */
   chop: THREE.AnimationClip;
   /** Unarmed front kick — 1H hero/ally pool. */
   kick: THREE.AnimationClip;
   /** Unarmed straight punch — 1H hero/ally pool. */
   punch: THREE.AnimationClip;
-  /** Two-hand stab — hero/ally pool + brute windup. */
+  /** Side 1H slash — 1H hero/ally pool. */
+  sliceH: THREE.AnimationClip;
+  /** Diagonal 1H slash — 1H hero/ally pool. */
+  sliceD: THREE.AnimationClip;
+  /** Forward 1H thrust — 1H hero/ally pool. */
+  stab1h: THREE.AnimationClip;
+  /** Two-hand stab — 2H hero pool + brute windup. */
   stab2h: THREE.AnimationClip;
-  /** Two-hand spinning — hero/ally pool. */
+  /** Two-hand spinning — 2H hero pool. */
   spinning2h: THREE.AnimationClip;
+  /** Two-hand vertical chop — 2H hero pool. */
+  chop2h: THREE.AnimationClip;
+  /** Two-hand horizontal sweep — 2H hero pool. */
+  slice2h: THREE.AnimationClip;
+  /** Two-hand long spin — 2H hero pool. */
+  spin2h: THREE.AnimationClip;
   /** Dual-wield slice — hostile raider windup. */
   dualSlice: THREE.AnimationClip;
   hit: THREE.AnimationClip;
@@ -72,8 +84,14 @@ export type OneShotName =
   | 'chop'
   | 'kick'
   | 'punch'
+  | 'sliceH'
+  | 'sliceD'
+  | 'stab1h'
   | 'stab2h'
   | 'spinning2h'
+  | 'chop2h'
+  | 'slice2h'
+  | 'spin2h'
   | 'dualSlice'
   | 'hit'
   | 'hitHeavy'
@@ -267,8 +285,14 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     chop: find(melee.animations, 'Melee_1H_Attack_Chop'),
     kick: find(melee.animations, 'Melee_Unarmed_Attack_Kick'),
     punch: find(melee.animations, 'Melee_Unarmed_Attack_Punch_A'),
+    sliceH: find(melee.animations, 'Melee_1H_Attack_Slice_Horizontal'),
+    sliceD: find(melee.animations, 'Melee_1H_Attack_Slice_Diagonal'),
+    stab1h: find(melee.animations, 'Melee_1H_Attack_Stab'),
     stab2h: find(melee.animations, 'Melee_2H_Attack_Stab'),
     spinning2h: find(melee.animations, 'Melee_2H_Attack_Spinning'),
+    chop2h: find(melee.animations, 'Melee_2H_Attack_Chop'),
+    slice2h: find(melee.animations, 'Melee_2H_Attack_Slice'),
+    spin2h: find(melee.animations, 'Melee_2H_Attack_Spin'),
     dualSlice: find(melee.animations, 'Melee_Dualwield_Attack_Slice'),
     hit: find(general.animations, 'Hit_A'),
     hitHeavy: find(general.animations, 'Hit_B'),
