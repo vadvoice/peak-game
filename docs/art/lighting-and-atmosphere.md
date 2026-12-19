@@ -15,7 +15,7 @@
 | Amber haze depth | Valley → ridge | `FogExp2` + sun-linked tint |
 | Warm-dark shadows, soft highlights | Full frame | Split-tone `ShaderPass` before bloom |
 | Orange chimney glow | Hub izbas + fort roofs | Emissive spheres + strict bloom |
-| God light (crepuscular) | Near player when facing sun | World shaft quads (`forestAir`) — **not** screen-space |
+| God light (crepuscular) | Sky gaps when facing sun | Depth-masked screen streaks + world shaft quads (`forestAir`) |
 | Sunbeams + dust | Forest / overlook band | Additive quads + instanced motes |
 
 **HUD / UI** (unchanged by this pass): screen-space only — HP, orders, interact `E` chip, action bar, hurt vignette (CSS). No world lights or post tied to HUD.
@@ -27,7 +27,7 @@
 3. **KayKit White plaster** — tempered at load (`temperPlasterMaterials`) so albedo does not clip under sun + IBL.
 4. **Bloom** — day `bloomStrength` ~0.06 + threshold ~0.998. Night uses stronger bloom for moon/pinpricks.
 5. **Exposure** — day `toneMappingExposure` ~0.7 (ACES via `OutputPass`); keep below 1.0 when whites run hot.
-6. **Sun rays (two paths)** — **OK:** Roblox-style `sunScreenRayIntensity` streaks from the projected sun UV + world shaft quads + corona. **Off:** occlusion / depth-buffer god-ray blur (banding + silhouette smear on KayKit).
+6. **Sun rays (two paths)** — **OK:** `sunScreenRayIntensity` streaks, projected from **camera + sun direction** (not the 48 m `DirectionalLight` position) and **depth-masked to sky** (Sky does not write depth). World shaft quads + corona stay. **Off:** radial luma/depth **blur** god rays (banding + silhouette smear on KayKit). Depth is a mask only — never a smear source.
 7. **Day/night (dev)** — `N` cycles `CONFIG.lights.tod.day|night` via `applyTimeOfDay` (re-bakes sky PMREM, fog, grade, shafts). Boot = day (golden hour). Night hides Sky sun disc / corona and shows a cool moon sphere on the key.
 8. **River** — `MeshPhysicalMaterial` Fresnel via clearcoat + env; no custom water GLSL.
 
@@ -59,7 +59,8 @@ apps/game/src/rendering/
   timeOfDay.ts        applyTimeOfDay / toggleTimeOfDay (dev N)
   fog.ts              syncAtmosphereFog — sun-tinted Exp2
   createRenderer.ts   WebGL + ACES + exposure from CONFIG
-  createComposer.ts   RenderPass → split-tone → UnrealBloomPass → OutputPass; applyLightsGrade
+  createComposer.ts   RenderPass → depth-masked sun streaks → split-tone → UnrealBloomPass → OutputPass
+  sunScreenRays.ts    Project camera + sun dir onto UV (behind-camera gate)
   pinpricks.ts        Orange emissive at chimney XY (dressChunk smoke source list)
   forestAir.ts        Player-anchored shaft quads + motes; setTod for night opacity 0
 
@@ -70,7 +71,7 @@ apps/game/src/assets/loadGltf.ts
   temperPlasterMaterials()  — KayKit building kits at load
 
 main.ts (frame order)
-  … → follow.update → syncSun → atmosphere.update → forestAir.update → composer.render()
+  … → follow.update → syncSun → atmosphere.update → forestAir.update → setSunScreenRays → composer.render()
 ```
 
 Boot: `syncSun` once at origin before `createAtmosphere` so the PMREM bake matches sun direction.
@@ -104,12 +105,13 @@ Boot: `syncSun` once at origin before `createAtmosphere` so the PMREM bake match
 | Beams too strong | ↓ `shaftOpacity` |
 | God light missing | Face sun; ↑ `shaftOpacity`; check forestAir Z band |
 | Orange dots too loud | ↓ `pinprickIntensity` or `bloomStrength` |
+| Rays painted over hills / roofs | Depth mask / sky-direction UV — not `shaftOpacity`; do **not** blur the framebuffer |
 | Blocky / smeared shafts | Lower `sunScreenRayIntensity`; do **not** use depth/occlusion god-ray blur |
 | Sun feels flat / cheap | Face sun; ↑ `sunScreenRayIntensity` (~0.12); ↑ `shaftOpacity`; check `forestAir*` Z band |
 
 ## Out of scope (current)
 
-- Second realtime light / HemisphereLight, point/spot shadows, HDR file IBL, volumetric raymarch / **screen-space radial god-ray pass**, foliage wrap/wind shaders, distance-mass window glow, character `layers` rim light.
+- Second realtime light / HemisphereLight, point/spot shadows, HDR file IBL, volumetric raymarch / **radial luma-or-depth blur god rays**, foliage wrap/wind shaders, distance-mass window glow, character `layers` rim light. Depth-masked sun streaks stay in scope.
 
 ## Related
 
