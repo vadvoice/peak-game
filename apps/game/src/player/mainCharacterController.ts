@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, type MeleeCycleStepId } from '@peak/game-config';
 import {
   DEFAULT_COSSACK_RANK,
   type CossackRank,
@@ -18,8 +18,6 @@ import {
 import type { CombatEvents } from '../combat/events';
 import {
   NO_HIT,
-  emitMeleeOutcome,
-  resolveSwingTargets,
   type Damageable,
   type HitResult,
   type MeleeHit,
@@ -32,6 +30,7 @@ import {
   type DashCameraLead,
 } from './dash';
 import { createHeroJump } from './jump';
+import { createHeroMelee, type HeroMeleeBegin } from './melee';
 import {
   createCharacterAnimator,
   type ActivityAnimName,
@@ -42,13 +41,13 @@ import {
 import { applyMainCharacterIdentity } from '../units/mainCharacterAccent';
 import {
   attachSword,
+  cacheWeaponBlade,
   equipMainCharacterWeapon,
   shareTintedMaterial,
   type MainCharacterWeaponKind,
+  type WeaponBlade,
 } from '../units/weapon';
-
-/** FSM name `anticipation` = fight-tips / motion windup phase. */
-type AttackPhase = 'idle' | 'anticipation' | 'active' | 'recover';
+import type { StrikePhase } from '../combat/strikeClock';
 
 type RestActivity = Extract<ActivityAnimName, 'lieIdle' | 'sitIdle'>;
 
@@ -88,7 +87,7 @@ export type MainCharacter = Damageable & {
   animator: CharacterAnimator;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
-  /** Fixed-step: move + attack FSM. Pass hostiles for aim-assist / saber. */
+  /** Fixed-step: move + planted melee verb. Pass hostiles for aim-assist / saber. */
   update: (
     dt: number,
     input: InputActions,
@@ -112,6 +111,10 @@ export type MainCharacter = Damageable & {
   weaponKind: () => MainCharacterWeaponKind;
   /** Swap hand mesh + combat scales from loot (§1.8). */
   equipWeapon: (kind: MainCharacterWeaponKind) => Promise<void>;
+  /** Cached live weapon grip/tip; null if the socket mesh is missing. */
+  weaponBlade: () => WeaponBlade | null;
+  meleePhase: () => StrikePhase;
+  meleeStepId: () => MeleeCycleStepId | null;
   /** Floor loot `E` — full-body PickUp. */
   playPickup: () => void;
   /** Chest / use `E` — full-body Interact. */
@@ -179,7 +182,10 @@ export async function createMainCharacter(
   const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
   const motion = createProceduralMotion(visualRoot, restScale, 0.17);
   const reducedMotion = prefersReducedMotion();
-  await attachSword(barbarian, 'default');
+  let weaponBlade = cacheWeaponBlade(
+    barbarian,
+    await attachSword(barbarian, 'default'),
+  );
 
   const animator = createCharacterAnimator(barbarian, clips);
   scene.add(mesh);
@@ -205,23 +211,12 @@ export async function createMainCharacter(
   let iFrames = 0;
   let knockVx = 0;
   let knockVz = 0;
-  let lungeVx = 0;
-  let lungeVz = 0;
+  let lastMoveX = 0;
+  let lastMoveZ = 0;
   let sinceHurt = 999;
-  let attackPhase: AttackPhase = 'idle';
-  let attackTimer = 0;
-  /** Next index in `meleeCycle.steps` (kick → stab → chop → horizontal → slice). */
-  let cycleStep = 0;
-  /** Seconds left before cycleStep resets to 0 while idle. */
-  let cycleResetTimer = 0;
-  /** One queued press; fires only when phase returns to idle. */
-  let attackBuffered = false;
-  let attackBufferLeft = 0;
-  let hitResolved = false;
-  /** Step currently playing (damage / lean / trail). */
-  let activeStepIndex = 0;
   const dash = createHeroDash();
   const jump = createHeroJump();
+  const melee = createHeroMelee();
   let restActivity: RestActivity | null = null;
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
@@ -257,109 +252,43 @@ export async function createMainCharacter(
     });
   };
 
-  const beginSwing = (
-    hostiles: readonly Damageable[],
-    events: CombatEvents,
-  ): void => {
-    const cycle = CONFIG.combat.meleeCycle;
-    activeStepIndex = cycleStep;
-    const step = cycle.steps[activeStepIndex]!;
-    // Kick has no weapon mesh timing; sword steps scale with loadout.
-    const durationScale = step.clip === 'kick' ? 1 : weaponDurationScale;
-
-    attackPhase = 'anticipation';
-    attackTimer = (step.windupMs / 1000) * durationScale;
-    attackBuffered = false;
-    attackBufferLeft = 0;
-    cycleResetTimer = 0;
-    hitResolved = false;
-
-    // Light aim assist when standing still.
-    if (horizontalSpeed < 0.2) {
-      const t = body.translation();
-      const f = facing();
-      let best: Damageable | null = null;
-      let bestDot: number = CONFIG.combat.aimAssistDot;
-      for (const h of hostiles) {
-        if (!h.alive) continue;
-        const p = h.position();
-        const dx = p.x - t.x;
-        const dz = p.z - t.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist > CONFIG.combat.aimAssistRange || dist < 1e-3) continue;
-        const dot = (dx * f.x + dz * f.z) / dist;
-        if (dot >= bestDot) {
-          bestDot = dot;
-          best = h;
-        }
-      }
-      if (best) {
-        const p = best.position();
-        yaw = Math.atan2(p.x - t.x, p.z - t.z);
-      }
-    }
-
-    motion.setStrikeOverlay('windup', step.side);
-    animator.playFull(step.clip, {
-      startAt: step.clipStartAt,
-      timeScale: step.clipTimeScale,
-      fadeIn: 0.05,
-      fadeOut: 0.14,
-      endAt: step.clipEndAt,
-    });
-    events.push({ kind: 'swing', source: 'mainCharacter', side: step.side });
-  };
-
-  const resolveMelee = (
-    hostiles: readonly Damageable[],
-    events: CombatEvents,
-  ): void => {
-    const step = CONFIG.combat.meleeCycle.steps[activeStepIndex]!;
+  const applyAimAssist = (hostiles: readonly Damageable[]): void => {
     const t = body.translation();
     const f = facing();
-    const cone = {
-      x: t.x,
-      y: t.y,
-      z: t.z,
-      facingX: f.x,
-      facingZ: f.z,
-      range: CONFIG.combat.saberRange,
-      coneDot: CONFIG.combat.saberConeDot,
-      maxDy: CONFIG.combat.meleeMaxDy,
-    };
-    const { units, props } = resolveSwingTargets(cone, hostiles);
-
-    if (units.length === 0 && props.length === 0) {
-      events.push({ kind: 'miss', source: 'mainCharacter' });
-      return;
+    let best: Damageable | null = null;
+    let bestDot: number = CONFIG.combat.aimAssistDot;
+    for (const h of hostiles) {
+      if (!h.alive) continue;
+      const p = h.position();
+      const dx = p.x - t.x;
+      const dz = p.z - t.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > CONFIG.combat.aimAssistRange || dist < 1e-3) continue;
+      const dot = (dx * f.x + dz * f.z) / dist;
+      if (dot >= bestDot) {
+        bestDot = dot;
+        best = h;
+      }
     }
+    if (best) {
+      const p = best.position();
+      yaw = Math.atan2(p.x - t.x, p.z - t.z);
+    }
+  };
 
-    const weaponScale = step.clip === 'kick' ? 1 : weaponDamageScale;
-    const damage =
-      CONFIG.combat.saberDamage * step.damageScale * weaponScale;
-    const applyHit = (target: Damageable): void => {
-      const p = target.position();
-      const result = target.takeHit({
-        damage,
-        dirX: f.x,
-        dirZ: f.z,
-        impulse: CONFIG.physics.shoveImpulse,
-        stagger: true,
-      });
-      emitMeleeOutcome(
-        events,
-        'mainCharacter',
-        target,
-        p,
-        f.x,
-        f.z,
-        result,
-        step.id === 'chop',
-      );
-    };
-
-    for (const target of units) applyHit(target);
-    for (const prop of props) applyHit(prop);
+  const commitSwing = (
+    began: HeroMeleeBegin,
+    hostiles: readonly Damageable[],
+    events: CombatEvents,
+  ): void => {
+    // Plant first so aim-assist can snap a committed body.
+    applyAimAssist(hostiles);
+    melee.playSwing(animator, began);
+    events.push({
+      kind: 'swing',
+      source: 'mainCharacter',
+      side: began.step.side,
+    });
   };
 
   const mainCharacter: MainCharacter = {
@@ -428,6 +357,7 @@ export async function createMainCharacter(
         restActivity = null;
         animator.setActivity(null);
         dash.reset();
+        melee.reset();
         motion.setDashOverlay('idle');
         const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
         animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
@@ -438,6 +368,10 @@ export async function createMainCharacter(
         motion.setDashOverlay('idle');
       }
       if (jump.active()) jump.reset();
+      if (melee.active()) {
+        melee.reset();
+        animator.releaseFullBodyOneShot(0.1);
+      }
       return { hit: true, killed: false };
     },
     update(dt, input, cameraYaw, hostiles, events, frozen = false) {
@@ -450,28 +384,20 @@ export async function createMainCharacter(
           motion.setDashOverlay('idle');
         }
         jump.reset();
+        melee.reset();
         return;
       }
 
       if (frozen) {
         if (input.consumeShove() && !dash.active()) {
-          attackBuffered = true;
-          attackBufferLeft = CONFIG.combat.meleeCycle.bufferMs / 1000;
+          melee.bufferPress();
         }
         return;
       }
 
       iFrames = Math.max(0, iFrames - dt);
       sinceHurt += dt;
-      // Buffer stays sticky mid-swing; only expire while idle (waiting to start).
-      if (
-        attackBuffered &&
-        attackPhase === 'idle' &&
-        attackBufferLeft > 0
-      ) {
-        attackBufferLeft = Math.max(0, attackBufferLeft - dt);
-        if (attackBufferLeft <= 0) attackBuffered = false;
-      }
+      melee.tickIdle(dt);
       dash.tickIdle(dt);
 
       // Decay knockback (walls still block via character controller).
@@ -486,8 +412,7 @@ export async function createMainCharacter(
       if (!dash.active()) {
         const canDash =
           dash.cooldownRemaining() <= 0 &&
-          attackPhase !== 'anticipation' &&
-          attackPhase !== 'active' &&
+          !melee.blocksDash() &&
           !jump.blocksDash() &&
           controller.computedGrounded();
         if (canDash) {
@@ -536,10 +461,68 @@ export async function createMainCharacter(
         horizontalSpeed = dashSeg / Math.max(dt, 1e-5);
       }
 
+      const tryCommit = (): void => {
+        if (dash.active() || jump.blocksMove() || melee.active()) {
+          melee.bufferPress();
+          return;
+        }
+        const began = melee.tryBegin(
+          weaponDurationScale,
+          lastMoveX,
+          lastMoveZ,
+        );
+        if (began) commitSwing(began, hostiles, events);
+      };
+
+      if (input.consumeShove() && !dash.active()) {
+        if (melee.phase() === 'idle') tryCommit();
+        else melee.bufferPress();
+      }
+      if (melee.phase() === 'idle' && melee.clock.buffered()) {
+        const began = melee.consumeBufferedBegin(
+          weaponDurationScale,
+          lastMoveX,
+          lastMoveZ,
+        );
+        if (began) commitSwing(began, hostiles, events);
+      }
+
+      const meleeTick = melee.tick(dt, events);
+      if (meleeTick.hitWindow) {
+        const tHit = body.translation();
+        const fHit = facing();
+        melee.resolveHits(
+          tHit,
+          fHit.x,
+          fHit.z,
+          hostiles,
+          events,
+          weaponDamageScale,
+        );
+      }
+      if (meleeTick.ended) {
+        melee.releaseClip(animator);
+        if (melee.clock.buffered()) {
+          const began = melee.consumeBufferedBegin(
+            weaponDurationScale,
+            0,
+            0,
+          );
+          if (began) commitSwing(began, hostiles, events);
+        }
+      }
+
       const dashing = dash.active();
       const dashDir = dash.dir();
       const jumpPlanted = jump.blocksMove();
-      const move = dashing || jumpPlanted ? { x: 0, z: 0 } : input.getMove();
+      const meleePlanted = melee.blocksMove();
+      const meleeStep = meleePlanted
+        ? melee.displacement(dt, facing().x, facing().z)
+        : { x: 0, z: 0, speed: 0 };
+      const move =
+        dashing || jumpPlanted || meleePlanted
+          ? { x: 0, z: 0 }
+          : input.getMove();
       const speed = input.sprint
         ? CONFIG.player.sprintSpeed
         : CONFIG.player.walkSpeed;
@@ -547,7 +530,7 @@ export async function createMainCharacter(
       forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
       // Body faces camera (strafe/back/dodge read); hold yaw only mid-swing.
-      if (attackPhase === 'idle') {
+      if (!melee.active()) {
         easeYawToward(
           Math.atan2(forward.x, forward.z),
           dt,
@@ -555,13 +538,15 @@ export async function createMainCharacter(
         );
       }
 
-      if (!dashing) {
+      if (!dashing && !meleePlanted) {
         moveDir.set(0, 0, 0);
         moveDir.addScaledVector(forward, -move.z);
         moveDir.addScaledVector(right, move.x);
         if (moveDir.lengthSq() > 1e-6) {
           moveDir.normalize();
           horizontalSpeed = speed;
+          lastMoveX = moveDir.x * speed;
+          lastMoveZ = moveDir.z * speed;
           const fx = Math.sin(yaw);
           const fz = Math.cos(yaw);
           const rx = Math.cos(yaw);
@@ -570,9 +555,16 @@ export async function createMainCharacter(
           locoLocalX = moveDir.x * rx + moveDir.z * rz;
         } else {
           horizontalSpeed = 0;
+          lastMoveX = 0;
+          lastMoveZ = 0;
           locoLocalX = 0;
           locoLocalZ = 0;
         }
+      } else if (meleePlanted) {
+        horizontalSpeed = meleeStep.speed;
+        locoLocalX = 0;
+        locoLocalZ = meleeStep.speed > 0.05 ? 1 : 0;
+        moveDir.set(facing().x, 0, facing().z);
       } else {
         // Under full-body Dodge_*; local axes still match dash vs facing.
         const fx = Math.sin(yaw);
@@ -583,13 +575,18 @@ export async function createMainCharacter(
         locoLocalX = dashDir.x * rx + dashDir.z * rz;
       }
 
-      if (!dashing && input.consumeJump()) jumpBuffer = 0.12;
+      if (!dashing && !melee.blocksMove() && input.consumeJump()) {
+        jumpBuffer = 0.12;
+      } else if (melee.blocksMove()) {
+        input.consumeJump();
+      }
       if (jump.phase() !== 'land') jumpBuffer = Math.max(0, jumpBuffer - dt);
 
       const grounded = controller.computedGrounded();
       const prevVy = verticalVelocity;
       if (
         !dashing &&
+        !melee.active() &&
         jump.phase() === 'idle' &&
         grounded &&
         jumpBuffer > 0
@@ -639,10 +636,14 @@ export async function createMainCharacter(
         desired.x = knockVx * dt;
         desired.y = verticalVelocity * dt;
         desired.z = knockVz * dt;
-      } else {
-        desired.x = moveDir.x * speed * dt + knockVx * dt + lungeVx * dt;
+      } else if (meleePlanted) {
+        desired.x = meleeStep.x + knockVx * dt;
         desired.y = verticalVelocity * dt;
-        desired.z = moveDir.z * speed * dt + knockVz * dt + lungeVz * dt;
+        desired.z = meleeStep.z + knockVz * dt;
+      } else {
+        desired.x = moveDir.x * speed * dt + knockVx * dt;
+        desired.y = verticalVelocity * dt;
+        desired.z = moveDir.z * speed * dt + knockVz * dt;
       }
 
       controller.computeColliderMovement(collider, desired);
@@ -687,72 +688,7 @@ export async function createMainCharacter(
       }
       wasGrounded = groundedNow;
 
-      const cycle = CONFIG.combat.meleeCycle;
-      const tryStartSwing = (): void => {
-        beginSwing(hostiles, events);
-      };
-
-      if (input.consumeShove() && !dash.active()) {
-        if (attackPhase === 'idle') {
-          tryStartSwing();
-        } else {
-          attackBuffered = true;
-          attackBufferLeft = cycle.bufferMs / 1000;
-        }
-      }
-
-      if (attackPhase === 'idle') {
-        if (attackBuffered) {
-          tryStartSwing();
-        } else if (cycleResetTimer > 0) {
-          cycleResetTimer -= dt;
-          if (cycleResetTimer <= 0) {
-            cycleResetTimer = 0;
-            cycleStep = 0;
-          }
-        }
-      }
-
-      if (attackPhase !== 'idle') {
-        const step = cycle.steps[activeStepIndex]!;
-        const durationScale = step.clip === 'kick' ? 1 : weaponDurationScale;
-        attackTimer -= dt;
-        if (attackPhase === 'anticipation' && attackTimer <= 0) {
-          attackPhase = 'active';
-          attackTimer = (step.activeMs / 1000) * durationScale;
-          const f = facing();
-          lungeVx = f.x * step.lungeSpeed;
-          lungeVz = f.z * step.lungeSpeed;
-          motion.setStrikeOverlay('active', step.side);
-          events.push({
-            kind: 'slashActive',
-            source: 'mainCharacter',
-            side: step.side,
-          });
-        } else if (attackPhase === 'active') {
-          if (!hitResolved) {
-            hitResolved = true;
-            resolveMelee(hostiles, events);
-          }
-          if (attackTimer <= 0) {
-            attackPhase = 'recover';
-            attackTimer = (step.recoverMs / 1000) * durationScale;
-            lungeVx = 0;
-            lungeVz = 0;
-            motion.setStrikeOverlay('recover', step.side);
-          }
-        } else if (attackPhase === 'recover' && attackTimer <= 0) {
-          attackPhase = 'idle';
-          motion.setStrikeOverlay('idle');
-          cycleStep = (activeStepIndex + 1) % cycle.steps.length;
-          cycleResetTimer = cycle.resetSec;
-          if (attackBuffered) {
-            tryStartSwing();
-          }
-        }
-      }
-
-      if (jump.phase() === 'air' && attackPhase === 'idle') {
+      if (jump.phase() === 'air' && !melee.active()) {
         animator.setActivity('jumpIdle');
       }
 
@@ -765,7 +701,11 @@ export async function createMainCharacter(
         yawRate,
         grounded: groundedNow,
         sprinting:
-          !dashing && !jump.blocksMove() && input.sprint && horizontalSpeed > 0.5,
+          !dashing &&
+          !jump.blocksMove() &&
+          !melee.active() &&
+          input.sprint &&
+          horizontalSpeed > 0.5,
         stance: 'follow',
       });
       const turnDust = motion.consumeDust();
@@ -781,6 +721,9 @@ export async function createMainCharacter(
     dashCameraLead: () => dash.cameraLead(),
     dashCooldownRemaining: () => dash.cooldownRemaining(),
     weaponKind: () => weaponKind,
+    weaponBlade: () => weaponBlade,
+    meleePhase: () => melee.phase(),
+    meleeStepId: () => melee.currentStep()?.id ?? null,
     playPickup() {
       if (!alive || downed) return;
       animator.playFull('pickup', { fadeIn: 0.05, fadeOut: 0.12 });
@@ -820,7 +763,10 @@ export async function createMainCharacter(
         weaponDamageScale = 1;
         weaponDurationScale = 1;
       }
-      await equipMainCharacterWeapon(barbarian, kind);
+      weaponBlade = cacheWeaponBlade(
+        barbarian,
+        await equipMainCharacterWeapon(barbarian, kind),
+      );
     },
     respawn(spawnPos) {
       hp = maxHp;
@@ -832,18 +778,12 @@ export async function createMainCharacter(
       sinceHurt = 999;
       knockVx = 0;
       knockVz = 0;
-      lungeVx = 0;
-      lungeVz = 0;
-      attackPhase = 'idle';
-      attackTimer = 0;
-      cycleStep = 0;
-      cycleResetTimer = 0;
-      attackBuffered = false;
-      attackBufferLeft = 0;
-      activeStepIndex = 0;
+      lastMoveX = 0;
+      lastMoveZ = 0;
       verticalVelocity = 0;
       dash.reset();
       jump.reset();
+      melee.reset();
       motion.setDashOverlay('idle');
       prevYaw = 0;
       wasGrounded = true;

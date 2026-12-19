@@ -70,6 +70,74 @@ export async function attachSword(
   return weapon;
 }
 
+const _bladeVert = new THREE.Vector3();
+const _bladeSock = new THREE.Vector3();
+
+/** Cached grip + tip in weapon-local space (mesh vertices, not kit +Y). */
+export type WeaponBlade = {
+  weapon: THREE.Object3D;
+  tipLocal: THREE.Vector3;
+  gripLocal: THREE.Vector3;
+};
+
+/**
+ * Farthest / nearest mesh vertices from `handslotr`.
+ * Axe node rotation makes a hardcoded +Y tip wrong.
+ */
+export function cacheWeaponBlade(
+  characterRoot: THREE.Object3D,
+  weapon: THREE.Object3D | null,
+): WeaponBlade | null {
+  if (!weapon) return null;
+  const socket = characterRoot.getObjectByName(HAND_SOCKET);
+  if (!socket) return null;
+  characterRoot.updateMatrixWorld(true);
+  socket.getWorldPosition(_bladeSock);
+
+  let tipDist = -1;
+  let gripDist = Infinity;
+  const tipWorld = new THREE.Vector3();
+  const gripWorld = new THREE.Vector3();
+
+  weapon.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const pos = obj.geometry.getAttribute('position');
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      _bladeVert.fromBufferAttribute(pos, i);
+      obj.localToWorld(_bladeVert);
+      const d = _bladeVert.distanceTo(_bladeSock);
+      if (d > tipDist) {
+        tipDist = d;
+        tipWorld.copy(_bladeVert);
+      }
+      if (d < gripDist) {
+        gripDist = d;
+        gripWorld.copy(_bladeVert);
+      }
+    }
+  });
+  if (tipDist < 0) return null;
+  return {
+    weapon,
+    tipLocal: weapon.worldToLocal(tipWorld),
+    gripLocal: weapon.worldToLocal(gripWorld),
+  };
+}
+
+/** World grip + tip from a cached blade. Call after the mixer pose. */
+export function sampleWeaponBladeWorld(
+  blade: WeaponBlade,
+  gripOut: THREE.Vector3,
+  tipOut: THREE.Vector3,
+): void {
+  blade.weapon.updateMatrixWorld(true);
+  gripOut.copy(blade.gripLocal);
+  tipOut.copy(blade.tipLocal);
+  blade.weapon.localToWorld(gripOut);
+  blade.weapon.localToWorld(tipOut);
+}
+
 /**
  * Swap the MainCharacter hand weapon mesh. Callers apply combat loadout separately.
  */

@@ -397,6 +397,19 @@ canvas {
   letter-spacing: 0.02em;
 }
 
+.hero-anim-debug {
+  z-index: 16;
+  margin-top: -18px;
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: pre;
+  color: #f3e6d0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  animation: none;
+}
+
 .interact-world-prompt.is-pulse {
   animation: interact-prompt-pulse 0.32s ease-out;
 }

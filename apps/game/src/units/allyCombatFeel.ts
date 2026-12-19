@@ -26,14 +26,13 @@ export function playAllyMeleeStep(
   opts: PlayAllyMeleeOpts = {},
 ): void {
   const clip = allyMeleeClipKey(step, slotIndex);
-  const scale =
-    (opts.timeScale ?? 1) * (step.clipTimeScale ?? 1);
+  const scale = opts.timeScale ?? step.clipTimeScale;
   animator.playUpper(clip, {
-    startAt: step.clipStartAt,
+    startAt: 0,
     timeScale: scale,
     fadeIn: 0.05,
     fadeOut: 0.12,
-    endAt: step.clipEndAt,
+    endAt: step.clipRecoverAt,
   });
 }
 

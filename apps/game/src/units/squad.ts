@@ -701,7 +701,8 @@ function tickAllyAttack(
     });
   } else {
     playAllyMeleeStep(ally.animator, step, ally.slotIndex, {
-      timeScale: step.clipTimeScale * (order === 'charge' ? hornMelee : 1),
+      timeScale:
+        step.clipTimeScale * (order === 'charge' ? hornMelee : 1),
     });
   }
 }

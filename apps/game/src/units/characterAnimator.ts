@@ -10,15 +10,15 @@ export type CharacterClips = {
   idle: THREE.AnimationClip;
   walk: THREE.AnimationClip;
   run: THREE.AnimationClip;
-  /** Horizontal slice — main-hero combo Left. */
+  /** Horizontal slice — melee cycle step 4. */
   slash: THREE.AnimationClip;
-  /** Diagonal slice — main-hero combo Right (+ allies). */
+  /** Diagonal slice — melee cycle step 5 (+ allies). */
   slashDiagonal: THREE.AnimationClip;
-  /** Overhead chop — main-hero combo Direct (+ hostiles). */
+  /** Overhead chop — melee cycle step 3 (+ hostiles). */
   chop: THREE.AnimationClip;
-  /** Extra 1H — loaded for Phase A; not in locked saber combo. */
+  /** Thrust — melee cycle step 2. */
   stab: THREE.AnimationClip;
-  /** Unarmed front kick — kick series Front / Round. */
+  /** Unarmed front kick — melee cycle step 1. */
   kick: THREE.AnimationClip;
   /** Unarmed straight punch — alternate ally kick-step variety. */
   punch: THREE.AnimationClip;
@@ -26,7 +26,7 @@ export type CharacterClips = {
   chop2h: THREE.AnimationClip;
   /** Dual-wield slice — hostile raider windup. */
   dualSlice: THREE.AnimationClip;
-  /** Jump-chop — kick series Jump finisher (+ extra 1H). */
+  /** Jump-chop — loaded extra 1H; not in the melee cycle. */
   jumpChop: THREE.AnimationClip;
   hit: THREE.AnimationClip;
   hitHeavy: THREE.AnimationClip;
@@ -126,7 +126,7 @@ export type ActivityOpts = {
 };
 
 export type OneShotOpts = {
-  /** Clip time to start from (skip authored anticipation). */
+  /** Clip time to start from. Hero melee plays from 0 so the coil reads. */
   startAt?: number;
   timeScale?: number;
   fadeIn?: number;
@@ -179,7 +179,23 @@ export type CharacterAnimator = {
    * while the line may still micro-adjust.
    */
   setBrace: (on: boolean) => void;
+  /** Live KayKit clip names for the Shift+` hero tracker. */
+  debugClipState: () => AnimClipDebug;
 };
+
+/** Mixer layers currently applied; names are KayKit clip ids, not verb keys. */
+export type AnimClipDebug = {
+  loco: string;
+  locoTime: number;
+  upper: string | null;
+  upperTime: number;
+  full: string | null;
+  fullTime: number;
+};
+
+function clipBaseName(name: string): string {
+  return name.replace(/:(upper|lower)$/, '');
+}
 
 type LocoState =
   | 'idle'
@@ -379,6 +395,7 @@ export function createCharacterAnimator(
   /** When true, activity/brace does not force idle loco. */
   let activityLegsLive = false;
   let bracing = false;
+  let dominantLoco: LocoState = 'idle';
 
   /** Speed-only (allies / NPCs / hostiles). */
   const pickStateSpeed = (speed: number): LocoState => {
@@ -502,6 +519,15 @@ export function createCharacterAnimator(
         sum += after;
       }
       tuneTimeScale(locoSpeed, next);
+      let best = next;
+      let bestW = locoWeight[next];
+      for (const state of LOCO_STATES) {
+        if (locoWeight[state] > bestW) {
+          best = state;
+          bestW = locoWeight[state];
+        }
+      }
+      dominantLoco = best;
 
       if (!bracing) stepChannel(upperChannel, dt);
       else if (upperChannel.action) {
@@ -629,6 +655,25 @@ export function createCharacterAnimator(
       activityName = null;
       activityLegsLive = false;
       clearBraceLoop();
+    },
+    debugClipState() {
+      const locoClip = clips[dominantLoco];
+      const upperAction = upperChannel.action;
+      const fullAction = fullChannel.action;
+      return {
+        loco: locoClip.name,
+        locoTime: lower[dominantLoco].time,
+        upper:
+          upperAction && upperChannel.weight > 0
+            ? clipBaseName(upperAction.getClip().name)
+            : null,
+        upperTime: upperAction?.time ?? 0,
+        full:
+          fullAction && fullChannel.weight > 0
+            ? clipBaseName(fullAction.getClip().name)
+            : null,
+        fullTime: fullAction?.time ?? 0,
+      };
     },
   };
 }
