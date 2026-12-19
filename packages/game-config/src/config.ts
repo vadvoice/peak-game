@@ -8,13 +8,18 @@ export const CONFIG = {
   player: {
     walkSpeed: 6.8,
     sprintSpeed: 11.5,
-    jumpVelocity: 8.8,
+    jumpVelocity: 7.6,
     yawLerp: 12,
     /** half+radius keep total ≈ world.humanHeight (1.6); thinner radius for gate throats. */
     capsuleHalfHeight: 0.48,
     capsuleRadius: 0.32,
     /** Visual mesh height (capsule total ≈ 2*half + 2*radius). */
     eyeHeight: 1.4,
+    jump: {
+      plantMs: 100,
+      airGravity: -18,
+      landRecoverMs: 180,
+    },
     dash: {
       tapWindowMs: 250,
       distance: 4.5,

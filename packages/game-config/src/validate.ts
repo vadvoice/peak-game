@@ -42,6 +42,11 @@ export function assertGameConfig(config: GameConfig): void {
     fail('player.sprintSpeed must be >= walkSpeed');
   }
   if (!(player.jumpVelocity > 0)) fail('player.jumpVelocity must be > 0');
+  if (!(player.jump.plantMs > 0)) fail('player.jump.plantMs must be > 0');
+  if (!(player.jump.airGravity < 0)) fail('player.jump.airGravity must be < 0');
+  if (!(player.jump.landRecoverMs > 0)) {
+    fail('player.jump.landRecoverMs must be > 0');
+  }
   if (!(player.capsuleHalfHeight > 0 && player.capsuleRadius > 0)) {
     fail('player capsule sizes must be > 0');
   }

@@ -25,6 +25,15 @@ export type PlayerDashConfig = {
   ghostCount: number;
 };
 
+export type PlayerJumpConfig = {
+  /** Ground coil before the hop impulse (ms). */
+  plantMs: number;
+  /** Gravity while airborne (more hang than world gravity). */
+  airGravity: number;
+  /** Land plant before walk/sprint resumes (ms). */
+  landRecoverMs: number;
+};
+
 export type PlayerConfig = {
   walkSpeed: number;
   sprintSpeed: number;
@@ -34,6 +43,7 @@ export type PlayerConfig = {
   capsuleRadius: number;
   /** Visual mesh height (capsule total ≈ 2*half + 2*radius). */
   eyeHeight: number;
+  jump: PlayerJumpConfig;
   dash: PlayerDashConfig;
 };
 
