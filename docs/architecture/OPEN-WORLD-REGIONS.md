@@ -3,7 +3,7 @@
 > **Status:** World **presentation** + **depth-stack** plan for Stage 3b+; **V0 (Vista on strip)** scaffolds the live hub→fort strip in place.  
 > **Refs:** [`refs/inspiration/art/world.jpeg`](../../refs/inspiration/art/world.jpeg) (far overlook + action points); vintage Ukrainian-republic map as **silhouette memory** only.  
 > **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../game-design-and-tech.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m) · **evolve the live strip** (no separate `?zone=` scene) · **perceived curvature only** (ridge overlap + haze + sky/fog match — no planetary sphere).  
-> **Landform content rules** (height / masks / AP suitability / path stamps): [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). **Settlement lots / entry / river-in-village:** [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md). This file owns streaming + depth-stack presentation (A–F).
+> **Landform content rules** (height / masks / AP suitability / path stamps): [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). **Settlement lots / entry / river-in-village:** [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md). **Ground paint / plant LOD:** [ground-and-vegetation.md](../art/ground-and-vegetation.md). This file owns streaming + depth-stack presentation (A–F).
 
 ## 1. Problem
 
@@ -51,7 +51,7 @@ WorldGraph (stylized Peak Ukraine, ~2–4 km traversable)
 | Stream | Technique | Module | CONFIG | Acceptance (V0+) | Non-goals |
 | --- | --- | --- | --- | --- | --- |
 | **A Atmosphere** | Sky + sun-linked fog / PMREM bounce + proportional clouds | `atmosphere.ts` → `createAtmosphere(scene, sun, renderer)` | `atmosphere` + `lights` (sun only) | One directional; sky IBL fill — see [lighting-and-atmosphere.md](../art/lighting-and-atmosphere.md) | Terrain meshes, props |
-| **B Landform** | Heightfield mesh + Rapier + river cut | `apps/game/src/world/landform.ts` → `sampleHeight` / `buildLandformChunk` | `landform` (`noiseAmpM`≈2.8, `rollAmpM`≈2.2, overlook≈4.6 m; path flat ≈4.5 m wide only) | Multi-meter rolling relief + river cut; combat flats kept | Sky, foliage instances |
+| **B Landform** | Heightfield mesh + Rapier + river cut; later mask paint on the same mesh | `apps/game/src/world/landform.ts` → `sampleHeight` / `buildLandformChunk` | `landform` (`noiseAmpM`≈2.8, `rollAmpM`≈2.2, overlook≈4.6 m; path flat ≈4.5 m wide only) | Multi-meter rolling relief + river cut; combat flats kept; paint per [ground-and-vegetation.md](../art/ground-and-vegetation.md) | Sky, foliage instances |
 | **C Distance** | Far hill / tree proxies (no physics) | `apps/game/src/world/distanceMass.ts` → `createDistanceMass(scene, sampler, proxyRing?)` | `distanceMass` | Far ridges read under haze; no pop at play edge | Physics play ring |
 | **D Midground** | Paths, kits, smoke, pinpricks, water, ambience hooks | `dressChunk(..., sampler)` → dressing / foliage / riverWater / chimneySmoke / `pinpricks` | existing `world` / hub / encounter | Strip still playable; chimney XY drives smoke + orange emissive dots | Fog/sky uniforms |
 | **E Camera** | Overlook framing over follow | `apps/game/src/camera/overlookDirector.ts` → `createOverlookDirector(follow)` | `overlook` | Optional deeper framing without breaking combat cam | World geometry |
@@ -102,7 +102,7 @@ Extends [§3.4](../game-design-and-tech.md). Chosen policy: **ring streaming** a
 | Visual | Active **3×3** chunks around Hetman. Next ring = cheap proxies (flat ground tint + billboard tree clumps) or unloaded. **V0:** one always-loaded play chunk + proxy ring API only. |
 | Physics | Colliders only in the active ring; sleep far bodies. No full-world physics. |
 | AI / nav | Per-chunk nav data when exploration AI exists (Yuka hooks later). |
-| Foliage | `InstancedMesh` pools keyed by region palette; density LOD by distance. |
+| Foliage | Painted heightfield first; `InstancedMesh` near cover + clumps keyed by region palette; density LOD by distance — [ground-and-vegetation.md](../art/ground-and-vegetation.md). |
 | Fog / LOD | Warm Exp2 or linear fog ([art brief](../art/art-direction-brief.md)) doubles as “barely visible edges” (art + distance culling); A owns sky/fog match. |
 | Lighting | One warm directional + soft fill; no many realtime lights. |
 | Unload | Hysteresis buffers on enter/exit so walking chunk seams does not thrash GC (W1). |
@@ -186,6 +186,7 @@ apps/game/src/
 
 - [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md) — layered height/masks/AP/path rules for location generation
 - [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) — road-first khutir lots, entry, river treatment
+- [ground-and-vegetation.md](../art/ground-and-vegetation.md) — heightfield paint, plant LOD, nature-picture budget
 - [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (strip-backed)
 - [game-design-and-tech.md](../game-design-and-tech.md) §1.4 world flow · §3.4–3.5 perf / presentation · §4.4 Stage 3
 - [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md)

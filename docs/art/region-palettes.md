@@ -3,6 +3,7 @@
 > **Status:** Thin lookup for Stage 3 / W2. Answers *which mesh*, not *how to generate land* or *how to lay lots*.  
 > **Land / masks:** [WORLD-GEN-CONTRACT.md](../architecture/WORLD-GEN-CONTRACT.md) (L8 ecology + corridor/yard clear).  
 > **Lot grammar:** [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md) (road → entry → lanes → kits).  
+> **Ground paint / plant LOD:** [ground-and-vegetation.md](./ground-and-vegetation.md) (this file still only names meshes).  
 > **Kit family / license / rebuild tiers:** [asset-sourcing.md](./asset-sourcing.md) · provenance rows in [asset-manifest.json](./asset-manifest.json).  
 > **Audio:** [audio-world-strategy.md](./audio-world-strategy.md) (not listed here).
 
@@ -44,7 +45,7 @@ Point at WORLD-GEN masks and settlement roles; this file only names the mesh. Se
 | `fort_palisade` | Fort AP / gate yard only (`addPalisadeGate`); continuous Hexagon fence + open gate on the road. |
 | `fort_tower` | Fort yard kit (`addFortBuildings`); keep yardClear free of trees. |
 | `path_verge` | Sparse Kenney rails **along** the ±Z road (`rotY ±π/2`), only inside `vergeSettlementRadiusM` of hub/fort APs; asymmetric gaps OK; seat with `conform`. Not mid-wilderness, not inside yards. |
-| `grass` | L8 wild_fill + path verge band; reject `blocksPlayCorridor`; density rises with `wildness` (`distPOI`). |
+| `grass` | Accents on painted ground ([ground-and-vegetation.md](./ground-and-vegetation.md)); L8 wild_fill + path verge; reject `blocksPlayCorridor`; density rises with `wildness` (`distPOI`). |
 | `tree` | L8 wild_fill / ridge / bank; never path corridor or combat yard clear; denser farther from settlements. |
 | `rock` | Bank/flank bias + man→wild; seat with `embed` (see physics §2); keep scale near `world.rockHeight`; not path/hub/fort clear masks. |
 | `river_edge` | Water = code ribbon on river mask; bank props = grass/tree/rock with `nearRiverBank` bias. Crossing = ford on the road until a bridge ships. |
@@ -119,12 +120,13 @@ Forbidden as ground: KayKit hex/square tiles, Kenney `ground_path*` / `ground_ri
 
 ## Non-goals
 
-Full Whittaker tables · new asset research · splat materials · audio beds · `carpathians` / `pontic` rows. Lot **grammar** lives in settlement rules; this file still only names meshes.
+Full Whittaker tables · new asset research · photoreal splat stacks · audio beds · `carpathians` / `pontic` rows. Stylized ground paint lives in [ground-and-vegetation.md](./ground-and-vegetation.md). Lot **grammar** lives in settlement rules; this file still only names meshes.
 
 ## Related
 
 - [WORLD-GEN-CONTRACT.md](../architecture/WORLD-GEN-CONTRACT.md) — height / masks / L8 ecology (where)
 - [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md) — road / entry / lots / river treatment
+- [ground-and-vegetation.md](./ground-and-vegetation.md) — heightfield paint and plant LOD
 - [asset-manifest.json](./asset-manifest.json) — provenance for every shipped path
 - [asset-sourcing.md](./asset-sourcing.md) — kit family choice (which kit) + rebuild tiers
 - [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) — region IDs + depth stack

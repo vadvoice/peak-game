@@ -76,7 +76,7 @@ A later “rebuild the world from scratch” consumes these tiers. Settlement ro
 | **B — local reserve** | On disk under `refs/assets/` (gitignored). Propose only; do not load until copy-in + manifest + scale-table + palette row | Builder `bridge` / `mill` / `watermill` / `mine` / `barracks` / `castle` / walls; Hexagon church / tavern / blacksmith / watermill / stone wall; Kenney wood/stone bridges, campfires, logs, tents, extra fences; Quaternius Village MegaKit (176 modular pieces — Sich fill only if a gap is real); Kenney Castle drawbridge / stone towers (`pontic` later); Fantasy Props lanterns / torches / furniture. |
 | **C — not world bricks** | Never as playable ground or hero kit | KayKit hex/square tiles; Kenney `ground_path*` / `ground_river*`; Hexagon hills/mountains as terrain; mixing Builder + Quaternius + Hexagon as co-equal hero architecture; Mediterranean city-builder houses / sea walls / plaza fountains. |
 
-Heightfield stays the sole ground. Dirt path is a stamp + verge, not a tile mesh. No shipped bridge, dock, or promenade mesh — live crossing is a ford on the carved channel.
+Heightfield stays the sole ground. Dirt path is a stamp + verge, not a tile mesh. Ground **paint** (mask color + one detail tile) is [ground-and-vegetation.md](./ground-and-vegetation.md), not a Kenney path tile. No shipped bridge, dock, or promenade mesh — live crossing is a ford on the carved channel.
 
 ---
 

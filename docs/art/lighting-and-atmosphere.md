@@ -1,7 +1,7 @@
 # Lighting and atmosphere (runtime)
 
 > **Status:** Shipped on the V0 hub→fort strip (2026-12-17).  
-> **Art lock:** [art-direction-brief.md](./art-direction-brief.md) — warm autumn amber, warm-rimmed haze, orange pinpricks.  
+> **Art lock:** [art-direction-brief.md](./art-direction-brief.md) — warm autumn amber, warm-rimmed haze, orange pinpricks. Ground albedo stays readable under this sun — [ground-and-vegetation.md](./ground-and-vegetation.md).  
 > **Refs:** `refs/inspiration/art/forest-golden-hour.jpg`, `world.jpeg`.
 
 ## What you see in play
@@ -111,10 +111,11 @@ Boot: `syncSun` once at origin before `createAtmosphere` so the PMREM bake match
 
 ## Out of scope (current)
 
-- Second realtime light / HemisphereLight, point/spot shadows, HDR file IBL, volumetric raymarch / **radial luma-or-depth blur god rays**, foliage wrap/wind shaders, distance-mass window glow, character `layers` rim light. Depth-masked sun streaks stay in scope.
+- Second realtime light / HemisphereLight, point/spot shadows, HDR file IBL, volumetric raymarch / **radial luma-or-depth blur god rays**, foliage wrap/wind shaders, distance-mass window glow, character `layers` rim light. Depth-masked sun streaks stay in scope. Near-cover vertex sway, when it lands, is owned by [ground-and-vegetation.md](./ground-and-vegetation.md).
 
 ## Related
 
 - [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) stream **A** / **D**  
+- [ground-and-vegetation.md](./ground-and-vegetation.md) — ground paint under this light
 - `AGENTS.md` Current Phase — golden-hour bullet  
 - ADR-001 — one main light, browser-safe density

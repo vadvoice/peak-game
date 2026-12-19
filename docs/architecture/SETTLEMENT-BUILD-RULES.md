@@ -153,3 +153,4 @@ Checkable when a generator or a from-scratch rebuild lands:
 - [asset-sourcing.md](../art/asset-sourcing.md) — kit family + rebuild brick tiers
 - [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2 — seat / collide
 - [game-design-and-tech.md](../game-design-and-tech.md) §3.5 — presentation
+- [ground-and-vegetation.md](../art/ground-and-vegetation.md) — ground paint and plant cover

@@ -2,7 +2,7 @@
 
 > **Status:** Designed — rules for later location generators; **not implemented** as `generateChunk` yet.  
 > **Owns:** How height, masks, action points (APs), and paths are **decided** (layered fields + playability stamps).  
-> **Does not own:** Settlement lots / entry / river-in-village dress → [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md); streaming / depth stack A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); browser presentation look → [§3.5](../game-design-and-tech.md); art mood → [art-direction-brief.md](../art/art-direction-brief.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
+> **Does not own:** Settlement lots / entry / river-in-village dress → [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md); streaming / depth stack A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); ground paint / plant LOD → [ground-and-vegetation.md](../art/ground-and-vegetation.md); browser presentation look → [§3.5](../game-design-and-tech.md); art mood → [art-direction-brief.md](../art/art-direction-brief.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
 > **Runtime sink (locked):** bake → THREE height mesh + Rapier `HeightfieldCollider` + bilinear `HeightSampler` ([`apps/game/src/world/landform.ts`](../../apps/game/src/world/landform.ts)). One authoritative height. P0 scale: **1 unit = 1 m**. Live play chunk: **~80×160 m**.
 
 ## 1. Purpose
@@ -27,6 +27,7 @@ Industry stance (indie-scaled): **gameplay constraints first**, then layered dep
 | Fog, sky, distance proxies, overlook camera framing | Streams A / C / E (presentation) |
 | Kit scale, meters | `CONFIG.world`, `scale-table.json` |
 | Which shipped mesh | [region-palettes.md](../art/region-palettes.md) |
+| Ground paint, plant LOD, nature-picture budget | [ground-and-vegetation.md](../art/ground-and-vegetation.md) |
 
 ## 3. Game needs → space types
 
@@ -83,7 +84,7 @@ overrides + game needs
                 → L7 play stamps (flatten last)
                   → settlement dress (entry → lanes → lots → river treatment)
                     → L8 ecology scatter hints
-                      → bake heights + masks → HeightSampler
+                      → bake heights + masks (+ ground paint inputs) → HeightSampler
                         → validate hard checks
 ```
 
@@ -163,11 +164,11 @@ Settlement dress runs **after** the road and stamps exist. Grammar: [SETTLEMENT-
 | --- | --- |
 | **In** | Final height + masks + APs |
 | **Out** | `dressHints`: grass / tree / rock density fields or count caps |
-| **Rule** | Rule-place grass; sparse trees/rocks. **Kits are not L8** — lots live in [SETTLEMENT-BUILD-RULES](./SETTLEMENT-BUILD-RULES.md) after the path exists. Density rises with wildness (`distPOI`) and falls in corridors/yards (man→wild gradient). Respect `CONFIG.landform.slopeGrassCount` / `slopeTreeCount` / `slopeRockCount` as strip-scale budgets until per-region caps land in config |
+| **Rule** | Rule-place grass; sparse trees/rocks. **Kits are not L8** — lots live in [SETTLEMENT-BUILD-RULES](./SETTLEMENT-BUILD-RULES.md) after the path exists. Density rises with wildness (`distPOI`) and falls in corridors/yards (man→wild gradient). Respect `CONFIG.landform.slopeGrassCount` / `slopeTreeCount` / `slopeRockCount` as strip-scale budgets until per-region caps land in config. Ground **paint** and near-cover LOD live in [ground-and-vegetation.md](../art/ground-and-vegetation.md) — L8 scatter is not the carpet. |
 
 ### Bake
 
-Sample final height onto `cellsX` × `cellsZ` (strip today: **48 × 96** on ~80×160 m ≈ 1.67 m/cell). Publish `HeightSampler`; build Rapier heightfield from the **same** `Float32Array`. Attach mask buffers for dress/debug as needed.
+Sample final height onto `cellsX` × `cellsZ` (strip today: **48 × 96** on ~80×160 m ≈ 1.67 m/cell). Publish `HeightSampler`; build Rapier heightfield from the **same** `Float32Array`. Attach mask buffers for dress/debug as needed. Ground paint consumes those masks on the **same** mesh ([ground-and-vegetation.md](../art/ground-and-vegetation.md)); it does not add a second terrain.
 
 ### Validate
 
@@ -253,7 +254,7 @@ generateChunk(input) → {
 - REDengine / ZBrush / SpeedTree as Peak toolchain.
 - Oxenfurt-style city BSP metrics as terrain generation rules.
 - Second height source of truth (e.g. Blender mesh fighting the heightfield).
-- Photoreal terrain splat AAA density in browser.
+- Photoreal terrain splat AAA density in browser. Stylized mask paint on the heightfield is in scope — [ground-and-vegetation.md](../art/ground-and-vegetation.md).
 - Infinite voxel / No Man’s Sky-scale streaming math.
 - Full Whittaker 20-biome tables, Zipf megacities, H3 population models.
 - Runtime village generator this milestone (lot **rules** live in [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md); live kits stay authored).
@@ -277,6 +278,7 @@ Hand-touched AAA quality remains a **bar** (“every play cell intentional via s
 - [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) — road-first khutir lots, entry, river treatment, seed rebuild
 - [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md) — depth stack, streaming, region catalog names
 - [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (which asset)
+- [ground-and-vegetation.md](../art/ground-and-vegetation.md) — heightfield paint, plant LOD, nature-picture budget
 - [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2 — seat / collide
 - [game-design-and-tech.md](../game-design-and-tech.md) §3.4–3.5 — perf + presentation
 - [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md) — three.js r187 + Rapier

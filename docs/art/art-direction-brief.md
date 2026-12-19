@@ -77,7 +77,7 @@
 ### Shapes, Proportions & Silhouettes
 
 - Characters: **squat, large-head, thick limbs**, strong readability at game distance
-- Environment: soft rolling hills, organic tree masses, big readable shapes over fine twig noise
+- Environment: soft rolling hills, organic tree masses, big readable shapes over fine twig noise. Ground reads as tactile autumn earth and grass ([ground-and-vegetation.md](./ground-and-vegetation.md)), not a bald fill.
 - Scale: player can feel small in the world; close-ups still use squat heroic proportions
 - Silhouette first: cloak/fur shoulder, sash, oseledets or hat, saber line — readable against fog or backlight; warm **orange** on horn, campfire, or key prop (not required as backpack)
 
@@ -85,7 +85,7 @@
 
 - **No hard black outlines** — form from value and color
 - Medium: **stylized 3D** with soft volumes and tactile materials (wool, leather, parchment, wood)
-- Grain / atmospheric haze allowed; avoid glossy chrome PBR and photoreal pore maps
+- Grain / atmospheric haze allowed; avoid glossy chrome PBR and photoreal pore maps. Ground grain is stylized paint + one detail tile, not a photoreal splat.
 - Detail hierarchy: face / key props densest; distant environment simplified by fog
 
 ### Composition & Camera

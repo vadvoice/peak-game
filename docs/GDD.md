@@ -31,4 +31,5 @@
 | Animation principles (ease, anticipation, overlap, staging, weight SFX) | designed — jump suite + hero melee plant/strike shipped; loco ease pending | [`art/animation-principles.md`](./art/animation-principles.md) · [`game-design-and-tech.md`](./game-design-and-tech.md) §1.10 |
 | World-gen land / AP / path / ecology contract | designed (generator later) | [`architecture/WORLD-GEN-CONTRACT.md`](./architecture/WORLD-GEN-CONTRACT.md) |
 | Settlement build rules (road → entry → khutir lots) | designed (generator later) | [`architecture/SETTLEMENT-BUILD-RULES.md`](./architecture/SETTLEMENT-BUILD-RULES.md) |
+| Ground paint + vegetation LOD (nature picture, 60 FPS) | designed (paint later) | [`art/ground-and-vegetation.md`](./art/ground-and-vegetation.md) |
 | Open-world regions / chunk streaming / minimap key | idea (after 3a) | [`architecture/OPEN-WORLD-REGIONS.md`](./architecture/OPEN-WORLD-REGIONS.md) |

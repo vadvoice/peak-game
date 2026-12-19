@@ -44,6 +44,7 @@
 - **Title shell + critical preload (2026-12-18):** DOM title (`gameShell`) + campfire key art; Play gated on Rapier/hub strip/actors; nature/edge/fauna/ambient after enter; shared `loadGltf` cache — §1.9.
 - **Animation principles (2026-12-19):** Quality lock [animation-principles.md](docs/art/animation-principles.md) from local `animation principles.mp4` — ease, anticipation, follow-through, staging, weight SFX; KayKit verbs unchanged; runtime uplift pending — §1.10.
 - **Settlement build rules (2026-12-19):** Quality lock [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md) from local `village:cities build rules.mp4` — nature builds land, then road → entry → lanes → irregular khutir lots; shipped bricks first; live hub stays authored XYZ.
+- **Ground and vegetation (2026-12-19):** Quality lock [ground-and-vegetation.md](docs/art/ground-and-vegetation.md) — heightfield mask paint first, then near cover LOD, then clumps/trees; 60 FPS party-of-10; live ground still untextured ochre.
 
 ## Repository Layout
 
@@ -54,7 +55,7 @@
 - `docs/GDD.md` — One-page GDD (expand with `game-docs` when core loop exists).
 - `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
 - `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
-- `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md); ally verb map: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md); animation quality: [animation-principles.md](docs/art/animation-principles.md).
+- `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md); ally verb map: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md); animation quality: [animation-principles.md](docs/art/animation-principles.md); ground paint / plants: [ground-and-vegetation.md](docs/art/ground-and-vegetation.md).
 - `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**); world land [WORLD-GEN-CONTRACT.md](docs/architecture/WORLD-GEN-CONTRACT.md); settlement lots [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md).
 - `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
 - `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).

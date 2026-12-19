@@ -706,7 +706,7 @@ Verified against Context7 `/mugen87/yuka`:
 | Ally count | Hard cap **10** skinned allies (Hetman + ≤9 Kozaks); hostiles **≤20–25 animated** in test arena (waves beyond that) |
 | Draw calls | Shared materials; `InstancedMesh` for grass/trees/props (three.js pattern) |
 | Open map | Chunked terrain; stream/activate props by proximity; no full-world physics |
-| Foliage | GPU-friendly: instanced cards/clumps, wind via cheap vertex anim; density LOD by distance |
+| Foliage | GPU-friendly: painted heightfield first, then instanced near cover + clumps; density LOD by distance — [ground-and-vegetation.md](./art/ground-and-vegetation.md) |
 | Lighting | **One** warm directional + Sky PMREM bounce (`environmentIntensity`); Exp2 fog; post split-tone + strict bloom — [lighting-and-atmosphere.md](./art/lighting-and-atmosphere.md) |
 | Shadows | Single shadow cascade / map tuned small; blob shadows under units first |
 | Physics | Fixed step; sleep bodies; Hetman kinematic; dummies/enemies dynamic only when near |
@@ -720,9 +720,9 @@ Stage 1 uses a **hand-authored greybox strip**. Later world gen should still loo
 
 | Layer | Practice |
 | --- | --- |
-| Terrain | Heightfield / noise chunks + warm autumn color ramp |
+| Terrain | Heightfield / noise chunks + stylized mask paint and one detail tile ([ground-and-vegetation.md](./art/ground-and-vegetation.md)) |
 | Biomes | Village clearing, dirt path, grass verge, pine/steppe edge |
-| Plants | Instanced grass clumps + simple tree billboards/low-poly trunks |
+| Plants | Ground paint carries the far grass read; instanced near cover + Kenney clumps + tree masses |
 | Fog | `Scene.fog` Exp2 or linear in warm amber-grey (art brief) |
 | Lights | Fixed golden-hour sun + sky bounce; warm-dark grade; hub pinpricks; forest sunbeams mid-strip |
 | Villages | Modular kits (izba, fence, well, market) placed by [settlement rules](./architecture/SETTLEMENT-BUILD-RULES.md), not 1:1 maps |
@@ -730,7 +730,7 @@ Stage 1 uses a **hand-authored greybox strip**. Later world gen should still loo
 
 Player-supplied art replaces kits later; keep numeric scales in `packages/game-config/src/scale-table.json` (manifest notes point there).
 
-**Stage 3+ regions / depth-stack / V0 vista / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (owns depth-stack A–F + V0 plan on the live strip; W1+ streaming). **Procedural height / AP / path / ecology rules** for later location generators: [architecture/WORLD-GEN-CONTRACT.md](./architecture/WORLD-GEN-CONTRACT.md). **Village / fort lot grammar:** [architecture/SETTLEMENT-BUILD-RULES.md](./architecture/SETTLEMENT-BUILD-RULES.md).
+**Stage 3+ regions / depth-stack / V0 vista / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (owns depth-stack A–F + V0 plan on the live strip; W1+ streaming). **Procedural height / AP / path / ecology rules** for later location generators: [architecture/WORLD-GEN-CONTRACT.md](./architecture/WORLD-GEN-CONTRACT.md). **Village / fort lot grammar:** [architecture/SETTLEMENT-BUILD-RULES.md](./architecture/SETTLEMENT-BUILD-RULES.md). **Ground paint / plant LOD:** [art/ground-and-vegetation.md](./art/ground-and-vegetation.md).
 
 #### DEFERRED (post-sandbox) — structural boundaries only
 
