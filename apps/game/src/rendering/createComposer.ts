@@ -11,7 +11,52 @@ export type GameComposer = {
   setSize: (width: number, height: number) => void;
   /** Re-read split-tone + bloom from live `CONFIG.lights` (TOD swap). */
   applyLightsGrade: () => void;
+  /** Roblox-style radial streaks from projected sun UV (not occlusion god rays). */
+  setSunScreenRays: (sunUv: THREE.Vector2, active: boolean) => void;
   dispose: () => void;
+};
+
+/** Directional screen streaks from the sun disc — additive, no depth bleed. */
+const SunScreenRaysShader = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    sunUv: { value: new THREE.Vector2(0.5, 0.7) },
+    sunColor: { value: new THREE.Color(0xffb060) },
+    intensity: { value: 0.12 },
+    aspect: { value: 1 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform vec2 sunUv;
+    uniform vec3 sunColor;
+    uniform float intensity;
+    uniform float aspect;
+    varying vec2 vUv;
+
+    void main() {
+      vec4 texel = texture2D(tDiffuse, vUv);
+      if (intensity <= 0.0001) {
+        gl_FragColor = texel;
+        return;
+      }
+
+      vec2 p = vUv - sunUv;
+      p.x *= aspect;
+      float dist = length(p);
+      float angle = atan(p.y, p.x);
+      float streak = pow(max(0.0, cos(angle * 7.0 + dist * 11.0) * 0.5 + 0.5), 2.6);
+      float falloff = exp(-dist * 2.4) * smoothstep(1.15, 0.05, dist);
+      vec3 add = sunColor * streak * falloff * intensity;
+      gl_FragColor = vec4(texel.rgb + add, texel.a);
+    }
+  `,
 };
 
 const SplitToneShader = {
@@ -57,8 +102,8 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * RenderPass → warm-dark split-tone → high-threshold bloom → OutputPass (ACES/sRGB).
- * No screen-space god rays — radial luma blur banded + smeared silhouettes.
+ * RenderPass → sun screen streaks → split-tone → bloom → OutputPass (ACES/sRGB).
+ * Occlusion/volumetric god-ray blur stays off; sun-direction streaks are OK.
  */
 export function createComposer(
   renderer: THREE.WebGLRenderer,
@@ -73,11 +118,19 @@ export function createComposer(
     bloomThreshold,
     bloomStrength,
     bloomRadius,
+    sunScreenRayIntensity,
   } = CONFIG.lights;
 
   const reduced = prefersReducedMotion();
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+
+  const sunRays = new ShaderPass(SunScreenRaysShader);
+  sunRays.uniforms.sunColor.value.set(sunColor);
+  sunRays.uniforms.intensity.value = reduced ? 0 : sunScreenRayIntensity;
+  sunRays.uniforms.aspect.value =
+    window.innerWidth / Math.max(1, window.innerHeight);
+  composer.addPass(sunRays);
 
   const grade = new ShaderPass(SplitToneShader);
   grade.uniforms.shadowTint.value.set(shadowTint);
@@ -99,6 +152,7 @@ export function createComposer(
   const setSize = (width: number, height: number): void => {
     composer.setSize(width, height);
     bloom.resolution.set(width, height);
+    sunRays.uniforms.aspect.value = width / Math.max(1, height);
   };
 
   const onResize = (): void => {
@@ -115,6 +169,15 @@ export function createComposer(
     bloom.threshold = L.bloomThreshold;
     bloom.strength = reduced ? 0 : L.bloomStrength;
     bloom.radius = L.bloomRadius;
+    sunRays.uniforms.sunColor.value.set(L.sunColor);
+    sunRays.uniforms.intensity.value = reduced ? 0 : L.sunScreenRayIntensity;
+  };
+
+  const setSunScreenRays = (sunUv: THREE.Vector2, active: boolean): void => {
+    sunRays.uniforms.sunUv.value.copy(sunUv);
+    const live = CONFIG.lights.sunScreenRayIntensity;
+    sunRays.uniforms.intensity.value =
+      reduced || !active ? 0 : live;
   };
 
   return {
@@ -123,6 +186,7 @@ export function createComposer(
     },
     setSize,
     applyLightsGrade,
+    setSunScreenRays,
     dispose: () => {
       window.removeEventListener('resize', onResize);
       composer.dispose();

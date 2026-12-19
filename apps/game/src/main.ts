@@ -56,6 +56,7 @@ import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createMainCharacter } from './player/mainCharacterController';
 import { createAtmosphere } from './rendering/atmosphere';
 import { createComposer } from './rendering/createComposer';
+import { projectSunScreenUv } from './rendering/sunScreenRays';
 import { createForestAir } from './rendering/forestAir';
 import { createRenderer } from './rendering/createRenderer';
 import { addLights, syncSun } from './rendering/lights';
@@ -322,6 +323,7 @@ async function boot(): Promise<void> {
   timer.connect(document);
 
   const target = new THREE.Vector3();
+  const sunScreenUv = new THREE.Vector2(0.5, 0.7);
   let accumulator = 0;
   const step = CONFIG.physics.timestep;
 
@@ -983,6 +985,10 @@ async function boot(): Promise<void> {
     syncSun(sun, target);
     atmosphere.update(dt);
     forestAir.update(dt, t.z, sun, camera);
+    composer.setSunScreenRays(
+      sunScreenUv,
+      projectSunScreenUv(camera, sun, sunScreenUv),
+    );
 
     interactPrompt.layout(camera, renderer.domElement);
 

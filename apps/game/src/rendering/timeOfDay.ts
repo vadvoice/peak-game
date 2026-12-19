@@ -42,6 +42,7 @@ export function applyTimeOfDay(id: TimeOfDayId, ctx: TimeOfDayContext): void {
   L.bloomStrength = p.bloomStrength;
   L.bloomRadius = p.bloomRadius;
   L.shaftOpacity = p.shaftOpacity;
+  L.sunScreenRayIntensity = p.sunScreenRayIntensity;
 
   A.fogColor = p.fogColor;
   A.fogDensity = p.fogDensity;

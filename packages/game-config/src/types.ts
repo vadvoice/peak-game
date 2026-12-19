@@ -576,6 +576,7 @@ export type LightingTodPreset = {
   bloomRadius: number;
   /** Forest shaft opacity; night ≈ 0. */
   shaftOpacity: number;
+  sunScreenRayIntensity: number;
   fogColor: number;
   fogDensity: number;
   environmentIntensity: number;
@@ -624,6 +625,11 @@ export type LightsConfig = {
   /** Forest shafts + motes (Phase 4). */
   shaftCount: number;
   shaftOpacity: number;
+  /**
+   * Screen-space sun-direction streaks (Roblox SunRays-style — not occlusion
+   * volumetrics). 0 = off.
+   */
+  sunScreenRayIntensity: number;
   motePoolSize: number;
   /** Player Z must be ≤ this (and ≥ fort band) for shafts/motes. */
   forestAirMaxZ: number;

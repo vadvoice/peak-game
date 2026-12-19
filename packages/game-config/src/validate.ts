@@ -792,6 +792,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(lights.shaftOpacity >= 0 && lights.shaftOpacity <= 1)) {
     fail('lights.shaftOpacity must be in [0, 1]');
   }
+  if (!(lights.sunScreenRayIntensity >= 0 && lights.sunScreenRayIntensity <= 1)) {
+    fail('lights.sunScreenRayIntensity must be in [0, 1]');
+  }
   if (!(lights.motePoolSize >= 0 && lights.motePoolSize <= 256)) {
     fail('lights.motePoolSize must be in 0..256');
   }
@@ -827,6 +830,9 @@ export function assertGameConfig(config: GameConfig): void {
     }
     if (!(p.shaftOpacity >= 0 && p.shaftOpacity <= 1)) {
       fail(`lights.tod.${id}.shaftOpacity must be in [0, 1]`);
+    }
+    if (!(p.sunScreenRayIntensity >= 0 && p.sunScreenRayIntensity <= 1)) {
+      fail(`lights.tod.${id}.sunScreenRayIntensity must be in [0, 1]`);
     }
     if (!(p.fogDensity >= 0)) fail(`lights.tod.${id}.fogDensity must be >= 0`);
     if (!(p.environmentIntensity >= 0 && p.environmentIntensity <= 2)) {

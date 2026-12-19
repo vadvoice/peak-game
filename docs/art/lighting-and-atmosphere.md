@@ -27,7 +27,7 @@
 3. **KayKit White plaster** — tempered at load (`temperPlasterMaterials`) so albedo does not clip under sun + IBL.
 4. **Bloom** — day `bloomStrength` ~0.06 + threshold ~0.998. Night uses stronger bloom for moon/pinpricks.
 5. **Exposure** — day `toneMappingExposure` ~0.7 (ACES via `OutputPass`); keep below 1.0 when whites run hot.
-6. **No screen-space god rays** — radial luma blur caused blocky shafts + silhouette smear; god light = corona + world shafts only.
+6. **Sun rays (two paths)** — **OK:** Roblox-style `sunScreenRayIntensity` streaks from the projected sun UV + world shaft quads + corona. **Off:** occlusion / depth-buffer god-ray blur (banding + silhouette smear on KayKit).
 7. **Day/night (dev)** — `N` cycles `CONFIG.lights.tod.day|night` via `applyTimeOfDay` (re-bakes sky PMREM, fog, grade, shafts). Boot = day (golden hour). Night hides Sky sun disc / corona and shows a cool moon sphere on the key.
 8. **River** — `MeshPhysicalMaterial` Fresnel via clearcoat + env; no custom water GLSL.
 
@@ -40,7 +40,7 @@
 | | `shadowTint`, `shadowTintAmount`, `highlightTintAmount` | Post split-tone |
 | | `bloomThreshold`, `bloomStrength`, `bloomRadius` | Pinprick-only bloom |
 | | `pinprick*` | Hub/fort chimney emissive orbs |
-| | `shaftCount`, `shaftOpacity`, `motePoolSize`, `forestAirMinZ`, `forestAirMaxZ` | World shaft quads |
+| | `shaftCount`, `shaftOpacity`, `sunScreenRayIntensity`, `motePoolSize`, `forestAirMinZ`, `forestAirMaxZ` | World shafts + screen streaks |
 | | `tod.day` / `tod.night` | Presets copied onto live lights + fog/IBL/sky on `N` |
 | `CONFIG.atmosphere` | `fogColor`, `fogDensity`, `sunLinkedFog`, `hazeHeight*` | Exp2 haze (live) |
 | | `cloudScale`, `cloudSpeed`, `cloudCoverage`, `cloudDensity`, `cloudElevation` | Sky.js clouds (scale ↓ = larger banks) |
@@ -104,7 +104,8 @@ Boot: `syncSun` once at origin before `createAtmosphere` so the PMREM bake match
 | Beams too strong | ↓ `shaftOpacity` |
 | God light missing | Face sun; ↑ `shaftOpacity`; check forestAir Z band |
 | Orange dots too loud | ↓ `pinprickIntensity` or `bloomStrength` |
-| Blocky / smeared shafts | Do **not** re-add screen-space radial god rays |
+| Blocky / smeared shafts | Lower `sunScreenRayIntensity`; do **not** use depth/occlusion god-ray blur |
+| Sun feels flat / cheap | Face sun; ↑ `sunScreenRayIntensity` (~0.12); ↑ `shaftOpacity`; check `forestAir*` Z band |
 
 ## Out of scope (current)
 

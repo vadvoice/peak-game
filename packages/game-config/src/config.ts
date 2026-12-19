@@ -471,10 +471,12 @@ export const CONFIG = {
     pinprickRadiusM: 0.18,
     shaftCount: 8,
     shaftOpacity: 0.14,
+    /** Radial streak pass from projected sun UV (~reel SunRays 0.12). */
+    sunScreenRayIntensity: 0.12,
     motePoolSize: 72,
-    /** Wider band so overlook / ridge still gets world shafts. */
-    forestAirMaxZ: 55,
-    forestAirMinZ: -30,
+    /** Full hub→fort strip (160 m @ centerZ 10). */
+    forestAirMaxZ: 90,
+    forestAirMinZ: -75,
     /**
      * Day = shipped golden-hour (mirrors flat fields). Night = cool low moon for
      * contrast; apply via `applyTimeOfDay` (dev `N`).
@@ -493,6 +495,7 @@ export const CONFIG = {
         bloomStrength: 0.06,
         bloomRadius: 0.14,
         shaftOpacity: 0.14,
+        sunScreenRayIntensity: 0.12,
         fogColor: 0x8f7345,
         fogDensity: 0.01,
         environmentIntensity: 0.26,
@@ -514,6 +517,7 @@ export const CONFIG = {
         bloomStrength: 0.18,
         bloomRadius: 0.26,
         shaftOpacity: 0,
+        sunScreenRayIntensity: 0,
         fogColor: 0x1a2430,
         fogDensity: 0.024,
         environmentIntensity: 0.14,
