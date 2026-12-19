@@ -224,7 +224,10 @@ export async function createHireHub(
   for (const f of hub.fences) {
     const assetId = FENCE_ASSET[f.kind];
     const baseH = targetHeightFor(assetId, CONFIG.world);
-    const targetHeight = f.kind === 'simpleLow' ? baseH * 0.75 : baseH;
+    const targetHeight =
+      (f.kind as 'planks' | 'simple' | 'simpleLow') === 'simpleLow'
+        ? baseH * 0.75
+        : baseH;
     const mesh = clone(FENCE_URL[f.kind]);
     placeOnGround(mesh, root, {
       x: f.x,

@@ -67,7 +67,7 @@ export type TitleArtAnchorTargets = {
  * Re-run on resize; hearth is `%` inside the plate so Ken Burns keeps lock.
  */
 export function bindTitleArtAnchor(targets: TitleArtAnchorTargets): () => void {
-  const { plate, hearth, shell, veil } = targets;
+  const { plate, shell, veil } = targets;
 
   let iw = 1;
   let ih = 1;
