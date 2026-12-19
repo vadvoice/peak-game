@@ -31,6 +31,7 @@ import {
   createHeroDash,
   type DashCameraLead,
 } from './dash';
+import { createHeroJump } from './jump';
 import {
   createCharacterAnimator,
   type ActivityAnimName,
@@ -220,6 +221,7 @@ export async function createMainCharacter(
   /** Step currently playing (damage / lean / trail). */
   let activeStepIndex = 0;
   const dash = createHeroDash();
+  const jump = createHeroJump();
   let restActivity: RestActivity | null = null;
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
@@ -435,6 +437,7 @@ export async function createMainCharacter(
         dash.interrupt();
         motion.setDashOverlay('idle');
       }
+      if (jump.active()) jump.reset();
       return { hit: true, killed: false };
     },
     update(dt, input, cameraYaw, hostiles, events, frozen = false) {
@@ -446,6 +449,7 @@ export async function createMainCharacter(
           dash.reset();
           motion.setDashOverlay('idle');
         }
+        jump.reset();
         return;
       }
 
@@ -484,6 +488,7 @@ export async function createMainCharacter(
           dash.cooldownRemaining() <= 0 &&
           attackPhase !== 'anticipation' &&
           attackPhase !== 'active' &&
+          !jump.blocksDash() &&
           controller.computedGrounded();
         if (canDash) {
           const axes = input.consumeDash();
@@ -504,6 +509,8 @@ export async function createMainCharacter(
               });
             }
           }
+        } else if (jump.blocksDash()) {
+          input.consumeDash();
         }
       }
 
@@ -531,7 +538,8 @@ export async function createMainCharacter(
 
       const dashing = dash.active();
       const dashDir = dash.dir();
-      const move = dashing ? { x: 0, z: 0 } : input.getMove();
+      const jumpPlanted = jump.blocksMove();
+      const move = dashing || jumpPlanted ? { x: 0, z: 0 } : input.getMove();
       const speed = input.sprint
         ? CONFIG.player.sprintSpeed
         : CONFIG.player.walkSpeed;
@@ -576,30 +584,61 @@ export async function createMainCharacter(
       }
 
       if (!dashing && input.consumeJump()) jumpBuffer = 0.12;
-      jumpBuffer = Math.max(0, jumpBuffer - dt);
+      if (jump.phase() !== 'land') jumpBuffer = Math.max(0, jumpBuffer - dt);
 
       const grounded = controller.computedGrounded();
       const prevVy = verticalVelocity;
-      if (grounded) {
-        verticalVelocity = Math.min(verticalVelocity, 0);
-        if (!dashing && jumpBuffer > 0) {
-          verticalVelocity = CONFIG.player.jumpVelocity;
+      if (
+        !dashing &&
+        jump.phase() === 'idle' &&
+        grounded &&
+        jumpBuffer > 0
+      ) {
+        const began = jump.tryBegin(clips.jumpStart.duration);
+        if (began) {
           jumpBuffer = 0;
-          motion.impulseJump();
-          animator.playFull('jumpFullShort', {
+          animator.playFull('jumpStart', {
+            timeScale: began.timeScale,
             fadeIn: 0.04,
-            fadeOut: 0.12,
+            fadeOut: 0.1,
+            hold: true,
           });
-          pushFootDust(events, 2);
         }
-      } else {
-        verticalVelocity += CONFIG.physics.gravity * dt;
+      }
+
+      const jumpTick = jump.tick(dt, grounded, verticalVelocity);
+      if (jumpTick.launch) {
+        verticalVelocity = CONFIG.player.jumpVelocity;
+        motion.impulseJump();
+        pushFootDust(events, 2);
+      }
+      if (jumpTick.enteredAir) {
+        animator.setActivity('jumpIdle');
+      }
+      if (jumpTick.enteredLand) {
+        animator.playFull('jumpLand', {
+          fadeIn: 0.05,
+          fadeOut: 0.12,
+        });
+      }
+      if (jumpTick.endedLand) {
+        animator.releaseFullBodyOneShot(0.12);
+      }
+
+      if (grounded && !jump.airborne()) {
+        verticalVelocity = Math.min(verticalVelocity, 0);
+      } else if ((!grounded || jump.airborne()) && !jumpTick.launch) {
+        verticalVelocity += CONFIG.player.jump.airGravity * dt;
       }
 
       if (dashing) {
         desired.x = dashDir.x * dashSeg + knockVx * dt;
         desired.y = verticalVelocity * dt;
         desired.z = dashDir.z * dashSeg + knockVz * dt;
+      } else if (jump.blocksMove()) {
+        desired.x = knockVx * dt;
+        desired.y = verticalVelocity * dt;
+        desired.z = knockVz * dt;
       } else {
         desired.x = moveDir.x * speed * dt + knockVx * dt + lungeVx * dt;
         desired.y = verticalVelocity * dt;
@@ -623,6 +662,17 @@ export async function createMainCharacter(
       }
 
       const groundedNow = controller.computedGrounded();
+      const landTick = jump.noteGrounded(groundedNow);
+      if (landTick.enteredLand) {
+        animator.playFull('jumpLand', {
+          fadeIn: 0.05,
+          fadeOut: 0.12,
+        });
+      }
+      if (wasGrounded && !groundedNow && jump.phase() === 'idle') {
+        jump.enterAir();
+        animator.setActivity('jumpIdle');
+      }
       if (
         !wasGrounded &&
         groundedNow &&
@@ -702,6 +752,10 @@ export async function createMainCharacter(
         }
       }
 
+      if (jump.phase() === 'air' && attackPhase === 'idle') {
+        animator.setActivity('jumpIdle');
+      }
+
       mesh.rotation.y = yaw;
 
       const yawRate = shortestYawDelta(prevYaw, yaw) / Math.max(dt, 1e-5);
@@ -710,7 +764,8 @@ export async function createMainCharacter(
         speed: horizontalSpeed,
         yawRate,
         grounded: groundedNow,
-        sprinting: !dashing && input.sprint && horizontalSpeed > 0.5,
+        sprinting:
+          !dashing && !jump.blocksMove() && input.sprint && horizontalSpeed > 0.5,
         stance: 'follow',
       });
       const turnDust = motion.consumeDust();
@@ -788,6 +843,7 @@ export async function createMainCharacter(
       activeStepIndex = 0;
       verticalVelocity = 0;
       dash.reset();
+      jump.reset();
       motion.setDashOverlay('idle');
       prevYaw = 0;
       wasGrounded = true;
