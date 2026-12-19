@@ -31,9 +31,15 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `strafeLeft` / `strafeRight` | `Running_Strafe_Left` / `_Right` | MovementAdvanced | Main-hero A/D; clip pick mirrored so mesh-left `+X` matches travel |
 | `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | 1H hero/ally melee pool |
 | `punch` | `Melee_Unarmed_Attack_Punch_A` | CombatMelee | 1H hero/ally melee pool |
+| `chop` | `Melee_1H_Attack_Chop` | CombatMelee | 1H hero/ally melee pool + shield-guard hostile chop |
+| `sliceH` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | 1H hero/ally melee pool |
+| `sliceD` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | 1H hero/ally melee pool |
+| `stab1h` | `Melee_1H_Attack_Stab` | CombatMelee | 1H hero/ally melee pool |
 | `stab2h` | `Melee_2H_Attack_Stab` | CombatMelee | 2H hero melee pool + two-hand brute windup |
 | `spinning2h` | `Melee_2H_Attack_Spinning` | CombatMelee | 2H hero melee pool |
-| `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Shield-guard hostile chop |
+| `chop2h` | `Melee_2H_Attack_Chop` | CombatMelee | 2H hero melee pool |
+| `slice2h` | `Melee_2H_Attack_Slice` | CombatMelee | 2H hero melee pool |
+| `spin2h` | `Melee_2H_Attack_Spin` | CombatMelee | 2H hero melee pool |
 | `dualSlice` | `Melee_Dualwield_Attack_Slice` | CombatMelee | Light raider hostile windup |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` | General | Light / heavy flinch |
 | `death` / `deathB` | `Death_A` / `Death_B` | General | KO (hold last frame) |
@@ -147,23 +153,23 @@ Phase B ranged/magic needs `Rig_Medium_CombatRanged.glb` — see matrix. Other k
 
 | Clip | Explanation |
 | --- | --- |
-| `Melee_1H_Attack_Chop` | Overhead 1H chop — shield-guard hostile tell; used in game. |
-| `Melee_1H_Attack_Slice_Horizontal` | Side 1H slash — not loaded. |
-| `Melee_1H_Attack_Slice_Diagonal` | Diagonal 1H slash — not loaded. |
-| `Melee_1H_Attack_Stab` | Forward thrust — not loaded. |
-| `Melee_1H_Attack_Jump_Chop` | Leap then chop — not loaded. |
+| `Melee_1H_Attack_Chop` | Overhead 1H chop — 1H hero/ally pool + shield-guard hostile tell; used in game. |
+| `Melee_1H_Attack_Slice_Horizontal` | Side 1H slash — 1H hero/ally pool; used in game. |
+| `Melee_1H_Attack_Slice_Diagonal` | Diagonal 1H slash — 1H hero/ally pool; used in game. |
+| `Melee_1H_Attack_Stab` | Forward thrust — 1H hero/ally pool; used in game. |
+| `Melee_1H_Attack_Jump_Chop` | Leap then chop — not loaded. Hips rise ~0.74 m, so it does not fit the grounded melee plant. |
 | `Melee_2H_Idle` | Combat ready with two-hand weapon — guard stance loop. |
-| `Melee_2H_Attack_Chop` | Two-hand vertical chop — not loaded. |
-| `Melee_2H_Attack_Slice` | Two-hand horizontal sweep — not loaded. |
+| `Melee_2H_Attack_Chop` | Two-hand vertical chop — 2H hero pool; used in game. |
+| `Melee_2H_Attack_Slice` | Two-hand horizontal sweep — 2H hero pool; used in game. |
 | `Melee_2H_Attack_Stab` | Two-hand thrust — 2H hero pool + brute tell; used in game. |
-| `Melee_2H_Attack_Spin` | Short spin attack — not loaded. |
-| `Melee_2H_Attack_Spinning` | Extended spinning attack — 2H hero pool; used in game. |
+| `Melee_2H_Attack_Spin` | Long two-hand spin (~2.40 s) — 2H hero pool; used in game. Coil is 390 ms so playback stays ≤ 3×. |
+| `Melee_2H_Attack_Spinning` | Short spinning attack — 2H hero pool; used in game. |
 | `Melee_Dualwield_Attack_Chop` | Dual weapons downward strike — aggressive dual wield. |
 | `Melee_Dualwield_Attack_Slice` | Dual slash across body — flurry style. |
 | `Melee_Dualwield_Attack_Stab` | Dual thrust or main-hand stab — puncture finisher. |
 | `Melee_Unarmed_Idle` | Fists-up idle — brawler stance. |
-| `Melee_Unarmed_Attack_Punch_A` | Straight punch — 1H hero/ally pool; used in game. |
-| `Melee_Unarmed_Attack_Kick` | Front kick — 1H hero/ally pool; used in game. |
+| `Melee_Unarmed_Attack_Punch_A` | Straight punch — 1H hero/ally pool; used in game. **No `Punch_B`** in kit 1.1. |
+| `Melee_Unarmed_Attack_Kick` | Right-foot front kick (~0.93 s) — **only** Rig_Medium kick clip. 1H hero/ally pool; used in game. **No `Kick_B` / roundhouse / left-foot kick** on Medium. |
 | `Melee_Block` | Short block pose — tap block input. |
 | `Melee_Blocking` | Sustained block hold — hold guard against stream of hits. |
 | `Melee_Block_Attack` | Bash from block — shield punch / riposte opener. |
@@ -273,7 +279,7 @@ Bulky mannequin rig with **fewer, differently named** clips. Path: `Animations/g
 | **MovementAdvanced** | `Dodge_Forward`, `Dodge_Backwards`, `Dodge_Left`, `Dodge_Right` | Note spelling: `Dodge_Backwards` vs Medium `Dodge_Backward`. |
 | **General** | `Idle_A`, `Idle_B`, `Hit_A`, `Death_A`, `Death_A_Pose` | No interact / pickup on Large. |
 | **Simulation** | `Flexing` | Show-off emote for heavy NPC. |
-| **CombatMelee** | `Melee_1H_Slash`, `Melee_1H_Stab`, `Melee_2H_Idle`, `Melee_2H_Attack`, `Melee_2H_Slam`, `Melee_Dualwield_Slash`, `Melee_Dualwield_SlashCombo`, `Melee_Unarmed_*`, `Melee_Block*` | Names differ from Medium — do not assume 1:1 mapping. |
+| **CombatMelee** | `Melee_1H_Slash`, `Melee_1H_Stab`, `Melee_2H_Idle`, `Melee_2H_Attack`, `Melee_2H_Slam`, `Melee_Dualwield_Slash`, `Melee_Dualwield_SlashCombo`, `Melee_Unarmed_Idle`, `Melee_Unarmed_Kick`, `Melee_Unarmed_Punch`, `Melee_Unarmed_Smash`, `Melee_Block*` | Names differ from Medium — do not assume 1:1 mapping. Large `Melee_Unarmed_Kick` (~1.70 s) **must not** play on Adventurer Medium: hips rest ≈ 0.86 m vs Medium ≈ 0.31 m, so the mesh floats. Peak stays on Rig_Medium. |
 | **Special** | `EXPERIMENTAL_Large_Transform` | Experimental only. |
 
 ---

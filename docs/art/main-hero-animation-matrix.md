@@ -46,14 +46,25 @@ One button picks a random clip from the weapon-class pool (phase lock + no immed
 | --- | --- | --- | --- |
 | 1H default sword / bronze saber | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
 | 1H default sword / bronze saber | `punch` | `punch` | `Melee_Unarmed_Attack_Punch_A` |
+| 1H default sword / bronze saber | `chop` | `chop` | `Melee_1H_Attack_Chop` |
+| 1H default sword / bronze saber | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
+| 1H default sword / bronze saber | `sliceD` | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` |
+| 1H default sword / bronze saber | `stab1h` | `stab1h` | `Melee_1H_Attack_Stab` |
 | 2H bronze axe | `stab2h` | `stab2h` | `Melee_2H_Attack_Stab` |
 | 2H bronze axe | `spinning2h` | `spinning2h` | `Melee_2H_Attack_Spinning` |
+| 2H bronze axe | `chop2h` | `chop2h` | `Melee_2H_Attack_Chop` |
+| 2H bronze axe | `slice2h` | `slice2h` | `Melee_2H_Attack_Slice` |
+| 2H bronze axe | `spin2h` | `spin2h` | `Melee_2H_Attack_Spin` |
+
+**Kick inventory (KayKit Character Animations 1.1):** Rig_Medium CombatMelee ships one kick — `Melee_Unarmed_Attack_Kick`. There is no `Kick_B` or second Medium kick. Rig_Large `Melee_Unarmed_Kick` is a different rest pose and does not play on the Adventurer Medium rig. The 1H pool therefore keeps this single kick and adds the grounded 1H sword swings. Allies share `oneHandSteps`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md).
+
+**Skipped:** `Melee_1H_Attack_Jump_Chop` lifts hips ~0.74 m / feet ~0.87 m; hero melee is a grounded plant (`playFull`) and allies `playUpper`, so the leap would float. Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` uses a **390 ms** coil so `clipTimeScale` stays ≤ 3.
 
 Config: `CONFIG.combat.meleeCycle.oneHandSteps` / `twoHandSteps`. Playback: **`playFull` from `t=0` through `clipRecoverAt`**. The hero plants (`plantMs` **80**), steps on the active window, and holds yaw for the verb. Weapon damage scale applies to every pool step. Fight swings draw no slash ribbon or ground sector. Runtime: `apps/game/src/player/melee.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
 
 | Also loaded | Clips |
 | --- | --- |
-| Hostiles / later | 1H `chop` (shield guard), `dualSlice` (raider), block suite |
+| Hostiles / later | `dualSlice` (raider), block suite |
 
 ---
 
@@ -93,8 +104,9 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
 | `idle` | `Idle_A` |
 | `walk` | `Walking_B` |
 | `run` | `Running_B` |
-| `stab2h` / `spinning2h` | Random melee pool (hero + allies) |
-| `chop` | Shield-guard hostile tell |
+| `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` | Random 1H melee pool (hero + allies) |
+| `stab2h` / `spinning2h` / `chop2h` / `slice2h` / `spin2h` | Random 2H melee pool (hero axe) |
+| `chop` | Also shield-guard hostile tell |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` |
 | `death` / `deathB` | `Death_A` / `Death_B` |
 | `pickup` / `interact` / `useItem` / `throw` | `PickUp` / `Interact` / `Use_Item` / `Throw` |

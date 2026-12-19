@@ -197,7 +197,7 @@ Play the hub→fort strip at the high follow cam. Compare with local `animation 
 
 1. Tap W: the hero does **not** reach full walk speed on the first frame; feet do not skate more than a short plant.
 2. Walk → sprint → stop: gait change keeps stride; stop shows a brake, and the torso/weapon settles after the capsule.
-3. F / LMB pool: each swing plants, shows a readable coil, a fast apex, and a recover. The capsule does not skate under the swing. Mash cannot overlap. Snappiness stays in the current `windupMs` band. 1H kicks/punches and 2H stab/spin stay readable from the follow cam.
+3. F / LMB pool: each swing plants, shows a readable coil, a fast apex, and a recover. The capsule does not skate under the swing. Mash cannot overlap. Snappiness stays in the current `windupMs` band. 1H kicks/punches/sword swings and 2H axe swings stay readable from the follow cam.
 4. Jump: takeoff, air, land squash. `Jump_Land` or equivalent recover is visible.
 5. Hostile wind-up stays longer and brighter (telegraph + glint) than the hero coil.
 6. A silent swing or a silent land is a fail. Whoosh / contact / land dust+SFX still fire.
