@@ -24,8 +24,8 @@
 - **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
 - **Hetman identity (2026-12-19):** Procedural sash/plume removed (rigid clip on the skinned root); warm-earth recolor stays.
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub; path → fort; streaming deferred (W1 later).
-- **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept. Croft fence rings are deferred (`CONFIG.hub.fences` = `[]`).
-- **Hub farm densify (2026-12-16):** West + east crofts (more `farmPlots`); Kenney wheat A, corn, turnip, melon, leafs shipped. Crops use `visible` PROP + soft candy (`dirtRow` dress-only). `CONFIG.hub.fences` is still `[]` — croft rings deferred.
+- **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept. Basement west-croft plank rings live in `CONFIG.hub.fences`.
+- **Hub farm densify (2026-12-16):** West crofts (east dropped: river bank at hub z failed the channel test); Kenney wheat A, corn, turnip, melon, leafs shipped. Crops use `visible` PROP + soft candy (`dirtRow` dress-only). West-croft plank rings ship in `CONFIG.hub.fences`.
 - **Forest fauna (2026-12-16):** Full Quaternius UAA — forest band (deer/stag/fox/wolf/husky/shiba) + hub livestock (cow/horse/alpaca/donkey); alert/return + temperament AI; atmosphere only — [fauna-behaviour-rules](docs/fauna-behaviour-rules.md).
 - **Village NPC hire (2026-12-16):** Well-volume hire removed; Rogue / Rogue_Hooded wander NPCs at hub; `E` nearest villager promotes into squad (keeps mesh + sword).
 - **Hub ambient life (2026-12-16):** Separate ambient-only NPCs cycle walk / blacksmith / horseCare (wagon) / bench relax with KayKit activity clips; hire wanderers unchanged.
@@ -45,8 +45,9 @@
 - **Day/night TOD + river Fresnel (2026-12-17):** Dev `N` cycles `CONFIG.lights.tod.day|night` (re-bake PMREM, fog, grade, shafts); river uses `MeshPhysicalMaterial` clearcoat/env Fresnel — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
 - **Title shell + critical preload (2026-12-18):** DOM title (`gameShell`) + campfire key art; Play gated on Rapier/hub strip/actors; nature/edge/fauna/ambient after enter; shared `loadGltf` cache — §1.9.
 - **Animation principles (2026-12-19):** Quality lock [animation-principles.md](docs/art/animation-principles.md) from local `animation principles.mp4` — ease, anticipation, follow-through, staging, weight SFX; KayKit verbs unchanged; runtime uplift pending — §1.10.
-- **Settlement build rules (2026-12-19):** Quality lock [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md) from local `village:cities build rules.mp4` — nature builds land, then road → entry → lanes → irregular khutir lots; shipped bricks first; live hub stays authored XYZ.
-- **Ground and vegetation (2026-12-19):** Quality lock [ground-and-vegetation.md](docs/art/ground-and-vegetation.md) — heightfield mask paint first, then near cover LOD, then clumps/trees; 60 FPS party-of-10; live ground still untextured ochre.
+- **Khutir basement (2026-12-19):** Start khutir is a basement live instance — `composeStrip` hub (`createHireHub` + rewritten `CONFIG.hub` west crofts / plank rings), heightfield `groundPaint` mask + 256 grain, `nearCover` LOD, south-meadow camp start (Kenney `campfire_stones` / `campfire_logs`; party Sit_Floor until first move/order). WORLD-GEN L4 mask buffers and the settlement generator stay future.
+- **Settlement build rules (2026-12-19):** Quality lock [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md) from local `village:cities build rules.mp4` — nature builds land, then road → entry → lanes → irregular khutir lots; shipped bricks first. Live hub is the basement compose (`composeStrip` + `createHireHub` from `CONFIG.hub`); seed lots stay future.
+- **Ground and vegetation (2026-12-19):** Quality lock [ground-and-vegetation.md](docs/art/ground-and-vegetation.md) — heightfield mask paint first, then near cover LOD, then clumps/trees; 60 FPS party-of-10. Live strip ships `groundPaint` mask + grain and `nearCover`; L4 buffers stay future.
 
 ## Repository Layout
 

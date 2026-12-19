@@ -1,6 +1,7 @@
 # Ground and vegetation (runtime)
 
-> **Status:** Designed (2026-12-19). Quality lock for ground paint and plant cover. Runtime paint / blade LOD **not implemented**; live strip is still an untextured ochre heightfield plus sparse Kenney clumps.  
+> **Status:** Basement live (2026-12-19). Heightfield `groundPaint` mask + 256 grain and `nearCover` LOD ship on the strip. WORLD-GEN L4 mask buffers stay future — paint bakes from live dress tests until those land.  
+
 > **Owns:** How the heightfield reads as autumn ground, how vegetation layers on that paint, and the browser budget that keeps the picture without freezes.  
 > **Does not own:** Height / masks / AP / path → [WORLD-GEN-CONTRACT.md](../architecture/WORLD-GEN-CONTRACT.md); lots → [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md); which mesh → [region-palettes.md](./region-palettes.md); sun / fog / grade → [lighting-and-atmosphere.md](./lighting-and-atmosphere.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
 > **Art lock:** [art-direction-brief.md](./art-direction-brief.md) — warm autumn amber, tactile earth, readable silhouettes. Refs: `refs/inspiration/art/world.jpeg`, `forest-golden-hour.jpg`.  
@@ -10,8 +11,9 @@
 
 | Layer | Live strip today | Target read |
 | --- | --- | --- |
-| Ground | Heightfield `MeshStandardMaterial` color `0x9a7a48`, roughness 0.95, **no map** (`landform.ts`) | Continuous autumn grass / earth / bank, dirt showing through |
-| Path | Visual box `4.5 × 0.06 × 110` m, color `0xb89858`, **no map** (`buildStripChunk.ts`) | Worn dirt grain on the same corridor stamp |
+| Ground | Heightfield vertex colors from live masks + 256² grain (`groundPaint.ts` / `landform.ts`) | Continuous autumn grass / earth / bank, dirt showing through |
+| Path | Visual box `4.5 × 0.06 × 110` m with `createPathPaintMaterial` grain (`buildStripChunk.ts`) | Worn dirt grain on the same corridor stamp |
+| Near cover | Instanced blades around the Hetman; full ~**18 m**, fade ~**40 m**, `maxInstances` **700** (`nearCover.ts`) | Short cover at the feet; gone before the fog edge |
 | Tufts | Kenney `grass*` / bushes, amber tint, `slopeGrassCount` **360** + verge **176** (`foliage.ts`) | Accents on a painted carpet, not the only green |
 | Trees / rocks | Kenney fall set + play rocks; man→wild | Masses and banks; yards and corridor stay clear |
 | Crops | Hub rows, `visible` PROP + soft candy | Croft texture; do not replace wild cover |
@@ -20,14 +22,14 @@ Ground truth stays the heightfield. A second ground mesh, Kenney `ground_path*` 
 
 ## Why the world feels empty
 
-`world.jpeg` is interesting to walk because the **ground itself** is a picture: grass carpet, worn path, bank reeds, tree shade. The live strip is a bald mud plane. Sparse clumps (~few hundred instances on **~80×160 m**) read as dark crumbs from the high follow cam. More of the same clumps, or more trees, will not fill that plane.
+`world.jpeg` is interesting to walk because the **ground itself** is a picture: grass carpet, worn path, bank reeds, tree shade. Basement paint, grain, and near cover kill the bald ochre plane. Remaining tells are L4 buffers, later wind, and not filling the picture by raising clump counts.
 
-Cheap tells:
+Cheap tells that still remain:
 
-1. Follow-cam ground has no grain, no grass color, no path wear.
-2. Path ribbon is a flat card sitting on the stamp.
-3. Vegetation starts at tuft scale; there is no short cover between clumps.
-4. Combat yards and the corridor are correctly clearer, but the flanks do not get denser.
+1. Paint uses live dress tests; WORLD-GEN L4 mask buffers stay future.
+2. Near cover has no wind sway this pass.
+3. Kenney tufts stay silhouette accents — do not raise `slopeGrassCount` as the beauty fix.
+4. Combat yards and the corridor stay clearer than wild flanks.
 
 ## Beauty without freezes
 
@@ -41,7 +43,7 @@ masks (WORLD-GEN L4, refreshed after path)
         → trees / rocks / banks (masses)
 ```
 
-Order of work when this ships: **paint first**, then near cover, then variety. Paint alone should kill the bald-plane read.
+Basement order already landed: **paint first**, then near cover, then variety. Paint alone should kill the bald-plane read. L4 buffers stay future.
 
 ## Ground paint
 
@@ -57,7 +59,7 @@ Paint the **existing** heightfield mesh (strip today: **48 × 96** cells, **49 �
 
 Rules:
 
-1. Macro color comes from masks (vertex colors or one generated albedo). Live L4 buffers are still debt — until they land, bake from the same live tests dress already uses (`blocksPlayCorridor`, stamps, `nearRiverBank`, `wildness`).
+1. Macro color comes from masks (vertex colors or one generated albedo). Live L4 buffers stay future — until they land, paint bakes from the same live tests dress already uses (`blocksPlayCorridor`, stamps, river bank, `wildness`, camp yard).
 2. Close follow-cam grain is **one** small tiling detail, world-space UV, multiplied on the macro color. `[ASSUMPTION]` **256²** stylized tile; sRGB albedo; roughness stays high (~0.9).
 3. One terrain material. No 4–8 layer photoreal splat, no unique 2k maps per chunk.
 4. Heightfield remains the sole collider / sampler. Paint is visual only.
@@ -76,7 +78,7 @@ Cover rules:
 
 - Man→wild: thinner in hub / fort yards and on the path corridor; denser on flanks, banks, overlook.
 - Grass / short cover stay **non-solid**. Soft-cut candy on saber / dash stays on registered verge instances.
-- Wind: cheap vertex sway on near cover only, after paint ships. Lighting doc still owns “no wrap/wind shader this lighting pass.”
+- Wind: cheap vertex sway on near cover only, after the basement paint/cover ship. Lighting doc still owns “no wrap/wind shader this lighting pass.”
 - Flowers and extra Kenney clutter stay Tier B until a ship ([asset-sourcing.md](./asset-sourcing.md)).
 
 ## Perf budget
@@ -98,15 +100,16 @@ Do not instance a full-strip lawn of unique grass meshes. Do not load photoreal 
 
 | Piece | Live today | Debt |
 | --- | --- | --- |
-| Heightfield material | Flat `0x9a7a48` | Mask paint + detail tile |
-| Path visual | Untextured tan box | Same dirt grain as corridor paint |
-| Grass | 360 slope + 176 verge clumps, `grassHeight` **0.45** | Accents on paint; near cover LOD |
-| Masks | Dress uses live tests; L4 buffers weak | Feed paint from L4 when buffers land |
+| Heightfield material | Vertex-color `groundPaint` + 256² grain (`landform.ts`) | L4 buffers feeding paint |
+| Path visual | `createPathPaintMaterial` grain on the corridor box | Same family as corridor paint (keep) |
+| Near cover | Instanced blades, LOD ~18 / 40 m, cap 700 (`nearCover.ts`) | Wind sway later |
+| Grass | 360 slope + 176 verge clumps, `grassHeight` **0.45** | Accents on paint (keep) |
+| Masks | Paint bakes live tests (`groundPaint.ts`); L4 buffers weak | Feed paint from L4 when buffers land (Phase 2) |
 | Wind | None | Near-cover vertex sway later |
 
 ## Acceptance
 
-Checkable when paint / cover land:
+Basement paint / cover are live. Checkable on the strip now; L4 buffers and wind stay future:
 
 1. From the follow cam, hub→fort ground reads as autumn grass and dirt, not a single ochre fill.
 2. Path, hub yard, river bank, and wild flank are different ground colors; the corridor stays walk-readable.

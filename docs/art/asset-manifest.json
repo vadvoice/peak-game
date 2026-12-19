@@ -393,6 +393,34 @@
     "notes": "Domestic yard rail (not fort palisade)."
   },
   {
+    "id": "shipped-campfire-stones",
+    "path": "apps/game/public/models/nature/campfire_stones.glb",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — campfire_stones",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "South-hub camp stone ring. Solid mountSolid. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-campfire-logs",
+    "path": "apps/game/public/models/nature/campfire_logs.glb",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — campfire_logs",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "South-hub camp log pile inside the stone ring. Visual seat with the stones. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
     "id": "shipped-crops-wheat-b",
     "path": "apps/game/public/models/nature/crops_wheatStageB.glb",
     "role": "environment-crop-hub",

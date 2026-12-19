@@ -891,12 +891,12 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | --- | --- |
 | P4-01 | ~80×160 strip; hub clearing = well + ~5 izbas (`house.glb`) + market/lumbermill/farm/yard dress; N wander hireable Rogue villagers (no hire ring) |
 | P4-02 | `E` on nearest villager in `hub.interactRadius` promotes them while `allies.length < partyHireableMax()`; toast Hired / Party full |
-| P4-03 | Dirt path continuous hub → fort gate; spawn at hub; same scale table |
+| P4-03 | Dirt path continuous hub → fort gate; spawn at the south-meadow camp sit; same scale table |
 | P4-04 | Streaming / WorldGraph / minimap **out of scope** (next: OPEN-WORLD-REGIONS W1) |
 | P4-05 | Ambient-only life NPCs (`hub.ambientCount`) cycle forever through authored POIs: walk / blacksmith (anvil) / horseCare (wagon stand-in) / relax (bench); KayKit sit/hammer/interact clips; not hireable |
-| P4-06 | Hub crofts denser (west+east Kenney crops); full UAA fauna — forest band + hub livestock; alert/return + temperament AI; atmosphere only — [fauna-behaviour-rules](fauna-behaviour-rules.md) |
+| P4-06 | Hub west crofts denser (east dropped: river bank at hub z); Kenney crops + plank rings; full UAA fauna — forest band + hub livestock; alert/return + temperament AI; atmosphere only — [fauna-behaviour-rules](fauna-behaviour-rules.md) |
 
-**Acceptance:** Walk hub → fort; hire villagers from 4 toward 9 allies; ambient NPCs keep cycling benches/forge/wagon/walks without stealing hire outlines; scale/gate/squad still playable.
+**Acceptance:** Sit at camp, stand on first move/order, walk camp → maidan → mill → bank → fort; hire villagers from 4 toward 9 allies; ambient NPCs keep cycling benches/forge/wagon/walks without stealing hire outlines; scale/gate/squad still playable. Ground reads autumn paint, not ochre fill ([ground-and-vegetation](./art/ground-and-vegetation.md)). L4 buffers and the settlement generator stay future.
 
 ### 4.5 Stage 2 — Squad Follow / Orders
 

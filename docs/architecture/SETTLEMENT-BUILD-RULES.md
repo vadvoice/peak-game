@@ -1,10 +1,11 @@
 # Settlement build rules
 
-> **Status:** Designed (2026-12-19). Quality lock for village / fort layout. Runtime generator **not implemented**; live hub kits stay authored XYZ in `CONFIG.hub`.  
+> **Status:** Basement live instance (2026-12-19). Quality lock for village / fort layout. Live hub is `composeStrip` + `createHireHub` from rewritten `CONFIG.hub` (west crofts, plank rings, south camp). Runtime seed generator **not implemented**; WORLD-GEN L4 buffers stay future.  
+
 > **Owns:** Road-first settlement grammar, irregular khutir lots, river-in-settlement treatment, seed rebuild vs persist, role → brick mapping.  
 > **Does not own:** Height / masks / AP suitability / path stamps → [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md); streaming / depth A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); which mesh → [region-palettes.md](../art/region-palettes.md); kit tiers / ship gate → [asset-sourcing.md](../art/asset-sourcing.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
 > **Play ref (local):** `refs/inspiration/play/village:cities build rules.mp4` — ~45 s vertical reel. Map the **rules**, not the Mediterranean kit, CTA, or third-party name in public copy.  
-> **Scale:** `CONFIG.world` + [`scale-table.json`](../../packages/game-config/src/scale-table.json). A brick without a public mesh + manifest row + scale-table row is not rebuild-ready. Live exceptions (manifested, no scale-table row yet): edge-cap cliffs / `rock_tall*`, `fence_simpleLow`, `plant_bushLarge`.
+> **Scale:** `CONFIG.world` + [`scale-table.json`](../../packages/game-config/src/scale-table.json). A brick without a public mesh + manifest row + scale-table row is not rebuild-ready. Live exceptions (manifested, no scale-table row yet): edge-cap cliffs / `rock_tall*`, `fence_simpleLow`, `plant_bushLarge`, `campfire_logs`.
 
 ## What you see in play
 
@@ -12,7 +13,7 @@
 | --- | --- | --- |
 | Land + stamps | Heightfield, river carve, hub/fort/path flats | WORLD-GEN L1–L7 |
 | Road | Hub → fort corridor (`pathHalfWidthM` 2.25 → ~4.5 m play width) | WORLD-GEN L6 / live `pathMinZ`…`pathMaxZ` |
-| Hire khutir | Well + ~5 izbas + market / lumbermill / crofts | `hireHub.ts` · `CONFIG.hub` |
+| Hire khutir | Well + ~5 izbas + market / lumbermill / west crofts / plank rings; south-meadow camp | `villages/hireHub.ts` · `CONFIG.hub` · `campfire.ts` |
 | Fort yard | Hexagon palisade + open gate + cabins / tower / well | `buildStripChunk` / `dressing.ts` |
 | Verge | Kenney rails + barrels / crates / wagon near settlements | `dressing.ts` · `settlement.ts` |
 | Ecology | Grass / trees / rocks, man→wild | WORLD-GEN L8 · `foliage.ts` |
@@ -27,9 +28,9 @@ A settlement reads as a demo when kits scatter in wild fill, houses ignore the r
 Cheap tells on the live strip:
 
 1. Izbas sit on authored `CONFIG.hub.houses` XYZ, not on lots that touch a lane or the maidan.
-2. Hub mouth is an open clearing; the fort gate is the only entry aligned to the road.
-3. River has a ribbon and a bank bias, but no crossing lined up with a settlement entry and no dock mesh.
-4. `CONFIG.hub.fences` is `[]` — croft rings are deferred; do not document them as shipped.
+2. Play opens at the south-meadow camp; hub mouth is still an open clearing; the fort gate is the only entry aligned to the road.
+3. River has a ribbon, re-carve after L7, and a bank bias, but no crossing lined up with a settlement entry and no dock mesh.
+4. West-croft plank rings ship in `CONFIG.hub.fences`; they are authored rails, not seed lots.
 5. Reload rebuilds the authored list, not a seed.
 
 ## What the reference teaches
@@ -78,7 +79,7 @@ WORLD-GEN L1–L3 land + drainage
 7. River through a settlement: crossing on the road (ford now; bridge later), bank walk along water, landing clutter at the bank.
 8. Ecology last (L8).
 
-Forced AP / path overrides still win (WORLD-GEN hybrid control). Hand XYZ in `CONFIG.hub` is **live debt**, not the long-term rule.
+Forced AP / path overrides still win (WORLD-GEN hybrid control). Hand XYZ in `CONFIG.hub` remains the basement compose list until the settlement generator lands (Phase 3).
 
 ## Settlement roles → bricks
 
@@ -104,7 +105,7 @@ Lagoon / causeway / drawbridge: Kenney Castle `bridge-draw` is reserve only; `po
 
 - Generated kits are disposable. Same `(worldSeed, regionId, chunkId, overrides)` rebuilds the same village.
 - Persist only session state: party, loot, smashed wood, later player-built pieces. Peak has no city-builder save today — this is the later contract, not a live feature.
-- Live strip: one authored instance + forced AP overrides. Same contract, hand XYZ until the generator lands.
+- Live strip: one basement instance + forced AP overrides. `composeStrip` + `createHireHub` place `CONFIG.hub` XYZ until the generator lands.
 
 ## Culture = region profile
 
@@ -115,17 +116,17 @@ Same grammar. Region IDs change height / density / bank bias ([WORLD-GEN §7](./
 | Contract piece | Live strip today | Debt |
 | --- | --- | --- |
 | Road | Authored ±Z corridor `pathMinZ` −36 … `pathMaxZ` 58 | Not graph-routed |
-| Hub entry | Open clearing; spawn at hub | Mouth not scored against road arrival |
+| Hub entry | South-meadow camp sit (`CONFIG.camp.fire` (−9, 68)); village / well north | Mouth not scored against road arrival |
 | Fort entry | Open gate on the corridor | Keep; generator must keep gate↔road lock |
-| Izba lots | `CONFIG.hub.houses` XYZ + fort cabins in `dressing.ts` | Seed lots on lanes / maidan |
-| Maidan / croft / workshop | Authored `CONFIG.hub` well, landmarks, farmPlots, crops, props | Same kits; rule-place later |
-| Yard fences | `CONFIG.hub.fences` = `[]` | Croft rings when they return |
-| Crossing | River carve + code ribbon; no bridge mesh | Ford stamp; ship a bridge before placing one |
+| Izba lots | `CONFIG.hub.houses` XYZ + fort cabins in `dressing.ts` | Seed lots on lanes / maidan (Phase 3) |
+| Maidan / croft / workshop | Authored `CONFIG.hub` well, landmarks, west farmPlots, crops, props | Same kits; rule-place later |
+| Yard fences | West-croft Kenney plank rings in `CONFIG.hub.fences` | Generator-placed rings later |
+| Crossing | River re-carve after L7 + code ribbon; no bridge mesh | Ford stamp; ship a bridge before placing one |
 | Seed | None | Add with W0 / generator |
 
 ## Acceptance
 
-Checkable when a generator or a from-scratch rebuild lands:
+Basement compose is the live instance, not a generator close. Checkable when a generator or a from-scratch rebuild lands (Phase 3). Leftover basement debt that does not need `generateChunk`: market on the well maidan (not the camp meadow), lots touching lane/maidan, hub mouth vs road arrival.
 
 1. Required APs connected by the road **before** any settlement kit is placed.
 2. Fort gate (and hub mouth) sits on that road arrival; party-of-10 can walk the throat.
