@@ -130,6 +130,46 @@ export type MeleeCycleStep = {
   clipTimeScale: number;
 };
 
+/** Starting-squad fight role. Hired Rogues stay `fighter` with the full 1H pool. */
+export type SquadRole = 'fighter' | 'archer' | 'mage';
+
+export type RangedWindupClip =
+  | 'bowDraw'
+  | 'bowDrawUp'
+  | 'magicRaise'
+  | 'magicCast'
+  | 'magicCastLong';
+
+export type RangedReleaseClip = 'bowRelease' | 'bowReleaseUp' | 'magicShoot';
+
+/** Two-clip ranged verb: windup draw/cast, then release/shoot. */
+export type RangedCycleStep = {
+  id: string;
+  windupClip: RangedWindupClip;
+  releaseClip: RangedReleaseClip;
+  windupMs: number;
+  activeMs: number;
+  recoverMs: number;
+  damageScale: number;
+  /** Seconds into the windup clip before playback (long magic coils). */
+  clipStartAt: number;
+  clipStrikeAt: number;
+  clipRecoverAt: number;
+  clipTimeScale: number;
+  releaseStrikeAt: number;
+  releaseRecoverAt: number;
+  releaseTimeScale: number;
+};
+
+export type SquadRoleCombat = {
+  maxHp: number;
+  damage: number;
+  range: number;
+  cooldown: number;
+  impulse: number;
+  projectileSpeed: number;
+};
+
 /** Attack button picks a random pool clip; idle resetSec clears the last-clip lock. */
 export type MeleeCycleConfig = {
   resetSec: number;
@@ -154,6 +194,11 @@ export type CombatConfig = {
   chargeDamage: number;
   /** F / LMB picks a random clip from the weapon-class pool. */
   meleeCycle: MeleeCycleConfig;
+  /** Starting Knight fighters — sword swings only (no kick / punch / jump chop). */
+  fighterMeleeSteps: readonly MeleeCycleStep[];
+  archerSteps: readonly RangedCycleStep[];
+  mageSteps: readonly RangedCycleStep[];
+  squadRoles: Record<SquadRole, SquadRoleCombat>;
   /** Aim assist (no move input): min facing·toward-target to snap onto a foe. */
   aimAssistDot: number;
   /** Aim assist search range (m). */
@@ -658,6 +703,10 @@ export type PartyConfig = {
   maxIncludingMainCharacter: number;
   /** Stage 2 start ally count (cap later toward hireable max). */
   allyCount: number;
+  /** One role per starting ally. Length must equal `allyCount`. */
+  startRoles: readonly SquadRole[];
+  /** Hold: archer / mage stand this far behind the fighter arc (m). */
+  holdRangedBackM: number;
   /**
    * Legacy spawn/orbit seeds (length ≥ hireable). Follow no longer seeks these
    * as a rear formation — keep-up flock uses keepUp* radii instead.
@@ -1011,6 +1060,10 @@ export type WorldScaleConfig = {
   vergeFenceHeight: number;
   /** One-handed sword, pommel to tip, in the hand socket. */
   swordLength: number;
+  /** Bow long-axis length on the left-hand socket. */
+  bowLength: number;
+  /** Mage staff length on the right-hand socket. */
+  staffLength: number;
   /** Round shield height on left-hand socket. */
   shieldHeight: number;
   /** Objective banner pole height. */
@@ -1040,6 +1093,8 @@ export type WorldHeightKey =
   | 'grassHeight'
   | 'vergeFenceHeight'
   | 'swordLength'
+  | 'bowLength'
+  | 'staffLength'
   | 'shieldHeight'
   | 'bannerHeight';
 

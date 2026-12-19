@@ -254,6 +254,89 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(combat.mainCharacterIFramesMs >= 0 && combat.mainCharacterKnockback >= 0)) {
     fail('combat mainCharacterIFramesMs/mainCharacterKnockback must be >= 0');
   }
+  if (combat.fighterMeleeSteps.length < 2) {
+    fail('combat.fighterMeleeSteps must have length >= 2');
+  }
+  const fighterClips = new Set(['chop', 'sliceH', 'sliceD', 'stab1h']);
+  for (let i = 0; i < combat.fighterMeleeSteps.length; i++) {
+    const step = combat.fighterMeleeSteps[i]!;
+    if (step.id !== step.clip || !fighterClips.has(step.clip)) {
+      fail(`combat.fighterMeleeSteps[${i}] clip ${step.clip} is not a fighter swing`);
+    }
+  }
+  const validateRangedPool = (
+    name: string,
+    steps: typeof combat.archerSteps,
+    windups: ReadonlySet<string>,
+    releases: ReadonlySet<string>,
+  ): void => {
+    if (steps.length < 2) fail(`combat.${name} must have length >= 2`);
+    const seen = new Set<string>();
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i]!;
+      if (!windups.has(step.windupClip) || !releases.has(step.releaseClip)) {
+        fail(`combat.${name}[${i}] clip pair is not allowed`);
+      }
+      if (seen.has(step.id)) fail(`combat.${name} duplicate step ${step.id}`);
+      seen.add(step.id);
+      if (!(step.windupMs >= 200 && step.windupMs <= 520)) {
+        fail(`combat.${name} step ${step.id} windupMs must be in 200..520`);
+      }
+      if (!(step.damageScale > 0 && step.damageScale <= 2)) {
+        fail(`combat.${name} step ${step.id} damageScale out of range`);
+      }
+      if (
+        !(
+          step.clipStartAt >= 0 &&
+          step.clipStrikeAt > step.clipStartAt &&
+          step.clipRecoverAt > step.clipStrikeAt &&
+          step.clipTimeScale > 0 &&
+          step.clipTimeScale <= 3
+        )
+      ) {
+        fail(`combat.${name} step ${step.id} windup clip window invalid`);
+      }
+      const impliedWindup =
+        (step.clipStrikeAt - step.clipStartAt) / step.clipTimeScale;
+      if (Math.abs(impliedWindup - step.windupMs / 1000) > 0.02) {
+        fail(
+          `combat.${name} step ${step.id} clipTimeScale must land clipStrikeAt at windupMs`,
+        );
+      }
+      if (
+        !(
+          step.releaseStrikeAt > 0 &&
+          step.releaseRecoverAt > step.releaseStrikeAt &&
+          step.releaseTimeScale > 0 &&
+          step.releaseTimeScale <= 3
+        )
+      ) {
+        fail(`combat.${name} step ${step.id} release clip window invalid`);
+      }
+    }
+  };
+  validateRangedPool(
+    'archerSteps',
+    combat.archerSteps,
+    new Set(['bowDraw', 'bowDrawUp']),
+    new Set(['bowRelease', 'bowReleaseUp']),
+  );
+  validateRangedPool(
+    'mageSteps',
+    combat.mageSteps,
+    new Set(['magicRaise', 'magicCast', 'magicCastLong']),
+    new Set(['magicShoot']),
+  );
+  for (const role of ['fighter', 'archer', 'mage'] as const) {
+    const row = combat.squadRoles[role];
+    if (!row) fail(`combat.squadRoles.${role} missing`);
+    if (!(row.maxHp > 0 && row.damage >= 0 && row.range > 0 && row.cooldown > 0)) {
+      fail(`combat.squadRoles.${role} hp/damage/range/cooldown invalid`);
+    }
+    if (!(row.impulse >= 0 && row.projectileSpeed >= 0)) {
+      fail(`combat.squadRoles.${role} impulse/projectileSpeed invalid`);
+    }
+  }
 
   if (!(dummy.maxHp > 0 && dummy.respawnSec > 0)) {
     fail('dummy maxHp/respawnSec must be > 0');
@@ -904,6 +987,17 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.allyCount >= 0 && party.allyCount <= hireable)) {
     fail('party.allyCount must be in 0..hireable');
   }
+  if (party.startRoles.length !== party.allyCount) {
+    fail('party.startRoles length must equal party.allyCount');
+  }
+  for (const role of party.startRoles) {
+    if (role !== 'fighter' && role !== 'archer' && role !== 'mage') {
+      fail(`party.startRoles has unknown role ${role}`);
+    }
+  }
+  if (!(party.holdRangedBackM >= 0 && party.holdRangedBackM <= 6)) {
+    fail('party.holdRangedBackM must be in 0..6');
+  }
   if (party.slotOffsets.length < hireable) {
     fail('party.slotOffsets length must be >= hireable max');
   }
@@ -1451,6 +1545,12 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(world.swordLength > 0 && world.swordLength < world.humanHeight)) {
     fail('world.swordLength must be in (0, humanHeight)');
+  }
+  if (!(world.bowLength > 0 && world.bowLength < world.humanHeight)) {
+    fail('world.bowLength must be in (0, humanHeight)');
+  }
+  if (!(world.staffLength > 0 && world.staffLength <= world.humanHeight)) {
+    fail('world.staffLength must be in (0, humanHeight]');
   }
   if (!(world.bannerHeight > world.humanHeight)) {
     fail('world.bannerHeight must exceed humanHeight');
