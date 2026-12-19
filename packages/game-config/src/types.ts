@@ -95,10 +95,21 @@ export type PhysicsConfig = {
 /** Lean / trail mirror side for melee tells. */
 export type SaberComboSide = 'left' | 'right' | 'center';
 
-/** Main-hero / ally melee pool clips (1H kick/punch or 2H stab/spinning). */
-export type MeleeCycleClip = 'kick' | 'punch' | 'stab2h' | 'spinning2h';
+/** Main-hero / ally melee pool clips (1H unarmed+sword or 2H axe). */
+export type MeleeCycleClip =
+  | 'kick'
+  | 'punch'
+  | 'chop'
+  | 'sliceH'
+  | 'sliceD'
+  | 'stab1h'
+  | 'stab2h'
+  | 'spinning2h'
+  | 'chop2h'
+  | 'slice2h'
+  | 'spin2h';
 
-export type MeleeCycleStepId = 'kick' | 'punch' | 'stab2h' | 'spinning2h';
+export type MeleeCycleStepId = MeleeCycleClip;
 
 export type MeleeCycleStep = {
   id: MeleeCycleStepId;
@@ -127,10 +138,10 @@ export type MeleeCycleConfig = {
   plantMs: number;
   /** Step ease-out exponent (same family as dash.easeK). */
   stepEaseK: number;
-  /** Default sword + bronze saber. */
-  oneHandSteps: [MeleeCycleStep, MeleeCycleStep];
-  /** Bronze axe. */
-  twoHandSteps: [MeleeCycleStep, MeleeCycleStep];
+  /** Default sword + bronze saber. Length >= 2. */
+  oneHandSteps: readonly MeleeCycleStep[];
+  /** Bronze axe. Length >= 2. */
+  twoHandSteps: readonly MeleeCycleStep[];
 };
 
 export type CombatConfig = {

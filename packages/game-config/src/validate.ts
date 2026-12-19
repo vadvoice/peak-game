@@ -150,33 +150,51 @@ export function assertGameConfig(config: GameConfig): void {
     if (!(cycle.stepEaseK >= 1 && cycle.stepEaseK <= 3)) {
       fail('combat.meleeCycle.stepEaseK must be in 1..3');
     }
+    const oneHandClips = new Set([
+      'kick',
+      'punch',
+      'chop',
+      'sliceH',
+      'sliceD',
+      'stab1h',
+    ]);
+    const twoHandClips = new Set([
+      'stab2h',
+      'spinning2h',
+      'chop2h',
+      'slice2h',
+      'spin2h',
+    ]);
     const pools = [
       {
         name: 'oneHandSteps',
         steps: cycle.oneHandSteps,
-        expected: ['kick', 'punch'] as const,
-        expectedClips: ['kick', 'punch'] as const,
+        allowed: oneHandClips,
       },
       {
         name: 'twoHandSteps',
         steps: cycle.twoHandSteps,
-        expected: ['stab2h', 'spinning2h'] as const,
-        expectedClips: ['stab2h', 'spinning2h'] as const,
+        allowed: twoHandClips,
       },
     ];
     for (const pool of pools) {
-      if (pool.steps.length !== 2) {
-        fail(`combat.meleeCycle.${pool.name} must have length 2`);
+      if (pool.steps.length < 2) {
+        fail(`combat.meleeCycle.${pool.name} must have length >= 2`);
       }
+      const seen = new Set<string>();
       for (let i = 0; i < pool.steps.length; i++) {
         const step = pool.steps[i]!;
-        if (step.id !== pool.expected[i] || step.clip !== pool.expectedClips[i]) {
+        if (step.id !== step.clip || !pool.allowed.has(step.clip)) {
           fail(
-            `combat.meleeCycle.${pool.name}[${i}] must be ${pool.expected[i]}/${pool.expectedClips[i]}`,
+            `combat.meleeCycle.${pool.name}[${i}] clip ${step.clip} is not allowed in this pool`,
           );
         }
-        if (!(step.windupMs >= 200)) {
-          fail(`combat.meleeCycle step ${step.id} windupMs must be >= 200`);
+        if (seen.has(step.id)) {
+          fail(`combat.meleeCycle.${pool.name} duplicate step ${step.id}`);
+        }
+        seen.add(step.id);
+        if (!(step.windupMs >= 200 && step.windupMs <= 450)) {
+          fail(`combat.meleeCycle step ${step.id} windupMs must be in 200..450`);
         }
         if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.stepDistanceM >= 0)) {
           fail(`combat.meleeCycle step ${step.id} active/recover/step invalid`);
