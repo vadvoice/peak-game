@@ -95,20 +95,10 @@ export type PhysicsConfig = {
 /** Lean / trail mirror side for melee tells. */
 export type SaberComboSide = 'left' | 'right' | 'center';
 
-/** Main-hero melee cycle clips (kick → stab → chop → horizontal → slice). */
-export type MeleeCycleClip =
-  | 'kick'
-  | 'stab'
-  | 'chop'
-  | 'slash'
-  | 'slashDiagonal';
+/** Main-hero / ally melee pool clips (1H kick/punch or 2H stab/spinning). */
+export type MeleeCycleClip = 'kick' | 'punch' | 'stab2h' | 'spinning2h';
 
-export type MeleeCycleStepId =
-  | 'kick'
-  | 'stab'
-  | 'chop'
-  | 'horizontal'
-  | 'slice';
+export type MeleeCycleStepId = 'kick' | 'punch' | 'stab2h' | 'spinning2h';
 
 export type MeleeCycleStep = {
   id: MeleeCycleStepId;
@@ -128,7 +118,7 @@ export type MeleeCycleStep = {
   clipTimeScale: number;
 };
 
-/** Single attack button cycles these clips in order; idle resetSec returns to kick. */
+/** Attack button picks a random pool clip; idle resetSec clears the last-clip lock. */
 export type MeleeCycleConfig = {
   resetSec: number;
   /** Remember one press this long while locked mid-swing (ms). */
@@ -137,13 +127,10 @@ export type MeleeCycleConfig = {
   plantMs: number;
   /** Step ease-out exponent (same family as dash.easeK). */
   stepEaseK: number;
-  steps: [
-    MeleeCycleStep,
-    MeleeCycleStep,
-    MeleeCycleStep,
-    MeleeCycleStep,
-    MeleeCycleStep,
-  ];
+  /** Default sword + bronze saber. */
+  oneHandSteps: [MeleeCycleStep, MeleeCycleStep];
+  /** Bronze axe. */
+  twoHandSteps: [MeleeCycleStep, MeleeCycleStep];
 };
 
 export type CombatConfig = {
@@ -153,7 +140,7 @@ export type CombatConfig = {
   saberDamage: number;
   /** HP damage of an ally's first contact after a Charge order. */
   chargeDamage: number;
-  /** F / LMB cycles kick → stab → chop → horizontal → slice. */
+  /** F / LMB picks a random clip from the weapon-class pool. */
   meleeCycle: MeleeCycleConfig;
   /** Aim assist (no move input): min facing·toward-target to snap onto a foe. */
   aimAssistDot: number;
@@ -292,12 +279,6 @@ export type JuiceConfig = {
   splatLifeMs: number;
   /** Fade time of the ground swing tell. */
   trailFadeMs: number;
-  /** Live blade ribbon fade after recover (ms). */
-  slashFadeMs: number;
-  /** Grip-to-tip history samples for the hero swipe ribbon. */
-  slashHistory: number;
-  /** Skip a new ribbon sample until the tip travels this far (m). */
-  slashMinTravelM: number;
   /** Red screen-edge pulse when the MainCharacter is hit. */
   vignetteMs: number;
   /** Steel spark count on saber connect. */
@@ -405,7 +386,7 @@ export type HostileArchetype = 'shieldGuard' | 'twoHandBrute' | 'lightRaider';
 
 export type HostileCharacterMesh = 'knight' | 'rogue' | 'rogueHooded';
 
-export type HostileAttackClipKey = 'chop' | 'chop2h' | 'dualSlice';
+export type HostileAttackClipKey = 'chop' | 'stab2h' | 'dualSlice';
 
 export type HostileArchetypeConfig = {
   characterMesh: HostileCharacterMesh;

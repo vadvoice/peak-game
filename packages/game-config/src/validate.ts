@@ -141,51 +141,59 @@ export function assertGameConfig(config: GameConfig): void {
     if (!(cycle.stepEaseK >= 1 && cycle.stepEaseK <= 3)) {
       fail('combat.meleeCycle.stepEaseK must be in 1..3');
     }
-    if (cycle.steps.length !== 5) {
-      fail('combat.meleeCycle.steps must have length 5');
-    }
-    const expected = ['kick', 'stab', 'chop', 'horizontal', 'slice'] as const;
-    const expectedClips = [
-      'kick',
-      'stab',
-      'chop',
-      'slash',
-      'slashDiagonal',
-    ] as const;
-    for (let i = 0; i < cycle.steps.length; i++) {
-      const step = cycle.steps[i]!;
-      if (step.id !== expected[i] || step.clip !== expectedClips[i]) {
-        fail(
-          `combat.meleeCycle.steps[${i}] must be ${expected[i]}/${expectedClips[i]}`,
-        );
+    const pools = [
+      {
+        name: 'oneHandSteps',
+        steps: cycle.oneHandSteps,
+        expected: ['kick', 'punch'] as const,
+        expectedClips: ['kick', 'punch'] as const,
+      },
+      {
+        name: 'twoHandSteps',
+        steps: cycle.twoHandSteps,
+        expected: ['stab2h', 'spinning2h'] as const,
+        expectedClips: ['stab2h', 'spinning2h'] as const,
+      },
+    ];
+    for (const pool of pools) {
+      if (pool.steps.length !== 2) {
+        fail(`combat.meleeCycle.${pool.name} must have length 2`);
       }
-      if (!(step.windupMs >= 200)) {
-        fail(`combat.meleeCycle step ${step.id} windupMs must be >= 200`);
-      }
-      if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.stepDistanceM >= 0)) {
-        fail(`combat.meleeCycle step ${step.id} active/recover/step invalid`);
-      }
-      if (!(step.stepDistanceM <= combat.saberRange)) {
-        fail(`combat.meleeCycle step ${step.id} stepDistanceM must be <= saberRange`);
-      }
-      if (!(step.damageScale > 0 && step.damageScale <= 2)) {
-        fail(`combat.meleeCycle step ${step.id} damageScale out of range`);
-      }
-      if (
-        !(
-          step.clipStrikeAt > 0 &&
-          step.clipRecoverAt > step.clipStrikeAt &&
-          step.clipTimeScale > 0 &&
-          step.clipTimeScale <= 3
-        )
-      ) {
-        fail(`combat.meleeCycle step ${step.id} clip window invalid`);
-      }
-      const impliedWindup = step.clipStrikeAt / step.clipTimeScale;
-      if (Math.abs(impliedWindup - step.windupMs / 1000) > 0.02) {
-        fail(
-          `combat.meleeCycle step ${step.id} clipTimeScale must land clipStrikeAt at windupMs`,
-        );
+      for (let i = 0; i < pool.steps.length; i++) {
+        const step = pool.steps[i]!;
+        if (step.id !== pool.expected[i] || step.clip !== pool.expectedClips[i]) {
+          fail(
+            `combat.meleeCycle.${pool.name}[${i}] must be ${pool.expected[i]}/${pool.expectedClips[i]}`,
+          );
+        }
+        if (!(step.windupMs >= 200)) {
+          fail(`combat.meleeCycle step ${step.id} windupMs must be >= 200`);
+        }
+        if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.stepDistanceM >= 0)) {
+          fail(`combat.meleeCycle step ${step.id} active/recover/step invalid`);
+        }
+        if (!(step.stepDistanceM <= combat.saberRange)) {
+          fail(`combat.meleeCycle step ${step.id} stepDistanceM must be <= saberRange`);
+        }
+        if (!(step.damageScale > 0 && step.damageScale <= 2)) {
+          fail(`combat.meleeCycle step ${step.id} damageScale out of range`);
+        }
+        if (
+          !(
+            step.clipStrikeAt > 0 &&
+            step.clipRecoverAt > step.clipStrikeAt &&
+            step.clipTimeScale > 0 &&
+            step.clipTimeScale <= 3
+          )
+        ) {
+          fail(`combat.meleeCycle step ${step.id} clip window invalid`);
+        }
+        const impliedWindup = step.clipStrikeAt / step.clipTimeScale;
+        if (Math.abs(impliedWindup - step.windupMs / 1000) > 0.02) {
+          fail(
+            `combat.meleeCycle step ${step.id} clipTimeScale must land clipStrikeAt at windupMs`,
+          );
+        }
       }
     }
   }
@@ -355,15 +363,6 @@ export function assertGameConfig(config: GameConfig): void {
     )
   ) {
     fail('juice traumaLand/traumaDecay/shakeMaxM invalid');
-  }
-  if (!(juice.slashFadeMs > 0)) {
-    fail('juice.slashFadeMs must be > 0');
-  }
-  if (!(juice.slashHistory >= 2)) {
-    fail('juice.slashHistory must be >= 2');
-  }
-  if (!(juice.slashMinTravelM > 0)) {
-    fail('juice.slashMinTravelM must be > 0');
   }
   if (!(juice.flashFrames >= 0 && juice.splatLifeMs > 0)) {
     fail('juice flashFrames/splatLifeMs invalid');
