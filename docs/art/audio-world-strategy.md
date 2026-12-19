@@ -2,7 +2,7 @@
 
 > Status: **Locked for sourcing** (2026-12-15). Playbook for finding and approving SFX / music / ambience that match Peak’s autumn Kozak world — not a random free-pack dump.  
 > Runtime buses / adaptive mixer are **out of scope** here; this doc owns **what to search, where, and how to gate** candidates.  
-> Refs: [art-direction-brief.md](./art-direction-brief.md) · [vision.md](../vision.md) · [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) · existing combat stubs in `apps/game/src/audio/sfx.ts`.
+> Refs: [art-direction-brief.md](./art-direction-brief.md) · [vision.md](../vision.md) · [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) · animation weight SFX: [animation-principles.md](./animation-principles.md) · existing combat stubs in `apps/game/src/audio/sfx.ts`.
 
 ---
 

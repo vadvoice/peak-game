@@ -71,6 +71,7 @@ stateDiagram-v2
 
 - **LAW:** Leash goals reject play corridor and wrong-band wildness (forest vs hub).
 - **LAW:** `AnimationMixer` timeScale tracks horizontal speed vs reference walk/gallop.
+- **LAW:** Gait changes ease; fauna follow the same cheap-vs-directed bar as Rig_Medium ([animation-principles.md](./art/animation-principles.md)) without adding combat clips.
 - **LAW:** No Attack / Death / Jump clips wired in v1.
 
 ## 5. Presentation

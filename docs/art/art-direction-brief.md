@@ -123,6 +123,14 @@
 
 Implemented stack (tunables, tuning): [lighting-and-atmosphere.md](./lighting-and-atmosphere.md).
 
+## Runtime motion (engine)
+
+Quality lock (playback, timing, cheap-vs-directed): [animation-principles.md](./animation-principles.md) — mapped from local play ref `animation principles.mp4`. Clip bindings stay in the KayKit matrices. Motion starts with ease, anticipation, and follow-through; light and sound stage the pose after the gait reads.
+
+- Silhouettes must stay readable from the high follow cam: strong coils, clear apex, settle after the stop.
+- Squash & stretch live on `visualRoot` from rest scale ([ADR-003](../decisions/ADR-003-visual-scale-juice.md)).
+- Hostiles telegraph longer than the main hero; allies keep legs live under upper-body combat.
+
 ## Technical Frame
 
 - **2D / 3D:** Stylized 3D

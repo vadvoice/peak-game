@@ -26,4 +26,5 @@
 | Full combat / ability juice (trail layers 3–5, reward reveal, ranged) | later | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.6 |
 | Iron loot chests (gold / light / heavy; floor pick + outline) | implemented | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.8 + §4.10 |
 | Title shell + critical-path preload | playable | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.9 |
+| Animation principles (ease, anticipation, overlap, staging, weight SFX) | designed — runtime uplift pending | [`art/animation-principles.md`](./art/animation-principles.md) · [`game-design-and-tech.md`](./game-design-and-tech.md) §1.10 |
 | Open-world regions / chunk streaming / minimap key | idea (after 3a) | [`architecture/OPEN-WORLD-REGIONS.md`](./architecture/OPEN-WORLD-REGIONS.md) |

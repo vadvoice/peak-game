@@ -72,7 +72,7 @@
 
 | Source | Best for | License / friction |
 | --- | --- | --- |
-| **KayKit Character Animations** | Walk/run/jump, 1H melee, block, hit, death, ranged aim/reload/shoot — Stage 1–2 on KayKit rigs. Clip catalog: [kaykit-character-animations.md](kaykit-character-animations.md). Main-hero defaults + Phase A/B: [main-hero-animation-matrix.md](main-hero-animation-matrix.md) | CC0, same family |
+| **KayKit Character Animations** | Walk/run/jump, 1H melee, block, hit, death, ranged aim/reload/shoot — Stage 1–2 on KayKit rigs. Clip catalog: [kaykit-character-animations.md](kaykit-character-animations.md). Main-hero defaults + Phase A/B: [main-hero-animation-matrix.md](main-hero-animation-matrix.md). Playback quality: [animation-principles.md](animation-principles.md) | CC0, same family |
 | **Quaternius Universal Animation Library (+ UAL 2)** | Broad locomotion + combat + gun if you move to Quaternius bases; Mixamo-compatible naming | **CC0** |
 | **Mixamo** Pro Sword/Shield, Pro Rifle/Musket, Magic packs | Musket reload theater, shield-wall idles, horn/spell gestures | **Not CC0** — free with Adobe account; check current Mixamo/Adobe terms before shipping commercially; FBX → glTF conversion step |
 

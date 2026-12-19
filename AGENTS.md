@@ -39,6 +39,7 @@
 - **Golden-hour lighting (2026-12-17):** Sole `DirectionalLight` (world-fixed sun) + Sky PMREM bounce; soft Sky disc/HDR clamp + corona sprite; god light = player-anchored shaft quads (no screen-space radial pass — banding/smeat); sun azimuth 125°; day tune `CONFIG.lights` / `CONFIG.atmosphere` — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
 - **Day/night TOD + river Fresnel (2026-12-17):** Dev `N` cycles `CONFIG.lights.tod.day|night` (re-bake PMREM, fog, grade, shafts); river uses `MeshPhysicalMaterial` clearcoat/env Fresnel — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
 - **Title shell + critical preload (2026-12-18):** DOM title (`gameShell`) + campfire key art; Play gated on Rapier/hub strip/actors; nature/edge/fauna/ambient after enter; shared `loadGltf` cache — §1.9.
+- **Animation principles (2026-12-19):** Quality lock [animation-principles.md](docs/art/animation-principles.md) from local `animation principles.mp4` — ease, anticipation, follow-through, staging, weight SFX; KayKit verbs unchanged; runtime uplift pending — §1.10.
 
 ## Repository Layout
 
@@ -49,7 +50,7 @@
 - `docs/GDD.md` — One-page GDD (expand with `game-docs` when core loop exists).
 - `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
 - `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
-- `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md); ally verb map: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md).
+- `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md); ally verb map: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md); animation quality: [animation-principles.md](docs/art/animation-principles.md).
 - `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**).
 - `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
 - `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).

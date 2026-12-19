@@ -1,6 +1,6 @@
 # Squad allies — KayKit verb map
 
-Locked clip bindings for Peak **squad members** (Knight / hired Rogue, Rig_Medium). Shared pack with the main hero via `loadCharacterClips()`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md). Hero mirror: [main-hero-animation-matrix.md](main-hero-animation-matrix.md).
+Locked clip bindings for Peak **squad members** (Knight / hired Rogue, Rig_Medium). Shared pack with the main hero via `loadCharacterClips()`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md). Hero mirror: [main-hero-animation-matrix.md](main-hero-animation-matrix.md). Playback quality: [animation-principles.md](animation-principles.md).
 
 Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/allyCombatFeel.ts` + `apps/game/src/units/squad.ts` + `apps/game/src/ai/hostOrders.ts` (+ `ally.ts`).
 

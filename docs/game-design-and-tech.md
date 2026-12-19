@@ -4,7 +4,7 @@
 > Visual lock: [art-direction-brief.md](./art/art-direction-brief.md) (stylized 3D · warm autumn amber · squat/large-head).  
 > Stack lock: [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier + Vite/TS).  
 > Repo constraint: browser product under `apps/game/` ([ADR-000-layout.md](./decisions/ADR-000-layout.md)).  
-> Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · squad capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored) · action juice **§1.6** · dash **§1.7** · loot chest **§1.8**.
+> Play feel (internal): [ADR-002-play-feel-reference.md](./decisions/ADR-002-play-feel-reference.md) · squad capture `refs/inspiration/play/play-ref-final-battle.mp4` (gitignored) · action juice **§1.6** · dash **§1.7** · loot chest **§1.8** · animation principles **§1.10**.
 
 ---
 
@@ -550,6 +550,25 @@ juice: {
 | 2c | Saber arc/trail layers 1–5 intent (authored ribbon + procedural slash×mask; not bone tip); whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop; post-core sparks/ring |
 | 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
 | **4.10 sandbox** | `LootBoxReveal` — three iron chests (gold / light / heavy); floor pick + drop-swap + world E prompt |
+
+### 1.10 Animation principles
+
+> Canon: [animation-principles.md](./art/animation-principles.md). Clip names stay in the KayKit matrices. This section only locks the quality bar.
+
+Cheap character motion is a pile of safest defaults: instant speed, linear blends, skipped pull-back, cut recover, even light, silent contacts. Directed motion uses the **same KayKit clips**. Decide movement, light, camera, and sound **before** wiring a verb.
+
+| Lock | Rule |
+| --- | --- |
+| Order | Movement first. Juice (§1.6) and lighting do not rescue a linear gait |
+| Speed | Ground travel eases in and out. One steady m/s is the cheap tell. Dash already ease-outs (§1.7) |
+| Gait | Walk/run/strafe keep stride phase across blends; mixer `timeScale` follows actual speed |
+| Anticipation | Hero coil stays inside current `meleeCycle.windupMs`. Hostiles keep a longer telegraph |
+| Follow-through | Recover may play after control returns. Mash lock stays on the gameplay phase |
+| Jump | Prefer `Jump_Start` → `Jump_Idle` → `Jump_Land`; keep mesh squash (ADR-003) |
+| Staging | High follow cam + one focal bright (sun, hit flash, hostile glint) |
+| Sound | Whoosh / contact / land / step give weight. Silent apex = fail |
+
+Uplift order and host acceptance live in the principles doc. Do not copy those tables here.
 
 ---
 

@@ -18,7 +18,7 @@ Catalog of **KayKit Character Animations 1.1** clip names for Rig_Medium / Rig_L
 
 ## Peak Game — main hero verb map
 
-**Canon defaults + Phase A/B checklist:** [main-hero-animation-matrix.md](main-hero-animation-matrix.md). **Squad allies:** [ally-animation-matrix.md](ally-animation-matrix.md).
+**Canon defaults + Phase A/B checklist:** [main-hero-animation-matrix.md](main-hero-animation-matrix.md). **Squad allies:** [ally-animation-matrix.md](ally-animation-matrix.md). **Playback quality:** [animation-principles.md](animation-principles.md).
 
 Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/models/animations/`.
 
@@ -305,7 +305,8 @@ The itch preview (`refs/inspiration/play/…`) advertises categories, not every 
 3. Extend `CharacterClips` + `loadCharacterClips` (and `OneShotName` / `ActivityAnimName` if needed).
 4. Prefer **`playFull`** for committed body moves (jump, dodge, main-hero melee); **`playUpper`** only when legs must keep locomotion (allies / hostiles).
 5. Main-hero defaults live in [main-hero-animation-matrix.md](main-hero-animation-matrix.md); ally verbs in [ally-animation-matrix.md](ally-animation-matrix.md) — update those when changing locked verbs.
-6. Update this catalog if you add clips agents should discover by name.
+6. Direct the verb with [animation-principles.md](animation-principles.md) (speed curve, anticipation, follow-through, sound) before adding VFX.
+7. Update this catalog if you add clips agents should discover by name.
 
 ---
 
