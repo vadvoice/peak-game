@@ -10,6 +10,7 @@ import type {
 } from './destructibles';
 import { addStripEdgeCap } from './edgeCap';
 import { addGrassClumps, addNatureKitProps } from './foliage';
+import { createPathPaintMaterial } from './groundPaint';
 import { mountSolid } from './seatSolid';
 import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
@@ -127,11 +128,7 @@ export async function buildStripChunk(
   const pathY = sampler.sampleHeight(0, 10) + 0.03;
   const path = new THREE.Mesh(
     new THREE.BoxGeometry(4.5, 0.06, 110),
-    new THREE.MeshStandardMaterial({
-      color: 0xb89858,
-      roughness: 1,
-      metalness: 0,
-    }),
+    createPathPaintMaterial(),
   );
   path.position.set(0, pathY, 10);
   path.receiveShadow = true;

@@ -12,6 +12,7 @@ import type {
 import { createDistanceMass } from './distanceMass';
 import { dressChunk } from './dressChunk';
 import { buildLandformChunk, getStripHeightSampler } from './landform';
+import { createNearCover, type NearCover } from './nearCover';
 import type { SoftFoliageSystem } from './softFoliage';
 import type { WorldContext } from './types';
 
@@ -30,6 +31,7 @@ export type ComposeStripResult = {
   destructibles: DestructibleProp[];
   smoke: ChimneySmoke;
   pinpricks: OrangePinpricks;
+  nearCover: NearCover;
 };
 
 /**
@@ -80,9 +82,15 @@ export async function composeStrip(
     criticalOnly,
   });
 
+  // Near cover on the critical Play path so spawn feet are not bald.
+  const nearCover = createNearCover(scene);
+  const seed = CONFIG.camp.fire;
+  nearCover.update(seed.x, seed.z, sampler);
+
   return {
     destructibles: dressed.destructibles,
     smoke: dressed.smoke,
     pinpricks: dressed.pinpricks,
+    nearCover,
   };
 }

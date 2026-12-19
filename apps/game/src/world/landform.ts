@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { CONFIG, Layers } from '@peak/game-config';
 import { groups } from '../physics/layers';
+import {
+  applyGroundVertexColors,
+  createGroundPaintMaterial,
+} from './groundPaint';
 import type { HeightSampler, WorldContext } from './types';
 
 export type LandformBounds = {
@@ -270,6 +274,10 @@ function authorHeight(x: number, z: number): number {
   // Fort approach slab widen (gate choke)
   h = stampCorridor(h, x, z, 9, -38, -16, 3.5, 0);
 
+  // Hub / fort stamps flatten toward Y=0 and would fill the east channel.
+  // Re-carve so the river bed survives play flats (same dual-sine as L3).
+  h += riverCarve(x, z, lf.riverDepthM, lf.riverHalfWidthM);
+
   // Perimeter rim last — mountain walls at strip AABB so hero cannot walk into void
   h += edgeRaise(x, z, lf.edgeRaiseHeightM, lf.edgeRaiseWidthM);
 
@@ -394,15 +402,9 @@ export function buildLandformChunk(
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
   geo.computeVertexNormals();
+  applyGroundVertexColors(geo, stripSampler ?? positions);
 
-  const mesh = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({
-      color: 0x9a7a48,
-      roughness: 0.95,
-      metalness: 0,
-    }),
-  );
+  const mesh = new THREE.Mesh(geo, createGroundPaintMaterial());
   mesh.receiveShadow = true;
   mesh.name = 'landform-strip';
   ctx.scene.add(mesh);
