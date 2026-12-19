@@ -70,7 +70,7 @@ export function createNearCover(scene: THREE.Scene): NearCover {
   });
   const mesh = new THREE.InstancedMesh(geo, mat, maxInstances);
   mesh.name = 'nearCover';
-  mesh.castShadow = cfg.castShadow === true;
+  mesh.castShadow = Boolean(cfg.castShadow);
   mesh.receiveShadow = true;
   mesh.frustumCulled = true;
   mesh.userData.skipCameraCollision = true;
@@ -78,9 +78,10 @@ export function createNearCover(scene: THREE.Scene): NearCover {
   mesh.count = 0;
   scene.add(mesh);
 
+  // Pack the 700-cap inside the full radius so feet read; fade band uses leftovers.
   const cell = Math.max(
-    0.42,
-    Math.sqrt((Math.PI * fadeR * fadeR) / (maxInstances * 0.92)),
+    0.55,
+    Math.sqrt((Math.PI * fullR * fullR) / (maxInstances * 0.9)),
   );
 
   let lastX = Number.POSITIVE_INFINITY;

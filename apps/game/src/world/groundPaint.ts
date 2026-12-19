@@ -283,7 +283,11 @@ function paintAt(
   _rock.set(paint.slopeRockColor);
 
   const wild = wildness(x, z);
-  _out.copy(_grass).lerp(_earth, (1 - wild) * 0.42);
+  // Wild flanks stay grass-led; packed earth only rises near POIs.
+  _out.copy(_grass).lerp(_earth, (1 - wild) * 0.28);
+  _scratch.copy(_grass).lerp(_earth, 0.18 + (1 - wild) * 0.22);
+  const mottling = fbm2(x * 0.09, z * 0.09);
+  _out.lerp(_scratch, clamp01((mottling - 0.38) * 0.22));
 
   const slopeW = smoothstep(0.28, 0.72, slope);
   _out.lerp(_rock, slopeW * 0.88);
@@ -293,22 +297,35 @@ function paintAt(
   const along =
     smoothstep(-62, -52, z) * (1 - smoothstep(68, 80, z));
   const bankW =
-    smoothstep(half * 0.42, half * 0.92, riverD) *
-    (1 - smoothstep(half * 1.2, half * 2.35, riverD)) *
+    smoothstep(half * 0.38, half * 0.88, riverD) *
+    (1 - smoothstep(half * 1.15, half * 2.55, riverD)) *
     along;
-  _out.lerp(_bank, bankW);
+  _out.lerp(_bank, Math.min(1, bankW * 1.15));
+  if (riverD < half * 0.95) {
+    _out.lerp(_bank, along * 0.82);
+  }
 
-  const { hireHub, fortYard } = lf.aps;
-  const hubD = Math.hypot(x - hireHub.x, z - hireHub.z);
+  const well = CONFIG.hub.well;
+  const maidanW = 1 - smoothstep(8.5, 15.5, Math.hypot(x - well.x, z - well.z));
+  const { fortYard } = lf.aps;
   const fortD = Math.hypot(x - fortYard.x, z - fortYard.z);
-  const yardW = Math.max(
-    1 - smoothstep(lf.hubStampInnerM * 0.72, lf.hubStampOuterM, hubD),
-    1 - smoothstep(lf.fortStampInnerM * 0.72, lf.fortStampOuterM, fortD),
+  let yardW = Math.max(
+    maidanW,
+    1 - smoothstep(lf.fortStampInnerM * 0.8, lf.fortStampOuterM, fortD),
   );
+  for (const house of CONFIG.hub.houses) {
+    const hd = Math.hypot(x - house.x, z - house.z);
+    yardW = Math.max(yardW, 1 - smoothstep(3.4, 6.8, hd));
+  }
+
+  const fire = campFire();
+  const campD = Math.hypot(x - fire.x, z - fire.z);
+  // Follow-cam meadow; keep off the maidan stamp that used to paint camp as yard.
+  const campW = 1 - smoothstep(7.2, 13.5, campD);
+  yardW *= 1 - campW * 0.92;
   _out.lerp(_yard, yardW);
 
   const laneHalf = Math.max(0.4, paint.laneHalfWidthM);
-  const well = CONFIG.hub.well;
   const mill = millLandmark();
   let laneW = 0;
   if (mill) {
@@ -321,13 +338,18 @@ function paintAt(
   const bankEnd = bankLaneEnd();
   const dBank = distToSegment(x, z, well.x, well.z, bankEnd.x, bankEnd.z);
   laneW = Math.max(laneW, 1 - smoothstep(laneHalf, laneHalf + 0.85, dBank));
-  _out.lerp(_yard, laneW);
+  _scratch.copy(_path).lerp(_earth, 0.22);
+  _out.lerp(_scratch, laneW);
 
-  const fire = campFire();
-  const campR = Math.max(3.2, laneHalf * 2.4);
-  const campW =
-    1 - smoothstep(campR * 0.55, campR, Math.hypot(x - fire.x, z - fire.z));
-  _out.lerp(_yard, campW);
+  for (const plot of CONFIG.hub.farmPlots) {
+    const pd = Math.hypot(x - plot.x, z - plot.z);
+    const farmW = 1 - smoothstep(3.6, 5.8, pd);
+    _out.lerp(_earth, farmW * 0.78);
+  }
+
+  // Camp clearing reads as meadow earth, distinct from wild grass and packed yard.
+  _scratch.copy(_earth).lerp(_grass, 0.22);
+  _out.lerp(_scratch, campW);
 
   const pathHalf = lf.pathHalfWidthM;
   const pathFeather = lf.pathFeatherM;
@@ -347,8 +369,7 @@ function paintAt(
   if (ax < 9 && z > -38 && z < -16) {
     pathW = Math.max(pathW, 1 - smoothstep(7.2, 9.4, ax));
   }
-  _scratch.copy(_path);
-  _out.lerp(_scratch, pathW);
+  _out.lerp(_path, pathW);
 
   return _out;
 }
@@ -388,16 +409,35 @@ export function applyGroundVertexColors(
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
 
-/** Cover density 0–1: thinner on path / yards, denser wild. */
+/** Cover density 0–1: thinner on path / packed yards, meadow at camp, denser wild. */
 export function nearCoverDensity(x: number, z: number): number {
-  if (blocksPlayCorridor(x, z)) return 0.1;
   const riverD = Math.abs(x - riverCenterX(z));
   if (riverD < CONFIG.landform.riverHalfWidthM * 0.95 && z > -50 && z < 58) {
     return 0;
   }
-  const wild = wildness(x, z);
+
+  const fire = campFire();
+  const campD = Math.hypot(x - fire.x, z - fire.z);
+  // Camp sits inside the hub clear radius; meadow still needs blades at spawn.
+  if (campD < 11.5 && Math.abs(x) > CONFIG.landform.pathHalfWidthM + 1.2) {
+    return 0.62;
+  }
+
+  const well = CONFIG.hub.well;
+  const maidanD = Math.hypot(x - well.x, z - well.z);
+  const { fortYard } = CONFIG.landform.aps;
+  const fortD = Math.hypot(x - fortYard.x, z - fortYard.z);
+
+  if (blocksPlayCorridor(x, z)) {
+    if (maidanD < 14 || fortD < 12) return 0.14;
+    return 0.1;
+  }
+
   const bank =
     riverD > CONFIG.landform.riverHalfWidthM * 0.9 &&
     riverD < CONFIG.landform.riverHalfWidthM * 2.4;
-  return clamp01(0.28 + 0.72 * wild + (bank ? 0.12 : 0));
+  const wild = wildness(x, z);
+  let dens = 0.32 + 0.68 * wild + (bank ? 0.14 : 0);
+  if (maidanD < 16) dens = Math.min(dens, 0.22);
+  return clamp01(dens);
 }
