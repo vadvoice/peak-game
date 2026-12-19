@@ -57,7 +57,7 @@
 | Pack | Role | License |
 | --- | --- | --- |
 | **KayKit Medieval Builder** | Default village/barricade kit — matches Adventurers scale & gradient atlas language | CC0 |
-| **KayKit Hexagon Pack** | Optional ground tiles if you want hex strategy overlay later | CC0 |
+| **KayKit Hexagon Pack** | Wood palisade + gate shipped. Hex/square tiles are **not** playable ground (Tier C) | CC0 |
 | **Quaternius Medieval Village MegaKit** | High-value **Sich expansion**: 170+ modular walls, cabins, towers, stairs, wagons — snap grid | CC0 |
 | **Kenney Nature Kit** | Trees, rocks, grass proxies, fences — instanced foliage for open map | CC0 |
 | **Kenney Castle Kit** | Extra fort bits if Quaternius/KayKit gaps appear | CC0 |
@@ -65,6 +65,18 @@
 **Pipeline tip:** Author villages as modular prefabs (fence, izba shell, gate, watchtower). Stream by chunk. Recolor Kenney greens toward **warm autumn amber** (art brief) in materials, not in Photoshop per tree.
 
 **Avoid:** Mixing three building kits at full density in one view — pick KayKit OR Quaternius as the “hero architecture,” use the other only for missing pieces.
+
+### Rebuild brick tiers
+
+A later “rebuild the world from scratch” consumes these tiers. Settlement roles → bricks: [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md). Mesh paths: [region-palettes.md](./region-palettes.md).
+
+| Tier | Rule | What |
+| --- | --- | --- |
+| **A — shipped** | Rebuild with these now. Public mesh + `asset-manifest.json` + `scale-table.json` | KayKit Builder `house` / `well` / `market` / `lumbermill` / `farm_plot` / `watchtower`; Hexagon wood palisade + gate; Kenney fall trees, grass/bush, play rocks, verge fences, shipped crops; Quaternius stalls / crates / barrels / bench / anvil / wagon / bucket; flags; UAA fauna; Rogue villagers. Water = code ribbon. Edge-cap cliffs + `rock_tall*`, `fence_simpleLow`, and `plant_bushLarge` are shipped and manifested; **scale-table rows still debt** (edge cap uses `edgeCap.ts` authored heights). |
+| **B — local reserve** | On disk under `refs/assets/` (gitignored). Propose only; do not load until copy-in + manifest + scale-table + palette row | Builder `bridge` / `mill` / `watermill` / `mine` / `barracks` / `castle` / walls; Hexagon church / tavern / blacksmith / watermill / stone wall; Kenney wood/stone bridges, campfires, logs, tents, extra fences; Quaternius Village MegaKit (176 modular pieces — Sich fill only if a gap is real); Kenney Castle drawbridge / stone towers (`pontic` later); Fantasy Props lanterns / torches / furniture. |
+| **C — not world bricks** | Never as playable ground or hero kit | KayKit hex/square tiles; Kenney `ground_path*` / `ground_river*`; Hexagon hills/mountains as terrain; mixing Builder + Quaternius + Hexagon as co-equal hero architecture; Mediterranean city-builder houses / sea walls / plaza fountains. |
+
+Heightfield stays the sole ground. Dirt path is a stamp + verge, not a tile mesh. No shipped bridge, dock, or promenade mesh — live crossing is a ford on the carved channel.
 
 ---
 

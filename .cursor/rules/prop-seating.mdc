@@ -5,6 +5,7 @@ globs:
   - apps/game/src/assets/loadGltf.ts
   - docs/physics-and-navigation-rules.md
   - docs/architecture/WORLD-GEN-CONTRACT.md
+  - docs/architecture/SETTLEMENT-BUILD-RULES.md
 ---
 
 # Prop seating on the heightfield
@@ -19,4 +20,4 @@ globs:
 - **Grass / instances:** `groundedInstanceY` per instance; non-solid.
 - **Collider bounds (KayKit):** `building` = Stone/White/Metal meshes only; `workshop` = all but Beige; `rail` = thin wall + top cap; `shell` = wagon floor+walls; do **not** use full-mesh AABB for izbas (roof/apron inflate stand-off). `building` / `workshop` also seat on the same mesh filter (foundation on ground, not apron/porch dress).
 - **Proof:** `node apps/game/scripts/check-seat-solid.mjs` (includes walls-filter + rail-cap + embed hover).
-- **Canon:** `docs/physics-and-navigation-rules.md` §2 · `docs/architecture/WORLD-GEN-CONTRACT.md` (props on sampler) · GDD §4.8b SP-02.
+- **Canon:** `docs/physics-and-navigation-rules.md` §2 · `docs/architecture/WORLD-GEN-CONTRACT.md` (props on sampler) · `docs/architecture/SETTLEMENT-BUILD-RULES.md` (lots) · GDD §4.8b SP-02.

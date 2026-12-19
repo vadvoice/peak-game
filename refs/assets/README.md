@@ -3,7 +3,8 @@
 CC0/OFL source libraries, organized by **role**. Kit payloads are **gitignored** — keep them on disk for local work; restore from the URLs below when cloning a slim repo. Copy **selected** glTFs into `apps/game/` when needed; never wholesale-import.
 
 Provenance: `docs/art/asset-manifest.json`  
-Sourcing policy: `docs/art/asset-sourcing.md`
+Sourcing policy: `docs/art/asset-sourcing.md`  
+Rebuild brick tiers (shipped / reserve / forbidden ground): `docs/art/asset-sourcing.md`
 
 ## Role map
 

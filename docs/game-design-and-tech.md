@@ -725,12 +725,12 @@ Stage 1 uses a **hand-authored greybox strip**. Later world gen should still loo
 | Plants | Instanced grass clumps + simple tree billboards/low-poly trunks |
 | Fog | `Scene.fog` Exp2 or linear in warm amber-grey (art brief) |
 | Lights | Fixed golden-hour sun + sky bounce; warm-dark grade; hub pinpricks; forest sunbeams mid-strip |
-| Villages | Modular kits (izba, fence, well, church silhouette) placed by rules, not 1:1 maps |
+| Villages | Modular kits (izba, fence, well, market) placed by [settlement rules](./architecture/SETTLEMENT-BUILD-RULES.md), not 1:1 maps |
 | Nav | Bake/load per-chunk NavMesh for Yuka when exploration AI exists |
 
 Player-supplied art replaces kits later; keep numeric scales in `packages/game-config/src/scale-table.json` (manifest notes point there).
 
-**Stage 3+ regions / depth-stack / V0 vista / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (owns depth-stack A–F + V0 plan on the live strip; W1+ streaming). **Procedural height / AP / path / ecology rules** for later location generators: [architecture/WORLD-GEN-CONTRACT.md](./architecture/WORLD-GEN-CONTRACT.md).
+**Stage 3+ regions / depth-stack / V0 vista / streaming / minimap:** see [architecture/OPEN-WORLD-REGIONS.md](./architecture/OPEN-WORLD-REGIONS.md) (owns depth-stack A–F + V0 plan on the live strip; W1+ streaming). **Procedural height / AP / path / ecology rules** for later location generators: [architecture/WORLD-GEN-CONTRACT.md](./architecture/WORLD-GEN-CONTRACT.md). **Village / fort lot grammar:** [architecture/SETTLEMENT-BUILD-RULES.md](./architecture/SETTLEMENT-BUILD-RULES.md).
 
 #### DEFERRED (post-sandbox) — structural boundaries only
 
@@ -739,7 +739,7 @@ Do **not** implement in the current test chunk; keep hooks clean so later work i
 | Feature | Sandbox rule | Later |
 | --- | --- | --- |
 | Open-world **streaming** | Single elongated strip / one loaded chunk | W1+ per OPEN-WORLD-REGIONS |
-| **Procedural** village/map layout | Hand-placed kits + rules in one arena | Chunk generators + region graph |
+| **Procedural** village/map layout | Hand-placed kits + rules in one arena | Chunk generators + region graph; lot grammar = [SETTLEMENT-BUILD-RULES](./architecture/SETTLEMENT-BUILD-RULES.md) |
 | **Dynamic Tabor** wagons | Wagons = **static or kinematic** dressing colliders only | Moving cover + squad Tabor order |
 | Multiplayer transport | Single-player loop first | Server-authoritative hit events; local hit-stop only |
 
@@ -862,7 +862,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 ### 4.4c P1 — Dress the approach strip
 
-**Goal:** Same playable 80×80 chunk, but a screenshot that shares DNA with `refs/inspiration/art/world.jpeg` / fort approach — continuous palisade, cabin/tower silhouettes, verge clutter, foliage masses. Still one map; no hire UI / no open-world streaming.
+**Goal:** Same playable chunk as Stage 1 (then **80×80**; live strip is now **~80×160**), but a screenshot that shares DNA with `refs/inspiration/art/world.jpeg` / fort approach — continuous palisade, cabin/tower silhouettes, verge clutter, foliage masses. Still one map; no hire UI / no open-world streaming.
 
 | ID | Requirement |
 | --- | --- |
@@ -870,7 +870,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | P1-02 | Continuous open-gate palisade + rear wall; remove greybox stakes / bare gate-floor box (dirt path through threshold) |
 | P1-03 | Path verge: sparse along-road Kenney rails near hub/fort only + Quaternius settlement clutter/wagon |
 | P1-04 | Cone placeholders → instanced Kenney grass/bush clumps; 15–30 tree masses + FG rock/tree frames |
-| P1-05 | Optional 1–2 raised banks; warmer amber fog/lights/tint; all new ships in `asset-manifest.json` + `scale-table.json` |
+| P1-05 | Warmer amber fog/lights/tint; all new ships in `asset-manifest.json` + `scale-table.json`. Raised bank **boxes** were dropped at V0 — heightfield is the sole ground. |
 
 **Acceptance:** “Empty” complaint dies; approach still playable (ramps, gate opening, squad); screenshot reads fort approach / autumn depth.
 
@@ -961,7 +961,7 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 
 ### 4.7 Stage 2c — Close the skirmish loop (P2)
 
-**Goal:** Fighting with the host feels dangerous and responsive — Follow into fight → Hold → Charge → saber — without the fight feeling one-directional. Still one dressed 80×80 chunk.
+**Goal:** Fighting with the host feels dangerous and responsive — Follow into fight → Hold → Charge → saber — without the fight feeling one-directional. Still one dressed chunk (Stage 2c **80×80**; live strip **~80×160**).
 
 **Out of scope:** Pistol, Volley, Tabor, Yuka/NavMesh, roles, capture A–F letters, ally HP/downed, horn buff, curved Hetman blade / atlas recolor (P3), §1.6 trail layers 3–5.
 
@@ -1034,7 +1034,7 @@ Tunables: `CONFIG.party.loose*` / `keepUp*` / `form*` / `hold*` / `chargeJog*` /
 
 ### 4.8c Destructible wood + soft candy (D1–D3)
 
-**Goal:** Saber / Charge / ally melee break tagged **wood** clutter — collider removed, wood-plank shards + squash anticipation, path opens. Hub yard fences/stalls/crates/benches smash the same way. Soft crops/verge grass **part** on saber/dash (visual only, no PROP). Fort houses, wagon, palisade, rocks, wells, loot chests, fauna stay solid / non-combat. Walk/dash contact does **not** drain prop HP.
+**Goal:** Saber / Charge / ally melee break tagged **wood** clutter — collider removed, wood-plank shards + squash anticipation, path opens. Hub yard fences/stalls/crates/benches smash the same way. Hub crops use **`visible` PROP** blockers **and** soft-candy part on saber/dash (`dirtRow` dress-only). Verge grass parts with no collider. Fort houses, wagon, palisade, rocks, wells, loot chests, fauna stay solid / non-combat. Walk/dash contact does **not** drain prop HP.
 
 #### Requirements
 

@@ -3,7 +3,7 @@
 > **Status:** World **presentation** + **depth-stack** plan for Stage 3b+; **V0 (Vista on strip)** scaffolds the live hub→fort strip in place.  
 > **Refs:** [`refs/inspiration/art/world.jpeg`](../../refs/inspiration/art/world.jpeg) (far overlook + action points); vintage Ukrainian-republic map as **silhouette memory** only.  
 > **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../game-design-and-tech.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m) · **evolve the live strip** (no separate `?zone=` scene) · **perceived curvature only** (ridge overlap + haze + sky/fog match — no planetary sphere).  
-> **Landform content rules** (height / masks / AP suitability / path stamps): [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). This file owns streaming + depth-stack presentation (A–F).
+> **Landform content rules** (height / masks / AP suitability / path stamps): [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). **Settlement lots / entry / river-in-village:** [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md). This file owns streaming + depth-stack presentation (A–F).
 
 ## 1. Problem
 
@@ -31,7 +31,7 @@ Closing that gap is the **depth stack (A–F)** below — modular modules with n
 ```text
 WorldGraph (stylized Peak Ukraine, ~2–4 km traversable)
   └─ Region (biome palette + height rules + fog tint)
-       └─ Chunk (80×80 m load/unload unit; V0 strip = one authored play chunk)
+       └─ Chunk (W1 load/unload unit **80 m**; live V0 play chunk = elongated **~80×160 m** strip)
             └─ ActionPoint (village / fort / ford / camp / overlook)
 ```
 
@@ -42,7 +42,7 @@ WorldGraph (stylized Peak Ukraine, ~2–4 km traversable)
 | **Chunk** | Streaming unit (**80 m** grid). V0: the elongated strip is **one authored play chunk** using the same `WorldContext` / `HeightSampler` APIs W1 will load later. |
 | **Action point** | Player-facing landmark: hire hub, skirmish, ford, overlook — what the minimap marks. |
 
-**Authored vs generated:** hand-place (or force-override) action points and major paths; rule-place verge/foliage and heightfield layers from a **per-region seed** per [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). Villages stay modular kits ([§3.5](../game-design-and-tech.md)), not 1:1 maps.
+**Authored vs generated:** hand-place (or force-override) action points and major paths; rule-place verge/foliage and heightfield layers from a **per-region seed** per [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). Village / fort kits follow [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) (road → entry → lanes → lots). Live strip kits stay authored XYZ. Villages stay modular kits ([§3.5](../game-design-and-tech.md)), not 1:1 maps.
 
 **Modular composition:** `composeStrip` orchestrates layers (landform → sampler → distanceMass + `dressChunk`). Combat / hire / loot keep working; D’s `dressChunk` calls `buildStripChunk` for kits/verge/foliage and owns riverWater / chimneySmoke.
 
@@ -185,6 +185,7 @@ apps/game/src/
 ## Related
 
 - [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md) — layered height/masks/AP/path rules for location generation
+- [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) — road-first khutir lots, entry, river treatment
 - [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (strip-backed)
 - [game-design-and-tech.md](../game-design-and-tech.md) §1.4 world flow · §3.4–3.5 perf / presentation · §4.4 Stage 3
 - [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md)

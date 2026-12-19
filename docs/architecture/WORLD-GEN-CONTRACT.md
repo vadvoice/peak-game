@@ -2,8 +2,8 @@
 
 > **Status:** Designed — rules for later location generators; **not implemented** as `generateChunk` yet.  
 > **Owns:** How height, masks, action points (APs), and paths are **decided** (layered fields + playability stamps).  
-> **Does not own:** Streaming / depth stack A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); browser presentation look → [§3.5](../game-design-and-tech.md); art mood → [art-direction-brief.md](../art/art-direction-brief.md).  
-> **Runtime sink (locked):** bake → THREE height mesh + Rapier `HeightfieldCollider` + bilinear `HeightSampler` ([`apps/game/src/world/landform.ts`](../../apps/game/src/world/landform.ts)). One authoritative height. P0 scale: **1 unit = 1 m**.
+> **Does not own:** Settlement lots / entry / river-in-village dress → [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md); streaming / depth stack A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); browser presentation look → [§3.5](../game-design-and-tech.md); art mood → [art-direction-brief.md](../art/art-direction-brief.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
+> **Runtime sink (locked):** bake → THREE height mesh + Rapier `HeightfieldCollider` + bilinear `HeightSampler` ([`apps/game/src/world/landform.ts`](../../apps/game/src/world/landform.ts)). One authoritative height. P0 scale: **1 unit = 1 m**. Live play chunk: **~80×160 m**.
 
 ## 1. Purpose
 
@@ -23,8 +23,10 @@ Industry stance (indie-scaled): **gameplay constraints first**, then layered dep
 | --- | --- |
 | Chunk load/unload, proxy ring, Streams A–F APIs | [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md) |
 | Height / masks / AP placement / path / ecology hints | **This contract** |
+| Road-first lots, entry, lanes, river-in-settlement | [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) |
 | Fog, sky, distance proxies, overlook camera framing | Streams A / C / E (presentation) |
 | Kit scale, meters | `CONFIG.world`, `scale-table.json` |
+| Which shipped mesh | [region-palettes.md](../art/region-palettes.md) |
 
 ## 3. Game needs → space types
 
@@ -46,9 +48,9 @@ Region IDs (`forest_steppe`, `dnipro`, `steppe`, `polissia`, `carpathians`, `pon
 
 1. **Determinism** — same `(worldSeed, regionId, chunkId, overrides)` → same outputs on every machine.
 2. **One height authority** — all feet, water, physics, and proxies sample the baked grid (or bilinear sampler from it). No second competing ground mesh as truth.
-3. **Nature before play** — drainage and organic height run **before** hub / fort / path / ford stamps.
+3. **Nature before play stamps** — drainage and organic height run **before** hub / fort / path / ford stamps. Settlement dress **reads** the finished road; it does not invent a second road ([SETTLEMENT-BUILD-RULES](./SETTLEMENT-BUILD-RULES.md)).
 4. **Layer dependency** — layer *N* reads only earlier layers; never rewrite an earlier field except L7 stamps on height.
-5. **Props on sampler** — dressing / foliage / kits seat the **base** on `sampleHeight` (or the chunk-local equivalent). Long walls/rails use `conform` (pitch + multi-sample). Rocks use `embed`: pitch when the footprint is long, then plant on a **small centroid neighborhood average** (~0.45 m) — never max-lift over the full support AABB (wide meshes hover when one uphill corner dictates Y). Do not over-scale flat Kenney rocks (`targetHeight` ≈ `world.rockHeight`). Every play-ring solid then gets a fixed primitive matching that seated pose. Grass clumps and distance proxies stay non-solid.
+5. **Props on sampler** — dressing / foliage / kits seat the **base** on `sampleHeight`. Seat modes, rock `embed`, and collider bounds: [physics §2](../physics-and-navigation-rules.md) · [prop-seating.mdc](../../.cursor/rules/prop-seating.mdc). Grass clumps and distance proxies stay non-solid.
 6. **Scale** — `CONFIG.world.metersPerUnit === 1`.
 7. **Border honesty** — proxy ring may show ridges/trees; it must not advertise fake quest POIs the player cannot reach.
 8. **Hybrid control** — forced AP overrides always win placement; generator fills land/river/path/ecology between them.
@@ -79,10 +81,13 @@ overrides + game needs
             → L5 suitability → place or validate APs
               → L6 path graph + corridor mask
                 → L7 play stamps (flatten last)
-                  → L8 ecology scatter hints
-                    → bake heights + masks → HeightSampler
-                      → validate hard checks
+                  → settlement dress (entry → lanes → lots → river treatment)
+                    → L8 ecology scatter hints
+                      → bake heights + masks → HeightSampler
+                        → validate hard checks
 ```
+
+Settlement dress runs **after** the road and stamps exist. Grammar: [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md).
 
 `distPath` / `distPOI` in L4 use **provisional** path/AP positions from overrides or a coarse prior; after L5–L6, masks that depend on final APs/paths are **refreshed once** before L8 (still no rewrite of L1–L3).
 
@@ -158,7 +163,7 @@ overrides + game needs
 | --- | --- |
 | **In** | Final height + masks + APs |
 | **Out** | `dressHints`: grass / tree / rock density fields or count caps |
-| **Rule** | Rule-place grass; sparse trees/rocks; **kits only at APs**. Density rises with wildness (`distPOI`) and falls in corridors/yards (man→wild gradient). Respect `CONFIG.landform.slopeGrassCount` / `slopeTreeCount` / `slopeRockCount` as strip-scale budgets until per-region caps land in config |
+| **Rule** | Rule-place grass; sparse trees/rocks. **Kits are not L8** — lots live in [SETTLEMENT-BUILD-RULES](./SETTLEMENT-BUILD-RULES.md) after the path exists. Density rises with wildness (`distPOI`) and falls in corridors/yards (man→wild gradient). Respect `CONFIG.landform.slopeGrassCount` / `slopeTreeCount` / `slopeRockCount` as strip-scale budgets until per-region caps land in config |
 
 ### Bake
 
@@ -192,7 +197,7 @@ Scores ∈ [0, 1] after clamp. Thresholds `[ASSUMPTION]` — first numbers for i
 - `flat = 1 - saturate(slope / slopeRef)` with `slopeRef ≈ 0.35` (rise/run)
 - `nearWater = saturate(1 - distWater / 25)` (meters)
 - `notFlood = 1` if accumulation below ford threshold else `0` (hubs/forts avoid channel bed)
-- Yard max slope after L7: **≤ 0.08** rise/run inside stamp core; path cells favor slope compatible with `CONFIG.physics.autostepMaxHeight` (0.4 m) over cell size
+- Yard max slope after L7: **≤ 0.08** rise/run inside stamp core; path cells favor slope compatible with `CONFIG.physics.autostepMaxHeight` (**0.85 m**) over cell size
 
 | AP type | Score (sketch) | Min spacing |
 | --- | --- | --- |
@@ -223,8 +228,9 @@ Checkable seeds for generators and playtests:
 | L1–L2 height | `authorHeight` rolls → fBm + knolls + overlook (`CONFIG.landform.aps.overlook`) | Fields not named/seeded per region; knoll XYZ still in `landform.ts` |
 | L3 river | Dual-sine `riverCarve` + `riverWater` ribbon | Not flow-accumulation; replace under this contract |
 | L5 APs | Forced overrides in `CONFIG.landform.aps` (hub / fort / overlook) | Add slope/water validation |
-| L6 path | Authored corridor stamp `pathMinZ`…`pathMaxZ` | Not graph-routed between APs |
+| L6 path | Authored corridor stamp `pathMinZ`…`pathMaxZ` (~4.5 m play width) | Not graph-routed between APs |
 | L7 stamps | `stampCorridor` / `stampFlat` after carve from `aps` + stamp radii | **Order already correct** — keep |
+| Settlement lots | Authored `CONFIG.hub.*` + fort kits in `dressing.ts` / `hireHub.ts` | Seed lots on lanes / maidan per settlement rules |
 | L8 ecology | `foliage.ts` + `settlement.ts` `distPOI` / `wildness`; verge fences settlement-scoped in `dressing.ts` | Full L4 mask buffers still debt; moisture weak; strip dress already uses live `distPOI` |
 | Bake | Shared grid → mesh + Rapier + `HeightSampler` | **Keep as sink** — no ramp/bank/gate-floor ground boxes |
 | Seed / L0 | None | Add with W0 / generator |
@@ -239,7 +245,7 @@ generateChunk(input) → {
   paths: PathPoly[],
   dressHints: { grass, tree, rock, ... }
 }
-→ buildLandformChunk / dressChunk consume outputs
+→ buildLandformChunk / settlement dress / dressChunk consume outputs
 ```
 
 ## 11. Non-goals
@@ -250,7 +256,7 @@ generateChunk(input) → {
 - Photoreal terrain splat AAA density in browser.
 - Infinite voxel / No Man’s Sky-scale streaming math.
 - Full Whittaker 20-biome tables, Zipf megacities, H3 population models.
-- Village lot subdivision PCG (kits at scored APs only until a later pass).
+- Runtime village generator this milestone (lot **rules** live in [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md); live kits stay authored).
 
 Hand-touched AAA quality remains a **bar** (“every play cell intentional via stamps + validation”), not a mandate to sculpt offline.
 
@@ -268,8 +274,10 @@ Hand-touched AAA quality remains a **bar** (“every play cell intentional via s
 
 ## Related
 
+- [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) — road-first khutir lots, entry, river treatment, seed rebuild
 - [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md) — depth stack, streaming, region catalog names
 - [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (which asset)
+- [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2 — seat / collide
 - [game-design-and-tech.md](../game-design-and-tech.md) §3.4–3.5 — perf + presentation
 - [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md) — three.js r187 + Rapier
 - [vision.md](../vision.md) — fantasy + loop

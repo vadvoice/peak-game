@@ -22,8 +22,8 @@
 - **Stage 2c playable (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing/trail, gate clear objective; §4.7 host playtest soft.
 - **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub; path → fort; streaming deferred (W1 later).
-- **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + yard fences + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept.
-- **Hub farm densify (2026-12-16):** West + east crofts (more `farmPlots` / fences); Kenney wheat A, corn, turnip, melon, leafs shipped; crops remain visual-only.
+- **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept. Croft fence rings are deferred (`CONFIG.hub.fences` = `[]`).
+- **Hub farm densify (2026-12-16):** West + east crofts (more `farmPlots`); Kenney wheat A, corn, turnip, melon, leafs shipped. Crops use `visible` PROP + soft candy (`dirtRow` dress-only). `CONFIG.hub.fences` is still `[]` — croft rings deferred.
 - **Forest fauna (2026-12-16):** Full Quaternius UAA — forest band (deer/stag/fox/wolf/husky/shiba) + hub livestock (cow/horse/alpaca/donkey); alert/return + temperament AI; atmosphere only — [fauna-behaviour-rules](docs/fauna-behaviour-rules.md).
 - **Village NPC hire (2026-12-16):** Well-volume hire removed; Rogue / Rogue_Hooded wander NPCs at hub; `E` nearest villager promotes into squad (keeps mesh + sword).
 - **Hub ambient life (2026-12-16):** Separate ambient-only NPCs cycle walk / blacksmith / horseCare (wagon) / bench relax with KayKit activity clips; hire wanderers unchanged.
@@ -43,6 +43,7 @@
 - **Day/night TOD + river Fresnel (2026-12-17):** Dev `N` cycles `CONFIG.lights.tod.day|night` (re-bake PMREM, fog, grade, shafts); river uses `MeshPhysicalMaterial` clearcoat/env Fresnel — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
 - **Title shell + critical preload (2026-12-18):** DOM title (`gameShell`) + campfire key art; Play gated on Rapier/hub strip/actors; nature/edge/fauna/ambient after enter; shared `loadGltf` cache — §1.9.
 - **Animation principles (2026-12-19):** Quality lock [animation-principles.md](docs/art/animation-principles.md) from local `animation principles.mp4` — ease, anticipation, follow-through, staging, weight SFX; KayKit verbs unchanged; runtime uplift pending — §1.10.
+- **Settlement build rules (2026-12-19):** Quality lock [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md) from local `village:cities build rules.mp4` — nature builds land, then road → entry → lanes → irregular khutir lots; shipped bricks first; live hub stays authored XYZ.
 
 ## Repository Layout
 
@@ -54,7 +55,7 @@
 - `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
 - `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
 - `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md); ally verb map: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md); animation quality: [animation-principles.md](docs/art/animation-principles.md).
-- `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**).
+- `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**); world land [WORLD-GEN-CONTRACT.md](docs/architecture/WORLD-GEN-CONTRACT.md); settlement lots [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md).
 - `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
 - `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).
 

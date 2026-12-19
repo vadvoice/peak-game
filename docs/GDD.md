@@ -29,4 +29,6 @@
 | Iron loot chests (gold / light / heavy; floor pick + outline) | implemented | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.8 + §4.10 |
 | Title shell + critical-path preload | playable | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.9 |
 | Animation principles (ease, anticipation, overlap, staging, weight SFX) | designed — jump suite + hero melee plant/strike shipped; loco ease pending | [`art/animation-principles.md`](./art/animation-principles.md) · [`game-design-and-tech.md`](./game-design-and-tech.md) §1.10 |
+| World-gen land / AP / path / ecology contract | designed (generator later) | [`architecture/WORLD-GEN-CONTRACT.md`](./architecture/WORLD-GEN-CONTRACT.md) |
+| Settlement build rules (road → entry → khutir lots) | designed (generator later) | [`architecture/SETTLEMENT-BUILD-RULES.md`](./architecture/SETTLEMENT-BUILD-RULES.md) |
 | Open-world regions / chunk streaming / minimap key | idea (after 3a) | [`architecture/OPEN-WORLD-REGIONS.md`](./architecture/OPEN-WORLD-REGIONS.md) |
