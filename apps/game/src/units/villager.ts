@@ -247,6 +247,15 @@ export async function promoteVillagerToAlly(
       ally.chargeSprintTime = 0;
       ally.chargeMomentum = 0;
     },
+    setFloorSit(on) {
+      if (!alive) return;
+      ally.animator.setActivity(on ? 'sitFloorIdle' : null);
+    },
+    standFromFloorSit() {
+      if (!alive) return;
+      ally.animator.setActivity(null);
+      ally.animator.playFull('sitFloorStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
+    },
     snapTo(x, y, z, yaw) {
       villager.body.setNextKinematicTranslation({ x, y, z });
       villager.body.setTranslation({ x, y, z }, true);

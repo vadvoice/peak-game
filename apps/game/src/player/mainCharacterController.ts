@@ -49,7 +49,10 @@ import {
 } from '../units/weapon';
 import type { StrikePhase } from '../combat/strikeClock';
 
-type RestActivity = Extract<ActivityAnimName, 'lieIdle' | 'sitIdle'>;
+type RestActivity = Extract<
+  ActivityAnimName,
+  'lieIdle' | 'sitIdle' | 'sitFloorIdle'
+>;
 
 export type { DashCameraLead };
 
@@ -120,10 +123,18 @@ export type MainCharacter = Damageable & {
   /** Chest / use `E` — full-body Interact. */
   playInteract: () => void;
   /**
-   * Hub rest: `lieIdle` sleep loop, `sitIdle` bench, or null to stand.
-   * Plays Lie_Down / Sit_Chair_Down on enter and Lie_StandUp / Sit_Chair_StandUp on exit.
+   * Hub rest: `lieIdle` sleep loop, `sitIdle` bench, `sitFloorIdle` camp,
+   * or null to stand. Floor sit skips Sit_Floor_Down and plays Sit_Floor_StandUp on exit.
    */
   setRestActivity: (name: RestActivity | null) => void;
+  /** Lock facing (camp sit toward the fire). */
+  setYaw: (yaw: number) => void;
+  /** True while floor-sitting or standing up from the opening camp. */
+  campSitLocked: () => boolean;
+  /** Begin Sit_Floor_StandUp and plant until the clip finishes. */
+  beginCampStandUp: () => void;
+  /** Advance stand-up plant (seconds). */
+  tickCampStandUp: (dt: number) => void;
   syncMesh: () => void;
 };
 
@@ -218,6 +229,7 @@ export async function createMainCharacter(
   const jump = createHeroJump();
   const melee = createHeroMelee(() => weaponKind === 'heavy');
   let restActivity: RestActivity | null = null;
+  let campStandUpLeft = 0;
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const moveDir = new THREE.Vector3();
@@ -355,6 +367,7 @@ export async function createMainCharacter(
         downed = true;
         hp = 0;
         restActivity = null;
+        campStandUpLeft = 0;
         animator.setActivity(null);
         dash.reset();
         melee.reset();
@@ -392,6 +405,14 @@ export async function createMainCharacter(
         if (input.consumeShove() && !dash.active()) {
           melee.bufferPress();
         }
+        return;
+      }
+
+      if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) {
+        horizontalSpeed = 0;
+        locoLocalX = 0;
+        locoLocalZ = 0;
+        mesh.rotation.y = yaw;
         return;
       }
 
@@ -743,13 +764,34 @@ export async function createMainCharacter(
       } else if (prev === 'sitIdle' && name !== 'sitIdle') {
         animator.setActivity(null);
         animator.playFull('sitChairStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
+      } else if (prev === 'sitFloorIdle' && name !== 'sitFloorIdle') {
+        animator.setActivity(null);
+        animator.playFull('sitFloorStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
       }
       if (!name) {
         if (prev == null) animator.setActivity(null);
         return;
       }
       // Enter rest: loop activity (Lie_Down / Sit_Chair_Down available via playFull).
+      // Camp floor sit starts already seated — skip Sit_Floor_Down.
       animator.setActivity(name);
+    },
+    setYaw(next) {
+      yaw = next;
+      prevYaw = next;
+      mesh.rotation.y = next;
+    },
+    campSitLocked: () => restActivity === 'sitFloorIdle' || campStandUpLeft > 0,
+    beginCampStandUp() {
+      if (!alive || downed) return;
+      if (campStandUpLeft > 0) return;
+      if (restActivity !== 'sitFloorIdle') return;
+      mainCharacter.setRestActivity(null);
+      campStandUpLeft = Math.max(clips.sitFloorStandUp.duration, 0.35);
+    },
+    tickCampStandUp(dt) {
+      if (campStandUpLeft <= 0) return;
+      campStandUpLeft = Math.max(0, campStandUpLeft - dt);
     },
     async equipWeapon(kind) {
       weaponKind = kind;
@@ -774,6 +816,7 @@ export async function createMainCharacter(
       alive = true;
       downed = false;
       restActivity = null;
+      campStandUpLeft = 0;
       animator.setActivity(null);
       iFrames = CONFIG.hp.respawnInvulnSec;
       sinceHurt = 999;

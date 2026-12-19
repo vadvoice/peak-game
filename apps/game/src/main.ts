@@ -99,7 +99,12 @@ import {
   updateDummies,
 } from './world/dummies';
 import type { DestructibleProp } from './world/destructibles';
-import { getStripHeightSampler, sampleHeight } from './world/landform';
+import { createCampfire } from './world/campfire';
+import {
+  capsuleCenterYFromHeightfield,
+  getStripHeightSampler,
+  sampleHeight,
+} from './world/landform';
 import { createLootChests } from './world/lootChests';
 import { createLootPickups } from './world/lootPickups';
 import { createSoftFoliageSystem } from './world/softFoliage';
@@ -167,6 +172,11 @@ async function boot(): Promise<void> {
     softFoliage,
   );
   destructibles.push(...hireHub.destructibles);
+  const campfire = await createCampfire(
+    physics,
+    scene,
+    getStripHeightSampler(),
+  );
   shell.setPhase('criticalWorld', 0.75);
 
   const lootPickups = await createLootPickups(scene);
@@ -189,6 +199,17 @@ async function boot(): Promise<void> {
     y: spawnCenterY,
     z: spawnCfg.z,
   };
+  const heroSit = campfire.layout.hero;
+  const openSpawn = {
+    x: heroSit.x,
+    y: capsuleCenterYFromHeightfield(
+      heroSit.x,
+      heroSit.z,
+      CONFIG.player.capsuleHalfHeight,
+      CONFIG.player.capsuleRadius,
+    ),
+    z: heroSit.z,
+  };
 
   const [villagePeople, mainCharacter, squad, hostiles, banner] =
     await Promise.all([
@@ -196,16 +217,33 @@ async function boot(): Promise<void> {
       createMainCharacter(
         physics,
         scene,
-        new THREE.Vector3(spawn.x, spawn.y, spawn.z),
+        new THREE.Vector3(openSpawn.x, openSpawn.y, openSpawn.z),
         clips,
       ),
-      createSquad(physics, scene, spawn, clips),
+      createSquad(physics, scene, openSpawn, clips),
       createEnemies(physics, scene, clips),
       createGateBanner(physics, scene),
     ]);
   mainCharacter.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
+  mainCharacter.setYaw(heroSit.yaw);
+  mainCharacter.setRestActivity('sitFloorIdle');
+  squad.sitOpening(
+    campfire.layout.allies.map((slot) => ({
+      x: slot.x,
+      y: capsuleCenterYFromHeightfield(
+        slot.x,
+        slot.z,
+        CONFIG.party.capsuleHalfHeight,
+        CONFIG.party.capsuleRadius,
+      ),
+      z: slot.z,
+      yaw: slot.yaw,
+    })),
+  );
+  mainCharacter.animator.update(1 / 60, 0);
+  squad.updateAnim(1 / 60);
 
   let ambientPeople: AmbientPeople = EMPTY_AMBIENT;
   let fauna: FaunaSystem = EMPTY_FAUNA;
@@ -294,6 +332,8 @@ async function boot(): Promise<void> {
     }
   })();
 
+  let campTableau = true;
+  let campFollowOnce = false;
   let hornCooldown = 0;
   let hornBuffRemaining = 0;
   let footSfxCd = 0;
@@ -366,6 +406,8 @@ async function boot(): Promise<void> {
       yaw: 0,
     });
     encounter.onMainCharacterDown();
+    campTableau = false;
+    campFollowOnce = false;
   };
 
   const doRestart = (): void => {
@@ -390,6 +432,8 @@ async function boot(): Promise<void> {
       yaw: 0,
     });
     encounter.restart();
+    campTableau = false;
+    campFollowOnce = false;
   };
 
   const applyOrderCommand = (cmd: OrderCommand): void => {
@@ -434,6 +478,34 @@ async function boot(): Promise<void> {
         doRespawn();
       }
     } else {
+      if (campTableau) {
+        if (
+          input.hasCampSitWake() &&
+          mainCharacter.campSitLocked() &&
+          squad.openingSitLocked()
+        ) {
+          mainCharacter.beginCampStandUp();
+          squad.beginCampStandUp(clips.sitFloorStandUp.duration);
+        }
+        mainCharacter.tickCampStandUp(dt);
+        squad.tickCampStandUp(dt);
+        if (
+          !mainCharacter.campSitLocked() &&
+          !squad.openingSitLocked()
+        ) {
+          campTableau = false;
+          campFollowOnce = true;
+        }
+      }
+      const sitLocked =
+        campTableau ||
+        mainCharacter.campSitLocked() ||
+        squad.openingSitLocked();
+      if (sitLocked) {
+        interactAvailable = false;
+        interactPrompt.clearAnchor();
+        actionBar.setInteractAvailable(false);
+      } else {
       if (input.consumeOrderClear()) {
         if (orders.current !== 'none') {
           orders.set('none');
@@ -573,6 +645,22 @@ async function boot(): Promise<void> {
           }
         }
       }
+      if (campFollowOnce) {
+        campFollowOnce = false;
+        if (orders.current === 'none') {
+          const t = mainCharacter.body.translation();
+          const pose = {
+            x: t.x,
+            y: t.y,
+            z: t.z,
+            yaw: mainCharacter.yaw(),
+          };
+          orders.set('follow');
+          actionBar.setOrder('follow');
+          squad.onOrderBroadcast('follow', pose);
+        }
+      }
+      }
     }
 
     if (input.consumeDebugScaleRuler()) {
@@ -658,6 +746,7 @@ async function boot(): Promise<void> {
     dust.update(dt);
     chimneySmoke.update(dt);
     pinpricks.update(dt);
+    campfire.update(dt);
     projectiles.update(dt);
     vignette.update(dt);
 
@@ -930,6 +1019,7 @@ async function boot(): Promise<void> {
 
     const t = mainCharacter.body.translation();
     target.set(t.x, t.y, t.z);
+    strip.nearCover.update(t.x, t.z, getStripHeightSampler());
 
     // Region beds + music: south hub calm vs fort approach / skirmish.
     setAmbience(ambienceIdForZ(t.z));

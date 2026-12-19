@@ -84,6 +84,10 @@ export type Ally = Damageable & {
   syncMesh: () => void;
   /** Snap to a world pose (respawn / encounter restart). */
   snapTo: (x: number, y: number, z: number, yaw: number) => void;
+  /** Opening camp: loop Sit_Floor_Idle (already seated). */
+  setFloorSit: (on: boolean) => void;
+  /** Rise from floor sit; leaves loco to resume after the clip. */
+  standFromFloorSit: () => void;
   /** Full HP + collider on (Hetman respawn / reform). */
   reviveAtFullHp: () => void;
   /** Clear Charge-only AI fields (order exit / reform). */
@@ -253,6 +257,15 @@ export async function createAlly(
       ally.chargeRetargetCd = 0;
       ally.chargeSprintTime = 0;
       ally.chargeMomentum = 0;
+    },
+    setFloorSit(on) {
+      if (!alive) return;
+      ally.animator.setActivity(on ? 'sitFloorIdle' : null);
+    },
+    standFromFloorSit() {
+      if (!alive) return;
+      ally.animator.setActivity(null);
+      ally.animator.playFull('sitFloorStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
     },
     snapTo(x, y, z, yaw) {
       body.setNextKinematicTranslation({ x, y, z });

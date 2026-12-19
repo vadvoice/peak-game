@@ -142,6 +142,25 @@ export class InputActions {
     return false;
   }
 
+  /**
+   * Opening camp sit: first move / dash / jump / melee / E / order / horn.
+   * Peeks without consuming so the same press still fires after stand-up.
+   */
+  hasCampSitWake(): boolean {
+    const move = this.getMove();
+    if (move.x * move.x + move.z * move.z > 1e-6) return true;
+    return (
+      this.jumpPressed ||
+      this.shovePressed ||
+      this.interactPressed ||
+      this.hornPressed ||
+      this.orderFollowPressed ||
+      this.orderHoldPressed ||
+      this.orderChargePressed ||
+      this.dashQueued
+    );
+  }
+
   /** Edge-triggered interact (E) — loot / hire villager, etc. */
   consumeInteract(): boolean {
     if (this.interactPressed) {

@@ -83,6 +83,16 @@ export type Squad = {
   ) => void;
   /** Snap allies onto a soft orbit around the hero (respawn / restart). */
   reform: (pose: MainCharacterPose) => void;
+  /** Opening camp ring — seated facing the fire; not keepUpOrbit. */
+  sitOpening: (
+    slots: readonly { x: number; y: number; z: number; yaw: number }[],
+  ) => void;
+  /** Play Sit_Floor_StandUp; squad stays planted until the clip ends. */
+  beginCampStandUp: (durationSec: number) => void;
+  /** True while the opening sit / stand-up lock is held. */
+  openingSitLocked: () => boolean;
+  /** Tick stand-up plant (seconds). */
+  tickCampStandUp: (dt: number) => void;
   /** Promote a village NPC into the squad (keeps Rogue mesh). */
   tryHire: (villager: Villager) => Promise<HireResult>;
 };
@@ -155,8 +165,12 @@ export async function createSquad(
   }
 
   let lastOrder: Order = 'none';
+  let openingSit = false;
+  let campStandUpLeft = 0;
 
   const reform = (pose: MainCharacterPose): void => {
+    openingSit = false;
+    campStandUpLeft = 0;
     lastOrder = 'none';
     hostBrain.clear(allies);
     trail.reset(pose.x, pose.z);
@@ -171,10 +185,44 @@ export async function createSquad(
         slot.z,
       );
       allies[i]!.snapTo(slot.x, y, slot.z, pose.yaw);
+      allies[i]!.setFloorSit(false);
       allyStuckSec[i] = 0;
       allyStuckPrevX[i] = slot.x;
       allyStuckPrevZ[i] = slot.z;
     }
+  };
+
+  const sitOpening = (
+    slots: readonly { x: number; y: number; z: number; yaw: number }[],
+  ): void => {
+    openingSit = true;
+    campStandUpLeft = 0;
+    lastOrder = 'none';
+    hostBrain.clear(allies);
+    const n = Math.min(allies.length, slots.length);
+    for (let i = 0; i < n; i++) {
+      const slot = slots[i]!;
+      allies[i]!.snapTo(slot.x, slot.y, slot.z, slot.yaw);
+      allies[i]!.setFloorSit(true);
+      allyStuckSec[i] = 0;
+      allyStuckPrevX[i] = slot.x;
+      allyStuckPrevZ[i] = slot.z;
+    }
+  };
+
+  const beginCampStandUp = (durationSec: number): void => {
+    if (!openingSit || campStandUpLeft > 0) return;
+    campStandUpLeft = Math.max(durationSec, 0.35);
+    for (const ally of allies) {
+      if (ally.alive) ally.standFromFloorSit();
+    }
+  };
+
+  const tickCampStandUp = (dt: number): void => {
+    if (!openingSit) return;
+    if (campStandUpLeft <= 0) return;
+    campStandUpLeft = Math.max(0, campStandUpLeft - dt);
+    if (campStandUpLeft <= 0) openingSit = false;
   };
 
   const tryHire = async (villager: Villager): Promise<HireResult> => {
@@ -213,6 +261,12 @@ export async function createSquad(
     events: CombatEvents,
     opts?: SquadUpdateOpts,
   ): Order | null => {
+    if (openingSit) {
+      for (const ally of allies) {
+        ally.horizontalSpeed = 0;
+      }
+      return null;
+    }
     const n = allies.length;
     trail.push(pose.x, pose.z);
     const hornBuff = (opts?.hornBuffRemaining ?? 0) > 0;
@@ -509,6 +563,10 @@ export async function createSquad(
     },
     onOrderBroadcast,
     reform,
+    sitOpening,
+    beginCampStandUp,
+    openingSitLocked: () => openingSit,
+    tickCampStandUp,
     tryHire,
   };
 }

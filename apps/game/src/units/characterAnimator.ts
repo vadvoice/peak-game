@@ -33,6 +33,9 @@ export type CharacterClips = {
   sitIdle: THREE.AnimationClip;
   sitChairDown: THREE.AnimationClip;
   sitChairStandUp: THREE.AnimationClip;
+  /** Camp floor sit loop — Sit_Floor_Idle. */
+  sitFloorIdle: THREE.AnimationClip;
+  sitFloorStandUp: THREE.AnimationClip;
   /** Hub ambient — Hammering (blacksmith). */
   hammering: THREE.AnimationClip;
   /** Hub ambient / chest — Interact. */
@@ -91,6 +94,7 @@ export type OneShotName =
   | 'lieStandUp'
   | 'sitChairDown'
   | 'sitChairStandUp'
+  | 'sitFloorStandUp'
   | 'block'
   | 'blockAttack'
   | 'blockHit'
@@ -99,6 +103,7 @@ export type OneShotName =
 
 export type ActivityAnimName =
   | 'sitIdle'
+  | 'sitFloorIdle'
   | 'hammering'
   | 'interact'
   | 'lieIdle'
@@ -275,6 +280,8 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     sitIdle: find(simulation.animations, 'Sit_Chair_Idle'),
     sitChairDown: find(simulation.animations, 'Sit_Chair_Down'),
     sitChairStandUp: find(simulation.animations, 'Sit_Chair_StandUp'),
+    sitFloorIdle: find(simulation.animations, 'Sit_Floor_Idle'),
+    sitFloorStandUp: find(simulation.animations, 'Sit_Floor_StandUp'),
     hammering: find(tools.animations, 'Hammering'),
     interact: find(general.animations, 'Interact'),
     jumpStart: find(movement.animations, 'Jump_Start'),
