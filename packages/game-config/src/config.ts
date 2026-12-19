@@ -657,8 +657,8 @@ export const CONFIG = {
     allySits: [
       { x: -7.241, z: 68.572, rotY: 4.3982 },
       { x: -7.913, z: 66.503, rotY: 5.6549 },
-      { x: -10.087, z: 66.503, rotY: 6.9115 },
-      { x: -10.759, z: 68.572, rotY: 8.1681 },
+      { x: -10.087, z: 66.503, rotY: 0.6283 },
+      { x: -10.759, z: 68.572, rotY: 1.8849 },
     ],
   },
   /** Heightfield macro paint + one tiling detail (runtime consumes; no second ground). */
@@ -690,9 +690,10 @@ export const CONFIG = {
   hub: {
     well: { x: 0.6, z: 53.2 },
     houses: [
-      { x: -14.2, z: 46.8, rotY: 1.1626 },
+      /** Nudged west from −14.2 so the maidan market keeps a roof walk gap. */
+      { x: -14.8, z: 46.8, rotY: 1.1626 },
       { x: -15.0, z: 59.4, rotY: 1.9491 },
-      /** Nudged south from 38.5 so centers stay ≥12 m from the west-maidan izba. */
+      /** Rechecked on the fort approach: off path, ≥12 m from west izba, clear of the relocated croft. */
       { x: -13.8, z: 34.4, rotY: 0.6536 },
       /** Nudged east from 12.4 so the chest row keeps ~1 m walk gap. */
       { x: 13.0, z: 44.2, rotY: -0.943 },
@@ -700,15 +701,16 @@ export const CONFIG = {
       { x: 10.8, z: 57.6, rotY: -1.9781 },
     ],
     landmarks: [
-      /** South of well, east of path, south of the NE izba. */
-      { kind: 'market', x: 8.4, z: 68.2, rotY: 0.05 },
+      /** Well maidan, west of path; |x|≥3.5 and footprint stays off the corridor. */
+      { kind: 'market', x: -6.2, z: 53.2, rotY: 0.05 },
       /** Nudged west from −23.5 so the mill AABB clears west izba footprints. */
       { kind: 'lumbermill', x: -26.4, z: 51.5, rotY: 0.45 },
     ],
     farmPlots: [
       { x: -27.2, z: 43.2, rotY: -0.18 },
       { x: -27.6, z: 60.6, rotY: 0.28 },
-      { x: -35.6, z: 51.4, rotY: 0.08 },
+      /** Relocated off the mill–rim squeeze (was −35.6, 51.4). */
+      { x: -28.8, z: 34.0, rotY: 0.08 },
     ],
     /** Kenney plank rings around west farm beds; east walk gaps; off izba porches. */
     fences: [
@@ -726,21 +728,21 @@ export const CONFIG = {
       { kind: 'planks', x: -31.2, z: 58.8, rotY: Math.PI / 2 },
       { kind: 'planks', x: -24.0, z: 62.3, rotY: Math.PI / 2 },
       { kind: 'planks', x: -29.5, z: 57.1, rotY: 0 },
-      // West croft bed (−35.6, 51.4) — east gap toward mill
-      { kind: 'planks', x: -37.4, z: 47.9, rotY: 0 },
-      { kind: 'planks', x: -33.9, z: 47.9, rotY: 0 },
-      { kind: 'planks', x: -37.4, z: 54.9, rotY: 0 },
-      { kind: 'planks', x: -33.9, z: 54.9, rotY: 0 },
-      { kind: 'planks', x: -39.2, z: 50.0, rotY: Math.PI / 2 },
-      { kind: 'planks', x: -39.2, z: 53.0, rotY: Math.PI / 2 },
-      { kind: 'planks', x: -32.0, z: 49.6, rotY: Math.PI / 2 },
+      // West croft bed (−28.8, 34.0) — east gap toward mill; ring kept, shifted off rim
+      { kind: 'planks', x: -30.6, z: 30.5, rotY: 0 },
+      { kind: 'planks', x: -27.1, z: 30.5, rotY: 0 },
+      { kind: 'planks', x: -30.6, z: 37.5, rotY: 0 },
+      { kind: 'planks', x: -27.1, z: 37.5, rotY: 0 },
+      { kind: 'planks', x: -32.4, z: 32.6, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -32.4, z: 35.6, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -25.2, z: 32.2, rotY: Math.PI / 2 },
     ],
     props: [
-      { kind: 'bench', x: -4.6, z: 56.0, rotY: 2.4, height: 0.55 },
+      { kind: 'bench', x: 4.6, z: 55.8, rotY: 2.4, height: 0.55 },
       { kind: 'anvil', x: 5.8, z: 50.4, rotY: -0.8, height: 0.75 },
       { kind: 'wagon', x: -6.0, z: 37.2, rotY: 0.2, height: 1.35 },
-      { kind: 'stall', x: 4.7, z: 68.2, rotY: Math.PI / 2, height: 2.2 },
-      { kind: 'stallCart', x: 12.2, z: 68.2, rotY: -Math.PI / 2, height: 1.5 },
+      { kind: 'stall', x: -6.4, z: 48.6, rotY: Math.PI / 2, height: 2.2 },
+      { kind: 'stallCart', x: -6.2, z: 57.8, rotY: -Math.PI / 2, height: 1.5 },
       { kind: 'bucket', x: 3.3, z: 51.2, rotY: 0.2, height: 0.45 },
       { kind: 'farmCrateApple', x: -23.2, z: 44.6, rotY: -0.3, height: 0.55 },
       { kind: 'farmCrateEmpty', x: -23.4, z: 58.6, rotY: 0.4, height: 0.5 },
@@ -760,11 +762,11 @@ export const CONFIG = {
       { kind: 'turnip', x: -27.4, z: 61.4, rotY: 0.3, height: 0.4 },
       { kind: 'pumpkin', x: -28.4, z: 61.0, rotY: -0.4, height: 0.4 },
       { kind: 'melon', x: -26.8, z: 60.2, rotY: 0.15, height: 0.35 },
-      // Far-west bed
-      { kind: 'dirtRow', x: -35.8, z: 50.6, rotY: 0.08, height: 0.08 },
-      { kind: 'wheat', x: -36.0, z: 51.4, rotY: 0.12, height: 0.9 },
-      { kind: 'wheatA', x: -35.2, z: 51.8, rotY: 0.05, height: 0.7 },
-      { kind: 'leafs', x: -35.4, z: 52.2, rotY: -0.18, height: 0.55 },
+      // Far-west bed (now south-west croft)
+      { kind: 'dirtRow', x: -29.0, z: 33.2, rotY: 0.08, height: 0.08 },
+      { kind: 'wheat', x: -29.2, z: 34.0, rotY: 0.12, height: 0.9 },
+      { kind: 'wheatA', x: -28.4, z: 34.4, rotY: 0.05, height: 0.7 },
+      { kind: 'leafs', x: -28.6, z: 34.8, rotY: -0.18, height: 0.55 },
     ],
     /** Hireable Rogue NPCs (remaining slots to partyHireableMax). */
     villagerCount: 5,
@@ -784,8 +786,8 @@ export const CONFIG = {
       {
         id: 'bench_west',
         kind: 'relax',
-        x: -4.3,
-        z: 55.4,
+        x: 4.9,
+        z: 55.2,
         faceYaw: 2.4,
         durationSec: [6, 12],
         exclusive: true,
@@ -827,8 +829,8 @@ export const CONFIG = {
       {
         id: 'walk_yard_w',
         kind: 'walk',
-        x: -6.2,
-        z: 50.4,
+        x: -3.8,
+        z: 47.2,
         faceYaw: -0.4,
         durationSec: [1.4, 2.8],
       },

@@ -462,6 +462,13 @@
       "runtimeScale": 7.0739,
       "notes": "native Y=0.0778m → campfireHeight=0.55m (scale 7.0739); measured from shipped campfire_stones.glb; XZ ring ~3.8m at that scale"
     },
+    "shipped-campfire-logs": {
+      "path": "apps/game/public/models/nature/campfire_logs.glb",
+      "nativeHeight": 0.0626,
+      "targetKey": "campfireHeight",
+      "runtimeScale": 7.0739,
+      "notes": "native Y=0.0626m; runtime matches stoneScale 7.0739 (~0.443m), not full campfireHeight"
+    },
     "shipped-animal-donkey": {
       "path": "apps/game/public/models/animals/Donkey.gltf",
       "nativeHeight": 1.38,

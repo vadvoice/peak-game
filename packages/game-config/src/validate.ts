@@ -1484,6 +1484,7 @@ export function assertGameConfig(config: GameConfig): void {
     'shipped-flag-blue',
     'shipped-flag-red',
     'shipped-campfire-stones',
+    'shipped-campfire-logs',
   ] as const;
   for (const id of requiredAssets) {
     const asset = SCALE_TABLE.assets[id];
