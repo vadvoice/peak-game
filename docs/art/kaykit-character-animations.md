@@ -41,7 +41,8 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `death` / `deathB` | `Death_A` / `Death_B` | General | KO (hold last frame) |
 | `pickup` | `PickUp` | General | Floor loot `E` |
 | `interact` | `Interact` | General | Chest / horse care / ambient |
-| `jumpFullShort` | `Jump_Full_Short` | MovementBasic | Phase A jump one-shot |
+| `jumpStart` / `jumpIdle` / `jumpLand` | `Jump_Start` / `Jump_Idle` / `Jump_Land` | MovementBasic | Hero jump suite (plant → air → land) |
+| `jumpFullShort` | `Jump_Full_Short` | MovementBasic | Loaded fallback; runtime uses the suite |
 | `dodgeForward` (+ L/R/Back) | `Dodge_*` | MovementAdvanced | Hero dash; allies Charge open (`dodgeForward`) |
 | `blocking` | `Melee_Blocking` | CombatMelee | Ally Hold brace `setBrace` (upper; legs live) |
 | `cheering` / `waving` | `Cheering` / `Waving` | Simulation | Ally order ack after hear delay |
@@ -64,7 +65,7 @@ Phase B ranged/magic needs `Rig_Medium_CombatRanged.glb` — see matrix. Other k
 | `Walking_C` | Third walk variant — casual / different stride length. |
 | `Running_A` | Standard run — alternate (not default). |
 | `Running_B` | Peak **default run / sprint profile** (kit has **no `Running_C`**). |
-| `Jump_Start` | Takeoff frame — play when leaving ground. |
+| `Jump_Start` | Takeoff coil + rise — plant, then hop. |
 | `Jump_Idle` | In-air loop — hold while airborne. |
 | `Jump_Land` | Landing recovery — play on touchdown before loco. |
 | `Jump_Full_Short` | Combined short hop — one-shot jump for small obstacles. |

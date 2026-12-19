@@ -563,7 +563,7 @@ Cheap character motion is a pile of safest defaults: instant speed, linear blend
 | Gait | Walk/run/strafe keep stride phase across blends; mixer `timeScale` follows actual speed |
 | Anticipation | Hero coil stays inside current `meleeCycle.windupMs`. Hostiles keep a longer telegraph |
 | Follow-through | Recover may play after control returns. Mash lock stays on the gameplay phase |
-| Jump | Prefer `Jump_Start` → `Jump_Idle` → `Jump_Land`; keep mesh squash (ADR-003) |
+| Jump | Shipped suite: plant **100 ms** → `Jump_Start` → `Jump_Idle` → `Jump_Land` (**180 ms** recover). Hop `jumpVelocity` **7.6**, air gravity **−18** (apex ~**1.60 m**). Keep mesh squash (ADR-003). World gravity stays **−22**. |
 | Staging | High follow cam + one focal bright (sun, hit flash, hostile glint) |
 | Sound | Whoosh / contact / land / step give weight. Silent apex = fail |
 

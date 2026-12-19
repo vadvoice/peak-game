@@ -82,8 +82,8 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 | No constant speed | Dash burst is eased. Walk/run hold a flat m/s while input is held | Accel / brake on start, stop, and sprint toggle. Yaw already lerps (`yawLerp` **12**) |
 | Gait continuity | Incoming loco clip **resets to t=0** when weight was 0. Blend is linear over **0.18 s** | Match **stride phase** (`target.time = source.phase * target.duration`). Ease weights (smoothstep), not a linear ramp |
 | Stride vs ground | `timeScale = speed / authored` with hand values walk **2.2**, run **5.5**, strafe **5.0**, clamp **0.65–1.55** | Measure planted-foot speed per clip once; keep the clamp |
-| Anticipation | Hero melee `clipStartAt` **0.08–0.18 s** skips pull-back. Procedural strike lean covers some of it. Dash plants for `windupMs` **70** on the `Dodge_*` coil | Keep short hero wind-up; **do not skip** the authored coil if it still fits `windupMs`. Hostiles keep long wind-up |
-| Follow-through | Hero/ally `clipEndAt` cuts recover (**0.55–0.72 s**). Land uses mesh squash (`impulseLand`). Dash recover **90 ms** lets `Dodge_*` settle | Let recover play; unlock next input at `recoverMs`. Jump: prefer `Jump_Start` → `Jump_Idle` → `Jump_Land` over `Jump_Full_Short` alone |
+| Anticipation | Hero melee `clipStartAt` **0.08–0.18 s** skips pull-back. Procedural strike lean covers some of it. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up; **do not skip** the authored coil if it still fits `windupMs`. Hostiles keep long wind-up |
+| Follow-through | Hero/ally `clipEndAt` cuts recover (**0.55–0.72 s**). Land uses `Jump_Land` + mesh squash (`impulseLand`). Dash recover **90 ms** lets `Dodge_*` settle. Jump land recover **180 ms** then loco | Let recover play; unlock next input at recover. Jump suite is shipped |
 | Overlap | Upper/lower split exists. Cape/sash are mesh, not sim | Legs lead on loco; torso/weapon settle later. Secondary sash/cloak is later, after gait is clean |
 | Squash & stretch | Jump stretch / land squash on `visualRoot` (ADR-003 rest ×) | Keep. Never scale the mixer root to `(1,1,1)` |
 | Staging / silhouette | High follow cam; squash proportions | Strong poses must read from above-behind. Hit flash + wind-up glint are the focal brights |
@@ -145,6 +145,7 @@ If a field is blank, the runtime will pick the safest default — that is the ch
 apps/game/src/units/characterAnimator.ts   mixer, loco weights, playFull / playUpper, brace
 apps/game/src/feel/proceduralMotion.ts     lean, bob, jump/land squash, strike / dash overlay
 apps/game/src/player/dash.ts               Hetman dash FSM (wind-up / burst / recover)
+apps/game/src/player/jump.ts               Hetman jump FSM (plant / rise / air / land)
 apps/game/src/player/mainCharacterController.ts  hero speed, jump, melee clip windows, dash wiring
 apps/game/src/units/allyCombatFeel.ts      ally melee / hit / death playback
 apps/game/src/units/enemy.ts               hostile wind-up clip scale
@@ -165,7 +166,7 @@ Hitstop passes `dt = 0` so the pose holds. `prefers-reduced-motion` skips squash
 
 | Namespace | Keys | Role |
 | --- | --- | --- |
-| `CONFIG.player` | `walkSpeed`, `sprintSpeed`, `yawLerp`, `dash.*` | Ground speeds, facing ease, dash wind-up / ease |
+| `CONFIG.player` | `walkSpeed`, `sprintSpeed`, `yawLerp`, `jumpVelocity`, `jump.*`, `dash.*` | Ground speeds, facing ease, hop / plant / hang / land, dash wind-up / ease |
 | `CONFIG.combat.meleeCycle.steps[]` | `windupMs`, `activeMs`, `recoverMs`, `clipStartAt`, `clipEndAt`, `clipTimeScale` | Hero / ally strike windows |
 | `CONFIG.enemy` | `windupMs`, `attackClip.clipStartAt/StrikeAt/EndAt` | Hostile telegraph + clip fit |
 | `CONFIG.juice.motion` | lean, bob, breath, jump/land squash | Procedural `visualRoot` |
@@ -182,7 +183,7 @@ Do these in order. Each step is playable alone.
 2. **Gait phase + eased blend** — stop resetting walk/run to frame 0; smoothstep weights; keep strafe/back.
 3. **Measured stride** — replace guessed authored paces with planted-foot measurement.
 4. **Strike windows** — restore visible coil and recover inside existing `windupMs` / `recoverMs`; keep mash lock.
-5. **Jump suite** — `Jump_Start` / `Jump_Idle` / `Jump_Land` with existing squash; `Jump_Full_Short` remains a short-hop fallback.
+5. **Jump suite** — shipped: plant `Jump_Start` → `Jump_Idle` → `Jump_Land` with existing squash; `Jump_Full_Short` remains a short-hop fallback.
 6. **Idle variety** — `Idle_B` seed on non-hero Rig_Medium actors.
 7. **Step SFX on contact** — dirt step when the gait plants, still throttled.
 

@@ -1,6 +1,6 @@
 # Main hero — KayKit verb map
 
-Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Playback quality (ease, anticipation, follow-through): [animation-principles.md](animation-principles.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts`.
+Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Playback quality (ease, anticipation, follow-through): [animation-principles.md](animation-principles.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts` + `apps/game/src/player/jump.ts`.
 
 **Pack fact:** MovementBasic has `Walking_A|B|C` and `Running_A|B` only — **no `Running_C`**. “Run profile C” → `Running_B` (+ sprint = higher `timeScale` via speed).
 
@@ -25,7 +25,7 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 | **Walk backward** | `Walking_Backwards` | MovementAdvanced | Wired — body faces camera; S |
 | **Strafe** | `Running_Strafe_Left`, `Running_Strafe_Right` | MovementAdvanced | Wired — body faces camera; A/D |
 | **Sneak / crouch / crawl** | `Sneaking`, `Crouching`, `Crawling` | MovementAdvanced | Optional hub/stealth |
-| **Jump** | `Jump_Start` → `Jump_Idle` → `Jump_Land` (or `Jump_Full_Short`) | MovementBasic | Clips loaded — runtime Phase A still plays `Jump_Full_Short`; suite is the principles target |
+| **Jump** | `Jump_Start` → `Jump_Idle` → `Jump_Land` | MovementBasic | Shipped — plant `100 ms` then hop; walk-off skips plant; `Jump_Full_Short` fallback only |
 | **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` for the **0.40 s** verb | MovementAdvanced | Shipped — clip-timed plant / burst / recover; `timeScale` ≈ 1 |
 | **Pickup** | **`PickUp`** | General | Shipped — loot / `E` |
 | **Interact / use** | `Interact`, `Use_Item` | General | Chest, doors, horse care |
@@ -99,7 +99,8 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` |
 | `death` / `deathB` | `Death_A` / `Death_B` |
 | `pickup` / `interact` / `useItem` / `throw` | `PickUp` / `Interact` / `Use_Item` / `Throw` |
-| `jumpFullShort` (+ suite) | `Jump_Full_Short` (+ Start/Idle/Land) |
+| `jumpStart` / `jumpIdle` / `jumpLand` | `Jump_Start` / `Jump_Idle` / `Jump_Land` |
+| `jumpFullShort` | `Jump_Full_Short` (fallback only) |
 | `dodgeForward` (+ L/R/Back) | `Dodge_*` |
 | `lieDown` / `lieIdle` / `lieStandUp` | `Lie_*` |
 | `sitIdle` / `sitChairDown` / `sitChairStandUp` | `Sit_Chair_*` |
