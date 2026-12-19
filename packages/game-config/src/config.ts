@@ -162,6 +162,19 @@ export const CONFIG = {
           clipRecoverAt: 1.35,
           clipTimeScale: 1.532,
         },
+        {
+          id: 'jumpChop',
+          side: 'center',
+          clip: 'jumpChop',
+          windupMs: 260,
+          activeMs: 90,
+          recoverMs: 99,
+          stepDistanceM: 0.34,
+          damageScale: 1.05,
+          clipStrikeAt: 0.733,
+          clipRecoverAt: 1.267,
+          clipTimeScale: 2.819,
+        },
       ],
       twoHandSteps: [
         {

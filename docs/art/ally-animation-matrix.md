@@ -18,7 +18,7 @@ Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/allyC
 | **Hold brace** | `Melee_Blocking` (upper) | `setBrace(true)` while settled on arc | `hostOrders` Hold |
 | **Hold riposte** | `Melee_Block_Attack` | `playUpper` on first melee step | `tickAllyAttack` Hold |
 | **Hold block hit** | `Melee_Block_Hit` | `playUpper` while `isGuarding` | `ally.takeHit` |
-| **Melee pool** | 1H random `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` (allies carry the 1H sword) | `playUpper` from `t=0` through `clipRecoverAt` via `allyCombatFeel` | `tickAllyAttack` |
+| **Melee pool** | 1H random `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` / `jumpChop` (allies carry the 1H sword) | `playUpper` from `t=0` through `clipRecoverAt`; `jumpChop` uses `playFull` so the leap reads | `tickAllyAttack` |
 | **Hit** | `Hit_A` / `Hit_B` | `playUpper` if moving, else `playFull`; guard → `blockHit` | `allyCombatFeel.playAllyHit` |
 | **Death** | `Death_A` / `Death_B` | `playFull` + `hold` | `ally.takeHit` → 0 HP |
 
@@ -40,8 +40,9 @@ Allies keep the default 1H sword, so they use `CONFIG.combat.meleeCycle.oneHandS
 | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
 | `sliceD` | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` |
 | `stab1h` | `stab1h` | `Melee_1H_Attack_Stab` |
+| `jumpChop` | `jumpChop` | `Melee_1H_Attack_Jump_Chop` |
 
-KayKit 1.1 Rig_Medium has one kick clip. Allies keep this 1H pool with the hero. `Jump_Chop` stays out — it is a leap, and allies still `playUpper`.
+KayKit 1.1 Rig_Medium has one kick clip. Allies keep this 1H pool with the hero. `jumpChop` plays `playFull` (hips/legs carry the hop); other pool clips stay `playUpper`.
 
 Damage = `CONFIG.combat.allyDamage × step.damageScale`. Horn buff scales Charge cooldown / upper `timeScale` via `hornMeleeMult`.
 

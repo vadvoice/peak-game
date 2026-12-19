@@ -50,6 +50,7 @@ One button picks a random clip from the weapon-class pool (phase lock + no immed
 | 1H default sword / bronze saber | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
 | 1H default sword / bronze saber | `sliceD` | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` |
 | 1H default sword / bronze saber | `stab1h` | `stab1h` | `Melee_1H_Attack_Stab` |
+| 1H default sword / bronze saber | `jumpChop` | `jumpChop` | `Melee_1H_Attack_Jump_Chop` |
 | 2H bronze axe | `stab2h` | `stab2h` | `Melee_2H_Attack_Stab` |
 | 2H bronze axe | `spinning2h` | `spinning2h` | `Melee_2H_Attack_Spinning` |
 | 2H bronze axe | `chop2h` | `chop2h` | `Melee_2H_Attack_Chop` |
@@ -58,7 +59,7 @@ One button picks a random clip from the weapon-class pool (phase lock + no immed
 
 **Kick inventory (KayKit Character Animations 1.1):** Rig_Medium CombatMelee ships one kick — `Melee_Unarmed_Attack_Kick`. There is no `Kick_B` or second Medium kick. Rig_Large `Melee_Unarmed_Kick` is a different rest pose and does not play on the Adventurer Medium rig. The 1H pool therefore keeps this single kick and adds the grounded 1H sword swings. Allies share `oneHandSteps`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md).
 
-**Skipped:** `Melee_1H_Attack_Jump_Chop` lifts hips ~0.74 m / feet ~0.87 m; hero melee is a grounded plant (`playFull`) and allies `playUpper`, so the leap would float. Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` uses a **390 ms** coil so `clipTimeScale` stays ≤ 3.
+**Jump chop:** `Melee_1H_Attack_Jump_Chop` is in the 1H pool. The clip hops hips ~0.67 m / feet ~0.87 m, lands, then chops. Hero melee stays on the grounded plant FSM — `playFull` shows the hop, the capsule does not take jump velocity. Windup **260 ms** lands `clipStrikeAt` **0.733** on the landing chop (`clipTimeScale` **2.819**). Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` uses a **390 ms** coil so `clipTimeScale` stays ≤ 3.
 
 Config: `CONFIG.combat.meleeCycle.oneHandSteps` / `twoHandSteps`. Playback: **`playFull` from `t=0` through `clipRecoverAt`**. The hero plants (`plantMs` **80**), steps on the active window, and holds yaw for the verb. Weapon damage scale applies to every pool step. Fight swings draw no slash ribbon or ground sector. Runtime: `apps/game/src/player/melee.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
 
@@ -104,7 +105,7 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
 | `idle` | `Idle_A` |
 | `walk` | `Walking_B` |
 | `run` | `Running_B` |
-| `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` | Random 1H melee pool (hero + allies) |
+| `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` / `jumpChop` | Random 1H melee pool (hero + allies) |
 | `stab2h` / `spinning2h` / `chop2h` / `slice2h` / `spin2h` | Random 2H melee pool (hero axe) |
 | `chop` | Also shield-guard hostile tell |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` |

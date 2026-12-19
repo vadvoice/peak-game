@@ -70,6 +70,7 @@ const STEPS = [
   { id: 'sliceH', clip: 'Melee_1H_Attack_Slice_Horizontal', windupMs: 220 },
   { id: 'sliceD', clip: 'Melee_1H_Attack_Slice_Diagonal', windupMs: 240 },
   { id: 'stab1h', clip: 'Melee_1H_Attack_Stab', windupMs: 250 },
+  { id: 'jumpChop', clip: 'Melee_1H_Attack_Jump_Chop', windupMs: 260 },
   { id: 'stab2h', clip: 'Melee_2H_Attack_Stab', windupMs: 280 },
   { id: 'spinning2h', clip: 'Melee_2H_Attack_Spinning', windupMs: 220 },
   { id: 'chop2h', clip: 'Melee_2H_Attack_Chop', windupMs: 280 },

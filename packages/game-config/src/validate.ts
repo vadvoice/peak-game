@@ -157,6 +157,7 @@ export function assertGameConfig(config: GameConfig): void {
       'sliceH',
       'sliceD',
       'stab1h',
+      'jumpChop',
     ]);
     const twoHandClips = new Set([
       'stab2h',

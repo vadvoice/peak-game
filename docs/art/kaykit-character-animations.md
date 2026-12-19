@@ -35,6 +35,7 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | 1H hero/ally melee pool |
 | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | 1H hero/ally melee pool |
 | `stab1h` | `Melee_1H_Attack_Stab` | CombatMelee | 1H hero/ally melee pool |
+| `jumpChop` | `Melee_1H_Attack_Jump_Chop` | CombatMelee | 1H hero/ally melee pool; mesh hops, capsule stays grounded |
 | `stab2h` | `Melee_2H_Attack_Stab` | CombatMelee | 2H hero melee pool + two-hand brute windup |
 | `spinning2h` | `Melee_2H_Attack_Spinning` | CombatMelee | 2H hero melee pool |
 | `chop2h` | `Melee_2H_Attack_Chop` | CombatMelee | 2H hero melee pool |
@@ -157,7 +158,7 @@ Phase B ranged/magic needs `Rig_Medium_CombatRanged.glb` — see matrix. Other k
 | `Melee_1H_Attack_Slice_Horizontal` | Side 1H slash — 1H hero/ally pool; used in game. |
 | `Melee_1H_Attack_Slice_Diagonal` | Diagonal 1H slash — 1H hero/ally pool; used in game. |
 | `Melee_1H_Attack_Stab` | Forward thrust — 1H hero/ally pool; used in game. |
-| `Melee_1H_Attack_Jump_Chop` | Leap then chop — not loaded. Hips rise ~0.74 m, so it does not fit the grounded melee plant. |
+| `Melee_1H_Attack_Jump_Chop` | Leap then landing chop — 1H hero/ally pool. Played in-place on the grounded melee plant: mesh hops, capsule stays down. Strike is the chop after the feet land. |
 | `Melee_2H_Idle` | Combat ready with two-hand weapon — guard stance loop. |
 | `Melee_2H_Attack_Chop` | Two-hand vertical chop — 2H hero pool; used in game. |
 | `Melee_2H_Attack_Slice` | Two-hand horizontal sweep — 2H hero pool; used in game. |

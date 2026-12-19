@@ -103,6 +103,7 @@ export type MeleeCycleClip =
   | 'sliceH'
   | 'sliceD'
   | 'stab1h'
+  | 'jumpChop'
   | 'stab2h'
   | 'spinning2h'
   | 'chop2h'

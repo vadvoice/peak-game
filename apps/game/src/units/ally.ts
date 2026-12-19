@@ -13,6 +13,7 @@ import {
   type ProceduralMotion,
 } from '../feel/proceduralMotion';
 import {
+  meleePoolSteps,
   type Damageable,
   type HitResult,
   type MeleeHit,
@@ -100,6 +101,11 @@ export function cancelAllySwing(ally: Ally): void {
   ally.attackTimer = -1;
   ally.attackHitDone = true;
   ally.animator.releaseUpperOneShot();
+  const steps = meleePoolSteps(false);
+  const step = steps[Math.min(ally.meleePoolIndex, steps.length - 1)];
+  if (step?.id === 'jumpChop') {
+    ally.animator.releaseFullBodyOneShot(0.1);
+  }
 }
 
 let knightTemplate: THREE.Object3D | null = null;

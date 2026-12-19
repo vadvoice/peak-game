@@ -17,13 +17,16 @@ export function playAllyMeleeStep(
 ): void {
   const clip = step.clip as OneShotName;
   const scale = opts.timeScale ?? step.clipTimeScale;
-  animator.playUpper(clip, {
+  const optsPlay = {
     startAt: 0,
     timeScale: scale,
     fadeIn: 0.05,
     fadeOut: 0.12,
     endAt: step.clipRecoverAt,
-  });
+  };
+  // Leap lives on hips/legs; playUpper would drop the hop.
+  if (step.id === 'jumpChop') animator.playFull(clip, optsPlay);
+  else animator.playUpper(clip, optsPlay);
 }
 
 export function playAllyHit(

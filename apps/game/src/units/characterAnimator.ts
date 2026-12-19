@@ -22,6 +22,8 @@ export type CharacterClips = {
   sliceD: THREE.AnimationClip;
   /** Forward 1H thrust — 1H hero/ally pool. */
   stab1h: THREE.AnimationClip;
+  /** Leap then chop — 1H hero/ally pool. Mesh hops; capsule stays grounded. */
+  jumpChop: THREE.AnimationClip;
   /** Two-hand stab — 2H hero pool + brute windup. */
   stab2h: THREE.AnimationClip;
   /** Two-hand spinning — 2H hero pool. */
@@ -87,6 +89,7 @@ export type OneShotName =
   | 'sliceH'
   | 'sliceD'
   | 'stab1h'
+  | 'jumpChop'
   | 'stab2h'
   | 'spinning2h'
   | 'chop2h'
@@ -288,6 +291,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     sliceH: find(melee.animations, 'Melee_1H_Attack_Slice_Horizontal'),
     sliceD: find(melee.animations, 'Melee_1H_Attack_Slice_Diagonal'),
     stab1h: find(melee.animations, 'Melee_1H_Attack_Stab'),
+    jumpChop: find(melee.animations, 'Melee_1H_Attack_Jump_Chop'),
     stab2h: find(melee.animations, 'Melee_2H_Attack_Stab'),
     spinning2h: find(melee.animations, 'Melee_2H_Attack_Spinning'),
     chop2h: find(melee.animations, 'Melee_2H_Attack_Chop'),
