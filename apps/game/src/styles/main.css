@@ -528,7 +528,7 @@ canvas {
   background-size: cover;
   background-position: center 35%;
   background-repeat: no-repeat;
-  transform-origin: 50% 55%;
+  transform-origin: var(--hearth-x, 50%) var(--hearth-y, 55%);
   animation: titleWatchDrift 55s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -542,14 +542,14 @@ canvas {
   }
 }
 
-/* Campfire ember field — anchored over plate fire accent, above veil. */
+/* Campfire ember field — % from bindTitleArtAnchor (cover + image UV). */
 .title-hearth {
   position: absolute;
-  z-index: 2;
-  left: 46%;
-  top: 54%;
-  width: min(42vw, 22rem);
-  height: min(28vw, 14rem);
+  z-index: 1;
+  left: var(--hearth-x, 50%);
+  top: var(--hearth-y, 55%);
+  width: var(--hearth-w, 12rem);
+  height: var(--hearth-h, 7.5rem);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -704,6 +704,20 @@ canvas {
     rgba(18, 10, 6, 0.35) 40%,
     rgba(12, 6, 4, 0.88) 78%,
     rgba(10, 5, 3, 0.96) 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse var(--title-fire-rx, 14%) var(--title-fire-ry, 10%) at
+      var(--title-fire-x, 46%) var(--title-fire-y, 54%),
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 55%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    ellipse var(--title-fire-rx, 14%) var(--title-fire-ry, 10%) at
+      var(--title-fire-x, 46%) var(--title-fire-y, 54%),
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 55%,
+    #000 100%
   );
 }
 

@@ -28,6 +28,8 @@ const PHASE_WEIGHT: Record<BootPhaseId, number> = {
   background: 0,
 };
 
+import { bindTitleArtAnchor } from './titleArtAnchor';
+
 export type GameShell = {
   root: HTMLElement;
   setPhase: (phase: BootPhaseId, localProgress?: number) => void;
@@ -63,6 +65,7 @@ export function createGameShell(parent: HTMLElement): GameShell {
     ember.className = 'title-ember';
     hearth.appendChild(ember);
   }
+  plate.appendChild(hearth);
 
   const veil = document.createElement('div');
   veil.className = 'title-veil';
@@ -100,9 +103,15 @@ export function createGameShell(parent: HTMLElement): GameShell {
   track.appendChild(fill);
 
   panel.append(brand, tagline, playBtn, status, track);
-  // Hearth above veil so embers read over the bottom darken (still under panel).
-  root.append(art, veil, hearth, panel);
+  root.append(art, veil, panel);
   parent.appendChild(root);
+
+  const stopTitleAnchor = bindTitleArtAnchor({
+    plate,
+    hearth,
+    shell: root,
+    veil,
+  });
 
   let playing = false;
   let ready = false;
@@ -169,6 +178,7 @@ export function createGameShell(parent: HTMLElement): GameShell {
   const enterPlaying = (): void => {
     if (playing) return;
     playing = true;
+    stopTitleAnchor();
     root.classList.add('is-playing');
     root.setAttribute('aria-hidden', 'true');
     playBtn.disabled = true;
