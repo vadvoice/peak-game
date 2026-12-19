@@ -15,6 +15,8 @@ export {
   checkFaunaSpawnPlacement,
   distHireHub,
   distPOI,
+  inRiverBank,
+  riverCenterX,
   wildness,
 } from './faunaPlacement';
 export type { FaunaPlacementError } from './faunaPlacement';
@@ -34,6 +36,8 @@ export type {
 export type {
   AtmosphereConfig,
   CameraConfig,
+  CampConfig,
+  CampSitSlot,
   CombatConfig,
   DestructiblesConfig,
   DistanceMassConfig,
@@ -48,6 +52,7 @@ export type {
   FaunaTemperament,
   FogConfig,
   GameConfig,
+  GroundPaintConfig,
   HpConfig,
   HubActivityKind,
   HubActivityPoi,
@@ -73,6 +78,7 @@ export type {
   LootChestPlace,
   LootConfig,
   MotionFeelConfig,
+  NearCoverConfig,
   OrdersConfig,
   OverlookConfig,
   OverlookTriggerAabb,

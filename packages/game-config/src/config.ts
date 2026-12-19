@@ -643,77 +643,128 @@ export const CONFIG = {
     },
   },
   spawn: {
-    /** South hire hub on elongated strip (P4); path runs −Z to fort gate. */
-    mainCharacter: { x: 0, y: 1.5, z: 48 },
+    /** Hero sit slot south of the camp fire; y is capsule leftover. */
+    mainCharacter: { x: -9, y: 1.5, z: 69.85 },
   },
   /**
-   * Village hire hub (Stage 3 / P4) — spacious irregular khutir.
-   * House centers ≥12 m apart (~8 m footprint → ≥4 m walk gaps).
-   * Path corridor (|x| ≲ 3.5) stays open for spawn → fort.
+   * South-hub campfire start. Village / well lie north (−Z) of the fire.
+   * Hero sits south of the fire facing it; allies fill the remaining ring.
+   */
+  camp: {
+    fire: { x: -9, z: 68 },
+    sitRadiusM: 1.85,
+    heroSit: { x: -9, z: 69.85, rotY: Math.PI },
+    allySits: [
+      { x: -7.241, z: 68.572, rotY: 4.3982 },
+      { x: -7.913, z: 66.503, rotY: 5.6549 },
+      { x: -10.087, z: 66.503, rotY: 6.9115 },
+      { x: -10.759, z: 68.572, rotY: 8.1681 },
+    ],
+  },
+  /** Heightfield macro paint + one tiling detail (runtime consumes; no second ground). */
+  groundPaint: {
+    grassColor: 0x6d7a3c,
+    earthColor: 0x9a7a48,
+    pathColor: 0xb89858,
+    bankColor: 0x6b5a3c,
+    yardColor: 0xa68450,
+    slopeRockColor: 0x8a7860,
+    detailTileSize: 256,
+    detailWorldScale: 2.5,
+    detailStrength: 0.22,
+    laneHalfWidthM: 1.4,
+  },
+  /** Near-camera short cover; paint carries the far grass read. */
+  nearCover: {
+    fullRadiusM: 18,
+    fadeRadiusM: 40,
+    maxInstances: 700,
+    bladeHeightM: 0.28,
+    castShadow: false,
+  },
+  /**
+   * Village hire hub (Stage 3 / P4) — irregular khutir facing the well.
+   * House centers ≥12 m apart. Path |x| ≲ 3.5 stays open.
+   * East crofts dropped: river bank at hub z failed the channel test.
    */
   hub: {
-    well: { x: 0.5, z: 52 },
+    well: { x: 0.6, z: 53.2 },
     houses: [
-      { x: -13.0, z: 50.0, rotY: 0.45 },
-      { x: -12.0, z: 64.0, rotY: 1.05 },
-      { x: -11.0, z: 36.0, rotY: -0.3 },
-      { x: 13.0, z: 53.0, rotY: -0.65 },
-      { x: 12.0, z: 39.0, rotY: -1.2 },
+      { x: -14.2, z: 46.8, rotY: 1.1626 },
+      { x: -15.0, z: 59.4, rotY: 1.9491 },
+      /** Nudged south from 38.5 so centers stay ≥12 m from the west-maidan izba. */
+      { x: -13.8, z: 34.4, rotY: 0.6536 },
+      /** Nudged east from 12.4 so the chest row keeps ~1 m walk gap. */
+      { x: 13.0, z: 44.2, rotY: -0.943 },
+      /** Nudged west from 13.0 so the rotated footprint leaves the river bank. */
+      { x: 10.8, z: 57.6, rotY: -1.9781 },
     ],
     landmarks: [
-      { kind: 'market', x: 1.5, z: 61.5, rotY: 0.25 },
-      { kind: 'lumbermill', x: -22.0, z: 52.0, rotY: 0.55 },
+      /** South of well, east of path, south of the NE izba. */
+      { kind: 'market', x: 8.4, z: 68.2, rotY: 0.05 },
+      /** Nudged west from −23.5 so the mill AABB clears west izba footprints. */
+      { kind: 'lumbermill', x: -26.4, z: 51.5, rotY: 0.45 },
     ],
     farmPlots: [
-      // East croft
-      { x: 20.0, z: 52.0, rotY: 0.15 },
-      { x: 19.0, z: 60.0, rotY: -0.4 },
-      { x: 22.5, z: 56.0, rotY: 0.05 },
-      // West croft (lumbermill lane)
-      { x: -20.0, z: 46.5, rotY: -0.2 },
-      { x: -21.0, z: 54.0, rotY: 0.35 },
+      { x: -27.2, z: 43.2, rotY: -0.18 },
+      { x: -27.6, z: 60.6, rotY: 0.28 },
+      { x: -35.6, z: 51.4, rotY: 0.08 },
     ],
-    // Croft rings deferred — Kenney segments at ±17–23 sat next to izbas.
-    // Porch yard rails stay as KayKit house BrownDark (visual dress).
-    fences: [],
+    /** Kenney plank rings around west farm beds; east walk gaps; off izba porches. */
+    fences: [
+      // South croft bed (−27.2, 43.2) — north gap toward mill lane
+      { kind: 'planks', x: -29.0, z: 39.7, rotY: 0 },
+      { kind: 'planks', x: -25.5, z: 39.7, rotY: 0 },
+      { kind: 'planks', x: -30.8, z: 41.6, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -30.8, z: 45.0, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -23.6, z: 41.4, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -29.2, z: 46.7, rotY: 0 },
+      // North croft bed (−27.6, 60.6) — south gap toward mill
+      { kind: 'planks', x: -29.4, z: 64.1, rotY: 0 },
+      { kind: 'planks', x: -25.9, z: 64.1, rotY: 0 },
+      { kind: 'planks', x: -31.2, z: 62.2, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -31.2, z: 58.8, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -24.0, z: 62.3, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -29.5, z: 57.1, rotY: 0 },
+      // West croft bed (−35.6, 51.4) — east gap toward mill
+      { kind: 'planks', x: -37.4, z: 47.9, rotY: 0 },
+      { kind: 'planks', x: -33.9, z: 47.9, rotY: 0 },
+      { kind: 'planks', x: -37.4, z: 54.9, rotY: 0 },
+      { kind: 'planks', x: -33.9, z: 54.9, rotY: 0 },
+      { kind: 'planks', x: -39.2, z: 50.0, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -39.2, z: 53.0, rotY: Math.PI / 2 },
+      { kind: 'planks', x: -32.0, z: 49.6, rotY: Math.PI / 2 },
+    ],
     props: [
-      { kind: 'bench', x: -4.5, z: 55.5, rotY: 2.6, height: 0.55 },
-      { kind: 'anvil', x: 5.5, z: 47.5, rotY: -0.9, height: 0.75 },
-      { kind: 'wagon', x: -5.5, z: 42.5, rotY: 0.35, height: 1.35 },
-      { kind: 'stall', x: 4.5, z: 62.5, rotY: -0.35, height: 2.2 },
-      { kind: 'stallCart', x: -1.5, z: 63.0, rotY: 0.5, height: 1.5 },
-      { kind: 'bucket', x: 1.5, z: 51.0, rotY: 0.2, height: 0.45 },
-      { kind: 'farmCrateApple', x: 15.5, z: 51.0, rotY: -0.35, height: 0.55 },
-      { kind: 'farmCrateEmpty', x: 16.2, z: 49.8, rotY: 0.5, height: 0.5 },
-      { kind: 'barrelApples', x: 15.8, z: 54.0, rotY: 0.3, height: 0.95 },
+      { kind: 'bench', x: -4.6, z: 56.0, rotY: 2.4, height: 0.55 },
+      { kind: 'anvil', x: 5.8, z: 50.4, rotY: -0.8, height: 0.75 },
+      { kind: 'wagon', x: -6.0, z: 37.2, rotY: 0.2, height: 1.35 },
+      { kind: 'stall', x: 4.7, z: 68.2, rotY: Math.PI / 2, height: 2.2 },
+      { kind: 'stallCart', x: 12.2, z: 68.2, rotY: -Math.PI / 2, height: 1.5 },
+      { kind: 'bucket', x: 3.3, z: 51.2, rotY: 0.2, height: 0.45 },
+      { kind: 'farmCrateApple', x: -23.2, z: 44.6, rotY: -0.3, height: 0.55 },
+      { kind: 'farmCrateEmpty', x: -23.4, z: 58.6, rotY: 0.4, height: 0.5 },
+      { kind: 'barrelApples', x: -20.7, z: 53.4, rotY: 0.25, height: 0.95 },
     ],
     crops: [
-      // East croft — wheat / garden mix
-      { kind: 'dirtRow', x: 21.5, z: 50.0, rotY: 0.15, height: 0.08 },
-      { kind: 'wheat', x: 22.0, z: 52.0, rotY: 0.2, height: 0.9 },
-      { kind: 'wheatA', x: 23.0, z: 53.2, rotY: 0.05, height: 0.7 },
-      { kind: 'wheat', x: 22.5, z: 54.0, rotY: 0.1, height: 0.85 },
-      { kind: 'leafs', x: 21.2, z: 55.2, rotY: -0.15, height: 0.55 },
-      { kind: 'carrot', x: 20.0, z: 56.5, rotY: -0.3, height: 0.45 },
-      { kind: 'turnip', x: 19.2, z: 57.8, rotY: 0.25, height: 0.4 },
-      { kind: 'wheat', x: 21.0, z: 58.5, rotY: -0.3, height: 0.8 },
-      { kind: 'dirtRow', x: 20.5, z: 61.0, rotY: -0.35, height: 0.08 },
-      { kind: 'pumpkin', x: 18.5, z: 61.5, rotY: 0.4, height: 0.4 },
-      { kind: 'melon', x: 19.8, z: 62.2, rotY: -0.2, height: 0.35 },
-      { kind: 'corn', x: 23.5, z: 56.5, rotY: 0.1, height: 1.15 },
-      { kind: 'corn', x: 24.0, z: 58.0, rotY: -0.05, height: 1.1 },
-      // West croft — corn + root veg near lumbermill
-      { kind: 'dirtRow', x: -20.5, z: 45.5, rotY: -0.2, height: 0.08 },
-      { kind: 'corn', x: -21.0, z: 47.0, rotY: -0.15, height: 1.15 },
-      { kind: 'corn', x: -21.5, z: 48.8, rotY: 0.1, height: 1.2 },
-      { kind: 'wheatA', x: -20.0, z: 50.5, rotY: 0.2, height: 0.65 },
-      { kind: 'leafs', x: -19.5, z: 52.0, rotY: -0.25, height: 0.5 },
-      { kind: 'turnip', x: -21.5, z: 53.0, rotY: 0.35, height: 0.4 },
-      { kind: 'wheat', x: -22.0, z: 54.5, rotY: 0.3, height: 0.85 },
-      { kind: 'carrot', x: -20.5, z: 55.5, rotY: -0.4, height: 0.42 },
-      { kind: 'melon', x: -19.0, z: 56.5, rotY: 0.15, height: 0.35 },
-      { kind: 'dirtRow', x: -21.0, z: 57.5, rotY: 0.35, height: 0.08 },
-      { kind: 'pumpkin', x: -22.5, z: 52.5, rotY: -0.5, height: 0.4 },
+      // South west bed
+      { kind: 'dirtRow', x: -27.4, z: 42.4, rotY: -0.18, height: 0.08 },
+      { kind: 'corn', x: -27.8, z: 43.0, rotY: -0.15, height: 1.15 },
+      { kind: 'corn', x: -26.6, z: 43.6, rotY: 0.1, height: 1.2 },
+      { kind: 'wheatA', x: -27.0, z: 44.0, rotY: 0.2, height: 0.65 },
+      { kind: 'carrot', x: -26.4, z: 42.8, rotY: -0.35, height: 0.42 },
+      // North west bed
+      { kind: 'dirtRow', x: -27.8, z: 59.8, rotY: 0.28, height: 0.08 },
+      { kind: 'wheat', x: -28.2, z: 60.4, rotY: 0.22, height: 0.85 },
+      { kind: 'leafs', x: -27.0, z: 60.8, rotY: -0.2, height: 0.5 },
+      { kind: 'turnip', x: -27.4, z: 61.4, rotY: 0.3, height: 0.4 },
+      { kind: 'pumpkin', x: -28.4, z: 61.0, rotY: -0.4, height: 0.4 },
+      { kind: 'melon', x: -26.8, z: 60.2, rotY: 0.15, height: 0.35 },
+      // Far-west bed
+      { kind: 'dirtRow', x: -35.8, z: 50.6, rotY: 0.08, height: 0.08 },
+      { kind: 'wheat', x: -36.0, z: 51.4, rotY: 0.12, height: 0.9 },
+      { kind: 'wheatA', x: -35.2, z: 51.8, rotY: 0.05, height: 0.7 },
+      { kind: 'leafs', x: -35.4, z: 52.2, rotY: -0.18, height: 0.55 },
     ],
     /** Hireable Rogue NPCs (remaining slots to partyHireableMax). */
     villagerCount: 5,
@@ -726,34 +777,34 @@ export const CONFIG = {
     walkSpeed: 1.35,
     /**
      * Stand poses clear of solid props (see hub.props). Walks stay in open
-     * yards — avoid houses, market, farm, fences, stalls.
+     * yards — avoid houses, market, farm, fences, stalls, camp sit ring.
      * horseCare uses wagon stand-in (no horse mesh in local kits).
      */
     activities: [
       {
         id: 'bench_west',
         kind: 'relax',
-        x: -4.2,
-        z: 55.0,
-        faceYaw: 2.6,
+        x: -4.3,
+        z: 55.4,
+        faceYaw: 2.4,
         durationSec: [6, 12],
         exclusive: true,
       },
       {
         id: 'anvil_east',
         kind: 'blacksmith',
-        x: 6.1,
-        z: 47.0,
-        faceYaw: -0.9,
+        x: 6.4,
+        z: 49.8,
+        faceYaw: -0.8,
         durationSec: [5, 10],
         exclusive: true,
       },
       {
         id: 'wagon_hitch',
         kind: 'horseCare',
-        x: -6.1,
-        z: 41.0,
-        faceYaw: 0.35,
+        x: -6.6,
+        z: 35.6,
+        faceYaw: 0.2,
         durationSec: [5, 9],
         exclusive: true,
       },
@@ -776,32 +827,32 @@ export const CONFIG = {
       {
         id: 'walk_yard_w',
         kind: 'walk',
-        x: -6.0,
-        z: 50.0,
+        x: -6.2,
+        z: 50.4,
         faceYaw: -0.4,
         durationSec: [1.4, 2.8],
       },
       {
         id: 'walk_maidan',
         kind: 'walk',
-        x: -0.5,
-        z: 55.5,
+        x: -0.4,
+        z: 56.4,
         faceYaw: 0.2,
         durationSec: [1.4, 2.8],
       },
       {
         id: 'walk_east_gap',
         kind: 'walk',
-        x: 6.5,
-        z: 51.0,
+        x: 6.8,
+        z: 52.6,
         faceYaw: Math.PI * 0.5,
         durationSec: [1.4, 2.8],
       },
       {
         id: 'walk_mill_lane',
         kind: 'walk',
-        x: -17.0,
-        z: 50.0,
+        x: -20.4,
+        z: 50.8,
         faceYaw: -Math.PI * 0.45,
         durationSec: [1.4, 2.8],
       },
@@ -914,10 +965,10 @@ export const CONFIG = {
       { kind: 'wolf', band: 'forest', x: -18.0, z: 12 },
       { kind: 'husky', band: 'forest', x: 16.0, z: 16 },
       { kind: 'shiba', band: 'forest', x: -11.5, z: 19 },
-      { kind: 'cow', band: 'hub', x: -21.0, z: 50.0 },
-      { kind: 'horse', band: 'hub', x: -7.5, z: 41.5 },
-      { kind: 'alpaca', band: 'hub', x: 21.0, z: 52.5 },
-      { kind: 'donkey', band: 'hub', x: 20.0, z: 58.0 },
+      { kind: 'cow', band: 'hub', x: -20.2, z: 42.4 },
+      { kind: 'horse', band: 'hub', x: -8.4, z: 39.4 },
+      { kind: 'alpaca', band: 'hub', x: -18.2, z: 61.2 },
+      { kind: 'donkey', band: 'hub', x: -18.4, z: 38.0 },
     ],
   },
   /** 1 unit = 1 m. People + env target heights; see scale-table.json for kit natives. */
@@ -937,6 +988,8 @@ export const CONFIG = {
     farmPlotHeight: 1.6,
     cropHeight: 0.75,
     propHeight: 1.0,
+    /** Kenney campfire_stones; sit ring reads around this height. */
+    campfireHeight: 0.55,
     /** Floor gold pile visual height (Coin_Pile is tiny native). */
     coinPileHeight: 0.35,
     grassHeight: 0.45,

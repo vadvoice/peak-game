@@ -1,4 +1,7 @@
-import { checkFaunaSpawnPlacement } from './faunaPlacement';
+import {
+  checkFaunaSpawnPlacement,
+  inRiverBank,
+} from './faunaPlacement';
 import { FAUNA_KINDS } from './faunaProfile';
 import { SCALE_TABLE } from './scaleTable';
 import type { GameConfig } from './types';
@@ -33,9 +36,15 @@ export function assertGameConfig(config: GameConfig): void {
     orders,
     spawn,
     hub,
+    camp,
+    groundPaint,
+    nearCover,
     fauna,
     world,
   } = config;
+
+  const hexOk = (c: number): boolean =>
+    Number.isInteger(c) && c >= 0 && c <= 0xffffff;
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
   if (!(player.sprintSpeed >= player.walkSpeed)) {
@@ -1051,6 +1060,85 @@ export function assertGameConfig(config: GameConfig): void {
     fail('spawn.mainCharacter must be finite');
   }
 
+  if (!Number.isFinite(camp.fire.x + camp.fire.z)) {
+    fail('camp.fire must be finite');
+  }
+  if (!(camp.sitRadiusM >= 1.2 && camp.sitRadiusM <= 3)) {
+    fail('camp.sitRadiusM must be in [1.2, 3]');
+  }
+  if (!Number.isFinite(camp.heroSit.x + camp.heroSit.z + camp.heroSit.rotY)) {
+    fail('camp.heroSit must be finite');
+  }
+  if (camp.allySits.length !== party.allyCount) {
+    fail('camp.allySits length must equal party.allyCount');
+  }
+  for (const [i, slot] of camp.allySits.entries()) {
+    if (!Number.isFinite(slot.x + slot.z + slot.rotY)) {
+      fail(`camp.allySits[${i}] must be finite`);
+    }
+    const d = Math.hypot(slot.x - camp.fire.x, slot.z - camp.fire.z);
+    if (!(d >= camp.sitRadiusM * 0.75 && d <= camp.sitRadiusM * 1.25)) {
+      fail(`camp.allySits[${i}] must sit on the fire ring`);
+    }
+  }
+  {
+    const heroD = Math.hypot(
+      camp.heroSit.x - camp.fire.x,
+      camp.heroSit.z - camp.fire.z,
+    );
+    if (!(heroD >= camp.sitRadiusM * 0.75 && heroD <= camp.sitRadiusM * 1.25)) {
+      fail('camp.heroSit must sit on the fire ring');
+    }
+    if (!(camp.heroSit.z > camp.fire.z)) {
+      fail('camp.heroSit must be south of the fire (village is −Z)');
+    }
+    const spawnDx = spawn.mainCharacter.x - camp.heroSit.x;
+    const spawnDz = spawn.mainCharacter.z - camp.heroSit.z;
+    if (Math.hypot(spawnDx, spawnDz) > 0.05) {
+      fail('spawn.mainCharacter XZ must match camp.heroSit');
+    }
+  }
+
+  const paintColors = [
+    groundPaint.grassColor,
+    groundPaint.earthColor,
+    groundPaint.pathColor,
+    groundPaint.bankColor,
+    groundPaint.yardColor,
+    groundPaint.slopeRockColor,
+  ];
+  if (paintColors.some((c) => !hexOk(c))) {
+    fail('groundPaint colors must be 0x000000..0xffffff integers');
+  }
+  if (!(groundPaint.detailTileSize >= 64 && groundPaint.detailTileSize <= 1024)) {
+    fail('groundPaint.detailTileSize must be in [64, 1024]');
+  }
+  if (!(groundPaint.detailWorldScale >= 0.5 && groundPaint.detailWorldScale <= 8)) {
+    fail('groundPaint.detailWorldScale must be in [0.5, 8]');
+  }
+  if (!(groundPaint.detailStrength >= 0 && groundPaint.detailStrength <= 1)) {
+    fail('groundPaint.detailStrength must be in [0, 1]');
+  }
+  if (!(groundPaint.laneHalfWidthM >= 0.6 && groundPaint.laneHalfWidthM <= 3)) {
+    fail('groundPaint.laneHalfWidthM must be in [0.6, 3]');
+  }
+
+  if (!(nearCover.fullRadiusM >= 8 && nearCover.fullRadiusM <= 30)) {
+    fail('nearCover.fullRadiusM must be in [8, 30]');
+  }
+  if (!(nearCover.fadeRadiusM > nearCover.fullRadiusM && nearCover.fadeRadiusM <= 80)) {
+    fail('nearCover.fadeRadiusM must be in (fullRadiusM, 80]');
+  }
+  if (!(nearCover.maxInstances >= 64 && nearCover.maxInstances <= 2000)) {
+    fail('nearCover.maxInstances must be in [64, 2000]');
+  }
+  if (!(nearCover.bladeHeightM >= 0.12 && nearCover.bladeHeightM <= 0.6)) {
+    fail('nearCover.bladeHeightM must be in [0.12, 0.6]');
+  }
+  if (typeof nearCover.castShadow !== 'boolean') {
+    fail('nearCover.castShadow must be boolean');
+  }
+
   if (!(hub.villagerCount >= 0 && hub.villagerCount <= hireable)) {
     fail('hub.villagerCount must be in 0..hireable');
   }
@@ -1083,6 +1171,22 @@ export function assertGameConfig(config: GameConfig): void {
     if (!Number.isFinite(h.x + h.z + h.rotY)) {
       fail('hub.houses entries must be finite');
     }
+    if (Math.abs(h.x) < 3.5) {
+      fail('hub.houses must stay off the path corridor (|x| ≥ 3.5)');
+    }
+    if (inRiverBank(h.x, h.z, landform)) {
+      fail(`hub.houses entry @ ${h.x},${h.z} sits in the river bank`);
+    }
+  }
+  for (let i = 0; i < hub.houses.length; i++) {
+    for (let j = i + 1; j < hub.houses.length; j++) {
+      const a = hub.houses[i]!;
+      const b = hub.houses[j]!;
+      const d = Math.hypot(a.x - b.x, a.z - b.z);
+      if (!(d >= 12)) {
+        fail(`hub.houses centers must be ≥12 m apart (got ${d.toFixed(2)})`);
+      }
+    }
   }
   const landmarkKinds = new Set(['market', 'lumbermill']);
   for (const lm of hub.landmarks) {
@@ -1096,6 +1200,9 @@ export function assertGameConfig(config: GameConfig): void {
   for (const p of hub.farmPlots) {
     if (!Number.isFinite(p.x + p.z + p.rotY)) {
       fail('hub.farmPlots entries must be finite');
+    }
+    if (inRiverBank(p.x, p.z, landform)) {
+      fail(`hub.farmPlots entry @ ${p.x},${p.z} sits in the river bank`);
     }
   }
   const fenceKinds = new Set(['planks', 'simple', 'simpleLow']);
@@ -1246,6 +1353,14 @@ export function assertGameConfig(config: GameConfig): void {
         `fauna spawn ${placement.kind} @ ${placement.x},${placement.z}: ${placement.reason}`,
       );
     }
+    if (s.band === 'hub') {
+      const campD = Math.hypot(s.x - camp.fire.x, s.z - camp.fire.z);
+      if (campD < camp.sitRadiusM + 1.2) {
+        fail(
+          `fauna spawn ${s.kind} @ ${s.x},${s.z}: inside camp sit ring`,
+        );
+      }
+    }
   }
 
   if (world.metersPerUnit !== 1) {
@@ -1297,6 +1412,9 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(world.propHeight > 0 && world.propHeight < world.humanHeight)) {
     fail('world.propHeight must be in (0, humanHeight)');
+  }
+  if (!(world.campfireHeight > 0.2 && world.campfireHeight < world.humanHeight)) {
+    fail('world.campfireHeight must be in (0.2, humanHeight)');
   }
   if (!(world.coinPileHeight > 0 && world.coinPileHeight <= world.propHeight)) {
     fail('world.coinPileHeight must be in (0, propHeight]');
@@ -1365,6 +1483,7 @@ export function assertGameConfig(config: GameConfig): void {
     'shipped-coin-pile',
     'shipped-flag-blue',
     'shipped-flag-red',
+    'shipped-campfire-stones',
   ] as const;
   for (const id of requiredAssets) {
     const asset = SCALE_TABLE.assets[id];

@@ -455,6 +455,13 @@
       "runtimeScale": 0.82,
       "notes": "Fit via CONFIG.fauna.species.alpaca.heightM (1.05m) at runtime"
     },
+    "shipped-campfire-stones": {
+      "path": "apps/game/public/models/nature/campfire_stones.glb",
+      "nativeHeight": 0.0778,
+      "targetKey": "campfireHeight",
+      "runtimeScale": 7.0739,
+      "notes": "native Y=0.0778m → campfireHeight=0.55m (scale 7.0739); measured from shipped campfire_stones.glb; XZ ring ~3.8m at that scale"
+    },
     "shipped-animal-donkey": {
       "path": "apps/game/public/models/animals/Donkey.gltf",
       "nativeHeight": 1.38,

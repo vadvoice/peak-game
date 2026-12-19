@@ -790,6 +790,52 @@ export type SpawnConfig = {
   mainCharacter: Vec3;
 };
 
+/** Heightfield macro paint + one tiling detail (visual only). */
+export type GroundPaintConfig = {
+  grassColor: number;
+  earthColor: number;
+  pathColor: number;
+  bankColor: number;
+  yardColor: number;
+  slopeRockColor: number;
+  /** Detail albedo tile edge in pixels. */
+  detailTileSize: number;
+  /** Metres per detail-tile repeat. */
+  detailWorldScale: number;
+  /** Multiply strength of the detail tile on macro color (0–1). */
+  detailStrength: number;
+  /** Half-width (m) of mill / bank dirt lanes. */
+  laneHalfWidthM: number;
+};
+
+/** Near-camera instanced short cover (non-solid). */
+export type NearCoverConfig = {
+  /** Full density inside this radius of the MainCharacter (m). */
+  fullRadiusM: number;
+  /** Cover gone at/beyond this radius (m). */
+  fadeRadiusM: number;
+  maxInstances: number;
+  bladeHeightM: number;
+  castShadow: boolean;
+};
+
+/** Sit pose on the camp ring (XZ + yaw facing the fire). */
+export type CampSitSlot = {
+  x: number;
+  z: number;
+  rotY: number;
+};
+
+/** South-hub campfire start: hero + party sit ring. */
+export type CampConfig = {
+  fire: Vec2XZ;
+  sitRadiusM: number;
+  /** South of the fire, facing the fire / village (−Z). */
+  heroSit: CampSitSlot;
+  /** One slot per `party.allyCount`. */
+  allySits: readonly CampSitSlot[];
+};
+
 export type HubHousePlacement = {
   x: number;
   z: number;
@@ -943,6 +989,8 @@ export type WorldScaleConfig = {
   cropHeight: number;
   /** Camp clutter (barrel / crate) height. */
   propHeight: number;
+  /** Kenney campfire_stones ring height. */
+  campfireHeight: number;
   /** Loot gold pile target height. */
   coinPileHeight: number;
   /** Kenney grass / bush clump height. */
@@ -975,6 +1023,7 @@ export type WorldHeightKey =
   | 'farmPlotHeight'
   | 'cropHeight'
   | 'propHeight'
+  | 'campfireHeight'
   | 'coinPileHeight'
   | 'grassHeight'
   | 'vergeFenceHeight'
@@ -1109,6 +1158,9 @@ export type GameConfig = {
   orders: OrdersConfig;
   spawn: SpawnConfig;
   hub: HubConfig;
+  camp: CampConfig;
+  groundPaint: GroundPaintConfig;
+  nearCover: NearCoverConfig;
   fauna: FaunaConfig;
   world: WorldScaleConfig;
 };
