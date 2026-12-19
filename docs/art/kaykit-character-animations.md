@@ -79,7 +79,7 @@ Phase B ranged/magic needs `Rig_Medium_CombatRanged.glb` — see matrix. Other k
 
 | Clip | Explanation |
 | --- | --- |
-| `Dodge_Forward` | Combat roll / dash forward — main-hero dash when moving ahead. |
+| `Dodge_Forward` | Combat roll / dash forward — main-hero dash when moving ahead. Clip **0.40 s**; play at ~real speed for the full plant → burst → recover verb. |
 | `Dodge_Backward` | Roll backward — retreat evade. |
 | `Dodge_Left` | Sidestep roll left — strafe evade. |
 | `Dodge_Right` | Sidestep roll right — strafe evade. |

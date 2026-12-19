@@ -26,7 +26,7 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 | **Strafe** | `Running_Strafe_Left`, `Running_Strafe_Right` | MovementAdvanced | Wired — body faces camera; A/D |
 | **Sneak / crouch / crawl** | `Sneaking`, `Crouching`, `Crawling` | MovementAdvanced | Optional hub/stealth |
 | **Jump** | `Jump_Start` → `Jump_Idle` → `Jump_Land` (or `Jump_Full_Short`) | MovementBasic | Clips loaded — runtime Phase A still plays `Jump_Full_Short`; suite is the principles target |
-| **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` | MovementAdvanced | Shipped — wired on dash |
+| **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` for the **0.40 s** verb | MovementAdvanced | Shipped — clip-timed plant / burst / recover; `timeScale` ≈ 1 |
 | **Pickup** | **`PickUp`** | General | Shipped — loot / `E` |
 | **Interact / use** | `Interact`, `Use_Item` | General | Chest, doors, horse care |
 | **Throw** | `Throw` | General | Later throws |
