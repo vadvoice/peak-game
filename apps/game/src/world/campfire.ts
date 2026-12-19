@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { CONFIG, Layers, SCALE_TABLE, targetHeightFor } from '@peak/game-config';
 import { cloneGltfScene, loadGltf } from '../assets/loadGltf';
+import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createOrangePinpricks } from '../rendering/pinpricks';
+import { getTimeOfDay } from '../rendering/timeOfDay';
 import { createChimneySmoke } from './chimneySmoke';
 import { sampleHeight } from './landform';
 import {
@@ -21,6 +23,10 @@ const LOGS_URL = '/models/nature/campfire_logs.glb';
 /** Readable ring diameter when the scale-table row is not in yet (m). */
 const FALLBACK_RING_DIAMETER_M = 2.2;
 const SIT_PAD_M = 0.7;
+const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 };
+const SIT_NUDGE_STEP_M = 0.28;
+const SIT_NUDGE_GROW = 8;
+const SIT_NUDGE_SLICES = 15;
 
 export type CampSitSlot = { x: number; z: number; yaw: number };
 
@@ -47,6 +53,12 @@ type CampConfigShape = {
   allySits?: CampSlotIn[];
   sit?: { hero?: CampSlotIn; allies?: CampSlotIn[] };
   sitSlots?: { hero?: CampSlotIn; allies?: CampSlotIn[] };
+};
+
+type FlameRig = {
+  group: THREE.Group;
+  outer: THREE.MeshStandardMaterial;
+  core: THREE.MeshStandardMaterial;
 };
 
 const _box = new THREE.Box3();
@@ -187,31 +199,156 @@ export function resolveCampLayout(
   };
 }
 
-function makeFlameCards(height: number): THREE.Group {
+function hubSolidHits(x: number, z: number, pad: number): boolean {
+  const hub = CONFIG.hub;
+  const hit = (px: number, pz: number, r: number): boolean =>
+    Math.hypot(x - px, z - pz) < r + pad;
+  if (hit(hub.well.x, hub.well.z, 1.55)) return true;
+  for (const h of hub.houses) {
+    if (hit(h.x, h.z, 4.4)) return true;
+  }
+  for (const lm of hub.landmarks) {
+    if (hit(lm.x, lm.z, lm.kind === 'market' ? 4.1 : 4.6)) return true;
+  }
+  for (const plot of hub.farmPlots) {
+    if (hit(plot.x, plot.z, 2.8)) return true;
+  }
+  for (const fence of hub.fences) {
+    if (hit(fence.x, fence.z, 1.35)) return true;
+  }
+  for (const prop of hub.props) {
+    const r =
+      prop.kind === 'wagon'
+        ? 2.3
+        : prop.kind === 'stall' || prop.kind === 'stallCart'
+          ? 2.0
+          : prop.kind === 'bench'
+            ? 1.15
+            : 0.85;
+    if (hit(prop.x, prop.z, r)) return true;
+  }
+  return false;
+}
+
+function sitSlotBlocked(
+  physics: PhysicsWorld,
+  ball: InstanceType<PhysicsWorld['rapier']['Ball']>,
+  fire: CampXZ,
+  ringRadiusM: number,
+  x: number,
+  z: number,
+  probeR: number,
+): boolean {
+  if (hubSolidHits(x, z, probeR)) return true;
+  const y =
+    sampleHeight(x, z) +
+    CONFIG.party.capsuleHalfHeight +
+    CONFIG.party.capsuleRadius;
+  const hit = physics.world.intersectionWithShape(
+    { x, y, z },
+    IDENTITY_ROT,
+    ball,
+    undefined,
+    groups(Layers.PLAYER, Layers.PROP),
+    undefined,
+    undefined,
+    (col) => {
+      const t = col.translation();
+      return Math.hypot(t.x - fire.x, t.z - fire.z) >= ringRadiusM + 0.55;
+    },
+  );
+  return hit !== null;
+}
+
+function clearSitSlot(
+  slot: CampSitSlot,
+  fire: CampXZ,
+  radius: number,
+  minRadius: number,
+  blocked: (x: number, z: number) => boolean,
+): CampSitSlot {
+  const yawed = (x: number, z: number): CampSitSlot => ({
+    x,
+    z,
+    yaw: yawToward(x, z, fire.x, fire.z),
+  });
+  if (!blocked(slot.x, slot.z)) {
+    return yawed(slot.x, slot.z);
+  }
+  const base = Math.atan2(slot.x - fire.x, slot.z - fire.z);
+  for (let grow = 0; grow <= SIT_NUDGE_GROW; grow++) {
+    const r = Math.max(minRadius, radius + grow * SIT_NUDGE_STEP_M);
+    for (let step = 1; step <= SIT_NUDGE_SLICES; step++) {
+      for (const sign of [1, -1] as const) {
+        const a = base + sign * step * (Math.PI / SIT_NUDGE_SLICES);
+        const x = fire.x + Math.sin(a) * r;
+        const z = fire.z + Math.cos(a) * r;
+        if (!blocked(x, z)) return yawed(x, z);
+      }
+    }
+  }
+  const dx = slot.x - fire.x;
+  const dz = slot.z - fire.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  const r = Math.max(minRadius, dist + 1.4);
+  return yawed(fire.x + (dx / dist) * r, fire.z + (dz / dist) * r);
+}
+
+function clearLayoutAgainstProps(
+  physics: PhysicsWorld,
+  layout: CampLayout,
+  ringRadiusM: number,
+): CampLayout {
+  physics.world.propagateModifiedBodyPositionsToColliders();
+  const probeR =
+    Math.max(CONFIG.player.capsuleRadius, CONFIG.party.capsuleRadius) + 0.28;
+  const ball = new physics.rapier.Ball(probeR);
+  const heroMin = ringRadiusM + CONFIG.player.capsuleRadius + 0.12;
+  const allyMin = ringRadiusM + CONFIG.party.capsuleRadius + 0.12;
+  const blocked = (x: number, z: number): boolean =>
+    sitSlotBlocked(physics, ball, layout.fire, ringRadiusM, x, z, probeR);
+  const radius = layout.sitRadiusM;
+  return {
+    fire: layout.fire,
+    sitRadiusM: radius,
+    hero: clearSitSlot(layout.hero, layout.fire, radius, heroMin, blocked),
+    allies: layout.allies.map((slot) =>
+      clearSitSlot(slot, layout.fire, radius, allyMin, blocked),
+    ),
+  };
+}
+
+function makeFlameCards(height: number): FlameRig {
   const group = new THREE.Group();
   group.name = 'campfireFlame';
-  const outer = new THREE.MeshBasicMaterial({
-    color: 0xff6a1a,
+  const outer = new THREE.MeshStandardMaterial({
+    color: 0x2a0c04,
+    emissive: 0xff6a1a,
+    emissiveIntensity: 2.8,
+    roughness: 1,
+    metalness: 0,
     transparent: true,
     opacity: 0.92,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
     toneMapped: true,
   });
-  const core = new THREE.MeshBasicMaterial({
-    color: 0xffd27a,
+  const core = new THREE.MeshStandardMaterial({
+    color: 0x3a1806,
+    emissive: 0xffd27a,
+    emissiveIntensity: 3.6,
+    roughness: 1,
+    metalness: 0,
     transparent: true,
     opacity: 0.95,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
     toneMapped: true,
   });
   const mk = (
     w: number,
     h: number,
-    mat: THREE.MeshBasicMaterial,
+    mat: THREE.MeshStandardMaterial,
     yaw: number,
   ): THREE.Mesh => {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -228,12 +365,32 @@ function makeFlameCards(height: number): THREE.Group {
   group.add(mk(height * 0.72, height, outer, Math.PI / 2));
   group.add(mk(height * 0.42, height * 0.72, core, Math.PI / 4));
   group.add(mk(height * 0.42, height * 0.72, core, -Math.PI / 4));
-  return group;
+  return { group, outer, core };
+}
+
+function warmLogMaterials(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const src = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const next = src.map((mat) => {
+      const cloned = mat.clone();
+      if (cloned instanceof THREE.MeshStandardMaterial) {
+        cloned.emissive = new THREE.Color(0xff5a18);
+        cloned.emissiveIntensity = 0.62;
+      }
+      return cloned;
+    });
+    obj.material = next.length === 1 ? next[0]! : next;
+  });
+}
+
+function dayFireBoost(): number {
+  return getTimeOfDay() === 'day' ? 1.22 : 1;
 }
 
 /**
- * Hub camp: solid stone ring + logs, unlit flame cards, chimney-style smoke.
- * No runtime PointLight — day TOD still reads the fire from the cards.
+ * Hub camp: solid stone ring + logs, emissive flame cards, chimney-style smoke.
+ * No runtime PointLight — day TOD still reads the fire from emissive + pinpricks.
  */
 export async function createCampfire(
   physics: PhysicsWorld,
@@ -299,12 +456,54 @@ export async function createCampfire(
     targetHeight: Math.max(0.08, 0.0626 * stoneScale),
   });
   seatOnHeightfield(logs, sampler, 'upright');
+  warmLogMaterials(logs);
 
   const flameH = Math.max(0.55, ringRadiusM * 0.48);
-  const flame = makeFlameCards(flameH);
+  const flameRig = makeFlameCards(flameH);
+  const flame = flameRig.group;
   flame.position.set(fire.x, feetY + Math.max(_size.y * 0.35, 0.08), fire.z);
   flame.userData.skipCameraCollision = true;
   root.add(flame);
+
+  const glow = new THREE.Mesh(
+    new THREE.CircleGeometry(Math.max(ringRadiusM * 0.92, 0.7), 22),
+    new THREE.MeshBasicMaterial({
+      color: 0xff6a22,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: true,
+    }),
+  );
+  glow.name = 'campfireGlow';
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.set(fire.x, feetY + 0.035, fire.z);
+  glow.castShadow = false;
+  glow.receiveShadow = false;
+  glow.renderOrder = 5;
+  glow.userData.skipCameraCollision = true;
+  root.add(glow);
+
+  const emberMat = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    emissive: CONFIG.lights.pinprickColor,
+    emissiveIntensity: CONFIG.lights.pinprickIntensity * 1.45,
+    roughness: 1,
+    metalness: 0,
+    toneMapped: true,
+  });
+  const ember = new THREE.Mesh(
+    new THREE.SphereGeometry(Math.max(CONFIG.lights.pinprickRadiusM * 1.35, 0.22), 10, 8),
+    emberMat,
+  );
+  ember.name = 'campfireEmber';
+  ember.position.set(fire.x, feetY + flameH * 0.42, fire.z);
+  ember.castShadow = false;
+  ember.receiveShadow = false;
+  ember.frustumCulled = false;
+  ember.userData.skipCameraCollision = true;
+  root.add(ember);
 
   const pinY = feetY + flameH * 0.55;
   const pinpricks = createOrangePinpricks(scene, [
@@ -314,7 +513,11 @@ export async function createCampfire(
     { x: fire.x, y: feetY + flameH * 0.85, z: fire.z },
   ]);
 
-  const layout = resolveCampLayout(ringRadiusM);
+  const layout = clearLayoutAgainstProps(
+    physics,
+    resolveCampLayout(ringRadiusM),
+    ringRadiusM,
+  );
 
   let age = 0;
   return {
@@ -322,7 +525,12 @@ export async function createCampfire(
     update(dt) {
       age += dt;
       const flicker = 1 + 0.08 * Math.sin(age * 11.3) + 0.05 * Math.sin(age * 19.7);
+      const boost = dayFireBoost();
       flame.scale.set(flicker, 0.94 + 0.1 * Math.sin(age * 8.1), flicker);
+      flameRig.outer.emissiveIntensity = 2.8 * boost * flicker;
+      flameRig.core.emissiveIntensity = 3.6 * boost * flicker;
+      emberMat.emissiveIntensity =
+        CONFIG.lights.pinprickIntensity * 1.45 * boost * (0.92 + 0.08 * flicker);
       pinpricks.update(dt);
       smoke.update(dt);
     },

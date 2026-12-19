@@ -289,6 +289,7 @@ export async function promoteVillagerToAlly(
       ally.corpseTimer = 0;
       ally.collider.setEnabled(true);
       ally.animator.stopOneShots();
+      ally.animator.setActivity(null);
     },
   };
 

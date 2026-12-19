@@ -295,6 +295,7 @@ export async function createAlly(
       ally.corpseTimer = 0;
       ally.collider.setEnabled(true);
       ally.animator.stopOneShots();
+      ally.animator.setActivity(null);
     },
     syncMesh() {
       const t = body.translation();
