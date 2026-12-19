@@ -135,6 +135,12 @@ export function assertGameConfig(config: GameConfig): void {
     if (!(cycle.bufferMs >= 0 && cycle.bufferMs <= 500)) {
       fail('combat.meleeCycle.bufferMs must be in 0..500');
     }
+    if (!(cycle.plantMs >= 40 && cycle.plantMs <= 150)) {
+      fail('combat.meleeCycle.plantMs must be in 40..150');
+    }
+    if (!(cycle.stepEaseK >= 1 && cycle.stepEaseK <= 3)) {
+      fail('combat.meleeCycle.stepEaseK must be in 1..3');
+    }
     if (cycle.steps.length !== 5) {
       fail('combat.meleeCycle.steps must have length 5');
     }
@@ -156,20 +162,30 @@ export function assertGameConfig(config: GameConfig): void {
       if (!(step.windupMs >= 200)) {
         fail(`combat.meleeCycle step ${step.id} windupMs must be >= 200`);
       }
-      if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.lungeSpeed >= 0)) {
-        fail(`combat.meleeCycle step ${step.id} active/recover/lunge invalid`);
+      if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.stepDistanceM >= 0)) {
+        fail(`combat.meleeCycle step ${step.id} active/recover/step invalid`);
+      }
+      if (!(step.stepDistanceM <= combat.saberRange)) {
+        fail(`combat.meleeCycle step ${step.id} stepDistanceM must be <= saberRange`);
       }
       if (!(step.damageScale > 0 && step.damageScale <= 2)) {
         fail(`combat.meleeCycle step ${step.id} damageScale out of range`);
       }
       if (
         !(
-          step.clipStartAt >= 0 &&
-          step.clipEndAt > step.clipStartAt &&
-          step.clipTimeScale > 0
+          step.clipStrikeAt > 0 &&
+          step.clipRecoverAt > step.clipStrikeAt &&
+          step.clipTimeScale > 0 &&
+          step.clipTimeScale <= 3
         )
       ) {
         fail(`combat.meleeCycle step ${step.id} clip window invalid`);
+      }
+      const impliedWindup = step.clipStrikeAt / step.clipTimeScale;
+      if (Math.abs(impliedWindup - step.windupMs / 1000) > 0.02) {
+        fail(
+          `combat.meleeCycle step ${step.id} clipTimeScale must land clipStrikeAt at windupMs`,
+        );
       }
     }
   }
@@ -184,9 +200,6 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(combat.allyRange > 0 && combat.allyConeDot >= -1 && combat.allyConeDot <= 1)) {
     fail('combat allyRange/allyConeDot invalid');
-  }
-  if (!(combat.allyHitDelayMs >= 0 && combat.allyHitDelayMs / 1000 < combat.allyCooldown)) {
-    fail('combat.allyHitDelayMs must be shorter than allyCooldown');
   }
   if (!(combat.allyImpulse >= 0 && combat.allyEngageLeash >= 0)) {
     fail('combat allyImpulse/allyEngageLeash must be >= 0');
@@ -345,6 +358,12 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(juice.slashFadeMs > 0)) {
     fail('juice.slashFadeMs must be > 0');
+  }
+  if (!(juice.slashHistory >= 2)) {
+    fail('juice.slashHistory must be >= 2');
+  }
+  if (!(juice.slashMinTravelM > 0)) {
+    fail('juice.slashMinTravelM must be > 0');
   }
   if (!(juice.flashFrames >= 0 && juice.splatLifeMs > 0)) {
     fail('juice flashFrames/splatLifeMs invalid');

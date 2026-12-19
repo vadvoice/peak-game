@@ -117,12 +117,14 @@ export type MeleeCycleStep = {
   windupMs: number;
   activeMs: number;
   recoverMs: number;
-  /** Forward KCC lunge during active (m/s). */
-  lungeSpeed: number;
+  /** Ease-out strike step along facing during active (m). */
+  stepDistanceM: number;
   damageScale: number;
-  /** Clip window so contact ≈ end of windup. */
-  clipStartAt: number;
-  clipEndAt: number;
+  /** Clip time of authored apex (s). Windup ends here. */
+  clipStrikeAt: number;
+  /** Clip time when plant/settle has read (s). Recover ends near here. */
+  clipRecoverAt: number;
+  /** Playback rate so clipStrikeAt lands at the end of windupMs. */
   clipTimeScale: number;
 };
 
@@ -131,6 +133,10 @@ export type MeleeCycleConfig = {
   resetSec: number;
   /** Remember one press this long while locked mid-swing (ms). */
   bufferMs: number;
+  /** Ease WASD speed to 0 at swing commit (ms). */
+  plantMs: number;
+  /** Step ease-out exponent (same family as dash.easeK). */
+  stepEaseK: number;
   steps: [
     MeleeCycleStep,
     MeleeCycleStep,
@@ -161,8 +167,6 @@ export type CombatConfig = {
   allyCooldown: number;
   allyRange: number;
   allyConeDot: number;
-  /** Ally swing start → hit (matches Slice_Diagonal strike). */
-  allyHitDelayMs: number;
   /** Light knockback impulse of an ally tick. */
   allyImpulse: number;
   /** Follow: how far from its slot an ally may step out to fight (m). */
@@ -286,10 +290,14 @@ export type JuiceConfig = {
   shakeMaxM: number;
   flashFrames: number;
   splatLifeMs: number;
-  /** Fade time of the saber arc after the sweep. */
+  /** Fade time of the ground swing tell. */
   trailFadeMs: number;
-  /** Active-strike slash ribbon fade (ms). */
+  /** Live blade ribbon fade after recover (ms). */
   slashFadeMs: number;
+  /** Grip-to-tip history samples for the hero swipe ribbon. */
+  slashHistory: number;
+  /** Skip a new ribbon sample until the tip travels this far (m). */
+  slashMinTravelM: number;
   /** Red screen-edge pulse when the MainCharacter is hit. */
   vignetteMs: number;
   /** Steel spark count on saber connect. */
