@@ -225,6 +225,34 @@
     "notes": "Hireable village NPC variety (unarmed). Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
   },
   {
+    "id": "shipped-ally-ranger",
+    "path": "apps/game/public/models/characters/Ranger.glb",
+    "role": "character-ally",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — Ranger",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Starting-squad archer body. Mesh includes Ranger_Quiver. Kit: kaykit-adventurers-2.0-free. Scale: scale-table.json shipped-ally-ranger."
+  },
+  {
+    "id": "shipped-ally-mage",
+    "path": "apps/game/public/models/characters/Mage.glb",
+    "role": "character-ally",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — Mage",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Starting-squad mage body. Kit: kaykit-adventurers-2.0-free. Scale: scale-table.json shipped-ally-mage."
+  },
+  {
     "id": "shipped-rig-medium-movement-basic",
     "path": "apps/game/public/models/animations/Rig_Medium_MovementBasic.glb",
     "role": "animation-locomotion",
@@ -295,9 +323,9 @@
     "notes": "Sit_Chair_* / Lie_* for hub bench + main-hero rest. Kit: kaykit-character-animations-1.1."
   },
   {
-    "id": "phase-b-rig-medium-combat-ranged",
-    "path": "refs/assets/animations/KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
-    "role": "animation-ranged-phase-b",
+    "id": "shipped-rig-medium-combat-ranged",
+    "path": "apps/game/public/models/animations/Rig_Medium_CombatRanged.glb",
+    "role": "animation-ranged-squad",
     "source": {
       "kind": "third_party",
       "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium CombatRanged",
@@ -306,7 +334,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Phase B only — bow / gun / magic. Do not copy to public until ranged loadouts ship. Matrix: main-hero-animation-matrix.md."
+    "notes": "Squad archer bow Draw/Release and mage Raise/Spellcasting/Shoot. Hero Phase B ranged stays later. Matrix: ally-animation-matrix.md."
   },
   {
     "id": "shipped-bench",
@@ -1469,6 +1497,48 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "P3 accepted KayKit straight blade on handslotr until curved-saber pipeline. Scale: scale-table.json."
+  },
+  {
+    "id": "shipped-bow-with-string",
+    "path": "apps/game/public/models/weapons/bow_withString.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — bow_withString",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Archer left-hand bow. With bow_withString.bin + ranger_texture.png. Scale: shipped-bow-with-string."
+  },
+  {
+    "id": "shipped-arrow-bow",
+    "path": "apps/game/public/models/weapons/arrow_bow.gltf",
+    "role": "weapon-projectile",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — arrow_bow",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pooled archer projectile. With arrow_bow.bin + ranger_texture.png."
+  },
+  {
+    "id": "shipped-staff",
+    "path": "apps/game/public/models/weapons/staff.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — staff",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mage right-hand staff. With staff.bin + mage_texture.png. Scale: shipped-staff."
   },
   {
     "id": "shipped-flag-blue",
