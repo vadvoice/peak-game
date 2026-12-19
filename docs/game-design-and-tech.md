@@ -192,12 +192,12 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 
 | Phase | Animation | VFX | Camera | Audio | Physics |
 | --- | --- | --- | --- | --- | --- |
-| Anticipation | Plant WASD (`plantMs` **80**) and `playFull` the KayKit coil from `t=0`; Hetman `windupMs` **260–320**; enemies use long `enemy.windupMs` | Hero armed steps: live grip-to-tip ribbon starts with the coil; ground sector tell. Kick: no sword trail | — | Soft whoosh wind-up | Ease ground speed to 0; no WASD skate |
-| Strike | Body follows the authored arc; ease-out `stepDistanceM` along facing (must not extend hitbox beyond tuned range) | Same live ribbon fills the swept blade volume; **fade tail** along the tip path | — | Swing layer | Active hit frames only; cone sweep, hit-once |
+| Anticipation | Plant WASD (`plantMs` **80**) and `playFull` the KayKit coil from `t=0`; Hetman `windupMs` **220–280**; enemies use long `enemy.windupMs` | No slash ribbon or ground sector. Enemy windup telegraph stays | — | Soft whoosh wind-up | Ease ground speed to 0; no WASD skate |
+| Strike | Body follows the authored arc; ease-out `stepDistanceM` along facing (must not extend hitbox beyond tuned range) | No slash ribbon or ground sector | — | Swing layer | Active hit frames only; cone sweep, hit-once |
 | Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
 | Recover | Return to guard (overshoot then damp) | Trail off | — | — | Friction on dummy |
 
-**Main-hero melee cycle (locked):** kick → stab → chop → horizontal (`slash`) → slice (`slashDiagonal`) → wrap. Each swing plants (`plantMs` **80**), plays the KayKit clip from `t=0`, steps on the active window, and holds until recover. Phase lock — full windup/active/recover must finish before the next hit; one input buffer only. Idle **1 s** without a new press resets to kick (`combat.meleeCycle`). Input **F / LMB**. Runtime: `player/melee.ts` + `combat/strikeClock.ts`.
+**Main-hero melee pool (locked):** 1H (default sword / bronze saber) random `Melee_Unarmed_Attack_Kick` or `Melee_Unarmed_Attack_Punch_A`; 2H (bronze axe) random `Melee_2H_Attack_Stab` or `Melee_2H_Attack_Spinning`; no immediate repeat. Each swing plants (`plantMs` **80**), plays the KayKit clip from `t=0`, steps on the active window, and holds until recover. Phase lock — full windup/active/recover must finish before the next hit; one input buffer only. Idle **1 s** clears the last-clip lock (`combat.meleeCycle`). Input **F / LMB**. Allies use the 1H pool. Runtime: `player/melee.ts` + `combat/strikeClock.ts`.
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
@@ -211,31 +211,27 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 
 | Phase | Player read | Ref technique | Peak implementation |
 | --- | --- | --- | --- |
-| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside `meleeCycle.steps[].windupMs`; enemies: `enemy.windupMs` + sector telegraph |
-| Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + `stepDistanceM` ease-out; hero ribbon keeps sampling the live blade through windup+active (KayKit slash arcs start in the coil) |
+| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside the active pool step `windupMs`; enemies: `enemy.windupMs` + windup telegraph |
+| Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + `stepDistanceM` ease-out; no slash ribbon mesh |
 | Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Impact core: `juice.hitstop*Ms`, flash, shake, knockback, ting/clang; sparks/ring **after** core frame |
 | Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs`; next swing only after phase idle (hard lock); combo advances then `resetSec` (1 s) |
 
-Hetman cycle timings live in `CONFIG.combat.meleeCycle.steps[]` (windup **260–320 ms**; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap swings; 1 s idle returns to kick.
+Hetman pool timings live in `CONFIG.combat.meleeCycle.oneHandSteps[]` / `twoHandSteps[]` (windup **220–280 ms**; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap swings; 1 s idle clears the last-clip lock.
 
 **Enemy tell:** blade glint runs only in the last `windupGlintMs` (160) of `windupMs` (470) — reaction window is the full windup, intensifying tell in the final ~34%.
 
-**Five-step swipe VFX pipeline (ref layers on top of rhythm)**
+**Swipe VFX (runtime)**
 
-1. Trace the tip — sample the live weapon grip + tip while the hero is committed (windup+active). Hit frames stay the fast middle of the arc. **Shipped:** bone/mesh tip sampling on the main hero (`swingTrail`). Kick is unarmed and draws no sword ribbon. Allies/hostiles keep their own tells.
-2. Make an arc — the mesh follows that live hilt-to-tip coverage (stab = short thrust streak; chop = downward smear; horizontal/slice = crescent). Not a body-locked ~240° fan.
-3. Make it a mesh — world-space grip-to-tip ribbon (readable at follow-cam distance). Not parented to `visualRoot` squash.
-4. Fade the tail — trail alpha 0 at tail origin, opaque near the leading blade (`slashFadeMs`); ground tell on `swing`. Sampling stops at recover; the last ribbon fades.
-5. Slash × mask — tiled streak with panned UV mask (`swingTrail` runtime DataTexture; see asset-manifest).
+Hero swings draw no slash ribbon and no ground sector. Whoosh on `swing` and hit juice/SFX stay. Allies/hostiles keep their own tells.
 
-**Impact hierarchy (do not start every channel on frame 0):** frame 0 — knockback, hitstop, hit flash, impact SFX, shake peak; following frames — sparks, expanding ring, splat, trail fade.
+**Impact hierarchy (do not start every channel on frame 0):** frame 0 — knockback, hitstop, hit flash, impact SFX, shake peak; following frames — sparks, expanding ring, splat.
 
 **Anti-patterns:** linear full-speed swing; poke without arc; trail at full opacity from frame 0; shake on locomotion; no recovery (spam reads as buzz).
 
 **Host playtest — “I feel every strike”**
 
 1. Wind-up visible (lean / enemy glint) before active hurt frames; mash cannot overlap swings.
-2. Combo reads kick → stab → chop → horizontal → slice; wait >1 s → next hit is kick again. Kick has no sword crescent. Armed swipes sit on the live blade (stab streak, chop drop, slash crescent), not a canned fan.
+2. Each F / LMB is a random clip from the weapon-class pool (1H kick/punch, 2H stab/spinning), never the same clip twice in a row. Wait >1 s and either clip may open again. No slash ribbon or ground sector.
 3. Connect = one frozen instant (stop + flash + sound + knockback together).
 4. Recovery beat before the next meaningful swing (phase lock).
 5. VFX ramps after core (ring/sparks), not all at t=0.
@@ -302,7 +298,7 @@ Same distance and duration **with vs without** those layers is the acceptance ba
 1. **Displacement is not feel.** A 5 m KCC slide at constant `sprintSpeed × 3` will look icy. Use a **short burst with ease-out** (high at t=0, ~0 at end) plus a distinct **stop**.
 2. **Bookend the verb.** Wind-up (lean) and skid (pose + SFX + dust) are mandatory for the first “it feels like a dash” playtest. Trails are optional.
 3. **Do not delay walk for the double-tap.** WASD **walks immediately**. Dash is a **double-tap Shift** inside a window, and only while a move key is held. Waiting to see if a tap is a dash adds input lag to all locomotion. Shift alone still sprints.
-4. **Camera-relative dash dir.** Same basis as walk (`forward`/`right` from camera yaw). Shift-dash while holding **D** dashes camera-right, not character-right. Body stays camera-facing so `Dodge_Left` / `Right` / `Back` match.
+4. **Camera-relative dash dir.** Same basis as walk (`forward`/`right` from camera yaw). Shift-dash while holding **D** dashes camera-right, not character-right. Body stays camera-facing. A/D `Dodge_Left` / `Dodge_Right` pick is mirrored with strafe so mesh-left `+X` matches travel.
 5. **KCC, never teleport.** Same Rapier character controller as walk; walls and props still block/slide. No phase-through (that is Kharakternyk **Ghost step**, §2.5).
 6. **Hetman only.** Allies keep Follow catch-up; they do **not** dash in sync.
 7. **Pool everything.** Afterimages, speed-line quads, dust = boot-time pools (§1.6 shader budget). No `new Material()` / lights on dash.
@@ -360,7 +356,7 @@ Rules:
 | Knockback | Add XZ knock on top of dash, or **cancel dash** if knock > threshold [ASSUMPTION: add, don’t cancel] | Same KCC |
 | i-frames | Wind-up + burst only, **not** Ghost step untargetable VFX | Recover is hittable. Stacks with hurt i-frames |
 | Downed | No dash | Same as walk |
-| Yaw | Snap to **camera-facing** on commit; do not yaw into dash dir | `Dodge_Left` / `Right` / `Back` read against facing |
+| Yaw | Snap to **camera-facing** on commit; do not yaw into dash dir | `Dodge_Left` / `Right` / `Back` read against facing; A/D L/R clips mirrored with strafe |
 | Animator | `playFull` matching `Dodge_*` for the **0.40 s** verb (`timeScale` ≈ 1); fade into loco on recover | Do not crush the clip into the old 160 ms blink |
 | Follow squad | Trail keeps sampling Hetman XZ; allies catch up with existing speed cap | May lag visibly — that is OK (commander popped forward) |
 | Camera | Extra look-at offset `dashDir * cameraLeadM` while bursting; exp decay after | Collision pull-in still applies |
@@ -486,7 +482,7 @@ type LootBoxOutcome = 'gold' | 'weapon_light' | 'weapon_heavy';
 | Tier | Examples | Hitstop (60 Hz) | Shake amp | Trail / particles |
 | --- | --- | --- | --- | --- |
 | Light | Shove, light saber graze | 0–2 frames | None–tiny | Optional small splat |
-| Medium | Saber connect, knife hit | 3–4 frames | Short, inside stop | Arc ribbon + sparks |
+| Medium | Saber connect, knife hit | 3–4 frames | Short, inside stop | Sparks |
 | Heavy | Pistol stagger, musket single | 4–5 frames | Medium | Smoke + flash |
 | Ultimate | War-horn, rare chest | 5–8 frames + charge hold | Strong once | Full layered sequence |
 
@@ -520,11 +516,11 @@ Combat juice must not allocate GPU programs or lights mid-fight.
 
 #### Implementation hooks
 
-Shipped: `feel/juice.ts`, `feel/swingTrail.ts`, `@peak/game-config` `CONFIG.juice` / `CONFIG.combat`.
+Shipped: `feel/juice.ts`, `@peak/game-config` `CONFIG.juice` / `CONFIG.combat`.
 
-- Central combat events → `emitImpact`, trails, SFX; no per-frame allocations in the fixed step where avoidable.
+- Central combat events → `emitImpact`, SFX; no per-frame allocations in the fixed step where avoidable.
 - **Hit-stop (multiplayer-safe):** **40–60 ms** (tiered per §1.6) applies **only to attacker + target** — animation mixer `dt = 0`, optional local velocity hold on those bodies. **Never** stall global `world.step()` or the full render loop; remote peers must not feel a tab-wide freeze. Global juice `tickHitstop` may gate **player-involved** presentation only; physics and non-participants keep stepping.
-- **Trails / VFX:** pooled planes/meshes; shader variants compiled at boot.
+- **VFX:** pooled planes/meshes; shader variants compiled at boot.
 - **Camera:** shake on follow rig only; clamp so §1.5 framing recovers within one beat.
 
 Tunable numbers live in `@peak/game-config` (`CONFIG.juice` / `CONFIG.combat` — shipped Stage 2b):
@@ -546,7 +542,7 @@ juice: {
 | 1 (done) | Knockback impulse only; doc baseline for what’s missing |
 | 2 | Order `UIToast` stagger for horn CD |
 | 2b | `MeleeHit` impact core on saber (hitstop + flash + splat + shake) |
-| 2c | Saber arc/trail layers 1–5 (hero live grip-to-tip ribbon + procedural slash×mask); whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop; post-core sparks/ring |
+| 2c | Whoosh/hit SFX; hurt vignette; win toast; player-involved hitstop; post-core sparks/ring |
 | 3+ | `RewardReveal` on capture/hire; `RangedHit` / `AbilityCast` as roster verbs land |
 | **4.10 sandbox** | `LootBoxReveal` — three iron chests (gold / light / heavy); floor pick + drop-swap + world E prompt |
 
@@ -838,7 +834,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | **P0** | **Scale contract (blocking before villages)** — 1 unit = 1 m; `CONFIG.world` + `scale-table.json`; debug ruler |
 | **P1** | **Dress approach strip** — continuous palisade + gate, Builder cabin/tower silhouettes, verge props, Kenney grass/tree masses; still one chunk, no hire UI |
 | **2c** | **Close the skirmish loop** — hostile damage, ally melee, saber swing read, skinned guards, clear-gate objective |
-| **P3** | **Identity pass** — Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; punchy SFX one-shots |
+| **P3** | **Identity pass** — Hetman warm-earth recolor; KayKit sword kept; punchy SFX one-shots. Procedural sash/plume later removed (rigid clip) |
 | **P4 / 3a** | **Village hub + hire** — elongated strip, khutir hub (well + izbas + market/crofts), hire to `partyHireableMax()`; path hub→fort; streaming deferred |
 | **M1** | **Choke-aware Follow** — Hetman trail + lateral compress + trail/file retarget (§4.8) |
 | **M2** | **Obstacle micro-steer** — capsule whiskers for Follow/Hold/Charge + hostiles; throat precision (§4.8d) |
@@ -880,12 +876,12 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 | ID | Requirement |
 | --- | --- |
-| P3-01 | Hetman silhouette accent — procedural crimson sash (+ plume on BearHat) so he pops from Knights at follow-cam distance (§1.5) |
+| P3-01 | Hetman silhouette accent — procedural crimson sash (+ plume on BearHat) shipped, then removed (rigid meshes clipped inside the skinned root) |
 | P3-02 | Warm-earth material nudge on Barbarian; muted earth on Knights; keep KayKit squat heights |
 | P3-03 | Keep KayKit 1H sword on `handslotr` until a curved-saber props pipeline exists |
 | P3-04 | Combat / order / horn use decoded CC0 one-shots under `apps/game/public/audio/sfx/` (oscillator fallback) |
 
-**Acceptance:** Screenshot — crimson sash/plume readable vs allies; palette is warm earth not stock kit; saber/orders no longer pure beeps.
+**Acceptance:** Palette is warm earth not stock kit; saber/orders no longer pure beeps. Hetman still reads from Knights via hat/earth tint at follow-cam distance.
 
 ### 4.4e P4 — Stage 3 hub (before streaming)
 
@@ -971,8 +967,8 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | --- | --- |
 | S2c-00 | Shared `Damageable` + `sweepCone` + combat event queue; saber / Charge / juice no longer hard-typed to `Dummy`; player-involved hitstop only; mixers get `dt = 0` during freeze |
 | S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
-| S2c-02 | Allies melee-cycle on Follow / Hold (in range only) / Charge (per-ally nearest); KayKit hit/death parity + `allyMaxHp`; corpse despawn frees hire slot |
-| S2c-03 | KayKit 1H swing clip (`playFull` on the hero) + sword on `handslotr`; attack buffer; §1.6 arc/trail layers 1–5 (live grip-to-tip ribbon + procedural slash×mask); whoosh on swing vs impact on connect |
+| S2c-02 | Allies 1H melee pool on Follow / Hold (in range only) / Charge (per-ally nearest); KayKit hit/death parity + `allyMaxHp`; corpse despawn frees hire slot |
+| S2c-03 | KayKit weapon-class pool clip (`playFull` on the hero) + sword on `handslotr`; attack buffer; whoosh on swing vs impact on connect |
 | S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; windup telegraph separate. Practice dummy capsules are not spawned |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
 

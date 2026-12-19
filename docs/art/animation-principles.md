@@ -144,7 +144,6 @@ If a field is blank, the runtime will pick the safest default — that is the ch
 ```text
 apps/game/src/units/characterAnimator.ts   mixer, loco weights, playFull / playUpper, brace
 apps/game/src/feel/proceduralMotion.ts     lean, bob, jump/land squash, dash overlay
-apps/game/src/feel/swingTrail.ts           hero live grip-to-tip swipe ribbon
 apps/game/src/combat/strikeClock.ts        shared melee phase clock (windup / active / recover)
 apps/game/src/player/dash.ts               Hetman dash FSM (wind-up / burst / recover)
 apps/game/src/player/jump.ts               Hetman jump FSM (plant / rise / air / land)
@@ -170,7 +169,7 @@ Hitstop passes `dt = 0` so the pose holds. `prefers-reduced-motion` skips squash
 | Namespace | Keys | Role |
 | --- | --- | --- |
 | `CONFIG.player` | `walkSpeed`, `sprintSpeed`, `yawLerp`, `jumpVelocity`, `jump.*`, `dash.*` | Ground speeds, facing ease, hop / plant / hang / land, dash wind-up / ease |
-| `CONFIG.combat.meleeCycle` | `plantMs`, `stepEaseK`, step `windupMs` / `activeMs` / `recoverMs` / `clipStrikeAt` / `clipRecoverAt` / `clipTimeScale` / `stepDistanceM` | Hero planted strikes; allies share the step table |
+| `CONFIG.combat.meleeCycle` | `plantMs`, `stepEaseK`, `oneHandSteps` / `twoHandSteps` (`windupMs` / `activeMs` / `recoverMs` / `clipStrikeAt` / `clipRecoverAt` / `clipTimeScale` / `stepDistanceM`) | Hero planted strikes; allies use the 1H step table |
 | `CONFIG.enemy` | `windupMs`, `attackClip.clipStartAt/StrikeAt/EndAt` | Hostile telegraph + clip fit |
 | `CONFIG.juice.motion` | lean, bob, breath, jump/land squash | Procedural `visualRoot` |
 | `CONFIG.juice` | hitstop, glint, dash ghosts | Impact / dash layers |
@@ -198,7 +197,7 @@ Play the hub→fort strip at the high follow cam. Compare with local `animation 
 
 1. Tap W: the hero does **not** reach full walk speed on the first frame; feet do not skate more than a short plant.
 2. Walk → sprint → stop: gait change keeps stride; stop shows a brake, and the torso/weapon settles after the capsule.
-3. F / LMB cycle: each step plants, shows a readable coil, a fast apex, and a recover. The capsule does not skate under the swing. Mash cannot overlap. Snappiness stays in the current `windupMs` band. Armed swipes follow the live weapon; kick draws no sword trail.
+3. F / LMB pool: each swing plants, shows a readable coil, a fast apex, and a recover. The capsule does not skate under the swing. Mash cannot overlap. Snappiness stays in the current `windupMs` band. 1H kicks/punches and 2H stab/spin stay readable from the follow cam.
 4. Jump: takeoff, air, land squash. `Jump_Land` or equivalent recover is visible.
 5. Hostile wind-up stays longer and brighter (telegraph + glint) than the hero coil.
 6. A silent swing or a silent land is a fail. Whoosh / contact / land dust+SFX still fire.

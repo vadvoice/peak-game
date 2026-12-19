@@ -18,7 +18,7 @@ Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCh
 | Archetype | Body | Weapons | Attack clip | Block |
 | --- | --- | --- | --- | --- |
 | **`shieldGuard`** | Knight | 1H sword + round shield (`handslotl`) | `chop` | `setBrace` in melee ring; frontal hits → `blockHit`, damage × `guardDamageScale` |
-| **`twoHandBrute`** | Knight | `Axe_Bronze` (no shield) | `chop2h` (`Melee_2H_Attack_Chop`) | None — higher HP / damage, slower move + longer windup |
+| **`twoHandBrute`** | Knight | `Axe_Bronze` (no shield) | `stab2h` (`Melee_2H_Attack_Stab`) | None — higher HP / damage, slower move + longer windup |
 | **`lightRaider`** | Rogue | 1H sword | `dualSlice` (`Melee_Dualwield_Attack_Slice`) | None — lower HP, faster move + shorter windup |
 
 Spawns: `CONFIG.encounter.hostiles[]` with optional `archetype` per home position.
@@ -37,5 +37,5 @@ Spawns: `CONFIG.encounter.hostiles[]` with optional `archetype` per home positio
 
 1. Verb map — this file.
 2. Single `lifeRing` — no duplicate static + HP rings.
-3. Shipped: `shield_round.gltf`, `chop2h` / `dualSlice` in CombatMelee loader.
+3. Shipped: `shield_round.gltf`, `stab2h` / `dualSlice` in CombatMelee loader.
 4. Code — [`enemy.ts`](../../apps/game/src/units/enemy.ts) `createEnemy(home, clips)` reads `home.archetype`.

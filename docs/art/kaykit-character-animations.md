@@ -28,22 +28,20 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `walk` | **`Walking_B`** | MovementBasic | Main-hero / squad locomotion |
 | `run` | **`Running_B`** | MovementBasic | Run + sprint (`timeScale`↑); **no `Running_C` in kit 1.1** |
 | `walkBack` | `Walking_Backwards` | MovementAdvanced | Main-hero S (camera-facing) |
-| `strafeLeft` / `strafeRight` | `Running_Strafe_Left` / `_Right` | MovementAdvanced | Main-hero A/D |
-| `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | Melee cycle step 1 (hero; allies even slot) |
-| `punch` | `Melee_Unarmed_Attack_Punch_A` | CombatMelee | Ally melee step 1 (odd slot) — kick variety |
-| `stab` | `Melee_1H_Attack_Stab` | CombatMelee | Melee cycle step 2 (hero + allies) |
-| `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Melee cycle step 3 / shield-guard hostile chop |
-| `chop2h` | `Melee_2H_Attack_Chop` | CombatMelee | Two-hand brute hostile windup |
+| `strafeLeft` / `strafeRight` | `Running_Strafe_Left` / `_Right` | MovementAdvanced | Main-hero A/D; clip pick mirrored so mesh-left `+X` matches travel |
+| `kick` | `Melee_Unarmed_Attack_Kick` | CombatMelee | 1H hero/ally melee pool |
+| `punch` | `Melee_Unarmed_Attack_Punch_A` | CombatMelee | 1H hero/ally melee pool |
+| `stab2h` | `Melee_2H_Attack_Stab` | CombatMelee | 2H hero melee pool + two-hand brute windup |
+| `spinning2h` | `Melee_2H_Attack_Spinning` | CombatMelee | 2H hero melee pool |
+| `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Shield-guard hostile chop |
 | `dualSlice` | `Melee_Dualwield_Attack_Slice` | CombatMelee | Light raider hostile windup |
-| `slash` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | Melee cycle step 4 (hero + allies) |
-| `slashDiagonal` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | Melee cycle step 5 (hero + allies `playUpper`) |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` | General | Light / heavy flinch |
 | `death` / `deathB` | `Death_A` / `Death_B` | General | KO (hold last frame) |
 | `pickup` | `PickUp` | General | Floor loot `E` |
 | `interact` | `Interact` | General | Chest / horse care / ambient |
 | `jumpStart` / `jumpIdle` / `jumpLand` | `Jump_Start` / `Jump_Idle` / `Jump_Land` | MovementBasic | Hero jump suite (plant → air → land) |
 | `jumpFullShort` | `Jump_Full_Short` | MovementBasic | Loaded fallback; runtime uses the suite |
-| `dodgeForward` (+ L/R/Back) | `Dodge_*` | MovementAdvanced | Hero dash; allies Charge open (`dodgeForward`) |
+| `dodgeForward` (+ L/R/Back) | `Dodge_*` | MovementAdvanced | Hero dash; allies Charge open (`dodgeForward`); A/D L/R pick mirrored with strafe |
 | `blocking` | `Melee_Blocking` | CombatMelee | Ally Hold brace `setBrace` (upper; legs live) |
 | `cheering` / `waving` | `Cheering` / `Waving` | Simulation | Ally order ack after hear delay |
 | `lieIdle` | `Lie_Idle` | Simulation | Sleep / rest `setActivity` |
@@ -149,23 +147,23 @@ Phase B ranged/magic needs `Rig_Medium_CombatRanged.glb` — see matrix. Other k
 
 | Clip | Explanation |
 | --- | --- |
-| `Melee_1H_Attack_Chop` | Overhead 1H chop — heavy finisher; used in game. |
-| `Melee_1H_Attack_Slice_Horizontal` | Side 1H slash — fast horizontal combo; used in game. |
-| `Melee_1H_Attack_Slice_Diagonal` | Diagonal 1H slash — combo branch; used in game. |
-| `Melee_1H_Attack_Stab` | Forward thrust — spear/sword poke, finisher. |
-| `Melee_1H_Attack_Jump_Chop` | Leap then chop — aerial melee special. |
+| `Melee_1H_Attack_Chop` | Overhead 1H chop — shield-guard hostile tell; used in game. |
+| `Melee_1H_Attack_Slice_Horizontal` | Side 1H slash — not loaded. |
+| `Melee_1H_Attack_Slice_Diagonal` | Diagonal 1H slash — not loaded. |
+| `Melee_1H_Attack_Stab` | Forward thrust — not loaded. |
+| `Melee_1H_Attack_Jump_Chop` | Leap then chop — not loaded. |
 | `Melee_2H_Idle` | Combat ready with two-hand weapon — guard stance loop. |
-| `Melee_2H_Attack_Chop` | Two-hand vertical chop — greatsword / axe. |
-| `Melee_2H_Attack_Slice` | Two-hand horizontal sweep — wide cleave. |
-| `Melee_2H_Attack_Stab` | Two-hand thrust — polearm / greatsword stab. |
-| `Melee_2H_Attack_Spin` | Short spin attack — quick 360 strike. |
-| `Melee_2H_Attack_Spinning` | Extended spinning attack — whirlwind special. |
+| `Melee_2H_Attack_Chop` | Two-hand vertical chop — not loaded. |
+| `Melee_2H_Attack_Slice` | Two-hand horizontal sweep — not loaded. |
+| `Melee_2H_Attack_Stab` | Two-hand thrust — 2H hero pool + brute tell; used in game. |
+| `Melee_2H_Attack_Spin` | Short spin attack — not loaded. |
+| `Melee_2H_Attack_Spinning` | Extended spinning attack — 2H hero pool; used in game. |
 | `Melee_Dualwield_Attack_Chop` | Dual weapons downward strike — aggressive dual wield. |
 | `Melee_Dualwield_Attack_Slice` | Dual slash across body — flurry style. |
 | `Melee_Dualwield_Attack_Stab` | Dual thrust or main-hand stab — puncture finisher. |
 | `Melee_Unarmed_Idle` | Fists-up idle — brawler stance. |
-| `Melee_Unarmed_Attack_Punch_A` | Straight punch — light unarmed combo. |
-| `Melee_Unarmed_Attack_Kick` | Front kick — unarmed knockback / stagger. |
+| `Melee_Unarmed_Attack_Punch_A` | Straight punch — 1H hero/ally pool; used in game. |
+| `Melee_Unarmed_Attack_Kick` | Front kick — 1H hero/ally pool; used in game. |
 | `Melee_Block` | Short block pose — tap block input. |
 | `Melee_Blocking` | Sustained block hold — hold guard against stream of hits. |
 | `Melee_Block_Attack` | Bash from block — shield punch / riposte opener. |

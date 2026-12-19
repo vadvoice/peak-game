@@ -9,9 +9,10 @@
 - **Cossack host orders (2026-12-16):** Default `none` (loose `looseLeash`); `1` Form Up = living flock (`formWalk` / `formMinKeepSpeed`); `2` Hold = drifting saber-wall + brace/riposte; `3` Charge = hear→ack→`Dodge_Forward`→`chargeJog`; toggle / Esc clears; empty Charge → `none`. Ally verbs: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md).
 - **Stage 2b closed (2026-12-12):** Saber damage + dummy HP, §1.6 impact-core juice, KayKit idle/walk/run on Hetman + Knight allies.
 - **Main-hero anim Phase A (2026-12-16):** Verb map [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md) — defaults `Walking_B` / `Running_B` / `PickUp` / `Lie_Idle` / `Hit_A|B`; MovementAdvanced shipped for dash `Dodge_*`; CombatRanged = Phase B.
-- **Melee cycle (2026-12-16):** F/LMB kick→stab→chop→horizontal→slice (`combat.meleeCycle`); replaces old saber/kick series.
+- **Melee pool (2026-12-19):** F/LMB random by weapon class (`combat.meleeCycle`), no immediate repeat. 1H (default sword / bronze saber): `Melee_Unarmed_Attack_Kick` / `Melee_Unarmed_Attack_Punch_A`. 2H (bronze axe): `Melee_2H_Attack_Stab` / `Melee_2H_Attack_Spinning`. Allies keep the 1H pool. Brute tell is `stab2h`.
 - **Hero melee plant (2026-12-19):** Swing is a committed verb — plant `80 ms`, `playFull` from `t=0` through `clipRecoverAt`, ease-out `stepDistanceM`, active cone sweep. Shared clock in `combat/strikeClock.ts`. Allies/hostiles still `playUpper` until the later body-commit pass.
-- **Hero blade-follow swipe (2026-12-19):** Armed F/LMB steps sample the live weapon grip+tip through windup+active and fill a world-space ribbon with fade tail + slash×mask. Kick draws no sword trail. Allies/hostiles unchanged. §1.6.
+- **Hero slash mesh removed (2026-12-19):** Fight swings draw no yellow/tan slash ribbon or gold ground sector. Hit juice and whoosh/impact SFX stay. §1.6.
+- **Hero strafe swap (2026-12-19):** A/D play the opposite KayKit `Running_Strafe_*` clip so mesh-left (`+X`) matches travel. Side dash uses the same `Dodge_Left` / `Dodge_Right` swap.
 - **P0 scale contract (2026-12-12):** 1 unit = 1 m via `CONFIG.world` + `scale-table.json`.
 - **P1 dress approach (2026-12-12):** Continuous Hexagon palisade + open gate, KayKit Builder house/tower, Quaternius verge props, Kenney grass/tree masses.
 - **V0 strip rebuild (2026-12-15):** Single authored hub→fort chunk via `composeStrip`; heightfield sole ground truth (no ramp/bank/gate-floor boxes); `buildStripChunk` midground; APs in `CONFIG.landform.aps`.
@@ -19,8 +20,9 @@
 - **Verge placement (2026-12-15):** Path fences run along the road (`conform`), only near hub/fort (`distPOI` / `vergeSettlementRadiusM`); rocks use `embed` seating; foliage density follows man→wild.
 - **Rock embed fix (2026-12-16):** `embed` pitches long footprints then plants on a ~0.45 m centroid neighborhood (not full-AABB max-lift) so wide Kenney rocks no longer hover; keep rock `targetHeight` near `world.rockHeight`.
 - **Collision / smash / stuck (2026-12-15):** Trees use trunk capsules; destructible smash uses AABB closest-point; whisker secondary angles + ally/enemy stuck recovery (no NavMesh).
-- **Stage 2c playable (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing/trail, gate clear objective; §4.7 host playtest soft.
+- **Stage 2c playable (2026-12-12):** Two-sided skirmish — hostile guards, ally melee, saber swing, gate clear objective; §4.7 host playtest soft.
 - **P3 identity (2026-12-12):** Hetman crimson sash/plume + warm-earth recolor; KayKit sword kept; CC0 punchy SFX one-shots.
+- **Hetman identity (2026-12-19):** Procedural sash/plume removed (rigid clip on the skinned root); warm-earth recolor stays.
 - **P4 Stage 3a hub (2026-12-12):** ~80×160 strip — south hire hub; path → fort; streaming deferred (W1 later).
 - **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept. Croft fence rings are deferred (`CONFIG.hub.fences` = `[]`).
 - **Hub farm densify (2026-12-16):** West + east crofts (more `farmPlots`); Kenney wheat A, corn, turnip, melon, leafs shipped. Crops use `visible` PROP + soft candy (`dirtRow` dress-only). `CONFIG.hub.fences` is still `[]` — croft rings deferred.
@@ -38,7 +40,7 @@
 - **Loot chests sandbox (2026-12-13):** Three iron chests in a row (gold / light / heavy); full reveal → floor eject; `E` pick + primary drop-swap; world E interact prompt (§1.8 / §4.10).
 - **Interact UX (2026-12-16):** Nearest-target `E` chip + action bar — canon [interact-prompt-rules.md](docs/interact-prompt-rules.md) (no outline, no prop float, no proximity toast).
 - **Hostile fight read (2026-12-17):** Three archetypes (`shieldGuard` / `twoHandBrute` / `lightRaider`) — [hostile-archetype-matrix.md](docs/art/hostile-archetype-matrix.md); single ground **life ring** = HP; windup **telegraph** separate; shield brace + KayKit `shield_round`.
-- **Ally anim + HP (2026-12-16):** Shared KayKit pack + `allyCombatFeel` — melee `playUpper` through `clipRecoverAt`, kick/punch by `slotIndex`, `Hit_B`, `Death_A|B`; Kozak `allyMaxHp` / guard scale / corpse despawn; reform revives survivors.
+- **Ally anim + HP (2026-12-16):** Shared KayKit pack + `allyCombatFeel` — melee `playUpper` through `clipRecoverAt`, random 1H kick/punch pool (no immediate repeat), `Hit_B`, `Death_A|B`; Kozak `allyMaxHp` / guard scale / corpse despawn; reform revives survivors.
 - **Golden-hour lighting (2026-12-17):** Sole `DirectionalLight` (world-fixed sun) + Sky PMREM bounce; soft Sky disc/HDR clamp + corona sprite; god light = player-anchored shaft quads (no screen-space radial pass — banding/smeat); sun azimuth 125°; day tune `CONFIG.lights` / `CONFIG.atmosphere` — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
 - **Day/night TOD + river Fresnel (2026-12-17):** Dev `N` cycles `CONFIG.lights.tod.day|night` (re-bake PMREM, fog, grade, shafts); river uses `MeshPhysicalMaterial` clearcoat/env Fresnel — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md).
 - **Title shell + critical preload (2026-12-18):** DOM title (`gameShell`) + campfire key art; Play gated on Rapier/hub strip/actors; nature/edge/fauna/ambient after enter; shared `loadGltf` cache — §1.9.

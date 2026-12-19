@@ -23,10 +23,10 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 | **Walk** | **`Walking_B`** | MovementBasic | Shipped — loader default |
 | **Run / sprint** | **`Running_B`** | MovementBasic | Shipped — sprint = same clip + higher `timeScale` |
 | **Walk backward** | `Walking_Backwards` | MovementAdvanced | Wired — body faces camera; S |
-| **Strafe** | `Running_Strafe_Left`, `Running_Strafe_Right` | MovementAdvanced | Wired — body faces camera; A/D |
+| **Strafe** | `Running_Strafe_Left`, `Running_Strafe_Right` | MovementAdvanced | Wired — body faces camera; A/D clip pick is mirrored so mesh-left `+X` matches travel |
 | **Sneak / crouch / crawl** | `Sneaking`, `Crouching`, `Crawling` | MovementAdvanced | Optional hub/stealth |
 | **Jump** | `Jump_Start` → `Jump_Idle` → `Jump_Land` | MovementBasic | Shipped — plant `100 ms` then hop; walk-off skips plant; `Jump_Full_Short` fallback only |
-| **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` for the **0.40 s** verb | MovementAdvanced | Shipped — clip-timed plant / burst / recover; `timeScale` ≈ 1 |
+| **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` for the **0.40 s** verb | MovementAdvanced | Shipped — clip-timed plant / burst / recover; `timeScale` ≈ 1; A/D `Dodge_*` pick is mirrored with strafe |
 | **Pickup** | **`PickUp`** | General | Shipped — loot / `E` |
 | **Interact / use** | `Interact`, `Use_Item` | General | Chest, doors, horse care |
 | **Throw** | `Throw` | General | Later throws |
@@ -38,23 +38,22 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 
 ---
 
-## Combat — melee cycle (F / LMB)
+## Combat — melee pool (F / LMB)
 
-One button advances a fixed clip cycle (phase lock + 1 s idle reset to kick):
+One button picks a random clip from the weapon-class pool (phase lock + no immediate repeat; 1 s idle clears the last-clip lock):
 
-| # | Id | Clip key | KayKit name |
+| Loadout | Id | Clip key | KayKit name |
 | --- | --- | --- | --- |
-| 1 | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
-| 2 | `stab` | `stab` | `Melee_1H_Attack_Stab` |
-| 3 | `chop` | `chop` | `Melee_1H_Attack_Chop` |
-| 4 | `horizontal` | `slash` | `Melee_1H_Attack_Slice_Horizontal` |
-| 5 | `slice` | `slashDiagonal` | `Melee_1H_Attack_Slice_Diagonal` |
+| 1H default sword / bronze saber | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
+| 1H default sword / bronze saber | `punch` | `punch` | `Melee_Unarmed_Attack_Punch_A` |
+| 2H bronze axe | `stab2h` | `stab2h` | `Melee_2H_Attack_Stab` |
+| 2H bronze axe | `spinning2h` | `spinning2h` | `Melee_2H_Attack_Spinning` |
 
-Config: `CONFIG.combat.meleeCycle`. Playback: **`playFull` from `t=0` through `clipRecoverAt`**. The hero plants (`plantMs` **80**), steps on the active window, and holds yaw for the verb. Weapon damage scale applies to sword steps; kick uses base damage only. Armed steps trail the live weapon (grip-to-tip ribbon); kick draws no sword swipe. Runtime: `apps/game/src/player/melee.ts` + `combat/strikeClock.ts` + `feel/swingTrail.ts`. Quality lock: [animation-principles.md](animation-principles.md).
+Config: `CONFIG.combat.meleeCycle.oneHandSteps` / `twoHandSteps`. Playback: **`playFull` from `t=0` through `clipRecoverAt`**. The hero plants (`plantMs` **80**), steps on the active window, and holds yaw for the verb. Weapon damage scale applies to every pool step. Fight swings draw no slash ribbon or ground sector. Runtime: `apps/game/src/player/melee.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
 
 | Also loaded | Clips |
 | --- | --- |
-| Extra / later | `jumpChop`, block suite, 2H / dual / unarmed beyond Kick |
+| Hostiles / later | 1H `chop` (shield guard), `dualSlice` (raider), block suite |
 
 ---
 
@@ -94,8 +93,8 @@ Ship `Rig_Medium_CombatRanged.glb` when implementing.
 | `idle` | `Idle_A` |
 | `walk` | `Walking_B` |
 | `run` | `Running_B` |
-| `kick` / `stab` / `chop` / `slash` / `slashDiagonal` | Melee cycle order |
-| `jumpChop` | `Melee_1H_Attack_Jump_Chop` (loaded, not in cycle) |
+| `stab2h` / `spinning2h` | Random melee pool (hero + allies) |
+| `chop` | Shield-guard hostile tell |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` |
 | `death` / `deathB` | `Death_A` / `Death_B` |
 | `pickup` / `interact` / `useItem` / `throw` | `PickUp` / `Interact` / `Use_Item` / `Throw` |

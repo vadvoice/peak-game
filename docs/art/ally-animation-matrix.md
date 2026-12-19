@@ -18,7 +18,7 @@ Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/allyC
 | **Hold brace** | `Melee_Blocking` (upper) | `setBrace(true)` while settled on arc | `hostOrders` Hold |
 | **Hold riposte** | `Melee_Block_Attack` | `playUpper` on first melee step | `tickAllyAttack` Hold |
 | **Hold block hit** | `Melee_Block_Hit` | `playUpper` while `isGuarding` | `ally.takeHit` |
-| **Melee cycle** | same 5-step as hero; step 1 even slot `kick` / odd `punch` | `playUpper` from `t=0` through `clipRecoverAt` via `allyCombatFeel` | `tickAllyAttack` |
+| **Melee pool** | 1H random `kick` / `punch` (allies carry the 1H sword) | `playUpper` from `t=0` through `clipRecoverAt` via `allyCombatFeel` | `tickAllyAttack` |
 | **Hit** | `Hit_A` / `Hit_B` | `playUpper` if moving, else `playFull`; guard → `blockHit` | `allyCombatFeel.playAllyHit` |
 | **Death** | `Death_A` / `Death_B` | `playFull` + `hold` | `ally.takeHit` → 0 HP |
 
@@ -28,17 +28,14 @@ Out of scope for allies (hero-only): walk back / strafe, dash L/R/Back, jump sui
 
 ---
 
-## Melee cycle (ally)
+## Melee pool (ally)
 
-Same step table as the main hero (`CONFIG.combat.meleeCycle`). Allies advance `ally.meleeStep` on each resolved hit window; idle past `meleeCycle.resetSec` returns to kick.
+Allies keep the default 1H sword, so they use `CONFIG.combat.meleeCycle.oneHandSteps`. Each swing picks a random clip and skips the last clip. Idle past `meleeCycle.resetSec` clears the last-clip lock. Hold still opens with `Melee_Block_Attack` on the first swing after idle.
 
-| # | Id | Clip key | KayKit name |
-| --- | --- | --- | --- |
-| 1 | `kick` | `kick` or `punch` | `Melee_Unarmed_Attack_Kick` / `Melee_Unarmed_Attack_Punch_A` (by `slotIndex`) |
-| 2 | `stab` | `stab` | `Melee_1H_Attack_Stab` |
-| 3 | `chop` | `chop` | `Melee_1H_Attack_Chop` |
-| 4 | `horizontal` | `slash` | `Melee_1H_Attack_Slice_Horizontal` |
-| 5 | `slice` | `slashDiagonal` | `Melee_1H_Attack_Slice_Diagonal` |
+| Id | Clip key | KayKit name |
+| --- | --- | --- |
+| `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
+| `punch` | `punch` | `Melee_Unarmed_Attack_Punch_A` |
 
 Damage = `CONFIG.combat.allyDamage × step.damageScale`. Horn buff scales Charge cooldown / upper `timeScale` via `hornMeleeMult`.
 
