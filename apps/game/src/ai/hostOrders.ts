@@ -1,6 +1,7 @@
 import { CONFIG } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 import { cancelAllySwing, type Ally } from '../units/ally';
+import { allyFightRange, isRangedRole } from '../units/squadRole';
 import type { PhysicsWorld } from '../physics/world';
 import { Layers } from '../physics/layers';
 import {
@@ -214,7 +215,10 @@ export function createHostOrdersBrain(
       st.holdInited = false;
       st.orbit = seedOrbit(i);
       ally.clearChargeState();
-      ally.isGuarding = order !== 'charge';
+      ally.isGuarding =
+        order === 'charge'
+          ? false
+          : !(order === 'hold' && isRangedRole(ally.role));
       resetOrderAnims(ally);
     }
   };
@@ -261,7 +265,7 @@ export function createHostOrdersBrain(
   const holdSlotsFor = (
     pose: MainCharacterPose,
     hostiles: readonly Damageable[],
-    count: number,
+    allies: readonly Ally[],
   ): { slots: SlotXZ[]; faceYaw: number } => {
     const threat = nearestHostileCluster(
       pose,
@@ -273,13 +277,43 @@ export function createHostOrdersBrain(
       z: holdAnchorZ,
       yaw: pose.yaw,
     };
-    return computeHoldFrontArc(
+    let fighterCount = 0;
+    let rangedCount = 0;
+    for (let i = 0; i < allies.length; i++) {
+      if (isRangedRole(allies[i]!.role)) rangedCount += 1;
+      else fighterCount += 1;
+    }
+    const front = computeHoldFrontArc(
       anchorPose,
       threat,
-      count,
+      Math.max(fighterCount, 1),
       CONFIG.party.holdArcRadius,
       CONFIG.party.holdArcSpanRad,
     );
+    const rear = computeHoldFrontArc(
+      anchorPose,
+      threat,
+      Math.max(rangedCount, 1),
+      CONFIG.party.holdArcRadius,
+      CONFIG.party.holdArcSpanRad,
+    );
+    const back = CONFIG.party.holdRangedBackM;
+    const bx = Math.sin(front.faceYaw) * back;
+    const bz = Math.cos(front.faceYaw) * back;
+    const slots: SlotXZ[] = [];
+    let fi = 0;
+    let ri = 0;
+    for (let i = 0; i < allies.length; i++) {
+      if (isRangedRole(allies[i]!.role)) {
+        const s = rear.slots[ri] ?? rear.slots[0]!;
+        ri += 1;
+        slots.push({ x: s.x - bx, z: s.z - bz });
+      } else {
+        slots.push(front.slots[fi] ?? front.slots[0]!);
+        fi += 1;
+      }
+    }
+    return { slots, faceYaw: front.faceYaw };
   };
 
   const beginBehavior = (
@@ -295,7 +329,7 @@ export function createHostOrdersBrain(
     }
     if (order === 'hold') {
       st.phase = 'hold';
-      ally.isGuarding = true;
+      ally.isGuarding = !isRangedRole(ally.role);
       return;
     }
     // charge
@@ -459,7 +493,7 @@ export function createHostOrdersBrain(
       }
 
       if (order === 'hold' || st.phase === 'hold') {
-        const arc = holdSlotsFor(pose, hostiles, allies.length);
+        const arc = holdSlotsFor(pose, hostiles, allies);
         holdFaceYaw = arc.faceYaw;
         const slot = arc.slots[index] ?? { x: t.x, z: t.z };
         return steerHold(
@@ -552,11 +586,11 @@ function steerFormUp(
     let vx = (dx / dist) * drift;
     let vz = (dz / dist) * drift;
     const steered = whiskerSteer(ally, vx, vz, 0.8);
-    const nearFoe = nearestInRange(
+      const nearFoe = nearestInRange(
       t.x,
       t.z,
       hostiles,
-      CONFIG.combat.allyRange + 0.4,
+      acquireRange(ally),
     );
     return {
       vx: steered.vx,
@@ -573,7 +607,7 @@ function steerFormUp(
     t.x,
     t.z,
     hostiles,
-    CONFIG.combat.allyRange + 0.4,
+    acquireRange(ally),
   );
 
   if (dist < 1e-4 || speed < 1e-4) {
@@ -622,6 +656,8 @@ function steerHold(
 ): HostSteer {
   const t = ally.body.translation();
   st.phase = 'hold';
+  const canBrace = !isRangedRole(ally.role);
+  ally.isGuarding = canBrace;
 
   if (!st.holdInited) {
     st.holdX = slot.x;
@@ -640,7 +676,7 @@ function steerHold(
     t.x,
     t.z,
     hostiles,
-    CONFIG.combat.allyRange + 0.35,
+    acquireRange(ally),
   );
 
   if (dist > CONFIG.party.followArriveRadius) {
@@ -663,13 +699,13 @@ function steerHold(
     };
   }
 
-  // Settled on the line — brace; fight if foe in range (no chase).
-  ally.animator.setBrace(true);
+  // Settled on the line — fighters brace; ranged shoot from the rear.
+  ally.animator.setBrace(canBrace);
   return {
     vx: 0,
     vz: 0,
     yaw: foe ? Math.atan2(foe.x - t.x, foe.z - t.z) : faceYaw,
-    brace: true,
+    brace: canBrace,
     allowMelee: !!foe,
   };
 }
@@ -760,9 +796,9 @@ function steerCharge(
   const dz = p.z - t.z;
   const dist = Math.hypot(dx, dz);
   const yaw = dist > 1e-4 ? Math.atan2(dx, dz) : ally.yaw;
-  const meleeRange = CONFIG.combat.allyRange;
+  const fightRange = allyFightRange(ally);
 
-  if (dist <= meleeRange) {
+  if (dist <= fightRange) {
     st.phase = 'chargeEngage';
     return {
       vx: 0,
@@ -784,6 +820,10 @@ function steerCharge(
     brace: false,
     allowMelee: false,
   };
+}
+
+function acquireRange(ally: Ally): number {
+  return allyFightRange(ally) + 0.4;
 }
 
 function nearestInRange(

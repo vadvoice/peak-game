@@ -147,6 +147,47 @@ export async function equipMainCharacterWeapon(
   return attachSword(characterRoot, kind);
 }
 
+const BOW_PATH = '/models/weapons/bow_withString.gltf';
+const BOW_SCALE_ID = 'shipped-bow-with-string';
+const STAFF_PATH = '/models/weapons/staff.gltf';
+const STAFF_SCALE_ID = 'shipped-staff';
+
+/** KayKit bow on the left-hand socket. Long axis is Z, not Y. */
+export async function attachBow(
+  characterRoot: THREE.Object3D,
+): Promise<THREE.Object3D | null> {
+  const socket = characterRoot.getObjectByName(SHIELD_SOCKET);
+  if (!socket) {
+    console.warn(`[weapon] missing socket "${SHIELD_SOCKET}"`);
+    return null;
+  }
+  clearSocketChildren(socket);
+  const template = await loadWeaponTemplate(BOW_PATH);
+  const bow = template.clone(true);
+  enableShadows(bow);
+  fitHeight(bow, targetHeightFor(BOW_SCALE_ID, CONFIG.world), 'z');
+  socket.add(bow);
+  return bow;
+}
+
+/** KayKit staff on the right-hand socket. */
+export async function attachStaff(
+  characterRoot: THREE.Object3D,
+): Promise<THREE.Object3D | null> {
+  const socket = characterRoot.getObjectByName(HAND_SOCKET);
+  if (!socket) {
+    console.warn(`[weapon] missing socket "${HAND_SOCKET}"`);
+    return null;
+  }
+  clearSocketChildren(socket);
+  const template = await loadWeaponTemplate(STAFF_PATH);
+  const staff = template.clone(true);
+  enableShadows(staff);
+  fitHeight(staff, targetHeightFor(STAFF_SCALE_ID, CONFIG.world), 'y');
+  socket.add(staff);
+  return staff;
+}
+
 /** KayKit round shield on the left-hand socket (hostile shield guards). */
 export async function attachShield(
   characterRoot: THREE.Object3D,

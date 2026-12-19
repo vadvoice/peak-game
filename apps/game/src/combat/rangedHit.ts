@@ -1,0 +1,52 @@
+import type { PhysicsWorld } from '../physics/world';
+import { Layers, groups } from '../physics/layers';
+import type { Damageable } from './melee';
+
+const LOS_EPS = 0.2;
+/** Capsule-center offset. Ally feet sit ~0.70 m below center; chest ~1.05 m. */
+const MUZZLE_Y = 0.35;
+
+export function muzzlePoint(
+  x: number,
+  y: number,
+  z: number,
+  dirX: number,
+  dirZ: number,
+): { x: number; y: number; z: number } {
+  const len = Math.hypot(dirX, dirZ) || 1;
+  return {
+    x: x + (dirX / len) * 0.35,
+    y: y + MUZZLE_Y,
+    z: z + (dirZ / len) * 0.35,
+  };
+}
+
+/** True when no ground/prop sits between muzzle and target on XZ. */
+export function hasRangedLos(
+  physics: PhysicsWorld,
+  from: { x: number; y: number; z: number },
+  target: Damageable,
+  ignore?: { collider: unknown; body: unknown },
+): boolean {
+  const p = target.position();
+  const dx = p.x - from.x;
+  const dz = p.z - from.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.15) return true;
+  const { rapier: RAPIER, world } = physics;
+  const ray = new RAPIER.Ray(
+    { x: from.x, y: from.y, z: from.z },
+    { x: dx / dist, y: 0, z: dz / dist },
+  );
+  const hit = world.castRay(
+    ray,
+    dist,
+    true,
+    undefined,
+    groups(Layers.ALLY, Layers.GROUND | Layers.PROP),
+    ignore?.collider as never,
+    ignore?.body as never,
+  );
+  if (!hit) return true;
+  return hit.timeOfImpact >= dist - LOS_EPS;
+}

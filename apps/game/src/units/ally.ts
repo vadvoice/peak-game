@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, type SquadRole } from '@peak/game-config';
 import {
   enableShadows,
   fitHeightFeetOnGround,
@@ -13,7 +13,6 @@ import {
   type ProceduralMotion,
 } from '../feel/proceduralMotion';
 import {
-  meleePoolSteps,
   type Damageable,
   type HitResult,
   type MeleeHit,
@@ -27,7 +26,14 @@ import {
 } from './characterAnimator';
 import { allyTakeHit } from './allyCombatFeel';
 import { applyAllyEarthTint } from './mainCharacterAccent';
-import { attachSword, shareTintedMaterial } from './weapon';
+import { allyMeleeSteps } from './squadRole';
+import {
+  attachBow,
+  attachShield,
+  attachStaff,
+  attachSword,
+  shareTintedMaterial,
+} from './weapon';
 
 export type Ally = Damageable & {
   mesh: THREE.Group;
@@ -40,6 +46,13 @@ export type Ally = Damageable & {
   slotLag: number;
   /** Formation / kick-punch variety index. */
   slotIndex: number;
+  role: SquadRole;
+  /** Hired Rogue — full 1H pool, no shield. */
+  hired: boolean;
+  /** True while the release/shoot clip is playing after a ranged windup. */
+  rangedReleasing: boolean;
+  /** Locked ranged target for the in-flight shot. */
+  rangedTarget: Damageable | null;
   hp: number;
   maxHp: number;
   iFrames: number;
@@ -101,21 +114,30 @@ export function cancelAllySwing(ally: Ally): void {
   ally.attackTimer = -1;
   ally.attackHitDone = true;
   ally.animator.releaseUpperOneShot();
-  const steps = meleePoolSteps(false);
+  const steps = allyMeleeSteps(ally);
   const step = steps[Math.min(ally.meleePoolIndex, steps.length - 1)];
   if (step?.id === 'jumpChop') {
     ally.animator.releaseFullBodyOneShot(0.1);
   }
+  ally.rangedReleasing = false;
+  ally.rangedTarget = null;
 }
 
-let knightTemplate: THREE.Object3D | null = null;
+const bodyTemplates = new Map<string, THREE.Object3D>();
 
-async function loadKnightTemplate(): Promise<THREE.Object3D> {
-  if (knightTemplate) return knightTemplate;
-  const gltf = await loadGltf('/models/characters/Knight.glb');
-  knightTemplate = gltf.scene;
-  return knightTemplate;
+async function loadBodyTemplate(path: string): Promise<THREE.Object3D> {
+  const hit = bodyTemplates.get(path);
+  if (hit) return hit;
+  const gltf = await loadGltf(path);
+  bodyTemplates.set(path, gltf.scene);
+  return gltf.scene;
 }
+
+const ROLE_BODY: Record<SquadRole, string> = {
+  fighter: '/models/characters/Knight.glb',
+  archer: '/models/characters/Ranger.glb',
+  mage: '/models/characters/Mage.glb',
+};
 
 export async function createAlly(
   physics: PhysicsWorld,
@@ -127,6 +149,7 @@ export async function createAlly(
     speedScale?: number;
     slotLag?: number;
     slotIndex?: number;
+    role?: SquadRole;
   } = {},
 ): Promise<Ally> {
   const { rapier: RAPIER, world } = physics;
@@ -170,7 +193,8 @@ export async function createAlly(
   controller.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
   controller.setMinSlopeSlideAngle((40 * Math.PI) / 180);
 
-  const template = await loadKnightTemplate();
+  const role = opts.role ?? 'fighter';
+  const template = await loadBodyTemplate(ROLE_BODY[role]);
   const visual = SkeletonUtils.clone(template);
   enableShadows(visual);
   fitHeightFeetOnGround(visual, visualHeight);
@@ -185,15 +209,21 @@ export async function createAlly(
   });
   scene.add(mesh);
 
-  await attachSword(visual);
+  if (role === 'archer') await attachBow(visual);
+  else if (role === 'mage') await attachStaff(visual);
+  else {
+    await attachSword(visual);
+    await attachShield(visual);
+  }
   const animator = createCharacterAnimator(visual, clips);
+  animator.setBowGait(role === 'archer');
   const motion = createProceduralMotion(
     visualRoot,
     restScale,
     Math.random(),
   );
 
-  const maxHp = CONFIG.combat.allyMaxHp;
+  const maxHp = CONFIG.combat.squadRoles[role].maxHp;
   let alive = true;
 
   const clearCombatOnDeath = (): void => {
@@ -205,6 +235,8 @@ export async function createAlly(
     ally.meleeIdleLeft = 0;
     ally.pushVx = 0;
     ally.pushVz = 0;
+    ally.rangedReleasing = false;
+    ally.rangedTarget = null;
     ally.clearChargeState();
     ally.animator.stopOneShots();
   };
@@ -220,6 +252,10 @@ export async function createAlly(
     speedScale: opts.speedScale ?? 1,
     slotLag: opts.slotLag ?? 0,
     slotIndex: opts.slotIndex ?? 0,
+    role,
+    hired: false,
+    rangedReleasing: false,
+    rangedTarget: null,
     hp: maxHp,
     maxHp,
     iFrames: 0,
@@ -288,6 +324,8 @@ export async function createAlly(
       ally.meleeStep = 0;
       ally.meleePoolIndex = -1;
       ally.meleeIdleLeft = 0;
+      ally.rangedReleasing = false;
+      ally.rangedTarget = null;
       ally.isGuarding = true;
       ally.clearChargeState();
       ally.reviveAtFullHp();

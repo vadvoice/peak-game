@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '@peak/game-config';
-import type { MeleeCycleStep } from '@peak/game-config';
+import type { MeleeCycleStep, RangedCycleStep } from '@peak/game-config';
 import { NO_HIT, type HitResult, type MeleeHit } from '../combat/melee';
 import type { CharacterAnimator, OneShotName } from './characterAnimator';
 
@@ -27,6 +27,36 @@ export function playAllyMeleeStep(
   // Leap lives on hips/legs; playUpper would drop the hop.
   if (step.id === 'jumpChop') animator.playFull(clip, optsPlay);
   else animator.playUpper(clip, optsPlay);
+}
+
+export function playAllyRangedWindup(
+  animator: CharacterAnimator,
+  step: RangedCycleStep,
+  opts: PlayAllyMeleeOpts = {},
+): void {
+  const scale = opts.timeScale ?? step.clipTimeScale;
+  animator.playUpper(step.windupClip, {
+    startAt: step.clipStartAt,
+    timeScale: scale,
+    fadeIn: 0.05,
+    fadeOut: 0.08,
+    endAt: step.clipRecoverAt,
+  });
+}
+
+export function playAllyRangedRelease(
+  animator: CharacterAnimator,
+  step: RangedCycleStep,
+  opts: PlayAllyMeleeOpts = {},
+): void {
+  const scale = opts.timeScale ?? step.releaseTimeScale;
+  animator.playUpper(step.releaseClip, {
+    startAt: 0,
+    timeScale: scale,
+    fadeIn: 0.04,
+    fadeOut: 0.12,
+    endAt: step.releaseRecoverAt,
+  });
 }
 
 export function playAllyHit(

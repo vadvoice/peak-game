@@ -189,7 +189,7 @@ export async function promoteVillagerToAlly(
 ): Promise<Ally> {
   await attachSword(villager.visual);
 
-  const maxHp = CONFIG.combat.allyMaxHp;
+  const maxHp = CONFIG.combat.squadRoles.fighter.maxHp;
   let alive = true;
 
   const ally: Ally = {
@@ -203,6 +203,10 @@ export async function promoteVillagerToAlly(
     speedScale: opts.speedScale ?? 1,
     slotLag: opts.slotLag ?? 0,
     slotIndex: opts.slotIndex ?? 0,
+    role: 'fighter',
+    hired: true,
+    rangedReleasing: false,
+    rangedTarget: null,
     hp: maxHp,
     maxHp,
     iFrames: 0,
@@ -271,6 +275,8 @@ export async function promoteVillagerToAlly(
       ally.meleeStep = 0;
       ally.meleePoolIndex = -1;
       ally.meleeIdleLeft = 0;
+      ally.rangedReleasing = false;
+      ally.rangedTarget = null;
       ally.isGuarding = true;
       ally.clearChargeState();
       ally.reviveAtFullHp();
@@ -302,6 +308,8 @@ export async function promoteVillagerToAlly(
     ally.meleeIdleLeft = 0;
     ally.pushVx = 0;
     ally.pushVz = 0;
+    ally.rangedReleasing = false;
+    ally.rangedTarget = null;
     ally.clearChargeState();
     ally.animator.stopOneShots();
   };

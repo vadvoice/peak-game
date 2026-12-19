@@ -185,6 +185,7 @@ async function boot(): Promise<void> {
 
   shell.setPhase('criticalActors', 0.05);
   const clips = await loadCharacterClips();
+  const projectiles = await createProjectilePool(scene);
   shell.setPhase('criticalActors', 0.35);
 
   // Feet on heightfield; body Y = feet + capsule half-height + radius.
@@ -220,7 +221,7 @@ async function boot(): Promise<void> {
         new THREE.Vector3(openSpawn.x, openSpawn.y, openSpawn.z),
         clips,
       ),
-      createSquad(physics, scene, openSpawn, clips),
+      createSquad(physics, scene, openSpawn, clips, projectiles),
       createEnemies(physics, scene, clips),
       createGateBanner(physics, scene),
     ]);
@@ -268,7 +269,6 @@ async function boot(): Promise<void> {
   const toast = createOrderToast(app);
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
-  const projectiles = createProjectilePool(scene);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   const commandFeel = createCommandFeel(events);

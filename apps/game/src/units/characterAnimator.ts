@@ -10,6 +10,8 @@ export type CharacterClips = {
   idle: THREE.AnimationClip;
   walk: THREE.AnimationClip;
   run: THREE.AnimationClip;
+  /** Archer combat run — `Running_HoldingBow`. */
+  runBow: THREE.AnimationClip;
   /** Overhead chop — 1H hero/ally pool + shield-guard hostile windup. */
   chop: THREE.AnimationClip;
   /** Unarmed front kick — 1H hero/ally pool. */
@@ -80,6 +82,14 @@ export type CharacterClips = {
   cheering: THREE.AnimationClip;
   /** Order ack alternate — Simulation Waving. */
   waving: THREE.AnimationClip;
+  bowDraw: THREE.AnimationClip;
+  bowDrawUp: THREE.AnimationClip;
+  bowRelease: THREE.AnimationClip;
+  bowReleaseUp: THREE.AnimationClip;
+  magicRaise: THREE.AnimationClip;
+  magicCast: THREE.AnimationClip;
+  magicCastLong: THREE.AnimationClip;
+  magicShoot: THREE.AnimationClip;
 };
 
 export type OneShotName =
@@ -120,7 +130,15 @@ export type OneShotName =
   | 'blockAttack'
   | 'blockHit'
   | 'cheering'
-  | 'waving';
+  | 'waving'
+  | 'bowDraw'
+  | 'bowDrawUp'
+  | 'bowRelease'
+  | 'bowReleaseUp'
+  | 'magicRaise'
+  | 'magicCast'
+  | 'magicCastLong'
+  | 'magicShoot';
 
 export type ActivityAnimName =
   | 'sitIdle'
@@ -196,6 +214,8 @@ export type CharacterAnimator = {
    * while the line may still micro-adjust.
    */
   setBrace: (on: boolean) => void;
+  /** Archer run uses `Running_HoldingBow` instead of `Running_B`. */
+  setBowGait: (on: boolean) => void;
   /** Live KayKit clip names for the Shift+` hero tracker. */
   debugClipState: () => AnimClipDebug;
 };
@@ -218,6 +238,7 @@ type LocoState =
   | 'idle'
   | 'walk'
   | 'run'
+  | 'runBow'
   | 'walkBack'
   | 'strafeLeft'
   | 'strafeRight';
@@ -225,6 +246,7 @@ const LOCO_STATES: readonly LocoState[] = [
   'idle',
   'walk',
   'run',
+  'runBow',
   'walkBack',
   'strafeLeft',
   'strafeRight',
@@ -260,7 +282,7 @@ let cachedClips: CharacterClips | null = null;
 export async function loadCharacterClips(): Promise<CharacterClips> {
   if (cachedClips) return cachedClips;
 
-  const [movement, movementAdv, general, melee, tools, simulation] =
+  const [movement, movementAdv, general, melee, tools, simulation, ranged] =
     await Promise.all([
       loadGltf('/models/animations/Rig_Medium_MovementBasic.glb'),
       loadGltf('/models/animations/Rig_Medium_MovementAdvanced.glb'),
@@ -268,6 +290,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
       loadGltf('/models/animations/Rig_Medium_CombatMelee.glb'),
       loadGltf('/models/animations/Rig_Medium_Tools.glb'),
       loadGltf('/models/animations/Rig_Medium_Simulation.glb'),
+      loadGltf('/models/animations/Rig_Medium_CombatRanged.glb'),
     ]);
 
   const find = (
@@ -285,6 +308,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     idle: find(general.animations, 'Idle_A'),
     walk: find(movement.animations, 'Walking_B'),
     run: find(movement.animations, 'Running_B'),
+    runBow: find(movementAdv.animations, 'Running_HoldingBow'),
     chop: find(melee.animations, 'Melee_1H_Attack_Chop'),
     kick: find(melee.animations, 'Melee_Unarmed_Attack_Kick'),
     punch: find(melee.animations, 'Melee_Unarmed_Attack_Punch_A'),
@@ -335,6 +359,14 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     blockHit: find(melee.animations, 'Melee_Block_Hit'),
     cheering: find(simulation.animations, 'Cheering'),
     waving: find(simulation.animations, 'Waving'),
+    bowDraw: find(ranged.animations, 'Ranged_Bow_Draw'),
+    bowDrawUp: find(ranged.animations, 'Ranged_Bow_Draw_Up'),
+    bowRelease: find(ranged.animations, 'Ranged_Bow_Release'),
+    bowReleaseUp: find(ranged.animations, 'Ranged_Bow_Release_Up'),
+    magicRaise: find(ranged.animations, 'Ranged_Magic_Raise'),
+    magicCast: find(ranged.animations, 'Ranged_Magic_Spellcasting'),
+    magicCastLong: find(ranged.animations, 'Ranged_Magic_Spellcasting_Long'),
+    magicShoot: find(ranged.animations, 'Ranged_Magic_Shoot'),
   };
   return cachedClips;
 }
@@ -418,13 +450,14 @@ export function createCharacterAnimator(
   /** When true, activity/brace does not force idle loco. */
   let activityLegsLive = false;
   let bracing = false;
+  let bowGait = false;
   let dominantLoco: LocoState = 'idle';
 
   /** Speed-only (allies / NPCs / hostiles). */
   const pickStateSpeed = (speed: number): LocoState => {
     if (speed < WALK_SPEED) return 'idle';
     if (speed < RUN_SPEED) return 'walk';
-    return 'run';
+    return bowGait ? 'runBow' : 'run';
   };
 
   /** Main hero: forward / back / strafe from move vs facing. */
@@ -451,6 +484,7 @@ export function createCharacterAnimator(
       let authored = 5.5;
       if (state === 'walk' || state === 'walkBack') authored = 2.2;
       else if (state === 'strafeLeft' || state === 'strafeRight') authored = 5.0;
+      else if (state === 'runBow') authored = 5.5;
       scale = THREE.MathUtils.clamp(speed / authored, 0.65, 1.55);
     }
     lower[state].setEffectiveTimeScale(scale);
@@ -652,9 +686,15 @@ export function createCharacterAnimator(
       fullChannel.fadeOut = 0.18;
       fullChannel.endAt = Number.POSITIVE_INFINITY;
     },
+    setBowGait(on) {
+      bowGait = on;
+    },
     setBrace(on) {
       if (on) {
         if (bracing && activityName === 'blocking' && activityLegsLive) return;
+        // Hold re-applies brace every settled tick; do not stomp a live swing.
+        const shot = upperChannel.action;
+        if (shot && !upperChannel.hold && upperChannel.weight > 0) return;
         activityName = 'blocking';
         activityLegsLive = true;
         bracing = true;
