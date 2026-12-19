@@ -216,7 +216,7 @@ export async function createMainCharacter(
   let sinceHurt = 999;
   const dash = createHeroDash();
   const jump = createHeroJump();
-  const melee = createHeroMelee();
+  const melee = createHeroMelee(() => weaponKind === 'heavy');
   let restActivity: RestActivity | null = null;
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
@@ -753,6 +753,7 @@ export async function createMainCharacter(
     },
     async equipWeapon(kind) {
       weaponKind = kind;
+      melee.reset();
       if (kind === 'light') {
         weaponDamageScale = CONFIG.loot.weapons.light.damageScale;
         weaponDurationScale = CONFIG.loot.weapons.light.durationScale;

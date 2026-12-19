@@ -213,6 +213,7 @@ export async function promoteVillagerToAlly(
     attackTimer: -1,
     attackHitDone: true,
     meleeStep: 0,
+    meleePoolIndex: -1,
     meleeIdleLeft: 0,
     pushVx: 0,
     pushVz: 0,
@@ -259,6 +260,7 @@ export async function promoteVillagerToAlly(
       ally.attackHitDone = true;
       ally.attackCd = 0.2 + Math.random() * 0.5;
       ally.meleeStep = 0;
+      ally.meleePoolIndex = -1;
       ally.meleeIdleLeft = 0;
       ally.isGuarding = true;
       ally.clearChargeState();
@@ -286,6 +288,7 @@ export async function promoteVillagerToAlly(
     ally.attackHitDone = true;
     ally.attackCd = 0;
     ally.meleeStep = 0;
+    ally.meleePoolIndex = -1;
     ally.meleeIdleLeft = 0;
     ally.pushVx = 0;
     ally.pushVz = 0;

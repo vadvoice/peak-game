@@ -64,8 +64,7 @@ export async function attachSword(
     targetHeightFor(WEAPON_SCALE_ID[kind], CONFIG.world),
     'y',
   );
-  // Blade/axe points +Y in kit space; rotate so it extends forward from the grip.
-  weapon.rotation.set(Math.PI / 2, 0, 0);
+  // handslot.r already aims kit +Y forward; keep authored node rotation (axe).
   socket.add(weapon);
   return weapon;
 }

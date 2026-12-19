@@ -6,15 +6,6 @@ import type { CharacterAnimator, OneShotName } from './characterAnimator';
 
 const HIT_MOVE_THRESHOLD = 0.35;
 
-/** Melee cycle step 1 — even slots kick, odd slots punch. */
-export function allyMeleeClipKey(
-  step: MeleeCycleStep,
-  slotIndex: number,
-): OneShotName {
-  if (step.clip !== 'kick') return step.clip as OneShotName;
-  return slotIndex % 2 === 0 ? 'kick' : 'punch';
-}
-
 export type PlayAllyMeleeOpts = {
   timeScale?: number;
 };
@@ -22,10 +13,9 @@ export type PlayAllyMeleeOpts = {
 export function playAllyMeleeStep(
   animator: CharacterAnimator,
   step: MeleeCycleStep,
-  slotIndex: number,
   opts: PlayAllyMeleeOpts = {},
 ): void {
-  const clip = allyMeleeClipKey(step, slotIndex);
+  const clip = step.clip as OneShotName;
   const scale = opts.timeScale ?? step.clipTimeScale;
   animator.playUpper(clip, {
     startAt: 0,

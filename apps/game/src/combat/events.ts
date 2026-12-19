@@ -10,7 +10,7 @@ export type CombatSource = 'mainCharacter' | 'ally' | 'enemy';
 export type CombatEvent =
   /** A swing started (whoosh), whether or not it will connect. */
   | { kind: 'swing'; source: CombatSource; side?: SaberComboSide }
-  /** Main-hero melee entered the active window (slash ribbon). */
+  /** Main-hero melee entered the active window (soft foliage part). */
   | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
   /** Hard landing (camera trauma). */
   | { kind: 'land' }

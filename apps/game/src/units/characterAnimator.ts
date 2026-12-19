@@ -10,24 +10,18 @@ export type CharacterClips = {
   idle: THREE.AnimationClip;
   walk: THREE.AnimationClip;
   run: THREE.AnimationClip;
-  /** Horizontal slice — melee cycle step 4. */
-  slash: THREE.AnimationClip;
-  /** Diagonal slice — melee cycle step 5 (+ allies). */
-  slashDiagonal: THREE.AnimationClip;
-  /** Overhead chop — melee cycle step 3 (+ hostiles). */
+  /** Overhead chop — shield-guard hostile windup. */
   chop: THREE.AnimationClip;
-  /** Thrust — melee cycle step 2. */
-  stab: THREE.AnimationClip;
-  /** Unarmed front kick — melee cycle step 1. */
+  /** Unarmed front kick — 1H hero/ally pool. */
   kick: THREE.AnimationClip;
-  /** Unarmed straight punch — alternate ally kick-step variety. */
+  /** Unarmed straight punch — 1H hero/ally pool. */
   punch: THREE.AnimationClip;
-  /** Two-hand chop — hostile brute windup. */
-  chop2h: THREE.AnimationClip;
+  /** Two-hand stab — hero/ally pool + brute windup. */
+  stab2h: THREE.AnimationClip;
+  /** Two-hand spinning — hero/ally pool. */
+  spinning2h: THREE.AnimationClip;
   /** Dual-wield slice — hostile raider windup. */
   dualSlice: THREE.AnimationClip;
-  /** Jump-chop — loaded extra 1H; not in the melee cycle. */
-  jumpChop: THREE.AnimationClip;
   hit: THREE.AnimationClip;
   hitHeavy: THREE.AnimationClip;
   death: THREE.AnimationClip;
@@ -72,15 +66,12 @@ export type CharacterClips = {
 };
 
 export type OneShotName =
-  | 'slash'
-  | 'slashDiagonal'
   | 'chop'
-  | 'stab'
   | 'kick'
   | 'punch'
-  | 'chop2h'
+  | 'stab2h'
+  | 'spinning2h'
   | 'dualSlice'
-  | 'jumpChop'
   | 'hit'
   | 'hitHeavy'
   | 'death'
@@ -268,15 +259,12 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     idle: find(general.animations, 'Idle_A'),
     walk: find(movement.animations, 'Walking_B'),
     run: find(movement.animations, 'Running_B'),
-    slash: find(melee.animations, 'Melee_1H_Attack_Slice_Horizontal'),
-    slashDiagonal: find(melee.animations, 'Melee_1H_Attack_Slice_Diagonal'),
     chop: find(melee.animations, 'Melee_1H_Attack_Chop'),
-    stab: find(melee.animations, 'Melee_1H_Attack_Stab'),
     kick: find(melee.animations, 'Melee_Unarmed_Attack_Kick'),
     punch: find(melee.animations, 'Melee_Unarmed_Attack_Punch_A'),
-    chop2h: find(melee.animations, 'Melee_2H_Attack_Chop'),
+    stab2h: find(melee.animations, 'Melee_2H_Attack_Stab'),
+    spinning2h: find(melee.animations, 'Melee_2H_Attack_Spinning'),
     dualSlice: find(melee.animations, 'Melee_Dualwield_Attack_Slice'),
-    jumpChop: find(melee.animations, 'Melee_1H_Attack_Jump_Chop'),
     hit: find(general.animations, 'Hit_A'),
     hitHeavy: find(general.animations, 'Hit_B'),
     death: find(general.animations, 'Death_A'),
@@ -417,7 +405,8 @@ export function createCharacterAnimator(
       if (localZ < 0) return 'walkBack';
       return speed < RUN_SPEED ? 'walk' : 'run';
     }
-    return localX < 0 ? 'strafeLeft' : 'strafeRight';
+    // KayKit Barbarian left is +X; localX < 0 is mesh-right.
+    return localX < 0 ? 'strafeRight' : 'strafeLeft';
   };
 
   /** Foot-slide mitigation: scale clip rate vs authored paces. */

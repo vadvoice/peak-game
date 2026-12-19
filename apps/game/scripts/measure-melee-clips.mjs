@@ -1,6 +1,6 @@
 /**
  * One-shot: sample KayKit melee clips on the Barbarian rig and print
- * coil / apex / plant / recover times for CONFIG.combat.meleeCycle.
+ * coil / apex / plant / recover times for CONFIG.combat.meleeCycle pool.
  *
  * Usage (from repo root):
  *   node apps/game/scripts/measure-melee-clips.mjs
@@ -65,10 +65,9 @@ function kneeAngle(hip, knee, ankle) {
 
 const STEPS = [
   { id: 'kick', clip: 'Melee_Unarmed_Attack_Kick', windupMs: 260 },
-  { id: 'stab', clip: 'Melee_1H_Attack_Stab', windupMs: 280 },
-  { id: 'chop', clip: 'Melee_1H_Attack_Chop', windupMs: 320 },
-  { id: 'horizontal', clip: 'Melee_1H_Attack_Slice_Horizontal', windupMs: 280 },
-  { id: 'slice', clip: 'Melee_1H_Attack_Slice_Diagonal', windupMs: 280 },
+  { id: 'punch', clip: 'Melee_Unarmed_Attack_Punch_A', windupMs: 240 },
+  { id: 'stab2h', clip: 'Melee_2H_Attack_Stab', windupMs: 280 },
+  { id: 'spinning2h', clip: 'Melee_2H_Attack_Spinning', windupMs: 220 },
 ];
 
 const char = await loadGltf(

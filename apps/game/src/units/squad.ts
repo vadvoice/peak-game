@@ -11,6 +11,8 @@ import type { CombatEvents } from '../combat/events';
 import {
   emitMeleeOutcome,
   nearestTarget,
+  meleePoolSteps,
+  nextMeleePoolIndex,
   resolveSwingTargets,
   type Damageable,
 } from '../combat/melee';
@@ -595,6 +597,7 @@ function tickAllyAttack(
       ally.meleeIdleLeft += dt;
       if (ally.meleeIdleLeft >= CONFIG.combat.meleeCycle.resetSec) {
         ally.meleeStep = 0;
+        ally.meleePoolIndex = -1;
         ally.meleeIdleLeft = 0;
       }
       if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
@@ -610,6 +613,7 @@ function tickAllyAttack(
     ally.meleeIdleLeft += dt;
     if (ally.meleeIdleLeft >= CONFIG.combat.meleeCycle.resetSec) {
       ally.meleeStep = 0;
+      ally.meleePoolIndex = -1;
       ally.meleeIdleLeft = 0;
     }
   }
@@ -618,9 +622,9 @@ function tickAllyAttack(
     ally.attackTimer -= dt;
     if (!ally.attackHitDone && ally.attackTimer <= 0) {
       ally.attackHitDone = true;
-      const cycle = CONFIG.combat.meleeCycle;
+      const steps = meleePoolSteps(false);
       const step =
-        cycle.steps[Math.min(ally.meleeStep, cycle.steps.length - 1)]!;
+        steps[Math.min(ally.meleePoolIndex, steps.length - 1)]!;
       const t = ally.body.translation();
       const fx = Math.sin(ally.yaw);
       const fz = Math.cos(ally.yaw);
@@ -653,7 +657,7 @@ function tickAllyAttack(
         for (const target of units) strike(target);
         for (const prop of props) strike(prop);
       }
-      ally.meleeStep = (ally.meleeStep + 1) % cycle.steps.length;
+      ally.meleeStep += 1;
       ally.meleeIdleLeft = 0;
     }
     return;
@@ -676,9 +680,9 @@ function tickAllyAttack(
   // Clear brace so the swing upper body can play.
   if (order === 'hold') ally.animator.setBrace(false);
 
-  const cycle = CONFIG.combat.meleeCycle;
-  const step =
-    cycle.steps[Math.min(ally.meleeStep, cycle.steps.length - 1)]!;
+  const steps = meleePoolSteps(false);
+  ally.meleePoolIndex = nextMeleePoolIndex(ally.meleePoolIndex, steps.length);
+  const step = steps[ally.meleePoolIndex]!;
   const p = foe.position();
   ally.yaw = Math.atan2(p.x - t.x, p.z - t.z);
 
@@ -700,7 +704,7 @@ function tickAllyAttack(
       endAt: 0.45,
     });
   } else {
-    playAllyMeleeStep(ally.animator, step, ally.slotIndex, {
+    playAllyMeleeStep(ally.animator, step, {
       timeScale:
         step.clipTimeScale * (order === 'charge' ? hornMelee : 1),
     });

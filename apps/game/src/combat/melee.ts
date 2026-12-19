@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { CONFIG, type MeleeCycleStep } from '@peak/game-config';
 import type { CombatEvents, CombatSource } from './events';
 // events.ts imports Damageable from here — keep this import type-only.
 
@@ -23,6 +24,23 @@ export type HitResult = {
 };
 
 export const NO_HIT: HitResult = Object.freeze({ hit: false, killed: false });
+
+/** Next melee pool index; skips `last` when the pool has more than one clip. */
+export function nextMeleePoolIndex(last: number, poolSize: number): number {
+  const n = poolSize;
+  if (n <= 1) return 0;
+  if (last < 0 || last >= n) return Math.floor(Math.random() * n);
+  let i = Math.floor(Math.random() * (n - 1));
+  if (i >= last) i += 1;
+  return i;
+}
+
+/** 1H default/light vs 2H heavy axe pool. */
+export function meleePoolSteps(heavy: boolean): readonly MeleeCycleStep[] {
+  return heavy
+    ? CONFIG.combat.meleeCycle.twoHandSteps
+    : CONFIG.combat.meleeCycle.oneHandSteps;
+}
 
 /** Map takeHit result → combat event (propBreak vs kill vs hit). */
 export function emitMeleeOutcome(

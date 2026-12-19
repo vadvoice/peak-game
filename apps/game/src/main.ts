@@ -48,8 +48,6 @@ import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
 import { createDustPool } from './feel/dustPool';
 import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
-import { createSwingTrailSystem } from './feel/swingTrail';
-import { sampleWeaponBladeWorld } from './units/weapon';
 import { createEncounter } from './game/encounter';
 import { InputActions } from './input/actions';
 import { createPhysicsDebugRenderer } from './physics/debugRenderer';
@@ -233,9 +231,6 @@ async function boot(): Promise<void> {
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
   const projectiles = createProjectilePool(scene);
-  const trails = createSwingTrailSystem(scene);
-  const bladeGrip = new THREE.Vector3();
-  const bladeTip = new THREE.Vector3();
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   const commandFeel = createCommandFeel(events);
@@ -357,7 +352,6 @@ async function boot(): Promise<void> {
     juice.clear();
     commandFeel.clear();
     projectiles.clear();
-    trails.clear();
     debris.clear();
     tokens.clear();
     hornBuffRemaining = 0;
@@ -379,7 +373,6 @@ async function boot(): Promise<void> {
     juice.clear();
     commandFeel.clear();
     projectiles.clear();
-    trails.clear();
     debris.clear();
     tokens.clear();
     hornBuffRemaining = 0;
@@ -666,7 +659,6 @@ async function boot(): Promise<void> {
     chimneySmoke.update(dt);
     pinpricks.update(dt);
     projectiles.update(dt);
-    trails.update(dt);
     vignette.update(dt);
 
     lootPickups.update(dt);
@@ -707,17 +699,6 @@ async function boot(): Promise<void> {
         frozen ? 0 : mainCharacter.horizontalSpeed(),
         frozen ? null : mainCharacter.locoRelative(),
       );
-      const blade = mainCharacter.weaponBlade();
-      const phase = mainCharacter.meleePhase();
-      const stepId = mainCharacter.meleeStepId();
-      if (blade) sampleWeaponBladeWorld(blade, bladeGrip, bladeTip);
-      trails.sampleBlade({
-        grip: bladeGrip,
-        tip: bladeTip,
-        armed: blade != null && stepId != null && stepId !== 'kick',
-        committed: phase === 'windup' || phase === 'active',
-        frozen,
-      });
     }
     squad.updateAnim(dt);
     hirePendingAnim?.animator.update(dt, 0);
@@ -738,15 +719,6 @@ async function boot(): Promise<void> {
           playSwingWhoosh();
           if (ev.source === 'mainCharacter') {
             actionBar.flash('saber');
-            const t = mainCharacter.body.translation();
-            trails.emitGround({
-              x: t.x,
-              y: t.y,
-              z: t.z,
-              yaw: mainCharacter.yaw(),
-              range: CONFIG.combat.saberRange,
-              side: ev.side,
-            });
           }
           break;
         }

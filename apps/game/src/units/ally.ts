@@ -52,8 +52,10 @@ export type Ally = Damageable & {
   attackTimer: number;
   /** True once the swing's hit window has resolved. */
   attackHitDone: boolean;
-  /** Next index in CONFIG.combat.meleeCycle.steps. */
+  /** Swing count since idle reset; Hold uses 0 for the block riposte. */
   meleeStep: number;
+  /** Last random pool index, or −1 before the first swing. */
+  meleePoolIndex: number;
   /** Idle time since last swing; resets cycle when past meleeCycle.resetSec. */
   meleeIdleLeft: number;
   /** Decaying pushback from enemy hits (m/s). */
@@ -189,6 +191,7 @@ export async function createAlly(
     ally.attackHitDone = true;
     ally.attackCd = 0;
     ally.meleeStep = 0;
+    ally.meleePoolIndex = -1;
     ally.meleeIdleLeft = 0;
     ally.pushVx = 0;
     ally.pushVz = 0;
@@ -217,6 +220,7 @@ export async function createAlly(
     attackTimer: -1,
     attackHitDone: true,
     meleeStep: 0,
+    meleePoolIndex: -1,
     meleeIdleLeft: 0,
     pushVx: 0,
     pushVz: 0,
@@ -263,6 +267,7 @@ export async function createAlly(
       ally.attackHitDone = true;
       ally.attackCd = 0.2 + Math.random() * 0.5;
       ally.meleeStep = 0;
+      ally.meleePoolIndex = -1;
       ally.meleeIdleLeft = 0;
       ally.isGuarding = true;
       ally.clearChargeState();

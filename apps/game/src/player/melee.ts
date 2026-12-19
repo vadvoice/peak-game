@@ -2,6 +2,8 @@ import { CONFIG, type MeleeCycleStep } from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import {
   emitMeleeOutcome,
+  meleePoolSteps,
+  nextMeleePoolIndex,
   resolveSwingTargets,
   type Damageable,
 } from '../combat/melee';
@@ -65,10 +67,10 @@ export type HeroMelee = {
   reset: () => void;
 };
 
-export function createHeroMelee(): HeroMelee {
+export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   const clock = createStrikeClock();
   const cycle = CONFIG.combat.meleeCycle;
-  let cycleStep = 0;
+  let cycleStep = -1;
   let cycleResetTimer = 0;
   let plantLeft = 0;
   let brakeX = 0;
@@ -76,18 +78,20 @@ export function createHeroMelee(): HeroMelee {
   let activeElapsed = 0;
   let swingScale = 1;
   let missArmed = false;
-
-  const durationScaleFor = (step: MeleeCycleStep, weaponScale: number): number =>
-    step.clip === 'kick' ? 1 : weaponScale;
+  let activeStep: MeleeCycleStep | null = null;
 
   const begin = (
     durationScale: number,
     nextBrakeX: number,
     nextBrakeZ: number,
   ): HeroMeleeBegin | null => {
-    const step = cycle.steps[cycleStep]!;
-    const scale = durationScaleFor(step, durationScale);
-    if (!clock.tryBegin(cycleStep, step, scale)) return null;
+    const steps = meleePoolSteps(isHeavy());
+    const next = nextMeleePoolIndex(cycleStep, steps.length);
+    const step = steps[next]!;
+    const scale = durationScale > 0 ? durationScale : 1;
+    if (!clock.tryBegin(next, step, scale)) return null;
+    cycleStep = next;
+    activeStep = step;
     cycleResetTimer = 0;
     plantLeft = cycle.plantMs / 1000;
     brakeX = nextBrakeX;
@@ -111,8 +115,7 @@ export function createHeroMelee(): HeroMelee {
     blocksMove: () => clock.blocksMove(),
     blocksDash: () => clock.blocksDash(),
     cycleStep: () => cycleStep,
-    currentStep: () =>
-      clock.active() ? cycle.steps[clock.stepIndex()]! : null,
+    currentStep: () => (clock.active() ? activeStep : null),
     tryBegin: begin,
     bufferPress() {
       clock.bufferPress(cycle.bufferMs);
@@ -128,7 +131,7 @@ export function createHeroMelee(): HeroMelee {
         cycleResetTimer -= dt;
         if (cycleResetTimer <= 0) {
           cycleResetTimer = 0;
-          cycleStep = 0;
+          cycleStep = -1;
         }
       }
     },
@@ -142,7 +145,7 @@ export function createHeroMelee(): HeroMelee {
         activeElapsed += dt;
       }
       if (out.enteredActive) {
-        const step = cycle.steps[clock.stepIndex()]!;
+        const step = activeStep!;
         events.push({
           kind: 'slashActive',
           source: 'mainCharacter',
@@ -154,7 +157,6 @@ export function createHeroMelee(): HeroMelee {
         missArmed = false;
       }
       if (out.ended) {
-        cycleStep = (clock.stepIndex() + 1) % cycle.steps.length;
         cycleResetTimer = cycle.resetSec;
         missArmed = false;
       }
@@ -175,7 +177,7 @@ export function createHeroMelee(): HeroMelee {
         };
       }
       if (phase === 'active') {
-        const step = cycle.steps[clock.stepIndex()]!;
+        const step = activeStep!;
         const window = Math.max(1e-3, (step.activeMs / 1000) * swingScale);
         const segment = strikeStepSegment(
           Math.max(0, activeElapsed - dt),
@@ -200,7 +202,7 @@ export function createHeroMelee(): HeroMelee {
       events,
       weaponDamageScale,
     ) {
-      const step = cycle.steps[clock.stepIndex()]!;
+      const step = activeStep!;
       const cone = {
         x: origin.x,
         y: origin.y,
@@ -212,8 +214,8 @@ export function createHeroMelee(): HeroMelee {
         maxDy: CONFIG.combat.meleeMaxDy,
       };
       const { units, props } = resolveSwingTargets(cone, targets);
-      const weaponScale = step.clip === 'kick' ? 1 : weaponDamageScale;
-      const damage = CONFIG.combat.saberDamage * step.damageScale * weaponScale;
+      const damage =
+        CONFIG.combat.saberDamage * step.damageScale * weaponDamageScale;
       const applyHit = (target: Damageable): void => {
         if (!clock.claimHit(target)) return;
         missArmed = false;
@@ -233,7 +235,7 @@ export function createHeroMelee(): HeroMelee {
           facingX,
           facingZ,
           result,
-          step.id === 'chop',
+          step.id === 'spinning2h',
         );
       };
       for (const target of units) applyHit(target);
@@ -253,7 +255,8 @@ export function createHeroMelee(): HeroMelee {
     },
     reset() {
       clock.reset();
-      cycleStep = 0;
+      cycleStep = -1;
+      activeStep = null;
       cycleResetTimer = 0;
       plantLeft = 0;
       brakeX = 0;
