@@ -11,15 +11,19 @@ export type GameComposer = {
   setSize: (width: number, height: number) => void;
   /** Re-read split-tone + bloom from live `CONFIG.lights` (TOD swap). */
   applyLightsGrade: () => void;
-  /** Roblox-style radial streaks from projected sun UV (not occlusion god rays). */
+  /** Depth-masked radial streaks from the sky sun UV. */
   setSunScreenRays: (sunUv: THREE.Vector2, active: boolean) => void;
   dispose: () => void;
 };
 
-/** Directional screen streaks from the sun disc — additive, no depth bleed. */
+/**
+ * Directional screen streaks from the sky sun.
+ * Depth is a sky mask only — never a framebuffer blur (banned smear pass).
+ */
 const SunScreenRaysShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
+    tDepth: { value: null as THREE.Texture | null },
     sunUv: { value: new THREE.Vector2(0.5, 0.7) },
     sunColor: { value: new THREE.Color(0xffb060) },
     intensity: { value: 0.12 },
@@ -34,6 +38,7 @@ const SunScreenRaysShader = {
   `,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
+    uniform sampler2D tDepth;
     uniform vec2 sunUv;
     uniform vec3 sunColor;
     uniform float intensity;
@@ -47,13 +52,22 @@ const SunScreenRaysShader = {
         return;
       }
 
+      // Sky.js writes no depth — cleared far plane is 1.0. Distant hills sit
+      // ~0.999x with near 0.1 / far 200, so the cutoff must stay tight + highp.
+      float depth = texture2D(tDepth, vUv).r;
+      float skyMask = step(0.99999, depth);
+      if (skyMask <= 0.001) {
+        gl_FragColor = texel;
+        return;
+      }
+
       vec2 p = vUv - sunUv;
       p.x *= aspect;
       float dist = length(p);
       float angle = atan(p.y, p.x);
       float streak = pow(max(0.0, cos(angle * 7.0 + dist * 11.0) * 0.5 + 0.5), 2.6);
       float falloff = exp(-dist * 2.4) * smoothstep(1.15, 0.05, dist);
-      vec3 add = sunColor * streak * falloff * intensity;
+      vec3 add = sunColor * streak * falloff * intensity * skyMask;
       gl_FragColor = vec4(texel.rgb + add, texel.a);
     }
   `,
@@ -101,9 +115,20 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function createComposerTarget(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const depthTexture = new THREE.DepthTexture(size.x, size.y);
+  depthTexture.format = THREE.DepthFormat;
+  depthTexture.type = THREE.UnsignedIntType;
+  return new THREE.WebGLRenderTarget(size.x, size.y, {
+    type: THREE.HalfFloatType,
+    depthTexture,
+  });
+}
+
 /**
- * RenderPass → sun screen streaks → split-tone → bloom → OutputPass (ACES/sRGB).
- * Occlusion/volumetric god-ray blur stays off; sun-direction streaks are OK.
+ * RenderPass → depth-masked sun streaks → split-tone → bloom → OutputPass (ACES/sRGB).
+ * Radial luma/depth blur stays off; depth only gates streaks to sky.
  */
 export function createComposer(
   renderer: THREE.WebGLRenderer,
@@ -122,14 +147,20 @@ export function createComposer(
   } = CONFIG.lights;
 
   const reduced = prefersReducedMotion();
-  const composer = new EffectComposer(renderer);
+  const composer = new EffectComposer(renderer, createComposerTarget(renderer));
   composer.addPass(new RenderPass(scene, camera));
 
   const sunRays = new ShaderPass(SunScreenRaysShader);
+  sunRays.material.precision = 'highp';
   sunRays.uniforms.sunColor.value.set(sunColor);
   sunRays.uniforms.intensity.value = reduced ? 0 : sunScreenRayIntensity;
   sunRays.uniforms.aspect.value =
     window.innerWidth / Math.max(1, window.innerHeight);
+  const sunRaysRender = sunRays.render.bind(sunRays);
+  sunRays.render = (r, writeBuffer, readBuffer, deltaTime, maskActive) => {
+    sunRays.uniforms.tDepth.value = readBuffer.depthTexture;
+    sunRaysRender(r, writeBuffer, readBuffer, deltaTime, maskActive);
+  };
   composer.addPass(sunRays);
 
   const grade = new ShaderPass(SplitToneShader);
@@ -176,8 +207,7 @@ export function createComposer(
   const setSunScreenRays = (sunUv: THREE.Vector2, active: boolean): void => {
     sunRays.uniforms.sunUv.value.copy(sunUv);
     const live = CONFIG.lights.sunScreenRayIntensity;
-    sunRays.uniforms.intensity.value =
-      reduced || !active ? 0 : live;
+    sunRays.uniforms.intensity.value = reduced || !active ? 0 : live;
   };
 
   return {
