@@ -9,7 +9,9 @@ import {
   type DestructibleBreakBudget,
   type DestructibleProp,
 } from './destructibles';
+import { riverCenterX } from './landform';
 import { mountSolid, placeOnGround, solidify, type SeatMode } from './seatSolid';
+import { nearSettlement } from './settlement';
 import type { HeightSampler } from './types';
 
 type PlaceOpts = {
@@ -123,14 +125,22 @@ export async function addPathVerge(
   // Kenney fence_simple is long on local X; ±π/2 aligns rails with the ±Z road.
   const alongWest = -Math.PI / 2;
   const alongEast = Math.PI / 2;
+  const well = CONFIG.hub.well;
+  const mill = CONFIG.hub.landmarks.find((m) => m.kind === 'lumbermill');
+  const bankZ = well.z;
+  const bankHalf = CONFIG.landform.riverHalfWidthM;
+  /** Inland of the west waterline at the well Z — same landing as the bank lane. */
+  const bankX = riverCenterX(bankZ) - bankHalf * 1.35;
 
-  // Sparse settlement-only rails (hub approach + fort approach). No mid-wilderness.
+  // Sparse settlement-only rails (hub mouth + fort approach). No mid-wilderness.
   const fencePosts: Array<{ x: number; z: number; rotY: number; low?: boolean }> =
     [
-      // Hire-hub approach — asymmetric (west denser); path edge only (|x|≈3.7).
-      { x: -edge, z: 46, rotY: alongWest + 0.03 },
-      { x: edge, z: 43, rotY: alongEast - 0.02 },
-      { x: -edge, z: 38, rotY: alongWest - 0.04, low: true },
+      // Hub mouth — road leaves the khutir toward the fort (−Z). Open throat; rails stay on the path edge.
+      { x: -edge, z: 47.2, rotY: alongWest + 0.03 },
+      { x: edge, z: 45.4, rotY: alongEast - 0.02 },
+      { x: -edge, z: 42.6, rotY: alongWest - 0.04, low: true },
+      { x: edge, z: 38.2, rotY: alongEast + 0.03 },
+      { x: -edge, z: 35.4, rotY: alongWest + 0.05, low: true },
       // Fort approach — east denser, gaps for uniqueness
       { x: edge, z: -12, rotY: alongEast + 0.04, low: true },
       { x: -edge + 0.1, z: -15, rotY: alongWest + 0.06 },
@@ -139,6 +149,7 @@ export async function addPathVerge(
     ];
 
   for (const p of fencePosts) {
+    if (!nearSettlement(p.x, p.z)) continue;
     const postH = p.low ? fenceH * 0.75 : fenceH;
     const mesh = placeVisual(p.low ? fenceLowGltf.scene : fenceGltf.scene, root, {
       x: p.x,
@@ -169,7 +180,8 @@ export async function addPathVerge(
     }
   }
 
-  // Settlement clutter + a few mid-path smashables for playtest (not fence rows).
+  // Settlement clutter only — hub mouth, mill lane edge, bank landing, fort approach.
+  // Keep path |x| ≲ 3.5, chest row (x≈6, z≈40–44), mill/bank lanes, and water clear.
   const clutter: Array<{
     kind: 'barrel' | 'crate';
     x: number;
@@ -177,17 +189,29 @@ export async function addPathVerge(
     rotY: number;
     h?: number;
   }> = [
-    { kind: 'barrel', x: -2.8, z: 48, rotY: 0.5 },
-    { kind: 'crate', x: 3.0, z: 36.5, rotY: -0.3 },
-    { kind: 'barrel', x: -2.9, z: -3, rotY: 0.4 },
-    { kind: 'crate', x: 2.8, z: -6.5, rotY: 0.3 },
-    { kind: 'barrel', x: 2.6, z: -16, rotY: 0.2 },
-    { kind: 'crate', x: -2.7, z: -17.5, rotY: -0.4 },
+    { kind: 'barrel', x: -4.25, z: 47.6, rotY: 0.5 },
+    { kind: 'crate', x: 4.3, z: 46.4, rotY: -0.25 },
+    { kind: 'crate', x: 4.35, z: 36.8, rotY: 0.3 },
+    { kind: 'barrel', x: -4.2, z: 34.6, rotY: 0.4 },
+    mill
+      ? { kind: 'crate', x: mill.x + 5.6, z: mill.z - 3.4, rotY: 0.35 }
+      : { kind: 'crate', x: -20.6, z: 48.0, rotY: 0.35 },
+    mill
+      ? { kind: 'barrel', x: mill.x + 4.8, z: mill.z + 3.1, rotY: -0.2 }
+      : { kind: 'barrel', x: -21.4, z: 54.6, rotY: -0.2 },
+    { kind: 'crate', x: bankX - 1.6, z: bankZ - 2.6, rotY: 0.4 },
+    { kind: 'barrel', x: bankX - 0.9, z: bankZ + 2.7, rotY: -0.35 },
+    { kind: 'crate', x: bankX - 2.4, z: bankZ + 2.2, rotY: 0.15 },
+    { kind: 'barrel', x: -4.15, z: -3, rotY: 0.4 },
+    { kind: 'crate', x: 4.15, z: -6.5, rotY: 0.3 },
+    { kind: 'barrel', x: 4.2, z: -16, rotY: 0.2 },
+    { kind: 'crate', x: -4.15, z: -17.5, rotY: -0.4 },
     { kind: 'barrel', x: -4.2, z: -23, rotY: 0.6 },
     { kind: 'crate', x: 4.0, z: -22.5, rotY: 0.15 },
   ];
 
   for (const c of clutter) {
+    if (!nearSettlement(c.x, c.z)) continue;
     const h = c.h ?? propH;
     const colliderId = c.kind === 'barrel' ? 'prop-barrel' : 'prop-crate';
     const mesh = placeVisual(
@@ -226,6 +250,20 @@ export async function addPathVerge(
       x: -5.5,
       z: -21,
       rotY: 1.15,
+      targetHeight: wagonH,
+      sampler,
+      membership: Layers.PROP,
+      mode: 'conform',
+      colliderBounds: 'shell',
+    });
+  }
+  // Bank landing wagon — parked inland of the lane, off the waterline.
+  {
+    const wagon = wagonGltf.scene.clone(true);
+    mountSolid(physics, wagon, root, {
+      x: bankX - 3.4,
+      z: bankZ - 3.8,
+      rotY: 0.18,
       targetHeight: wagonH,
       sampler,
       membership: Layers.PROP,
