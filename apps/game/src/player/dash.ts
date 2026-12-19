@@ -60,7 +60,8 @@ export function dodgeClipForDash(
   const cross = fx * dirZ - fz * dirX;
   if (forwardDot >= 0.45) return 'dodgeForward';
   if (forwardDot <= -0.45) return 'dodgeBack';
-  return cross > 0 ? 'dodgeLeft' : 'dodgeRight';
+  // KayKit Barbarian left is +X; same mirror as A/D strafe.
+  return cross > 0 ? 'dodgeRight' : 'dodgeLeft';
 }
 
 export function dashVerbSec(): number {
