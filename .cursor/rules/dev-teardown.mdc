@@ -1,0 +1,36 @@
+---
+description: Full teardown when stopping @peak/game dev (vite + browser audio sources)
+alwaysApply: true
+---
+
+# Game dev teardown
+
+Game **audio and the sim loop live in the browser**, not in Node. Stopping only `turbo` / Vite silences nothing if a tab or headless browser still has the page loaded.
+
+## When this applies
+
+User asks to stop dev, kill background processes, shut down the game for the day, or similar — treat it as **full teardown**, not “kill vite only”.
+
+## Agent checklist (run on macOS host)
+
+1. **Dev server chain** — stop anything serving `@peak/game` on port **3500** ([PORTS.md](docs/architecture/PORTS.md)):
+   - `turbo run dev`, `vite` under `apps/game`, esbuild children tied to that vite.
+2. **Agent-browser** — stop orphaned playtest/automation Chrome (common cause of sound after vite is dead):
+   - `agent-browser-darwin-arm64`
+   - `Google Chrome for Testing` with `user-data-dir=.../agent-browser-chrome-*`
+   - Prefer `pkill -f 'agent-browser-darwin-arm64'` then confirm with `pgrep -fl 'agent-browser|Chrome for Testing'` (expect empty).
+3. **Verify** (report briefly):
+   - No listener on `localhost:3500` (`lsof -iTCP@localhost:3500 -sTCP:LISTEN`).
+   - No `turbo run dev` / `apps/game.*vite` processes.
+
+## Do not kill
+
+Cursor extension hosts, `cursor-agent` worker, `tsserver`, or MCP servers for this workspace unless the user explicitly asks to quit the IDE.
+
+## User-owned tabs
+
+If audio persists after steps 1–2, tell the user to **close** any normal browser tab or Cursor **Simple Browser** on `http://localhost:3500` (agents cannot reliably close the user’s daily-driver browser).
+
+## Optional: close agent-browser politely
+
+If `agent-browser` CLI is installed and in PATH, `agent-browser close` (or project wrapper) before `pkill` is fine; still run verification either way.
