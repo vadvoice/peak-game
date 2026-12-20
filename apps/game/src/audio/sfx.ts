@@ -478,8 +478,8 @@ export function playHurt(): void {
   beep(110, 0.1, 'square', 0.05);
 }
 
-export function playWindupCue(): void {
-  if (playFromPool([...WINDUP_POOL], { gain: 0.25, playbackRate: pitch() })) return;
+export function playWindupCue(gain = 0.38): void {
+  if (playFromPool([...WINDUP_POOL], { gain, playbackRate: pitch() })) return;
   beep(160, 0.12, 'triangle', 0.04);
   beep(90, 0.18, 'sine', 0.03);
 }
@@ -497,6 +497,20 @@ export function playVictory(): void {
   beep(440, 0.28, 'triangle', 0.04);
 }
 
+/** Soft keypress ack so the order reads before the gesture-peak bark. */
+export function playOrderAck(): void {
+  if (
+    playFromPool([...UI_CLICK_POOL], {
+      gain: 0.72,
+      playbackRate: pitch() * 1.06,
+      bus: 'ui',
+    })
+  ) {
+    return;
+  }
+  beep(420, 0.04, 'triangle', 0.065);
+}
+
 /** Order bark VO stub — per-command pools on voice bus. */
 export function playOrderBark(kind: 'follow' | 'hold' | 'charge'): void {
   duckMusicForSfx();
@@ -509,28 +523,29 @@ export function playOrderBark(kind: 'follow' | 'hold' | 'charge'): void {
   if (
     playFromPool(
       [...pool],
-      { gain: 0.42, playbackRate: pitch() * 0.98, bus: 'voice' },
+      { gain: 0.82, playbackRate: pitch() * 0.98, bus: 'voice' },
       `order-${kind}`,
     )
   ) {
     return;
   }
-  beep(220, 0.08, 'sawtooth', 0.05);
-  beep(330, 0.1, 'triangle', 0.04);
+  beep(220, 0.08, 'sawtooth', 0.11);
+  beep(330, 0.1, 'triangle', 0.085);
 }
 
 export function playHorn(): void {
   duckMusicForSfx();
   if (
     playFromPool(['horn_a', 'horn_b'], {
-      gain: 0.38,
+      gain: 0.78,
       playbackRate: pitch() * 0.95,
+      bus: 'voice',
     })
   ) {
     return;
   }
-  beep(160, 0.22, 'sawtooth', 0.07);
-  beep(120, 0.28, 'triangle', 0.05);
+  beep(160, 0.22, 'sawtooth', 0.13);
+  beep(120, 0.28, 'triangle', 0.09);
 }
 
 export function playHornStub(): void {

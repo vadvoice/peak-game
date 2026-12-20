@@ -9,8 +9,8 @@ const DEFAULT_BUS_GAIN: Record<BusId, number> = {
   sfx: 1,
   ambience: 0.45,
   music: 0.35,
-  voice: 0.55,
-  ui: 0.4,
+  voice: 0.72,
+  ui: 0.52,
 };
 
 const buses = new Map<BusId, GainNode>();
