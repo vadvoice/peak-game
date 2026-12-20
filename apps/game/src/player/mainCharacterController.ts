@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { CONFIG, type MeleeCycleStepId } from '@peak/game-config';
+import { CONFIG, type HeroGestureKind, type MeleeCycleStepId } from '@peak/game-config';
 import {
   DEFAULT_COSSACK_RANK,
   type CossackRank,
@@ -30,6 +30,7 @@ import {
   type DashCameraLead,
 } from './dash';
 import { createHeroJump } from './jump';
+import { createHeroCommandVerb } from './commandVerb';
 import { createHeroMelee, type HeroMeleeBegin } from './melee';
 import {
   createCharacterAnimator,
@@ -118,6 +119,17 @@ export type MainCharacter = Damageable & {
   weaponBlade: () => WeaponBlade | null;
   meleePhase: () => StrikePhase;
   meleeStepId: () => MeleeCycleStepId | null;
+  /**
+   * Plant → KayKit command clip → recover. `onPeak` fires once at the gesture
+   * peak (squad hear / juice / SFX). Returns false if a committed verb is live.
+   */
+  beginCommandGesture: (
+    kind: HeroGestureKind,
+    onPeak: () => void,
+  ) => boolean;
+  /** Drop a live gesture. `firePeak` keeps a pending order/horn from vanishing. */
+  cancelCommandGesture: (firePeak?: boolean) => void;
+  commandGestureActive: () => boolean;
   /** Floor loot `E` — full-body PickUp. */
   playPickup: () => void;
   /** Chest / use `E` — full-body Interact. */
@@ -228,6 +240,7 @@ export async function createMainCharacter(
   const dash = createHeroDash();
   const jump = createHeroJump();
   const melee = createHeroMelee(() => weaponKind === 'heavy');
+  const command = createHeroCommandVerb();
   let restActivity: RestActivity | null = null;
   let campStandUpLeft = 0;
   const forward = new THREE.Vector3();
@@ -372,6 +385,7 @@ export async function createMainCharacter(
         animator.setActivity(null);
         dash.reset();
         melee.reset();
+        command.interrupt(true);
         motion.setDashOverlay('idle');
         const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
         animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
@@ -384,6 +398,10 @@ export async function createMainCharacter(
       if (jump.active()) jump.reset();
       if (melee.active()) {
         melee.reset();
+        animator.releaseFullBodyOneShot(0.1);
+      }
+      if (command.active()) {
+        command.interrupt(true);
         animator.releaseFullBodyOneShot(0.1);
       }
       return { hit: true, killed: false };
@@ -399,6 +417,7 @@ export async function createMainCharacter(
         }
         jump.reset();
         melee.reset();
+        command.reset();
         return;
       }
 
@@ -414,6 +433,7 @@ export async function createMainCharacter(
         locoLocalX = 0;
         locoLocalZ = 0;
         mesh.rotation.y = yaw;
+        command.reset();
         return;
       }
 
@@ -436,6 +456,7 @@ export async function createMainCharacter(
           dash.cooldownRemaining() <= 0 &&
           !melee.blocksDash() &&
           !jump.blocksDash() &&
+          !command.blocksDash() &&
           controller.computedGrounded();
         if (canDash) {
           const axes = input.consumeDash();
@@ -456,9 +477,26 @@ export async function createMainCharacter(
               });
             }
           }
-        } else if (jump.blocksDash()) {
+        } else if (jump.blocksDash() || command.blocksDash()) {
           input.consumeDash();
         }
+      }
+
+      const commandTick = command.tick(dt);
+      if (
+        commandTick.enteredRecover &&
+        command.kind() !== 'horn'
+      ) {
+        animator.releaseFullBodyOneShot(
+          CONFIG.orders.heroGesture.recoverMs / 1000,
+        );
+      }
+      if (commandTick.ended) {
+        animator.releaseFullBodyOneShot(
+          command.kind() === 'horn'
+            ? 0.14
+            : CONFIG.orders.heroGesture.recoverMs / 1000,
+        );
       }
 
       const dashBefore = dash.phase();
@@ -484,7 +522,12 @@ export async function createMainCharacter(
       }
 
       const tryCommit = (): void => {
-        if (dash.active() || jump.blocksMove() || melee.active()) {
+        if (
+          dash.active() ||
+          jump.blocksMove() ||
+          melee.active() ||
+          command.active()
+        ) {
           melee.bufferPress();
           return;
         }
@@ -500,7 +543,11 @@ export async function createMainCharacter(
         if (melee.phase() === 'idle') tryCommit();
         else melee.bufferPress();
       }
-      if (melee.phase() === 'idle' && melee.clock.buffered()) {
+      if (
+        melee.phase() === 'idle' &&
+        melee.clock.buffered() &&
+        !command.active()
+      ) {
         const began = melee.consumeBufferedBegin(
           weaponDurationScale,
           lastMoveX,
@@ -538,11 +585,12 @@ export async function createMainCharacter(
       const dashDir = dash.dir();
       const jumpPlanted = jump.blocksMove();
       const meleePlanted = melee.blocksMove();
+      const commandPlanted = command.blocksMove();
       const meleeStep = meleePlanted
         ? melee.displacement(dt, facing().x, facing().z)
         : { x: 0, z: 0, speed: 0 };
       const move =
-        dashing || jumpPlanted || meleePlanted
+        dashing || jumpPlanted || meleePlanted || commandPlanted
           ? { x: 0, z: 0 }
           : input.getMove();
       const speed = input.sprint
@@ -560,7 +608,7 @@ export async function createMainCharacter(
         );
       }
 
-      if (!dashing && !meleePlanted) {
+      if (!dashing && !meleePlanted && !commandPlanted) {
         moveDir.set(0, 0, 0);
         moveDir.addScaledVector(forward, -move.z);
         moveDir.addScaledVector(right, move.x);
@@ -587,6 +635,13 @@ export async function createMainCharacter(
         locoLocalX = 0;
         locoLocalZ = meleeStep.speed > 0.05 ? 1 : 0;
         moveDir.set(facing().x, 0, facing().z);
+      } else if (commandPlanted) {
+        horizontalSpeed = 0;
+        lastMoveX = 0;
+        lastMoveZ = 0;
+        locoLocalX = 0;
+        locoLocalZ = 0;
+        moveDir.set(0, 0, 0);
       } else {
         // Under full-body Dodge_*; local axes still match dash vs facing.
         const fx = Math.sin(yaw);
@@ -597,9 +652,14 @@ export async function createMainCharacter(
         locoLocalX = dashDir.x * rx + dashDir.z * rz;
       }
 
-      if (!dashing && !melee.blocksMove() && input.consumeJump()) {
+      if (
+        !dashing &&
+        !melee.blocksMove() &&
+        !command.blocksMove() &&
+        input.consumeJump()
+      ) {
         jumpBuffer = 0.12;
-      } else if (melee.blocksMove()) {
+      } else if (melee.blocksMove() || command.blocksMove()) {
         input.consumeJump();
       }
       if (jump.phase() !== 'land') jumpBuffer = Math.max(0, jumpBuffer - dt);
@@ -609,6 +669,7 @@ export async function createMainCharacter(
       if (
         !dashing &&
         !melee.active() &&
+        !command.active() &&
         jump.phase() === 'idle' &&
         grounded &&
         jumpBuffer > 0
@@ -662,6 +723,10 @@ export async function createMainCharacter(
         desired.x = meleeStep.x + knockVx * dt;
         desired.y = verticalVelocity * dt;
         desired.z = meleeStep.z + knockVz * dt;
+      } else if (commandPlanted) {
+        desired.x = knockVx * dt;
+        desired.y = verticalVelocity * dt;
+        desired.z = knockVz * dt;
       } else {
         desired.x = moveDir.x * speed * dt + knockVx * dt;
         desired.y = verticalVelocity * dt;
@@ -726,6 +791,7 @@ export async function createMainCharacter(
           !dashing &&
           !jump.blocksMove() &&
           !melee.active() &&
+          !command.active() &&
           input.sprint &&
           horizontalSpeed > 0.5,
         stance: 'follow',
@@ -746,12 +812,38 @@ export async function createMainCharacter(
     weaponBlade: () => weaponBlade,
     meleePhase: () => melee.phase(),
     meleeStepId: () => melee.currentStep()?.id ?? null,
+    beginCommandGesture(kind, onPeak) {
+      if (!alive || downed) return false;
+      if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) return false;
+      if (dash.active() || melee.active() || jump.active() || command.active()) {
+        return false;
+      }
+      if (!controller.computedGrounded()) return false;
+      const began = command.tryBegin(kind, onPeak, reducedMotion);
+      if (!began) return false;
+      motion.impulseBark();
+      animator.playFull(began.clip, {
+        startAt: 0,
+        timeScale: began.timeScale,
+        fadeIn: 0.05,
+        fadeOut: began.kind === 'horn' ? 0.14 : 0.12,
+        endAt: began.endAt,
+        hold: began.kind === 'horn',
+      });
+      return true;
+    },
+    cancelCommandGesture(firePeak = false) {
+      if (!command.active()) return;
+      command.interrupt(firePeak);
+      animator.releaseFullBodyOneShot(0.1);
+    },
+    commandGestureActive: () => command.active(),
     playPickup() {
-      if (!alive || downed) return;
+      if (!alive || downed || command.active()) return;
       animator.playFull('pickup', { fadeIn: 0.05, fadeOut: 0.12 });
     },
     playInteract() {
-      if (!alive || downed) return;
+      if (!alive || downed || command.active()) return;
       animator.playFull('interact', { fadeIn: 0.05, fadeOut: 0.12 });
     },
     setRestActivity(name) {
@@ -829,6 +921,7 @@ export async function createMainCharacter(
       dash.reset();
       jump.reset();
       melee.reset();
+      command.reset();
       motion.setDashOverlay('idle');
       prevYaw = 0;
       wasGrounded = true;

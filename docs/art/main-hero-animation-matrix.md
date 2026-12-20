@@ -1,6 +1,6 @@
 # Main hero — KayKit verb map
 
-Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Playback quality (ease, anticipation, follow-through): [animation-principles.md](animation-principles.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts` + `apps/game/src/player/jump.ts`.
+Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Playback quality (ease, anticipation, follow-through): [animation-principles.md](animation-principles.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts` + `apps/game/src/player/jump.ts` + `apps/game/src/player/commandVerb.ts`.
 
 **Pack fact:** MovementBasic has `Walking_A|B|C` and `Running_A|B` only — **no `Running_C`**. “Run profile C” → `Running_B` (+ sprint = higher `timeScale` via speed).
 
@@ -62,6 +62,21 @@ One button picks a random clip from the weapon-class pool (phase lock + no immed
 
 **Jump chop:** `Melee_1H_Attack_Jump_Chop` is in the 1H pool. The clip hops hips ~0.67 m / feet ~0.87 m, lands, then chops. Hero melee stays on the grounded plant FSM — `playFull` shows the hop, the capsule does not take jump velocity. Windup **260 ms** lands `clipStrikeAt` **0.733** on the landing chop (`clipTimeScale` **2.819**). Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` uses a **390 ms** coil so `clipTimeScale` stays ≤ 3.
 
+---
+
+## Squad orders (Hetman)
+
+Full-body plant → gesture → recover. Capsule plants through the pose; squad `hear`, toast, bark SFX, and juice fire at **gesture peak** (`broadcastAtSec`), not keypress. Toggle-clear / Esc stay silent (no dismiss clip). Tunables: `CONFIG.orders.heroGesture`. Runtime: `apps/game/src/player/commandVerb.ts`.
+
+| Kind | Logical key | KayKit clip | Playback |
+| --- | --- | --- | --- |
+| **follow** (`1`) | `waving` | `Waving` | `playFull` from `t=0`, `timeScale` **1.2**, wall hold **0.85 s**, peak **0.38 s** |
+| **hold** (`2`) | `block` | `Melee_Block` | Short tap; `timeScale` **1.15**, hold **0.42 s**, peak **0.18 s**. Sustained `Melee_Blocking` stays ally Hold brace |
+| **charge** (`3`) | `dodgeForward` | `Dodge_Forward` | Truncated to match ally Charge opener; `timeScale` **1.15**, hold **0.34 s**, peak **0.14 s** |
+| **horn** (`R`) | `magicRaise` | `Ranged_Magic_Raise` | Arms-up call (no bulava mesh); `timeScale` **1.6**, hold **0.55 s**, peak **0.34 s** |
+
+Plant **70 ms**, recover **90 ms**. Dash / melee / jump reject while the verb is live; recover returns loco. Camp auto-follow uses the same Follow wave. `prefers-reduced-motion` scales plant off and shortens the pose (`reducedMotionScale` **0.65**).
+
 Config: `CONFIG.combat.meleeCycle.oneHandSteps` / `twoHandSteps`. Playback: **`playFull` from `t=0` through `clipRecoverAt`**. The hero plants (`plantMs` **80**), steps on the active window, and holds yaw for the verb. Weapon damage scale applies to every pool step. Fight swings draw no slash ribbon or ground sector. Runtime: `apps/game/src/player/melee.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
 
 | Also loaded | Clips |
@@ -94,6 +109,7 @@ Config: `CONFIG.combat.meleeCycle.oneHandSteps` / `twoHandSteps`. Playback: **`p
    - Sit / sleep / lie — `setActivity('sitIdle' | 'lieIdle' | …)`
    - Pickup — `playFull('pickup')` on loot `E` (`main.ts` + controller helper)
    - Dash — `playFull('dodge*')` in `beginDash`
+   - Squad orders / horn — `beginCommandGesture` → `commandVerb.ts` (`playFull` waving / block / dodgeForward / magicRaise)
    - Facing — `mainCharacterController` yaw → camera forward (not move vector)
 5. **Phase A / B** — A = hero melee + MovementAdvanced; B = hero bow / gun / magic. CombatRanged GLB already loaded for squad.
 
@@ -118,6 +134,7 @@ Config: `CONFIG.combat.meleeCycle.oneHandSteps` / `twoHandSteps`. Playback: **`p
 | `lieDown` / `lieIdle` / `lieStandUp` | `Lie_*` |
 | `sitIdle` / `sitChairDown` / `sitChairStandUp` | `Sit_Chair_*` |
 | `block` / `blocking` / `blockAttack` / `blockHit` | `Melee_Block*` |
+| `waving` | `Waving` (Hetman Follow gesture; ally ack alternate) |
 | `hammering` | `Hammering` (hub ambient; shared pack) |
 | `runBow` | `Running_HoldingBow` (squad archer) |
 | `bowDraw` / `bowDrawUp` / `bowRelease` / `bowReleaseUp` | Squad archer CombatRanged |
