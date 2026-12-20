@@ -19,8 +19,7 @@ Live hub→fort strip (`composeStrip` → `dressChunk` → `buildStripChunk` / `
 | --- | --- |
 | `villages/hireHub.ts` | `hub_building`, `hub_well`, `hub_market`, `hub_lumbermill`, `hub_farm`, `hub_yard_fence`, `hub_crop`, `hub_prop` |
 | `life/fauna.ts` | `fauna_forest`, `fauna_hub` |
-| `buildStripChunk.ts` → `addPalisadeGate` | `fort_palisade` |
-| `dressing.ts` → `addFortBuildings` | fort yard izbas (reuse `hub_building`), `fort_tower`, fort yard well (reuse `hub_well`) |
+| `villages/fortYard.ts` → `createFortYard` | `fort_palisade`, fort yard izbas (reuse `hub_building`), `fort_tower`, fort yard well (reuse `hub_well`) |
 | `dressing.ts` → `addPathVerge` | `path_verge`, `prop_verge` (+ wagon) |
 | `foliage.ts` → `addGrassClumps` / `addNatureKitProps` | `grass`, `tree`, `rock`, bank fill for `river_edge` |
 | `riverWater.ts` | `river_edge` water surface (**code mesh**, no glTF) |
@@ -42,8 +41,8 @@ Point at WORLD-GEN masks and settlement roles; this file only names the mesh. Se
 | `fauna_forest` | Authored mid-strip wild band (`CONFIG.fauna` spawns `band: forest`); atmosphere; no combat. |
 | `fauna_hub` | Hub-yard livestock (`band: hub`); graze + short flee; no combat. |
 | `hub_prop` | Maidan/porch clutter + activity props (bench/anvil/wagon); authored in `CONFIG.hub.props` / activities. |
-| `fort_palisade` | Fort AP / gate yard only (`addPalisadeGate`); continuous Hexagon fence + open gate on the road. |
-| `fort_tower` | Fort yard kit (`addFortBuildings`); keep yardClear free of trees. |
+| `fort_palisade` | Fort AP / gate yard only (`createFortYard` from `CONFIG.fort.palisade`); closed Hexagon rectangle + open gate on the road. |
+| `fort_tower` | Fort yard kit (`CONFIG.fort.buildings`); keep yardClear free of trees. |
 | `path_verge` | Sparse Kenney rails **along** the ±Z road (`rotY ±π/2`), only inside `vergeSettlementRadiusM` of hub/fort APs; asymmetric gaps OK; seat with `conform`. Not mid-wilderness, not inside yards. |
 | `grass` | Accents on painted ground ([ground-and-vegetation.md](./ground-and-vegetation.md)); L8 wild_fill + path verge; reject `blocksPlayCorridor`; density rises with `wildness` (`distPOI`). |
 | `tree` | L8 wild_fill / ridge / bank; never path corridor or combat yard clear; denser farther from settlements. |

@@ -23,8 +23,10 @@ Fort-yard peace loop for Stage 2c gate guards. Binding for agents — do not con
 
 ## 2. Placement
 
-- **LAW:** `CONFIG.encounter.hostiles[]` — home XZ + optional `loadout`, `duty`, `schedule`, `homePostId`.
-- **LAW:** `CONFIG.enemy.duty.posts[]` — fort POI ids (`gate_throat_l`, `yard_front`, `palisade_sw`, …). Y from heightfield at runtime; keep XZ on walkable fort band, outside solid throat spam.
+- **LAW:** Fort geometry is a closed rectangular palisade yard authored in [`CONFIG.fort`](../packages/game-config/src/config.ts) and composed by [`createFortYard`](../apps/game/src/villages/fortYard.ts). Anchor: `landform.aps.fortYard` `(0, −26)`; **entry** `entryGate` `z=−24` on the road; **backdoor** `z=−37` (~2.4 m gap on the north wall); sides `x=±10`; inner stamp **14 m**.
+- **LAW:** Perimeter **`patrol_*`** POIs ring the yard inset (including `patrol_backdoor`); shields with patrol schedules cover the ring without adding hostiles.
+- **LAW:** `CONFIG.encounter.hostiles[]` — home XZ + optional `loadout`, `duty`, `schedule`, `homePostId`. Spawn XZ must match the `homePostId` post.
+- **LAW:** `CONFIG.enemy.duty.posts[]` — fort POI ids (`gate_throat_l`, `yard_front`, `patrol_sw`, `patrol_backdoor`, …). Y from heightfield at runtime; keep XZ on the walkable inset inside the palisade, outside solid throat spam and cabin colliders.
 - **LAW:** Exclusive posts use the shared slot book (one guard per id), mirroring hub `activities`.
 
 ## 3. Locomotion & collision
@@ -70,4 +72,4 @@ Validate: loadout must match spawn archetype (`validate.ts`).
 
 - **TARGET:** NavMesh / Yuka paths.
 - **TARGET:** Hostile archer/mage roles.
-- **TARGET:** Hub POI reuse or new fort geometry.
+- **TARGET:** Hub POI reuse.

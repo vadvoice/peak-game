@@ -1,0 +1,120 @@
+import * as THREE from 'three';
+import {
+  CONFIG,
+  Layers,
+  targetHeightFor,
+  type FortBuildingKind,
+  type FortPalisadeKind,
+} from '@peak/game-config';
+import { loadGltf, temperPlasterMaterials } from '../assets/loadGltf';
+import type { PhysicsWorld } from '../physics/world';
+import { sampleHeight } from '../world/landform';
+import { mountSolid } from '../world/seatSolid';
+import type { HeightSampler } from '../world/types';
+
+const PALISADE_URL: Record<FortPalisadeKind, string> = {
+  gate: '/models/environment/fence_wood_straight_gate.gltf',
+  fence: '/models/environment/fence_wood_straight.gltf',
+};
+
+const PALISADE_ASSET: Record<FortPalisadeKind, string> = {
+  gate: 'shipped-fence-wood-straight-gate',
+  fence: 'shipped-fence-wood-straight',
+};
+
+const BUILDING_URL: Record<FortBuildingKind, string> = {
+  house: '/models/environment/house.glb',
+  watchtower: '/models/environment/watchtower.glb',
+  well: '/models/environment/well.glb',
+};
+
+const BUILDING_ASSET: Record<FortBuildingKind, string> = {
+  house: 'shipped-house',
+  watchtower: 'shipped-watchtower',
+  well: 'shipped-well',
+};
+
+/** Roof / chimney emitter Y above terrain feet for fort kits. */
+export const FORT_SMOKE_SOURCES: Array<{
+  x: number;
+  z: number;
+  roofM: number;
+}> = CONFIG.fort.buildings.flatMap((b) =>
+  b.roofM != null ? [{ x: b.x, z: b.z, roofM: b.roofM }] : [],
+);
+
+/**
+ * Closed rectangular Sich yard: Hexagon palisade + open gate, cabins, tower, well.
+ * Placements live in `CONFIG.fort`; palisade seats with `conform`, izbas with `building`.
+ */
+export async function createFortYard(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  sampler: HeightSampler = { sampleHeight },
+): Promise<THREE.Group> {
+  const root = new THREE.Group();
+  root.name = 'fortYard';
+
+  const fort = CONFIG.fort;
+  const uniqueUrls = new Set<string>([
+    ...fort.palisade.map((p) => PALISADE_URL[p.kind]),
+    ...fort.buildings.map((b) => BUILDING_URL[b.kind]),
+  ]);
+
+  const loaded = new Map<string, THREE.Object3D>();
+  await Promise.all(
+    [...uniqueUrls].map(async (url) => {
+      const gltf = await loadGltf(url);
+      if (
+        url.includes('/house.') ||
+        url.includes('/well.') ||
+        url.includes('/watchtower.')
+      ) {
+        temperPlasterMaterials(gltf.scene);
+      }
+      loaded.set(url, gltf.scene);
+    }),
+  );
+
+  const clone = (url: string): THREE.Object3D => {
+    const src = loaded.get(url);
+    if (!src) throw new Error(`fortYard missing template ${url}`);
+    return src.clone(true);
+  };
+
+  for (const piece of fort.palisade) {
+    const mesh = clone(PALISADE_URL[piece.kind]);
+    if (piece.openGate) {
+      mesh.traverse((obj) => {
+        if (/door/i.test(obj.name)) obj.visible = false;
+      });
+    }
+    mountSolid(physics, mesh, root, {
+      x: piece.x,
+      z: piece.z,
+      rotY: piece.rotY,
+      targetHeight: targetHeightFor(PALISADE_ASSET[piece.kind], CONFIG.world),
+      sampler,
+      membership: Layers.GROUND,
+      mode: 'conform',
+    });
+  }
+
+  for (const b of fort.buildings) {
+    const tableH = targetHeightFor(BUILDING_ASSET[b.kind], CONFIG.world);
+    const targetHeight =
+      b.kind === 'well' ? 2.0 : tableH * (b.heightScale ?? 1);
+    mountSolid(physics, clone(BUILDING_URL[b.kind]), root, {
+      x: b.x,
+      z: b.z,
+      rotY: b.rotY,
+      targetHeight,
+      sampler,
+      membership: Layers.PROP,
+      colliderBounds: b.kind === 'well' ? undefined : 'building',
+    });
+  }
+
+  scene.add(root);
+  return root;
+}

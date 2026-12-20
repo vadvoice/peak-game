@@ -1,6 +1,6 @@
 # Settlement build rules
 
-> **Status:** Basement live instance (2026-12-19). Quality lock for village / fort layout. Live hub is `composeStrip` + `createHireHub` from rewritten `CONFIG.hub` (west crofts, plank rings, south camp). Runtime seed generator **not implemented**; WORLD-GEN L4 buffers stay future.  
+> **Status:** Basement live instance (2026-12-19). Quality lock for village / fort layout. Live hub is `composeStrip` + `createHireHub` from rewritten `CONFIG.hub` (west crofts, plank rings, south camp). Live fort is `CONFIG.fort` + `createFortYard`. Runtime seed generator **not implemented**; WORLD-GEN L4 buffers stay future.  
 
 > **Owns:** Road-first settlement grammar, irregular khutir lots, river-in-settlement treatment, seed rebuild vs persist, role → brick mapping.  
 > **Does not own:** Height / masks / AP suitability / path stamps → [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md); streaming / depth A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); which mesh → [region-palettes.md](../art/region-palettes.md); kit tiers / ship gate → [asset-sourcing.md](../art/asset-sourcing.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
@@ -14,7 +14,7 @@
 | Land + stamps | Heightfield, river carve, hub/fort/path flats | WORLD-GEN L1–L7 |
 | Road | Hub → fort corridor (`pathHalfWidthM` 2.25 → ~4.5 m play width) | WORLD-GEN L6 / live `pathMinZ`…`pathMaxZ` |
 | Hire khutir | Well + ~5 izbas + market / lumbermill / west crofts / plank rings; south-meadow camp | `villages/hireHub.ts` · `CONFIG.hub` · `campfire.ts` |
-| Fort yard | Hexagon palisade + open gate + cabins / tower / well | `buildStripChunk` / `dressing.ts` |
+| Fort yard | Closed Hexagon palisade rectangle + open gate + cabins / tower / well | `villages/fortYard.ts` · `CONFIG.fort` |
 | Verge | Kenney rails + barrels / crates / wagon near settlements | `dressing.ts` · `settlement.ts` |
 | Ecology | Grass / trees / rocks, man→wild | WORLD-GEN L8 · `foliage.ts` |
 | Water | Code ribbon on the river mask | `riverWater.ts` |
@@ -105,7 +105,7 @@ Lagoon / causeway / drawbridge: Kenney Castle `bridge-draw` is reserve only; `po
 
 - Generated kits are disposable. Same `(worldSeed, regionId, chunkId, overrides)` rebuilds the same village.
 - Persist only session state: party, loot, smashed wood, later player-built pieces. Peak has no city-builder save today — this is the later contract, not a live feature.
-- Live strip: one basement instance + forced AP overrides. `composeStrip` + `createHireHub` place `CONFIG.hub` XYZ until the generator lands.
+- Live strip: one basement instance + forced AP overrides. `composeStrip` + `createHireHub` place `CONFIG.hub` XYZ; `createFortYard` places `CONFIG.fort` until the generator lands.
 
 ## Culture = region profile
 
@@ -117,8 +117,8 @@ Same grammar. Region IDs change height / density / bank bias ([WORLD-GEN §7](./
 | --- | --- | --- |
 | Road | Authored ±Z corridor `pathMinZ` −36 … `pathMaxZ` 58 | Not graph-routed |
 | Hub entry | South-meadow camp sit (`CONFIG.camp.fire` (−9, 68)); village / well north | Mouth not scored against road arrival |
-| Fort entry | Open gate on the corridor | Keep; generator must keep gate↔road lock |
-| Izba lots | `CONFIG.hub.houses` XYZ + fort cabins in `dressing.ts` | Seed lots on lanes / maidan (Phase 3) |
+| Fort entry | Open gate on the corridor; rear backdoor gap on north wall | Keep gate↔road lock + one flank exit |
+| Izba lots | `CONFIG.hub.houses` XYZ + fort cabins in `CONFIG.fort.buildings` | Seed lots on lanes / maidan (Phase 3) |
 | Maidan / croft / workshop | Authored `CONFIG.hub` well, landmarks, west farmPlots, crops, props | Same kits; rule-place later |
 | Yard fences | West-croft Kenney plank rings in `CONFIG.hub.fences` | Generator-placed rings later |
 | Crossing | River re-carve after L7 + code ribbon; no bridge mesh | Ford stamp; ship a bridge before placing one |

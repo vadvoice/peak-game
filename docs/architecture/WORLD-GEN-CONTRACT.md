@@ -231,7 +231,7 @@ Checkable seeds for generators and playtests:
 | L5 APs | Forced overrides in `CONFIG.landform.aps` (hub / fort / overlook) | Add slope/water validation |
 | L6 path | Authored corridor stamp `pathMinZ`…`pathMaxZ` (~4.5 m play width) | Not graph-routed between APs |
 | L7 stamps | `stampCorridor` / `stampFlat` after carve from `aps` + stamp radii | **Order already correct** — keep |
-| Settlement lots | Authored `CONFIG.hub.*` + fort kits in `dressing.ts` / `hireHub.ts` | Seed lots on lanes / maidan per settlement rules |
+| Settlement lots | Authored `CONFIG.hub.*` + `CONFIG.fort` kits in `hireHub.ts` / `fortYard.ts` | Seed lots on lanes / maidan per settlement rules |
 | L8 ecology | `foliage.ts` + `settlement.ts` `distPOI` / `wildness`; verge fences settlement-scoped in `dressing.ts` | Full L4 mask buffers still debt; moisture weak; strip dress already uses live `distPOI` |
 | Bake | Shared grid → mesh + Rapier + `HeightSampler` | **Keep as sink** — no ramp/bank/gate-floor ground boxes |
 | Seed / L0 | None | Add with W0 / generator |

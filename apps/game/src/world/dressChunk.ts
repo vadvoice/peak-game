@@ -12,7 +12,7 @@ import type {
   DestructibleBreakBudget,
   DestructibleProp,
 } from './destructibles';
-import { FORT_SMOKE_SOURCES } from './dressing';
+import { FORT_SMOKE_SOURCES } from '../villages/fortYard';
 import { addRiverWater } from './riverWater';
 import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';

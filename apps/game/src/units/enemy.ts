@@ -189,13 +189,18 @@ export async function createEnemy(
   const cfg = CONFIG.enemy;
   const archetype = hostileArchetypeFromSpawn(home);
   const profile = resolveHostileProfile(home);
-  const y = hostileBodyY(home.x, home.z, cfg);
+  const homePost = home.homePostId
+    ? CONFIG.enemy.duty.posts.find((p) => p.id === home.homePostId)
+    : undefined;
+  const spawnX = homePost?.x ?? home.x;
+  const spawnZ = homePost?.z ?? home.z;
+  const y = hostileBodyY(spawnX, spawnZ, cfg);
   const capsuleHeight = cfg.capsuleHalfHeight * 2 + cfg.capsuleRadius * 2;
   const id = enemyId++;
 
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
-      .setTranslation(home.x, y, home.z)
+      .setTranslation(spawnX, y, spawnZ)
       .lockRotations()
       .setLinearDamping(1.4)
       .setAngularDamping(4)
@@ -266,8 +271,11 @@ export async function createEnemy(
   const animator = createCharacterAnimator(visual, clips, {
     idleB: Math.random() < 0.5,
   });
-  const brain = createBrainState(home.x, home.z);
-  const duty = createHostileDutyState(home, id);
+  const brain = createBrainState(spawnX, spawnZ);
+  const duty = createHostileDutyState(
+    { ...home, x: spawnX, z: spawnZ },
+    id,
+  );
 
   let yaw = 0;
   let hp: number = profile.maxHp;
@@ -391,8 +399,8 @@ export async function createEnemy(
   const ENEMY_STUCK_HOME_SEC = 1.15;
   let stuckSec = 0;
   let hopCd = 0;
-  let stuckPrevX = home.x;
-  let stuckPrevZ = home.z;
+  let stuckPrevX = spawnX;
+  let stuckPrevZ = spawnZ;
   let stuckSlideSide = 1;
 
   const noteChaseProgress = (dt: number, desiredSpeed: number): 'ok' | 'slide' | 'home' => {

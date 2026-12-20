@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
-import { loadGltf, temperPlasterMaterials } from '../assets/loadGltf';
+import { loadGltf } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
 import {
@@ -32,68 +32,6 @@ function placeVisual(
   const inst = src.clone(true);
   placeOnGround(inst, parent, { x, z, rotY, targetHeight });
   return inst;
-}
-
-/** Roof / chimney emitter Y above terrain feet for fort kits. */
-export const FORT_SMOKE_SOURCES: Array<{
-  x: number;
-  z: number;
-  roofM: number;
-}> = [
-  { x: -5.5, z: -30, roofM: 3.6 },
-  { x: 5.2, z: -31.5, roofM: 3.4 },
-  { x: -11.5, z: -26, roofM: 6.2 },
-];
-
-/** KayKit Builder cabins / tower / well behind the gate (Sich silhouette). */
-export async function addFortBuildings(
-  physics: PhysicsWorld,
-  scene: THREE.Scene,
-  sampler: HeightSampler = { sampleHeight: () => 0 },
-): Promise<THREE.Group> {
-  const root = new THREE.Group();
-  root.name = 'fortBuildings';
-
-  const [houseGltf, towerGltf, wellGltf] = await Promise.all([
-    loadGltf('/models/environment/house.glb'),
-    loadGltf('/models/environment/watchtower.glb'),
-    loadGltf('/models/environment/well.glb'),
-  ]);
-  temperPlasterMaterials(houseGltf.scene);
-  temperPlasterMaterials(towerGltf.scene);
-  temperPlasterMaterials(wellGltf.scene);
-
-  const houseH = targetHeightFor('shipped-house', CONFIG.world);
-  const towerH = targetHeightFor('shipped-watchtower', CONFIG.world);
-
-  const placeAt = (
-    src: THREE.Object3D,
-    x: number,
-    z: number,
-    rotY: number,
-    targetHeight: number,
-    colliderBounds: 'building' | undefined = 'building',
-  ): void => {
-    const inst = src.clone(true);
-    mountSolid(physics, inst, root, {
-      x,
-      z,
-      rotY,
-      targetHeight,
-      sampler,
-      membership: Layers.PROP,
-      colliderBounds,
-    });
-  };
-
-  // Flanking the open gate, just inside the palisade
-  placeAt(houseGltf.scene, -5.5, -30, 0.35, houseH);
-  placeAt(houseGltf.scene, 5.2, -31.5, -0.55, houseH * 0.92);
-  placeAt(towerGltf.scene, -11.5, -26, 0.2, towerH);
-  placeAt(wellGltf.scene, 1.8, -28.5, 0.8, 2.0, undefined);
-
-  scene.add(root);
-  return root;
 }
 
 /** Path-verge clutter: Kenney posts + Quaternius barrels/crates/wagon. */

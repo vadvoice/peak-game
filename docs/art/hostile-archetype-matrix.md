@@ -40,12 +40,12 @@ Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCh
 
 | Home (x, z) | Archetype | Loadout | Duty | Home post |
 | --- | --- | --- | --- | --- |
-| −2.6, −24.2 | shieldGuard | `guard_round` | post → lookout | `gate_throat_l` |
-| 2.6, −24.2 | shieldGuard | `guard_square` | post → patrol | `gate_throat_r` |
-| −8.4, −19.5 | shieldGuard | `guard_spikes` | patrol → pace | `palisade_sw` |
-| 0.4, −15.5 | twoHandBrute | `brute_axe` | pace → post | `yard_front` |
-| 7.2, −21.8 | twoHandBrute | `brute_sword2h` | post → drill | `flank_e` |
-| −4.2, −14.8 | lightRaider | `raider_hooded` | skirmish → patrol | `flank_w` |
+| −2.35, −25.5 | shieldGuard | `guard_round` | post → lookout | `gate_throat_l` |
+| 2.35, −25.5 | shieldGuard | `guard_square` | post → patrol | `gate_throat_r` |
+| −8.6, −28.8 | shieldGuard | `guard_spikes` | patrol → pace | `patrol_sw` |
+| 0.4, −26.5 | twoHandBrute | `brute_axe` | pace → post | `yard_front` |
+| 8.6, −32.0 | twoHandBrute | `brute_sword2h` | post → drill | `flank_e` |
+| −8.6, −32.0 | lightRaider | `raider_hooded` | skirmish → patrol | `flank_w` |
 
 Approach read: **three silhouettes** — shield Knight (round/square/spikes), 2H Knight (axe + greatsword), hooded dual rogue.
 

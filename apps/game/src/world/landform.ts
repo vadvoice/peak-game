@@ -272,7 +272,7 @@ function authorHeight(x: number, z: number): number {
     0,
   );
   // Fort approach slab widen (gate choke)
-  h = stampCorridor(h, x, z, 9, -38, -16, 3.5, 0);
+  h = stampCorridor(h, x, z, 9, -40, -16, 3.5, 0);
 
   // Hub / fort stamps flatten toward Y=0 and would fill the east channel.
   // Re-carve so the river bed survives play flats (same dual-sine as L3).
