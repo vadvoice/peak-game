@@ -230,7 +230,7 @@
     "role": "character-ally",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — Ranger",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Ranger",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -244,7 +244,7 @@
     "role": "character-ally",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — Mage",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Mage",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -426,7 +426,7 @@
     "role": "environment-prop-hub",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — campfire_stones",
+      "name": "Kenney Nature Kit \u2014 campfire_stones",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -440,7 +440,7 @@
     "role": "environment-prop-hub",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — campfire_logs",
+      "name": "Kenney Nature Kit \u2014 campfire_logs",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1154,7 +1154,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — cliff_large_rock",
+      "name": "Kenney Nature Kit \u2014 cliff_large_rock",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1168,7 +1168,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — cliff_block_rock",
+      "name": "Kenney Nature Kit \u2014 cliff_block_rock",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1182,7 +1182,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — cliff_half_rock",
+      "name": "Kenney Nature Kit \u2014 cliff_half_rock",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1196,7 +1196,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — cliff_blockSlope_rock",
+      "name": "Kenney Nature Kit \u2014 cliff_blockSlope_rock",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1210,7 +1210,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — cliff_top_rock",
+      "name": "Kenney Nature Kit \u2014 cliff_top_rock",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1224,7 +1224,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — rock_tallA",
+      "name": "Kenney Nature Kit \u2014 rock_tallA",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1238,7 +1238,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — rock_tallC",
+      "name": "Kenney Nature Kit \u2014 rock_tallC",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1252,7 +1252,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — rock_tallE",
+      "name": "Kenney Nature Kit \u2014 rock_tallE",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1266,7 +1266,7 @@
     "role": "environment-nature",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Nature Kit — rock_tallG",
+      "name": "Kenney Nature Kit \u2014 rock_tallG",
       "url": "https://kenney.nl/assets/nature-kit",
       "author": "Kenney"
     },
@@ -1490,7 +1490,7 @@
     "role": "weapon",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — shield_square",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 shield_square",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -1504,7 +1504,7 @@
     "role": "weapon",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — shield_spikes",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 shield_spikes",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -1518,7 +1518,7 @@
     "role": "weapon",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — shield_badge",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 shield_badge",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -1532,7 +1532,7 @@
     "role": "weapon",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — sword_2handed",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 sword_2handed",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -1560,7 +1560,7 @@
     "role": "weapon",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — bow_withString",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 bow_withString",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -1574,7 +1574,7 @@
     "role": "weapon-projectile",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — arrow_bow",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 arrow_bow",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -1588,7 +1588,7 @@
     "role": "weapon",
     "source": {
       "kind": "third_party",
-      "name": "KayKit Adventurers 2.0 FREE — staff",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 staff",
       "url": "https://kaylousberg.itch.io/kaykit-adventurers",
       "author": "Kay Lousberg"
     },
@@ -1910,13 +1910,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #536067 — Bow Loading",
+      "name": "Freesound #536067 \u2014 Bow Loading",
       "url": "https://freesound.org/s/536067/",
       "author": "EminYILDIRIM"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Bow draw variant 01 — string pull/stretch (~0.28s); HQ preview, silence trimmed, peak-normalized."
+    "notes": "Bow draw variant 01 \u2014 string pull/stretch (~0.28s); HQ preview, silence trimmed, peak-normalized."
   },
   {
     "id": "shipped-sfx-bow_draw_02",
@@ -1924,13 +1924,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #490556 — Bow Drawn",
+      "name": "Freesound #490556 \u2014 Bow Drawn",
       "url": "https://freesound.org/s/490556/",
       "author": "Paveroux"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Bow draw variant 02 — slower draw tension (~0.90s); HQ preview, trimmed to draw body."
+    "notes": "Bow draw variant 02 \u2014 slower draw tension (~0.90s); HQ preview, trimmed to draw body."
   },
   {
     "id": "shipped-sfx-bow_string_01",
@@ -1938,13 +1938,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #394179 — Longbow Release 2",
+      "name": "Freesound #394179 \u2014 Longbow Release 2",
       "url": "https://freesound.org/s/394179/",
       "author": "saturdaysoundguy"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Bow string snap variant 01 — dry longbow twang on release (~0.13s)."
+    "notes": "Bow string snap variant 01 \u2014 dry longbow twang on release (~0.13s)."
   },
   {
     "id": "shipped-sfx-bow_string_02",
@@ -1952,13 +1952,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #394178 — Longbow Release 1",
+      "name": "Freesound #394178 \u2014 Longbow Release 1",
       "url": "https://freesound.org/s/394178/",
       "author": "saturdaysoundguy"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Bow string snap variant 02 — alternate longbow twang (~0.23s)."
+    "notes": "Bow string snap variant 02 \u2014 alternate longbow twang (~0.23s)."
   },
   {
     "id": "shipped-sfx-arrow_whoosh_01",
@@ -1966,13 +1966,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #394181 — ARCHERY flyby 2",
+      "name": "Freesound #394181 \u2014 ARCHERY flyby 2",
       "url": "https://freesound.org/s/394181/",
       "author": "saturdaysoundguy"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Arrow flight start variant 01 — archery flyby (~0.26s); HQ preview, trimmed."
+    "notes": "Arrow flight start variant 01 \u2014 archery flyby (~0.26s); HQ preview, trimmed."
   },
   {
     "id": "shipped-sfx-arrow_whoosh_02",
@@ -1980,13 +1980,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #789389 — Arrow Flyby",
+      "name": "Freesound #789389 \u2014 Arrow Flyby",
       "url": "https://freesound.org/s/789389/",
       "author": "modusmogulus"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Arrow flight start variant 02 — designed arrow flyby (~0.52s); silence tail trimmed."
+    "notes": "Arrow flight start variant 02 \u2014 designed arrow flyby (~0.52s); silence tail trimmed."
   },
   {
     "id": "shipped-sfx-arrow_hit_01",
@@ -1994,13 +1994,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #384914 — Arrow Impact 1",
+      "name": "Freesound #384914 \u2014 Arrow Impact 1",
       "url": "https://freesound.org/s/384914/",
       "author": "Ali_6868"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Arrow connect variant 01 — short punchy impact (~0.17s)."
+    "notes": "Arrow connect variant 01 \u2014 short punchy impact (~0.17s)."
   },
   {
     "id": "shipped-sfx-arrow_hit_02",
@@ -2008,13 +2008,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #384913 — Arrow Impact 2",
+      "name": "Freesound #384913 \u2014 Arrow Impact 2",
       "url": "https://freesound.org/s/384913/",
       "author": "Ali_6868"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Arrow connect variant 02 — sibling impact thud (~0.09s); leading silence trimmed."
+    "notes": "Arrow connect variant 02 \u2014 sibling impact thud (~0.09s); leading silence trimmed."
   },
   {
     "id": "shipped-sfx-staff_raise_01",
@@ -2022,13 +2022,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #422495 — Swinging staff whoosh (low) 03",
+      "name": "Freesound #422495 \u2014 Swinging staff whoosh (low) 03",
       "url": "https://freesound.org/s/422495/",
       "author": "Nightflame"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Staff raise variant 01 — low bamboo/staff air whoosh (~0.21s)."
+    "notes": "Staff raise variant 01 \u2014 low bamboo/staff air whoosh (~0.21s)."
   },
   {
     "id": "shipped-sfx-staff_raise_02",
@@ -2036,13 +2036,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #422501 — Swinging staff whoosh (low) 05",
+      "name": "Freesound #422501 \u2014 Swinging staff whoosh (low) 05",
       "url": "https://freesound.org/s/422501/",
       "author": "Nightflame"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Staff raise variant 02 — sibling low staff whoosh (~0.28s)."
+    "notes": "Staff raise variant 02 \u2014 sibling low staff whoosh (~0.28s)."
   },
   {
     "id": "shipped-sfx-cast_01",
@@ -2050,13 +2050,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #442871 — Fire Spell",
+      "name": "Freesound #442871 \u2014 Fire Spell",
       "url": "https://freesound.org/s/442871/",
       "author": "qubodup"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Mage cast variant 01 — short warm fire-spell burst (~0.40s)."
+    "notes": "Mage cast variant 01 \u2014 short warm fire-spell burst (~0.40s)."
   },
   {
     "id": "shipped-sfx-cast_02",
@@ -2064,13 +2064,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #442872 — Fire Magic",
+      "name": "Freesound #442872 \u2014 Fire Magic",
       "url": "https://freesound.org/s/442872/",
       "author": "qubodup"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Mage cast variant 02 — fuller fire-magic body (~0.72s)."
+    "notes": "Mage cast variant 02 \u2014 fuller fire-magic body (~0.72s)."
   },
   {
     "id": "shipped-sfx-bolt_travel_01",
@@ -2078,13 +2078,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #267887 — Short-Fireball-Woosh",
+      "name": "Freesound #267887 \u2014 Short-Fireball-Woosh",
       "url": "https://freesound.org/s/267887/",
       "author": "wjl"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Bolt travel variant 01 — warm fireball whoosh (~0.98s); not a laser."
+    "notes": "Bolt travel variant 01 \u2014 warm fireball whoosh (~0.98s); not a laser."
   },
   {
     "id": "shipped-sfx-bolt_travel_02",
@@ -2092,13 +2092,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #346916 — JM_FX_Fireball 03",
+      "name": "Freesound #346916 \u2014 JM_FX_Fireball 03",
       "url": "https://freesound.org/s/346916/",
       "author": "Julien_Matthey"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Bolt travel variant 02 — fireball passby (~0.88s); leading silence trimmed."
+    "notes": "Bolt travel variant 02 \u2014 fireball passby (~0.88s); leading silence trimmed."
   },
   {
     "id": "shipped-sfx-bolt_hit_01",
@@ -2106,13 +2106,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #539972 — Fire Burst Flash",
+      "name": "Freesound #539972 \u2014 Fire Burst Flash",
       "url": "https://freesound.org/s/539972/",
       "author": "Za-Games"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Spell connect variant 01 — warm fire burst (~0.66s)."
+    "notes": "Spell connect variant 01 \u2014 warm fire burst (~0.66s)."
   },
   {
     "id": "shipped-sfx-bolt_hit_02",
@@ -2120,13 +2120,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #431174 — Fireball Explosion",
+      "name": "Freesound #431174 \u2014 Fireball Explosion",
       "url": "https://freesound.org/s/431174/",
       "author": "Blankened"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Spell connect variant 02 — short fireball impact (~0.78s); tail trimmed."
+    "notes": "Spell connect variant 02 \u2014 short fireball impact (~0.78s); tail trimmed."
   },
   {
     "id": "shipped-amb-forest_steppe_a",
@@ -2148,13 +2148,13 @@
     "role": "ambience",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #817185 \u2014 Cowboy Wind",
-      "url": "https://freesound.org/people/craigsmith/sounds/817185/",
-      "author": "craigsmith"
+      "name": "Freesound #624737 \u2014 young trees creaking in the wind",
+      "url": "https://freesound.org/s/624737/",
+      "author": "CC0"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Dry open-country wind (~61s); minimal birds vs farmland bed; no wood creak in CC0 search \u2014 name is 'Cowboy Wind' but tonally light prairie gusts/dry grass. Picked over nickmaysoundmusic Open_field_winds_summer (523374, 28s, softer but short). Loopable: moderate \u2014 wind texture may need ~2s crossfade."
+    "notes": "Replaced cowboy wind; wood creak + wind."
   },
   {
     "id": "shipped-mus-hub_a",
@@ -2176,13 +2176,13 @@
     "role": "music",
     "source": {
       "kind": "third_party",
-      "name": "Freesound #877282 \u2014 cinematic_drum_loop_shortsword_140",
-      "url": "https://freesound.org/people/harrisonlace/sounds/877282/",
-      "author": "harrisonlace"
+      "name": "Freesound #534623 \u2014 Forever No More Loop 84 bpm",
+      "url": "https://freesound.org/s/534623/",
+      "author": "CC0"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "cinematic_drum_loop_shortsword_140 (~51s HQ preview). Percussion-led tension at 140 BPM; melee-skirmish title fit. Rejected clock-tock ambience, Halloween/horror drums, boss/chiptune loops, cyberpunk beds."
+    "notes": "Folk percussion skirmish bed."
   },
   {
     "id": "shipped-ui-icon-follow",
@@ -2337,5 +2337,887 @@
     "license": "CC0-1.0",
     "ai_generated": true,
     "notes": "1200x630 social preview. Nano Banana (gemini-2.5-flash-image) 429 free-tier; Cursor image gen + campfire-hetman.webp ref; cover-cropped to OG size. No baked text/logo. Re-bake with NANO_BANANA_API_KEY when quota allows."
+  },
+  {
+    "id": "shipped-sfx-order_follow_01",
+    "path": "apps/game/public/audio/sfx/order_follow_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 hurry_up.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Follow stub."
+  },
+  {
+    "id": "shipped-sfx-order_follow_02",
+    "path": "apps/game/public/audio/sfx/order_follow_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 ready.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Follow variant."
+  },
+  {
+    "id": "shipped-sfx-order_hold_01",
+    "path": "apps/game/public/audio/sfx/order_hold_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 hold.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Hold stub."
+  },
+  {
+    "id": "shipped-sfx-order_hold_02",
+    "path": "apps/game/public/audio/sfx/order_hold_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_get_down.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Hold variant."
+  },
+  {
+    "id": "shipped-sfx-order_charge_01",
+    "path": "apps/game/public/audio/sfx/order_charge_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_go_go_go.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Charge stub."
+  },
+  {
+    "id": "shipped-sfx-order_charge_02",
+    "path": "apps/game/public/audio/sfx/order_charge_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Fighter \u2014 fight.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack-fighter",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Charge variant."
+  },
+  {
+    "id": "shipped-amb-hub_village_a",
+    "path": "apps/game/public/audio/ambience/amb_hub_village_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #729235 \u2014 Meadow in summer 2",
+      "url": "https://freesound.org/s/729235/",
+      "author": "CC0"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "amb.hub_village overlay."
+  },
+  {
+    "id": "shipped-amb-camp_a",
+    "path": "apps/game/public/audio/ambience/amb_camp_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #809834 \u2014 Camp fire #2",
+      "url": "https://freesound.org/s/809834/",
+      "author": "CC0"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "amb.camp overlay at fire POI."
+  },
+  {
+    "id": "shipped-sfx-poi_blacksmith_01",
+    "path": "apps/game/public/audio/sfx/poi_blacksmith_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 metalPot3.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub blacksmith act phase; voice bus POI one-shot."
+  },
+  {
+    "id": "shipped-sfx-poi_horse_01",
+    "path": "apps/game/public/audio/sfx/poi_horse_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 creak2.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub horseCare / wagon act phase; voice bus."
+  },
+  {
+    "id": "shipped-sfx-poi_village_murmur_01",
+    "path": "apps/game/public/audio/sfx/poi_village_murmur_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 cloth3.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Low-gain hub/camp murmur tint; voice bus."
+  },
+  {
+    "id": "shipped-sfx-vo_hire_01",
+    "path": "apps/game/public/audio/sfx/vo_hire_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_look_out.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Rare hire proximity chatter when E-chip shows villager."
+  },
+  {
+    "id": "shipped-sfx-vo_hire_02",
+    "path": "apps/game/public/audio/sfx/vo_hire_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Fighter \u2014 prepare_yourself.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack-fighter",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hire proximity VO variant."
+  },
+  {
+    "id": "shipped-sfx-ui_click_01",
+    "path": "apps/game/public/audio/sfx/ui_click_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Interface Sounds \u2014 click_003.ogg",
+      "url": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "UI bus click stub."
+  },
+  {
+    "id": "shipped-sfx-ui_confirm_01",
+    "path": "apps/game/public/audio/sfx/ui_confirm_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Interface Sounds \u2014 confirmation_002.ogg",
+      "url": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "UI bus confirm stub."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_light_01",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_light_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475132 \u2014 FX - Swoosh - Light",
+      "url": "https://freesound.org/s/475132/",
+      "author": "bolkmar"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_light \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_light_02",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_light_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #733888 \u2014 Whoosh 01",
+      "url": "https://freesound.org/s/733888/",
+      "author": "velcronator"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_light \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_light_03",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_light_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #614084 \u2014 Woosh 1",
+      "url": "https://freesound.org/s/614084/",
+      "author": "mateusboga"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_light \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_heavy_01",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_heavy_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #485277 \u2014 Wooden Stick Swing 1_2",
+      "url": "https://freesound.org/s/485277/",
+      "author": "Joao_Janz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_heavy \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_heavy_02",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_heavy_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475133 \u2014 FX - Swoosh - Slow",
+      "url": "https://freesound.org/s/475133/",
+      "author": "bolkmar"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_heavy \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_heavy_03",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_heavy_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #59992 \u2014 Swosh Sword Swing",
+      "url": "https://freesound.org/s/59992/",
+      "author": "qubodup"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_heavy \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_shield_01",
+    "path": "apps/game/public/audio/sfx/hostile/impact_shield_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #641896 \u2014 Block - [Rpg] 1",
+      "url": "https://freesound.org/s/641896/",
+      "author": "colorsCrimsonTears"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_shield \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_shield_02",
+    "path": "apps/game/public/audio/sfx/hostile/impact_shield_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #641895 \u2014 Block - [Rpg] 2",
+      "url": "https://freesound.org/s/641895/",
+      "author": "colorsCrimsonTears"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_shield \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_armor_01",
+    "path": "apps/game/public/audio/sfx/hostile/impact_armor_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326841 \u2014 Sword_Clash (2).wav",
+      "url": "https://freesound.org/s/326841/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_armor \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_armor_02",
+    "path": "apps/game/public/audio/sfx/hostile/impact_armor_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326787 \u2014 Sword_Clash (15).wav",
+      "url": "https://freesound.org/s/326787/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_armor \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_armor_03",
+    "path": "apps/game/public/audio/sfx/hostile/impact_armor_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326850 \u2014 Sword_Clash (39).wav",
+      "url": "https://freesound.org/s/326850/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_armor \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-block_01",
+    "path": "apps/game/public/audio/sfx/hostile/block_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #873756 \u2014 Knife Block Place Hard",
+      "url": "https://freesound.org/s/873756/",
+      "author": "loganzsound"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.block \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-block_02",
+    "path": "apps/game/public/audio/sfx/hostile/block_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #641895 \u2014 Block - [Rpg] 2",
+      "url": "https://freesound.org/s/641895/",
+      "author": "colorsCrimsonTears"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.block \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-windup_telegraph_01",
+    "path": "apps/game/public/audio/sfx/hostile/windup_telegraph_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #577620 \u2014 Sword Drawing 2.wav",
+      "url": "https://freesound.org/s/577620/",
+      "author": "paulfabb"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.windup_telegraph \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-windup_telegraph_02",
+    "path": "apps/game/public/audio/sfx/hostile/windup_telegraph_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #107590 \u2014 sheath_sword.wav",
+      "url": "https://freesound.org/s/107590/",
+      "author": "Qat"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.windup_telegraph \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-hurt_grunt_01",
+    "path": "apps/game/public/audio/sfx/hostile/hurt_grunt_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #547201 \u2014 Voice_AdultMale_PainGrunts_03.wav",
+      "url": "https://freesound.org/s/547201/",
+      "author": "MrFossy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.hurt_grunt \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-hurt_grunt_02",
+    "path": "apps/game/public/audio/sfx/hostile/hurt_grunt_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #547205 \u2014 Voice_AdultMale_PainGrunts_07.wav",
+      "url": "https://freesound.org/s/547205/",
+      "author": "MrFossy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.hurt_grunt \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-hurt_grunt_03",
+    "path": "apps/game/public/audio/sfx/hostile/hurt_grunt_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #547206 \u2014 Voice_AdultMale_PainGrunts_06.wav",
+      "url": "https://freesound.org/s/547206/",
+      "author": "MrFossy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.hurt_grunt \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-death_fall_01",
+    "path": "apps/game/public/audio/sfx/hostile/death_fall_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #614064 \u2014 Bodyfall",
+      "url": "https://freesound.org/s/614064/",
+      "author": "magnuswaker"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.death_fall \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-death_fall_02",
+    "path": "apps/game/public/audio/sfx/hostile/death_fall_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #346694 \u2014 Body fall_02.wav",
+      "url": "https://freesound.org/s/346694/",
+      "author": "deleted_user_2104797"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.death_fall \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-alert_stub_01",
+    "path": "apps/game/public/audio/sfx/hostile/alert_stub_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #57204 \u2014 Men Shouting Hey.wav",
+      "url": "https://freesound.org/s/57204/",
+      "author": "Jace"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.alert_stub \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_deer_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_deer_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #690392 \u2014 roe deer.wav",
+      "url": "https://freesound.org/s/690392/",
+      "author": "bruno.auzet"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.deer \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_bird_startle_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_bird_startle_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #872635 \u2014 bird scare fly away",
+      "url": "https://freesound.org/s/872635/",
+      "author": "supaluci"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.bird_startle \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_bird_startle_02",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_bird_startle_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #499679 \u2014 Birds taking off fly.mp3",
+      "url": "https://freesound.org/s/499679/",
+      "author": "Hope-Sounds"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.bird_startle \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_cow_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_cow_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #847404 \u2014 Bovines - Cattle; Cow Mooing, Take 3",
+      "url": "https://freesound.org/s/847404/",
+      "author": "TheKingOfGeeks360"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.cow \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_cow_02",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_cow_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #513557 \u2014 Cow moo #3",
+      "url": "https://freesound.org/s/513557/",
+      "author": "spurioustransients"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.cow \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_horse_snort_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_horse_snort_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475480 \u2014 Horse(snort)_1.wav",
+      "url": "https://freesound.org/s/475480/",
+      "author": "o_ciz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.horse_snort \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_horse_snort_02",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_horse_snort_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475479 \u2014 Horse(snort)_2.wav",
+      "url": "https://freesound.org/s/475479/",
+      "author": "o_ciz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.horse_snort \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_wolf_distant_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_wolf_distant_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #503516 \u2014 Distant howling pupper",
+      "url": "https://freesound.org/s/503516/",
+      "author": "sandboks"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.wolf_distant \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_village_murmur_02",
+    "path": "apps/game/public/audio/sfx/npc/poi_village_murmur_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #466767 \u2014 Murmur.wav",
+      "url": "https://freesound.org/s/466767/",
+      "author": "stewadosan"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.village_murmur \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_village_murmur_03",
+    "path": "apps/game/public/audio/sfx/npc/poi_village_murmur_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #480808 \u2014 R16-17-Men Murmuring.wav",
+      "url": "https://freesound.org/s/480808/",
+      "author": "craigsmith"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.village_murmur \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-ambience-amb_dnipro_a",
+    "path": "apps/game/public/audio/ambience/amb_dnipro_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #728092 \u2014 Creek_loop_02",
+      "url": "https://freesound.org/s/728092/",
+      "author": "andrew1280"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "amb.dnipro \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-ambience-amb_forest_steppe_b",
+    "path": "apps/game/public/audio/ambience/amb_forest_steppe_b.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #274498 \u2014 nature.wav",
+      "url": "https://freesound.org/s/274498/",
+      "author": "llexi"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "amb.forest_steppe \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-npc-vo_hire_03",
+    "path": "apps/game/public/audio/sfx/npc/vo_hire_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 ready.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.vo_hire \u2014 Rare hire proximity VO variant."
+  },
+  {
+    "id": "shipped-sfx-npc-vo_hire_04",
+    "path": "apps/game/public/audio/sfx/npc/vo_hire_04.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_watch_my_back.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.vo_hire \u2014 Hire proximity VO variant."
+  },
+  {
+    "id": "shipped-sfx-npc-vo_hire_05",
+    "path": "apps/game/public/audio/sfx/npc/vo_hire_05.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_cover_me.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.vo_hire \u2014 Hire proximity VO variant."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_blacksmith_02",
+    "path": "apps/game/public/audio/sfx/npc/poi_blacksmith_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 metalPot1.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.poi_blacksmith \u2014 Hub blacksmith act phase variant."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_horse_02",
+    "path": "apps/game/public/audio/sfx/npc/poi_horse_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 creak3.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.poi_horse \u2014 Hub horseCare variant."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_wagon_01",
+    "path": "apps/game/public/audio/sfx/npc/poi_wagon_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 creak1.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.poi_wagon \u2014 Hub wagon / wood creak POI."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_bench_01",
+    "path": "apps/game/public/audio/sfx/npc/poi_bench_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 bookClose.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.poi_bench \u2014 Hub bench relax POI tint."
+  },
+  {
+    "id": "shipped-sfx-fauna-forest-alert-01",
+    "path": "apps/game/public/audio/sfx/fauna/forest_alert_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #690392 \u2014 roe deer.wav",
+      "url": "https://freesound.org/s/690392/",
+      "author": "bruno.auzet"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.forest_alert"
+  },
+  {
+    "id": "shipped-sfx-fauna-forest-alert-02",
+    "path": "apps/game/public/audio/sfx/fauna/forest_alert_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #872635 \u2014 bird scare fly away",
+      "url": "https://freesound.org/s/872635/",
+      "author": "supaluci"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.forest_alert"
+  },
+  {
+    "id": "shipped-sfx-fauna-forest-return-01",
+    "path": "apps/game/public/audio/sfx/fauna/forest_return_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #499679 \u2014 Birds taking off fly.mp3",
+      "url": "https://freesound.org/s/499679/",
+      "author": "Hope-Sounds"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.forest_return"
+  },
+  {
+    "id": "shipped-sfx-fauna-forest-return-02",
+    "path": "apps/game/public/audio/sfx/fauna/forest_return_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #503516 \u2014 Distant howling pupper",
+      "url": "https://freesound.org/s/503516/",
+      "author": "sandboks"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.forest_return"
+  },
+  {
+    "id": "shipped-sfx-fauna-hub-alert-01",
+    "path": "apps/game/public/audio/sfx/fauna/hub_alert_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #847404 \u2014 Bovines - Cattle; Cow Mooing, Take 3",
+      "url": "https://freesound.org/s/847404/",
+      "author": "TheKingOfGeeks360"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.hub_alert"
+  },
+  {
+    "id": "shipped-sfx-fauna-hub-alert-02",
+    "path": "apps/game/public/audio/sfx/fauna/hub_alert_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475480 \u2014 Horse(snort)_1.wav",
+      "url": "https://freesound.org/s/475480/",
+      "author": "o_ciz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.hub_alert"
+  },
+  {
+    "id": "shipped-sfx-fauna-hub-return-01",
+    "path": "apps/game/public/audio/sfx/fauna/hub_return_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #513557 \u2014 Cow moo #3",
+      "url": "https://freesound.org/s/513557/",
+      "author": "spurioustransients"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.hub_return"
+  },
+  {
+    "id": "shipped-sfx-fauna-hub-return-02",
+    "path": "apps/game/public/audio/sfx/fauna/hub_return_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475479 \u2014 Horse(snort)_2.wav",
+      "url": "https://freesound.org/s/475479/",
+      "author": "o_ciz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.hub_return"
   }
 ]

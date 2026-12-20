@@ -1,0 +1,21 @@
+# Audio audit matrix (2026-12-20)
+
+Maps shipped files + `sfx.ts` play functions to [audio-world-strategy.md](../../art/audio-world-strategy.md) roles. **Replace** = redo in audio identity pass.
+
+| File / pool | Role id | Verdict |
+| --- | --- | --- |
+| `whoosh_a/b/c` | `sfx.melee.whoosh` | Replace → Kenney RPG swings |
+| `impact_a/b/c` | `sfx.melee.impact` | Replace → Kenney Impact + RPG |
+| `hurt`, `hurt_b` | `sfx.melee.hurt` | Replace → Kenney VO + impacts |
+| `windup`, `windup_b` | `sfx.melee.windup` | Replace (drop anime) → Kenney |
+| `death` | death reaction | Replace (drop goblin) → Kenney fall/VO |
+| `victory` | `mus.victory` stinger | Replace → Kenney jingle or CC0 horn |
+| `horn_a/b` | `sfx.horn` | Re-audit / replace if weak |
+| `sfx_foot_dirt_walk_*` | `sfx.foot.dirt_walk` | Replace → Kenney RPG footsteps |
+| `sfx_prop_break_*` | `sfx.prop.break` | Replace → Kenney wood impacts |
+| `sfx_bow_*`, arrow, staff, cast, bolt | ranged combat | Replace sci-fi/anime sources |
+| (none) | `sfx.order.bark_stub` | **Add** `order_follow/hold/charge_*` |
+| `amb_forest_steppe_a` | `amb.forest_steppe` | Re-audit CC0 |
+| `amb_fort_approach_a` | `amb.fort_approach` | Replace cowboy wind |
+| (none) | `amb.hub_village`, `amb.camp` | Add |
+| `mus_hub_a`, `mus_skirmish_a` | `mus.hub`, `mus.skirmish` | Replace with gated CC0 |
