@@ -36,6 +36,7 @@ export function assertGameConfig(config: GameConfig): void {
     orders,
     spawn,
     hub,
+    fort,
     camp,
     groundPaint,
     nearCover,
@@ -534,6 +535,17 @@ export function assertGameConfig(config: GameConfig): void {
     if (h.homePostId !== undefined && !postIds.has(h.homePostId)) {
       fail(`encounter.hostiles homePostId ${h.homePostId} unknown`);
     }
+    if (h.homePostId !== undefined) {
+      const home = dutyCfg.posts.find((p) => p.id === h.homePostId);
+      if (
+        home &&
+        (Math.abs(h.x - home.x) > 0.05 || Math.abs(h.z - home.z) > 0.05)
+      ) {
+        fail(
+          `encounter.hostiles @ ${h.x},${h.z} must match homePostId ${h.homePostId} (${home.x},${home.z})`,
+        );
+      }
+    }
   }
   for (const d of encounter.dummies) {
     if (!Number.isFinite(d.x + d.y + d.z)) fail('encounter.dummies entries must be finite');
@@ -927,6 +939,189 @@ export function assertGameConfig(config: GameConfig): void {
     )
   ) {
     fail('landform fortStampInnerM/OuterM invalid');
+  }
+
+  if (!fort) fail('fort missing');
+  if (!(fort.gateSouthOffsetM > 0.5 && fort.gateSouthOffsetM <= 4)) {
+    fail('fort.gateSouthOffsetM must be in (0.5, 4]');
+  }
+  if (!(fort.yardDepthM >= 6 && fort.yardDepthM <= 14)) {
+    fail('fort.yardDepthM must be in [6, 14]');
+  }
+  if (!(fort.sideInsetM >= 6 && fort.sideInsetM <= landform.fortStampInnerM)) {
+    fail('fort.sideInsetM must be in [6, fortStampInnerM]');
+  }
+  if (!(fort.fenceSegmentSpanM >= 5 && fort.fenceSegmentSpanM <= 7.5)) {
+    fail('fort.fenceSegmentSpanM must be in [5, 7.5]');
+  }
+  const fortYard = landform.aps.fortYard;
+  const gateZ = fortYard.z + fort.gateSouthOffsetM;
+  const rearZ = fortYard.z - fort.yardDepthM;
+  const sideX = fort.sideInsetM;
+  const rectEps = 0.15;
+  if (
+    !Number.isFinite(
+      fort.entryGate.x + fort.entryGate.z + fort.backdoor.x + fort.backdoor.z,
+    )
+  ) {
+    fail('fort.entryGate and fort.backdoor must be finite');
+  }
+  if (!(fort.backdoor.clearWidthM >= 2 && fort.backdoor.clearWidthM <= 4)) {
+    fail('fort.backdoor.clearWidthM must be in [2, 4]');
+  }
+  if (Math.abs(fort.entryGate.x) > 0.2 || Math.abs(fort.entryGate.z - gateZ) > rectEps) {
+    fail('fort.entryGate must match gateZ on x=0');
+  }
+  if (
+    Math.abs(fort.backdoor.x) > 0.2 ||
+    Math.abs(fort.backdoor.z - rearZ) > rectEps
+  ) {
+    fail('fort.backdoor must match rearZ on x=0');
+  }
+  const backdoorHalf = fort.backdoor.clearWidthM / 2;
+  if (!Array.isArray(fort.palisade) || fort.palisade.length < 8) {
+    fail('fort.palisade must compose a closed rectangle (≥8 pieces)');
+  }
+  let gateCount = 0;
+  let frontWings = 0;
+  let sideSegs = 0;
+  let rearSegs = 0;
+  for (const piece of fort.palisade) {
+    if (piece.kind !== 'gate' && piece.kind !== 'fence') {
+      fail(`fort.palisade kind invalid: ${piece.kind}`);
+    }
+    if (!Number.isFinite(piece.x + piece.z + piece.rotY)) {
+      fail('fort.palisade entries must be finite');
+    }
+    if (piece.kind === 'gate') {
+      gateCount += 1;
+      if (Math.abs(piece.x) > 0.2 || Math.abs(piece.z - gateZ) > rectEps) {
+        fail('fort.palisade gate must sit on x=0 at gateZ');
+      }
+      if (piece.openGate !== true) {
+        fail('fort.palisade gate must set openGate');
+      }
+    } else if (Math.abs(piece.z - gateZ) <= rectEps) {
+      frontWings += 1;
+      if (Math.abs(piece.x) < landform.pathHalfWidthM) {
+        fail('fort.palisade front wing must leave the gate throat clear');
+      }
+    } else if (Math.abs(Math.abs(piece.x) - sideX) <= rectEps) {
+      sideSegs += 1;
+      if (piece.z > gateZ + rectEps || piece.z < rearZ - rectEps) {
+        fail('fort.palisade side segment must run gateZ→rearZ');
+      }
+    } else if (Math.abs(piece.z - rearZ) <= rectEps) {
+      rearSegs += 1;
+      if (Math.abs(piece.x) < backdoorHalf + 0.35) {
+        fail('fort.palisade rear segment blocks the backdoor gap');
+      }
+    } else {
+      fail(
+        `fort.palisade piece @ ${piece.x},${piece.z} is off the closed rectangle`,
+      );
+    }
+  }
+  if (gateCount !== 1) fail('fort.palisade must include exactly one gate');
+  if (frontWings < 2) fail('fort.palisade must include front wings');
+  if (sideSegs < 4) fail('fort.palisade must include continuous side walls');
+  if (rearSegs < 2) fail('fort.palisade must include a rear wall with backdoor gap');
+
+  const palKey = new Set<string>();
+  for (const piece of fort.palisade) {
+    const key = `${piece.x.toFixed(2)}:${piece.z.toFixed(2)}`;
+    if (palKey.has(key)) {
+      fail(`fort.palisade duplicate placement @ ${piece.x},${piece.z}`);
+    }
+    palKey.add(key);
+  }
+
+  if (!Array.isArray(fort.buildings) || fort.buildings.length < 3) {
+    fail('fort.buildings must include well + cabins + tower');
+  }
+  let wellCount = 0;
+  let houseCount = 0;
+  let towerCount = 0;
+  for (const b of fort.buildings) {
+    if (b.kind !== 'house' && b.kind !== 'watchtower' && b.kind !== 'well') {
+      fail(`fort.buildings kind invalid: ${b.kind}`);
+    }
+    if (!Number.isFinite(b.x + b.z + b.rotY)) {
+      fail('fort.buildings entries must be finite');
+    }
+    if (b.heightScale !== undefined && !(b.heightScale > 0.5 && b.heightScale <= 1.2)) {
+      fail('fort.buildings heightScale must be in (0.5, 1.2]');
+    }
+    if (b.roofM !== undefined && !(b.roofM > 1 && b.roofM <= 10)) {
+      fail('fort.buildings roofM must be in (1, 10]');
+    }
+    const dFort = Math.hypot(b.x - fortYard.x, b.z - fortYard.z);
+    if (dFort > landform.fortStampInnerM) {
+      fail(`fort.buildings ${b.kind} @ ${b.x},${b.z} outside fortStampInnerM`);
+    }
+    if (b.kind === 'well') {
+      wellCount += 1;
+      if (Math.abs(b.x) < 1.5) {
+        fail('fort.buildings well must sit |x| ≥ 1.5 off the path axis');
+      }
+    } else if (b.kind === 'house') {
+      houseCount += 1;
+    } else {
+      towerCount += 1;
+    }
+  }
+  if (wellCount !== 1) fail('fort.buildings must include exactly one well');
+  if (houseCount < 2) fail('fort.buildings must include ≥2 cabins');
+  if (towerCount !== 1) fail('fort.buildings must include exactly one watchtower');
+
+  const minBuildingSep = 4.2;
+  for (let i = 0; i < fort.buildings.length; i++) {
+    for (let j = i + 1; j < fort.buildings.length; j++) {
+      const a = fort.buildings[i]!;
+      const b = fort.buildings[j]!;
+      const d = Math.hypot(a.x - b.x, a.z - b.z);
+      if (d < minBuildingSep) {
+        fail(
+          `fort.buildings ${a.kind} @ ${a.x},${a.z} overlaps ${b.kind} @ ${b.x},${b.z} (${d.toFixed(2)}m < ${minBuildingSep}m)`,
+        );
+      }
+    }
+  }
+
+  if (!Number.isFinite(fort.banner.x + fort.banner.z + fort.bannerYaw)) {
+    fail('fort.banner must be finite');
+  }
+  if (
+    Math.abs(fort.banner.x - encounter.banner.x) > 0.05 ||
+    Math.abs(fort.banner.z - encounter.banner.z) > 0.05 ||
+    Math.abs(fort.bannerYaw - encounter.bannerYaw) > 0.01
+  ) {
+    fail('encounter.banner must stay in sync with fort.banner');
+  }
+
+  const postInset = 0.4;
+  for (const p of dutyCfg.posts) {
+    const dFort = Math.hypot(p.x - fortYard.x, p.z - fortYard.z);
+    if (dFort > landform.fortStampInnerM) {
+      fail(
+        `enemy.duty.posts.${p.id} must sit inside fortStampInnerM of fortYard`,
+      );
+    }
+    if (Math.abs(p.x) > sideX - postInset) {
+      fail(`enemy.duty.posts.${p.id} |x| must stay inside fort.sideInsetM`);
+    }
+    if (p.z > gateZ - 0.3 || p.z < rearZ + 0.3) {
+      fail(`enemy.duty.posts.${p.id} z must sit inside the palisade yard`);
+    }
+  }
+  const throatHalf = landform.pathHalfWidthM;
+  for (const p of dutyCfg.posts) {
+    if (
+      (p.id === 'gate_throat_l' || p.id === 'gate_throat_r') &&
+      Math.abs(p.x) < throatHalf
+    ) {
+      fail(`enemy.duty.posts.${p.id} must stand outside the gate throat band`);
+    }
   }
   if (!(landform.edgeRaiseHeightM > 0 && landform.edgeRaiseHeightM < 40)) {
     fail('landform.edgeRaiseHeightM must be in (0, 40)');

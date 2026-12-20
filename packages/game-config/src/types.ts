@@ -1126,6 +1126,60 @@ export type HubActivityPoi = {
   exclusive?: boolean;
 };
 
+export type FortPalisadeKind = 'gate' | 'fence';
+
+/** Authored Hexagon palisade / gate piece. Y from heightfield; seat with `conform`. */
+export type FortPalisadePlacement = {
+  kind: FortPalisadeKind;
+  x: number;
+  z: number;
+  rotY: number;
+  /** Hide door meshes so the gate throat stays walkable. */
+  openGate?: boolean;
+};
+
+export type FortBuildingKind = 'house' | 'watchtower' | 'well';
+
+/** KayKit Builder kit inside the fort yard. */
+export type FortBuildingPlacement = {
+  kind: FortBuildingKind;
+  x: number;
+  z: number;
+  rotY: number;
+  /** Multiplier on the scale-table target height (default 1). */
+  heightScale?: number;
+  /** Chimney / roof smoke emitter Y above feet (m). Omit to skip smoke. */
+  roofM?: number;
+};
+
+/**
+ * Enemy fort yard compose (hub-style). Anchor metrics to `landform.aps.fortYard`.
+ * Runtime: `gateZ = fortYard.z + gateSouthOffsetM`, `rearZ = fortYard.z - yardDepthM`.
+ */
+export type FortConfig = {
+  /** Gate face south of fortYard along +Z (approach). */
+  gateSouthOffsetM: number;
+  /** Rear wall north of fortYard along −Z. */
+  yardDepthM: number;
+  /** Palisade side-wall |x| (inset from inner stamp). */
+  sideInsetM: number;
+  /** Fence segment pitch along a run (m). */
+  fenceSegmentSpanM: number;
+  /**
+   * Road entry (south gate) — should match the lone `gate` palisade piece at gateZ.
+   */
+  entryGate: Vec2XZ;
+  /**
+   * Rear exit on the north wall at rearZ; `clearWidthM` is the walkable gap (no fence).
+   */
+  backdoor: Vec2XZ & { clearWidthM: number };
+  palisade: readonly FortPalisadePlacement[];
+  buildings: readonly FortBuildingPlacement[];
+  /** Banner slot; keep `encounter.banner` in sync. */
+  banner: Vec2XZ;
+  bannerYaw: number;
+};
+
 /** Stage 3 hire hub on the elongated strip (P4). */
 export type HubConfig = {
   well: { x: number; z: number };
@@ -1367,6 +1421,7 @@ export type GameConfig = {
   orders: OrdersConfig;
   spawn: SpawnConfig;
   hub: HubConfig;
+  fort: FortConfig;
   camp: CampConfig;
   groundPaint: GroundPaintConfig;
   nearCover: NearCoverConfig;
