@@ -1468,7 +1468,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "1H slash/chop/block for Stage 2c + main-hero combo. Kit: kaykit-character-animations-1.1."
+    "notes": "1H slash/chop/block + hero 1H light chain (sliceH, 2H spinning, jump chop, stab). Kit: kaykit-character-animations-1.1."
   },
   {
     "id": "shipped-shield-round",

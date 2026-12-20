@@ -197,7 +197,7 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 | Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
 | Recover | Return to guard (overshoot then damp) | Trail off | — | — | Friction on dummy |
 
-**Main-hero melee pool (locked):** 1H (default sword / bronze saber) random `Melee_Unarmed_Attack_Kick`, `Melee_Unarmed_Attack_Punch_A`, `Melee_1H_Attack_Chop`, `Melee_1H_Attack_Slice_Horizontal`, `Melee_1H_Attack_Slice_Diagonal`, `Melee_1H_Attack_Stab`, or `Melee_1H_Attack_Jump_Chop`; 2H (bronze axe) random `Melee_2H_Attack_Stab`, `Melee_2H_Attack_Spinning`, `Melee_2H_Attack_Chop`, `Melee_2H_Attack_Slice`, or `Melee_2H_Attack_Spin`; no immediate repeat. KayKit 1.1 Rig_Medium ships one kick clip; the 1H pool cannot add Kick_B from this kit. `Jump_Chop` stays on the grounded plant: the mesh hops in the clip, the capsule does not take jump velocity, and the hit window is the landing chop. Each swing plants (`plantMs` **80**), plays the KayKit clip from `t=0`, steps on the active window, and holds until recover. Phase lock — full windup/active/recover must finish before the next hit; one input buffer only. Idle **1 s** clears the last-clip lock (`combat.meleeCycle`). Input **F / LMB**. Starting fighters use `fighterMeleeSteps`; hired Rogues keep the 1H pool (`jumpChop` is `playFull`). Archer/mage point-blank `punch`. Runtime: `player/melee.ts` + `combat/strikeClock.ts`.
+**Main-hero melee (locked):** 1H (default sword / bronze saber / light bronze) plays a fixed chain `CONFIG.combat.meleeCycle.lightChain`: `Melee_1H_Attack_Slice_Horizontal` → `Melee_2H_Attack_Spinning` → `Melee_1H_Attack_Jump_Chop` → `Melee_1H_Attack_Stab`. KayKit Medium has no 1H spin; beat 2 reuses the 360° 2H spin until an authored 1H clip exists. Kick / punch / chop / diagonal stay on the hired-Rogue `oneHandSteps` pool. 2H (bronze axe) stays random `twoHandSteps`, no immediate repeat. `Jump_Chop` stays on the grounded plant: the mesh hops in the clip, the capsule does not take jump velocity, and the hit window is the landing chop. Each swing plants (`plantMs` **80**), plays the KayKit clip from `t=0`, steps on the active window, and holds until recover. Chain links 1–3 may recover-cancel **140 ms** before recover ends when the next F / LMB is buffered (**220 ms**). Finisher recover does not cancel. Idle **1 s** resets the chain to the opener. Input **F / LMB**. Starting fighters use `fighterMeleeSteps`; hired Rogues keep the 1H pool (`jumpChop` is `playFull`). Archer/mage point-blank `punch`. Runtime: `player/melee.ts` + `combat/strikeClock.ts`.
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
@@ -214,9 +214,9 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 | Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside the active pool step `windupMs`; enemies: `enemy.windupMs` + windup telegraph |
 | Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + `stepDistanceM` ease-out; no slash ribbon mesh |
 | Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Impact core: `juice.hitstop*Ms`, flash, shake, knockback, ting/clang; sparks/ring **after** core frame |
-| Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs`; next swing only after phase idle (hard lock); combo advances then `resetSec` (1 s) |
+| Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs`; 1H chain links 1–3 may cancel the last **140 ms** when the next press is buffered; finisher waits full recover; idle `resetSec` (1 s) resets the chain |
 
-Hetman pool timings live in `CONFIG.combat.meleeCycle.oneHandSteps[]` / `twoHandSteps[]` (windup **220–280 ms**, except 2H `spin2h` **390 ms** so the long clip stays ≤ 3×; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap swings; 1 s idle clears the last-clip lock.
+Hetman 1H timings live in `CONFIG.combat.meleeCycle.lightChain[]`; 2H timings live in `twoHandSteps[]` (windup **220–280 ms**, except 2H `spin2h` **390 ms** so the long clip stays ≤ 3×; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap swings. Chain recover-cancel is **140 ms**; 1 s idle resets the 1H chain and the 2H last-clip lock.
 
 **Enemy tell:** blade glint runs only in the last `windupGlintMs` (160) of `windupMs` (470) — reaction window is the full windup, intensifying tell in the final ~34%.
 
@@ -231,7 +231,7 @@ Hero swings draw no slash ribbon and no ground sector. Whoosh on `swing` and hit
 **Host playtest — “I feel every strike”**
 
 1. Wind-up visible (lean / enemy glint) before active hurt frames; mash cannot overlap swings.
-2. Each F / LMB is a random clip from the weapon-class pool (1H kick/punch/chop/slices/stab/jump chop, 2H stab/spin/chop/slice), never the same clip twice in a row. Wait >1 s and any remaining clip may open. Jump chop hops the mesh and stays planted. No slash ribbon or ground sector.
+2. Each 1H F / LMB advances the light chain (slice, spin, jump chop, stab). Wait >1 s and the next 1H swing is the opener. 2H stays a random axe clip, never the same twice in a row. Jump chop hops the mesh and stays planted. No slash ribbon or ground sector.
 3. Connect = one frozen instant (stop + flash + sound + knockback together).
 4. Recovery beat before the next meaningful swing (phase lock).
 5. VFX ramps after core (ring/sparks), not all at t=0.

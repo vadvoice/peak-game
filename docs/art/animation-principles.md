@@ -198,7 +198,7 @@ Hitstop passes `dt = 0` so the pose holds. `prefers-reduced-motion` skips squash
 | Namespace | Keys | Role |
 | --- | --- | --- |
 | `CONFIG.player` | `walkSpeed`, `sprintSpeed`, `yawLerp`, `jumpVelocity`, `jump.*`, `dash.*` | Ground speeds, facing ease, hop / plant / hang / land, dash wind-up / ease |
-| `CONFIG.combat.meleeCycle` | `plantMs`, `stepEaseK`, `oneHandSteps` / `twoHandSteps` (`windupMs` / `activeMs` / `recoverMs` / `clipStrikeAt` / `clipRecoverAt` / `clipTimeScale` / `stepDistanceM`) | Hero planted strikes; allies use the 1H step table |
+| `CONFIG.combat.meleeCycle` | `plantMs`, `stepEaseK`, `recoverCancelMs`, `lightChain` / `oneHandSteps` / `twoHandSteps` (`windupMs` / `activeMs` / `recoverMs` / `clipStrikeAt` / `clipRecoverAt` / `clipTimeScale` / `stepDistanceM`) | Hero 1H light chain + 2H pool; allies use the 1H step table |
 | `CONFIG.enemy` | `windupMs`, `attackClip.clipStartAt/StrikeAt/EndAt` | Hostile telegraph + clip fit |
 | `CONFIG.juice.motion` | lean, bob, breath, jump/land squash | Procedural `visualRoot` |
 | `CONFIG.juice` | hitstop, glint, dash ghosts | Impact / dash layers |

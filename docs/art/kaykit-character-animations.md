@@ -37,7 +37,7 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `stab1h` | `Melee_1H_Attack_Stab` | CombatMelee | Hero / starting fighter / hired Rogue |
 | `jumpChop` | `Melee_1H_Attack_Jump_Chop` | CombatMelee | Hero + hired Rogue 1H pool; mesh hops, capsule stays grounded |
 | `stab2h` | `Melee_2H_Attack_Stab` | CombatMelee | 2H hero melee pool + two-hand brute windup |
-| `spinning2h` | `Melee_2H_Attack_Spinning` | CombatMelee | 2H hero melee pool |
+| `spinning2h` | `Melee_2H_Attack_Spinning` | CombatMelee | 2H hero melee pool + hero 1H light-chain spin beat |
 | `chop2h` | `Melee_2H_Attack_Chop` | CombatMelee | 2H hero melee pool |
 | `slice2h` | `Melee_2H_Attack_Slice` | CombatMelee | 2H hero melee pool |
 | `spin2h` | `Melee_2H_Attack_Spin` | CombatMelee | 2H hero melee pool |
