@@ -39,20 +39,26 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 
 ---
 
-## Combat — hero 1H light chain (F / LMB)
+## Combat — hero 1H combo graph (F / LMB)
 
-Hero 1H plays a fixed four-beat chain (`CONFIG.combat.meleeCycle.lightChain`). Buffer **220 ms**. Links 1–3 recover-cancel **140 ms** before recover ends. Finisher recover does not cancel. Idle **1 s** resets to beat 1. 2H bronze axe still picks a random clip from `twoHandSteps` (no immediate repeat).
+Hero 1H plays `CONFIG.combat.meleeCycle.hero1hSteps` through `comboGraph`. No-stick mash follows the default spine named by `lightChain`. After jump-chop recover, visual-only `stab1h` settle. Buffer **220 ms** opens at combo progress **0.35**. After active ends, a buffered press enters a **160 ms** truncated `Dodge_*` link, then the next damage coil from `t=0`. Crossfade **0.10 s**. Finisher does not chain. Loco / dash may interrupt recover after **0.65**; a live link finishes. Idle **1 s** or settle resets to the opener. Stick at the buffered press: left `sliceD`, right `sliceH`, forward `kick`, back `chop`. 2H bronze axe still picks a random clip from `twoHandSteps` (no immediate repeat). Progress is `action.time / clipRecoverAt`. Runtime envelope: `apps/game/src/player/comboAnimator.ts`.
 
 | Beat | Id | Clip key | KayKit name |
 | --- | --- | --- | --- |
-| 1 opener | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
-| 2 spin | `spinning2h` | `spinning2h` | `Melee_2H_Attack_Spinning` |
-| 3 jump | `jumpChop` | `jumpChop` | `Melee_1H_Attack_Jump_Chop` |
-| 4 finisher | `stab1h` | `stab1h` | `Melee_1H_Attack_Stab` |
+| spine 1 opener | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
+| spine link | — | `dodgeLeft` (A/D mirrored) | truncated `Dodge_*` |
+| spine 2 spin | `spinning2h` | `spinning2h` | `Melee_2H_Attack_Spinning` |
+| spine link | — | `dodgeForward` | truncated `Dodge_Forward` |
+| spine 3 finisher | `jumpChop` | `jumpChop` | `Melee_1H_Attack_Jump_Chop` |
+| settle | `stab1h` | `stab1h` | `Melee_1H_Attack_Stab` (visual only) |
+| stick left | `sliceD` | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` |
+| stick right | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
+| stick forward | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
+| stick back | `chop` | `chop` | `Melee_1H_Attack_Chop` |
 
-KayKit Medium ships no 1H spin. Beat 2 reuses `Melee_2H_Attack_Spinning` (hip yaw ~360°) until an authored 1H clip exists. Kick / punch / chop / diagonal stay on hired-Rogue `oneHandSteps`. Starting fighters use `fighterMeleeSteps`. Archer/mage point-blank is `punch`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md).
+KayKit Medium ships no 1H spin. The spin beat reuses `Melee_2H_Attack_Spinning` (hip yaw ~360°) until an authored 1H clip exists. Punch stays on hired-Rogue `oneHandSteps`. Starting fighters use `fighterMeleeSteps`. Archer/mage point-blank is `punch`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md).
 
-**Jump chop:** Beat 3. The clip hops hips ~0.67 m / feet ~0.87 m, lands, then chops. Hero melee stays on the grounded plant FSM — `playFull` shows the hop, the capsule does not take jump velocity. Windup **260 ms** lands `clipStrikeAt` **0.733** on the landing chop (`clipTimeScale` **2.819**). Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` stays on the 2H axe pool with a **390 ms** coil so `clipTimeScale` stays ≤ 3.
+**Jump chop:** Beat 3 finisher. The clip hops hips ~0.67 m / feet ~0.87 m, lands, then chops. Hero melee stays on the grounded plant FSM — combo `playBeat` shows the hop, the capsule does not take jump velocity. Combo envelope lands `clipStrikeAt` **0.733** on the landing chop (windup **403 ms**). Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` stays on the 2H axe pool with a **390 ms** coil so `clipTimeScale` stays ≤ 3.
 
 **2H axe pool (random):** `stab2h`, `spinning2h`, `chop2h`, `slice2h`, `spin2h`.
 
@@ -71,7 +77,7 @@ Full-body plant → gesture → recover. Capsule plants through the pose; squad 
 
 Plant **70 ms**, recover **90 ms**. Dash / melee / jump reject while the verb is live; recover returns loco. Camp auto-follow uses the same Follow wave. `prefers-reduced-motion` scales plant off and shortens the pose (`reducedMotionScale` **0.65**).
 
-Config: `CONFIG.combat.meleeCycle.lightChain` (hero 1H) / `twoHandSteps` (hero 2H). Playback: **`playFull` from `t=0` through `clipRecoverAt`**. The hero plants (`plantMs` **80**), steps on the active window, and holds yaw for the verb. Weapon damage scale applies to every chain / pool step. Fight swings draw no slash ribbon or ground sector. Runtime: `apps/game/src/player/melee.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
+Config: `CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph` (hero 1H) / `twoHandSteps` (hero 2H) / `combo` envelope. Playback: 1H `combo.playBeat` from `t=0` through `clipRecoverAt`; links `combo.playLink` truncated `Dodge_*` at timeScale ~1; chain `crossFadeFull` **0.10 s**. 2H still `playFull`. The opener plants (`plantMs` **80**); chain commits do not re-plant. Active step uses facing + lateral; yaw holds on damage and may aim-assist on the link. Weapon damage scale applies to every chain / pool step. Hero strike window draws a blade-tip smear; no gold ground sector. Runtime: `apps/game/src/player/melee.ts` + `comboAnimator.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
 
 | Also loaded | Clips |
 | --- | --- |
@@ -116,8 +122,10 @@ Config: `CONFIG.combat.meleeCycle.lightChain` (hero 1H) / `twoHandSteps` (hero 2
 | `idle` | `Idle_A` |
 | `walk` | `Walking_B` |
 | `run` | `Running_B` |
-| `sliceH` / `spinning2h` / `jumpChop` / `stab1h` | Hero 1H light chain, in that order |
+| `sliceH` / `spinning2h` / `jumpChop` | Hero 1H default no-stick spine, in that order; `stab1h` is post-finisher settle only |
+| `sliceD` / `kick` / `chop` / `sliceH` | Hero 1H stick branches; also hired-Rogue / fighter pools as below |
 | `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` / `jumpChop` | Hired-Rogue 1H pool. Starting fighters: chop / slices / stab1h. Archer/mage close: `punch` |
+| `dodgeForward` / `dodgeBack` / `dodgeLeft` / `dodgeRight` | Hero dash, Charge opener, and truncated 1H combo links (A/D mirrored) |
 | `stab2h` / `spinning2h` / `chop2h` / `slice2h` / `spin2h` | Random 2H melee pool (hero axe) |
 | `chop` | Also shield-guard hostile tell |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` |

@@ -82,7 +82,7 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 | No constant speed | Dash burst is eased. Walk/run hold a flat m/s while input is held | Accel / brake on start, stop, and sprint toggle. Yaw already lerps (`yawLerp` **12**) |
 | Gait continuity | Shared mixer phase-syncs incoming gait and smoothsteps weights over `locoFadeSec` **0.18 s** | Keep phase match; do not restart walk/run/strafe at frame 0 |
 | Stride vs ground | `timeScale = speed / authored` with hand values walk **2.2**, run **5.5**, strafe **5.0**, clamp **0.65–1.55** | Measure planted-foot speed per clip once; keep the clamp |
-| Anticipation | Hero melee plants (`meleeCycle.plantMs` **80**) and plays the KayKit coil from `t=0`. Ally melee plants (`allyPlantMs` **90**) when nearly stopped in range, then `playFull` from `t=0`. Moving allies keep `playUpper`. `clipTimeScale` lands `clipStrikeAt` at the end of `windupMs`. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up. Hostiles keep long wind-up. Hostiles still `playUpper` |
+| Anticipation | Hero melee plants (`meleeCycle.plantMs` **80**) and plays the KayKit coil from `t=0`. Hero 1H mixer rate follows `meleeCycle.combo` (anticipation **1.6** / strike **2.6** / recover **1.4**). Ally melee plants (`allyPlantMs` **90**) when nearly stopped in range, then `playFull` from `t=0`. Moving allies keep `playUpper`. Pool `clipTimeScale` lands `clipStrikeAt` at the end of `windupMs`. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up. Hostiles keep long wind-up. Hostiles still `playUpper` |
 | Follow-through | Hero recover plays through `clipRecoverAt`. Land uses `Jump_Land` + mesh squash (`impulseLand`). Dash recover **90 ms** lets `Dodge_*` settle. Jump land recover **180 ms** then loco | Let recover play; unlock next input at recover. Jump suite is shipped |
 | Overlap | Upper/lower split exists. Cape/sash are mesh, not sim | Legs lead on loco; torso/weapon settle later. Secondary sash/cloak is later, after gait is clean |
 | Squash & stretch | Jump stretch / land squash on `visualRoot` (ADR-003 rest ×) | Keep. Never scale the mixer root to `(1,1,1)` |
@@ -106,7 +106,7 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 
 | Interrupt | Why |
 | --- | --- |
-| `playFull` verbs | Melee, dash, jump, death, Charge dodge, ally `jumpChop` — leg loco yields until `releaseFullBodyOneShot` / verb end |
+| `playFull` verbs | Melee, dash, jump, death, Charge dodge, ally `jumpChop` — leg loco yields until `releaseFullBodyOneShot` / verb end. Hero 1H chain / dodge links use `crossFadeFull` **0.10 s** |
 | Hit / stagger | Short flinch; return to loco only after the flinch window or at stride boundary when still moving |
 | `setActivity` / `setBrace` | Hub sit, Hold brace — legs live only when `legsLive`; otherwise full-body activity wins |
 | Hitstop | `dt = 0` on mixer holds pose; resume sequence on thaw |
@@ -142,7 +142,7 @@ Impact hierarchy stays §1.6: same-frame core, then sparks / ring / splat.
 | Reference | Why Peak diverges | Peak rule |
 | --- | --- | --- |
 | Film-length pull-back | Hero input must feel immediate | Hero anticipation ≤ current `windupMs` band (**260–320 ms**). Hostiles may be slower |
-| Full clip recover before next input | Mash / combo would feel stuck | Control returns at `recoverMs`; clip may finish fading |
+| Full clip recover before next input | Mash / combo would feel stuck | Hero 1H buffer opens at combo progress **0.35**; after active a buffered press enters a truncated dodge link, then the next coil from `t=0`. 2H still returns at `recoverMs` |
 | Cloth / feather sim | Browser party cap **10** (+ hostiles) | Overlap via upper/lower split + delayed torso settle. Soft-body later |
 | Constant cinematic lighting | Gameplay cam + KayKit PBR | Lighting doc stack; combat flashes are temporary focals |
 | New animation pack | KayKit 1.1 already ships the verbs | Direct the mixer and timing first. Extra kits only if a verb is missing |
@@ -198,7 +198,7 @@ Hitstop passes `dt = 0` so the pose holds. `prefers-reduced-motion` skips squash
 | Namespace | Keys | Role |
 | --- | --- | --- |
 | `CONFIG.player` | `walkSpeed`, `sprintSpeed`, `yawLerp`, `jumpVelocity`, `jump.*`, `dash.*` | Ground speeds, facing ease, hop / plant / hang / land, dash wind-up / ease |
-| `CONFIG.combat.meleeCycle` | `plantMs`, `stepEaseK`, `recoverCancelMs`, `lightChain` / `oneHandSteps` / `twoHandSteps` (`windupMs` / `activeMs` / `recoverMs` / `clipStrikeAt` / `clipRecoverAt` / `clipTimeScale` / `stepDistanceM`) | Hero 1H light chain + 2H pool; allies use the 1H step table |
+| `CONFIG.combat.meleeCycle` | `plantMs`, `stepEaseK`, `recoverCancelMs`, `hero1hSteps` / `comboGraph` / `lightChain` / `oneHandSteps` / `twoHandSteps`, `finisherSettleClip`, `combo` envelope (`bufferOpenAt` / `cancelAt` / `locoCancelAt` / fades / hit-stop / smear) | Hero 1H combo graph + combo juice; 2H pool; allies use the 1H step table |
 | `CONFIG.enemy` | `windupMs`, `attackClip.clipStartAt/StrikeAt/EndAt` | Hostile telegraph + clip fit |
 | `CONFIG.juice.motion` | lean, bob, breath, jump/land squash | Procedural `visualRoot` |
 | `CONFIG.juice` | hitstop, glint, dash ghosts | Impact / dash layers |

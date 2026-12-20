@@ -34,10 +34,10 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `chop` | `Melee_1H_Attack_Chop` | CombatMelee | Hero / starting fighter / hired Rogue + shield-guard hostile chop |
 | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` | CombatMelee | Hero / starting fighter / hired Rogue |
 | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` | CombatMelee | Hero / starting fighter / hired Rogue |
-| `stab1h` | `Melee_1H_Attack_Stab` | CombatMelee | Hero / starting fighter / hired Rogue |
+| `stab1h` | `Melee_1H_Attack_Stab` | CombatMelee | Starting fighter / hired Rogue; hero 1H post-finisher settle (visual only) |
 | `jumpChop` | `Melee_1H_Attack_Jump_Chop` | CombatMelee | Hero + hired Rogue 1H pool; mesh hops, capsule stays grounded |
 | `stab2h` | `Melee_2H_Attack_Stab` | CombatMelee | 2H hero melee pool + two-hand brute windup |
-| `spinning2h` | `Melee_2H_Attack_Spinning` | CombatMelee | 2H hero melee pool + hero 1H light-chain spin beat |
+| `spinning2h` | `Melee_2H_Attack_Spinning` | CombatMelee | 2H hero melee pool + hero 1H combo-graph spin beat |
 | `chop2h` | `Melee_2H_Attack_Chop` | CombatMelee | 2H hero melee pool |
 | `slice2h` | `Melee_2H_Attack_Slice` | CombatMelee | 2H hero melee pool |
 | `spin2h` | `Melee_2H_Attack_Spin` | CombatMelee | 2H hero melee pool |
