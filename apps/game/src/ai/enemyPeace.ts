@@ -26,6 +26,8 @@ export type EnemyPeaceDeps = {
   faceToward: (tx: number, tz: number, dt: number) => void;
   setBlocking: (on: boolean) => void;
   horizontalSpeedOut: { value: number };
+  /** Fired once when duty notices aggro (peace → alert). */
+  emitHostileAlert?: () => void;
 };
 
 function partyInRadius(
@@ -140,6 +142,7 @@ export function tickEnemyPeace(deps: EnemyPeaceDeps): boolean {
     deps.brain.phase = 'alert';
     deps.brain.timer = beginHostileAlert();
     releaseDutyTravel(deps);
+    deps.emitHostileAlert?.();
   }
 
   if (deps.brain.phase === 'alert') {

@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { CONFIG, type MeleeCycleStep } from '@peak/game-config';
+import type { HostileArchetype } from '@peak/game-config';
 import type { CombatEvents, CombatRoleTag, CombatSource } from './events';
 // events.ts imports Damageable from here — keep this import type-only.
 
@@ -21,6 +22,8 @@ export type HitResult = {
   killed: boolean;
   /** Intact prop shattered — emit propBreak instead of kill. */
   propBreak?: boolean;
+  /** Shield chip-block (hostile guard). */
+  blocked?: boolean;
 };
 
 export const NO_HIT: HitResult = Object.freeze({ hit: false, killed: false });
@@ -42,6 +45,12 @@ export function meleePoolSteps(heavy: boolean): readonly MeleeCycleStep[] {
     : CONFIG.combat.meleeCycle.oneHandSteps;
 }
 
+function hostileArchetypeOf(target: Damageable): HostileArchetype | undefined {
+  if (target.team !== 'hostile') return undefined;
+  const tagged = target as { archetype?: HostileArchetype };
+  return tagged.archetype;
+}
+
 /** Map takeHit result → combat event (propBreak vs kill vs hit). */
 export function emitMeleeOutcome(
   events: CombatEvents,
@@ -55,6 +64,7 @@ export function emitMeleeOutcome(
   role?: CombatRoleTag,
 ): void {
   if (!result.hit) return;
+  const hostileArchetype = hostileArchetypeOf(target);
   const base = {
     source,
     target,
@@ -64,6 +74,8 @@ export function emitMeleeOutcome(
     dirX,
     dirZ,
     ...(role ? { role } : {}),
+    ...(hostileArchetype ? { hostileArchetype } : {}),
+    ...(result.blocked ? { blocked: true } : {}),
   };
   if (result.propBreak) events.push({ kind: 'propBreak', ...base });
   else if (result.killed) events.push({ kind: 'kill', ...base });

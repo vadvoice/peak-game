@@ -436,7 +436,14 @@ export async function createEnemy(
       endAt: ac.clipEndAt + 4,
     });
     const t = body.translation();
-    events.push({ kind: 'windup', x: t.x, y: t.y, z: t.z });
+    events.push({
+      kind: 'windup',
+      source: 'enemy',
+      hostileArchetype: archetype,
+      x: t.x,
+      y: t.y,
+      z: t.z,
+    });
     return true;
   };
 
@@ -597,9 +604,9 @@ export async function createEnemy(
       }
       if (hp <= 0) {
         killEnemy();
-        return { hit: true, killed: true };
+        return { hit: true, killed: true, ...(chipBlock ? { blocked: true } : {}) };
       }
-      return { hit: true, killed: false };
+      return { hit: true, killed: false, ...(chipBlock ? { blocked: true } : {}) };
     },
     update(dt, party, tokens, events, frozen = false) {
       if (frozen) {
@@ -683,6 +690,11 @@ export async function createEnemy(
         horizontalSpeed = 0;
         if (!brain.strikeDone) {
           brain.strikeDone = true;
+          events.push({
+            kind: 'swing',
+            source: 'enemy',
+            hostileArchetype: archetype,
+          });
           resolveStrike(events);
         }
         brain.timer -= dt;
@@ -736,6 +748,16 @@ export async function createEnemy(
         faceToward,
         setBlocking,
         horizontalSpeedOut: { value: horizontalSpeed },
+        emitHostileAlert: () => {
+          const p = body.translation();
+          events.push({
+            kind: 'hostileAlert',
+            hostileArchetype: archetype,
+            x: p.x,
+            y: p.y,
+            z: p.z,
+          });
+        },
       };
 
       if (homeDist > cfg.leashRadius) {

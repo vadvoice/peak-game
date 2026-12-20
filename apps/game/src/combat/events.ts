@@ -1,4 +1,4 @@
-import type { SaberComboSide } from '@peak/game-config';
+import type { HostileArchetype, SaberComboSide } from '@peak/game-config';
 import type { Damageable } from './melee';
 
 export type CombatSource = 'mainCharacter' | 'ally' | 'enemy';
@@ -17,13 +17,19 @@ export type CombatEvent =
       source: CombatSource;
       side?: SaberComboSide;
       role?: CombatRoleTag;
+      hostileArchetype?: HostileArchetype;
     }
   /** Main-hero melee entered the active window (soft foliage part). */
   | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
   /** Hard landing (camera trauma). */
   | { kind: 'land' }
   /** A swing finished its active window without touching anything. */
-  | { kind: 'miss'; source: CombatSource; role?: CombatRoleTag }
+  | {
+      kind: 'miss';
+      source: CombatSource;
+      role?: CombatRoleTag;
+      hostileArchetype?: HostileArchetype;
+    }
   | {
       kind: 'hit';
       source: CombatSource;
@@ -36,6 +42,8 @@ export type CombatEvent =
       /** Charge contact / stagger weight — not juice hitstop (see main event drain). */
       heavy: boolean;
       role?: CombatRoleTag;
+      hostileArchetype?: HostileArchetype;
+      blocked?: boolean;
     }
   | {
       kind: 'kill';
@@ -47,6 +55,8 @@ export type CombatEvent =
       dirX: number;
       dirZ: number;
       role?: CombatRoleTag;
+      hostileArchetype?: HostileArchetype;
+      blocked?: boolean;
     }
   | {
       kind: 'bowDraw';
@@ -77,7 +87,22 @@ export type CombatEvent =
       z?: number;
     }
   /** An enemy began its telegraphed attack. */
-  | { kind: 'windup'; x: number; y: number; z: number }
+  | {
+      kind: 'windup';
+      source?: CombatSource;
+      hostileArchetype?: HostileArchetype;
+      x: number;
+      y: number;
+      z: number;
+    }
+  /** Duty guard spotted the party (pre-chase). */
+  | {
+      kind: 'hostileAlert';
+      hostileArchetype: HostileArchetype;
+      x: number;
+      y: number;
+      z: number;
+    }
   | { kind: 'mainCharacterHurt'; damage: number; dirX: number; dirZ: number }
   | { kind: 'mainCharacterDown' }
   | {
