@@ -28,6 +28,7 @@ import { createFollowCamera } from '../../camera/followCamera';
 import type { Damageable } from '../../combat/melee';
 import { createCombatEvents } from '../../combat/events';
 import { createJuiceSystem } from '../../feel/juice';
+import { createBladeSmear } from '../../feel/bladeSmear';
 import { createDustPool } from '../../feel/dustPool';
 import { InputActions } from '../../input/actions';
 import { createPhysicsDebugRenderer } from '../../physics/debugRenderer';
@@ -117,6 +118,7 @@ export async function bootHeroMeleeArena(
   const toast = createOrderToast(app);
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
+  const bladeSmear = createBladeSmear(scene);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   const tokens = createAttackTokens();
@@ -375,6 +377,13 @@ export async function bootHeroMeleeArena(
         frozen ? null : mainCharacter.locoRelative(),
       );
       mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt);
+      if (!mainCharacter.downed && mainCharacter.meleePhase() === 'active') {
+        bladeSmear.setActive(true);
+        bladeSmear.sample(mainCharacter.weaponBlade());
+      } else {
+        bladeSmear.setActive(false);
+      }
+      bladeSmear.update(dt);
     }
     for (const enemy of hostiles) {
       if (enemy.recycled) continue;

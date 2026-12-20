@@ -72,6 +72,7 @@ import { createCombatEvents } from './combat/events';
 import { createProjectilePool } from './combat/projectilePool';
 import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
+import { createBladeSmear } from './feel/bladeSmear';
 import { createDustPool } from './feel/dustPool';
 import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
 import { createRangedJuice } from './feel/rangedJuice';
@@ -305,6 +306,7 @@ async function boot(): Promise<void> {
   const juice = createJuiceSystem(scene);
   juiceForRanged = juice;
   const dust = createDustPool(scene);
+  const bladeSmear = createBladeSmear(scene);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   const commandFeel = createCommandFeel(events);
@@ -922,6 +924,13 @@ async function boot(): Promise<void> {
         frozen ? null : mainCharacter.locoRelative(),
       );
       mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt);
+      if (!mainCharacter.downed && mainCharacter.meleePhase() === 'active') {
+        bladeSmear.setActive(true);
+        bladeSmear.sample(mainCharacter.weaponBlade());
+      } else {
+        bladeSmear.setActive(false);
+      }
+      bladeSmear.update(dt);
     }
     squad.updateAnim(dt);
     hirePendingAnim?.animator.update(dt, 0);

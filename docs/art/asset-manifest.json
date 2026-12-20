@@ -1681,6 +1681,20 @@
     "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
   },
   {
+    "id": "shipped-fx-blade-smear",
+    "path": "apps/game/src/feel/bladeSmear.ts",
+    "role": "vfx-melee",
+    "source": {
+      "kind": "procedural",
+      "name": "Hero blade-tip smear ribbon",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pooled warm-cream MeshBasic ribbon from recent hero blade grip/tip samples during the strike window. No texture file; fade follows juice.trailFadeMs. prefers-reduced-motion skips it."
+  },
+  {
     "id": "shipped-loot-chest-iron",
     "path": "apps/game/public/models/props/Chest_Iron.gltf",
     "role": "loot-chest",
