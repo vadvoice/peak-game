@@ -243,6 +243,9 @@ export function assertGameConfig(config: GameConfig): void {
     if (!(cycle.stepEaseK >= 1 && cycle.stepEaseK <= 3)) {
       fail('combat.meleeCycle.stepEaseK must be in 1..3');
     }
+    if (!(cycle.recoverCancelMs >= 0 && cycle.recoverCancelMs <= 300)) {
+      fail('combat.meleeCycle.recoverCancelMs must be in 0..300');
+    }
     const oneHandClips = new Set([
       'kick',
       'punch',
@@ -315,6 +318,47 @@ export function assertGameConfig(config: GameConfig): void {
             `combat.meleeCycle step ${step.id} clipTimeScale must land clipStrikeAt at windupMs`,
           );
         }
+      }
+    }
+    const chain = cycle.lightChain;
+    const chainOrder = ['sliceH', 'spinning2h', 'jumpChop', 'stab1h'] as const;
+    if (chain.length !== chainOrder.length) {
+      fail('combat.meleeCycle.lightChain must be sliceH → spinning2h → jumpChop → stab1h');
+    }
+    for (let i = 0; i < chain.length; i++) {
+      const step = chain[i]!;
+      if (step.id !== chainOrder[i] || step.clip !== chainOrder[i]) {
+        fail(
+          `combat.meleeCycle.lightChain[${i}] must be ${chainOrder[i]}`,
+        );
+      }
+      if (!(step.windupMs >= 200 && step.windupMs <= 450)) {
+        fail(`combat.meleeCycle lightChain ${step.id} windupMs must be in 200..450`);
+      }
+      if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.stepDistanceM >= 0)) {
+        fail(`combat.meleeCycle lightChain ${step.id} active/recover/step invalid`);
+      }
+      if (!(step.stepDistanceM <= combat.saberRange)) {
+        fail(`combat.meleeCycle lightChain ${step.id} stepDistanceM must be <= saberRange`);
+      }
+      if (!(step.damageScale > 0 && step.damageScale <= 2)) {
+        fail(`combat.meleeCycle lightChain ${step.id} damageScale out of range`);
+      }
+      if (
+        !(
+          step.clipStrikeAt > 0 &&
+          step.clipRecoverAt > step.clipStrikeAt &&
+          step.clipTimeScale > 0 &&
+          step.clipTimeScale <= 3
+        )
+      ) {
+        fail(`combat.meleeCycle lightChain ${step.id} clip window invalid`);
+      }
+      const impliedWindup = step.clipStrikeAt / step.clipTimeScale;
+      if (Math.abs(impliedWindup - step.windupMs / 1000) > 0.02) {
+        fail(
+          `combat.meleeCycle lightChain ${step.id} clipTimeScale must land clipStrikeAt at windupMs`,
+        );
       }
     }
   }

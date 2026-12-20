@@ -182,7 +182,7 @@ export type SquadRoleCombat = {
   projectileSpeed: number;
 };
 
-/** Attack button picks a random pool clip; idle resetSec clears the last-clip lock. */
+/** Hero 1H uses `lightChain`; 2H and allies pick a random pool clip. Idle `resetSec` clears the lock. */
 export type MeleeCycleConfig = {
   resetSec: number;
   /** Remember one press this long while locked mid-swing (ms). */
@@ -191,10 +191,20 @@ export type MeleeCycleConfig = {
   plantMs: number;
   /** Step ease-out exponent (same family as dash.easeK). */
   stepEaseK: number;
-  /** Default sword + bronze saber. Length >= 2. */
+  /**
+   * Hero 1H chain: skip remaining recover this many ms before recover ends
+   * when the next F / LMB is buffered. Finisher does not cancel.
+   */
+  recoverCancelMs: number;
+  /** Default sword + bronze saber. Length >= 2. Hired Rogues keep this pool. */
   oneHandSteps: readonly MeleeCycleStep[];
   /** Bronze axe. Length >= 2. */
   twoHandSteps: readonly MeleeCycleStep[];
+  /**
+   * Hero 1H / light saber only. Fixed order: sliceH → spinning2h → jumpChop → stab1h.
+   * KayKit Medium has no 1H spin; beat 2 reuses `Melee_2H_Attack_Spinning`.
+   */
+  lightChain: readonly MeleeCycleStep[];
 };
 
 /** Radians, applied after fitHeight on the hand socket. */
@@ -220,7 +230,7 @@ export type CombatConfig = {
   /** HP damage of an ally's first contact after a Charge order. */
   chargeDamage: number;
   weaponGrip: WeaponGripConfig;
-  /** F / LMB picks a random clip from the weapon-class pool. */
+  /** F / LMB: hero 1H light chain; 2H and allies pick from the weapon-class pool. */
   meleeCycle: MeleeCycleConfig;
   /** Starting Knight fighters — sword swings only (no kick / punch / jump chop). */
   fighterMeleeSteps: readonly MeleeCycleStep[];
