@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, fitHeight, loadGltf } from '../assets/loadGltf';
-import type { CombatEvents } from './events';
+import type { RangedJuice } from '../feel/rangedJuice';
+import type { CombatEvents, CombatRoleTag } from './events';
 import { emitMeleeOutcome, type Damageable } from './melee';
 import type { PhysicsWorld } from '../physics/world';
 import { hasRangedLos } from './rangedHit';
@@ -27,6 +28,7 @@ export type ProjectileFireOpts = {
   events: CombatEvents;
   physics: PhysicsWorld;
   ignore?: { collider: unknown; body: unknown };
+  role?: CombatRoleTag;
 };
 
 export type ProjectilePool = {
@@ -37,7 +39,8 @@ export type ProjectilePool = {
 
 type Slot = {
   arrow: THREE.Object3D | null;
-  bolt: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+  bolt: THREE.Group | null;
+  trail: number;
   life: number;
   maxLife: number;
   vx: number;
@@ -56,13 +59,14 @@ type Slot = {
   events: CombatEvents | null;
   physics: PhysicsWorld | null;
   ignore?: { collider: unknown; body: unknown };
+  role?: CombatRoleTag;
 };
 
 const POOL = 16;
-const BOLT_COLOR = 0x9ad48a;
 
 export async function createProjectilePool(
   scene: THREE.Scene,
+  rangedJuice: RangedJuice,
 ): Promise<ProjectilePool> {
   const arrowGltf = await loadGltf('/models/weapons/arrow_bow.gltf');
   const arrowTemplate = arrowGltf.scene.clone(true);
@@ -73,7 +77,6 @@ export async function createProjectilePool(
     'z',
   );
 
-  const boltGeo = new THREE.SphereGeometry(0.09, 8, 8);
   const slots: Slot[] = [];
   for (let i = 0; i < POOL; i++) {
     const arrow = arrowTemplate.clone(true);
@@ -83,22 +86,10 @@ export async function createProjectilePool(
     });
     scene.add(arrow);
 
-    const mat = new THREE.MeshBasicMaterial({
-      color: BOLT_COLOR,
-      transparent: true,
-      opacity: 0.95,
-      depthWrite: false,
-    });
-    const bolt = new THREE.Mesh(boltGeo, mat);
-    bolt.visible = false;
-    bolt.renderOrder = 14;
-    bolt.raycast = () => {};
-    bolt.userData.skipCameraCollision = true;
-    scene.add(bolt);
-
     slots.push({
       arrow,
-      bolt,
+      bolt: null,
+      trail: -1,
       life: 0,
       maxLife: 0,
       vx: 0,
@@ -123,7 +114,14 @@ export async function createProjectilePool(
   const hide = (slot: Slot): void => {
     slot.active = false;
     if (slot.arrow) slot.arrow.visible = false;
-    slot.bolt.visible = false;
+    if (slot.bolt) {
+      rangedJuice.releaseBoltBody(slot.bolt);
+      slot.bolt = null;
+    }
+    if (slot.trail >= 0) {
+      rangedJuice.releaseTrail(slot.trail);
+      slot.trail = -1;
+    }
     slot.target = null;
     slot.events = null;
     slot.physics = null;
@@ -135,15 +133,16 @@ export async function createProjectilePool(
     const physics = slot.physics;
     if (!target || !events || !physics) return;
     if (!target.alive || target.team !== 'hostile') {
-      events.push({ kind: 'miss', source: 'ally' });
+      events.push({ kind: 'miss', source: 'ally', role: slot.role });
       return;
     }
     const from = { x: slot.originX, y: slot.originY, z: slot.originZ };
     if (!hasRangedLos(physics, from, target, slot.ignore)) {
-      events.push({ kind: 'miss', source: 'ally' });
+      events.push({ kind: 'miss', source: 'ally', role: slot.role });
       return;
     }
     const p = target.position();
+    rangedJuice.impactBurst(p.x, p.y, p.z, slot.kind);
     const result = target.takeHit({
       damage: slot.damage,
       dirX: slot.dirX,
@@ -151,7 +150,17 @@ export async function createProjectilePool(
       impulse: slot.impulse,
       stagger: false,
     });
-    emitMeleeOutcome(events, 'ally', target, p, slot.dirX, slot.dirZ, result, false);
+    emitMeleeOutcome(
+      events,
+      'ally',
+      target,
+      p,
+      slot.dirX,
+      slot.dirZ,
+      result,
+      false,
+      slot.role,
+    );
   };
 
   const fire: ProjectilePool['fire'] = (opts) => {
@@ -165,6 +174,7 @@ export async function createProjectilePool(
     }
     slot ??= slots[cursor]!;
     cursor = (cursor + 1) % POOL;
+    hide(slot);
 
     const len = Math.hypot(opts.dirX, opts.dirZ) || 1;
     const dx = opts.dirX / len;
@@ -188,32 +198,66 @@ export async function createProjectilePool(
     slot.events = opts.events;
     slot.physics = opts.physics;
     slot.ignore = opts.ignore;
+    slot.role = opts.role;
 
     if (opts.kind === 'arrow' && slot.arrow) {
       slot.arrow.visible = true;
-      slot.bolt.visible = false;
       slot.arrow.position.set(opts.x, opts.y, opts.z);
       slot.arrow.rotation.set(0, Math.atan2(dx, dz), 0);
     } else {
-      slot.bolt.visible = true;
-      if (slot.arrow) slot.arrow.visible = false;
-      slot.bolt.position.set(opts.x, opts.y, opts.z);
-      slot.bolt.material.opacity = 0.95;
+      const body = rangedJuice.takeBoltBody();
+      slot.bolt = body;
+      if (body) {
+        rangedJuice.placeBoltBody(body, opts.x, opts.y, opts.z, 1, dx, dz);
+      }
     }
+    slot.trail = rangedJuice.attachTrail(
+      opts.kind,
+      opts.x,
+      opts.y,
+      opts.z,
+      dx,
+      dz,
+    );
   };
 
   const update: ProjectilePool['update'] = (dt) => {
     for (const slot of slots) {
       if (!slot.active) continue;
       slot.life -= dt;
-      const mesh = slot.kind === 'arrow' && slot.arrow ? slot.arrow : slot.bolt;
-      mesh.position.x += slot.vx * dt;
-      mesh.position.y += slot.vy * dt;
-      mesh.position.z += slot.vz * dt;
-      if (slot.kind === 'bolt') {
+      const x =
+        (slot.kind === 'arrow' && slot.arrow
+          ? slot.arrow.position.x
+          : slot.bolt
+            ? slot.bolt.position.x
+            : slot.originX) + slot.vx * dt;
+      const y =
+        (slot.kind === 'arrow' && slot.arrow
+          ? slot.arrow.position.y
+          : slot.bolt
+            ? slot.bolt.position.y
+            : slot.originY) + slot.vy * dt;
+      const z =
+        (slot.kind === 'arrow' && slot.arrow
+          ? slot.arrow.position.z
+          : slot.bolt
+            ? slot.bolt.position.z
+            : slot.originZ) + slot.vz * dt;
+      if (slot.kind === 'arrow' && slot.arrow) {
+        slot.arrow.position.set(x, y, z);
+      } else if (slot.bolt) {
         const t = Math.max(0, slot.life / slot.maxLife);
-        slot.bolt.material.opacity = t * 0.95;
+        rangedJuice.placeBoltBody(
+          slot.bolt,
+          x,
+          y,
+          z,
+          t,
+          slot.dirX,
+          slot.dirZ,
+        );
       }
+      if (slot.trail >= 0) rangedJuice.moveTrail(slot.trail, x, y, z);
       if (slot.life <= 0) {
         resolveHit(slot);
         hide(slot);

@@ -3,19 +3,27 @@ import type { Damageable } from './melee';
 
 export type CombatSource = 'mainCharacter' | 'ally' | 'enemy';
 
+/** Optional fight-role tag so drain can pick SFX without guessing the mesh. */
+export type CombatRoleTag = 'fighter' | 'archer' | 'mage' | 'rogue' | 'hero';
+
 /**
  * Plain facts emitted by the fixed step. Presentation (juice, SFX, HUD,
  * objective) reacts when main drains the queue once per rendered frame.
  */
 export type CombatEvent =
   /** A swing started (whoosh), whether or not it will connect. */
-  | { kind: 'swing'; source: CombatSource; side?: SaberComboSide }
+  | {
+      kind: 'swing';
+      source: CombatSource;
+      side?: SaberComboSide;
+      role?: CombatRoleTag;
+    }
   /** Main-hero melee entered the active window (soft foliage part). */
   | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
   /** Hard landing (camera trauma). */
   | { kind: 'land' }
   /** A swing finished its active window without touching anything. */
-  | { kind: 'miss'; source: CombatSource }
+  | { kind: 'miss'; source: CombatSource; role?: CombatRoleTag }
   | {
       kind: 'hit';
       source: CombatSource;
@@ -27,6 +35,7 @@ export type CombatEvent =
       dirZ: number;
       /** Charge contact / stagger weight — not juice hitstop (see main event drain). */
       heavy: boolean;
+      role?: CombatRoleTag;
     }
   | {
       kind: 'kill';
@@ -37,6 +46,35 @@ export type CombatEvent =
       z: number;
       dirX: number;
       dirZ: number;
+      role?: CombatRoleTag;
+    }
+  | {
+      kind: 'bowDraw';
+      source: CombatSource;
+      x?: number;
+      y?: number;
+      z?: number;
+    }
+  | {
+      kind: 'bowRelease';
+      source: CombatSource;
+      x?: number;
+      y?: number;
+      z?: number;
+    }
+  | {
+      kind: 'staffRaise';
+      source: CombatSource;
+      x?: number;
+      y?: number;
+      z?: number;
+    }
+  | {
+      kind: 'spellCast';
+      source: CombatSource;
+      x?: number;
+      y?: number;
+      z?: number;
     }
   /** An enemy began its telegraphed attack. */
   | { kind: 'windup'; x: number; y: number; z: number }

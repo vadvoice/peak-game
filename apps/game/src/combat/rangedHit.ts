@@ -6,6 +6,7 @@ const LOS_EPS = 0.2;
 /** Capsule-center offset. Ally feet sit ~0.70 m below center; chest ~1.05 m. */
 const MUZZLE_Y = 0.35;
 
+/** Fallback belly muzzle when the weapon mesh is missing. */
 export function muzzlePoint(
   x: number,
   y: number,
@@ -19,6 +20,19 @@ export function muzzlePoint(
     y: y + MUZZLE_Y,
     z: z + (dirZ / len) * 0.35,
   };
+}
+
+/** Prefer a sampled weapon / hand world point; fall back to the belly muzzle. */
+export function muzzleFromWeapon(
+  weapon: { x: number; y: number; z: number } | null,
+  x: number,
+  y: number,
+  z: number,
+  dirX: number,
+  dirZ: number,
+): { x: number; y: number; z: number } {
+  if (weapon) return weapon;
+  return muzzlePoint(x, y, z, dirX, dirZ);
 }
 
 /** True when no ground/prop sits between muzzle and target on XZ. */

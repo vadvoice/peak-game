@@ -36,6 +36,15 @@ import {
   playPropChip,
   playSoftFoliagePart,
   playSwingWhoosh,
+  playFighterWhoosh,
+  playBowDraw,
+  playBowString,
+  playArrowWhoosh,
+  playArrowHit,
+  playStaffRaise,
+  playSpellCast,
+  playBoltTravel,
+  playBoltHit,
   playWindupCue,
   preloadSfx,
 } from './audio/sfx';
@@ -48,6 +57,7 @@ import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
 import { createDustPool } from './feel/dustPool';
 import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
+import { createRangedJuice } from './feel/rangedJuice';
 import { createEncounter } from './game/encounter';
 import { InputActions } from './input/actions';
 import { createPhysicsDebugRenderer } from './physics/debugRenderer';
@@ -185,7 +195,12 @@ async function boot(): Promise<void> {
 
   shell.setPhase('criticalActors', 0.05);
   const clips = await loadCharacterClips();
-  const projectiles = await createProjectilePool(scene);
+  let juiceForRanged: ReturnType<typeof createJuiceSystem> | null = null;
+  const rangedJuice = createRangedJuice(scene, {
+    smoke: (x, y, z, scale) => juiceForRanged?.emitSmokePuff(x, y, z, scale),
+    buffBurst: (x, y, z) => juiceForRanged?.emitBuffBurst(x, y, z),
+  });
+  const projectiles = await createProjectilePool(scene, rangedJuice);
   shell.setPhase('criticalActors', 0.35);
 
   // Feet on heightfield; body Y = feet + capsule half-height + radius.
@@ -221,7 +236,7 @@ async function boot(): Promise<void> {
         new THREE.Vector3(openSpawn.x, openSpawn.y, openSpawn.z),
         clips,
       ),
-      createSquad(physics, scene, openSpawn, clips, projectiles),
+      createSquad(physics, scene, openSpawn, clips, projectiles, rangedJuice),
       createEnemies(physics, scene, clips),
       createGateBanner(physics, scene),
     ]);
@@ -268,6 +283,7 @@ async function boot(): Promise<void> {
   const orders = createOrderState('none');
   const toast = createOrderToast(app);
   const juice = createJuiceSystem(scene);
+  juiceForRanged = juice;
   const dust = createDustPool(scene);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
@@ -390,6 +406,7 @@ async function boot(): Promise<void> {
   const doRespawn = (): void => {
     deathOverlay.hide();
     juice.clear();
+    rangedJuice.clear();
     commandFeel.clear();
     projectiles.clear();
     debris.clear();
@@ -413,6 +430,7 @@ async function boot(): Promise<void> {
   const doRestart = (): void => {
     deathOverlay.hide();
     juice.clear();
+    rangedJuice.clear();
     commandFeel.clear();
     projectiles.clear();
     debris.clear();
@@ -742,6 +760,7 @@ async function boot(): Promise<void> {
     debris.update(dt);
     encounter.update(dt);
     juice.update(dt);
+    rangedJuice.update(dt);
     commandFeel.update(dt);
     dust.update(dt);
     chimneySmoke.update(dt);
@@ -805,12 +824,32 @@ async function boot(): Promise<void> {
       encounter.handleCombatEvent(ev);
       switch (ev.kind) {
         case 'swing': {
-          playSwingWhoosh();
-          if (ev.source === 'mainCharacter') {
+          if (ev.source === 'mainCharacter' || ev.role === 'hero') {
+            playSwingWhoosh();
             actionBar.flash('saber');
+          } else if (ev.role === 'fighter' || ev.role === 'rogue') {
+            playFighterWhoosh();
+          } else if (ev.source === 'ally') {
+            playFighterWhoosh();
+          } else {
+            playSwingWhoosh();
           }
           break;
         }
+        case 'bowDraw':
+          playBowDraw();
+          break;
+        case 'bowRelease':
+          playBowString();
+          playArrowWhoosh();
+          break;
+        case 'staffRaise':
+          playStaffRaise();
+          break;
+        case 'spellCast':
+          playSpellCast();
+          playBoltTravel();
+          break;
         case 'slashActive':
           if (ev.source === 'mainCharacter') {
             const t = mainCharacter.body.translation();
@@ -867,6 +906,8 @@ async function boot(): Promise<void> {
             }
           } else {
             if (propHit) playPropChip();
+            else if (ev.role === 'archer') playArrowHit();
+            else if (ev.role === 'mage') playBoltHit();
             else playLightImpact();
           }
           break;
@@ -902,7 +943,9 @@ async function boot(): Promise<void> {
           if (ev.source === 'mainCharacter') {
             playMeleeImpact();
             playClash();
-          } else playLightImpact();
+          } else if (ev.role === 'archer') playArrowHit();
+          else if (ev.role === 'mage') playBoltHit();
+          else playLightImpact();
           break;
         }
         case 'windup':

@@ -56,6 +56,14 @@ const WHOOSH_POOL = ['whoosh_a', 'whoosh_b', 'whoosh_c'] as const;
 const IMPACT_POOL = ['impact_a', 'impact_b', 'impact_c'] as const;
 const HURT_POOL = ['hurt', 'hurt_b'] as const;
 const WINDUP_POOL = ['windup', 'windup_b'] as const;
+const BOW_DRAW_POOL = ['sfx_bow_draw_01', 'sfx_bow_draw_02'] as const;
+const BOW_STRING_POOL = ['sfx_bow_string_01', 'sfx_bow_string_02'] as const;
+const ARROW_WHOOSH_POOL = ['sfx_arrow_whoosh_01', 'sfx_arrow_whoosh_02'] as const;
+const ARROW_HIT_POOL = ['sfx_arrow_hit_01', 'sfx_arrow_hit_02'] as const;
+const STAFF_RAISE_POOL = ['sfx_staff_raise_01', 'sfx_staff_raise_02'] as const;
+const CAST_POOL = ['sfx_cast_01', 'sfx_cast_02'] as const;
+const BOLT_TRAVEL_POOL = ['sfx_bolt_travel_01', 'sfx_bolt_travel_02'] as const;
+const BOLT_HIT_POOL = ['sfx_bolt_hit_01', 'sfx_bolt_hit_02'] as const;
 
 /** Kick off sample loads once (safe to call multiple times). */
 let loadStarted = false;
@@ -84,6 +92,22 @@ export function preloadSfx(): void {
     ['sfx_foot_dirt_walk_03', '/audio/sfx/sfx_foot_dirt_walk_03.mp3'],
     ['sfx_prop_break_01', '/audio/sfx/sfx_prop_break_01.mp3'],
     ['sfx_prop_break_02', '/audio/sfx/sfx_prop_break_02.mp3'],
+    ['sfx_bow_draw_01', '/audio/sfx/sfx_bow_draw_01.mp3'],
+    ['sfx_bow_draw_02', '/audio/sfx/sfx_bow_draw_02.mp3'],
+    ['sfx_bow_string_01', '/audio/sfx/sfx_bow_string_01.mp3'],
+    ['sfx_bow_string_02', '/audio/sfx/sfx_bow_string_02.mp3'],
+    ['sfx_arrow_whoosh_01', '/audio/sfx/sfx_arrow_whoosh_01.mp3'],
+    ['sfx_arrow_whoosh_02', '/audio/sfx/sfx_arrow_whoosh_02.mp3'],
+    ['sfx_arrow_hit_01', '/audio/sfx/sfx_arrow_hit_01.mp3'],
+    ['sfx_arrow_hit_02', '/audio/sfx/sfx_arrow_hit_02.mp3'],
+    ['sfx_staff_raise_01', '/audio/sfx/sfx_staff_raise_01.mp3'],
+    ['sfx_staff_raise_02', '/audio/sfx/sfx_staff_raise_02.mp3'],
+    ['sfx_cast_01', '/audio/sfx/sfx_cast_01.mp3'],
+    ['sfx_cast_02', '/audio/sfx/sfx_cast_02.mp3'],
+    ['sfx_bolt_travel_01', '/audio/sfx/sfx_bolt_travel_01.mp3'],
+    ['sfx_bolt_travel_02', '/audio/sfx/sfx_bolt_travel_02.mp3'],
+    ['sfx_bolt_hit_01', '/audio/sfx/sfx_bolt_hit_01.mp3'],
+    ['sfx_bolt_hit_02', '/audio/sfx/sfx_bolt_hit_02.mp3'],
   ];
   for (const [name, url] of files) void tryLoad(name, url);
 }
@@ -157,6 +181,17 @@ function pitch(): number {
   return 0.92 + Math.random() * 0.16;
 }
 
+/** Primary variation pool; shipped whoosh/impact/windup only if the new buffers failed to load. */
+function playPrimaryOrFallback(
+  primary: readonly string[],
+  fallback: readonly string[],
+  opts: { gain?: number; playbackRate?: number },
+  fallbackOpts?: { gain?: number; playbackRate?: number },
+): boolean {
+  if (playFromPool([...primary], opts)) return true;
+  return playFromPool([...fallback], fallbackOpts ?? opts);
+}
+
 export function duckMusicBrief(): void {
   duckMusic();
 }
@@ -201,6 +236,139 @@ export function playSwingWhoosh(): void {
   }
   beep(420 * pitch(), 0.07, 'triangle', 0.04);
   beep(180 * pitch(), 0.09, 'sine', 0.03);
+}
+
+/** Fighter melee whoosh — same saber/swing pool as playSwingWhoosh. */
+export function playFighterWhoosh(): void {
+  playSwingWhoosh();
+}
+
+/** Bow string pull / draw. */
+export function playBowDraw(): void {
+  if (
+    playPrimaryOrFallback(
+      BOW_DRAW_POOL,
+      WINDUP_POOL,
+      { gain: 0.26, playbackRate: pitch() },
+      { gain: 0.18, playbackRate: pitch() * 0.88 },
+    )
+  ) {
+    return;
+  }
+  beep(190 * pitch(), 0.1, 'triangle', 0.035);
+  beep(120 * pitch(), 0.14, 'sine', 0.025);
+}
+
+/** String snap on bow release. */
+export function playBowString(): void {
+  if (
+    playPrimaryOrFallback(
+      BOW_STRING_POOL,
+      WINDUP_POOL,
+      { gain: 0.32, playbackRate: pitch() },
+      { gain: 0.2, playbackRate: pitch() * 1.15 },
+    )
+  ) {
+    return;
+  }
+  beep(640 * pitch(), 0.04, 'triangle', 0.05);
+  beep(180 * pitch(), 0.07, 'sine', 0.03);
+}
+
+/** Arrow flight start. */
+export function playArrowWhoosh(): void {
+  if (
+    playPrimaryOrFallback(
+      ARROW_WHOOSH_POOL,
+      WHOOSH_POOL,
+      { gain: 0.26, playbackRate: pitch() * 1.08 },
+      { gain: 0.18, playbackRate: pitch() * 1.22 },
+    )
+  ) {
+    return;
+  }
+  beep(520 * pitch(), 0.06, 'sine', 0.03);
+  beep(240 * pitch(), 0.08, 'triangle', 0.025);
+}
+
+/** Arrow connect thud. */
+export function playArrowHit(): void {
+  if (
+    playPrimaryOrFallback(
+      ARROW_HIT_POOL,
+      IMPACT_POOL,
+      { gain: 0.36, playbackRate: pitch() },
+      { gain: 0.24, playbackRate: pitch() * 1.18 },
+    )
+  ) {
+    return;
+  }
+  beep(110, 0.08, 'square', 0.07);
+  beep(70, 0.12, 'triangle', 0.045);
+}
+
+/** Staff lift. */
+export function playStaffRaise(): void {
+  if (
+    playPrimaryOrFallback(
+      STAFF_RAISE_POOL,
+      WHOOSH_POOL,
+      { gain: 0.24, playbackRate: pitch() * 0.92 },
+      { gain: 0.16, playbackRate: pitch() * 0.82 },
+    )
+  ) {
+    return;
+  }
+  beep(240 * pitch(), 0.09, 'triangle', 0.03);
+  beep(140 * pitch(), 0.12, 'sine', 0.022);
+}
+
+/** Mage cast. */
+export function playSpellCast(): void {
+  if (
+    playPrimaryOrFallback(
+      CAST_POOL,
+      WINDUP_POOL,
+      { gain: 0.28, playbackRate: pitch() },
+      { gain: 0.18, playbackRate: pitch() * 0.95 },
+    )
+  ) {
+    return;
+  }
+  beep(280 * pitch(), 0.1, 'triangle', 0.04);
+  beep(420 * pitch(), 0.12, 'sine', 0.03);
+}
+
+/** Warm bolt whoosh (fire travel, not laser). */
+export function playBoltTravel(): void {
+  if (
+    playPrimaryOrFallback(
+      BOLT_TRAVEL_POOL,
+      WHOOSH_POOL,
+      { gain: 0.24, playbackRate: pitch() * 0.96 },
+      { gain: 0.16, playbackRate: pitch() * 0.9 },
+    )
+  ) {
+    return;
+  }
+  beep(180 * pitch(), 0.12, 'sine', 0.035);
+  beep(110 * pitch(), 0.16, 'triangle', 0.025);
+}
+
+/** Spell connect. */
+export function playBoltHit(): void {
+  if (
+    playPrimaryOrFallback(
+      BOLT_HIT_POOL,
+      IMPACT_POOL,
+      { gain: 0.36, playbackRate: pitch() * 0.94 },
+      { gain: 0.26, playbackRate: pitch() * 0.88 },
+    )
+  ) {
+    return;
+  }
+  beep(80, 0.12, 'square', 0.08);
+  beep(50, 0.16, 'triangle', 0.05);
 }
 
 /** Punchy connect. */
