@@ -429,7 +429,7 @@ export function nearCoverDensity(x: number, z: number): number {
   const fortD = Math.hypot(x - fortYard.x, z - fortYard.z);
 
   if (blocksPlayCorridor(x, z)) {
-    if (maidanD < 14 || fortD < 12) return 0.14;
+    if (maidanD < 14 || fortD < CONFIG.landform.fortStampInnerM) return 0.14;
     return 0.1;
   }
 
