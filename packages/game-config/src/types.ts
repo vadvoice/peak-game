@@ -518,6 +518,8 @@ export type HostileDutyConfig = {
   /** Face threat before chase after alert or neighbour wake. */
   alertLingerSec: number;
   posts: readonly HostileDutyPoi[];
+  /** Clockwise perimeter patrol ids; used when a spawn sets `followPatrolRoute`. */
+  patrolRoute: readonly string[];
 };
 
 export type HostileCharacterMesh = 'knight' | 'rogue' | 'rogueHooded';
@@ -550,6 +552,8 @@ export type HostileSpawn = Vec2XZ & {
   schedule?: readonly HostileDutyKind[];
   /** Resume here after leash (defaults to nearest post for `duty`). */
   homePostId?: string;
+  /** Walk `enemy.duty.patrolRoute` in order instead of picking a random patrol POI. */
+  followPatrolRoute?: boolean;
 };
 
 /** Stage 2c gate skirmish layout (one objective on the hub→fort strip). */
@@ -1136,6 +1140,11 @@ export type FortPalisadePlacement = {
   rotY: number;
   /** Hide door meshes so the gate throat stays walkable. */
   openGate?: boolean;
+  /**
+   * Scale along the Hexagon fence run (local Z) after height fit.
+   * Omit for native mesh length. Used so front/side runs tile without stacking.
+   */
+  runScale?: number;
 };
 
 export type FortBuildingKind = 'house' | 'watchtower' | 'well';
@@ -1156,6 +1165,36 @@ export type FortBuildingPlacement = {
  * Enemy fort yard compose (hub-style). Anchor metrics to `landform.aps.fortYard`.
  * Runtime: `gateZ = fortYard.z + gateSouthOffsetM`, `rearZ = fortYard.z - yardDepthM`.
  */
+/** Mesh / clearance rules for fort palisade tiling and yard lots. */
+export type FortSpacingConfig = {
+  /** Scaled Hexagon `fence_wood_straight` length along the run (m). */
+  fenceLenM: number;
+  /** Scaled Hexagon `fence_wood_straight_gate` length along the run (m). */
+  gateLenM: number;
+  /** Palisade slab thickness (m). */
+  fenceThickM: number;
+  /** Min along-run overlap between consecutive same-wall pieces (m). */
+  minJointOverlapM: number;
+  /** Max along-run overlap between consecutive same-wall pieces (m). */
+  maxJointOverlapM: number;
+  /** House wall local AABB at `houseHeight` (not centered on the mesh origin). */
+  houseMinXM: number;
+  houseMaxXM: number;
+  houseMinZM: number;
+  houseMaxZM: number;
+  towerMinXM: number;
+  towerMaxXM: number;
+  towerMinZM: number;
+  towerMaxZM: number;
+  wellRadiusM: number;
+  /** Min gap between building / well AABBs (m). */
+  buildingGapM: number;
+  /** Min gap from building AABB to palisade slab (m). */
+  palisadeClearM: number;
+  /** Duty-post clearance from building / well AABBs (m). */
+  postClearM: number;
+};
+
 export type FortConfig = {
   /** Gate face south of fortYard along +Z (approach). */
   gateSouthOffsetM: number;
@@ -1173,6 +1212,7 @@ export type FortConfig = {
    * Rear exit on the north wall at rearZ; `clearWidthM` is the walkable gap (no fence).
    */
   backdoor: Vec2XZ & { clearWidthM: number };
+  spacing: FortSpacingConfig;
   palisade: readonly FortPalisadePlacement[];
   buildings: readonly FortBuildingPlacement[];
   /** Banner slot; keep `encounter.banner` in sync. */

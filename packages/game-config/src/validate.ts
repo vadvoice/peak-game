@@ -4,10 +4,102 @@ import {
 } from './faunaPlacement';
 import { FAUNA_KINDS } from './faunaProfile';
 import { SCALE_TABLE } from './scaleTable';
-import type { GameConfig } from './types';
+import type {
+  FortBuildingPlacement,
+  FortPalisadePlacement,
+  GameConfig,
+} from './types';
 
 function fail(message: string): never {
   throw new Error(`@peak/game-config: ${message}`);
+}
+
+type AabbXZ = { minX: number; maxX: number; minZ: number; maxZ: number };
+
+function rotYPoint(x: number, z: number, yaw: number): { x: number; z: number } {
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  return { x: x * c + z * s, z: -x * s + z * c };
+}
+
+function localAabbWorld(
+  minX: number,
+  maxX: number,
+  minZ: number,
+  maxZ: number,
+  x: number,
+  z: number,
+  yaw: number,
+  scale: number,
+): AabbXZ {
+  let outMinX = Infinity;
+  let outMaxX = -Infinity;
+  let outMinZ = Infinity;
+  let outMaxZ = -Infinity;
+  for (const lx of [minX * scale, maxX * scale]) {
+    for (const lz of [minZ * scale, maxZ * scale]) {
+      const p = rotYPoint(lx, lz, yaw);
+      outMinX = Math.min(outMinX, x + p.x);
+      outMaxX = Math.max(outMaxX, x + p.x);
+      outMinZ = Math.min(outMinZ, z + p.z);
+      outMaxZ = Math.max(outMaxZ, z + p.z);
+    }
+  }
+  return { minX: outMinX, maxX: outMaxX, minZ: outMinZ, maxZ: outMaxZ };
+}
+
+function aabbGap(a: AabbXZ, b: AabbXZ): number {
+  const dx = Math.max(0, a.minX - b.maxX, b.minX - a.maxX);
+  const dz = Math.max(0, a.minZ - b.maxZ, b.minZ - a.maxZ);
+  if (dx === 0 && dz === 0) return -1;
+  return Math.hypot(dx, dz);
+}
+
+function palisadeRun(
+  piece: FortPalisadePlacement,
+  fenceLenM: number,
+  gateLenM: number,
+): { axis: 'x' | 'z'; min: number; max: number } {
+  const runScale = piece.runScale ?? 1;
+  const len = (piece.kind === 'gate' ? gateLenM : fenceLenM) * runScale;
+  const alongX = Math.abs(Math.sin(piece.rotY)) > 0.7;
+  if (alongX) {
+    return { axis: 'x', min: piece.x - len / 2, max: piece.x + len / 2 };
+  }
+  return { axis: 'z', min: piece.z - len / 2, max: piece.z + len / 2 };
+}
+
+function buildingAabb(
+  b: FortBuildingPlacement,
+  spacing: GameConfig['fort']['spacing'],
+): AabbXZ {
+  const scale = b.heightScale ?? 1;
+  if (b.kind === 'well') {
+    const r = spacing.wellRadiusM;
+    return { minX: b.x - r, maxX: b.x + r, minZ: b.z - r, maxZ: b.z + r };
+  }
+  if (b.kind === 'house') {
+    return localAabbWorld(
+      spacing.houseMinXM,
+      spacing.houseMaxXM,
+      spacing.houseMinZM,
+      spacing.houseMaxZM,
+      b.x,
+      b.z,
+      b.rotY,
+      scale,
+    );
+  }
+  return localAabbWorld(
+    spacing.towerMinXM,
+    spacing.towerMaxXM,
+    spacing.towerMinZM,
+    spacing.towerMaxZM,
+    b.x,
+    b.z,
+    b.rotY,
+    scale,
+  );
 }
 
 const CAPSULE_HEIGHT_EPS = 0.05;
@@ -958,6 +1050,39 @@ export function assertGameConfig(config: GameConfig): void {
   const gateZ = fortYard.z + fort.gateSouthOffsetM;
   const rearZ = fortYard.z - fort.yardDepthM;
   const sideX = fort.sideInsetM;
+  const cornerR = Math.hypot(sideX, fort.yardDepthM);
+  if (cornerR > landform.fortStampInnerM + 0.05) {
+    fail('fort rear corners must sit inside fortStampInnerM');
+  }
+  if (!(landform.pathMinZ <= rearZ - 0.5)) {
+    fail('landform.pathMinZ must reach past the fort rear / backdoor');
+  }
+  const spacing = fort.spacing;
+  if (!spacing) fail('fort.spacing missing');
+  if (!(spacing.fenceLenM > 5 && spacing.fenceLenM < 8)) {
+    fail('fort.spacing.fenceLenM must be in (5, 8)');
+  }
+  if (!(spacing.gateLenM > 4 && spacing.gateLenM < 7)) {
+    fail('fort.spacing.gateLenM must be in (4, 7)');
+  }
+  if (!(spacing.fenceThickM > 0.2 && spacing.fenceThickM < 1.2)) {
+    fail('fort.spacing.fenceThickM must be in (0.2, 1.2)');
+  }
+  if (
+    !(
+      spacing.minJointOverlapM >= 0 &&
+      spacing.maxJointOverlapM > spacing.minJointOverlapM &&
+      spacing.maxJointOverlapM <= 0.6
+    )
+  ) {
+    fail('fort.spacing joint overlap range invalid');
+  }
+  if (!(spacing.buildingGapM >= 0.3 && spacing.palisadeClearM >= 0.25)) {
+    fail('fort.spacing building/palisade clearance too small');
+  }
+  if (!(spacing.postClearM >= 0.25 && spacing.wellRadiusM > 0.8)) {
+    fail('fort.spacing postClearM / wellRadiusM invalid');
+  }
   const rectEps = 0.15;
   if (
     !Number.isFinite(
@@ -992,6 +1117,12 @@ export function assertGameConfig(config: GameConfig): void {
     }
     if (!Number.isFinite(piece.x + piece.z + piece.rotY)) {
       fail('fort.palisade entries must be finite');
+    }
+    if (
+      piece.runScale !== undefined &&
+      !(piece.runScale >= 0.85 && piece.runScale <= 1.15)
+    ) {
+      fail('fort.palisade runScale must be in [0.85, 1.15]');
     }
     if (piece.kind === 'gate') {
       gateCount += 1;
@@ -1036,6 +1167,76 @@ export function assertGameConfig(config: GameConfig): void {
     palKey.add(key);
   }
 
+  type WallId = 'front' | 'rear' | 'west' | 'east';
+  type JointWallId = WallId | 'rear-west' | 'rear-east';
+  const walls: Record<WallId, FortPalisadePlacement[]> = {
+    front: [],
+    rear: [],
+    west: [],
+    east: [],
+  };
+  for (const piece of fort.palisade) {
+    if (Math.abs(piece.z - gateZ) <= rectEps) walls.front.push(piece);
+    else if (Math.abs(piece.z - rearZ) <= rectEps) walls.rear.push(piece);
+    else if (Math.abs(piece.x + sideX) <= rectEps) walls.west.push(piece);
+    else walls.east.push(piece);
+  }
+  const checkWallJoints = (id: JointWallId, pieces: FortPalisadePlacement[]) => {
+    const runs = pieces
+      .map((piece) => ({
+        piece,
+        run: palisadeRun(piece, spacing.fenceLenM, spacing.gateLenM),
+      }))
+      .sort((a, b) => a.run.min - b.run.min);
+    for (let i = 1; i < runs.length; i++) {
+      const prev = runs[i - 1]!;
+      const cur = runs[i]!;
+      const overlap = prev.run.max - cur.run.min;
+      if (overlap < spacing.minJointOverlapM) {
+        fail(
+          `fort.palisade ${id} gap/underlap ${overlap.toFixed(2)}m between pieces`,
+        );
+      }
+      if (overlap > spacing.maxJointOverlapM) {
+        fail(
+          `fort.palisade ${id} overlap ${overlap.toFixed(2)}m exceeds ${spacing.maxJointOverlapM}m`,
+        );
+      }
+    }
+    return runs;
+  };
+  const frontRuns = checkWallJoints('front', walls.front);
+  checkWallJoints('west', walls.west);
+  checkWallJoints('east', walls.east);
+  const rearWest = walls.rear.filter((p) => p.x < 0);
+  const rearEast = walls.rear.filter((p) => p.x > 0);
+  if (rearWest.length < 1 || rearEast.length < 1) {
+    fail('fort.palisade rear wall must flank the backdoor on both sides');
+  }
+  const rearWestRuns = checkWallJoints('rear-west', rearWest);
+  const rearEastRuns = checkWallJoints('rear-east', rearEast);
+  const throat = landform.pathHalfWidthM;
+  for (const { piece, run } of frontRuns) {
+    if (piece.kind === 'gate') continue;
+    if (run.min < throat && run.max > -throat) {
+      fail('fort.palisade front wing enters the gate throat');
+    }
+  }
+  const rearRuns = [...rearWestRuns, ...rearEastRuns];
+  for (const { run } of rearRuns) {
+    if (run.min < backdoorHalf - 0.05 && run.max > -backdoorHalf + 0.05) {
+      fail('fort.palisade rear piece enters the backdoor gap');
+    }
+  }
+  const rearGap =
+    Math.min(...rearEastRuns.map((r) => r.run.min)) -
+    Math.max(...rearWestRuns.map((r) => r.run.max));
+  if (Math.abs(rearGap - fort.backdoor.clearWidthM) > 0.2) {
+    fail(
+      `fort.palisade rear mesh gap ${rearGap.toFixed(2)}m must match backdoor.clearWidthM`,
+    );
+  }
+
   if (!Array.isArray(fort.buildings) || fort.buildings.length < 3) {
     fail('fort.buildings must include well + cabins + tower');
   }
@@ -1074,15 +1275,33 @@ export function assertGameConfig(config: GameConfig): void {
   if (houseCount < 2) fail('fort.buildings must include ≥2 cabins');
   if (towerCount !== 1) fail('fort.buildings must include exactly one watchtower');
 
-  const minBuildingSep = 4.2;
-  for (let i = 0; i < fort.buildings.length; i++) {
-    for (let j = i + 1; j < fort.buildings.length; j++) {
-      const a = fort.buildings[i]!;
-      const b = fort.buildings[j]!;
-      const d = Math.hypot(a.x - b.x, a.z - b.z);
-      if (d < minBuildingSep) {
+  const buildingBoxes = fort.buildings.map((b) => ({
+    b,
+    box: buildingAabb(b, spacing),
+  }));
+  const innerHalf = sideX - spacing.fenceThickM / 2 - spacing.palisadeClearM;
+  const innerSouth = gateZ - spacing.fenceThickM / 2 - spacing.palisadeClearM;
+  const innerNorth = rearZ + spacing.fenceThickM / 2 + spacing.palisadeClearM;
+  for (const { b, box } of buildingBoxes) {
+    if (
+      box.minX < -innerHalf ||
+      box.maxX > innerHalf ||
+      box.maxZ > innerSouth ||
+      box.minZ < innerNorth
+    ) {
+      fail(
+        `fort.buildings ${b.kind} @ ${b.x},${b.z} intersects palisade clearance`,
+      );
+    }
+  }
+  for (let i = 0; i < buildingBoxes.length; i++) {
+    for (let j = i + 1; j < buildingBoxes.length; j++) {
+      const a = buildingBoxes[i]!;
+      const b = buildingBoxes[j]!;
+      const gap = aabbGap(a.box, b.box);
+      if (gap < spacing.buildingGapM) {
         fail(
-          `fort.buildings ${a.kind} @ ${a.x},${a.z} overlaps ${b.kind} @ ${b.x},${b.z} (${d.toFixed(2)}m < ${minBuildingSep}m)`,
+          `fort.buildings ${a.b.kind} @ ${a.b.x},${a.b.z} overlaps ${b.b.kind} @ ${b.b.x},${b.b.z} (gap ${gap.toFixed(2)}m < ${spacing.buildingGapM}m)`,
         );
       }
     }
@@ -1112,6 +1331,41 @@ export function assertGameConfig(config: GameConfig): void {
     }
     if (p.z > gateZ - 0.3 || p.z < rearZ + 0.3) {
       fail(`enemy.duty.posts.${p.id} z must sit inside the palisade yard`);
+    }
+    for (const { b, box } of buildingBoxes) {
+      if (
+        p.x >= box.minX - spacing.postClearM &&
+        p.x <= box.maxX + spacing.postClearM &&
+        p.z >= box.minZ - spacing.postClearM &&
+        p.z <= box.maxZ + spacing.postClearM
+      ) {
+        fail(
+          `enemy.duty.posts.${p.id} sits inside ${b.kind} clearance @ ${b.x},${b.z}`,
+        );
+      }
+    }
+  }
+  if (!Array.isArray(dutyCfg.patrolRoute) || dutyCfg.patrolRoute.length < 4) {
+    fail('enemy.duty.patrolRoute must list ≥4 perimeter post ids');
+  }
+  const patrolIds = new Set(
+    dutyCfg.posts.filter((p) => p.kind === 'patrol').map((p) => p.id),
+  );
+  for (const id of dutyCfg.patrolRoute) {
+    if (!patrolIds.has(id)) {
+      fail(`enemy.duty.patrolRoute id ${id} must be a patrol post`);
+    }
+  }
+  if (!dutyCfg.patrolRoute.includes('patrol_backdoor')) {
+    fail('enemy.duty.patrolRoute must include patrol_backdoor');
+  }
+  for (const h of encounter.hostiles) {
+    if (h.followPatrolRoute && h.homePostId) {
+      if (!dutyCfg.patrolRoute.includes(h.homePostId)) {
+        fail(
+          `encounter.hostiles followPatrolRoute homePostId ${h.homePostId} must be on patrolRoute`,
+        );
+      }
     }
   }
   const throatHalf = landform.pathHalfWidthM;

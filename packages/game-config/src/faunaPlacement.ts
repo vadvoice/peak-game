@@ -43,7 +43,7 @@ export function blocksPlayCorridor(
   if (blocksPathCorridor(x, z, landform)) return true;
   const { hireHub, fortYard } = landform.aps;
   if (Math.hypot(x - hireHub.x, z - hireHub.z) < 26) return true;
-  if (Math.hypot(x - fortYard.x, z - fortYard.z) < 13) return true;
+  if (Math.hypot(x - fortYard.x, z - fortYard.z) < 18) return true;
   if (Math.abs(x) < 6 && z > -40 && z < -18) return true;
   return false;
 }

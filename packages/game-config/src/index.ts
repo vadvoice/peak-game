@@ -72,6 +72,7 @@ export type {
   FortPalisadePlacement,
   FortBuildingKind,
   FortBuildingPlacement,
+  FortSpacingConfig,
   JuiceConfig,
   CommandFeelConfig,
   LandformConfig,
