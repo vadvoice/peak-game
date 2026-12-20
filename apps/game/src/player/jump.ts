@@ -16,6 +16,8 @@ export type HeroJump = {
   blocksMove: () => boolean;
   blocksDash: () => boolean;
   tryBegin: (startClipDuration: number) => { timeScale: number } | null;
+  /** Coyote / double jump: skip plant, launch on this tick. */
+  beginAirLaunch: (startClipDuration: number) => { timeScale: number } | null;
   enterAir: () => void;
   tick: (dt: number, grounded: boolean, vy: number) => JumpTick;
   noteGrounded: (grounded: boolean) => JumpTick;
@@ -62,6 +64,13 @@ export function createHeroJump(): HeroJump {
       phase = 'plant';
       elapsed = 0;
       leftGround = false;
+      return { timeScale: jumpStartTimeScale(startClipDuration) };
+    },
+    beginAirLaunch(startClipDuration) {
+      if (phase === 'plant' || phase === 'land') return null;
+      phase = 'rise';
+      elapsed = 0;
+      leftGround = true;
       return { timeScale: jumpStartTimeScale(startClipDuration) };
     },
     enterAir() {

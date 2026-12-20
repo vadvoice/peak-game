@@ -73,6 +73,21 @@ export class Spring1D {
     this.velocity = _step.velocity;
     return this.value;
   }
+
+  /**
+   * Semi-implicit under-damped step (`zeta` in (0, 1)).
+   * Used for land bounce; combo springs stay critical.
+   */
+  updateUnderdamped(dt: number, zeta: number): number {
+    if (dt <= 0) return this.value;
+    const w = this.omega > 1e-4 ? this.omega : DEFAULT_OMEGA;
+    const z = zeta > 0.05 ? Math.min(zeta, 0.98) : 0.5;
+    const x = this.value - this.target;
+    const accel = -2 * z * w * this.velocity - w * w * x;
+    this.velocity += accel * dt;
+    this.value += this.velocity * dt;
+    return this.value;
+  }
 }
 
 export class Spring3D {

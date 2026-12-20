@@ -22,7 +22,15 @@ export type CombatEvent =
   /** Main-hero melee entered the active window (soft foliage part). */
   | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
   /** Hard landing (camera trauma). */
-  | { kind: 'land' }
+  | { kind: 'land'; impactSpeed?: number }
+  /** Alternating gait plant. */
+  | { kind: 'footstep'; foot: 'L' | 'R'; speedRatio: number }
+  /** Reverse pivot snap. */
+  | { kind: 'pivotTurn'; x: number; y: number; z: number }
+  /** Hop launch. */
+  | { kind: 'jump'; isDoubleJump: boolean }
+  /** Mid-air second hop puff. */
+  | { kind: 'airPuff'; x: number; y: number; z: number }
   /** A swing finished its active window without touching anything. */
   | {
       kind: 'miss';

@@ -78,7 +78,7 @@ export type ComboAnimatorOpts = {
 
 export type ComboAnimator = {
   playBeat: (clip: OneShotName, opts: ComboBeatOpts) => void;
-  /** Truncated dodge shuffle between damage beats. No envelope, no damage. */
+  /** Truncated melee carry, dodge, or block between damage beats. No envelope, no damage. */
   playLink: (clip: OneShotName, opts: ComboLinkOpts) => void;
   /** Visual lunge/settle only — no damage window. */
   playSettle: (clip?: OneShotName) => void;

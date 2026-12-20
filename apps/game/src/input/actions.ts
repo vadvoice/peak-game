@@ -92,6 +92,11 @@ export class InputActions {
     return false;
   }
 
+  /** True while Space is held — variable jump cut reads this after launch. */
+  get jumpHeld(): boolean {
+    return this.keys.has('Space');
+  }
+
   /** Consumed once when LMB / F pressed this frame while locked (or F anytime). */
   consumeShove(): boolean {
     if (this.shovePressed) {

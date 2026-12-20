@@ -371,10 +371,16 @@ export async function bootHeroMeleeArena(
     {
       const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
       mainCharacter.combo.undoBoneOffsets();
+      mainCharacter.clayRig.undo();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
         frozen ? 0 : mainCharacter.horizontalSpeed(),
         frozen ? null : mainCharacter.locoRelative(),
+      );
+      mainCharacter.clayRig.lateUpdate(
+        frozen || mainCharacter.downed ? 0 : dt,
+        mainCharacter.locoFeel(),
+        mainCharacter.combo.active(),
       );
       mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt);
       if (!mainCharacter.downed && mainCharacter.meleePhase() === 'active') {

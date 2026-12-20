@@ -918,10 +918,16 @@ async function boot(): Promise<void> {
     {
       const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
       mainCharacter.combo.undoBoneOffsets();
+      mainCharacter.clayRig.undo();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
         frozen ? 0 : mainCharacter.horizontalSpeed(),
         frozen ? null : mainCharacter.locoRelative(),
+      );
+      mainCharacter.clayRig.lateUpdate(
+        frozen || mainCharacter.downed ? 0 : dt,
+        mainCharacter.locoFeel(),
+        mainCharacter.combo.active(),
       );
       mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt);
       if (!mainCharacter.downed && mainCharacter.meleePhase() === 'active') {
@@ -993,6 +999,21 @@ async function boot(): Promise<void> {
           break;
         case 'land':
           follow.addTrauma(CONFIG.juice.traumaLand, 0, 1);
+          break;
+        case 'jump':
+          juice.emitSmokePuff(
+            mainCharacter.position().x,
+            mainCharacter.position().y,
+            mainCharacter.position().z,
+            ev.isDoubleJump ? 0.95 : 0.7,
+          );
+          break;
+        case 'pivotTurn':
+          dust.emit(ev.x, ev.y, ev.z, 2);
+          playFootDirtWalk();
+          break;
+        case 'airPuff':
+          juice.emitSmokePuff(ev.x, ev.y, ev.z, 0.9);
           break;
         case 'miss':
           if (ev.source === 'mainCharacter') playMiss();

@@ -42,8 +42,12 @@ export type CharacterClips = {
   slice2h: THREE.AnimationClip;
   /** Two-hand long spin — 2H hero pool. */
   spin2h: THREE.AnimationClip;
-  /** Dual-wield slice — hostile raider windup. */
+  /** Dual-wield slice — hostile raider string opener. */
   dualSlice: THREE.AnimationClip;
+  /** Dual-wield chop — hostile raider string follow-up. */
+  dualChop: THREE.AnimationClip;
+  /** Dual-wield stab — hostile raider string finisher. */
+  dualStab: THREE.AnimationClip;
   hit: THREE.AnimationClip;
   hitHeavy: THREE.AnimationClip;
   death: THREE.AnimationClip;
@@ -112,6 +116,8 @@ export type OneShotName =
   | 'slice2h'
   | 'spin2h'
   | 'dualSlice'
+  | 'dualChop'
+  | 'dualStab'
   | 'hit'
   | 'hitHeavy'
   | 'death'
@@ -357,6 +363,8 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     slice2h: find(melee.animations, 'Melee_2H_Attack_Slice'),
     spin2h: find(melee.animations, 'Melee_2H_Attack_Spin'),
     dualSlice: find(melee.animations, 'Melee_Dualwield_Attack_Slice'),
+    dualChop: find(melee.animations, 'Melee_Dualwield_Attack_Chop'),
+    dualStab: find(melee.animations, 'Melee_Dualwield_Attack_Stab'),
     hit: find(general.animations, 'Hit_A'),
     hitHeavy: find(general.animations, 'Hit_B'),
     death: find(general.animations, 'Death_A'),
@@ -545,11 +553,12 @@ export function createCharacterAnimator(
       } else if (state === 'strafeLeft' || state === 'strafeRight') {
         authored = party.locoAuthoredStrafe;
       }
-      scale = THREE.MathUtils.clamp(
-        speed / authored,
-        party.locoTimeScaleMin,
-        party.locoTimeScaleMax,
-      );
+      const tactile = CONFIG.player.tactile;
+      const min =
+        state === 'run' ? tactile.runTimeScaleMin : party.locoTimeScaleMin;
+      const max =
+        state === 'run' ? tactile.runTimeScaleMax : party.locoTimeScaleMax;
+      scale = THREE.MathUtils.clamp(speed / authored, min, max);
     }
     lower[state].setEffectiveTimeScale(scale);
     upper[state].setEffectiveTimeScale(scale);

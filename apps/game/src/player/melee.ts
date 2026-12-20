@@ -80,6 +80,8 @@ export type HeroMelee = {
     stickX?: number,
     stickZ?: number,
   ) => HeroMeleeCommit | null;
+  /** Track camera-relative stick so buffer can require a hold. */
+  noteStick: (stickX: number, stickZ: number, dt: number) => void;
   bufferPress: (stickX?: number, stickZ?: number) => void;
   consumeBufferedBegin: (
     durationScale: number,
@@ -123,10 +125,12 @@ const emptyTick = (): HeroMeleeTick => ({
   enteredSettle: false,
 });
 
-const STICK_DEADZONE = 0.35;
-
-function classifyStick(stickX: number, stickZ: number): HeroComboStick {
-  if (Math.hypot(stickX, stickZ) < STICK_DEADZONE) return 'none';
+function classifyStick(
+  stickX: number,
+  stickZ: number,
+  deadzone: number,
+): HeroComboStick {
+  if (Math.hypot(stickX, stickZ) < deadzone) return 'none';
   if (Math.abs(stickX) >= Math.abs(stickZ)) {
     return stickX < 0 ? 'left' : 'right';
   }
@@ -139,6 +143,19 @@ function mirrorDodgeClip(clip: HeroComboLink['clip']): OneShotName {
   if (clip === 'dodgeLeft') return 'dodgeRight';
   if (clip === 'dodgeRight') return 'dodgeLeft';
   return clip;
+}
+
+function scaleHeroStep(
+  step: MeleeCycleStep,
+  stick: HeroComboStick,
+): MeleeCycleStep {
+  const scale = CONFIG.combat.meleeCycle.comboGraph.stepScale[stick];
+  const lateral = (step.stepLateralM ?? 0) * scale.lateral;
+  return {
+    ...step,
+    stepDistanceM: step.stepDistanceM * scale.distance,
+    stepLateralM: Math.max(-0.35, Math.min(0.35, lateral)),
+  };
 }
 
 function clampReach(forwardM: number, lateralM: number, maxM: number): number {
@@ -171,10 +188,15 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   let liveLink: HeroComboLink | null = null;
   let pendingClip: MeleeCycleClip | null = null;
   let pendingScale = 1;
+  let pendingStick: HeroComboStick = 'none';
   let damageCount = 0;
   let spineCursor = -1;
   let bufferedStick: HeroComboStick = 'none';
   let stringLive = false;
+  let liveStick: HeroComboStick = 'none';
+  let stickHoldSec = 0;
+  let branchesUsed = 0;
+  let branchRejoin: MeleeCycleClip | null = null;
 
   const usesCombo = (): boolean => !isHeavy();
 
@@ -187,12 +209,21 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     return activeStep?.clipRecoverAt ?? 0;
   };
 
+  const heldStick = (): HeroComboStick => {
+    if (liveStick === 'none') return 'none';
+    if (stickHoldSec * 1000 < graph.stickHoldMs) return 'none';
+    return liveStick;
+  };
+
   const resetString = (): void => {
     damageCount = 0;
     spineCursor = -1;
     stringLive = false;
     pendingClip = null;
+    pendingStick = 'none';
     lastEnded = null;
+    branchesUsed = 0;
+    branchRejoin = null;
   };
 
   const liveBeat = (): MeleeCycleStep | null => activeStep ?? lastEnded;
@@ -205,9 +236,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     return true;
   };
 
-  const pickNextClip = (stick: HeroComboStick): MeleeCycleClip | null => {
-    if (!canContinue()) return null;
-    if (stick !== 'none') return graph.branches[stick];
+  const spineNext = (): MeleeCycleClip | null => {
     const nextIdx = spineCursor < 0 ? 1 : spineCursor + 1;
     if (nextIdx < graph.defaultSpine.length) {
       return graph.defaultSpine[nextIdx]!;
@@ -215,23 +244,53 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     return null;
   };
 
+  const pickNextClip = (stick: HeroComboStick): MeleeCycleClip | null => {
+    if (!canContinue()) return null;
+    if (branchRejoin) return branchRejoin;
+    const live = liveBeat();
+    if (!live) return null;
+    if (stick !== 'none' && branchesUsed < 1) {
+      const branch = graph.branches.find(
+        (row) => row.after === live.clip && row.stick === stick,
+      );
+      if (branch && damageCount + 2 <= graph.stringCap) {
+        return branch.to;
+      }
+    }
+    return spineNext();
+  };
+
+  const armBranch = (
+    nextClip: MeleeCycleClip,
+    stick: HeroComboStick,
+  ): void => {
+    if (branchRejoin || stick === 'none' || branchesUsed >= 1) return;
+    const live = liveBeat();
+    const branch = graph.branches.find(
+      (row) =>
+        live !== null &&
+        row.after === live.clip &&
+        row.stick === stick &&
+        row.to === nextClip,
+    );
+    if (!branch) return;
+    branchRejoin = branch.rejoin;
+    branchesUsed += 1;
+  };
+
   const linkToward = (
     from: MeleeCycleClip,
     to: MeleeCycleClip,
     stick: HeroComboStick,
   ): HeroComboLink | null => {
-    if (stick === 'none') {
-      const edge = graph.spineLinks.find(
-        (row) => row.from === from && row.to === to,
-      );
-      if (edge) return edge.link;
-    }
-    const branch = (
-      graph.branchLinks as Partial<Record<MeleeCycleClip, HeroComboLink>>
-    )[to];
-    return (
-      branch ?? graph.spineLinks.find((row) => row.to === to)?.link ?? null
+    const exact = graph.edges.find(
+      (row) => row.from === from && row.to === to && row.stick === stick,
     );
+    if (exact) return exact.link;
+    const fallback = graph.edges.find(
+      (row) => row.from === from && row.to === to && row.stick === 'none',
+    );
+    return fallback?.link ?? null;
   };
 
   const linkBeginOf = (link: HeroComboLink): HeroMeleeLinkBegin => ({
@@ -258,6 +317,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     linkElapsed = 0;
     linkDuration = Math.max(1e-3, link.durationMs / 1000);
     pendingClip = nextClip;
+    pendingStick = stick;
     pendingScale = durationScale > 0 ? durationScale : 1;
     plantLeft = 0;
     clipProgress = 0;
@@ -272,6 +332,8 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     step: MeleeCycleStep,
     fromChain: boolean,
   ): HeroMeleeBegin | null => {
+    const scaled = usesCombo() ? scaleHeroStep(step, pendingStick) : step;
+    step = scaled;
     const scale = durationScale > 0 ? durationScale : 1;
     const index = usesCombo()
       ? cycle.hero1hSteps.findIndex((row) => row.id === step.id)
@@ -293,6 +355,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     if (usesCombo()) {
       damageCount += 1;
       stringLive = true;
+      if (branchRejoin === step.clip) branchRejoin = null;
       const spineIdx = (graph.defaultSpine as readonly MeleeCycleClip[]).indexOf(
         step.clip,
       );
@@ -315,8 +378,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     durationScale: number,
     nextBrakeX: number,
     nextBrakeZ: number,
-    stickX = 0,
-    stickZ = 0,
+    stick: HeroComboStick,
   ): HeroMeleeCommit | null => {
     if (settling || linking) return null;
     const heavy = isHeavy();
@@ -327,18 +389,19 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       cycleStep = next;
       return beginDamage(durationScale, nextBrakeX, nextBrakeZ, step, false);
     }
-    const stick = classifyStick(stickX, stickZ);
     bufferedStick = stick;
     if (canContinue()) {
       const nextClip = pickNextClip(stick);
       if (!nextClip) return null;
+      armBranch(nextClip, stick);
       return startLink(durationScale, nextClip, stick);
     }
     if (stringLive) resetString();
-    const openerId = graph.opener[stick];
+    const openerId = graph.opener.none;
     const step = stepById(openerId);
     if (!step) return null;
     resetString();
+    pendingStick = stick;
     return beginDamage(durationScale, nextBrakeX, nextBrakeZ, step, false);
   };
 
@@ -402,10 +465,20 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     },
     clipProgress: () => clipProgress,
     usesCombo,
-    tryBegin: begin,
-    bufferPress(stickX = 0, stickZ = 0) {
+    tryBegin: (durationScale, brakeX, brakeZ) =>
+      begin(durationScale, brakeX, brakeZ, heldStick()),
+    noteStick(stickX, stickZ, dt) {
+      const next = classifyStick(stickX, stickZ, graph.stickDeadzone);
+      if (next === liveStick && next !== 'none') {
+        stickHoldSec += dt;
+        return;
+      }
+      liveStick = next;
+      stickHoldSec = next === 'none' ? 0 : dt;
+    },
+    bufferPress() {
       if (linking) {
-        bufferedStick = classifyStick(stickX, stickZ);
+        bufferedStick = heldStick();
         clock.bufferPress(cycle.bufferMs);
         return;
       }
@@ -416,18 +489,13 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       ) {
         return;
       }
-      bufferedStick = classifyStick(stickX, stickZ);
+      bufferedStick = heldStick();
       clock.bufferPress(cycle.bufferMs);
     },
-    consumeBufferedBegin(durationScale, nextBrakeX, nextBrakeZ, stickX, stickZ) {
+    consumeBufferedBegin(durationScale, nextBrakeX, nextBrakeZ) {
       if (settling || linking) return null;
       if (!clock.consumeBuffer()) return null;
-      const sx = stickX ?? 0;
-      const sz = stickZ ?? 0;
-      if (stickX === undefined && stickZ === undefined) {
-        return begin(durationScale, nextBrakeX, nextBrakeZ);
-      }
-      return begin(durationScale, nextBrakeX, nextBrakeZ, sx, sz);
+      return begin(durationScale, nextBrakeX, nextBrakeZ, bufferedStick);
     },
     tickIdle(dt) {
       clock.tickBuffer(dt);
@@ -502,6 +570,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
         activeStep = null;
         missArmed = false;
         clock.consumeBuffer();
+        armBranch(nextClip, bufferedStick);
         const link = startLink(swingScale, nextClip, bufferedStick);
         if (link) {
           out.chained = true;
@@ -710,7 +779,12 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       liveLink = null;
       pendingClip = null;
       pendingScale = 1;
+      pendingStick = 'none';
       bufferedStick = 'none';
+      liveStick = 'none';
+      stickHoldSec = 0;
+      branchesUsed = 0;
+      branchRejoin = null;
     },
   };
 }

@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { Order } from '../ai/orders';
 import { captureRestScale } from '../assets/loadGltf';
+import { Spring1D } from './springUtils';
 
 export type DashVisualPhase = 'idle' | 'windup' | 'burst' | 'recover';
+export type AirDashVisualPhase = 'idle' | 'burst' | 'recover';
 export type StrikeVisualPhase = 'idle' | 'windup' | 'active' | 'recover';
 export type StrikeSide = 'left' | 'right' | 'center';
 
@@ -14,17 +16,30 @@ export type ProceduralMotionInput = {
   sprinting: boolean;
   /** Squad formation pose; MainCharacter stays `'follow'` (locomotion only). */
   stance?: Order;
+  /** Forward accel (m/s²) for tactile pitch. */
+  accel?: number;
+  /** Vertical velocity for apex hang / arm-adjacent stretch. */
+  vy?: number;
+};
+
+export type ProceduralMotionOpts = {
+  /** Main-hero tactile squash / pivot / apex / land bounce. */
+  tactile?: boolean;
 };
 
 export type ProceduralMotion = {
   visualRoot: THREE.Group;
   update: (dt: number, input: ProceduralMotionInput) => void;
   impulseJump: () => void;
-  impulseLand: () => void;
+  impulseLand: (impactSpeed?: number) => void;
+  impulsePivot: () => void;
+  impulseDoubleJump: () => void;
   impulseBark: () => void;
   impulseHop: () => void;
   impulseRecoil: () => void;
   setDashOverlay: (phase: DashVisualPhase) => void;
+  setAirDashOverlay: (phase: AirDashVisualPhase) => void;
+  setJumpPlant: (on: boolean) => void;
   setStrikeOverlay: (phase: StrikeVisualPhase, side?: StrikeSide) => void;
   /** 0, 1, or 2 puffs queued this tick (turn dust). */
   consumeDust: () => 0 | 1 | 2;
@@ -59,9 +74,15 @@ export function createProceduralMotion(
   visualRoot: THREE.Group,
   restScale: THREE.Vector3,
   seed: number,
+  opts: ProceduralMotionOpts = {},
 ): ProceduralMotion {
   const cfg = CONFIG.juice.motion;
+  const tactile = !!opts.tactile;
+  const tcfg = CONFIG.player.tactile;
   const reduced = prefersReducedMotion();
+  const landSx = new Spring1D(1, tcfg.landSpringHz * Math.PI * 2);
+  const landSy = new Spring1D(1, tcfg.landSpringHz * Math.PI * 2);
+  const landSz = new Spring1D(1, tcfg.landSpringHz * Math.PI * 2);
   const phase = seed * Math.PI * 2;
   const breathHz = cfg.breathHz * (0.85 + (seed * 7) % 0.3);
   const bobHz = cfg.bobHz * (0.85 + (seed * 11) % 0.3);
@@ -86,6 +107,12 @@ export function createProceduralMotion(
   let hopLift = 0;
   let barkRecover = false;
   let wasSprinting = false;
+  let airDashPhase: AirDashVisualPhase = 'idle';
+  let jumpPlant = false;
+  let plantDip = 0;
+  let flipT = 0;
+  let landSpringLive = false;
+  let pivotDipLeft = 0;
 
   const applyPose = (): void => {
     const dash = CONFIG.player.dash.stretch;
@@ -116,20 +143,46 @@ export function createProceduralMotion(
         ? 0
         : Math.sin(clock * Math.PI * 2 * breathHz + phase) * cfg.breathAmp;
 
-    const idlePose = dashPhase === 'idle' && !striking;
+    let ax = 1;
+    let ay = 1;
+    let az = 1;
+    let airPitch = 0;
+    if (!reduced && airDashPhase === 'burst') {
+      ax = tcfg.airDashStretch.x;
+      ay = tcfg.airDashStretch.y;
+      az = tcfg.airDashStretch.z;
+      airPitch = tcfg.airDashPitch;
+    } else if (!reduced && airDashPhase === 'recover') {
+      ax = 1.04;
+      ay = 0.96;
+      az = 1.06;
+      airPitch = tcfg.airDashPitch * 0.25;
+    }
+
+    const flip =
+      !reduced && flipT > 0
+        ? (1 - flipT / Math.max(1e-4, tcfg.doubleJumpFlipSec)) * Math.PI * 2
+        : 0;
+
+    const idlePose =
+      dashPhase === 'idle' && airDashPhase === 'idle' && !striking;
     visualRoot.rotation.x = idlePose
-      ? pitch + stancePitch + breath * 0.35
-      : dashPhase !== 'idle'
-        ? dashPitch
-        : strikePitch;
+      ? pitch + stancePitch + breath * 0.35 + flip
+      : airDashPhase !== 'idle'
+        ? airPitch + flip
+        : dashPhase !== 'idle'
+          ? dashPitch
+          : strikePitch;
     visualRoot.rotation.y = reduced ? 0 : strikeYaw;
     visualRoot.rotation.z = idlePose ? roll : 0;
-    visualRoot.position.y = idlePose ? bobY + hopLift + stanceY : hopLift;
+    visualRoot.position.y = idlePose
+      ? bobY + hopLift + stanceY + plantDip
+      : hopLift + plantDip;
     visualRoot.position.z = reduced ? 0 : recoilZ;
     visualRoot.scale.set(
-      restScale.x * sx * dx * (1 + breath),
-      restScale.y * sy * dy * (1 - breath * 0.6),
-      restScale.z * sz * dz * (1 + breath),
+      restScale.x * sx * dx * ax * (1 + breath),
+      restScale.y * sy * dy * ay * (1 - breath * 0.6),
+      restScale.z * sz * dz * az * (1 + breath),
     );
   };
 
@@ -145,17 +198,49 @@ export function createProceduralMotion(
     update(dt, input) {
       clock += dt;
       turnDustCd = Math.max(0, turnDustCd - dt);
+      pivotDipLeft = Math.max(0, pivotDipLeft - dt);
+      flipT = Math.max(0, flipT - dt);
       const cmd = CONFIG.juice.command;
-      const recoverMs = barkRecover ? cmd.barkSquashMs : cfg.squashRecoverMs;
-      const recover = recoverMs / 1000;
-      const squashRate = recover > 1e-4 ? 1 / recover : 20;
-      sx = expLerp(sx, 1, squashRate * 4, dt);
-      sy = expLerp(sy, 1, squashRate * 4, dt);
-      sz = expLerp(sz, 1, squashRate * 4, dt);
-      if (Math.abs(sx - 1) < 0.002) sx = 1;
-      if (Math.abs(sy - 1) < 0.002) sy = 1;
-      if (Math.abs(sz - 1) < 0.002) sz = 1;
+      if (tactile && landSpringLive && !reduced) {
+        landSx.setTarget(1);
+        landSy.setTarget(1);
+        landSz.setTarget(1);
+        sx = landSx.updateUnderdamped(dt, tcfg.landSpringDamp);
+        sy = landSy.updateUnderdamped(dt, tcfg.landSpringDamp);
+        sz = landSz.updateUnderdamped(dt, tcfg.landSpringDamp);
+        if (
+          Math.abs(sx - 1) < 0.004 &&
+          Math.abs(sy - 1) < 0.004 &&
+          Math.abs(sz - 1) < 0.004 &&
+          Math.abs(landSx.velocity) < 0.04
+        ) {
+          sx = 1;
+          sy = 1;
+          sz = 1;
+          landSx.snap(1);
+          landSy.snap(1);
+          landSz.snap(1);
+          landSpringLive = false;
+        }
+      } else {
+        const recoverMs = barkRecover ? cmd.barkSquashMs : cfg.squashRecoverMs;
+        const recover = recoverMs / 1000;
+        const squashRate = recover > 1e-4 ? 1 / recover : 20;
+        sx = expLerp(sx, 1, squashRate * 4, dt);
+        sy = expLerp(sy, 1, squashRate * 4, dt);
+        sz = expLerp(sz, 1, squashRate * 4, dt);
+        if (Math.abs(sx - 1) < 0.002) sx = 1;
+        if (Math.abs(sy - 1) < 0.002) sy = 1;
+        if (Math.abs(sz - 1) < 0.002) sz = 1;
+      }
       if (barkRecover && sx === 1 && sy === 1 && sz === 1) barkRecover = false;
+
+      const plantTarget =
+        !reduced && (jumpPlant || pivotDipLeft > 0)
+          ? tcfg.jumpAnticipationY
+          : 0;
+      plantDip = expLerp(plantDip, plantTarget, cfg.damp * 1.8, dt);
+      if (!jumpPlant && Math.abs(plantDip) < 0.002) plantDip = 0;
 
       hopLift = expLerp(hopLift, 0, cfg.damp * 1.6, dt);
       if (Math.abs(hopLift) < 0.002) hopLift = 0;
@@ -193,13 +278,29 @@ export function createProceduralMotion(
         strikePitch = 0;
         strikeYaw = 0;
         recoilZ = 0;
+        plantDip = 0;
+        flipT = 0;
         applyPose();
         return;
       }
 
       const sprint = CONFIG.player.sprintSpeed;
       const speed01 = THREE.MathUtils.clamp(input.speed / Math.max(sprint, 1e-3), 0, 1);
-      const targetPitch = input.grounded ? -speed01 * cfg.leanPitchMax : 0;
+      const accel = input.accel ?? 0;
+      const vy = input.vy ?? 0;
+      let targetPitch = input.grounded ? -speed01 * cfg.leanPitchMax : 0;
+      if (tactile && input.grounded) {
+        const accel01 = THREE.MathUtils.clamp(accel / 80, -1, 1);
+        targetPitch -= Math.max(0, accel01) * tcfg.accelPitchMax;
+      }
+      if (tactile && !input.grounded && Math.abs(vy) < tcfg.apexVy) {
+        targetPitch = 0;
+        if (!landSpringLive) {
+          sx = expLerp(sx, tcfg.apexStretch.x, cfg.damp, dt);
+          sy = expLerp(sy, tcfg.apexStretch.y, cfg.damp, dt);
+          sz = expLerp(sz, tcfg.apexStretch.z, cfg.damp, dt);
+        }
+      }
       const bank01 = THREE.MathUtils.clamp(
         input.yawRate / Math.max(cfg.yawRateRef, 1e-3),
         -1,
@@ -240,14 +341,59 @@ export function createProceduralMotion(
       applyPose();
     },
     impulseJump() {
-      const j = cfg.jumpStretch;
+      const j = tactile ? tcfg.jumpLaunchStretch : cfg.jumpStretch;
       barkRecover = false;
+      landSpringLive = false;
+      jumpPlant = false;
       impulseToward(j.x, j.y, j.z);
+      if (tactile) {
+        landSx.snap(j.x);
+        landSy.snap(j.y);
+        landSz.snap(j.z);
+      }
     },
-    impulseLand() {
-      const l = cfg.landSquash;
+    impulseLand(impactSpeed) {
       barkRecover = false;
+      if (tactile) {
+        const impact = impactSpeed ?? tcfg.landImpactMin;
+        const u = THREE.MathUtils.clamp(
+          (impact - tcfg.landImpactMin) /
+            Math.max(1e-3, tcfg.landImpactMax - tcfg.landImpactMin),
+          0,
+          1,
+        );
+        const a = tcfg.landSquashMin;
+        const b = tcfg.landSquashMax;
+        impulseToward(
+          a.x + (b.x - a.x) * u,
+          a.y + (b.y - a.y) * u,
+          a.z + (b.z - a.z) * u,
+        );
+        landSx.snap(sx);
+        landSy.snap(sy);
+        landSz.snap(sz);
+        landSpringLive = !reduced;
+        return;
+      }
+      const l = cfg.landSquash;
       impulseToward(l.x, l.y, l.z);
+    },
+    impulsePivot() {
+      if (reduced || !tactile) return;
+      const p = tcfg.pivotSquash;
+      barkRecover = false;
+      landSpringLive = false;
+      impulseToward(p.x, p.y, p.z);
+      pivotDipLeft = tcfg.pivotDipMs / 1000;
+    },
+    impulseDoubleJump() {
+      if (reduced) return;
+      flipT = tcfg.doubleJumpFlipSec;
+      const j = tactile ? tcfg.jumpLaunchStretch : cfg.jumpStretch;
+      barkRecover = false;
+      landSpringLive = false;
+      jumpPlant = false;
+      impulseToward(j.x, j.y, j.z);
     },
     impulseBark() {
       if (reduced) return;
@@ -272,6 +418,13 @@ export function createProceduralMotion(
         visualRoot.rotation.x = pitch;
       }
       applyPose();
+    },
+    setAirDashOverlay(phase) {
+      airDashPhase = phase;
+      applyPose();
+    },
+    setJumpPlant(on) {
+      jumpPlant = on;
     },
     setStrikeOverlay(phase, side) {
       strikePhase = phase;
@@ -325,6 +478,15 @@ export function createProceduralMotion(
       hopLift = 0;
       barkRecover = false;
       wasSprinting = false;
+      airDashPhase = 'idle';
+      jumpPlant = false;
+      plantDip = 0;
+      flipT = 0;
+      landSpringLive = false;
+      pivotDipLeft = 0;
+      landSx.snap(1);
+      landSy.snap(1);
+      landSz.snap(1);
       visualRoot.rotation.x = 0;
       visualRoot.rotation.y = 0;
       visualRoot.rotation.z = 0;

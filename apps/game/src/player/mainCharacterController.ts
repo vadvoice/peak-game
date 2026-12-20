@@ -35,6 +35,11 @@ import {
   type DashCameraLead,
 } from './dash';
 import { createHeroJump } from './jump';
+import {
+  createStylizedLocomotionController,
+  type LocoFeelSample,
+} from './StylizedLocomotionController';
+import { createClaySpringRig, type ClaySpringRig } from './ClaySpringRig';
 import { createHeroCommandVerb } from './commandVerb';
 import {
   createHeroMelee,
@@ -104,6 +109,8 @@ export type MainCharacter = Damageable & {
   downed: boolean;
   animator: CharacterAnimator;
   combo: ComboAnimator;
+  clayRig: ClaySpringRig;
+  locoFeel: () => LocoFeelSample;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
   /** Fixed-step: move + planted melee verb. Pass hostiles for aim-assist / saber. */
@@ -218,7 +225,11 @@ export async function createMainCharacter(
   const flashMaterials = shareTintedMaterial(barbarian);
   applyMainCharacterIdentity(barbarian, flashMaterials);
   const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
-  const motion = createProceduralMotion(visualRoot, restScale, 0.17);
+  const motion = createProceduralMotion(visualRoot, restScale, 0.17, {
+    tactile: true,
+  });
+  const loco = createStylizedLocomotionController(motion);
+  const clayRig = createClaySpringRig(barbarian);
   const reducedMotion = prefersReducedMotion();
   let weaponBlade = cacheWeaponBlade(
     barbarian,
@@ -244,8 +255,9 @@ export async function createMainCharacter(
   let prevYaw = 0;
   let wasGrounded = true;
   let verticalVelocity = 0;
-  let jumpBuffer = 0;
+  let jumpCutArmed = false;
   let horizontalSpeed = 0;
+  let forwardAccel = 0;
   let locoLocalX = 0;
   let locoLocalZ = 0;
   let hp: number = CONFIG.hp.max;
@@ -413,6 +425,8 @@ export async function createMainCharacter(
     },
     animator,
     combo,
+    clayRig,
+    locoFeel: () => loco.sample(),
     flashMaterials,
     position: () => body.translation(),
     takeHit(hit: MeleeHit): HitResult {
@@ -442,6 +456,8 @@ export async function createMainCharacter(
         campStandUpLeft = 0;
         animator.setActivity(null);
         dash.reset();
+        jump.reset();
+        loco.reset();
         melee.reset();
         combo.reset();
         command.interrupt(true);
@@ -479,14 +495,20 @@ export async function createMainCharacter(
         melee.reset();
         combo.reset();
         command.reset();
+        loco.reset();
+        clayRig.reset();
         return;
+      }
+
+      {
+        const stickSample = input.getMove();
+        melee.noteStick(stickSample.x, stickSample.z, dt);
       }
 
       if (frozen) {
         noteMeleeClip();
         if (input.consumeShove() && !dash.active()) {
-          const stick = input.getMove();
-          melee.bufferPress(stick.x, stick.z);
+          melee.bufferPress();
         }
         return;
       }
@@ -548,6 +570,17 @@ export async function createMainCharacter(
           }
         } else if (jump.blocksDash() || command.blocksDash()) {
           input.consumeDash();
+        } else if (
+          !controller.computedGrounded() &&
+          loco.airDashReady() &&
+          !melee.blocksDash() &&
+          !command.blocksDash() &&
+          jump.phase() !== 'land'
+        ) {
+          const axes = input.consumeDash();
+          if (axes) {
+            loco.tryBeginAirDash(axes, cameraYaw, body.translation(), events);
+          }
         }
       }
 
@@ -689,6 +722,8 @@ export async function createMainCharacter(
 
       const dashing = dash.active();
       const dashDir = dash.dir();
+      const airDashTick = loco.tickAirDash(dt);
+      const airDashing = airDashTick.active;
       const jumpPlanted = jump.blocksMove();
       const meleePlanted = melee.blocksMove();
       const commandPlanted = command.blocksMove();
@@ -696,7 +731,11 @@ export async function createMainCharacter(
         ? melee.displacement(dt, facing().x, facing().z)
         : { x: 0, z: 0, speed: 0 };
       const move =
-        dashing || jumpPlanted || meleePlanted || commandPlanted
+        dashing ||
+        airDashing ||
+        jumpPlanted ||
+        meleePlanted ||
+        commandPlanted
           ? { x: 0, z: 0 }
           : input.getMove();
       const speed = input.sprint
@@ -716,25 +755,50 @@ export async function createMainCharacter(
         );
       }
 
-      if (!dashing && !meleePlanted && !commandPlanted) {
+      if (airDashing) {
+        const ad = loco.airDashDir();
+        moveDir.set(ad.x, 0, ad.z);
+        horizontalSpeed = airDashTick.speed;
+        lastMoveX = ad.x * airDashTick.speed;
+        lastMoveZ = ad.z * airDashTick.speed;
+        const fx = Math.sin(yaw);
+        const fz = Math.cos(yaw);
+        const rx = Math.cos(yaw);
+        const rz = -Math.sin(yaw);
+        locoLocalZ = ad.x * fx + ad.z * fz;
+        locoLocalX = ad.x * rx + ad.z * rz;
+        forwardAccel = 0;
+      } else if (!dashing && !meleePlanted && !commandPlanted) {
         moveDir.set(0, 0, 0);
         moveDir.addScaledVector(forward, -move.z);
         moveDir.addScaledVector(right, move.x);
-        if (moveDir.lengthSq() > 1e-6) {
-          moveDir.normalize();
-          horizontalSpeed = speed;
-          lastMoveX = moveDir.x * speed;
-          lastMoveZ = moveDir.z * speed;
+        if (moveDir.lengthSq() > 1e-6) moveDir.normalize();
+        const planar = loco.tickPlanar({
+          dt,
+          desiredX: moveDir.x,
+          desiredZ: moveDir.z,
+          maxSpeed: speed,
+          grounded: controller.computedGrounded(),
+          locked: jumpPlanted,
+        });
+        horizontalSpeed = planar.speed;
+        lastMoveX = planar.vx;
+        lastMoveZ = planar.vz;
+        forwardAccel = planar.accel;
+        if (planar.pivoted) {
+          const tPivot = body.translation();
+          loco.emitPivot(tPivot, events);
+          pushFootDust(events, 2);
+        }
+        if (horizontalSpeed > 1e-4) {
+          const inv = 1 / horizontalSpeed;
           const fx = Math.sin(yaw);
           const fz = Math.cos(yaw);
           const rx = Math.cos(yaw);
           const rz = -Math.sin(yaw);
-          locoLocalZ = moveDir.x * fx + moveDir.z * fz;
-          locoLocalX = moveDir.x * rx + moveDir.z * rz;
+          locoLocalZ = planar.vx * inv * fx + planar.vz * inv * fz;
+          locoLocalX = planar.vx * inv * rx + planar.vz * inv * rz;
         } else {
-          horizontalSpeed = 0;
-          lastMoveX = 0;
-          lastMoveZ = 0;
           locoLocalX = 0;
           locoLocalZ = 0;
         }
@@ -762,29 +826,72 @@ export async function createMainCharacter(
 
       if (
         !dashing &&
+        !airDashing &&
         !melee.blocksMove() &&
         !command.blocksMove() &&
         input.consumeJump()
       ) {
-        jumpBuffer = 0.12;
+        loco.queueJump();
       } else if (melee.blocksMove() || command.blocksMove()) {
         input.consumeJump();
       }
-      if (jump.phase() !== 'land') jumpBuffer = Math.max(0, jumpBuffer - dt);
+      loco.tickBuffer(dt, jump.phase() === 'land');
 
       const grounded = controller.computedGrounded();
       const prevVy = verticalVelocity;
-      if (
+      motion.setJumpPlant(jump.phase() === 'plant');
+      const canGroundJump =
         !dashing &&
+        !airDashing &&
         !melee.active() &&
         !command.active() &&
-        jump.phase() === 'idle' &&
-        grounded &&
-        jumpBuffer > 0
-      ) {
+        loco.jumpBuffer() > 0;
+      if (canGroundJump && jump.phase() === 'idle' && grounded) {
         const began = jump.tryBegin(clips.jumpStart.duration);
         if (began) {
-          jumpBuffer = 0;
+          loco.consumeJumpBuffer();
+          animator.playFull('jumpStart', {
+            timeScale: began.timeScale,
+            fadeIn: 0.04,
+            fadeOut: 0.1,
+            hold: true,
+          });
+        }
+      } else if (
+        canGroundJump &&
+        !grounded &&
+        loco.coyoteRemaining() > 0 &&
+        loco.airHops() === 0
+      ) {
+        const began = jump.beginAirLaunch(clips.jumpStart.duration);
+        if (began) {
+          loco.consumeJumpBuffer();
+          loco.markJumped();
+          jumpCutArmed = true;
+          verticalVelocity = CONFIG.player.jumpVelocity;
+          motion.impulseJump();
+          loco.emitJump(false, body.translation(), events);
+          pushFootDust(events, 2);
+          animator.playFull('jumpStart', {
+            timeScale: began.timeScale,
+            fadeIn: 0.04,
+            fadeOut: 0.1,
+            hold: true,
+          });
+        }
+      } else if (
+        canGroundJump &&
+        !grounded &&
+        loco.airHops() === 1 &&
+        jump.phase() === 'air'
+      ) {
+        const began = jump.beginAirLaunch(clips.jumpStart.duration);
+        if (began) {
+          loco.consumeJumpBuffer();
+          loco.markJumped();
+          jumpCutArmed = true;
+          verticalVelocity = CONFIG.player.tactile.doubleJumpVelocity;
+          loco.emitJump(true, body.translation(), events);
           animator.playFull('jumpStart', {
             timeScale: began.timeScale,
             fadeIn: 0.04,
@@ -797,8 +904,15 @@ export async function createMainCharacter(
       const jumpTick = jump.tick(dt, grounded, verticalVelocity);
       if (jumpTick.launch) {
         verticalVelocity = CONFIG.player.jumpVelocity;
+        loco.markJumped();
+        jumpCutArmed = true;
         motion.impulseJump();
+        loco.emitJump(false, body.translation(), events);
         pushFootDust(events, 2);
+      }
+      if (jumpCutArmed && verticalVelocity > 0 && !input.jumpHeld) {
+        verticalVelocity *= CONFIG.player.tactile.jumpCutMul;
+        jumpCutArmed = false;
       }
       if (jumpTick.enteredAir) {
         animator.setActivity('jumpIdle');
@@ -813,16 +927,28 @@ export async function createMainCharacter(
         animator.releaseFullBodyOneShot(0.12);
       }
 
-      if (grounded && !jump.airborne()) {
+      if (airDashing && !airDashTick.braking) {
+        // Suspend vertical gravity for the air-dodge burst.
+      } else if (grounded && !jump.airborne()) {
         verticalVelocity = Math.min(verticalVelocity, 0);
       } else if ((!grounded || jump.airborne()) && !jumpTick.launch) {
-        verticalVelocity += CONFIG.player.jump.airGravity * dt;
+        const rise = CONFIG.player.jump.airGravity;
+        const g =
+          verticalVelocity < 0
+            ? rise * CONFIG.player.tactile.fallGravityMul
+            : rise;
+        verticalVelocity += g * dt;
       }
 
       if (dashing) {
         desired.x = dashDir.x * dashSeg + knockVx * dt;
         desired.y = verticalVelocity * dt;
         desired.z = dashDir.z * dashSeg + knockVz * dt;
+      } else if (airDashing) {
+        const ad = loco.airDashDir();
+        desired.x = ad.x * airDashTick.speed * dt + knockVx * dt;
+        desired.y = verticalVelocity * dt;
+        desired.z = ad.z * airDashTick.speed * dt + knockVz * dt;
       } else if (jump.blocksMove()) {
         desired.x = knockVx * dt;
         desired.y = verticalVelocity * dt;
@@ -836,9 +962,9 @@ export async function createMainCharacter(
         desired.y = verticalVelocity * dt;
         desired.z = knockVz * dt;
       } else {
-        desired.x = moveDir.x * speed * dt + knockVx * dt;
+        desired.x = lastMoveX * dt + knockVx * dt;
         desired.y = verticalVelocity * dt;
-        desired.z = moveDir.z * speed * dt + knockVz * dt;
+        desired.z = lastMoveZ * dt + knockVz * dt;
       }
 
       controller.computeColliderMovement(collider, desired);
@@ -867,21 +993,49 @@ export async function createMainCharacter(
       }
       if (wasGrounded && !groundedNow && jump.phase() === 'idle') {
         jump.enterAir();
+        loco.noteLeftGround(false);
         animator.setActivity('jumpIdle');
       }
-      if (
-        !wasGrounded &&
-        groundedNow &&
-        prevVy < -CONFIG.juice.motion.landVyMin
-      ) {
-        motion.impulseLand();
+      let landedNow = false;
+      let impactSpeed = 0;
+      if (!wasGrounded && groundedNow) {
+        loco.noteLanded();
+        impactSpeed = Math.max(0, -prevVy);
+        motion.impulseLand(impactSpeed);
         pushFootDust(events, 2);
-        events.push({ kind: 'land' });
+        if (prevVy < -CONFIG.juice.motion.landVyMin) {
+          loco.emitLand(impactSpeed, events);
+        }
+        landedNow = true;
+        jumpCutArmed = false;
       }
       if (groundedNow && verticalVelocity < 0) {
         verticalVelocity = 0;
       }
       wasGrounded = groundedNow;
+      loco.tickFootsteps(
+        dt,
+        groundedNow && !dashing && !airDashing,
+        {
+          x: pos.x,
+          y: feetY(pos.y + mv.y),
+          z: pos.z,
+        },
+        events,
+      );
+      loco.storeFeel({
+        vx: lastMoveX,
+        vz: lastMoveZ,
+        vy: verticalVelocity,
+        yaw,
+        moveDirX: moveDir.x,
+        moveDirZ: moveDir.z,
+        grounded: groundedNow,
+        accel: forwardAccel,
+        launched: jumpTick.launch,
+        landed: landedNow,
+        impactSpeed,
+      });
 
       if (jump.phase() === 'air' && !melee.active()) {
         animator.setActivity('jumpIdle');
@@ -897,12 +1051,15 @@ export async function createMainCharacter(
         grounded: groundedNow,
         sprinting:
           !dashing &&
+          !airDashing &&
           !jump.blocksMove() &&
           !melee.active() &&
           !command.active() &&
           input.sprint &&
           horizontalSpeed > 0.5,
         stance: 'follow',
+        accel: forwardAccel,
+        vy: verticalVelocity,
       });
       const turnDust = motion.consumeDust();
       if (turnDust !== 0) pushFootDust(events, turnDust);
@@ -1027,12 +1184,14 @@ export async function createMainCharacter(
       lastMoveX = 0;
       lastMoveZ = 0;
       verticalVelocity = 0;
-      dash.reset();
-      jump.reset();
-      melee.reset();
-      combo.reset();
-      command.reset();
-      motion.setDashOverlay('idle');
+        dash.reset();
+        jump.reset();
+        loco.reset();
+        clayRig.reset();
+        melee.reset();
+        combo.reset();
+        command.reset();
+        motion.setDashOverlay('idle');
       prevYaw = 0;
       wasGrounded = true;
       motion.reset();
