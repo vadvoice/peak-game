@@ -2,13 +2,15 @@
 
 let ctx: AudioContext | null = null;
 
-type BusId = 'master' | 'sfx' | 'ambience' | 'music';
+type BusId = 'master' | 'sfx' | 'ambience' | 'music' | 'voice' | 'ui';
 
 const DEFAULT_BUS_GAIN: Record<BusId, number> = {
   master: 1,
   sfx: 1,
   ambience: 0.45,
   music: 0.35,
+  voice: 0.55,
+  ui: 0.4,
 };
 
 const buses = new Map<BusId, GainNode>();
@@ -21,7 +23,7 @@ export function getAudioContext(): AudioContext {
     master.connect(ctx.destination);
     buses.set('master', master);
 
-    for (const id of ['sfx', 'ambience', 'music'] as const) {
+    for (const id of ['sfx', 'ambience', 'music', 'voice', 'ui'] as const) {
       const g = ctx.createGain();
       g.gain.value = DEFAULT_BUS_GAIN[id];
       g.connect(master);

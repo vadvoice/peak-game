@@ -64,6 +64,20 @@ const STAFF_RAISE_POOL = ['sfx_staff_raise_01', 'sfx_staff_raise_02'] as const;
 const CAST_POOL = ['sfx_cast_01', 'sfx_cast_02'] as const;
 const BOLT_TRAVEL_POOL = ['sfx_bolt_travel_01', 'sfx_bolt_travel_02'] as const;
 const BOLT_HIT_POOL = ['sfx_bolt_hit_01', 'sfx_bolt_hit_02'] as const;
+const ORDER_FOLLOW_POOL = ['order_follow_01', 'order_follow_02'] as const;
+const ORDER_HOLD_POOL = ['order_hold_01', 'order_hold_02'] as const;
+const ORDER_CHARGE_POOL = ['order_charge_01', 'order_charge_02'] as const;
+const UI_CLICK_POOL = ['ui_click_01'] as const;
+const UI_CONFIRM_POOL = ['ui_confirm_01'] as const;
+
+const lastPoolPick = new Map<string, number>();
+
+/** Register extra one-shots into the shared buffer map (hostile / fauna / POI). */
+export function preloadExtraSfx(
+  files: ReadonlyArray<readonly [string, string]>,
+): void {
+  for (const [name, url] of files) void tryLoad(name, url);
+}
 
 /** Kick off sample loads once (safe to call multiple times). */
 let loadStarted = false;
@@ -108,6 +122,14 @@ export function preloadSfx(): void {
     ['sfx_bolt_travel_02', '/audio/sfx/sfx_bolt_travel_02.mp3'],
     ['sfx_bolt_hit_01', '/audio/sfx/sfx_bolt_hit_01.mp3'],
     ['sfx_bolt_hit_02', '/audio/sfx/sfx_bolt_hit_02.mp3'],
+    ['order_follow_01', '/audio/sfx/order_follow_01.mp3'],
+    ['order_follow_02', '/audio/sfx/order_follow_02.mp3'],
+    ['order_hold_01', '/audio/sfx/order_hold_01.mp3'],
+    ['order_hold_02', '/audio/sfx/order_hold_02.mp3'],
+    ['order_charge_01', '/audio/sfx/order_charge_01.mp3'],
+    ['order_charge_02', '/audio/sfx/order_charge_02.mp3'],
+    ['ui_click_01', '/audio/sfx/ui_click_01.mp3'],
+    ['ui_confirm_01', '/audio/sfx/ui_confirm_01.mp3'],
   ];
   for (const [name, url] of files) void tryLoad(name, url);
 }
@@ -117,37 +139,68 @@ export function preloadAllAudio(): void {
   preloadSfx();
 }
 
+type PlayOpts = {
+  gain?: number;
+  playbackRate?: number;
+  bus?: 'sfx' | 'voice' | 'ui' | 'ambience';
+};
+
 export function playFromPool(
   names: string[],
-  opts: { gain?: number; playbackRate?: number } = {},
+  opts: PlayOpts = {},
+  poolKey?: string,
 ): boolean {
   const loaded = names.filter((n) => buffers.has(n));
   if (loaded.length === 0) return false;
-  const pick = loaded[Math.floor(Math.random() * loaded.length)]!;
+  const key = poolKey ?? names.join('|');
+  let pick: string;
+  if (loaded.length === 1) {
+    pick = loaded[0]!;
+  } else {
+    const last = lastPoolPick.get(key) ?? -1;
+    let idx = Math.floor(Math.random() * loaded.length);
+    const lastName = last >= 0 ? names[last] : '';
+    if (loaded[idx] === lastName) {
+      idx = (idx + 1) % loaded.length;
+    }
+    pick = loaded[idx]!;
+    lastPoolPick.set(key, names.indexOf(pick));
+  }
   return playBuffer(pick, opts);
 }
 
-function playBuffer(
-  name: string,
-  opts: { gain?: number; playbackRate?: number } = {},
-): boolean {
+function playBuffer(name: string, opts: PlayOpts = {}): boolean {
   const buf = buffers.get(name);
   if (!buf) return false;
-  const voice = acquireVoice();
-  if (!voice) return true;
+  const busId = opts.bus ?? 'sfx';
+  if (busId === 'sfx') {
+    const voice = acquireVoice();
+    if (!voice) return true;
+    const ac = getAudioContext();
+    resumeAudio();
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = opts.playbackRate ?? 1;
+    voice.gain.gain.value = opts.gain ?? 0.35;
+    src.connect(voice.gain);
+    voices += 1;
+    src.onended = () => {
+      voices = Math.max(0, voices - 1);
+      voice.busy = false;
+      voice.gain.gain.value = 0;
+    };
+    src.start();
+    return true;
+  }
   const ac = getAudioContext();
   resumeAudio();
   const src = ac.createBufferSource();
+  const g = ac.createGain();
   src.buffer = buf;
   src.playbackRate.value = opts.playbackRate ?? 1;
-  voice.gain.gain.value = opts.gain ?? 0.35;
-  src.connect(voice.gain);
-  voices += 1;
-  src.onended = () => {
-    voices = Math.max(0, voices - 1);
-    voice.busy = false;
-    voice.gain.gain.value = 0;
-  };
+  g.gain.value = opts.gain ?? 0.35;
+  src.connect(g);
+  g.connect(getBus(busId));
   src.start();
   return true;
 }
@@ -177,7 +230,7 @@ function beep(
   osc.stop(ac.currentTime + durationSec);
 }
 
-function pitch(): number {
+export function pitch(): number {
   return 0.92 + Math.random() * 0.16;
 }
 
@@ -444,14 +497,21 @@ export function playVictory(): void {
   beep(440, 0.28, 'triangle', 0.04);
 }
 
-/** Order bark — short whoosh stand-in until VO lands. */
-export function playOrderBark(): void {
+/** Order bark VO stub — per-command pools on voice bus. */
+export function playOrderBark(kind: 'follow' | 'hold' | 'charge'): void {
   duckMusicForSfx();
+  const pool =
+    kind === 'follow'
+      ? ORDER_FOLLOW_POOL
+      : kind === 'hold'
+        ? ORDER_HOLD_POOL
+        : ORDER_CHARGE_POOL;
   if (
-    playFromPool([...WHOOSH_POOL], {
-      gain: 0.22,
-      playbackRate: pitch() * 1.25,
-    })
+    playFromPool(
+      [...pool],
+      { gain: 0.42, playbackRate: pitch() * 0.98, bus: 'voice' },
+      `order-${kind}`,
+    )
   ) {
     return;
   }
@@ -525,11 +585,13 @@ export function playSoftFoliagePart(): void {
 
 /** Hire confirm at village hub (P4). */
 export function playHireConfirm(): void {
-  const hit = playFromPool([...IMPACT_POOL], {
-    gain: 0.32,
-    playbackRate: pitch() * 1.05,
+  duckMusicForSfx();
+  const hit = playFromPool([...UI_CONFIRM_POOL], {
+    gain: 0.38,
+    playbackRate: pitch(),
+    bus: 'ui',
   });
-  playFromPool([...WHOOSH_POOL], { gain: 0.18, playbackRate: pitch() * 0.9 });
+  playFromPool([...IMPACT_POOL], { gain: 0.2, playbackRate: pitch() * 1.05 });
   if (hit) return;
   beep(280, 0.09, 'triangle', 0.06);
   beep(360, 0.12, 'sine', 0.04);
@@ -537,13 +599,14 @@ export function playHireConfirm(): void {
 
 /** Loot chest metal rattle / lid start (§1.8). */
 export function playLootOpen(): void {
-  const a = playFromPool([...WHOOSH_POOL], {
-    gain: 0.28,
-    playbackRate: pitch() * 0.75,
+  const a = playFromPool([...UI_CLICK_POOL], {
+    gain: 0.32,
+    playbackRate: pitch(),
+    bus: 'ui',
   });
   const b = playFromPool([...IMPACT_POOL], {
-    gain: 0.22,
-    playbackRate: pitch() * 0.7,
+    gain: 0.24,
+    playbackRate: pitch() * 0.85,
   });
   if (a || b) return;
   beep(140, 0.12, 'sawtooth', 0.06);
