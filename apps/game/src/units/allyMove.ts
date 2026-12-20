@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG, Layers } from '@peak/game-config';
 import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
+import type { LocoRelative } from './characterAnimator';
 
 /** Minimal KCC agent (ally or villager). */
 export type KccMover = {
@@ -15,12 +16,78 @@ export type KccMover = {
   setTranslation: (x: number, y: number, z: number) => void;
 };
 
+export type MoveAllyOpts = {
+  /** Ease XZ toward desired using party allyAccel / allyBrake. */
+  ramp?: boolean;
+};
+
+const rampVel = new WeakMap<RAPIER.RigidBody, { x: number; z: number }>();
+
+/** Drop stored ramp velocity (snap / reform / death). */
+export function resetAllyMoveVel(agent: KccMover): void {
+  rampVel.delete(agent.body);
+}
+
+/**
+ * Body-relative move axes from world XZ travel vs yaw.
+ * +localZ forward, +localX right — same convention as the hero mixer.
+ */
+export function locoRelativeFromYaw(
+  yaw: number,
+  vx: number,
+  vz: number,
+): LocoRelative {
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  return {
+    localX: vx * fz - vz * fx,
+    localZ: vx * fx + vz * fz,
+  };
+}
+
+function approachVel(
+  curX: number,
+  curZ: number,
+  desiredX: number,
+  desiredZ: number,
+  dt: number,
+): { x: number; z: number } {
+  const dx = desiredX - curX;
+  const dz = desiredZ - curZ;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 1e-6) return { x: desiredX, z: desiredZ };
+  const curSp = Math.hypot(curX, curZ);
+  const desSp = Math.hypot(desiredX, desiredZ);
+  const rate = desSp + 1e-4 >= curSp ? CONFIG.party.allyAccel : CONFIG.party.allyBrake;
+  const maxDelta = rate * dt;
+  if (dist <= maxDelta) return { x: desiredX, z: desiredZ };
+  const s = maxDelta / dist;
+  return { x: curX + dx * s, z: curZ + dz * s };
+}
+
 /**
  * Apply desired XZ velocity for one frame via Rapier KCC.
  * Walls/props slide or stop; no teleport through solids.
  * Supports short hop via `verticalVel` (gravity applied when airborne).
+ * `horizontalSpeed` is actual XZ displacement / dt.
  */
-export function moveAlly(agent: KccMover, vx: number, vz: number, dt: number): void {
+export function moveAlly(
+  agent: KccMover,
+  vx: number,
+  vz: number,
+  dt: number,
+  opts: MoveAllyOpts = {},
+): { vx: number; vz: number } {
+  let ax = vx;
+  let az = vz;
+  if (opts.ramp) {
+    const cur = rampVel.get(agent.body) ?? { x: 0, z: 0 };
+    const next = approachVel(cur.x, cur.z, vx, vz, dt);
+    ax = next.x;
+    az = next.z;
+    rampVel.set(agent.body, next);
+  }
+
   const grounded = agent.controller.computedGrounded();
   if (grounded && agent.verticalVel <= 0) {
     agent.verticalVel = 0;
@@ -28,26 +95,28 @@ export function moveAlly(agent: KccMover, vx: number, vz: number, dt: number): v
     agent.verticalVel += CONFIG.physics.gravity * dt;
   }
 
+  const pos0 = agent.body.translation();
   const desired = {
-    x: vx * dt,
+    x: ax * dt,
     y:
       grounded && agent.verticalVel <= 0
         ? -CONFIG.physics.snapToGround * dt
         : agent.verticalVel * dt,
-    z: vz * dt,
+    z: az * dt,
   };
 
   agent.controller.computeColliderMovement(agent.collider, desired);
   const mv = agent.controller.computedMovement();
-  const pos = agent.body.translation();
-  const ny = pos.y + mv.y;
-  agent.setTranslation(pos.x + mv.x, ny, pos.z + mv.z);
+  const ny = pos0.y + mv.y;
+  agent.setTranslation(pos0.x + mv.x, ny, pos0.z + mv.z);
   if (agent.controller.computedGrounded()) {
     agent.groundedY = ny;
     if (agent.verticalVel < 0) agent.verticalVel = 0;
   }
-  agent.horizontalSpeed = Math.hypot(vx, vz);
+  const moved = Math.hypot(mv.x, mv.z);
+  agent.horizontalSpeed = dt > 1e-6 ? moved / dt : 0;
   agent.hopCd = Math.max(0, agent.hopCd - dt);
+  return { vx: ax, vz: az };
 }
 
 const _rayOrigin = { x: 0, y: 0, z: 0 };

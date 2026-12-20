@@ -8,10 +8,16 @@ import { loadGltf } from '../assets/loadGltf';
  */
 export type CharacterClips = {
   idle: THREE.AnimationClip;
+  /** Secondary idle — seeded on allies / NPCs / hostiles. */
+  idleB: THREE.AnimationClip;
   walk: THREE.AnimationClip;
   run: THREE.AnimationClip;
   /** Archer combat run — `Running_HoldingBow`. */
   runBow: THREE.AnimationClip;
+  /** Settled archer hold — `Ranged_Bow_Idle` (hands up; Idle_A hangs the bow). */
+  bowIdle: THREE.AnimationClip;
+  /** Drawn aim loop — `Ranged_Bow_Aiming_Idle`. */
+  bowAimIdle: THREE.AnimationClip;
   /** Overhead chop — 1H hero/ally pool + shield-guard hostile windup. */
   chop: THREE.AnimationClip;
   /** Unarmed front kick — 1H hero/ally pool. */
@@ -182,14 +188,16 @@ export type CharacterAnimator = {
   mixer: THREE.AnimationMixer;
   /**
    * Advance by `dt` seconds. `dt = 0` (hitstop) holds the exact pose.
-   * Pass `relative` for main-hero directional loco (back / strafe); omit for
-   * speed-only idle/walk/run (allies, NPCs, hostiles).
+   * Pass `relative` for directional loco (hero WASD; allies Hold/Form face vs travel).
+   * Omit `relative` for speed-only idle/walk/run.
    */
   update: (
     dt: number,
     horizontalSpeed: number,
     relative?: LocoRelative | null,
   ) => void;
+  /** Seed `Idle_B` instead of `Idle_A` (allies / NPCs / hostiles). Hero stays A. */
+  setIdleB: (on: boolean) => void;
   /** One-shot on torso + arms; legs keep their locomotion. */
   playUpper: (name: OneShotName, opts?: OneShotOpts) => void;
   /** One-shot on the whole body. */
@@ -216,6 +224,11 @@ export type CharacterAnimator = {
   setBrace: (on: boolean) => void;
   /** Archer run uses `Running_HoldingBow` instead of `Running_B`. */
   setBowGait: (on: boolean) => void;
+  /**
+   * Settled archer combat idle (`Ranged_Bow_Idle`). Full-body loop so both
+   * arms hold the bow; skipped while a one-shot or floor-sit is live.
+   */
+  setBowHold: (on: boolean) => void;
   /** Live KayKit clip names for the Shift+` hero tracker. */
   debugClipState: () => AnimClipDebug;
 };
@@ -252,13 +265,10 @@ const LOCO_STATES: readonly LocoState[] = [
   'strafeRight',
 ];
 
-const FADE = 0.18;
-/** Below this → idle. */
-const WALK_SPEED = 0.45;
-/** At/above this → run (between walk and sprint). */
-const RUN_SPEED = CONFIG.player.walkSpeed * 0.85;
-/** |localZ| vs |localX| — prefer forward/back when roughly equal. */
-const AXIS_BIAS = 1.05;
+function smoothstep(t: number): number {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+}
 
 /**
  * Bones driven by locomotion while an upper-body one-shot plays. Names are
@@ -306,9 +316,12 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
 
   cachedClips = {
     idle: find(general.animations, 'Idle_A'),
+    idleB: find(general.animations, 'Idle_B'),
     walk: find(movement.animations, 'Walking_B'),
     run: find(movement.animations, 'Running_B'),
     runBow: find(movementAdv.animations, 'Running_HoldingBow'),
+    bowIdle: find(ranged.animations, 'Ranged_Bow_Idle'),
+    bowAimIdle: find(ranged.animations, 'Ranged_Bow_Aiming_Idle'),
     chop: find(melee.animations, 'Melee_1H_Attack_Chop'),
     kick: find(melee.animations, 'Melee_Unarmed_Attack_Kick'),
     punch: find(melee.animations, 'Melee_Unarmed_Attack_Punch_A'),
@@ -422,19 +435,31 @@ function makeChannel(): Channel {
  *   legs  = loco·(1−full) + full
  *   torso = loco·(1−upper)·(1−full) + upper·(1−full) + full
  */
+export type CharacterAnimatorOpts = {
+  /** Use Idle_B for the idle loco loop. Default Idle_A. */
+  idleB?: boolean;
+};
+
 export function createCharacterAnimator(
   root: THREE.Object3D,
   clips: CharacterClips,
+  opts: CharacterAnimatorOpts = {},
 ): CharacterAnimator {
   const mixer = new THREE.AnimationMixer(root);
+  const party = CONFIG.party;
 
   const lower = {} as Record<LocoState, THREE.AnimationAction>;
   const upper = {} as Record<LocoState, THREE.AnimationAction>;
   const locoWeight = Object.fromEntries(
     LOCO_STATES.map((s) => [s, s === 'idle' ? 1 : 0]),
   ) as Record<LocoState, number>;
-  for (const state of LOCO_STATES) {
-    const split = splitClip(clips[state]);
+  let idleB = opts.idleB === true;
+
+  const locoClip = (state: LocoState): THREE.AnimationClip =>
+    state === 'idle' && idleB ? clips.idleB : clips[state];
+
+  const bindLoco = (state: LocoState): void => {
+    const split = splitClip(locoClip(state));
     lower[state] = mixer.clipAction(split.lower);
     upper[state] = mixer.clipAction(split.upper);
     for (const action of [lower[state], upper[state]]) {
@@ -442,7 +467,8 @@ export function createCharacterAnimator(
       action.setEffectiveWeight(locoWeight[state]);
       action.play();
     }
-  }
+  };
+  for (const state of LOCO_STATES) bindLoco(state);
 
   const upperChannel = makeChannel();
   const fullChannel = makeChannel();
@@ -451,27 +477,32 @@ export function createCharacterAnimator(
   let activityLegsLive = false;
   let bracing = false;
   let bowGait = false;
+  let bowHold = false;
   let dominantLoco: LocoState = 'idle';
+  let fadeFrom: LocoState = 'idle';
+  let fadeTo: LocoState = 'idle';
+  let fadeT = 1;
+  const fadeStart = { ...locoWeight };
 
-  /** Speed-only (allies / NPCs / hostiles). */
+  /** Speed-only (NPCs / hostiles, or allies with no relative). */
   const pickStateSpeed = (speed: number): LocoState => {
-    if (speed < WALK_SPEED) return 'idle';
-    if (speed < RUN_SPEED) return 'walk';
+    if (speed < party.locoWalkSpeed) return 'idle';
+    if (speed < party.locoRunSpeed) return 'walk';
     return bowGait ? 'runBow' : 'run';
   };
 
-  /** Main hero: forward / back / strafe from move vs facing. */
+  /** Directional: forward / back / strafe from move vs facing. */
   const pickStateRelative = (
     speed: number,
     localX: number,
     localZ: number,
   ): LocoState => {
-    if (speed < WALK_SPEED) return 'idle';
+    if (speed < party.locoWalkSpeed) return 'idle';
     const ax = Math.abs(localX);
     const az = Math.abs(localZ);
-    if (az * AXIS_BIAS >= ax) {
+    if (az * party.locoAxisBias >= ax) {
       if (localZ < 0) return 'walkBack';
-      return speed < RUN_SPEED ? 'walk' : 'run';
+      return speed < party.locoRunSpeed ? 'walk' : 'run';
     }
     // KayKit Barbarian left is +X; localX < 0 is mesh-right.
     return localX < 0 ? 'strafeRight' : 'strafeLeft';
@@ -481,14 +512,30 @@ export function createCharacterAnimator(
   const tuneTimeScale = (speed: number, state: LocoState): void => {
     let scale = 1;
     if (state !== 'idle') {
-      let authored = 5.5;
-      if (state === 'walk' || state === 'walkBack') authored = 2.2;
-      else if (state === 'strafeLeft' || state === 'strafeRight') authored = 5.0;
-      else if (state === 'runBow') authored = 5.5;
-      scale = THREE.MathUtils.clamp(speed / authored, 0.65, 1.55);
+      let authored = party.locoAuthoredRun;
+      if (state === 'walk' || state === 'walkBack') {
+        authored = party.locoAuthoredWalk;
+      } else if (state === 'strafeLeft' || state === 'strafeRight') {
+        authored = party.locoAuthoredStrafe;
+      }
+      scale = THREE.MathUtils.clamp(
+        speed / authored,
+        party.locoTimeScaleMin,
+        party.locoTimeScaleMax,
+      );
     }
     lower[state].setEffectiveTimeScale(scale);
     upper[state].setEffectiveTimeScale(scale);
+  };
+
+  const phaseSync = (from: LocoState, to: LocoState): void => {
+    const src = lower[from];
+    const srcDur = src.getClip().duration;
+    const phase = srcDur > 1e-4 ? (src.time % srcDur) / srcDur : 0;
+    const dstDur = lower[to].getClip().duration;
+    const t = dstDur > 1e-4 ? phase * dstDur : 0;
+    lower[to].time = t;
+    upper[to].time = t;
   };
 
   const start = (
@@ -550,39 +597,46 @@ export function createCharacterAnimator(
     clearBraceLoop();
   };
 
+  const clearBowHold = (): void => {
+    if (!bowHold) return;
+    bowHold = false;
+    cut(fullChannel);
+  };
+
   return {
     mixer,
     update(dt, horizontalSpeed, relative = null) {
       if (dt <= 0) return;
 
       // Full-body activities freeze legs unless legsLive (Hold shuffle brace).
-      const freezeLegs = !!activityName && !activityLegsLive;
+      const freezeLegs = (!!activityName && !activityLegsLive) || bowHold;
       const locoSpeed = freezeLegs ? 0 : horizontalSpeed;
       const next =
         freezeLegs || !relative
           ? pickStateSpeed(locoSpeed)
           : pickStateRelative(locoSpeed, relative.localX, relative.localZ);
-      const blend = dt / FADE;
+      if (next !== fadeTo) {
+        fadeFrom = dominantLoco;
+        fadeTo = next;
+        fadeT = 0;
+        for (const state of LOCO_STATES) fadeStart[state] = locoWeight[state];
+        if (locoWeight[next] <= 0.02) phaseSync(fadeFrom, next);
+      }
+      fadeT = Math.min(1, fadeT + dt / Math.max(1e-4, party.locoFadeSec));
+      const u = smoothstep(fadeT);
       let sum = 0;
       for (const state of LOCO_STATES) {
-        const before = locoWeight[state];
-        const after =
-          state === next ? Math.min(1, before + blend) : Math.max(0, before - blend);
-        // A gait fading in from nothing starts on its first frame.
-        if (state === next && before <= 0) {
-          lower[state].time = 0;
-          upper[state].time = 0;
-        }
-        locoWeight[state] = after;
-        sum += after;
+        const target = state === fadeTo ? 1 : 0;
+        locoWeight[state] = fadeStart[state]! + (target - fadeStart[state]!) * u;
+        sum += locoWeight[state]!;
+        if (locoWeight[state]! > 0.001) tuneTimeScale(locoSpeed, state);
       }
-      tuneTimeScale(locoSpeed, next);
-      let best = next;
-      let bestW = locoWeight[next];
+      let best = fadeTo;
+      let bestW = locoWeight[fadeTo]!;
       for (const state of LOCO_STATES) {
-        if (locoWeight[state] > bestW) {
+        if (locoWeight[state]! > bestW) {
           best = state;
-          bestW = locoWeight[state];
+          bestW = locoWeight[state]!;
         }
       }
       dominantLoco = best;
@@ -592,7 +646,7 @@ export function createCharacterAnimator(
         upperChannel.weight = 1;
         upperChannel.target = 1;
       }
-      if (!activityName) stepChannel(fullChannel, dt);
+      if (!activityName && !bowHold) stepChannel(fullChannel, dt);
       else if (fullChannel.action) {
         fullChannel.weight = 1;
         fullChannel.target = 1;
@@ -617,19 +671,23 @@ export function createCharacterAnimator(
       if (bracing || activityLegsLive) {
         clearActivityState();
       }
+      if (bowHold) clearBowHold();
       start(upperChannel, splitClip(clips[name]).upper, opts);
     },
     playFull(name, opts = {}) {
       clearActivityState();
+      if (bowHold) clearBowHold();
       cut(upperChannel);
       start(fullChannel, clips[name], opts);
     },
     stopOneShots() {
       clearActivityState();
+      if (bowHold) clearBowHold();
       cut(upperChannel);
       cut(fullChannel);
     },
     releaseFullBodyOneShot(fadeOut) {
+      if (bowHold) return;
       if (!fullChannel.action) return;
       if (fadeOut === undefined || fadeOut <= 0) {
         cut(fullChannel);
@@ -646,6 +704,7 @@ export function createCharacterAnimator(
     setActivity(name, opts = {}) {
       const legsLive = opts.legsLive === true;
       if (name === activityName && legsLive === activityLegsLive) return;
+      if (bowHold) clearBowHold();
       activityName = name;
       activityLegsLive = !!name && legsLive;
       clearBraceLoop();
@@ -689,6 +748,43 @@ export function createCharacterAnimator(
     setBowGait(on) {
       bowGait = on;
     },
+    setBowHold(on) {
+      if (on) {
+        if (bowHold) return;
+        if (activityName) return;
+        const shot = upperChannel.action;
+        if (shot && !upperChannel.hold && upperChannel.weight > 0) return;
+        if (fullChannel.action && !fullChannel.hold && fullChannel.weight > 0) {
+          return;
+        }
+        bowHold = true;
+        cut(upperChannel);
+        const action = mixer.clipAction(clips.bowIdle);
+        action.reset();
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.clampWhenFinished = false;
+        action.setEffectiveTimeScale(1);
+        action.setEffectiveWeight(1);
+        action.play();
+        fullChannel.action = action;
+        fullChannel.weight = 1;
+        fullChannel.target = 1;
+        fullChannel.hold = true;
+        fullChannel.fadeIn = 0.12;
+        fullChannel.fadeOut = 0.16;
+        fullChannel.endAt = Number.POSITIVE_INFINITY;
+        return;
+      }
+      if (!bowHold) return;
+      clearBowHold();
+    },
+    setIdleB(on) {
+      if (idleB === on) return;
+      idleB = on;
+      lower.idle.stop();
+      upper.idle.stop();
+      bindLoco('idle');
+    },
     setBrace(on) {
       if (on) {
         if (bracing && activityName === 'blocking' && activityLegsLive) return;
@@ -721,11 +817,11 @@ export function createCharacterAnimator(
       clearBraceLoop();
     },
     debugClipState() {
-      const locoClip = clips[dominantLoco];
+      const locoNow = locoClip(dominantLoco);
       const upperAction = upperChannel.action;
       const fullAction = fullChannel.action;
       return {
-        loco: locoClip.name,
+        loco: locoNow.name,
         locoTime: lower[dominantLoco].time,
         upper:
           upperAction && upperChannel.weight > 0

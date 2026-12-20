@@ -300,6 +300,7 @@ export async function createMainCharacter(
       kind: 'swing',
       source: 'mainCharacter',
       side: began.step.side,
+      role: 'hero',
     });
   };
 

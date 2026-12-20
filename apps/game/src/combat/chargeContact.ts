@@ -62,7 +62,17 @@ export function applyChargeContactDamage(
       impulse,
       stagger: false,
     });
-    emitMeleeOutcome(events, 'ally', best, p, fx, fz, result, false);
+    emitMeleeOutcome(
+      events,
+      'ally',
+      best,
+      p,
+      fx,
+      fz,
+      result,
+      false,
+      ally.hired ? 'rogue' : ally.role,
+    );
     ally.chargeContactCd = CONFIG.party.chargeContactCdSec;
   }
 }

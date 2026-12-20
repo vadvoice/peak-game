@@ -238,6 +238,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
           step.id === 'spinning2h' ||
             step.id === 'spin2h' ||
             step.id === 'chop2h',
+          'hero',
         );
       };
       for (const target of units) applyHit(target);

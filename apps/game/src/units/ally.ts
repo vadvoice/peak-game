@@ -25,10 +25,12 @@ import {
   type CharacterClips,
 } from './characterAnimator';
 import { allyTakeHit } from './allyCombatFeel';
+import { cancelAllyMelee, resetAllyMelee } from './allyMelee';
+import { resetAllyMoveVel } from './allyMove';
 import { applyAllyEarthTint } from './mainCharacterAccent';
-import { allyMeleeSteps } from './squadRole';
 import {
   attachBow,
+  attachNockArrow,
   attachShield,
   attachStaff,
   attachSword,
@@ -49,6 +51,10 @@ export type Ally = Damageable & {
   role: SquadRole;
   /** Hired Rogue — full 1H pool, no shield. */
   hired: boolean;
+  /** Cloned bow arrow, hidden until draw. Hired fighters omit this. */
+  nockArrow?: THREE.Object3D | null;
+  bow?: THREE.Object3D | null;
+  staff?: THREE.Object3D | null;
   /** True while the release/shoot clip is playing after a ranged windup. */
   rangedReleasing: boolean;
   /** Locked ranged target for the in-flight shot. */
@@ -60,12 +66,11 @@ export type Ally = Damageable & {
   corpseTimer: number;
   groundedY: number;
   horizontalSpeed: number;
+  /** Body-relative loco axes for Hold/Form strafe/back (mixer). */
+  locoLocalX: number;
+  locoLocalZ: number;
   /** Seconds until the next ally saber tick. */
   attackCd: number;
-  /** Active attack countdown (−1 = not swinging). */
-  attackTimer: number;
-  /** True once the swing's hit window has resolved. */
-  attackHitDone: boolean;
   /** Swing count since idle reset; Hold uses 0 for the block riposte. */
   meleeStep: number;
   /** Last random pool index, or −1 before the first swing. */
@@ -110,17 +115,7 @@ export type Ally = Damageable & {
 
 /** Abort in-flight melee without touching full-body order clips (e.g. Charge dodge). */
 export function cancelAllySwing(ally: Ally): void {
-  if (ally.attackTimer < 0) return;
-  ally.attackTimer = -1;
-  ally.attackHitDone = true;
-  ally.animator.releaseUpperOneShot();
-  const steps = allyMeleeSteps(ally);
-  const step = steps[Math.min(ally.meleePoolIndex, steps.length - 1)];
-  if (step?.id === 'jumpChop') {
-    ally.animator.releaseFullBodyOneShot(0.1);
-  }
-  ally.rangedReleasing = false;
-  ally.rangedTarget = null;
+  cancelAllyMelee(ally);
 }
 
 const bodyTemplates = new Map<string, THREE.Object3D>();
@@ -209,13 +204,20 @@ export async function createAlly(
   });
   scene.add(mesh);
 
-  if (role === 'archer') await attachBow(visual);
-  else if (role === 'mage') await attachStaff(visual);
+  let bow: THREE.Object3D | null = null;
+  let nockArrow: THREE.Object3D | null = null;
+  let staff: THREE.Object3D | null = null;
+  if (role === 'archer') {
+    bow = await attachBow(visual);
+    if (bow) nockArrow = await attachNockArrow(bow);
+  } else if (role === 'mage') staff = await attachStaff(visual);
   else {
     await attachSword(visual);
     await attachShield(visual);
   }
-  const animator = createCharacterAnimator(visual, clips);
+  const animator = createCharacterAnimator(visual, clips, {
+    idleB: Math.random() < 0.5,
+  });
   animator.setBowGait(role === 'archer');
   const motion = createProceduralMotion(
     visualRoot,
@@ -227,8 +229,7 @@ export async function createAlly(
   let alive = true;
 
   const clearCombatOnDeath = (): void => {
-    ally.attackTimer = -1;
-    ally.attackHitDone = true;
+    resetAllyMelee(ally);
     ally.attackCd = 0;
     ally.meleeStep = 0;
     ally.meleePoolIndex = -1;
@@ -254,6 +255,9 @@ export async function createAlly(
     slotIndex: opts.slotIndex ?? 0,
     role,
     hired: false,
+    nockArrow,
+    bow,
+    staff,
     rangedReleasing: false,
     rangedTarget: null,
     hp: maxHp,
@@ -262,9 +266,9 @@ export async function createAlly(
     corpseTimer: 0,
     groundedY: spawn.y,
     horizontalSpeed: 0,
+    locoLocalX: 0,
+    locoLocalZ: 0,
     attackCd: 0.2 + Math.random() * 0.4,
-    attackTimer: -1,
-    attackHitDone: true,
     meleeStep: 0,
     meleePoolIndex: -1,
     meleeIdleLeft: 0,
@@ -318,8 +322,11 @@ export async function createAlly(
       ally.groundedY = y;
       ally.pushVx = 0;
       ally.pushVz = 0;
-      ally.attackTimer = -1;
-      ally.attackHitDone = true;
+      ally.horizontalSpeed = 0;
+      ally.locoLocalX = 0;
+      ally.locoLocalZ = 0;
+      resetAllyMoveVel(ally);
+      resetAllyMelee(ally);
       ally.attackCd = 0.2 + Math.random() * 0.5;
       ally.meleeStep = 0;
       ally.meleePoolIndex = -1;

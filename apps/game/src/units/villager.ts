@@ -26,6 +26,8 @@ import {
 } from './characterAnimator';
 import type { Ally } from './ally';
 import { allyTakeHit } from './allyCombatFeel';
+import { resetAllyMelee } from './allyMelee';
+import { resetAllyMoveVel } from './allyMove';
 import { attachSword, shareTintedMaterial } from './weapon';
 import type { HitResult, MeleeHit } from '../combat/melee';
 
@@ -138,7 +140,9 @@ export async function createVillager(
   });
   scene.add(mesh);
 
-  const animator = createCharacterAnimator(visual, clips);
+  const animator = createCharacterAnimator(visual, clips, {
+    idleB: Math.random() < 0.5,
+  });
   const motion = createProceduralMotion(
     visualRoot,
     restScale,
@@ -213,9 +217,9 @@ export async function promoteVillagerToAlly(
     corpseTimer: 0,
     groundedY: villager.groundedY,
     horizontalSpeed: 0,
+    locoLocalX: 0,
+    locoLocalZ: 0,
     attackCd: 0.2 + Math.random() * 0.4,
-    attackTimer: -1,
-    attackHitDone: true,
     meleeStep: 0,
     meleePoolIndex: -1,
     meleeIdleLeft: 0,
@@ -269,8 +273,11 @@ export async function promoteVillagerToAlly(
       ally.groundedY = y;
       ally.pushVx = 0;
       ally.pushVz = 0;
-      ally.attackTimer = -1;
-      ally.attackHitDone = true;
+      ally.horizontalSpeed = 0;
+      ally.locoLocalX = 0;
+      ally.locoLocalZ = 0;
+      resetAllyMoveVel(ally);
+      resetAllyMelee(ally);
       ally.attackCd = 0.2 + Math.random() * 0.5;
       ally.meleeStep = 0;
       ally.meleePoolIndex = -1;
@@ -300,8 +307,7 @@ export async function promoteVillagerToAlly(
   };
 
   const clearCombatOnDeath = (): void => {
-    ally.attackTimer = -1;
-    ally.attackHitDone = true;
+    resetAllyMelee(ally);
     ally.attackCd = 0;
     ally.meleeStep = 0;
     ally.meleePoolIndex = -1;

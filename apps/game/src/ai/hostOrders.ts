@@ -688,12 +688,13 @@ function steerHold(
     let vx = (dx / dist) * speed;
     let vz = (dz / dist) * speed;
     const steered = whiskerSteer(ally, vx, vz, dist);
+    // Face the threat (or Hold line) so shuffle vs facing reads as strafe/back.
     return {
       vx: steered.vx,
       vz: steered.vz,
       yaw: foe
         ? Math.atan2(foe.x - t.x, foe.z - t.z)
-        : Math.atan2(steered.vx, steered.vz),
+        : faceYaw,
       brace: false,
       allowMelee: !!foe,
     };

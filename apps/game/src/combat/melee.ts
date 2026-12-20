@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { CONFIG, type MeleeCycleStep } from '@peak/game-config';
-import type { CombatEvents, CombatSource } from './events';
+import type { CombatEvents, CombatRoleTag, CombatSource } from './events';
 // events.ts imports Damageable from here — keep this import type-only.
 
 export type Team = 'party' | 'hostile' | 'neutral';
@@ -52,6 +52,7 @@ export function emitMeleeOutcome(
   dirZ: number,
   result: HitResult,
   heavy = false,
+  role?: CombatRoleTag,
 ): void {
   if (!result.hit) return;
   const base = {
@@ -62,6 +63,7 @@ export function emitMeleeOutcome(
     z: pos.z,
     dirX,
     dirZ,
+    ...(role ? { role } : {}),
   };
   if (result.propBreak) events.push({ kind: 'propBreak', ...base });
   else if (result.killed) events.push({ kind: 'kill', ...base });

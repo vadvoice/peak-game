@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { CONFIG, partyHireableMax, type RangedCycleStep } from '@peak/game-config';
+import { CONFIG, partyHireableMax } from '@peak/game-config';
 import {
   createHostOrdersBrain,
   type HostOrdersBrain,
@@ -8,33 +8,27 @@ import type { MainCharacterPose, SlotXZ } from '../ai/formation';
 import type { Order } from '../ai/orders';
 import { createTrail } from '../ai/trail';
 import type { CombatEvents } from '../combat/events';
-import {
-  emitMeleeOutcome,
-  nearestTarget,
-  nextMeleePoolIndex,
-  resolveSwingTargets,
-  type Damageable,
-} from '../combat/melee';
+import { type Damageable } from '../combat/melee';
 import type { ProjectilePool } from '../combat/projectilePool';
-import { muzzlePoint } from '../combat/rangedHit';
+import type { RangedJuice } from '../feel/rangedJuice';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createAlly, type Ally } from './ally';
 import { applyChargeContactDamage } from '../combat/chargeContact';
-import { maybeHopAfterBlockedMove, moveAlly } from './allyMove';
-import { cancelAllySwing } from './ally';
 import {
-  playAllyMeleeStep,
-  playAllyRangedRelease,
-  playAllyRangedWindup,
-} from './allyCombatFeel';
+  locoRelativeFromYaw,
+  maybeHopAfterBlockedMove,
+  moveAlly,
+  resetAllyMoveVel,
+} from './allyMove';
+import {
+  allyMeleeActive,
+  allyMeleeBlocksMove,
+  allyMeleeDisplacement,
+  resetAllyMelee,
+  tickAllyCombat,
+} from './allyMelee';
 import type { CharacterClips } from './characterAnimator';
-import {
-  allyFightRange,
-  allyMeleeSteps,
-  allyRangedSteps,
-  roleCombat,
-} from './squadRole';
 import { promoteVillagerToAlly, type Villager } from './villager';
 
 export type HireResult = 'hired' | 'full';
@@ -118,6 +112,7 @@ export async function createSquad(
   mainCharacterSpawn: { x: number; y: number; z: number },
   clips: CharacterClips,
   projectiles: ProjectilePool,
+  rangedJuice: RangedJuice,
 ): Promise<Squad> {
   const { rapier: RAPIER, world } = physics;
   const allies: Ally[] = [];
@@ -199,6 +194,8 @@ export async function createSquad(
       );
       allies[i]!.snapTo(slot.x, y, slot.z, pose.yaw);
       allies[i]!.setFloorSit(false);
+      resetAllyMoveVel(allies[i]!);
+      resetAllyMelee(allies[i]!);
       allyStuckSec[i] = 0;
       allyStuckPrevX[i] = slot.x;
       allyStuckPrevZ[i] = slot.z;
@@ -277,6 +274,8 @@ export async function createSquad(
     if (openingSit) {
       for (const ally of allies) {
         ally.horizontalSpeed = 0;
+        ally.locoLocalX = 0;
+        ally.locoLocalZ = 0;
       }
       return null;
     }
@@ -429,18 +428,34 @@ export async function createSquad(
         ally.yaw = easeYaw(ally.yaw, steer.yaw, dt);
       }
 
-      const desiredSpeed = Math.hypot(vx, vz);
+      if (allyMeleeBlocksMove(ally)) {
+        const fx = Math.sin(ally.yaw);
+        const fz = Math.cos(ally.yaw);
+        const step = allyMeleeDisplacement(ally, dt, fx, fz);
+        vx = dt > 1e-6 ? step.x / dt : 0;
+        vz = dt > 1e-6 ? step.z / dt : 0;
+      }
+
       const beforeHop = ally.body.translation();
-      moveAlly(ally, vx, vz, dt);
+      const applied = moveAlly(ally, vx, vz, dt, {
+        ramp: !allyMeleeBlocksMove(ally),
+      });
       const afterHop = ally.body.translation();
+      const movedX = afterHop.x - beforeHop.x;
+      const movedZ = afterHop.z - beforeHop.z;
+      const travelX = dt > 1e-6 ? movedX / dt : 0;
+      const travelZ = dt > 1e-6 ? movedZ / dt : 0;
+      const rel = locoRelativeFromYaw(ally.yaw, travelX, travelZ);
+      ally.locoLocalX = rel.localX;
+      ally.locoLocalZ = rel.localZ;
       maybeHopAfterBlockedMove(
         ally,
         RAPIER,
         world,
-        vx,
-        vz,
-        afterHop.x - beforeHop.x,
-        afterHop.z - beforeHop.z,
+        applied.vx,
+        applied.vz,
+        movedX,
+        movedZ,
         dt,
       );
 
@@ -454,6 +469,7 @@ export async function createSquad(
           ) / Math.max(dt, 1e-4);
         allyStuckPrevX[i] = after.x;
         allyStuckPrevZ[i] = after.z;
+        const desiredSpeed = Math.hypot(applied.vx, applied.vz);
         if (desiredSpeed > ALLY_STUCK_DESIRED && moved < ALLY_STUCK_SPEED) {
           allyStuckSec[i] = (allyStuckSec[i] ?? 0) + dt;
         } else {
@@ -503,7 +519,7 @@ export async function createSquad(
         }
       }
 
-      tickAllyAttack(
+      tickAllyCombat(
         ally,
         combatTargets,
         dt,
@@ -513,6 +529,7 @@ export async function createSquad(
         steer.allowMelee,
         physics,
         projectiles,
+        rangedJuice,
       );
 
       const yawRate =
@@ -561,7 +578,19 @@ export async function createSquad(
   const updateAnim = (dt: number): void => {
     for (const ally of allies) {
       ally.animator.setBowGait(ally.role === 'archer');
-      ally.animator.update(dt, ally.horizontalSpeed);
+      const settled =
+        ally.horizontalSpeed < CONFIG.party.locoWalkSpeed &&
+        !allyMeleeActive(ally);
+      ally.animator.setBowHold(
+        ally.alive &&
+          ally.role === 'archer' &&
+          !openingSit &&
+          settled,
+      );
+      ally.animator.update(dt, ally.horizontalSpeed, {
+        localX: ally.locoLocalX,
+        localZ: ally.locoLocalZ,
+      });
     }
   };
 
@@ -654,266 +683,4 @@ function slotBlockedByProp(
   );
   if (!hit) return false;
   return hit.timeOfImpact < dist - SLOT_LOS_EPS;
-}
-
-function punchStep() {
-  return (
-    CONFIG.combat.meleeCycle.oneHandSteps.find((s) => s.id === 'punch') ??
-    CONFIG.combat.meleeCycle.oneHandSteps[0]!
-  );
-}
-
-function resetAllyIdleCycle(ally: Ally, dt: number): void {
-  ally.meleeIdleLeft += dt;
-  if (ally.meleeIdleLeft >= CONFIG.combat.meleeCycle.resetSec) {
-    ally.meleeStep = 0;
-    ally.meleePoolIndex = -1;
-    ally.meleeIdleLeft = 0;
-  }
-}
-
-function resolveAllyMeleeHit(
-  ally: Ally,
-  combatTargets: readonly Damageable[],
-  events: CombatEvents,
-  hornMelee: number,
-  damageScale: number,
-): void {
-  const t = ally.body.translation();
-  const fx = Math.sin(ally.yaw);
-  const fz = Math.cos(ally.yaw);
-  const cone = {
-    x: t.x,
-    y: t.y,
-    z: t.z,
-    facingX: fx,
-    facingZ: fz,
-    range: CONFIG.combat.allyRange,
-    coneDot: CONFIG.combat.allyConeDot,
-    maxDy: CONFIG.combat.meleeMaxDy,
-  };
-  const { units, props } = resolveSwingTargets(cone, combatTargets);
-  if (units.length === 0 && props.length === 0) {
-    events.push({ kind: 'miss', source: 'ally' });
-    return;
-  }
-  const kit = roleCombat(ally.role);
-  const dmg = kit.damage * damageScale;
-  const strike = (target: Damageable): void => {
-    const p = target.position();
-    const result = target.takeHit({
-      damage: dmg,
-      dirX: fx,
-      dirZ: fz,
-      impulse: kit.impulse * hornMelee,
-      stagger: false,
-    });
-    emitMeleeOutcome(events, 'ally', target, p, fx, fz, result, false);
-  };
-  for (const target of units) strike(target);
-  for (const prop of props) strike(prop);
-}
-
-function fireAllyRanged(
-  ally: Ally,
-  step: RangedCycleStep,
-  events: CombatEvents,
-  physics: PhysicsWorld,
-  projectiles: ProjectilePool,
-  hornMelee: number,
-): void {
-  const target = ally.rangedTarget;
-  if (!target || !target.alive || target.team !== 'hostile') {
-    events.push({ kind: 'miss', source: 'ally' });
-    return;
-  }
-  const t = ally.body.translation();
-  const p = target.position();
-  const dx = p.x - t.x;
-  const dz = p.z - t.z;
-  const dist = Math.hypot(dx, dz) || 1;
-  const fx = dx / dist;
-  const fz = dz / dist;
-  ally.yaw = Math.atan2(fx, fz);
-  const muzzle = muzzlePoint(t.x, t.y, t.z, fx, fz);
-  const kit = roleCombat(ally.role);
-  events.push({ kind: 'swing', source: 'ally' });
-  projectiles.fire({
-    kind: ally.role === 'archer' ? 'arrow' : 'bolt',
-    x: muzzle.x,
-    y: muzzle.y,
-    z: muzzle.z,
-    dirX: fx,
-    dirZ: fz,
-    speed: Math.max(kit.projectileSpeed, 0.01),
-    maxRange: Math.max(dist, 0.4),
-    damage: kit.damage * step.damageScale,
-    impulse: kit.impulse * hornMelee,
-    target,
-    events,
-    physics,
-    ignore: { collider: ally.collider, body: ally.body },
-  });
-}
-
-function tickAllyAttack(
-  ally: Ally,
-  combatTargets: readonly Damageable[],
-  dt: number,
-  events: CombatEvents,
-  order: Order,
-  hornMelee: number,
-  allowMelee: boolean,
-  physics: PhysicsWorld,
-  projectiles: ProjectilePool,
-): void {
-  if (order === 'none' || !allowMelee) {
-    if (!allowMelee) cancelAllySwing(ally);
-    if (ally.attackTimer < 0) {
-      resetAllyIdleCycle(ally, dt);
-      if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
-      return;
-    }
-    cancelAllySwing(ally);
-    return;
-  }
-
-  if (ally.attackCd > 0) ally.attackCd = Math.max(0, ally.attackCd - dt);
-
-  if (ally.attackTimer < 0) {
-    resetAllyIdleCycle(ally, dt);
-  }
-
-  const rangedSteps = ally.hired ? null : allyRangedSteps(ally.role);
-  const hornScale = order === 'charge' ? hornMelee : 1;
-
-  if (ally.attackTimer >= 0) {
-    ally.attackTimer -= dt;
-    if (rangedSteps && ally.rangedTarget) {
-      const step =
-        rangedSteps[Math.min(ally.meleePoolIndex, rangedSteps.length - 1)]!;
-      if (!ally.rangedReleasing && ally.attackTimer <= 0) {
-        ally.rangedReleasing = true;
-        ally.attackHitDone = false;
-        playAllyRangedRelease(ally.animator, step, {
-          timeScale: step.releaseTimeScale * hornScale,
-        });
-        ally.attackTimer =
-          step.releaseStrikeAt / Math.max(step.releaseTimeScale * hornScale, 0.01);
-        return;
-      }
-      if (ally.rangedReleasing && !ally.attackHitDone && ally.attackTimer <= 0) {
-        ally.attackHitDone = true;
-        fireAllyRanged(ally, step, events, physics, projectiles, hornMelee);
-        ally.meleeStep += 1;
-        ally.meleeIdleLeft = 0;
-        const recover =
-          (step.releaseRecoverAt - step.releaseStrikeAt) /
-          Math.max(step.releaseTimeScale * hornScale, 0.01);
-        ally.attackTimer = recover;
-        return;
-      }
-      if (ally.rangedReleasing && ally.attackHitDone && ally.attackTimer <= 0) {
-        ally.attackTimer = -1;
-        ally.rangedReleasing = false;
-        ally.rangedTarget = null;
-      }
-      return;
-    }
-
-    if (!ally.attackHitDone && ally.attackTimer <= 0) {
-      ally.attackHitDone = true;
-      const steps =
-        rangedSteps && ally.meleePoolIndex < 0
-          ? [punchStep()]
-          : allyMeleeSteps(ally);
-      const step =
-        steps[Math.min(Math.max(ally.meleePoolIndex, 0), steps.length - 1)]!;
-      resolveAllyMeleeHit(ally, combatTargets, events, hornMelee, step.damageScale);
-      ally.meleeStep += 1;
-      ally.meleeIdleLeft = 0;
-    }
-    return;
-  }
-
-  if (!allowMelee) return;
-  if (ally.attackCd > 0) return;
-
-  const t = ally.body.translation();
-  const hostilesOnly = combatTargets.filter((c) => c.team === 'hostile');
-  const fightRange = allyFightRange(ally);
-  const closeFoe = nearestTarget(
-    t.x,
-    t.z,
-    hostilesOnly,
-    CONFIG.combat.allyRange,
-    'hostile',
-  );
-  const farFoe = nearestTarget(
-    t.x,
-    t.z,
-    hostilesOnly,
-    fightRange,
-    'hostile',
-  );
-  if (!farFoe) return;
-
-  if (order === 'hold') ally.animator.setBrace(false);
-
-  const jitter = 0.85 + Math.random() * 0.3;
-  const kit = roleCombat(ally.role);
-
-  if (rangedSteps && !closeFoe) {
-    ally.meleePoolIndex = nextMeleePoolIndex(
-      ally.meleePoolIndex,
-      rangedSteps.length,
-    );
-    const step = rangedSteps[ally.meleePoolIndex]!;
-    const p = farFoe.position();
-    ally.yaw = Math.atan2(p.x - t.x, p.z - t.z);
-    ally.rangedTarget = farFoe;
-    ally.rangedReleasing = false;
-    ally.attackTimer = step.windupMs / 1000;
-    ally.attackHitDone = true;
-    const swingSec =
-      step.windupMs / 1000 +
-      step.releaseRecoverAt / Math.max(step.releaseTimeScale, 0.01);
-    ally.attackCd = Math.max(kit.cooldown * jitter, swingSec) / hornScale;
-    playAllyRangedWindup(ally.animator, step, {
-      timeScale: step.clipTimeScale * hornScale,
-    });
-    return;
-  }
-
-  const meleeFoe = closeFoe ?? farFoe;
-  const steps = rangedSteps ? [punchStep()] : allyMeleeSteps(ally);
-  if (rangedSteps) {
-    ally.meleePoolIndex = -1;
-  } else {
-    ally.meleePoolIndex = nextMeleePoolIndex(ally.meleePoolIndex, steps.length);
-  }
-  const step = steps[Math.min(Math.max(ally.meleePoolIndex, 0), steps.length - 1)]!;
-  const p = meleeFoe.position();
-  ally.yaw = Math.atan2(p.x - t.x, p.z - t.z);
-
-  ally.rangedTarget = null;
-  ally.rangedReleasing = false;
-  ally.attackTimer = step.windupMs / 1000;
-  ally.attackHitDone = false;
-  const swingSec =
-    (step.windupMs + step.activeMs + step.recoverMs) / 1000;
-  ally.attackCd = Math.max(kit.cooldown * jitter, swingSec) / hornScale;
-
-  if (!rangedSteps && order === 'hold' && ally.meleeStep === 0) {
-    ally.animator.playUpper('blockAttack', {
-      fadeIn: 0.04,
-      fadeOut: 0.1,
-      timeScale: 1.1,
-      endAt: 0.45,
-    });
-  } else {
-    playAllyMeleeStep(ally.animator, step, {
-      timeScale: step.clipTimeScale * hornScale,
-    });
-  }
 }

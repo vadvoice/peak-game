@@ -8,6 +8,8 @@ const HIT_MOVE_THRESHOLD = 0.35;
 
 export type PlayAllyMeleeOpts = {
   timeScale?: number;
+  /** Planted in-range swing — commit the body (`playFull` from t=0). */
+  planted?: boolean;
 };
 
 export function playAllyMeleeStep(
@@ -24,9 +26,26 @@ export function playAllyMeleeStep(
     fadeOut: 0.12,
     endAt: step.clipRecoverAt,
   };
-  // Leap lives on hips/legs; playUpper would drop the hop.
-  if (step.id === 'jumpChop') animator.playFull(clip, optsPlay);
+  // Leap lives on hips/legs; planted swings commit the body like the hero.
+  if (step.id === 'jumpChop' || opts.planted) animator.playFull(clip, optsPlay);
   else animator.playUpper(clip, optsPlay);
+}
+
+export function playAllyBlockAttack(
+  animator: CharacterAnimator,
+  opts: PlayAllyMeleeOpts = {},
+): void {
+  const step = CONFIG.combat.holdBlockAttack;
+  const scale = opts.timeScale ?? step.clipTimeScale;
+  const optsPlay = {
+    startAt: 0,
+    timeScale: scale,
+    fadeIn: 0.04,
+    fadeOut: 0.1,
+    endAt: step.clipRecoverAt,
+  };
+  if (opts.planted) animator.playFull('blockAttack', optsPlay);
+  else animator.playUpper('blockAttack', optsPlay);
 }
 
 export function playAllyRangedWindup(
@@ -35,13 +54,16 @@ export function playAllyRangedWindup(
   opts: PlayAllyMeleeOpts = {},
 ): void {
   const scale = opts.timeScale ?? step.clipTimeScale;
-  animator.playUpper(step.windupClip, {
+  const optsPlay = {
     startAt: step.clipStartAt,
     timeScale: scale,
     fadeIn: 0.05,
     fadeOut: 0.08,
     endAt: step.clipRecoverAt,
-  });
+  };
+  // Settled Hold/fire: commit both arms so the draw / staff raise reads.
+  if (opts.planted) animator.playFull(step.windupClip, optsPlay);
+  else animator.playUpper(step.windupClip, optsPlay);
 }
 
 export function playAllyRangedRelease(
@@ -50,13 +72,15 @@ export function playAllyRangedRelease(
   opts: PlayAllyMeleeOpts = {},
 ): void {
   const scale = opts.timeScale ?? step.releaseTimeScale;
-  animator.playUpper(step.releaseClip, {
+  const optsPlay = {
     startAt: 0,
     timeScale: scale,
     fadeIn: 0.04,
     fadeOut: 0.12,
     endAt: step.releaseRecoverAt,
-  });
+  };
+  if (opts.planted) animator.playFull(step.releaseClip, optsPlay);
+  else animator.playUpper(step.releaseClip, optsPlay);
 }
 
 export function playAllyHit(
