@@ -7,6 +7,7 @@ import {
   createOrderState,
   ORDER_BARKS,
   toggleOrder,
+  type Order,
   type OrderCommand,
 } from './ai/orders';
 import {
@@ -38,6 +39,7 @@ import {
   playFootDirtWalk,
   playHireConfirm,
   playHorn,
+  playOrderAck,
   playHurt,
   playLightImpact,
   playLootGold,
@@ -370,6 +372,10 @@ async function boot(): Promise<void> {
   let campFollowOnce = false;
   let hornCooldown = 0;
   let hornBuffRemaining = 0;
+  /** Live Hetman gesture; toggle/Esc treat this as the pending order. */
+  let pendingHeroCommand: OrderCommand | 'horn' | null = null;
+  /** Held while melee / dash / jump / recover blocks the command plant. */
+  let queuedHeroCommand: OrderCommand | 'horn' | null = null;
   let footSfxCd = 0;
   let hireBusy = false;
   /** Villager mid promote — still needs animator ticks until `tryHire` settles. */
@@ -443,6 +449,8 @@ async function boot(): Promise<void> {
     encounter.onMainCharacterDown();
     campTableau = false;
     campFollowOnce = false;
+    pendingHeroCommand = null;
+    queuedHeroCommand = null;
   };
 
   const doRestart = (): void => {
@@ -470,15 +478,19 @@ async function boot(): Promise<void> {
     encounter.restart();
     campTableau = false;
     campFollowOnce = false;
+    pendingHeroCommand = null;
+    queuedHeroCommand = null;
   };
 
-  const applyOrderCommand = (cmd: OrderCommand): void => {
-    const next = toggleOrder(orders.current, cmd);
-    if (next === 'none') {
-      orders.set('none');
-      actionBar.setOrder('none');
-      return;
-    }
+  const liveOrder = (): Order =>
+    pendingHeroCommand === 'follow' ||
+    pendingHeroCommand === 'hold' ||
+    pendingHeroCommand === 'charge'
+      ? pendingHeroCommand
+      : orders.current;
+
+  const broadcastOrderAtPeak = (next: OrderCommand): void => {
+    pendingHeroCommand = null;
     const t = mainCharacter.body.translation();
     const pose = {
       x: t.x,
@@ -491,9 +503,85 @@ async function boot(): Promise<void> {
     actionBar.flash(next);
     toast.show(ORDER_BARKS[next]);
     playOrderBark(next);
-    if (next === 'charge') playWindupCue();
+    if (next === 'charge') playWindupCue(0.55);
     playOrderFeel(next);
     squad.onOrderBroadcast(next, pose);
+  };
+
+  const startOrderGesture = (next: OrderCommand, ack: boolean): boolean => {
+    pendingHeroCommand = next;
+    const started = mainCharacter.beginCommandGesture(next, () => {
+      broadcastOrderAtPeak(next);
+    });
+    if (!started) {
+      pendingHeroCommand = null;
+      return false;
+    }
+    if (ack) playOrderAck();
+    return true;
+  };
+
+  const startHornGesture = (ack: boolean): boolean => {
+    pendingHeroCommand = 'horn';
+    const started = mainCharacter.beginCommandGesture('horn', () => {
+      pendingHeroCommand = null;
+      hornCooldown = hornCdMax;
+      hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
+      actionBar.flash('horn');
+      actionBar.setCooldown('horn', hornCooldown, hornCdMax);
+      toast.show('Horn!');
+      playHorn();
+      emitOrderPulseAtMainCharacter('horn');
+      const peakT = mainCharacter.body.translation();
+      juice.emitBuffBurst(peakT.x, peakT.y, peakT.z);
+      for (const ally of squad.allies) {
+        const p = ally.body.translation();
+        juice.emitBuffBurst(p.x, p.y, p.z);
+      }
+      follow.addTrauma(CONFIG.juice.command.hornTrauma, 0, 1);
+    });
+    if (!started) {
+      pendingHeroCommand = null;
+      return false;
+    }
+    if (ack) playOrderAck();
+    return true;
+  };
+
+  const flushQueuedHeroCommand = (): void => {
+    if (!queuedHeroCommand) return;
+    if (mainCharacter.downed) {
+      queuedHeroCommand = null;
+      return;
+    }
+    if (pendingHeroCommand || mainCharacter.commandGestureActive()) return;
+    const queued = queuedHeroCommand;
+    if (queued === 'horn') {
+      if (hornCooldown > 0) {
+        queuedHeroCommand = null;
+        return;
+      }
+      if (startHornGesture(false)) queuedHeroCommand = null;
+      return;
+    }
+    if (startOrderGesture(queued, false)) queuedHeroCommand = null;
+  };
+
+  const applyOrderCommand = (cmd: OrderCommand): void => {
+    if (pendingHeroCommand === cmd || queuedHeroCommand === cmd) return;
+    const next = toggleOrder(liveOrder(), cmd);
+    if (next === 'none') {
+      mainCharacter.cancelCommandGesture(false);
+      pendingHeroCommand = null;
+      queuedHeroCommand = null;
+      orders.set('none');
+      actionBar.setOrder('none');
+      return;
+    }
+    queuedHeroCommand = null;
+    if (startOrderGesture(next, true)) return;
+    queuedHeroCommand = next;
+    playOrderAck();
   };
 
   renderer.setAnimationLoop(() => {
@@ -508,6 +596,7 @@ async function boot(): Promise<void> {
     }
 
     if (mainCharacter.downed) {
+      queuedHeroCommand = null;
       interactAvailable = false;
       interactPrompt.clearAnchor();
       if (deathOverlay.canRespawn() && input.consumeJump()) {
@@ -543,6 +632,9 @@ async function boot(): Promise<void> {
         actionBar.setInteractAvailable(false);
       } else {
       if (input.consumeOrderClear()) {
+        mainCharacter.cancelCommandGesture(false);
+        pendingHeroCommand = null;
+        queuedHeroCommand = null;
         if (orders.current !== 'none') {
           orders.set('none');
           actionBar.setOrder('none');
@@ -556,21 +648,16 @@ async function boot(): Promise<void> {
       if (input.consumeHorn()) {
         if (hornCooldown > 0) {
           toast.show('HORN IS ON COOLDOWN.');
+        } else if (
+          pendingHeroCommand === 'horn' ||
+          queuedHeroCommand === 'horn'
+        ) {
+          // Horn already in flight or waiting on a committed verb.
+        } else if (startHornGesture(true)) {
+          queuedHeroCommand = null;
         } else {
-          hornCooldown = hornCdMax;
-          hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
-          actionBar.flash('horn');
-          actionBar.setCooldown('horn', hornCooldown, hornCdMax);
-          toast.show('Horn!');
-          playHorn();
-          emitOrderPulseAtMainCharacter('horn');
-          const ht = mainCharacter.body.translation();
-          juice.emitBuffBurst(ht.x, ht.y, ht.z);
-          for (const ally of squad.allies) {
-            const p = ally.body.translation();
-            juice.emitBuffBurst(p.x, p.y, p.z);
-          }
-          follow.addTrauma(CONFIG.juice.command.hornTrauma, 0, 1);
+          queuedHeroCommand = 'horn';
+          playOrderAck();
         }
       }
 
@@ -682,18 +769,25 @@ async function boot(): Promise<void> {
         }
       }
       if (campFollowOnce) {
-        campFollowOnce = false;
-        if (orders.current === 'none') {
-          const t = mainCharacter.body.translation();
-          const pose = {
-            x: t.x,
-            y: t.y,
-            z: t.z,
-            yaw: mainCharacter.yaw(),
-          };
-          orders.set('follow');
-          actionBar.setOrder('follow');
-          squad.onOrderBroadcast('follow', pose);
+        if (orders.current !== 'none' || pendingHeroCommand || queuedHeroCommand) {
+          campFollowOnce = false;
+        } else {
+          pendingHeroCommand = 'follow';
+          const started = mainCharacter.beginCommandGesture('follow', () => {
+            pendingHeroCommand = null;
+            const t = mainCharacter.body.translation();
+            const pose = {
+              x: t.x,
+              y: t.y,
+              z: t.z,
+              yaw: mainCharacter.yaw(),
+            };
+            orders.set('follow');
+            actionBar.setOrder('follow');
+            squad.onOrderBroadcast('follow', pose);
+          });
+          if (started) campFollowOnce = false;
+          else pendingHeroCommand = null;
         }
       }
       }
@@ -769,6 +863,7 @@ async function boot(): Promise<void> {
         stepPhysics(physics);
         accumulator -= step;
       }
+      flushQueuedHeroCommand();
     }
 
     updateDummies(dummies, dt);
