@@ -42,6 +42,8 @@ export type StrikeClock = {
   buffered: () => boolean;
   tickBuffer: (dt: number) => void;
   tick: (dt: number) => StrikeTick;
+  /** End recover now so a buffered chain link can start. */
+  cancelRecover: () => boolean;
   /** True the first time this target is struck this swing. */
   claimHit: (target: Damageable) => boolean;
   hitCount: () => number;
@@ -127,6 +129,11 @@ export function createStrikeClock(): StrikeClock {
         out.ended = true;
       }
       return out;
+    },
+    cancelRecover() {
+      if (phase !== 'recover') return false;
+      clearSwing();
+      return true;
     },
     claimHit(target) {
       if (hit.has(target)) return false;

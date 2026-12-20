@@ -20,6 +20,7 @@ export type HeroMeleeBegin = {
   clip: OneShotName;
   timeScale: number;
   endAt: number;
+  fadeIn: number;
 };
 
 export type HeroMelee = {
@@ -71,6 +72,8 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   const clock = createStrikeClock();
   const cycle = CONFIG.combat.meleeCycle;
   let cycleStep = -1;
+  let chainIndex = 0;
+  let chainSwingIndex = 0;
   let cycleResetTimer = 0;
   let plantLeft = 0;
   let brakeX = 0;
@@ -85,12 +88,17 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     nextBrakeX: number,
     nextBrakeZ: number,
   ): HeroMeleeBegin | null => {
-    const steps = meleePoolSteps(isHeavy());
-    const next = nextMeleePoolIndex(cycleStep, steps.length);
+    const heavy = isHeavy();
+    const steps = heavy ? meleePoolSteps(true) : cycle.lightChain;
+    const next = heavy
+      ? nextMeleePoolIndex(cycleStep, steps.length)
+      : chainIndex;
     const step = steps[next]!;
     const scale = durationScale > 0 ? durationScale : 1;
     if (!clock.tryBegin(next, step, scale)) return null;
     cycleStep = next;
+    chainSwingIndex = next;
+    if (!heavy) chainIndex = (next + 1) % steps.length;
     activeStep = step;
     cycleResetTimer = 0;
     plantLeft = cycle.plantMs / 1000;
@@ -105,6 +113,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       clip: step.clip,
       timeScale,
       endAt: step.clipRecoverAt,
+      fadeIn: heavy || next === 0 ? 0.06 : 0.04,
     };
   };
 
@@ -132,6 +141,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
         if (cycleResetTimer <= 0) {
           cycleResetTimer = 0;
           cycleStep = -1;
+          chainIndex = 0;
         }
       }
     },
@@ -155,6 +165,23 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       if (out.enteredRecover && missArmed && clock.hitCount() === 0) {
         events.push({ kind: 'miss', source: 'mainCharacter' });
         missArmed = false;
+      }
+      const chain = cycle.lightChain;
+      const canCancel =
+        !isHeavy() &&
+        chainSwingIndex < chain.length - 1 &&
+        clock.phase() === 'recover' &&
+        clock.buffered() &&
+        activeStep !== null;
+      if (canCancel) {
+        const recoverSec = (activeStep!.recoverMs / 1000) * swingScale;
+        const cancelAfter = Math.max(
+          0,
+          recoverSec - cycle.recoverCancelMs / 1000,
+        );
+        if (clock.elapsed() >= cancelAfter && clock.cancelRecover()) {
+          out.ended = true;
+        }
       }
       if (out.ended) {
         cycleResetTimer = cycle.resetSec;
@@ -248,7 +275,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       animator.playFull(began.clip, {
         startAt: 0,
         timeScale: began.timeScale,
-        fadeIn: 0.05,
+        fadeIn: began.fadeIn,
         fadeOut: 0.14,
         endAt: began.endAt,
       });
@@ -259,6 +286,8 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     reset() {
       clock.reset();
       cycleStep = -1;
+      chainIndex = 0;
+      chainSwingIndex = 0;
       activeStep = null;
       cycleResetTimer = 0;
       plantLeft = 0;
