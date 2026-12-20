@@ -350,6 +350,34 @@
       "runtimeScale": 0.7744,
       "notes": "KayKit shield_round \u2192 shieldHeight=0.58m (hostile brace read)"
     },
+    "shipped-shield-square": {
+      "path": "apps/game/public/models/weapons/shield_square.gltf",
+      "nativeHeight": 1.1929,
+      "targetKey": "shieldHeight",
+      "runtimeScale": 0.4862,
+      "notes": "KayKit shield_square \u2192 shieldHeight=0.58m"
+    },
+    "shipped-shield-spikes": {
+      "path": "apps/game/public/models/weapons/shield_spikes.gltf",
+      "nativeHeight": 1.037,
+      "targetKey": "shieldHeight",
+      "runtimeScale": 0.5593,
+      "notes": "KayKit shield_spikes \u2192 shieldHeight=0.58m"
+    },
+    "shipped-shield-badge": {
+      "path": "apps/game/public/models/weapons/shield_badge.gltf",
+      "nativeHeight": 1.0216,
+      "targetKey": "shieldHeight",
+      "runtimeScale": 0.5677,
+      "notes": "KayKit shield_badge \u2192 shieldHeight=0.58m"
+    },
+    "shipped-sword-2handed": {
+      "path": "apps/game/public/models/weapons/sword_2handed.gltf",
+      "nativeHeight": 2.3658,
+      "targetKey": "swordLength",
+      "runtimeScale": 0.4648,
+      "notes": "KayKit sword_2handed \u2192 ~1.10m blade read (1.1/2.3658)"
+    },
     "shipped-bow-with-string": {
       "path": "apps/game/public/models/weapons/bow_withString.gltf",
       "nativeHeight": 1.9837,

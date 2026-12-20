@@ -133,6 +133,18 @@ export type MeleeCycleStep = {
 /** Starting-squad fight role. Hired Rogues stay `fighter` with the full 1H pool. */
 export type SquadRole = 'fighter' | 'archer' | 'mage';
 
+/** Hold fighter opener — `Melee_Block_Attack` windows (not a melee pool clip). */
+export type HoldBlockAttackStep = {
+  windupMs: number;
+  activeMs: number;
+  recoverMs: number;
+  stepDistanceM: number;
+  damageScale: number;
+  clipStrikeAt: number;
+  clipRecoverAt: number;
+  clipTimeScale: number;
+};
+
 export type RangedWindupClip =
   | 'bowDraw'
   | 'bowDrawUp'
@@ -185,6 +197,21 @@ export type MeleeCycleConfig = {
   twoHandSteps: readonly MeleeCycleStep[];
 };
 
+/** Radians, applied after fitHeight on the hand socket. */
+export type WeaponGripEuler = {
+  x: number;
+  y: number;
+  z: number;
+};
+
+/** Socket grip for squad bow / staff, plus nocked-arrow local offset (fitted metres). */
+export type WeaponGripConfig = {
+  bowEuler: WeaponGripEuler;
+  staffEuler: WeaponGripEuler;
+  /** Local offset on the fitted bow where the nocked arrow sits. */
+  bowNockLocal: Vec3;
+};
+
 export type CombatConfig = {
   saberRange: number;
   /** Min facing·toward-target on XZ (1 = dead ahead). */
@@ -192,10 +219,17 @@ export type CombatConfig = {
   saberDamage: number;
   /** HP damage of an ally's first contact after a Charge order. */
   chargeDamage: number;
+  weaponGrip: WeaponGripConfig;
   /** F / LMB picks a random clip from the weapon-class pool. */
   meleeCycle: MeleeCycleConfig;
   /** Starting Knight fighters — sword swings only (no kick / punch / jump chop). */
   fighterMeleeSteps: readonly MeleeCycleStep[];
+  /** Hold fighters open the first swing after idle with this riposte. */
+  holdBlockAttack: HoldBlockAttackStep;
+  /** Ally melee plant when nearly stopped in range (ms). */
+  allyPlantMs: number;
+  /** Speed at/below which an in-range ally plants for `playFull` (m/s). */
+  allyPlantSpeed: number;
   archerSteps: readonly RangedCycleStep[];
   mageSteps: readonly RangedCycleStep[];
   squadRoles: Record<SquadRole, SquadRoleCombat>;
@@ -281,6 +315,8 @@ export type EnemyConfig = {
   /** Local obstacle whisker length (m). */
   steerWhiskerLength: number;
   archetypes: Record<HostileArchetype, HostileArchetypeConfig>;
+  /** Fort-yard peace loop (patrol / post / brace). */
+  duty: HostileDutyConfig;
 };
 
 export type DestructiblesConfig = {
@@ -441,6 +477,49 @@ export type Vec2XZ = {
 
 export type HostileArchetype = 'shieldGuard' | 'twoHandBrute' | 'lightRaider';
 
+export type HostileLoadoutId =
+  | 'guard_round'
+  | 'guard_square'
+  | 'guard_spikes'
+  | 'guard_badge'
+  | 'brute_axe'
+  | 'brute_sword2h'
+  | 'raider_rogue'
+  | 'raider_hooded';
+
+/** Cyclical duty kinds at the fort band (mirrors hub activities). */
+export type HostileDutyKind =
+  | 'patrol'
+  | 'post'
+  | 'pace'
+  | 'skirmish'
+  | 'lookout'
+  | 'drill';
+
+/** Authored fort-yard duty POI (Y from heightfield at runtime). */
+export type HostileDutyPoi = {
+  id: string;
+  kind: HostileDutyKind;
+  x: number;
+  z: number;
+  /** World yaw the guard faces while acting (radians). */
+  faceYaw: number;
+  /** Act duration range [min, max] seconds. */
+  durationSec: readonly [number, number];
+  /** When true, only one guard may occupy this post. */
+  exclusive?: boolean;
+};
+
+export type HostileDutyConfig = {
+  /** Standing post / lookout travel speed (m/s). */
+  postSpeed: number;
+  /** Patrol / pace / skirmish leg speed (m/s). */
+  patrolSpeed: number;
+  /** Face threat before chase after alert or neighbour wake. */
+  alertLingerSec: number;
+  posts: readonly HostileDutyPoi[];
+};
+
 export type HostileCharacterMesh = 'knight' | 'rogue' | 'rogueHooded';
 
 export type HostileAttackClipKey = 'chop' | 'stab2h' | 'dualSlice';
@@ -464,6 +543,13 @@ export type HostileArchetypeConfig = {
 
 export type HostileSpawn = Vec2XZ & {
   archetype?: HostileArchetype;
+  loadout?: HostileLoadoutId;
+  /** Primary duty kind + POI preference. */
+  duty?: HostileDutyKind;
+  /** Rotating kinds after each completed act leg. */
+  schedule?: readonly HostileDutyKind[];
+  /** Resume here after leash (defaults to nearest post for `duty`). */
+  homePostId?: string;
 };
 
 /** Stage 2c gate skirmish layout (one objective on the hub→fort strip). */
@@ -752,6 +838,26 @@ export type PartyConfig = {
   formMinKeepSpeed: number;
   /** Hold line relocate / drift with Hetman (m/s). */
   holdShuffle: number;
+  /** Ally XZ accel toward desired speed (m/s²). */
+  allyAccel: number;
+  /** Ally XZ brake toward a slower / zero speed (m/s²). */
+  allyBrake: number;
+  /** Shared Rig_Medium loco: below this → idle (m/s). */
+  locoWalkSpeed: number;
+  /** Shared Rig_Medium loco: at/above this → run (m/s). */
+  locoRunSpeed: number;
+  /** Shared loco gait crossfade duration (s). */
+  locoFadeSec: number;
+  /** Authored walk / walk-back ground pace for mixer timeScale (m/s). */
+  locoAuthoredWalk: number;
+  /** Authored run / runBow ground pace for mixer timeScale (m/s). */
+  locoAuthoredRun: number;
+  /** Authored strafe ground pace for mixer timeScale (m/s). */
+  locoAuthoredStrafe: number;
+  locoTimeScaleMin: number;
+  locoTimeScaleMax: number;
+  /** |localZ| vs |localX| — prefer forward/back when roughly equal. */
+  locoAxisBias: number;
   /** Charge seek after dodge — combat jog, below hero walk (m/s). */
   chargeJog: number;
   /** Charge dodge-window forward burst as fraction of chargeJog. */

@@ -231,6 +231,38 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(combat.aimAssistRange > 0 && combat.meleeMaxDy > 0)) {
     fail('combat aimAssistRange/meleeMaxDy must be > 0');
   }
+  if (!(combat.allyPlantMs >= 40 && combat.allyPlantMs <= 150)) {
+    fail('combat.allyPlantMs must be in 40..150');
+  }
+  if (!(combat.allyPlantSpeed > 0 && combat.allyPlantSpeed <= 1.2)) {
+    fail('combat.allyPlantSpeed must be in (0, 1.2]');
+  }
+  {
+    const step = combat.holdBlockAttack;
+    if (!(step.windupMs >= 180 && step.windupMs <= 400)) {
+      fail('combat.holdBlockAttack windupMs must be in 180..400');
+    }
+    if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.stepDistanceM >= 0)) {
+      fail('combat.holdBlockAttack active/recover/step invalid');
+    }
+    if (!(step.damageScale > 0 && step.damageScale <= 2)) {
+      fail('combat.holdBlockAttack damageScale out of range');
+    }
+    if (
+      !(
+        step.clipStrikeAt > 0 &&
+        step.clipRecoverAt > step.clipStrikeAt &&
+        step.clipTimeScale > 0 &&
+        step.clipTimeScale <= 3
+      )
+    ) {
+      fail('combat.holdBlockAttack clip window invalid');
+    }
+    const impliedWindup = step.clipStrikeAt / step.clipTimeScale;
+    if (Math.abs(impliedWindup - step.windupMs / 1000) > 0.02) {
+      fail('combat.holdBlockAttack clipTimeScale must land clipStrikeAt at windupMs');
+    }
+  }
   if (!(combat.allyDamage >= 0 && combat.allyCooldown > 0)) {
     fail('combat allyDamage/allyCooldown invalid');
   }
@@ -279,8 +311,8 @@ export function assertGameConfig(config: GameConfig): void {
       }
       if (seen.has(step.id)) fail(`combat.${name} duplicate step ${step.id}`);
       seen.add(step.id);
-      if (!(step.windupMs >= 200 && step.windupMs <= 520)) {
-        fail(`combat.${name} step ${step.id} windupMs must be in 200..520`);
+      if (!(step.windupMs >= 200 && step.windupMs <= 680)) {
+        fail(`combat.${name} step ${step.id} windupMs must be in 200..680`);
       }
       if (!(step.damageScale > 0 && step.damageScale <= 2)) {
         fail(`combat.${name} step ${step.id} damageScale out of range`);
@@ -430,14 +462,77 @@ export function assertGameConfig(config: GameConfig): void {
     }
   }
 
+  const loadoutByArchetype: Record<
+    (typeof kinds)[number],
+    readonly string[]
+  > = {
+    shieldGuard: [
+      'guard_round',
+      'guard_square',
+      'guard_spikes',
+      'guard_badge',
+    ],
+    twoHandBrute: ['brute_axe', 'brute_sword2h'],
+    lightRaider: ['raider_rogue', 'raider_hooded'],
+  };
+  const dutyKinds = [
+    'patrol',
+    'post',
+    'pace',
+    'skirmish',
+    'lookout',
+    'drill',
+  ] as const;
+  const dutyCfg = enemy.duty;
+  if (!dutyCfg) fail('enemy.duty missing');
+  if (!(dutyCfg.postSpeed > 0 && dutyCfg.patrolSpeed > 0)) {
+    fail('enemy.duty speeds must be > 0');
+  }
+  if (!(dutyCfg.alertLingerSec >= 0 && dutyCfg.alertLingerSec <= 3)) {
+    fail('enemy.duty.alertLingerSec must be in [0, 3]');
+  }
+  const postIds = new Set<string>();
+  for (const p of dutyCfg.posts) {
+    if (!p.id || postIds.has(p.id)) {
+      fail('enemy.duty.posts ids must be unique non-empty strings');
+    }
+    postIds.add(p.id);
+    if (!Number.isFinite(p.x + p.z + p.faceYaw)) {
+      fail(`enemy.duty.posts.${p.id} position/yaw must be finite`);
+    }
+    if (
+      !dutyKinds.includes(p.kind as (typeof dutyKinds)[number])
+    ) {
+      fail(`enemy.duty.posts.${p.id} kind invalid`);
+    }
+    const [lo, hi] = p.durationSec;
+    if (!(lo > 0 && hi >= lo && hi <= 120)) {
+      fail(`enemy.duty.posts.${p.id} durationSec invalid`);
+    }
+  }
   if (encounter.hostiles.length < 1) fail('encounter.hostiles must be non-empty');
   for (const h of encounter.hostiles) {
     if (!Number.isFinite(h.x + h.z)) fail('encounter.hostiles entries must be finite');
-    if (
-      h.archetype !== undefined &&
-      !kinds.includes(h.archetype as (typeof kinds)[number])
-    ) {
+    const arch = (h.archetype ?? 'shieldGuard') as (typeof kinds)[number];
+    if (!kinds.includes(arch)) {
       fail('encounter.hostiles archetype must be shieldGuard|twoHandBrute|lightRaider');
+    }
+    if (h.loadout !== undefined) {
+      const allowed = loadoutByArchetype[arch];
+      if (!allowed.includes(h.loadout)) {
+        fail(`encounter.hostiles loadout ${h.loadout} invalid for ${arch}`);
+      }
+    }
+    if (h.duty !== undefined && !dutyKinds.includes(h.duty)) {
+      fail('encounter.hostiles duty kind invalid');
+    }
+    if (h.schedule) {
+      for (const k of h.schedule) {
+        if (!dutyKinds.includes(k)) fail('encounter.hostiles schedule kind invalid');
+      }
+    }
+    if (h.homePostId !== undefined && !postIds.has(h.homePostId)) {
+      fail(`encounter.hostiles homePostId ${h.homePostId} unknown`);
     }
   }
   for (const d of encounter.dummies) {
@@ -1026,12 +1121,60 @@ export function assertGameConfig(config: GameConfig): void {
     fail('party.formWalk > 0 and formCatchUp >= formWalk');
   }
   if (
-    !(party.formMinKeepSpeed >= 0.45 && party.formMinKeepSpeed <= party.formWalk)
+    !(
+      party.formMinKeepSpeed >= party.locoWalkSpeed &&
+      party.formMinKeepSpeed <= party.formWalk
+    )
   ) {
-    fail('party.formMinKeepSpeed must be in [0.45, formWalk]');
+    fail('party.formMinKeepSpeed must be in [locoWalkSpeed, formWalk]');
   }
   if (!(party.holdShuffle > 0 && party.holdShuffle <= party.formWalk)) {
     fail('party.holdShuffle must be in (0, formWalk]');
+  }
+  if (!(party.allyAccel >= 8 && party.allyAccel <= 40)) {
+    fail('party.allyAccel must be in 8..40');
+  }
+  if (!(party.allyBrake >= party.allyAccel && party.allyBrake <= 60)) {
+    fail('party.allyBrake must be in [allyAccel, 60]');
+  }
+  if (!(party.locoWalkSpeed > 0.2 && party.locoWalkSpeed < 1)) {
+    fail('party.locoWalkSpeed must be in (0.2, 1)');
+  }
+  if (
+    !(
+      party.locoRunSpeed > party.locoWalkSpeed &&
+      party.locoRunSpeed < party.formCatchUp
+    )
+  ) {
+    fail('party.locoRunSpeed must be in (locoWalkSpeed, formCatchUp)');
+  }
+  if (!(party.locoFadeSec >= 0.08 && party.locoFadeSec <= 0.4)) {
+    fail('party.locoFadeSec must be in 0.08..0.4');
+  }
+  if (
+    !(
+      party.locoAuthoredWalk > 0 &&
+      party.locoAuthoredRun > party.locoAuthoredWalk &&
+      party.locoAuthoredStrafe > 0
+    )
+  ) {
+    fail('party loco authored paces invalid');
+  }
+  if (
+    !(
+      party.locoTimeScaleMin > 0 &&
+      party.locoTimeScaleMin < 1 &&
+      party.locoTimeScaleMax > 1 &&
+      party.locoTimeScaleMax <= 2
+    )
+  ) {
+    fail('party locoTimeScaleMin/Max invalid');
+  }
+  if (!(party.locoAxisBias >= 1 && party.locoAxisBias <= 1.4)) {
+    fail('party.locoAxisBias must be in 1..1.4');
+  }
+  if (!(combat.allyPlantSpeed > party.locoWalkSpeed)) {
+    fail('combat.allyPlantSpeed must be > party.locoWalkSpeed');
   }
   if (!(party.chargeJog > 0 && party.chargeJog < party.formWalk)) {
     fail('party.chargeJog must be in (0, formWalk)');
