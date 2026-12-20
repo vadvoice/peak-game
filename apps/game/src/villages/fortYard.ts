@@ -9,7 +9,7 @@ import {
 import { loadGltf, temperPlasterMaterials } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import { sampleHeight } from '../world/landform';
-import { mountSolid } from '../world/seatSolid';
+import { placeOnGround, solidify } from '../world/seatSolid';
 import type { HeightSampler } from '../world/types';
 
 const PALISADE_URL: Record<FortPalisadeKind, string> = {
@@ -89,28 +89,31 @@ export async function createFortYard(
         if (/door/i.test(obj.name)) obj.visible = false;
       });
     }
-    mountSolid(physics, mesh, root, {
+    const targetHeight = targetHeightFor(PALISADE_ASSET[piece.kind], CONFIG.world);
+    placeOnGround(mesh, root, {
       x: piece.x,
       z: piece.z,
       rotY: piece.rotY,
-      targetHeight: targetHeightFor(PALISADE_ASSET[piece.kind], CONFIG.world),
-      sampler,
-      membership: Layers.GROUND,
-      mode: 'conform',
+      targetHeight,
     });
+    if (piece.runScale != null && piece.runScale !== 1) {
+      mesh.scale.z *= piece.runScale;
+    }
+    solidify(physics, mesh, sampler, Layers.GROUND, { mode: 'conform' });
   }
 
   for (const b of fort.buildings) {
     const tableH = targetHeightFor(BUILDING_ASSET[b.kind], CONFIG.world);
     const targetHeight =
       b.kind === 'well' ? 2.0 : tableH * (b.heightScale ?? 1);
-    mountSolid(physics, clone(BUILDING_URL[b.kind]), root, {
+    const mesh = clone(BUILDING_URL[b.kind]);
+    placeOnGround(mesh, root, {
       x: b.x,
       z: b.z,
       rotY: b.rotY,
       targetHeight,
-      sampler,
-      membership: Layers.PROP,
+    });
+    solidify(physics, mesh, sampler, Layers.PROP, {
       colliderBounds: b.kind === 'well' ? undefined : 'building',
     });
   }

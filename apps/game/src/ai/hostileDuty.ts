@@ -26,6 +26,8 @@ export type HostileDutyState = {
   lastZ: number;
   /** Resume target after leash / disengage. */
   homePostId: string;
+  followPatrolRoute: boolean;
+  patrolRouteIndex: number;
 };
 
 const ARRIVE_R = 0.55;
@@ -85,6 +87,35 @@ function pickPoi(
   return null;
 }
 
+function patrolRoute(): readonly string[] {
+  return CONFIG.enemy.duty.patrolRoute;
+}
+
+function nextRouteIndex(homePostId: string): number {
+  const route = patrolRoute();
+  if (route.length === 0) return 0;
+  const i = route.indexOf(homePostId);
+  return i < 0 ? 0 : (i + 1) % route.length;
+}
+
+function pickPatrolRoutePoi(
+  state: HostileDutyState,
+  owner: number,
+  book: ActivitySlotBook,
+): HostileDutyPoi | null {
+  const route = patrolRoute();
+  if (route.length === 0) return null;
+  for (let n = 0; n < route.length; n++) {
+    const id = route[state.patrolRouteIndex % route.length]!;
+    state.patrolRouteIndex = (state.patrolRouteIndex + 1) % route.length;
+    const poi = posts().find((p) => p.id === id);
+    if (!poi) continue;
+    if (poi.exclusive && !book.tryReserve(poi.id, owner)) continue;
+    return poi;
+  }
+  return null;
+}
+
 function nearestPostId(homeX: number, homeZ: number): string {
   let best = posts()[0]?.id ?? 'yard_front';
   let bestD = Infinity;
@@ -113,6 +144,7 @@ export function createHostileDutyState(
   const homePostId =
     spawn.homePostId ?? nearestPostId(spawn.x, spawn.z);
   const homePoi = posts().find((p) => p.id === homePostId);
+  const followPatrolRoute = spawn.followPatrolRoute === true;
   return {
     phase: 'travel',
     schedule,
@@ -127,6 +159,8 @@ export function createHostileDutyState(
     lastX: spawn.x,
     lastZ: spawn.z,
     homePostId,
+    followPatrolRoute,
+    patrolRouteIndex: followPatrolRoute ? nextRouteIndex(homePostId) : 0,
   };
 }
 
@@ -172,12 +206,15 @@ function tryAssignNext(
   kind: HostileDutyKind,
   preferHome = false,
 ): boolean {
-  const poi = pickPoi(
-    kind,
-    owner,
-    book,
-    preferHome ? state.homePostId : undefined,
-  );
+  const poi =
+    kind === 'patrol' && state.followPatrolRoute && !preferHome
+      ? pickPatrolRoutePoi(state, owner, book)
+      : pickPoi(
+          kind,
+          owner,
+          book,
+          preferHome ? state.homePostId : undefined,
+        );
   if (!poi) {
     abandonCurrent(state, owner, book);
     const patrol = poisOf('patrol');
@@ -210,6 +247,9 @@ export function resumeHostileDutyHome(
     if (home.exclusive) book.tryReserve(home.id, owner);
     beginTravelTo(state, home);
     state.actKind = home.kind;
+    if (state.followPatrolRoute) {
+      state.patrolRouteIndex = nextRouteIndex(state.homePostId);
+    }
     return;
   }
   state.actKind = state.schedule[0]!;
