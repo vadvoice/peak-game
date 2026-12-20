@@ -1,5 +1,9 @@
 import devPorts from '@peak/game-config/dev-ports.json' with { type: 'json' };
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   server: {
@@ -9,5 +13,11 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    rollupOptions: {
+      input: {
+        main: path.resolve(rootDir, 'index.html'),
+        arena: path.resolve(rootDir, 'arena.html'),
+      },
+    },
   },
 });
