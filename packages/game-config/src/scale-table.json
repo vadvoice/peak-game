@@ -457,66 +457,66 @@
     },
     "shipped-animal-deer": {
       "path": "apps/game/public/models/animals/Deer.gltf",
-      "nativeHeight": 1.53,
+      "nativeHeight": 4.2741,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.915,
-      "notes": "Fit via CONFIG.fauna.species.deer.heightM (1.35m) at runtime"
+      "runtimeScale": 0.3463,
+      "notes": "Fit via CONFIG.fauna.species.deer.heightM (1.48m AABB, ears) at runtime; withers ~1.06m"
     },
     "shipped-animal-stag": {
       "path": "apps/game/public/models/animals/Stag.gltf",
-      "nativeHeight": 2.11,
+      "nativeHeight": 5.3782,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.735,
-      "notes": "Fit via CONFIG.fauna.species.stag.heightM (1.55m) at runtime"
+      "runtimeScale": 0.3719,
+      "notes": "Fit via CONFIG.fauna.species.stag.heightM (2.0m AABB, antlers) at runtime; withers ~1.22m"
     },
     "shipped-animal-fox": {
       "path": "apps/game/public/models/animals/Fox.gltf",
-      "nativeHeight": 0.78,
+      "nativeHeight": 2.6666,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.705,
-      "notes": "Fit via CONFIG.fauna.species.fox.heightM (0.55m) at runtime"
+      "runtimeScale": 0.2325,
+      "notes": "Fit via CONFIG.fauna.species.fox.heightM (0.62m) at runtime"
     },
     "shipped-animal-wolf": {
       "path": "apps/game/public/models/animals/Wolf.gltf",
-      "nativeHeight": 1.05,
+      "nativeHeight": 2.6739,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.876,
-      "notes": "Fit via CONFIG.fauna.species.wolf.heightM (0.92m) at runtime"
+      "runtimeScale": 0.4114,
+      "notes": "Fit via CONFIG.fauna.species.wolf.heightM (1.10m) at runtime; withers ~0.91m"
     },
     "shipped-animal-husky": {
       "path": "apps/game/public/models/animals/Husky.gltf",
-      "nativeHeight": 0.88,
+      "nativeHeight": 3.1825,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.705,
-      "notes": "Fit via CONFIG.fauna.species.husky.heightM (0.62m) at runtime"
+      "runtimeScale": 0.22,
+      "notes": "Fit via CONFIG.fauna.species.husky.heightM (0.7m) at runtime"
     },
     "shipped-animal-shiba": {
       "path": "apps/game/public/models/animals/ShibaInu.gltf",
-      "nativeHeight": 0.72,
+      "nativeHeight": 3.0865,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.667,
-      "notes": "Fit via CONFIG.fauna.species.shiba.heightM (0.48m) at runtime"
+      "runtimeScale": 0.175,
+      "notes": "Fit via CONFIG.fauna.species.shiba.heightM (0.54m) at runtime"
     },
     "shipped-animal-cow": {
       "path": "apps/game/public/models/animals/Cow.gltf",
-      "nativeHeight": 1.62,
+      "nativeHeight": 4.5867,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.833,
-      "notes": "Fit via CONFIG.fauna.species.cow.heightM (1.35m) at runtime"
+      "runtimeScale": 0.3576,
+      "notes": "Fit via CONFIG.fauna.species.cow.heightM (1.64m AABB ≈ back) at runtime"
     },
     "shipped-animal-horse": {
       "path": "apps/game/public/models/animals/Horse.gltf",
-      "nativeHeight": 1.95,
+      "nativeHeight": 4.8239,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.769,
-      "notes": "Fit via CONFIG.fauna.species.horse.heightM (1.5m) at runtime"
+      "runtimeScale": 0.4561,
+      "notes": "Fit via CONFIG.fauna.species.horse.heightM (2.20m AABB, ears) at runtime; withers ~1.64m vs Hetman 1.6m"
     },
     "shipped-animal-alpaca": {
       "path": "apps/game/public/models/animals/Alpaca.gltf",
-      "nativeHeight": 1.28,
+      "nativeHeight": 5.3062,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.82,
-      "notes": "Fit via CONFIG.fauna.species.alpaca.heightM (1.05m) at runtime"
+      "runtimeScale": 0.2789,
+      "notes": "Fit via CONFIG.fauna.species.alpaca.heightM (1.48m AABB, ears/neck) at runtime; withers ~0.80m"
     },
     "shipped-campfire-stones": {
       "path": "apps/game/public/models/nature/campfire_stones.glb",
@@ -534,10 +534,10 @@
     },
     "shipped-animal-donkey": {
       "path": "apps/game/public/models/animals/Donkey.gltf",
-      "nativeHeight": 1.38,
+      "nativeHeight": 3.9538,
       "targetKey": "allyHeight",
-      "runtimeScale": 0.833,
-      "notes": "Fit via CONFIG.fauna.species.donkey.heightM (1.15m) at runtime"
+      "runtimeScale": 0.3794,
+      "notes": "Fit via CONFIG.fauna.species.donkey.heightM (1.50m AABB, ears) at runtime; withers ~1.11m"
     }
   },
   "colliders": {

@@ -29,6 +29,7 @@
 - **Khutir hub dress (2026-12-16):** Hire clearing = well + ~5 izbas + market/lumbermill + farm plots + Kenney crops + Quaternius clutter; wider stamp/clear; ambient life POIs kept. Basement west-croft plank rings live in `CONFIG.hub.fences`.
 - **Hub farm densify (2026-12-16):** West crofts (east dropped: river bank at hub z failed the channel test); Kenney wheat A, corn, turnip, melon, leafs shipped. Crops use `visible` PROP + soft candy (`dirtRow` dress-only). West-croft plank rings ship in `CONFIG.hub.fences`.
 - **Forest fauna (2026-12-16):** Full Quaternius UAA — forest band (deer/stag/fox/wolf/husky/shiba) + hub livestock (cow/horse/alpaca/donkey); alert/return + temperament AI; atmosphere only — [fauna-behaviour-rules](docs/fauna-behaviour-rules.md).
+- **Fauna height retune (2026-12-20):** Species `heightM` + capsules retuned from GLTF withers vs Hetman 1.6 m — horse AABB 2.20 m (withers ~1.64 m), cow 1.64, stag 2.00 (antlers), donkey 1.50, alpaca 1.48; deer/canines held where back-line already read realistic.
 - **Village NPC hire (2026-12-16):** Well-volume hire removed; Rogue / Rogue_Hooded wander NPCs at hub; `E` nearest villager promotes into squad (keeps mesh + sword).
 - **Hub ambient life (2026-12-16):** Separate ambient-only NPCs cycle walk / blacksmith / horseCare (wagon) / bench relax with KayKit activity clips; hire wanderers unchanged.
 - **M1 choke Follow (2026-12-13):** Superseded for formation shape by keep-up flock (2026-12-16); trail retained as blocked-path / stuck fallback only; player↔ally still non-colliding.

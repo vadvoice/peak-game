@@ -76,7 +76,7 @@ stateDiagram-v2
 
 ## 5. Presentation
 
-- **LAW:** Fit visual height from species `heightM` / scale-table; warm-autumn material tint (flat Quaternius colors — no new textures).
+- **LAW:** Fit visual height from species `heightM` / scale-table; `heightM` is the fitted mesh Y AABB (ears/antlers included). Quaternius livestock carry a tall neck, so AABB sits well above withers — horse 2.20 m / cow 1.64 m / donkey 1.50 m / alpaca 1.48 m put withers near realistic vs Hetman 1.6 m (horse withers ~1.64 m). Stag 2.00 m keeps the body above deer after antlers. Warm-autumn material tint (flat Quaternius colors — no new textures).
 - **LAW:** Skip camera collision on fauna meshes (`skipCameraCollision`).
 
 ## 6. Acceptance (host)
