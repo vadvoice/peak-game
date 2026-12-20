@@ -40,6 +40,7 @@ export type ResolvedHostileProfile = {
   weaponAttach: HostileWeaponAttach;
   dualWield1h: boolean;
   attackClip: OneShotName;
+  meleeSteps: (typeof CONFIG.enemy.archetypes)[HostileArchetype]['meleeSteps'];
   canBlock: boolean;
   guardDamageScale: number;
   guardBlockDot: number;
@@ -64,13 +65,14 @@ export function resolveHostileProfile(
     shieldVariant: loadout.shield,
     weaponAttach: loadout.weapon,
     dualWield1h: loadout.dualWield1h,
-    attackClip: loadout.attackClip,
+    attackClip: row.meleeSteps[0]?.clip ?? loadout.attackClip,
+    meleeSteps: row.meleeSteps,
     canBlock: row.canBlock,
     guardDamageScale: row.guardDamageScale,
     guardBlockDot: row.guardBlockDot,
     maxHp: base.maxHp * row.maxHpMult,
     moveSpeed: base.moveSpeed * row.moveSpeedMult,
-    windupMs: base.windupMs * row.windupMsMult,
+    windupMs: row.meleeSteps[0]?.windupMs ?? base.windupMs,
     attackDamage: base.attackDamage * row.attackDamageMult,
   };
 }

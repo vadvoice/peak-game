@@ -21,14 +21,7 @@ import {
 } from '../ai/enemyBrain';
 import { enableShadows, fitHeightFeetOnGround } from '../assets/loadGltf';
 import type { CombatEvents } from '../combat/events';
-import {
-  emitMeleeOutcome,
-  NO_HIT,
-  sweepCone,
-  type Damageable,
-  type HitResult,
-  type MeleeHit,
-} from '../combat/melee';
+import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
 import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
@@ -50,6 +43,16 @@ import {
   loadHostileCharacterMesh,
   resolveHostileProfile,
 } from './hostileArchetype';
+import {
+  beginHostileString,
+  cancelHostileMelee,
+  hostileMeleeActive,
+  hostileMeleeWindupLeft,
+  hostileMeleeWindupMs,
+  resetHostileMelee,
+  tickHostileMelee,
+  type HostileMeleeHost,
+} from './hostileMelee';
 
 export type Enemy = Damageable & {
   id: number;
@@ -68,8 +71,6 @@ export type Enemy = Damageable & {
   horizontalSpeed: number;
   /** Single ground ring: hostile read + HP remainder (arc angle). */
   lifeRing: THREE.Mesh;
-  /** Ground sector telegraph during windup. */
-  telegraph: THREE.Mesh;
   update: (
     dt: number,
     party: readonly PartyTarget[],
@@ -89,17 +90,6 @@ export type Enemy = Damageable & {
 let enemyId = 0;
 
 const LIFE_RING_COLOR = new THREE.Color(0xb3261e);
-const TELEGRAPH_COLOR = new THREE.Color(0xff3a2a);
-
-function windupClipTimeScale(
-  cfg: (typeof CONFIG)['enemy'],
-  windupMs: number,
-): number {
-  const ac = cfg.attackClip;
-  const override = (ac as { clipTimeScale?: number }).clipTimeScale;
-  if (override !== undefined && override > 0) return override;
-  return (ac.clipStrikeAt - ac.clipStartAt) / (windupMs / 1000);
-}
 
 function makeLifeRing(): THREE.Mesh {
   const mesh = new THREE.Mesh(
@@ -158,25 +148,16 @@ function hostileBodyY(
   );
 }
 
-function makeTelegraphSector(range: number, coneDot: number): THREE.Mesh {
-  // coneDot = cos(halfAngle) → halfAngle
-  const half = Math.acos(THREE.MathUtils.clamp(coneDot, -1, 1));
-  const geo = new THREE.CircleGeometry(range, 16, -half, half * 2);
-  const mat = new THREE.MeshBasicMaterial({
-    color: TELEGRAPH_COLOR,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.05;
-  mesh.visible = false;
-  mesh.renderOrder = 9;
-  mesh.raycast = () => {};
-  mesh.userData.skipCameraCollision = true;
-  return mesh;
+function targetFacingYaw(target: PartyTarget): number | null {
+  const yaw = (target as { yaw?: number | (() => number) }).yaw;
+  if (typeof yaw === 'function') return yaw();
+  if (typeof yaw === 'number') return yaw;
+  return null;
+}
+
+function approach(current: number, target: number, maxDelta: number): number {
+  if (current < target) return Math.min(target, current + maxDelta);
+  return Math.max(target, current - maxDelta);
 }
 
 export async function createEnemy(
@@ -243,8 +224,6 @@ export async function createEnemy(
   mesh.add(visual);
   const lifeRing = makeLifeRing();
   mesh.add(lifeRing);
-  const telegraph = makeTelegraphSector(cfg.attackRange, cfg.attackConeDot);
-  mesh.add(telegraph);
   mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
@@ -282,11 +261,25 @@ export async function createEnemy(
   let alive = true;
   let isBlocking = false;
   let horizontalSpeed = 0;
+  let chaseVx = 0;
+  let chaseVz = 0;
   let corpseTimer = 0;
   let recycled = false;
   const corpseFadeMats: THREE.MeshStandardMaterial[] = [...flashMaterials, ...swordMats];
-  const hitScratch: Damageable[] = [];
-  let recoverAnimStarted = false;
+  let lastTokens: AttackTokens | null = null;
+
+  const meleeHost: HostileMeleeHost = {
+    id,
+    archetype,
+    animator,
+    brain,
+    profile,
+    yaw: () => yaw,
+    setYaw: (next) => {
+      yaw = next;
+    },
+    position: () => body.translation(),
+  };
 
   const bodyYHome = (): number => hostileBodyY(brain.homeX, brain.homeZ, cfg);
 
@@ -321,25 +314,16 @@ export async function createEnemy(
     }
   };
 
-  const setTelegraph = (active: boolean, progress: number): void => {
-    telegraph.visible = active;
-    const mat = telegraph.material as THREE.MeshBasicMaterial;
-    mat.opacity = active ? 0.15 + progress * 0.55 : 0;
-    for (const matFlash of flashMaterials) {
-      if (active) {
-        matFlash.emissive.setHex(0xff2200);
-        matFlash.emissiveIntensity = 0.3 + progress * 1.1;
-      }
-    }
-  };
-
-  const clearTelegraph = (): void => {
-    setTelegraph(false, 0);
+  const clearTell = (): void => {
     setSwordGlint(0);
     for (const mat of flashMaterials) {
       mat.emissive.setHex(0x000000);
       mat.emissiveIntensity = 0;
     }
+  };
+
+  const releaseToken = (): void => {
+    lastTokens?.release(id);
   };
 
   const setBlocking = (on: boolean): void => {
@@ -392,6 +376,37 @@ export async function createEnemy(
     setLinvelXZ(steered.vx, steered.vz);
   };
 
+  const rampChase = (
+    desiredVx: number,
+    desiredVz: number,
+    dt: number,
+    lookAhead = 0,
+  ): void => {
+    const desiredSp = Math.hypot(desiredVx, desiredVz);
+    const curSp = Math.hypot(chaseVx, chaseVz);
+    const rate = desiredSp + 1e-4 < curSp ? cfg.brake : cfg.accel;
+    const nextSp = approach(curSp, desiredSp, rate * Math.max(dt, 1e-4));
+    if (desiredSp < 0.05) {
+      if (curSp < 0.05) {
+        chaseVx = 0;
+        chaseVz = 0;
+      } else {
+        const s = nextSp / curSp;
+        chaseVx *= s;
+        chaseVz *= s;
+      }
+    } else {
+      chaseVx = (desiredVx / desiredSp) * nextSp;
+      chaseVz = (desiredVz / desiredSp) * nextSp;
+    }
+    setLinvelSteered(chaseVx, chaseVz, lookAhead);
+    horizontalSpeed = Math.hypot(chaseVx, chaseVz);
+  };
+
+  const brakeChase = (dt: number): void => {
+    rampChase(0, 0, dt);
+  };
+
   /** Desired chase with no progress → side-slide then abandon to home. */
   const ENEMY_STUCK_DESIRED = 0.4;
   const ENEMY_STUCK_SPEED = 0.12;
@@ -423,79 +438,45 @@ export async function createEnemy(
     return 'ok';
   };
 
-  const beginWindup = (
+  const flankSlot = (
+    target: PartyTarget,
+    tx: number,
+    tz: number,
+    fromX: number,
+    fromZ: number,
+  ): { x: number; z: number } => {
+    const facing = targetFacingYaw(target);
+    const approachYaw = Math.atan2(fromX - tx, fromZ - tz);
+    let slotYaw = approachYaw;
+    if (archetype === 'lightRaider') {
+      slotYaw = (facing ?? approachYaw) + Math.PI;
+    } else if (archetype === 'shieldGuard') {
+      slotYaw = facing ?? approachYaw;
+    } else {
+      slotYaw = facing ?? approachYaw;
+    }
+    const side = id % 2 === 0 ? 1 : -1;
+    if (archetype === 'twoHandBrute') slotYaw += side * 0.18;
+    return {
+      x: tx + Math.sin(slotYaw) * cfg.ringRadius,
+      z: tz + Math.cos(slotYaw) * cfg.ringRadius,
+    };
+  };
+
+  const beginString = (
     focus: PartyTarget,
     tokens: AttackTokens,
     events: CombatEvents,
   ): boolean => {
     if (!tokens.tryClaim(id, focus)) return false;
     setBlocking(false);
-    brain.phase = 'windup';
-    brain.timer = profile.windupMs / 1000;
-    brain.focus = focus;
-    brain.strikeDone = false;
-    recoverAnimStarted = false;
-    const ac = cfg.attackClip;
-    animator.playUpper(profile.attackClip, {
-      startAt: ac.clipStartAt,
-      timeScale: windupClipTimeScale(cfg, profile.windupMs),
-      fadeIn: 0.08,
-      fadeOut: 0.12,
-      endAt: ac.clipEndAt + 4,
-    });
-    const t = body.translation();
-    events.push({
-      kind: 'windup',
-      source: 'enemy',
-      hostileArchetype: archetype,
-      x: t.x,
-      y: t.y,
-      z: t.z,
-    });
-    return true;
-  };
-
-  const resolveStrike = (events: CombatEvents): void => {
-    const t = body.translation();
-    const fx = Math.sin(yaw);
-    const fz = Math.cos(yaw);
-    const party = brain.focus ? [brain.focus] : [];
-    hitScratch.length = 0;
-    sweepCone(
-      {
-        x: t.x,
-        y: t.y,
-        z: t.z,
-        facingX: fx,
-        facingZ: fz,
-        range: cfg.attackRange,
-        coneDot: cfg.attackConeDot,
-        maxDy: CONFIG.combat.meleeMaxDy,
-      },
-      party,
-      hitScratch,
-    );
-    for (const target of hitScratch) {
-      const result = target.takeHit({
-        damage: profile.attackDamage,
-        dirX: fx,
-        dirZ: fz,
-        impulse: 8,
-        stagger: false,
-      });
-      if (!result.hit) continue;
-      const p = target.position();
-      emitMeleeOutcome(events, 'enemy', target, p, fx, fz, result, false);
-      if ((target as PartyTarget).isMainCharacter) {
-        events.push({
-          kind: 'mainCharacterHurt',
-          damage: profile.attackDamage,
-          dirX: fx,
-          dirZ: fz,
-        });
-        if (result.killed) events.push({ kind: 'mainCharacterDown' });
-      }
+    chaseVx = 0;
+    chaseVz = 0;
+    if (!beginHostileString(meleeHost, focus, events)) {
+      tokens.release(id);
+      return false;
     }
+    return true;
   };
 
   const killEnemy = (): void => {
@@ -506,7 +487,9 @@ export async function createEnemy(
     brain.timer = 0;
     brain.focus = null;
     corpseTimer = cfg.corpseDespawnSec;
-    clearTelegraph();
+    cancelHostileMelee(meleeHost);
+    releaseToken();
+    clearTell();
     setBlocking(false);
     setLifeRing(lifeRing, 0, profile.maxHp, false);
     collider.setEnabled(false);
@@ -541,7 +524,6 @@ export async function createEnemy(
     flashMaterials,
     horizontalSpeed: 0,
     lifeRing,
-    telegraph,
     get recycled() {
       return recycled;
     },
@@ -551,10 +533,12 @@ export async function createEnemy(
       const fx = Math.sin(yaw);
       const fz = Math.cos(yaw);
       const frontal = hit.dirX * fx + hit.dirZ * fz;
+      const inString = hostileMeleeActive(meleeHost);
       const chipBlock =
         isBlocking &&
         profile.canBlock &&
         !hit.stagger &&
+        !inString &&
         brain.phase !== 'windup' &&
         frontal >= profile.guardBlockDot;
       let damage = hit.damage;
@@ -573,8 +557,9 @@ export async function createEnemy(
       alertNeighbours?.(enemy);
       if (hit.stagger || brain.phase === 'windup') {
         setBlocking(false);
-        // Cancelling a windup is what makes the saber feel responsive.
-        clearTelegraph();
+        cancelHostileMelee(meleeHost);
+        releaseToken();
+        clearTell();
         brain.phase = 'stagger';
         brain.timer = cfg.staggerMs / 1000;
         brain.focus = null;
@@ -586,6 +571,8 @@ export async function createEnemy(
           fadeOut: 0.1,
           endAt: 0.35,
         });
+      } else if (inString) {
+        // Keep the committed string; stagger already handled above.
       } else if (
         brain.phase === 'duty' ||
         brain.phase === 'alert' ||
@@ -617,6 +604,7 @@ export async function createEnemy(
       return { hit: true, killed: false, ...(chipBlock ? { blocked: true } : {}) };
     },
     update(dt, party, tokens, events, frozen = false) {
+      lastTokens = tokens;
       if (frozen) {
         const v = body.linvel();
         body.setLinvel({ x: 0, y: v.y, z: 0 }, true);
@@ -660,82 +648,54 @@ export async function createEnemy(
       if (brain.phase === 'stagger') {
         setBlocking(false);
         setLinvelXZ(0, 0);
+        chaseVx = 0;
+        chaseVz = 0;
         horizontalSpeed = 0;
         brain.timer -= dt;
         if (brain.timer <= 0) brain.phase = 'chase';
         return;
       }
 
-      if (brain.phase === 'windup') {
-        setLinvelXZ(0, 0);
-        horizontalSpeed = 0;
-        if (brain.focus?.alive) {
-          const p = brain.focus.position();
-          faceToward(p.x, p.z, dt);
-        }
-        const progress = 1 - brain.timer / (profile.windupMs / 1000);
-        setTelegraph(true, progress);
-        telegraph.rotation.z = -yaw;
-        // Blade glint tell in the last windupGlintMs (fight-tips step 1).
-        const glintSec = CONFIG.juice.windupGlintMs / 1000;
-        if (glintSec > 0 && brain.timer <= glintSec) {
-          setSwordGlint(1 - brain.timer / glintSec);
+      if (hostileMeleeActive(meleeHost)) {
+        setBlocking(false);
+        const tick = tickHostileMelee(meleeHost, dt, events);
+        if (brain.phase === 'windup') {
+          const windupMs = hostileMeleeWindupMs(meleeHost);
+          const left = hostileMeleeWindupLeft(meleeHost);
+          const glintSec = CONFIG.juice.windupGlintMs / 1000;
+          if (glintSec > 0 && left <= glintSec && windupMs > 0) {
+            setSwordGlint(1 - left / glintSec);
+          } else {
+            setSwordGlint(0);
+          }
         } else {
           setSwordGlint(0);
         }
-        brain.timer -= dt;
-        if (brain.timer <= 0) {
-          brain.phase = 'strike';
-          brain.timer = cfg.activeMs / 1000;
-          brain.strikeDone = false;
-          clearTelegraph();
+        if (tick.stepM > 0 && dt > 1e-4) {
+          const fx = Math.sin(yaw);
+          const fz = Math.cos(yaw);
+          chaseVx = (fx * tick.stepM) / dt;
+          chaseVz = (fz * tick.stepM) / dt;
+          setLinvelXZ(chaseVx, chaseVz);
+          horizontalSpeed = Math.hypot(chaseVx, chaseVz);
+        } else {
+          chaseVx = 0;
+          chaseVz = 0;
+          setLinvelXZ(0, 0);
+          horizontalSpeed = 0;
         }
-        return;
-      }
-
-      if (brain.phase === 'strike') {
-        setLinvelXZ(0, 0);
-        horizontalSpeed = 0;
-        if (!brain.strikeDone) {
-          brain.strikeDone = true;
-          events.push({
-            kind: 'swing',
-            source: 'enemy',
-            hostileArchetype: archetype,
-          });
-          resolveStrike(events);
-        }
-        brain.timer -= dt;
-        if (brain.timer <= 0) {
+        if (tick.ended) {
           tokens.release(id);
-          brain.phase = 'recover';
-          brain.timer = cfg.recoverMs / 1000;
-          recoverAnimStarted = false;
-        }
-        return;
-      }
-
-      if (brain.phase === 'recover') {
-        setLinvelXZ(0, 0);
-        horizontalSpeed = 0;
-        if (!recoverAnimStarted) {
-          recoverAnimStarted = true;
-          const ac = cfg.attackClip;
-          const recoverScale =
-            (ac.clipEndAt - ac.clipStrikeAt) /
-            Math.max(0.05, cfg.recoverMs / 1000);
-          animator.playUpper('chop', {
-            startAt: ac.clipStrikeAt,
-            timeScale: recoverScale,
-            fadeIn: 0.05,
-            fadeOut: 0.14,
-            endAt: ac.clipEndAt,
-          });
-        }
-        brain.timer -= dt;
-        if (brain.timer <= 0) {
+          clearTell();
           brain.phase = 'chase';
-          brain.focus = null;
+          const focus = pickTarget(t.x, t.z, party, cfg.aggroRadius);
+          if (focus) {
+            const p = focus.position();
+            const dist = distXZ(t.x, t.z, p.x, p.z);
+            if (dist <= cfg.attackRange * 0.95) {
+              beginString(focus, tokens, events);
+            }
+          }
         }
         return;
       }
@@ -769,19 +729,25 @@ export async function createEnemy(
       };
 
       if (homeDist > cfg.leashRadius) {
+        cancelHostileMelee(meleeHost);
         tickEnemyLeashReturn(peaceDeps);
+        chaseVx = 0;
+        chaseVz = 0;
         horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
         return;
       }
 
       if (tickEnemyPeace(peaceDeps)) {
+        chaseVx = 0;
+        chaseVz = 0;
         horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
         return;
       }
 
       const target = pickTarget(t.x, t.z, party, cfg.aggroRadius);
       if (!target) {
-        horizontalSpeed = 0;
+        tokens.release(id);
+        brakeChase(dt);
         return;
       }
 
@@ -792,24 +758,39 @@ export async function createEnemy(
 
       if (dist <= cfg.attackRange * 0.95) {
         stuckSec = 0;
-        if (beginWindup(target, tokens, events)) {
+        if (beginString(target, tokens, events)) {
           setLinvelXZ(0, 0);
           horizontalSpeed = 0;
         } else {
-          // No token — hold the ring.
-          const dx = p.x - t.x;
-          const dz = p.z - t.z;
-          const len = Math.hypot(dx, dz) || 1;
-          const desired = cfg.ringRadius;
-          const err = dist - desired;
-          const speed = THREE.MathUtils.clamp(
-            err * 2.2,
-            -profile.moveSpeed,
-            profile.moveSpeed,
-          );
-          setLinvelSteered((dx / len) * speed, (dz / len) * speed, Math.abs(err) + 0.5);
-          horizontalSpeed = Math.abs(speed);
-          setBlocking(profile.canBlock && Math.abs(speed) < 0.25);
+          // No token — circle / flank at ring distance.
+          const slot = flankSlot(target, p.x, p.z, t.x, t.z);
+          const dx = slot.x - t.x;
+          const dz = slot.z - t.z;
+          const slotDist = Math.hypot(dx, dz);
+          const radialX = p.x - t.x;
+          const radialZ = p.z - t.z;
+          const radialLen = Math.hypot(radialX, radialZ) || 1;
+          const tx = -radialZ / radialLen;
+          const tz = radialX / radialLen;
+          const side = id % 2 === 0 ? 1 : -1;
+          const circle = profile.moveSpeed * 0.62;
+          let desiredX = tx * circle * side;
+          let desiredZ = tz * circle * side;
+          if (slotDist > 0.35) {
+            desiredX += (dx / slotDist) * profile.moveSpeed * 0.7;
+            desiredZ += (dz / slotDist) * profile.moveSpeed * 0.7;
+          }
+          const err = dist - cfg.ringRadius;
+          desiredX += (radialX / radialLen) * THREE.MathUtils.clamp(err * 2.4, -profile.moveSpeed, profile.moveSpeed);
+          desiredZ += (radialZ / radialLen) * THREE.MathUtils.clamp(err * 2.4, -profile.moveSpeed, profile.moveSpeed);
+          const mag = Math.hypot(desiredX, desiredZ) || 1;
+          const cap = profile.moveSpeed;
+          if (mag > cap) {
+            desiredX = (desiredX / mag) * cap;
+            desiredZ = (desiredZ / mag) * cap;
+          }
+          rampChase(desiredX, desiredZ, dt, Math.abs(err) + 0.5);
+          setBlocking(profile.canBlock);
         }
         return;
       }
@@ -825,6 +806,8 @@ export async function createEnemy(
         brain.focus = null;
         brain.phase = 'duty';
         tickEnemyLeashReturn(peaceDeps);
+        chaseVx = 0;
+        chaseVz = 0;
         horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
         return;
       }
@@ -832,8 +815,7 @@ export async function createEnemy(
         hopCd = Math.max(0, hopCd - dt);
         const px = (-dz / len) * stuckSlideSide;
         const pz = (dx / len) * stuckSlideSide;
-        setLinvelSteered(px * profile.moveSpeed, pz * profile.moveSpeed, 2.5);
-        // Short hop onto PROP when lateral slide alone isn't enough.
+        rampChase(px * profile.moveSpeed, pz * profile.moveSpeed, dt, 2.5);
         if (hopCd <= 0) {
           const v = body.linvel();
           if (Math.abs(v.y) < 0.4) {
@@ -844,16 +826,15 @@ export async function createEnemy(
             hopCd = CONFIG.party.npcHopCdSec;
           }
         }
-        horizontalSpeed = profile.moveSpeed;
         setBlocking(false);
         return;
       }
-      setLinvelSteered(
+      rampChase(
         (dx / len) * profile.moveSpeed,
         (dz / len) * profile.moveSpeed,
+        dt,
         dist,
       );
-      horizontalSpeed = profile.moveSpeed;
     },
     syncMesh() {
       if (recycled || (!alive && !mesh.visible)) return;
@@ -868,21 +849,24 @@ export async function createEnemy(
     resetAliveHome() {
       if (!alive) return;
       hp = profile.maxHp;
-      clearTelegraph();
+      cancelHostileMelee(meleeHost);
+      clearTell();
       setBlocking(false);
-      tokensSafeRelease();
+      releaseToken();
       brain.phase = 'duty';
       brain.timer = 0;
       brain.focus = null;
       stuckSec = 0;
       stuckPrevX = brain.homeX;
       stuckPrevZ = brain.homeZ;
+      chaseVx = 0;
+      chaseVz = 0;
       const homeY = bodyYHome();
       body.setTranslation({ x: brain.homeX, y: homeY, z: brain.homeZ }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       yaw = 0;
       animator.stopOneShots();
-      recoverAnimStarted = false;
+      resetHostileMelee(meleeHost);
       mesh.visible = true;
       setLifeRing(lifeRing, hp, profile.maxHp, true);
       collider.setEnabled(true);
@@ -893,11 +877,15 @@ export async function createEnemy(
       hp = profile.maxHp;
       corpseTimer = 0;
       resetCorpseVisuals();
-      clearTelegraph();
+      cancelHostileMelee(meleeHost);
+      clearTell();
       setBlocking(false);
+      releaseToken();
       brain.phase = 'duty';
       brain.timer = 0;
       brain.focus = null;
+      chaseVx = 0;
+      chaseVz = 0;
       body.wakeUp();
       const homeY = bodyYHome();
       body.setTranslation({ x: brain.homeX, y: homeY, z: brain.homeZ }, true);
@@ -905,23 +893,12 @@ export async function createEnemy(
       collider.setEnabled(true);
       yaw = 0;
       animator.stopOneShots();
-      recoverAnimStarted = false;
+      resetHostileMelee(meleeHost);
       mesh.visible = true;
       mesh.position.set(brain.homeX, homeY, brain.homeZ);
       setLifeRing(lifeRing, hp, profile.maxHp, true);
       visual.scale.setScalar(visualBaseScale);
     },
-  };
-
-  // Local helper so resetAliveHome can release without a tokens arg.
-  let lastTokens: AttackTokens | null = null;
-  const tokensSafeRelease = (): void => {
-    lastTokens?.release(id);
-  };
-  const rawUpdate = enemy.update;
-  enemy.update = (dt, party, tokens, events) => {
-    lastTokens = tokens;
-    rawUpdate(dt, party, tokens, events);
   };
 
   setLifeRing(lifeRing, hp, profile.maxHp, true);

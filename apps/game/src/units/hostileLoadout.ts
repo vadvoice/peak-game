@@ -93,6 +93,7 @@ const ATTACK_CLIP: Record<HostileArchetype, OneShotName> = {
   lightRaider: 'dualSlice',
 };
 
+
 export function loadoutIdFromSpawn(spawn: HostileSpawn): HostileLoadoutId {
   const archetype = spawn.archetype ?? 'shieldGuard';
   const id = spawn.loadout ?? DEFAULT_LOADOUT[archetype];
