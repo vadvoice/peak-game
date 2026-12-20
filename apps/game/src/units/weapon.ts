@@ -9,6 +9,33 @@ const SHIELD_SOCKET = 'handslotl';
 const SHIELD_PATH = '/models/weapons/shield_round.gltf';
 const SHIELD_SCALE_ID = 'shipped-shield-round';
 
+export type HostileShieldId = 'round' | 'square' | 'spikes' | 'badge';
+
+const SHIELD_VARIANT: Record<
+  HostileShieldId,
+  { path: string; scaleId: string }
+> = {
+  round: { path: SHIELD_PATH, scaleId: SHIELD_SCALE_ID },
+  square: {
+    path: '/models/weapons/shield_square.gltf',
+    scaleId: 'shipped-shield-square',
+  },
+  spikes: {
+    path: '/models/weapons/shield_spikes.gltf',
+    scaleId: 'shipped-shield-spikes',
+  },
+  badge: {
+    path: '/models/weapons/shield_badge.gltf',
+    scaleId: 'shipped-shield-badge',
+  },
+};
+
+export type HostileWeaponAttach =
+  | 'sword1h'
+  | 'swordBronze'
+  | 'axe2h'
+  | 'sword2h';
+
 export type MainCharacterWeaponKind = 'default' | 'light' | 'heavy';
 
 const WEAPON_PATH: Record<MainCharacterWeaponKind, string> = {
@@ -151,6 +178,24 @@ const BOW_PATH = '/models/weapons/bow_withString.gltf';
 const BOW_SCALE_ID = 'shipped-bow-with-string';
 const STAFF_PATH = '/models/weapons/staff.gltf';
 const STAFF_SCALE_ID = 'shipped-staff';
+const ARROW_PATH = '/models/weapons/arrow_bow.gltf';
+const ARROW_SCALE_ID = 'shipped-arrow-bow';
+/** Matches pooled projectile visual (`bowLength * 0.62`). */
+const NOCK_ARROW_LENGTH_SCALE = 0.62;
+const NOCK_ARROW_NAME = 'nockArrow';
+
+function applyGripEuler(
+  root: THREE.Object3D,
+  euler: { x: number; y: number; z: number },
+): void {
+  root.rotation.set(euler.x, euler.y, euler.z);
+}
+
+function markSkipCamera(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    obj.userData.skipCameraCollision = true;
+  });
+}
 
 /** KayKit bow on the left-hand socket. Long axis is Z, not Y. */
 export async function attachBow(
@@ -166,8 +211,69 @@ export async function attachBow(
   const bow = template.clone(true);
   enableShadows(bow);
   fitHeight(bow, targetHeightFor(BOW_SCALE_ID, CONFIG.world), 'z');
+  applyGripEuler(bow, CONFIG.combat.weaponGrip.bowEuler);
+  markSkipCamera(bow);
   socket.add(bow);
   return bow;
+}
+
+/**
+ * Clone the shipped arrow once onto the bow, hidden until draw.
+ * Compensates parent bow scale so the nock stays in fitted metres.
+ */
+export async function attachNockArrow(
+  bow: THREE.Object3D,
+): Promise<THREE.Object3D | null> {
+  const existing = bow.getObjectByName(NOCK_ARROW_NAME);
+  if (existing) return existing;
+
+  const template = await loadWeaponTemplate(ARROW_PATH);
+  const arrow = template.clone(true);
+  arrow.name = NOCK_ARROW_NAME;
+  enableShadows(arrow);
+  const arrowLen =
+    targetHeightFor(ARROW_SCALE_ID, CONFIG.world) * NOCK_ARROW_LENGTH_SCALE;
+  fitHeight(arrow, arrowLen, 'z');
+  // Arrow +Z (tip) → bow +X (through the belly); nock sits on the −X string.
+  arrow.rotation.set(0, Math.PI / 2, 0);
+  const parentScale = Math.max(bow.scale.x, 1e-6);
+  arrow.scale.multiplyScalar(1 / parentScale);
+  const nock = CONFIG.combat.weaponGrip.bowNockLocal;
+  // Shift origin toward +X so the rear nock, not the shaft centre, sits on the string.
+  arrow.position.set(
+    (nock.x + arrowLen * 0.5) / parentScale,
+    nock.y / parentScale,
+    nock.z / parentScale,
+  );
+  arrow.visible = false;
+  markSkipCamera(arrow);
+  bow.add(arrow);
+  bow.userData.nockArrow = arrow;
+  return arrow;
+}
+
+/** Wave 3 draw/release: show the cloned nock mesh, never allocate per shot. */
+export function setBowNockVisible(
+  bow: THREE.Object3D | null,
+  visible: boolean,
+): void {
+  if (!bow) return;
+  const nock =
+    (bow.userData.nockArrow as THREE.Object3D | undefined) ??
+    bow.getObjectByName(NOCK_ARROW_NAME) ??
+    null;
+  if (nock) nock.visible = visible;
+}
+
+export function getBowNockArrow(
+  bow: THREE.Object3D | null,
+): THREE.Object3D | null {
+  if (!bow) return null;
+  return (
+    (bow.userData.nockArrow as THREE.Object3D | undefined) ??
+    bow.getObjectByName(NOCK_ARROW_NAME) ??
+    null
+  );
 }
 
 /** KayKit staff on the right-hand socket. */
@@ -184,6 +290,7 @@ export async function attachStaff(
   const staff = template.clone(true);
   enableShadows(staff);
   fitHeight(staff, targetHeightFor(STAFF_SCALE_ID, CONFIG.world), 'y');
+  applyGripEuler(staff, CONFIG.combat.weaponGrip.staffEuler);
   socket.add(staff);
   return staff;
 }
@@ -191,6 +298,7 @@ export async function attachStaff(
 /** KayKit round shield on the left-hand socket (hostile shield guards). */
 export async function attachShield(
   characterRoot: THREE.Object3D,
+  variant: HostileShieldId = 'round',
 ): Promise<THREE.Object3D | null> {
   const socket = characterRoot.getObjectByName(SHIELD_SOCKET);
   if (!socket) {
@@ -198,12 +306,13 @@ export async function attachShield(
     return null;
   }
   clearSocketChildren(socket);
-  const template = await loadWeaponTemplate(SHIELD_PATH);
+  const spec = SHIELD_VARIANT[variant];
+  const template = await loadWeaponTemplate(spec.path);
   const shield = template.clone(true);
   enableShadows(shield);
   fitHeight(
     shield,
-    targetHeightFor(SHIELD_SCALE_ID, CONFIG.world),
+    targetHeightFor(spec.scaleId, CONFIG.world),
     'y',
   );
   shield.rotation.set(Math.PI / 2, 0, Math.PI / 2);
@@ -211,19 +320,68 @@ export async function attachShield(
   return shield;
 }
 
-/** Hostile 1H vs 2H right-hand loadout. */
+/** Hostile 1H vs 2H right-hand loadout (archetype defaults). */
 export type HostileWeaponKind = 'sword1h' | 'axe2h';
 
-const HOSTILE_WEAPON_KIND: Record<HostileWeaponKind, MainCharacterWeaponKind> = {
-  sword1h: 'default',
-  axe2h: 'heavy',
+const HOSTILE_WEAPON_ATTACH: Record<
+  HostileWeaponAttach,
+  { path: string; scaleId: string }
+> = {
+  sword1h: { path: WEAPON_PATH.default, scaleId: WEAPON_SCALE_ID.default },
+  swordBronze: { path: WEAPON_PATH.light, scaleId: WEAPON_SCALE_ID.light },
+  axe2h: { path: WEAPON_PATH.heavy, scaleId: WEAPON_SCALE_ID.heavy },
+  sword2h: {
+    path: '/models/weapons/sword_2handed.gltf',
+    scaleId: 'shipped-sword-2handed',
+  },
 };
+
+async function attachWeaponToSocket(
+  socket: THREE.Object3D,
+  attach: HostileWeaponAttach,
+): Promise<THREE.Object3D | null> {
+  clearSocketChildren(socket);
+  const spec = HOSTILE_WEAPON_ATTACH[attach];
+  const template = await loadWeaponTemplate(spec.path);
+  const weapon = template.clone(true);
+  enableShadows(weapon);
+  fitHeight(weapon, targetHeightFor(spec.scaleId, CONFIG.world), 'y');
+  socket.add(weapon);
+  return weapon;
+}
 
 export async function attachHostileWeapon(
   characterRoot: THREE.Object3D,
-  kind: HostileWeaponKind,
+  attach: HostileWeaponAttach | HostileWeaponKind,
 ): Promise<THREE.Object3D | null> {
-  return attachSword(characterRoot, HOSTILE_WEAPON_KIND[kind]);
+  const socket = characterRoot.getObjectByName(HAND_SOCKET);
+  if (!socket) {
+    console.warn(`[weapon] missing socket "${HAND_SOCKET}"`);
+    return null;
+  }
+  const kind: HostileWeaponAttach =
+    attach === 'axe2h'
+      ? 'axe2h'
+      : attach === 'sword1h'
+        ? 'sword1h'
+        : attach;
+  return attachWeaponToSocket(socket, kind);
+}
+
+/** Dual 1H swords for light raiders (right + left sockets). */
+export async function attachDualHostileSwords(
+  characterRoot: THREE.Object3D,
+  attach: HostileWeaponAttach = 'sword1h',
+): Promise<THREE.Object3D | null> {
+  const right = characterRoot.getObjectByName(HAND_SOCKET);
+  const left = characterRoot.getObjectByName(SHIELD_SOCKET);
+  if (!right || !left) {
+    console.warn('[weapon] dual wield missing hand sockets');
+    return attachHostileWeapon(characterRoot, attach);
+  }
+  const main = await attachWeaponToSocket(right, attach);
+  await attachWeaponToSocket(left, attach);
+  return main;
 }
 
 /**

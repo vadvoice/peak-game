@@ -3,6 +3,15 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { CONFIG, type HostileArchetype, type HostileSpawn } from '@peak/game-config';
 import {
+  createHostileDutyState,
+  type HostileDutyState,
+} from '../ai/hostileDuty';
+import {
+  tickEnemyLeashReturn,
+  tickEnemyPeace,
+  wakeHostileToAlert,
+} from '../ai/enemyPeace';
+import {
   createBrainState,
   distXZ,
   pickTarget,
@@ -30,6 +39,7 @@ import {
   type CharacterClips,
 } from './characterAnimator';
 import {
+  attachDualHostileSwords,
   attachHostileWeapon,
   attachShield,
   hideNamed,
@@ -52,6 +62,7 @@ export type Enemy = Damageable & {
   maxHp: number;
   alive: boolean;
   brain: EnemyBrainState;
+  duty: HostileDutyState;
   animator: CharacterAnimator;
   flashMaterials: THREE.MeshStandardMaterial[];
   horizontalSpeed: number;
@@ -176,8 +187,8 @@ export async function createEnemy(
 ): Promise<Enemy> {
   const { rapier: RAPIER, world } = physics;
   const cfg = CONFIG.enemy;
-  const archetype = hostileArchetypeFromSpawn(home.archetype);
-  const profile = resolveHostileProfile(archetype);
+  const archetype = hostileArchetypeFromSpawn(home);
+  const profile = resolveHostileProfile(home);
   const y = hostileBodyY(home.x, home.z, cfg);
   const capsuleHeight = cfg.capsuleHalfHeight * 2 + cfg.capsuleRadius * 2;
   const id = enemyId++;
@@ -234,8 +245,12 @@ export async function createEnemy(
   });
   scene.add(mesh);
 
-  const sword = await attachHostileWeapon(visual, profile.weaponKind);
-  if (profile.shield) await attachShield(visual);
+  const sword = profile.dualWield1h
+    ? await attachDualHostileSwords(visual, profile.weaponAttach)
+    : await attachHostileWeapon(visual, profile.weaponAttach);
+  if (profile.shieldVariant) {
+    await attachShield(visual, profile.shieldVariant);
+  }
   const swordMats: THREE.MeshStandardMaterial[] = [];
   if (sword) {
     sword.traverse((obj) => {
@@ -248,8 +263,11 @@ export async function createEnemy(
       swordMats.push(mat);
     });
   }
-  const animator = createCharacterAnimator(visual, clips);
+  const animator = createCharacterAnimator(visual, clips, {
+    idleB: Math.random() < 0.5,
+  });
   const brain = createBrainState(home.x, home.z);
+  const duty = createHostileDutyState(home, id);
 
   let yaw = 0;
   let hp: number = profile.maxHp;
@@ -503,6 +521,7 @@ export async function createEnemy(
       alive = v;
     },
     brain,
+    duty,
     animator,
     flashMaterials,
     horizontalSpeed: 0,
@@ -552,9 +571,18 @@ export async function createEnemy(
           fadeOut: 0.1,
           endAt: 0.35,
         });
-      } else if (brain.phase === 'guard' || brain.phase === 'chase') {
+      } else if (
+        brain.phase === 'duty' ||
+        brain.phase === 'alert' ||
+        brain.phase === 'chase'
+      ) {
         setBlocking(false);
-        if (brain.phase === 'guard') brain.phase = 'chase';
+        if (brain.phase === 'duty' || brain.phase === 'alert') {
+          brain.phase = 'alert';
+          brain.timer = CONFIG.enemy.duty.alertLingerSec;
+        } else {
+          brain.phase = 'chase';
+        }
         animator.playUpper('hit', {
           fadeIn: 0.04,
           fadeOut: 0.08,
@@ -692,49 +720,38 @@ export async function createEnemy(
         return;
       }
 
-      // guard / chase steering
+      const peaceDeps = {
+        dt,
+        x: t.x,
+        z: t.z,
+        brain,
+        duty,
+        ownerId: id,
+        profile,
+        animator,
+        party,
+        tokens,
+        setLinvelSteered,
+        setLinvelXZ,
+        faceToward,
+        setBlocking,
+        horizontalSpeedOut: { value: horizontalSpeed },
+      };
+
       if (homeDist > cfg.leashRadius) {
-        tokens.release(id);
-        brain.focus = null;
-        brain.phase = 'guard';
-        const dx = brain.homeX - t.x;
-        const dz = brain.homeZ - t.z;
-        const len = Math.hypot(dx, dz) || 1;
-        setLinvelSteered(
-          (dx / len) * profile.moveSpeed * 0.7,
-          (dz / len) * profile.moveSpeed * 0.7,
-          homeDist,
-        );
-        faceToward(brain.homeX, brain.homeZ, dt);
-        horizontalSpeed = profile.moveSpeed * 0.7;
-        setBlocking(false);
-        if (homeDist < 0.6) {
-          setLinvelXZ(0, 0);
-          horizontalSpeed = 0;
-        }
+        tickEnemyLeashReturn(peaceDeps);
+        horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
+        return;
+      }
+
+      if (tickEnemyPeace(peaceDeps)) {
+        horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
         return;
       }
 
       const target = pickTarget(t.x, t.z, party, cfg.aggroRadius);
       if (!target) {
-        brain.phase = 'guard';
-        tokens.release(id);
-        const dx = brain.homeX - t.x;
-        const dz = brain.homeZ - t.z;
-        const d = Math.hypot(dx, dz);
-        if (d > 0.4) {
-          setLinvelSteered(
-            (dx / d) * profile.moveSpeed * 0.5,
-            (dz / d) * profile.moveSpeed * 0.5,
-            d,
-          );
-          faceToward(brain.homeX, brain.homeZ, dt);
-          horizontalSpeed = profile.moveSpeed * 0.5;
-        } else {
-          setLinvelXZ(0, 0);
-          horizontalSpeed = 0;
-        }
-        setBlocking(false);
+        horizontalSpeed = 0;
         return;
       }
 
@@ -776,15 +793,9 @@ export async function createEnemy(
       if (stuck === 'home') {
         tokens.release(id);
         brain.focus = null;
-        brain.phase = 'guard';
-        setLinvelSteered(
-          ((brain.homeX - t.x) / (homeDist || 1)) * profile.moveSpeed * 0.7,
-          ((brain.homeZ - t.z) / (homeDist || 1)) * profile.moveSpeed * 0.7,
-          homeDist,
-        );
-        faceToward(brain.homeX, brain.homeZ, dt);
-        horizontalSpeed = profile.moveSpeed * 0.7;
-        setBlocking(false);
+        brain.phase = 'duty';
+        tickEnemyLeashReturn(peaceDeps);
+        horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
         return;
       }
       if (stuck === 'slide') {
@@ -830,7 +841,7 @@ export async function createEnemy(
       clearTelegraph();
       setBlocking(false);
       tokensSafeRelease();
-      brain.phase = 'guard';
+      brain.phase = 'duty';
       brain.timer = 0;
       brain.focus = null;
       stuckSec = 0;
@@ -854,7 +865,7 @@ export async function createEnemy(
       resetCorpseVisuals();
       clearTelegraph();
       setBlocking(false);
-      brain.phase = 'guard';
+      brain.phase = 'duty';
       brain.timer = 0;
       brain.focus = null;
       body.wakeUp();
@@ -905,10 +916,15 @@ export async function createEnemies(
     const r = CONFIG.enemy.alertRadius;
     for (const other of list) {
       if (other === src || !other.alive) continue;
-      if (other.brain.phase !== 'guard') continue;
+      if (
+        other.brain.phase !== 'duty' &&
+        other.brain.phase !== 'alert'
+      ) {
+        continue;
+      }
       const o = other.position();
       if (Math.hypot(o.x - p.x, o.z - p.z) <= r) {
-        other.brain.phase = 'chase';
+        wakeHostileToAlert(other.brain);
       }
     }
   };

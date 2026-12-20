@@ -2,7 +2,8 @@ import { CONFIG } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 
 export type EnemyPhase =
-  | 'guard'
+  | 'duty'
+  | 'alert'
   | 'chase'
   | 'windup'
   | 'strike'
@@ -31,7 +32,7 @@ export type EnemyBrainState = {
 
 export function createBrainState(homeX: number, homeZ: number): EnemyBrainState {
   return {
-    phase: 'guard',
+    phase: 'duty',
     homeX,
     homeZ,
     timer: 0,

@@ -1,8 +1,16 @@
 import * as THREE from 'three';
-import { CONFIG, type HostileArchetype } from '@peak/game-config';
+import {
+  CONFIG,
+  type HostileArchetype,
+  type HostileSpawn,
+} from '@peak/game-config';
 import { loadGltf } from '../assets/loadGltf';
 import type { OneShotName } from './characterAnimator';
-import type { HostileWeaponKind } from './weapon';
+import {
+  resolveHostileLoadout,
+  type ResolvedHostileLoadout,
+} from './hostileLoadout';
+import type { HostileShieldId, HostileWeaponAttach } from './weapon';
 
 const MESH_PATH = {
   knight: '/models/characters/Knight.glb',
@@ -25,9 +33,12 @@ export async function loadHostileCharacterMesh(
 
 export type ResolvedHostileProfile = {
   archetype: HostileArchetype;
+  loadout: ResolvedHostileLoadout;
   characterMesh: keyof typeof MESH_PATH;
   shield: boolean;
-  weaponKind: HostileWeaponKind;
+  shieldVariant: HostileShieldId | null;
+  weaponAttach: HostileWeaponAttach;
+  dualWield1h: boolean;
   attackClip: OneShotName;
   canBlock: boolean;
   guardDamageScale: number;
@@ -39,16 +50,21 @@ export type ResolvedHostileProfile = {
 };
 
 export function resolveHostileProfile(
-  archetype: HostileArchetype,
+  spawn: HostileSpawn,
 ): ResolvedHostileProfile {
+  const archetype = hostileArchetypeFromSpawn(spawn);
   const base = CONFIG.enemy;
   const row = base.archetypes[archetype];
+  const loadout = resolveHostileLoadout(spawn);
   return {
     archetype,
-    characterMesh: row.characterMesh,
-    shield: row.shield,
-    weaponKind: row.weaponKind,
-    attackClip: row.attackClip as OneShotName,
+    loadout,
+    characterMesh: loadout.characterMesh,
+    shield: loadout.shield !== null,
+    shieldVariant: loadout.shield,
+    weaponAttach: loadout.weapon,
+    dualWield1h: loadout.dualWield1h,
+    attackClip: loadout.attackClip,
     canBlock: row.canBlock,
     guardDamageScale: row.guardDamageScale,
     guardBlockDot: row.guardBlockDot,
@@ -60,7 +76,7 @@ export function resolveHostileProfile(
 }
 
 export function hostileArchetypeFromSpawn(
-  archetype?: HostileArchetype,
+  spawn: Pick<HostileSpawn, 'archetype'>,
 ): HostileArchetype {
-  return archetype ?? 'shieldGuard';
+  return spawn.archetype ?? 'shieldGuard';
 }
