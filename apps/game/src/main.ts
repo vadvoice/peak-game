@@ -11,9 +11,24 @@ import {
 } from './ai/orders';
 import {
   AMB_Z_FOREST,
-  ambienceIdForZ,
-  setAmbience,
+  updateStripAmbience,
 } from './audio/ambience';
+import {
+  playHostileAlertStub,
+  playHostileDeathFall,
+  playHostileHurtGrunt,
+  playHostileMeleeImpact,
+  playHostileSwingWhoosh,
+  playHostileWindupTelegraph,
+  preloadHostileSfx,
+} from './audio/hostileSfx';
+import { preloadFaunaSfx } from './audio/faunaSfx';
+import {
+  preloadWorldAudio,
+  tickCampMurmur,
+  tickHireProximityVo,
+  tickHubPoiAudio,
+} from './audio/worldAudio';
 import { setMusic } from './audio/music';
 import {
   playClash,
@@ -142,6 +157,9 @@ async function boot(): Promise<void> {
   shell.setPhase('shell', 1);
 
   preloadSfx();
+  preloadHostileSfx();
+  preloadFaunaSfx();
+  preloadWorldAudio();
   shell.setPhase('engine', 0.05);
 
   const { renderer, scene, camera } = createRenderer(app);
@@ -472,7 +490,7 @@ async function boot(): Promise<void> {
     actionBar.setOrder(next);
     actionBar.flash(next);
     toast.show(ORDER_BARKS[next]);
-    playOrderBark();
+    playOrderBark(next);
     if (next === 'charge') playWindupCue();
     playOrderFeel(next);
     squad.onOrderBroadcast(next, pose);
@@ -824,15 +842,15 @@ async function boot(): Promise<void> {
       encounter.handleCombatEvent(ev);
       switch (ev.kind) {
         case 'swing': {
-          if (ev.source === 'mainCharacter' || ev.role === 'hero') {
+          if (ev.source === 'enemy' && ev.hostileArchetype) {
+            playHostileSwingWhoosh(ev.hostileArchetype);
+          } else if (ev.source === 'mainCharacter' || ev.role === 'hero') {
             playSwingWhoosh();
             actionBar.flash('saber');
           } else if (ev.role === 'fighter' || ev.role === 'rogue') {
             playFighterWhoosh();
           } else if (ev.source === 'ally') {
             playFighterWhoosh();
-          } else {
-            playSwingWhoosh();
           }
           break;
         }
@@ -900,13 +918,23 @@ async function boot(): Promise<void> {
           }
           if (fromMainCharacter) {
             if (propHit) playPropChip();
-            else {
+            else if (ev.target.team === 'hostile' && ev.hostileArchetype) {
+              playHostileMeleeImpact(ev.hostileArchetype, {
+                blocked: ev.blocked,
+              });
+              if (!ev.blocked) playHostileHurtGrunt(ev.hostileArchetype);
+            } else {
               playMeleeImpact();
               playClash();
             }
           } else {
             if (propHit) playPropChip();
-            else if (ev.role === 'archer') playArrowHit();
+            else if (ev.target.team === 'hostile' && ev.hostileArchetype) {
+              playHostileMeleeImpact(ev.hostileArchetype, {
+                blocked: ev.blocked,
+              });
+              if (!ev.blocked) playHostileHurtGrunt(ev.hostileArchetype);
+            } else if (ev.role === 'archer') playArrowHit();
             else if (ev.role === 'mage') playBoltHit();
             else playLightImpact();
           }
@@ -940,7 +968,12 @@ async function boot(): Promise<void> {
               ev.dirZ,
             );
           }
-          if (ev.source === 'mainCharacter') {
+          if (ev.target.team === 'hostile' && ev.hostileArchetype) {
+            playHostileMeleeImpact(ev.hostileArchetype, {
+              blocked: ev.blocked,
+            });
+            playHostileDeathFall(ev.hostileArchetype);
+          } else if (ev.source === 'mainCharacter') {
             playMeleeImpact();
             playClash();
           } else if (ev.role === 'archer') playArrowHit();
@@ -949,7 +982,14 @@ async function boot(): Promise<void> {
           break;
         }
         case 'windup':
-          playWindupCue();
+          if (ev.source === 'enemy' && ev.hostileArchetype) {
+            playHostileWindupTelegraph(ev.hostileArchetype);
+          } else {
+            playWindupCue();
+          }
+          break;
+        case 'hostileAlert':
+          playHostileAlertStub();
           break;
         case 'mainCharacterHurt':
           hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
@@ -1065,7 +1105,20 @@ async function boot(): Promise<void> {
     strip.nearCover.update(t.x, t.z, getStripHeightSampler());
 
     // Region beds + music: south hub calm vs fort approach / skirmish.
-    setAmbience(ambienceIdForZ(t.z));
+    updateStripAmbience(t.x, t.z);
+    tickHubPoiAudio(
+      dt,
+      t.x,
+      t.z,
+      hireHub.center.x,
+      hireHub.center.z,
+      ambientPeople.npcs,
+    );
+    tickCampMurmur(dt, t.x, t.z);
+    tickHireProximityVo(
+      dt,
+      villagePeople.nearestHireable(t.x, t.z) != null && !hireBusy,
+    );
     {
       let anyHostile = false;
       for (const h of hostiles) {

@@ -19,6 +19,10 @@ import { moveAlly } from '../units/allyMove';
 import { sampleHeight } from '../world/landform';
 import { createAnimalAnimator, type AnimalAnimator } from './animalAnimator';
 import {
+  onFaunaPhaseChange,
+  type FaunaAudioPhase,
+} from '../audio/faunaSfx';
+import {
   createFaunaBehaviour,
   stepFaunaBehaviour,
   type FaunaBehaviourState,
@@ -221,6 +225,7 @@ export async function createFauna(
       applySeparation();
       for (const animal of animals) {
         const t = animal.body.translation();
+        const prevPhase = animal.behaviour.phase as FaunaAudioPhase;
         const step = stepFaunaBehaviour(
           animal.behaviour,
           t.x,
@@ -229,6 +234,11 @@ export async function createFauna(
           playerZ,
           dt,
         );
+        const nextPhase = animal.behaviour.phase as FaunaAudioPhase;
+        if (nextPhase !== prevPhase) {
+          const dist = Math.hypot(t.x - playerX, t.z - playerZ);
+          onFaunaPhaseChange(animal.behaviour.band, prevPhase, nextPhase, dist);
+        }
         animal.animator.setPhase(animal.behaviour.phase);
 
         const motion = faunaMotionForKind(animal.kind, CONFIG.fauna);
