@@ -940,6 +940,40 @@ export type PartyConfig = {
   allyCorpseDespawnSec: number;
 };
 
+/** Hetman command-gesture kinds (orders + horn). */
+export type HeroGestureKind = 'follow' | 'hold' | 'charge' | 'horn';
+
+/** KayKit logical keys already loaded on the shared Rig_Medium pack. */
+export type HeroGestureClip =
+  | 'waving'
+  | 'block'
+  | 'dodgeForward'
+  | 'magicRaise';
+
+export type HeroGestureStep = {
+  clip: HeroGestureClip;
+  timeScale: number;
+  /** Full-body pose hold after plant (wall seconds). */
+  endAtSec: number;
+  /** Peak from gesture start (wall seconds); squad hear + juice/SFX. */
+  broadcastAtSec: number;
+};
+
+export type HeroGestureConfig = {
+  /** Ground plant before the clip reads (ms). */
+  plantMs: number;
+  /** Settle after the pose before loco resumes (ms). */
+  recoverMs: number;
+  /** Horn-only planted hold after the raise clip (wall seconds); hero cannot move. */
+  hornMoveLockSec: number;
+  /** Scale plant / gesture / peak when `prefers-reduced-motion`. */
+  reducedMotionScale: number;
+  follow: HeroGestureStep;
+  hold: HeroGestureStep;
+  charge: HeroGestureStep;
+  horn: HeroGestureStep;
+};
+
 export type OrdersConfig = {
   barkDurationMs: number;
   hornCooldownMs: number;
@@ -951,6 +985,8 @@ export type OrdersConfig = {
   hornChargeSpeedMult: number;
   /** Extra melee impulse / attack cadence while Horn buff + Charge. */
   hornMeleeMult: number;
+  /** Hetman plant → gesture → recover; broadcast at peak. */
+  heroGesture: HeroGestureConfig;
 };
 
 export type SpawnConfig = {

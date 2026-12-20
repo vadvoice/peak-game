@@ -1312,6 +1312,53 @@ export function assertGameConfig(config: GameConfig): void {
     fail('orders.hornMeleeMult must be in [1.05, 1.5]');
   }
 
+  const gesture = orders.heroGesture;
+  if (!(gesture.plantMs >= 40 && gesture.plantMs <= 120)) {
+    fail('orders.heroGesture.plantMs must be in [40, 120]');
+  }
+  if (!(gesture.recoverMs >= 50 && gesture.recoverMs <= 180)) {
+    fail('orders.heroGesture.recoverMs must be in [50, 180]');
+  }
+  if (
+    !(
+      gesture.hornMoveLockSec >= 0.6 &&
+      gesture.hornMoveLockSec <= 2.5
+    )
+  ) {
+    fail('orders.heroGesture.hornMoveLockSec must be in [0.6, 2.5]');
+  }
+  if (
+    !(
+      gesture.reducedMotionScale >= 0.4 &&
+      gesture.reducedMotionScale <= 1
+    )
+  ) {
+    fail('orders.heroGesture.reducedMotionScale must be in [0.4, 1]');
+  }
+  const gestureClips = {
+    follow: 'waving',
+    hold: 'block',
+    charge: 'dodgeForward',
+    horn: 'magicRaise',
+  } as const;
+  for (const kind of ['follow', 'hold', 'charge', 'horn'] as const) {
+    const step = gesture[kind];
+    if (step.clip !== gestureClips[kind]) {
+      fail(`orders.heroGesture.${kind}.clip must be ${gestureClips[kind]}`);
+    }
+    if (!(step.timeScale >= 0.9 && step.timeScale <= 2.2)) {
+      fail(`orders.heroGesture.${kind}.timeScale must be in [0.9, 2.2]`);
+    }
+    if (!(step.endAtSec >= 0.2 && step.endAtSec <= 1.2)) {
+      fail(`orders.heroGesture.${kind}.endAtSec must be in [0.2, 1.2]`);
+    }
+    if (!(step.broadcastAtSec > 0.04 && step.broadcastAtSec < step.endAtSec)) {
+      fail(
+        `orders.heroGesture.${kind}.broadcastAtSec must be in (0.04, endAtSec)`,
+      );
+    }
+  }
+
   if (!Number.isFinite(spawn.mainCharacter.x + spawn.mainCharacter.y + spawn.mainCharacter.z)) {
     fail('spawn.mainCharacter must be finite');
   }

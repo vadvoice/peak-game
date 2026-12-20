@@ -1052,6 +1052,36 @@ export const CONFIG = {
     hornBuffMs: 4000,
     hornChargeSpeedMult: 1.08,
     hornMeleeMult: 1.2,
+    heroGesture: {
+      plantMs: 70,
+      recoverMs: 90,
+      hornMoveLockSec: 1.15,
+      reducedMotionScale: 0.65,
+      follow: {
+        clip: 'waving',
+        timeScale: 1.2,
+        endAtSec: 0.85,
+        broadcastAtSec: 0.38,
+      },
+      hold: {
+        clip: 'block',
+        timeScale: 1.15,
+        endAtSec: 0.42,
+        broadcastAtSec: 0.18,
+      },
+      charge: {
+        clip: 'dodgeForward',
+        timeScale: 1.15,
+        endAtSec: 0.34,
+        broadcastAtSec: 0.14,
+      },
+      horn: {
+        clip: 'magicRaise',
+        timeScale: 1.6,
+        endAtSec: 0.55,
+        broadcastAtSec: 0.34,
+      },
+    },
   },
   /**
    * Interact-open iron loot chests (§1.8 / §4.10).
