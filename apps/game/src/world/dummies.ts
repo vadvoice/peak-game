@@ -20,9 +20,10 @@ export type Dummy = Damageable & {
   baseColor: THREE.Color;
 };
 
-export function createDummies(
+export function createDummiesAt(
   physics: PhysicsWorld,
   scene: THREE.Scene,
+  layout: readonly { x: number; y: number; z: number }[],
 ): Dummy[] {
   const { rapier: RAPIER, world } = physics;
   const dummies: Dummy[] = [];
@@ -33,7 +34,7 @@ export function createDummies(
     metalness: 0.15,
   });
 
-  for (const { x, y, z } of CONFIG.encounter.dummies) {
+  for (const { x, y, z } of layout) {
     // Config y is capsule-center offset above flat ground (y=0); lift with terrain.
     const spawnY = sampleHeight(x, z) + y;
     const body = world.createRigidBody(
@@ -107,6 +108,13 @@ export function createDummies(
   }
 
   return dummies;
+}
+
+export function createDummies(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+): Dummy[] {
+  return createDummiesAt(physics, scene, CONFIG.encounter.dummies);
 }
 
 function killDummy(dummy: Dummy): void {

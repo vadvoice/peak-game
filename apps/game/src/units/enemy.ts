@@ -931,13 +931,14 @@ export async function createEnemy(
 
 let alertNeighbours: ((src: Enemy) => void) | null = null;
 
-export async function createEnemies(
+export async function createEnemiesAt(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   clips: CharacterClips,
+  homes: readonly HostileSpawn[],
 ): Promise<Enemy[]> {
   const list: Enemy[] = [];
-  for (const home of CONFIG.encounter.hostiles) {
+  for (const home of homes) {
     list.push(await createEnemy(physics, scene, home, clips));
   }
   alertNeighbours = (src) => {
@@ -959,4 +960,12 @@ export async function createEnemies(
     }
   };
   return list;
+}
+
+export async function createEnemies(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  clips: CharacterClips,
+): Promise<Enemy[]> {
+  return createEnemiesAt(physics, scene, clips, CONFIG.encounter.hostiles);
 }
