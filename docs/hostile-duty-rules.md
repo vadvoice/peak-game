@@ -3,7 +3,7 @@
 Fort-yard peace loop for Stage 2c gate guards. Binding for agents — do not contradict without an explicit migration.
 
 **Stack:** KayKit Rig_Medium · Rapier KCC · [`CONFIG.enemy.duty`](../packages/game-config/src/config.ts) · [`hostileDuty.ts`](../apps/game/src/ai/hostileDuty.ts).  
-**Combat contract:** unchanged S2c telegraph / tokens / leash — [game-design-and-tech.md](./game-design-and-tech.md) §4.7.
+**Combat contract:** S2c melee strings / tokens / leash — [game-design-and-tech.md](./game-design-and-tech.md) §4.7.
 
 ## Status legend
 

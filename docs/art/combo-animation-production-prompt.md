@@ -13,7 +13,7 @@ This file is the paste-ready production brief for melee and combo animation work
 
 ## 1. Goals
 
-Direct the existing KayKit strikes so each F / LMB reads as a committed verb from the high follow cam: plant, readable coil, fast apex, recover. Hero 1H is a combo graph: each chain step is a damage beat plus a short truncated dodge link, with WASD branches and a visual stab settle after the finisher. Hero strike window draws a blade-tip smear only; no gold ground sector.
+Direct the existing KayKit strikes so each F / LMB reads as a committed verb from the high follow cam: plant, readable coil, fast apex, recover. Hero 1H is a spine-first combo graph: each chain step is a damage beat plus an edge-specific link, stick flavors travel and transition, and a visual stab settle follows the finisher. Hero strike window draws a blade-tip smear only; no gold ground sector.
 
 Hetman stays melee. Hero bow / gun / magic stay Phase B. No muskets. Dual-wield clips stay on the light-raider hostile tell.
 
@@ -21,20 +21,20 @@ Hetman stays melee. Hero bow / gun / magic stay Phase B. No muskets. Dual-wield 
 
 ## 2. Shipped hero 1H combo graph
 
-Default sword / bronze saber / light bronze. No-stick mash follows the default spine named by `lightChain`. Idle **1 s** (`meleeCycle.resetSec`) or settle resets to the opener. Buffer **220 ms** opens at combo progress **0.35**. After active ends, a buffered press enters a **160 ms** truncated dodge link immediately, then the next coil. Chain `crossFadeFull` **0.10 s**. Finisher does not chain. After jump-chop recover, `playSettle('stab1h')` is visual only. String cap **4** damage beats.
+Default sword / bronze saber / light bronze. No-stick mash always follows the default spine named by `lightChain`. Stick does not pick the opener. Idle **1 s** (`meleeCycle.resetSec`) or settle resets to the opener. Buffer **220 ms** opens at combo progress **0.35**. After active ends, a buffered press enters a **140–200 ms** edge link immediately, then the next coil. Chain `crossFadeFull` **0.10 s**. Finisher does not chain. After jump-chop recover, `playSettle('stab1h')` is visual only. String cap **4** damage beats.
 
 `CONFIG.combat.meleeCycle.lightChain` (default no-stick spine)
 
 | Beat | Id | KayKit clip | Role |
 | --- | --- | --- | --- |
 | 1 opener | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` | Wide 1H slash. |
-| link | — | truncated `Dodge_*` (A/D mirrored) | Shuffle only. No damage, no smear. |
+| link | — | melee carry, truncated `Dodge_*`, or block | Per from→to+stick edge. Shuffle only. No damage, no smear. |
 | 2 spin | `spinning2h` | `Melee_2H_Attack_Spinning` | 360° hip yaw. KayKit Medium has no 1H spin. |
-| link | — | truncated `Dodge_Forward` | Into the jump chop. |
+| link | — | truncated dodge / block | Into the jump chop. Spin tail is too short for a melee carry. |
 | 3 finisher | `jumpChop` | `Melee_1H_Attack_Jump_Chop` | Mesh hops; capsule stays grounded. |
 | settle | `stab1h` | `Melee_1H_Attack_Stab` | Visual lunge after jump chop. No damage. |
 
-Stick at the buffered press picks the next damage beat: left `sliceD`, right `sliceH`, forward `kick`, back `chop`. Stick may also pick the opener from idle. Envelope-timed rows live on `hero1hSteps`.
+Held stick at the buffered press (deadzone **0.35**, hold **80 ms**) flavors the edge link, shuffle, and upcoming beat travel. It does not replace the spine with a direction clip. Rare inserts, max one per string: left after `sliceH` or `spinning2h` plays `sliceD` then rejoins; forward after `spinning2h` plays `kick` once then rejoins `jumpChop`. Envelope-timed rows live on `hero1hSteps`.
 
 `Jump_Chop` plays combo `playBeat` on the grounded plant. The clip hops hips ~0.67 m / feet ~0.87 m, then chops on the land. Combo envelope lands `clipStrikeAt` **0.733** (windup **403 ms**). The capsule does not take jump velocity.
 
@@ -84,11 +84,11 @@ Do not add a gold ground sector. The smear is hero-only and lives only while `sl
 | Rule | Live value |
 | --- | --- |
 | Input | F / LMB |
-| Hero 1H pick | Combo graph: no-stick spine; stick branches after active |
+| Hero 1H pick | Spine-first graph: no-stick advances `defaultSpine`; stick flavors the edge link |
 | Hero 2H / allies | Random pool index; skip last (`nextMeleePoolIndex`) |
 | Reset | **1 s** idle or settle resets the 1H graph and the 2H last-clip lock |
-| Buffer | **220 ms**, one press; 1H opens at progress **0.35**; stick sampled at that press |
-| Chain link | After active, buffered 1H enters a **160 ms** dodge link; loco interrupt **0.65** |
+| Buffer | **220 ms**, one press; 1H opens at progress **0.35**; stick sampled at that press after **80 ms** hold |
+| Chain link | After active, buffered 1H enters a **140–200 ms** edge link; loco interrupt **0.65** |
 | Plant | Hero opener **80 ms**. Chain / link do not re-plant. Ally **90 ms** when speed ≤ `allyPlantSpeed` **0.55 m/s** |
 | Phase lock | Full windup + active; mash cannot overlap |
 | Damage | `saberDamage` **28** × step `damageScale` × weapon scale |
@@ -103,7 +103,7 @@ There is no short global `saberCooldown`. The animation lock is the gate.
 
 | Actor | Pool | Playback |
 | --- | --- | --- |
-| **Hetman 1H** | `hero1hSteps` + `comboGraph` | Opener plants; damage `playBeat` from `t=0`; links `playLink`. Capsule committed. |
+| **Hetman 1H** | `hero1hSteps` + `comboGraph` | Opener plants; damage `playBeat` from `t=0`; edge links `playLink`. Capsule committed. |
 | **Hetman 2H** | `twoHandSteps` | Same plant. Random, skip last. |
 | **Starting fighter** | `fighterMeleeSteps` | Moving fight `playUpper`. Nearly stopped in range: plant `allyPlantMs`, then `playFull` from `t=0`. Hold opener: `Melee_Block_Attack`. Hold brace: `Melee_Blocking`. |
 | **Hired Rogue** | Full 1H pool | Same plant rule. `jumpChop` always `playFull` so the leap reads. |
@@ -204,7 +204,7 @@ Read:
 - docs/game-design-and-tech.md §1.6
 
 Keep:
-1. Hero 1H no-stick spine sliceH → spinning2h → jumpChop with truncated dodge links, then stab1h settle; stick branches sliceD / kick / chop / sliceH; 2H twoHandSteps random; resetSec 1.
+1. Hero 1H no-stick spine sliceH → spinning2h → jumpChop with edge links, then stab1h settle; stick flavors links and travel; rare sliceD / kick inserts rejoin the spine; 2H twoHandSteps random; resetSec 1.
 2. plantMs 80 on the opener; combo playBeat from t=0 through clipRecoverAt; playLink on the shuffle; strikeClock windup / active / recover.
 3. jumpChop mesh hop on the grounded plant.
 4. Hero smear on strike only; no gold ground sector.

@@ -192,12 +192,12 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 
 | Phase | Animation | VFX | Camera | Audio | Physics |
 | --- | --- | --- | --- | --- | --- |
-| Anticipation | Plant WASD (`plantMs` **80**) and `playFull` / combo `playBeat` the KayKit coil from `t=0`; Hetman 1H envelope wind-up; enemies use long `enemy.windupMs` | No slash ribbon or ground sector. Enemy windup telegraph stays | — | Soft whoosh wind-up | Ease ground speed to 0; no WASD skate |
+| Anticipation | Plant WASD (`plantMs` **80**) and `playFull` / combo `playBeat` the KayKit coil from `t=0`; Hetman 1H envelope wind-up; enemies plant and `playFull` each string opener (`meleeSteps` wind-up ≥ **250 ms**) | No slash ribbon or ground sector. Hostile tell is coil + blade glint | — | Soft whoosh on each coil | Ease ground speed to 0; no WASD skate |
 | Strike | Body follows the authored arc; ease-out `stepDistanceM` along facing (must not extend hitbox beyond tuned range) | Hero strike window: blade-tip smear only. No gold ground sector | — | Swing layer | Active hit frames only; cone sweep, hit-once |
 | Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
 | Recover | Return to guard (overshoot then damp) | Trail off | — | — | Friction on dummy |
 
-**Main-hero melee (locked):** 1H (default sword / bronze saber / light bronze) plays a KayKit combo graph (`CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph`). No-stick mash follows the default spine named by `lightChain`: `Melee_1H_Attack_Slice_Horizontal` → truncated dodge link → `Melee_2H_Attack_Spinning` → link → `Melee_1H_Attack_Jump_Chop`. After jump-chop recover the hero plays visual-only `stab1h` settle (`finisherSettleClip`) — no 4th hit. Stick sampled at the buffered F / LMB press branches the next damage beat: left `sliceD`, right `sliceH`, forward `kick`, back `chop`. Each chain step is two clips: a damage beat from `t=0`, then a **160 ms** truncated `Dodge_*` link (visual + shuffle, no damage, no smear). KayKit Medium has no 1H spin; the spin beat reuses the 360° 2H spin until an authored 1H clip exists. Hired Rogues keep `oneHandSteps`. 2H (bronze axe) stays random `twoHandSteps`, no immediate repeat. `Jump_Chop` stays on the grounded plant: the mesh hops in the clip, the capsule does not take jump velocity, and the hit window is the landing chop. The opener plants (`plantMs` **80**); chain / link commits do not re-plant. Active step is facing × `stepDistanceM` plus right × `stepLateralM`, clamped inside `saberRange` **2.2 m**. Combo progress is `action.time / clipRecoverAt`. Buffer opens at **0.35**. After active ends, a buffered press enters the link immediately — recover **0.55** is no longer the chain gate. Chain fade `chainFadeSec` **0.10 s**. Finisher does not chain. Loco / dash may interrupt recover after **0.65** with `locoFadeSec` **0.08**; a live link finishes. Buffer **220 ms**. String cap **4** damage beats. Idle **1 s** or settle resets to the opener. Yaw locks on damage; the link may aim-assist. Input **F / LMB**. Starting fighters use `fighterMeleeSteps`; hired Rogues keep the 1H pool (`jumpChop` is `playFull`). Archer/mage point-blank `punch`. Runtime: `player/melee.ts` + `player/comboAnimator.ts` + `combat/strikeClock.ts`.
+**Main-hero melee (locked):** 1H (default sword / bronze saber / light bronze) plays a KayKit combo graph (`CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph`). No-stick mash always follows the default spine named by `lightChain`: `Melee_1H_Attack_Slice_Horizontal` → edge link → `Melee_2H_Attack_Spinning` → link → `Melee_1H_Attack_Jump_Chop`. Stick does not change the opener. After jump-chop recover the hero plays visual-only `stab1h` settle (`finisherSettleClip`) — no 4th hit. Stick sampled at the buffered F / LMB press must clear deadzone **0.35** and hold **80 ms**. Held stick flavors the from→to link clip, shuffle, and upcoming beat travel (±25%); it does not replace the string with a single direction move. Rare inserts, max one per string: left after beat 1 or 2 plays `sliceD` then rejoins; forward after beat 2 plays `kick` once then rejoins the finisher. Each chain step is two clips: a damage beat from `t=0`, then a **140–200 ms** link (visual + shuffle, no damage, no smear). Link priority is melee carry, then truncated `Dodge_*`, then `Melee_Block` / `blockHit` on back. Each from→to+stick edge has its own link row. KayKit Medium has no 1H spin; the spin beat reuses the 360° 2H spin until an authored 1H clip exists. Hired Rogues keep `oneHandSteps`. 2H (bronze axe) stays random `twoHandSteps`, no immediate repeat. `Jump_Chop` stays on the grounded plant: the mesh hops in the clip, the capsule does not take jump velocity, and the hit window is the landing chop. The opener plants (`plantMs` **80**); chain / link commits do not re-plant. Active step is facing × `stepDistanceM` plus right × `stepLateralM`, scaled by stick and clamped inside `saberRange` **2.2 m**. Combo progress is `action.time / clipRecoverAt`. Buffer opens at **0.35**. After active ends, a buffered press enters the link immediately — recover **0.55** is no longer the chain gate. Chain fade `chainFadeSec` **0.10 s**. Finisher does not chain. Loco / dash may interrupt recover after **0.65** with `locoFadeSec` **0.08**; a live link finishes. Buffer **220 ms**. String cap **4** damage beats. Idle **1 s** or settle resets to the opener. Yaw locks on damage; the link may aim-assist. Input **F / LMB**. Starting fighters use `fighterMeleeSteps`; hired Rogues keep the 1H pool (`jumpChop` is `playFull`). Archer/mage point-blank `punch`. Runtime: `player/melee.ts` + `player/comboAnimator.ts` + `combat/strikeClock.ts`.
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
@@ -211,18 +211,18 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 
 | Phase | Player read | Ref technique | Peak implementation |
 | --- | --- | --- | --- |
-| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside the active pool step `windupMs`; enemies: `enemy.windupMs` + windup telegraph |
+| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside the active pool step `windupMs`; enemies: planted string coil + blade glint |
 | Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + `stepDistanceM` ease-out; hero strike smear only, no ground sector |
 | Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Impact core: `juice.hitstop*Ms`, flash, shake, knockback, ting/clang; combo local mixer freeze **40 / 65 ms**; sparks/ring **after** core frame |
-| Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs` if no buffer; a buffered 1H press after active enters a truncated dodge link, then the next coil; finisher waits recover then stab settle; idle `resetSec` (1 s) resets the chain |
+| Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs` if no buffer; a buffered 1H press after active enters the edge link, then the next spine coil; finisher waits recover then stab settle; idle `resetSec` (1 s) resets the chain |
 
 Hetman 1H timings live in `CONFIG.combat.meleeCycle.hero1hSteps[]` (spine rows also named by `lightChain[]`); 2H timings live in `twoHandSteps[]` (windup **220–280 ms**, except 2H `spin2h` **390 ms** so the long clip stays ≤ 3×; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap windup / active. After active, a buffered 1H press enters the link (`cancelAt` marks link entry); 1 s idle resets the 1H graph and the 2H last-clip lock.
 
-**Enemy tell:** blade glint runs only in the last `windupGlintMs` (160) of `windupMs` (470) — reaction window is the full windup, intensifying tell in the final ~34%.
+**Enemy tell:** each string beat coils from `t=0`; blade glint runs only in the last `windupGlintMs` (**160**) of that step’s `windupMs` (opener **260–400 ms**). Reaction window is the full wind-up.
 
 **Swipe VFX (runtime)**
 
-Hero strike window draws a warm blade-tip smear from grip/tip samples. No gold ground sector. Whoosh on `swing` and hit juice/SFX stay. Allies/hostiles keep their own tells.
+Hero strike window draws a warm blade-tip smear from grip/tip samples. No gold ground sector. Whoosh on `swing` and hit juice/SFX stay. Hostile tell is the coil + last-**160 ms** blade glint. The ground life ring stays HP.
 
 **Impact hierarchy (do not start every channel on frame 0):** frame 0 — knockback, hitstop, hit flash, impact SFX, shake peak; following frames — sparks, expanding ring, splat.
 
@@ -386,7 +386,7 @@ Rules:
 - [ASSUMPTION] i-frames on wind-up + burst only (arcade disengage), not full Ghost step. Recover is hittable.
 - [ASSUMPTION] No mid-dash jump; no dash-cancel of an active saber.
 - [ASSUMPTION] Diagonal dash uses the held WASD chord at Shift commit.
-- Air dash: **off** until jump + dash is playtested.
+- Air dash: once per airborne state, **180 ms** burst + **60 ms** brake (`CONFIG.player.tactile`). Ground dash stays the **0.40 s** `Dodge_*` verb.
 
 ### 1.8 Loot box reveal (iron chest)
 
@@ -555,16 +555,30 @@ Cheap character motion is a pile of safest defaults: instant speed, linear blend
 | Lock | Rule |
 | --- | --- |
 | Order | Movement first. Juice (§1.6) and lighting do not rescue a linear gait |
-| Speed | Ally ground travel eases in and out (`allyAccel` / `allyBrake`). One steady m/s is the cheap tell. Dash already ease-outs (§1.7). Hero walk/sprint ramp is a later pass |
+| Speed | Ally ground travel eases in and out (`allyAccel` / `allyBrake`). Hero walk/sprint ramps in `CONFIG.player.tactile` (`accelSec` **0.08** / `brakeSec` **0.10**). One steady m/s is the cheap tell. Dash already ease-outs (§1.7) |
 | Gait | Walk/run/strafe keep stride phase across blends; mixer `timeScale` follows actual speed. Allies use body-relative loco on Hold/Form |
 | Locomotion sequence | Outgoing stride **finishes** or **phase-sync** crossfades before the next walk/run/strafe/back/idle sequence — no mid-cycle clip restart while the capsule slides (**anti-ice**; detail in [animation-principles.md](./art/animation-principles.md)) |
-| Anticipation | Hero plants and plays the authored coil inside `meleeCycle.windupMs`. Allies plant (`allyPlantMs`) when nearly stopped in melee range and `playFull`; moving fight stays `playUpper`. Hostiles keep a longer telegraph |
+| Anticipation | Hero plants and plays the authored coil inside `meleeCycle.windupMs`. Allies plant (`allyPlantMs`) when nearly stopped in melee range and `playFull`; moving fight stays `playUpper`. Hostiles plant and `playFull` a longer string coil |
 | Follow-through | Hero recover plays through `clipRecoverAt`. Mash lock stays on the gameplay phase. Capsule stays planted for the verb |
-| Jump | Shipped suite: plant **100 ms** → `Jump_Start` → `Jump_Idle` → `Jump_Land` (**180 ms** recover). Hop `jumpVelocity` **7.6**, air gravity **−18** (apex ~**1.60 m**). Keep mesh squash (ADR-003). World gravity stays **−22**. |
+| Jump | Shipped suite: plant **100 ms** → `Jump_Start` → `Jump_Idle` → `Jump_Land` (**180 ms** recover). Hop `jumpVelocity` **7.6**, rise gravity **−18**, fall **1.7×**. Coyote / buffer **0.12 s**. Release Space cuts rise. Mid-air double jump. Keep mesh squash (ADR-003). World gravity stays **−22**. Detail **§1.11**. |
 | Staging | High follow cam + one focal bright (sun, hit flash, hostile glint) |
 | Sound | Whoosh / contact / land / step give weight. Silent apex = fail |
 
 Uplift order and host acceptance live in the principles doc. Do not copy those tables here.
+
+### 1.11 Hetman tactile locomotion
+
+> Runtime: `StylizedLocomotionController.ts`, `ClaySpringRig.ts`, `proceduralMotion.ts`. Tunables: `CONFIG.player.tactile`. Collider stays upright and scale-locked; squash lives on `visualRoot` (ADR-003).
+
+Ground travel ramps to walk/sprint in **0.08 s** and brakes to a stop in **0.10 s**. Mixer `timeScale` follows actual speed. A reverse input (normalized velocity · desired dir **< −0.5**) cuts XZ velocity, dips `visualRoot` for two frames, and kicks dust.
+
+Jump keeps the KayKit suite. Coyote **0.12 s** after walk-off. Buffer **0.12 s**. Releasing Space while rising multiplies upward vy by **0.45**. Descent gravity is **1.7×** rise. One mid-air hop (`doubleJumpVelocity` **7.2**) with a visualRoot forward flip. Land squash scales with impact speed and recovers on an under-damped spring.
+
+Ground dash stays §1.7 (**0.40 s** `Dodge_*`). Once per air, double-tap Shift fires a **180 ms** air-dodge at **18 m/s**, holds vertical velocity, stretches the mesh, then **60 ms** brake.
+
+After `mixer.update`, `ClaySpringRig` leads chest/head into the move dir, springs the head on launch/land, and splays arms while falling. Combo melee offsets win while a swing is live.
+
+Feedback events: `footstep`, `pivotTurn`, `jump`, `land` (`impactSpeed`), `dashStart`.
 
 ---
 
@@ -969,16 +983,16 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | ID | Requirement |
 | --- | --- |
 | S2c-00 | Shared `Damageable` + `sweepCone` + combat event queue; saber / Charge / juice no longer hard-typed to `Dummy`; player-involved hitstop only; mixers get `dt = 0` during freeze |
-| S2c-01 | Hostile melee with telegraph (windup ≥250 ms), attack tokens (≤2 on Hetman), stagger that cancels windup; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
+| S2c-01 | Hostile melee strings (each beat windup ≥250 ms, coil + glint tell), attack tokens (≤2 on Hetman), stagger that cancels the string; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
 | S2c-02 | Allies fight by role on Follow / Hold (in range only) / Charge (per-ally nearest): fighters melee, archer/mage shoot then point-blank punch; KayKit hit/death parity + `squadRoles.*.maxHp`; corpse despawn frees hire slot |
 | S2c-03 | KayKit weapon-class pool clip (`playFull` on the hero) + sword on `handslotr`; attack buffer; whoosh on swing vs impact on connect |
-| S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; windup telegraph separate. Practice dummy capsules are not spawned |
-| S2c-04a | **Fort duty (2026-12-20):** Before aggro, guards run `CONFIG.enemy.duty` travel/act (post, patrol, pace, skirmish, lookout, drill) with per-spawn loadouts; `alert` faces/braces (`alertLingerSec`) before chase; neighbour wake → alert; leash/disengage resumes **home post** not spawn freeze. Combat telegraph/tokens unchanged — [hostile-duty-rules.md](./hostile-duty-rules.md). |
+| S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; wind-up tell is coil + blade glint. Practice dummy capsules are not spawned |
+| S2c-04a | **Fort duty (2026-12-20):** Before aggro, guards run `CONFIG.enemy.duty` travel/act (post, patrol, pace, skirmish, lookout, drill) with per-spawn loadouts; `alert` faces/braces (`alertLingerSec`) before chase; neighbour wake → alert; leash/disengage resumes **home post** not spawn freeze. Duty/alert unchanged; combat is melee strings + tokens — [hostile-duty-rules.md](./hostile-duty-rules.md). |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
 
 #### Acceptance criteria
 
-1. Host can be killed; every hit on the Hetman was telegraphed; HP bar, death tip-down camera, and Space rise work.
+1. Host can be killed; every hit on the Hetman was telegraphed by a readable coil (≥250 ms) + glint; HP bar, death tip-down camera, and Space rise work.
 2. Allies kill hostiles without the player on Follow / Hold / Charge; miss SFX ≠ hit SFX; full scrum does not stutter from global hitstop.
 3. Follow into fight → Hold → Charge → saber → gate taken (banner + toast) reads as a two-sided skirmish.
 
@@ -1089,7 +1103,7 @@ Tunables: `CONFIG.party.chargeWhisker*`, `CONFIG.enemy.steerWhisker*`, `CONFIG.p
 
 **Goal:** Hetman **dashes** on **double-tap Shift** while moving (camera-relative), so the commander can pop through a scrum or out of a shove. Feel follows §1.7 (clip-timed plant → ease-out burst → plant/recover) around the **0.40 s** KayKit `Dodge_*` clips, not a 160 ms blink.
 
-**Out of scope:** Gamepad flick, air dash, ally dash, Ghost step (Kharakternyk), dash-strike, new locomotion clips, cooldown toasts, WASD double-tap.
+**Out of scope:** Gamepad flick, ally dash, Ghost step (Kharakternyk), dash-strike, new locomotion clips, cooldown toasts, WASD double-tap. Air-dodge is §1.11, not this ground verb.
 
 #### Rules
 
@@ -1097,7 +1111,7 @@ Tunables: `CONFIG.party.chargeWhisker*`, `CONFIG.enemy.steerWhisker*`, `CONFIG.p
 2. Dash direction = camera-relative `getMove()` at commit. Body stays camera-facing.
 3. Burst uses the Rapier KCC (PROP/GROUND block and slide). Distance is **attempted** metres, not guaranteed. Walls may cut burst into recover.
 4. During wind-up / burst / recover, WASD does not steer. After recover, held keys resume walk/sprint.
-5. Dash while downed, airborne, or while saber is in anticipation/active, is ignored. Recover may dash. Cooldown starts at commit and covers the full verb.
+5. Ground dash while downed, airborne, or while saber is in anticipation/active, is ignored. Recover may dash. Cooldown starts at commit and covers the full verb. Airborne double-tap Shift uses the short air-dodge (§1.11), once per air.
 6. Juice layers per **Dash** recipe in §1.6; ship motion + whoosh/skid first. `Dodge_*` plays at about authored speed for the whole verb.
 
 #### Numbers

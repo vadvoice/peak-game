@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Clip pose | KayKit Rig_Medium mixer | `characterAnimator.ts` |
 | Loco blend | Idle / walk / run / back / strafe | Speed + relative axes |
-| Upper vs full body | Moving allies keep legs; planted ally melee and hero commit the body; hostiles still `playUpper` | `playUpper` / `playFull` |
+| Upper vs full body | Moving allies keep legs; planted ally melee, hero, and hostile strings commit the body | `playUpper` / `playFull` |
 | Procedural lean / bob / squash | `visualRoot` only (ADR-003) | `proceduralMotion.ts` |
 | Impact / dash juice | Trails, hitstop, ghosts | §1.6 / §1.7 |
 | Light focal | Golden-hour sun + pinpricks + hit flash | Lighting doc |
@@ -65,7 +65,7 @@ Film can hold anticipation for drama. Peak is commander-in-the-fray with a high 
 | --- | --- | --- | --- |
 | **Main hero** | Short (procedural lean + a few clip frames). Input must read on the commit frame | Play past the hit; return **control** before the clip ends | Responsiveness first; weight lives in recover |
 | **Allies** | Hear delay + ack already sells the order | Upper-body recover while legs loco | Squad reads as people, not clones |
-| **Hostiles** | **Longer** than the hero (`enemy.windupMs` + telegraph + glint) | Recover after strike | Telegraph is gameplay, not decoration |
+| **Hostiles** | **Longer** than the hero (step `windupMs` + coil + glint) | Recover after strike / string | Coil + glint is the tell |
 | **Fauna** | Temperament delay | Head/body settle | Atmosphere; no combat cancel |
 
 Cooper (*Game Anim*): hero moves can **fast-in, slow-out** — snap on input, put weight in the recover. Hostiles invert that: readable wind-up, then the blow.
@@ -78,13 +78,13 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 
 | Reference rule | Peak today | Target |
 | --- | --- | --- |
-| Ease in / out | Hero walk/sprint is still instant (`walkSpeed` **6.8** / `sprintSpeed` **11.5**). Allies ramp (`allyAccel` **16** / `allyBrake` **24**). Dash already ease-outs (`dash.easeK` **1.8**) | Ground speed **ramps**. Clip `timeScale` follows actual speed |
+| Ease in / out | Hero walk/sprint ramps (`tactile.accelSec` **0.08** / `brakeSec` **0.10**). Allies ramp (`allyAccel` **16** / `allyBrake` **24**). Hostiles ramp chase (`enemy.accel` **14** / `brake` **22**). Dash already ease-outs (`dash.easeK` **1.8**) | Ground speed **ramps**. Clip `timeScale` follows actual speed |
 | No constant speed | Dash burst is eased. Walk/run hold a flat m/s while input is held | Accel / brake on start, stop, and sprint toggle. Yaw already lerps (`yawLerp` **12**) |
 | Gait continuity | Shared mixer phase-syncs incoming gait and smoothsteps weights over `locoFadeSec` **0.18 s** | Keep phase match; do not restart walk/run/strafe at frame 0 |
-| Stride vs ground | `timeScale = speed / authored` with hand values walk **2.2**, run **5.5**, strafe **5.0**, clamp **0.65–1.55** | Measure planted-foot speed per clip once; keep the clamp |
-| Anticipation | Hero melee plants (`meleeCycle.plantMs` **80**) and plays the KayKit coil from `t=0`. Hero 1H mixer rate follows `meleeCycle.combo` (anticipation **1.6** / strike **2.6** / recover **1.4**). Ally melee plants (`allyPlantMs` **90**) when nearly stopped in range, then `playFull` from `t=0`. Moving allies keep `playUpper`. Pool `clipTimeScale` lands `clipStrikeAt` at the end of `windupMs`. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up. Hostiles keep long wind-up. Hostiles still `playUpper` |
+| Stride vs ground | `timeScale = speed / authored` with hand values walk **2.2**, run **5.5**, strafe **5.0**. Run clamp **0.75–1.45**; walk/strafe keep party **0.65–1.55** | Measure planted-foot speed per clip once; keep the clamp |
+| Anticipation | Hero melee plants (`meleeCycle.plantMs` **80**) and plays the KayKit coil from `t=0`. Hero 1H mixer rate follows `meleeCycle.combo` (anticipation **1.6** / strike **2.6** / recover **1.4**). Ally melee plants (`allyPlantMs` **90**) when nearly stopped in range, then `playFull` from `t=0`. Moving allies keep `playUpper`. Hostiles plant (`enemy.plantMs` **80**) then `playFull` the opener from `t=0`; chain beats `crossFadeFull` **0.10 s**. Step `clipTimeScale` lands `clipStrikeAt` at the end of that step’s `windupMs`. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up. Hostile step wind-up stays ≥ **250 ms** |
 | Follow-through | Hero recover plays through `clipRecoverAt`. Land uses `Jump_Land` + mesh squash (`impulseLand`). Dash recover **90 ms** lets `Dodge_*` settle. Jump land recover **180 ms** then loco | Let recover play; unlock next input at recover. Jump suite is shipped |
-| Overlap | Upper/lower split exists. Cape/sash are mesh, not sim | Legs lead on loco; torso/weapon settle later. Secondary sash/cloak is later, after gait is clean |
+| Overlap | Upper/lower split exists. Hero `ClaySpringRig` leads chest/head and lags the head after `mixer.update`. Cape/sash are mesh, not sim | Legs lead on loco; torso/weapon settle later. Secondary sash/cloak is later, after gait is clean |
 | Squash & stretch | Jump stretch / land squash on `visualRoot` (ADR-003 rest ×) | Keep. Never scale the mixer root to `(1,1,1)` |
 | Staging / silhouette | High follow cam; squash proportions | Strong poses must read from above-behind. Hit flash + wind-up glint are the focal brights |
 | Variety | Hero stays `Idle_A`. Allies, hire NPCs, ambient, and hostiles seed `Idle_A` / `Idle_B` | Keep the seed; do not clone one idle across the party |
@@ -113,7 +113,7 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 
 **Scope:** Main hero, allies, hostiles, hire wanderers, ambient NPCs on Rig_Medium speed loco. Fauna: same phase/ease idea on Idle/Walk/Gallop crossfades.
 
-**Runtime home:** `characterAnimator.ts` loco pick + phase-sync crossfade + smoothstep; ally XZ ramp in `allyMove.ts` (`allyAccel` / `allyBrake`); mixer `timeScale` from actual displacement. Hero ground speed is still instant pending a later hero ease pass. Loco thresholds live in `CONFIG.party.loco*`.
+**Runtime home:** `characterAnimator.ts` loco pick + phase-sync crossfade + smoothstep; ally XZ ramp in `allyMove.ts` (`allyAccel` / `allyBrake`); hero XZ ramp in `StylizedLocomotionController.ts`; mixer `timeScale` from actual displacement. Loco thresholds live in `CONFIG.party.loco*`. Hero ramp lives in `CONFIG.player.tactile`.
 
 ### Light, camera, sound (after movement)
 
@@ -171,6 +171,8 @@ If a field is blank, the runtime will pick the safest default — that is the ch
 ```text
 apps/game/src/units/characterAnimator.ts   mixer, loco weights, playFull / playUpper, brace
 apps/game/src/feel/proceduralMotion.ts     lean, bob, jump/land squash, dash overlay
+apps/game/src/player/StylizedLocomotionController.ts  hero ramp / pivot / coyote / air-dodge
+apps/game/src/player/ClaySpringRig.ts      post-mixer chest / head / arm springs
 apps/game/src/combat/strikeClock.ts        shared melee phase clock (windup / active / recover)
 apps/game/src/player/dash.ts               Hetman dash FSM (wind-up / burst / recover)
 apps/game/src/player/jump.ts               Hetman jump FSM (plant / rise / air / land)
@@ -179,7 +181,8 @@ apps/game/src/player/mainCharacterController.ts  hero speed, jump, melee, dash w
 apps/game/src/units/allyCombatFeel.ts      ally hit / death / clip playback helpers
 apps/game/src/units/allyMelee.ts           ally strike clock, plant, sweep, ranged
 apps/game/src/units/allyMove.ts            ally KCC move, accel/brake, honest speed
-apps/game/src/units/enemy.ts               hostile wind-up clip scale
+apps/game/src/units/hostileMelee.ts        hostile string clock, plant, playFull / crossFadeFull
+apps/game/src/units/enemy.ts               hostile chase, flank, tokens, life ring
 apps/game/src/life/animalAnimator.ts       fauna Idle/Walk/Eat/Gallop crossfade 0.2 s
 apps/game/src/audio/sfx.ts                 whoosh, impact, dash, footsteps
 ```
@@ -197,9 +200,9 @@ Hitstop passes `dt = 0` so the pose holds. `prefers-reduced-motion` skips squash
 
 | Namespace | Keys | Role |
 | --- | --- | --- |
-| `CONFIG.player` | `walkSpeed`, `sprintSpeed`, `yawLerp`, `jumpVelocity`, `jump.*`, `dash.*` | Ground speeds, facing ease, hop / plant / hang / land, dash wind-up / ease |
+| `CONFIG.player` | `walkSpeed`, `sprintSpeed`, `yawLerp`, `jumpVelocity`, `jump.*`, `dash.*`, `tactile.*` | Ground speeds, facing ease, hop / plant / hang / land, dash wind-up / ease, tactile ramp / coyote / air-dodge |
 | `CONFIG.combat.meleeCycle` | `plantMs`, `stepEaseK`, `recoverCancelMs`, `hero1hSteps` / `comboGraph` / `lightChain` / `oneHandSteps` / `twoHandSteps`, `finisherSettleClip`, `combo` envelope (`bufferOpenAt` / `cancelAt` / `locoCancelAt` / fades / hit-stop / smear) | Hero 1H combo graph + combo juice; 2H pool; allies use the 1H step table |
-| `CONFIG.enemy` | `windupMs`, `attackClip.clipStartAt/StrikeAt/EndAt` | Hostile telegraph + clip fit |
+| `CONFIG.enemy` | `windupMs` floor, `archetypes.*.meleeSteps`, `accel` / `brake` / `plantMs` | Hostile string clip fit + chase ramp |
 | `CONFIG.juice.motion` | lean, bob, breath, jump/land squash | Procedural `visualRoot` |
 | `CONFIG.juice` | hitstop, glint, dash ghosts | Impact / dash layers |
 | `CONFIG.party` | `allyAccel`, `allyBrake`, `locoWalkSpeed`, `locoRunSpeed`, `locoFadeSec`, authored paces, corpse despawn | Ally move ease + shared loco thresholds |
@@ -211,11 +214,11 @@ Loco thresholds live in `CONFIG.party`: `locoWalkSpeed` **0.45**, `locoRunSpeed`
 
 Do these in order. Each step is playable alone.
 
-1. **Speed ease** — allies ramp (`allyAccel` / `allyBrake`) and report honest displacement speed. Hero ground speed still instant. Mixer `timeScale` follows the speed passed to `update`.
+1. **Speed ease** — allies ramp (`allyAccel` / `allyBrake`) and report honest displacement speed. Hero ramps (`tactile.accelSec` / `brakeSec`). Mixer `timeScale` follows the speed passed to `update`.
 2. **Locomotion sequence lock** — phase-sync crossfade on shared Rig_Medium mixer; brake into idle on stop. **Anti-ice bar** for step 1–2 together.
 3. **Gait phase + eased blend** — shipped on the shared mixer: no t=0 gait restart; smoothstep weights; strafe/back kept (hero WASD + ally relative).
 4. **Measured stride** — replace guessed authored paces with planted-foot measurement.
-5. **Strike windows** — shipped for the main hero and for allies: plant when nearly stopped, `playFull` from `t=0` through `clipRecoverAt`, active cone sweep on the shared strike clock. Moving ally fight still `playUpper`. Hostiles still `playUpper`.
+5. **Strike windows** — shipped for the main hero, allies, and hostiles: plant, `playFull` from `t=0` through `clipRecoverAt`, active cone sweep on the shared strike clock. Moving ally fight still `playUpper`. Hostile strings commit the body.
 6. **Jump suite** — shipped: plant `Jump_Start` → `Jump_Idle` → `Jump_Land` with existing squash; `Jump_Full_Short` remains a short-hop fallback.
 7. **Idle variety** — shipped: `Idle_B` seed on allies, NPCs, hostiles. Hero stays `Idle_A`.
 8. **Step SFX on contact** — dirt step when the gait plants, still throttled.
@@ -230,7 +233,7 @@ Play the hub→fort strip at the high follow cam. Compare with local `animation 
 2. Walk → sprint → stop: gait change keeps stride; **no ice** — feet plant while speed changes; a new run/walk/strafe clip does not restart at frame 0 on every tap. Stop shows a brake, then idle; torso/weapon settles after the capsule.
 3. F / LMB pool: each swing plants, shows a readable coil, a fast apex, and a recover. The capsule does not skate under the swing. Mash cannot overlap. Snappiness stays in the current `windupMs` band. 1H kicks/punches/sword swings/jump chop and 2H axe swings stay readable from the follow cam. Jump chop hops the mesh; the capsule stays grounded.
 4. Jump: takeoff, air, land squash. `Jump_Land` or equivalent recover is visible.
-5. Hostile wind-up stays longer and brighter (telegraph + glint) than the hero coil.
+5. Hostile wind-up stays longer than the hero coil; the tell is the planted `playFull` coil plus last-**160 ms** blade glint.
 6. A silent swing or a silent land is a fail. Whoosh / contact / land dust+SFX still fire.
 7. Reduced motion: no squash / shake / ghosts; verbs still complete.
 

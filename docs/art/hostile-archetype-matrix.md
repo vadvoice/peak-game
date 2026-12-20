@@ -1,8 +1,8 @@
 # Hostile archetypes — KayKit verb map
 
-Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCharacterClips`](../../apps/game/src/units/characterAnimator.ts). Profiles: [`hostileArchetype.ts`](../../apps/game/src/units/hostileArchetype.ts) + [`hostileLoadout.ts`](../../apps/game/src/units/hostileLoadout.ts) + `CONFIG.enemy.archetypes`. Peace duty: [hostile-duty-rules.md](../hostile-duty-rules.md). Hostile anticipation stays longer than the hero coil — [animation-principles.md](animation-principles.md). Hostiles still `playUpper` and plant translation only; committed `playFull` legs are the follow-up after the hero pass.
+Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCharacterClips`](../../apps/game/src/units/characterAnimator.ts). Profiles: [`hostileArchetype.ts`](../../apps/game/src/units/hostileArchetype.ts) + [`hostileLoadout.ts`](../../apps/game/src/units/hostileLoadout.ts) + `CONFIG.enemy.archetypes`. Combat strings: [`hostileMelee.ts`](../../apps/game/src/units/hostileMelee.ts) + `CONFIG.enemy.archetypes.*.meleeSteps`. Peace duty: [hostile-duty-rules.md](../hostile-duty-rules.md). Hostile anticipation stays longer than the hero coil — [animation-principles.md](animation-principles.md). Each string plants, plays `playFull` from `t=0` on the opener, then `crossFadeFull` **0.10 s** on follow-ups. Tell is the coil + last-**160 ms** blade glint.
 
-**Loco quality:** Chase / ring / leash / **duty patrol** use the shared **locomotion sequence lock** — finish the outgoing run/walk stride (or phase-sync) before flipping gait so guards do not ice-skate; ramp speed to match mixer `timeScale` ([animation-principles.md](animation-principles.md)).
+**Loco quality:** Chase / ring / leash / **duty patrol** use the shared **locomotion sequence lock** — finish the outgoing run/walk stride (or phase-sync) before flipping gait so guards do not ice-skate; ramp speed to match mixer `timeScale` ([animation-principles.md](animation-principles.md)). Combat chase uses `CONFIG.enemy.accel` / `brake` and runs above `locoRunSpeed`.
 
 ---
 
@@ -11,17 +11,20 @@ Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCh
 | Mesh | Meaning | When visible |
 | --- | --- | --- |
 | **`lifeRing`** | Hostile identity + **HP** as one arc | Alive; full circle at 100% HP (softer opacity), arc shrinks when hurt |
-| **`telegraph`** | Attack cone tell | **Windup only** — not health |
+
+Wind-up tell is the KayKit coil plus blade glint. There is no ground attack pie.
 
 ---
 
 ## Archetypes (Stage 2c strip)
 
-| Archetype | Body | Weapons | Attack clip | Block |
+| Archetype | Body | Weapons | Melee string | Block |
 | --- | --- | --- | --- | --- |
-| **`shieldGuard`** | Knight | 1H sword + shield (`handslotl`) | `chop` | `setBrace` in melee ring; frontal hits → `blockHit`, damage × `guardDamageScale` |
-| **`twoHandBrute`** | Knight | `Axe_Bronze` or `sword_2handed` (no shield) | `stab2h` (`Melee_2H_Attack_Stab`) | None — higher HP / damage, slower move + longer windup |
-| **`lightRaider`** | Rogue / Rogue_Hooded | dual 1H swords | `dualSlice` (`Melee_Dualwield_Attack_Slice`) | None — lower HP, faster move + shorter windup |
+| **`shieldGuard`** | Knight | 1H sword + shield (`handslotl`) | `chop` → `sliceH` | `setBrace` while circling the ring without a token; frontal hits → `blockHit`, damage × `guardDamageScale` |
+| **`twoHandBrute`** | Knight | `Axe_Bronze` or `sword_2handed` (no shield) | `stab2h` → `chop2h` | None — higher HP / damage, slower chase + longer opener |
+| **`lightRaider`** | Rogue / Rogue_Hooded | dual 1H swords | `dualSlice` → `dualChop` → `dualStab` | None — lower HP, fastest chase + shorter opener |
+
+Token waiters circle at `ringRadius`. Guards bias the target front, brutes the center, raiders the rear/side. After a string they re-chase at once if still in range. Tokens release on string end, stagger, death, leash, and peace.
 
 ### Loadouts (`HostileLoadoutId`)
 
@@ -53,7 +56,7 @@ Approach read: **three silhouettes** — shield Knight (round/square/spikes), 2H
 
 ## Block rules (shield guard)
 
-- Brace while holding `ringRadius` without an attack token (`Melee_Blocking` upper, legs live).
+- Brace while circling `ringRadius` without an attack token (`Melee_Blocking` upper, legs live).
 - `takeHit`: block when bracing, not in windup/stagger, and `facing·hitDir ≥ guardBlockDot`.
 - Windup / stagger / heavy hero hit clears brace.
 - **Alert** phase may brace before chase (`alertLingerSec`).
@@ -64,5 +67,5 @@ Approach read: **three silhouettes** — shield Knight (round/square/spikes), 2H
 
 1. Verb map — this file.
 2. Single `lifeRing` — no duplicate static + HP rings.
-3. Shipped: shield variants + `sword_2handed` + `stab2h` / `dualSlice` in CombatMelee loader.
-4. Code — [`enemy.ts`](../../apps/game/src/units/enemy.ts) + [`enemyPeace.ts`](../../apps/game/src/ai/enemyPeace.ts) duty/alert; combat path unchanged.
+3. Shipped: shield variants + `sword_2handed` + `stab2h` / `dualSlice` / `dualChop` / `dualStab` in CombatMelee loader.
+4. Code — [`enemy.ts`](../../apps/game/src/units/enemy.ts) + [`hostileMelee.ts`](../../apps/game/src/units/hostileMelee.ts) + [`enemyPeace.ts`](../../apps/game/src/ai/enemyPeace.ts) duty/alert.

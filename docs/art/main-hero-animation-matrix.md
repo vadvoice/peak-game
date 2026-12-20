@@ -1,6 +1,6 @@
 # Main hero — KayKit verb map
 
-Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Playback quality (ease, anticipation, follow-through): [animation-principles.md](animation-principles.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts` + `apps/game/src/player/jump.ts` + `apps/game/src/player/commandVerb.ts`.
+Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Playback quality (ease, anticipation, follow-through): [animation-principles.md](animation-principles.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts` + `apps/game/src/player/jump.ts` + `apps/game/src/player/StylizedLocomotionController.ts` + `apps/game/src/player/ClaySpringRig.ts` + `apps/game/src/player/commandVerb.ts`.
 
 **Pack fact:** MovementBasic has `Walking_A|B|C` and `Running_A|B` only — **no `Running_C`**. “Run profile C” → `Running_B` (+ sprint = higher `timeScale` via speed).
 
@@ -26,8 +26,8 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 | **Strafe** | `Running_Strafe_Left`, `Running_Strafe_Right` | MovementAdvanced | Wired — body faces camera; A/D clip pick is mirrored so mesh-left `+X` matches travel |
 | **Loco playback rule** | Same clips as above | — | **Quality lock:** finish the outgoing stride (or phase-sync the blend) before starting the next gait sequence — walk/run/strafe/back/idle/brake. Ramped capsule speed + mixer `timeScale`; no restart at **t = 0** on every input tick ([animation-principles.md](animation-principles.md) anti-ice) |
 | **Sneak / crouch / crawl** | `Sneaking`, `Crouching`, `Crawling` | MovementAdvanced | Optional hub/stealth |
-| **Jump** | `Jump_Start` → `Jump_Idle` → `Jump_Land` | MovementBasic | Shipped — plant `100 ms` then hop; walk-off skips plant; `Jump_Full_Short` fallback only |
-| **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` for the **0.40 s** verb | MovementAdvanced | Shipped — clip-timed plant / burst / recover; `timeScale` ≈ 1; A/D `Dodge_*` pick is mirrored with strafe |
+| **Jump** | `Jump_Start` → `Jump_Idle` → `Jump_Land` | MovementBasic | Shipped — plant `100 ms` then hop; walk-off skips plant; coyote hop and double jump reuse `Jump_Start`; `Jump_Full_Short` fallback only |
+| **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` for the **0.40 s** verb | MovementAdvanced | Shipped — clip-timed plant / burst / recover; `timeScale` ≈ 1; A/D `Dodge_*` pick is mirrored with strafe. Air-dodge keeps `Jump_Idle` and stretches `visualRoot` |
 | **Pickup** | **`PickUp`** | General | Shipped — loot / `E` |
 | **Interact / use** | `Interact`, `Use_Item` | General | Chest, doors, horse care |
 | **Throw** | `Throw` | General | Later throws |
@@ -41,20 +41,18 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 
 ## Combat — hero 1H combo graph (F / LMB)
 
-Hero 1H plays `CONFIG.combat.meleeCycle.hero1hSteps` through `comboGraph`. No-stick mash follows the default spine named by `lightChain`. After jump-chop recover, visual-only `stab1h` settle. Buffer **220 ms** opens at combo progress **0.35**. After active ends, a buffered press enters a **160 ms** truncated `Dodge_*` link, then the next damage coil from `t=0`. Crossfade **0.10 s**. Finisher does not chain. Loco / dash may interrupt recover after **0.65**; a live link finishes. Idle **1 s** or settle resets to the opener. Stick at the buffered press: left `sliceD`, right `sliceH`, forward `kick`, back `chop`. 2H bronze axe still picks a random clip from `twoHandSteps` (no immediate repeat). Progress is `action.time / clipRecoverAt`. Runtime envelope: `apps/game/src/player/comboAnimator.ts`.
+Hero 1H plays `CONFIG.combat.meleeCycle.hero1hSteps` through `comboGraph`. No-stick mash always follows the default spine named by `lightChain`. Stick does not change the opener. After jump-chop recover, visual-only `stab1h` settle. Buffer **220 ms** opens at combo progress **0.35**. After active ends, a buffered press enters a **140–200 ms** edge link, then the next damage coil from `t=0`. Crossfade **0.10 s**. Finisher does not chain. Loco / dash may interrupt recover after **0.65**; a live link finishes. Idle **1 s** or settle resets to the opener. Stick sampled at the buffered press must clear deadzone **0.35** and hold **80 ms**. Held stick flavors the from→to link and scales upcoming beat travel; it does not replace the spine beat. Rare inserts, max one per string: left after beat 1 or 2 plays `sliceD` then rejoins; forward after beat 2 plays `kick` then rejoins the finisher. 2H bronze axe still picks a random clip from `twoHandSteps` (no immediate repeat). Progress is `action.time / clipRecoverAt`. Runtime envelope: `apps/game/src/player/comboAnimator.ts`.
 
 | Beat | Id | Clip key | KayKit name |
 | --- | --- | --- | --- |
 | spine 1 opener | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
-| spine link | — | `dodgeLeft` (A/D mirrored) | truncated `Dodge_*` |
+| spine link | — | melee carry / `dodge*` / `block` | per `sliceH → spinning2h` + stick |
 | spine 2 spin | `spinning2h` | `spinning2h` | `Melee_2H_Attack_Spinning` |
-| spine link | — | `dodgeForward` | truncated `Dodge_Forward` |
+| spine link | — | `dodgeForward` / strafe trim / `blockHit` | per `spinning2h → jumpChop` + stick |
 | spine 3 finisher | `jumpChop` | `jumpChop` | `Melee_1H_Attack_Jump_Chop` |
 | settle | `stab1h` | `stab1h` | `Melee_1H_Attack_Stab` (visual only) |
-| stick left | `sliceD` | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` |
-| stick right | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
-| stick forward | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
-| stick back | `chop` | `chop` | `Melee_1H_Attack_Chop` |
+| rare left insert | `sliceD` | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` |
+| rare forward insert | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
 
 KayKit Medium ships no 1H spin. The spin beat reuses `Melee_2H_Attack_Spinning` (hip yaw ~360°) until an authored 1H clip exists. Punch stays on hired-Rogue `oneHandSteps`. Starting fighters use `fighterMeleeSteps`. Archer/mage point-blank is `punch`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md).
 
@@ -77,7 +75,7 @@ Full-body plant → gesture → recover. Capsule plants through the pose; squad 
 
 Plant **70 ms**, recover **90 ms**. Dash / melee / jump reject while the verb is live; recover returns loco. Camp auto-follow uses the same Follow wave. `prefers-reduced-motion` scales plant off and shortens the pose (`reducedMotionScale` **0.65**).
 
-Config: `CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph` (hero 1H) / `twoHandSteps` (hero 2H) / `combo` envelope. Playback: 1H `combo.playBeat` from `t=0` through `clipRecoverAt`; links `combo.playLink` truncated `Dodge_*` at timeScale ~1; chain `crossFadeFull` **0.10 s**. 2H still `playFull`. The opener plants (`plantMs` **80**); chain commits do not re-plant. Active step uses facing + lateral; yaw holds on damage and may aim-assist on the link. Weapon damage scale applies to every chain / pool step. Hero strike window draws a blade-tip smear; no gold ground sector. Runtime: `apps/game/src/player/melee.ts` + `comboAnimator.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
+Config: `CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph` (hero 1H) / `twoHandSteps` (hero 2H) / `combo` envelope. Playback: 1H `combo.playBeat` from `t=0` through `clipRecoverAt`; links `combo.playLink` on the edge row (`startAt`/`endAt`, timeScale ~1); chain `crossFadeFull` **0.10 s**. 2H still `playFull`. The opener plants (`plantMs` **80**); chain commits do not re-plant. Active step uses facing + lateral, scaled by stick; yaw holds on damage and may aim-assist on the link. Weapon damage scale applies to every chain / pool step. Hero strike window draws a blade-tip smear; no gold ground sector. Runtime: `apps/game/src/player/melee.ts` + `comboAnimator.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
 
 | Also loaded | Clips |
 | --- | --- |
@@ -123,9 +121,10 @@ Config: `CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph` (hero 1H) / `twoHa
 | `walk` | `Walking_B` |
 | `run` | `Running_B` |
 | `sliceH` / `spinning2h` / `jumpChop` | Hero 1H default no-stick spine, in that order; `stab1h` is post-finisher settle only |
-| `sliceD` / `kick` / `chop` / `sliceH` | Hero 1H stick branches; also hired-Rogue / fighter pools as below |
+| `sliceD` / `kick` | Hero 1H rare inserts; also hired-Rogue / fighter pools as below |
 | `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` / `jumpChop` | Hired-Rogue 1H pool. Starting fighters: chop / slices / stab1h. Archer/mage close: `punch` |
-| `dodgeForward` / `dodgeBack` / `dodgeLeft` / `dodgeRight` | Hero dash, Charge opener, and truncated 1H combo links (A/D mirrored) |
+| `dodgeForward` / `dodgeBack` / `dodgeLeft` / `dodgeRight` | Hero dash, Charge opener, and truncated 1H combo links when a melee carry pops (A/D mirrored) |
+| `block` / `blockHit` | Rare back-stick combo links; Hold gesture still uses `block` |
 | `stab2h` / `spinning2h` / `chop2h` / `slice2h` / `spin2h` | Random 2H melee pool (hero axe) |
 | `chop` | Also shield-guard hostile tell |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` |

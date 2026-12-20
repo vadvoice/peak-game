@@ -41,7 +41,9 @@ Loaded in `apps/game/src/units/characterAnimator.ts` from `apps/game/public/mode
 | `chop2h` | `Melee_2H_Attack_Chop` | CombatMelee | 2H hero melee pool |
 | `slice2h` | `Melee_2H_Attack_Slice` | CombatMelee | 2H hero melee pool |
 | `spin2h` | `Melee_2H_Attack_Spin` | CombatMelee | 2H hero melee pool |
-| `dualSlice` | `Melee_Dualwield_Attack_Slice` | CombatMelee | Light raider hostile windup |
+| `dualSlice` | `Melee_Dualwield_Attack_Slice` | CombatMelee | Light raider hostile string opener |
+| `dualChop` | `Melee_Dualwield_Attack_Chop` | CombatMelee | Light raider hostile string follow-up |
+| `dualStab` | `Melee_Dualwield_Attack_Stab` | CombatMelee | Light raider hostile string finisher |
 | `hit` / `hitHeavy` | `Hit_A` / `Hit_B` | General | Light / heavy flinch |
 | `death` / `deathB` | `Death_A` / `Death_B` | General | KO (hold last frame) |
 | `pickup` | `PickUp` | General | Floor loot `E` |
@@ -168,9 +170,9 @@ Squad archer/mage load `Rig_Medium_CombatRanged.glb`. Hero Phase B ranged stays 
 | `Melee_2H_Attack_Stab` | Two-hand thrust — 2H hero pool + brute tell; used in game. |
 | `Melee_2H_Attack_Spin` | Long two-hand spin (~2.40 s) — 2H hero pool; used in game. Coil is 390 ms so playback stays ≤ 3×. |
 | `Melee_2H_Attack_Spinning` | Short spinning attack — 2H hero pool; used in game. |
-| `Melee_Dualwield_Attack_Chop` | Dual weapons downward strike — aggressive dual wield. |
-| `Melee_Dualwield_Attack_Slice` | Dual slash across body — flurry style. |
-| `Melee_Dualwield_Attack_Stab` | Dual thrust or main-hand stab — puncture finisher. |
+| `Melee_Dualwield_Attack_Chop` | Dual weapons downward strike — light raider string follow-up; used in game. |
+| `Melee_Dualwield_Attack_Slice` | Dual slash across body — light raider string opener; used in game. |
+| `Melee_Dualwield_Attack_Stab` | Dual thrust or main-hand stab — light raider string finisher; used in game. |
 | `Melee_Unarmed_Idle` | Fists-up idle — brawler stance. |
 | `Melee_Unarmed_Attack_Punch_A` | Straight punch — 1H hero/ally pool; used in game. **No `Punch_B`** in kit 1.1. |
 | `Melee_Unarmed_Attack_Kick` | Right-foot front kick (~0.93 s) — **only** Rig_Medium kick clip. 1H hero/ally pool; used in game. **No `Kick_B` / roundhouse / left-foot kick** on Medium. |
@@ -312,7 +314,7 @@ The itch preview (`refs/inspiration/play/…`) advertises categories, not every 
 1. Confirm clip exists on **`Rig_Medium`** and matches Adventurer skeleton (test in browser).
 2. If bundle not in `public/models/animations/`, copy GLB from refs and add `asset-manifest.json` row.
 3. Extend `CharacterClips` + `loadCharacterClips` (and `OneShotName` / `ActivityAnimName` if needed).
-4. Prefer **`playFull`** for committed body moves (jump, dodge, main-hero melee); **`playUpper`** only when legs must keep locomotion (allies / hostiles).
+4. Prefer **`playFull`** for committed body moves (jump, dodge, main-hero melee, hostile strings); **`playUpper`** only when legs must keep locomotion (moving ally fight).
 5. Walk/run/strafe loco: **locomotion sequence lock** — finish the outgoing stride or phase-sync crossfade before the next gait; ramp speed; no restart at **t = 0** every steering tick ([animation-principles.md](animation-principles.md)).
 6. Main-hero defaults live in [main-hero-animation-matrix.md](main-hero-animation-matrix.md); ally verbs in [ally-animation-matrix.md](ally-animation-matrix.md) — update those when changing locked verbs.
 7. Direct the verb with [animation-principles.md](animation-principles.md) (speed curve, anticipation, follow-through, sound) before adding VFX.
