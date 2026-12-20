@@ -1,4 +1,10 @@
-import { CONFIG, type MeleeCycleStep } from '@peak/game-config';
+import {
+  CONFIG,
+  type HeroComboLink,
+  type HeroComboStick,
+  type MeleeCycleClip,
+  type MeleeCycleStep,
+} from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import {
   emitMeleeOutcome,
@@ -16,39 +22,77 @@ import {
 import type { CharacterAnimator, OneShotName } from '../units/characterAnimator';
 
 export type HeroMeleeBegin = {
+  kind: 'beat';
   step: MeleeCycleStep;
   clip: OneShotName;
   timeScale: number;
   endAt: number;
   fadeIn: number;
+  fromChain: boolean;
+  finisher: boolean;
+};
+
+export type HeroMeleeLinkBegin = {
+  kind: 'link';
+  clip: OneShotName;
+  startAt: number;
+  endAt: number;
+  timeScale: number;
+  fadeSec: number;
+  side: MeleeCycleStep['side'];
+};
+
+export type HeroMeleeCommit = HeroMeleeBegin | HeroMeleeLinkBegin;
+
+export type HeroMeleeTick = {
+  enteredActive: boolean;
+  enteredRecover: boolean;
+  ended: boolean;
+  hitWindow: boolean;
+  /** 1H link started after active. */
+  chained: boolean;
+  linkBegin: HeroMeleeLinkBegin | null;
+  /** Damage beat after a link. */
+  beatBegin: HeroMeleeBegin | null;
+  /** Jump-chop recover finished; controller should playSettle. */
+  enteredSettle: boolean;
 };
 
 export type HeroMelee = {
   clock: StrikeClock;
   phase: () => StrikePhase;
   active: () => boolean;
+  settling: () => boolean;
+  linking: () => boolean;
+  locksYaw: () => boolean;
   blocksMove: () => boolean;
   blocksDash: () => boolean;
   cycleStep: () => number;
   currentStep: () => MeleeCycleStep | null;
+  lastEndedStep: () => MeleeCycleStep | null;
+  noteClipTime: (clipTime: number) => void;
+  clipProgress: () => number;
+  usesCombo: () => boolean;
   tryBegin: (
     durationScale: number,
     brakeX: number,
     brakeZ: number,
-  ) => HeroMeleeBegin | null;
-  bufferPress: () => void;
+    stickX?: number,
+    stickZ?: number,
+  ) => HeroMeleeCommit | null;
+  bufferPress: (stickX?: number, stickZ?: number) => void;
   consumeBufferedBegin: (
     durationScale: number,
     brakeX: number,
     brakeZ: number,
-  ) => HeroMeleeBegin | null;
+    stickX?: number,
+    stickZ?: number,
+  ) => HeroMeleeCommit | null;
   tickIdle: (dt: number) => void;
-  tick: (dt: number, events: CombatEvents) => {
-    enteredActive: boolean;
-    enteredRecover: boolean;
-    ended: boolean;
-    hitWindow: boolean;
-  };
+  tick: (dt: number, events: CombatEvents) => HeroMeleeTick;
+  /** Drop recover after locoCancelAt so WASD / dash can take over. */
+  interruptRecover: () => boolean;
+  startSettle: () => void;
   /** Plant brake then strike step. Facing is unit XZ. */
   displacement: (
     dt: number,
@@ -64,16 +108,51 @@ export type HeroMelee = {
     weaponDamageScale: number,
   ) => void;
   playSwing: (animator: CharacterAnimator, began: HeroMeleeBegin) => void;
-  releaseClip: (animator: CharacterAnimator) => void;
+  releaseClip: (animator: CharacterAnimator, fadeOut?: number) => void;
   reset: () => void;
 };
+
+const emptyTick = (): HeroMeleeTick => ({
+  enteredActive: false,
+  enteredRecover: false,
+  ended: false,
+  hitWindow: false,
+  chained: false,
+  linkBegin: null,
+  beatBegin: null,
+  enteredSettle: false,
+});
+
+const STICK_DEADZONE = 0.35;
+
+function classifyStick(stickX: number, stickZ: number): HeroComboStick {
+  if (Math.hypot(stickX, stickZ) < STICK_DEADZONE) return 'none';
+  if (Math.abs(stickX) >= Math.abs(stickZ)) {
+    return stickX < 0 ? 'left' : 'right';
+  }
+  // getMove: W is z = -1 (forward), S is z = +1 (back).
+  return stickZ < 0 ? 'forward' : 'back';
+}
+
+/** Same A/D clip swap as hero strafe and dash. */
+function mirrorDodgeClip(clip: HeroComboLink['clip']): OneShotName {
+  if (clip === 'dodgeLeft') return 'dodgeRight';
+  if (clip === 'dodgeRight') return 'dodgeLeft';
+  return clip;
+}
+
+function clampReach(forwardM: number, lateralM: number, maxM: number): number {
+  const reach = Math.hypot(forwardM, lateralM);
+  if (reach <= maxM || reach <= 1e-6) return 1;
+  return maxM / reach;
+}
 
 export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   const clock = createStrikeClock();
   const cycle = CONFIG.combat.meleeCycle;
+  const combo = cycle.combo;
+  const graph = cycle.comboGraph;
   let cycleStep = -1;
-  let chainIndex = 0;
-  let chainSwingIndex = 0;
   let cycleResetTimer = 0;
   let plantLeft = 0;
   let brakeX = 0;
@@ -82,72 +161,317 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   let swingScale = 1;
   let missArmed = false;
   let activeStep: MeleeCycleStep | null = null;
+  let lastEnded: MeleeCycleStep | null = null;
+  let clipProgress = 0;
+  let settling = false;
+  let settleRecoverAt = 1;
+  let linking = false;
+  let linkElapsed = 0;
+  let linkDuration = 0;
+  let liveLink: HeroComboLink | null = null;
+  let pendingClip: MeleeCycleClip | null = null;
+  let pendingScale = 1;
+  let damageCount = 0;
+  let spineCursor = -1;
+  let bufferedStick: HeroComboStick = 'none';
+  let stringLive = false;
+
+  const usesCombo = (): boolean => !isHeavy();
+
+  const stepById = (id: MeleeCycleClip): MeleeCycleStep | null =>
+    cycle.hero1hSteps.find((step) => step.id === id) ?? null;
+
+  const recoverAtOf = (): number => {
+    if (settling) return settleRecoverAt;
+    if (linking && liveLink) return liveLink.endAt;
+    return activeStep?.clipRecoverAt ?? 0;
+  };
+
+  const resetString = (): void => {
+    damageCount = 0;
+    spineCursor = -1;
+    stringLive = false;
+    pendingClip = null;
+    lastEnded = null;
+  };
+
+  const liveBeat = (): MeleeCycleStep | null => activeStep ?? lastEnded;
+
+  const canContinue = (): boolean => {
+    const live = liveBeat();
+    if (!usesCombo() || !stringLive || live === null) return false;
+    if (live.clip === graph.finisher) return false;
+    if (damageCount >= graph.stringCap) return false;
+    return true;
+  };
+
+  const pickNextClip = (stick: HeroComboStick): MeleeCycleClip | null => {
+    if (!canContinue()) return null;
+    if (stick !== 'none') return graph.branches[stick];
+    const nextIdx = spineCursor < 0 ? 1 : spineCursor + 1;
+    if (nextIdx < graph.defaultSpine.length) {
+      return graph.defaultSpine[nextIdx]!;
+    }
+    return null;
+  };
+
+  const linkToward = (
+    from: MeleeCycleClip,
+    to: MeleeCycleClip,
+    stick: HeroComboStick,
+  ): HeroComboLink | null => {
+    if (stick === 'none') {
+      const edge = graph.spineLinks.find(
+        (row) => row.from === from && row.to === to,
+      );
+      if (edge) return edge.link;
+    }
+    const branch = (
+      graph.branchLinks as Partial<Record<MeleeCycleClip, HeroComboLink>>
+    )[to];
+    return (
+      branch ?? graph.spineLinks.find((row) => row.to === to)?.link ?? null
+    );
+  };
+
+  const linkBeginOf = (link: HeroComboLink): HeroMeleeLinkBegin => ({
+    kind: 'link',
+    clip: mirrorDodgeClip(link.clip),
+    startAt: link.startAt,
+    endAt: link.endAt,
+    timeScale: link.timeScale,
+    fadeSec: combo.chainFadeSec,
+    side: link.dir === 'left' ? 'left' : link.dir === 'right' ? 'right' : 'center',
+  });
+
+  const startLink = (
+    durationScale: number,
+    nextClip: MeleeCycleClip,
+    stick: HeroComboStick,
+  ): HeroMeleeLinkBegin | null => {
+    const from = liveBeat()?.clip;
+    if (!from) return null;
+    const link = linkToward(from, nextClip, stick);
+    if (!link) return null;
+    linking = true;
+    liveLink = link;
+    linkElapsed = 0;
+    linkDuration = Math.max(1e-3, link.durationMs / 1000);
+    pendingClip = nextClip;
+    pendingScale = durationScale > 0 ? durationScale : 1;
+    plantLeft = 0;
+    clipProgress = 0;
+    cycleResetTimer = 0;
+    return linkBeginOf(link);
+  };
+
+  const beginDamage = (
+    durationScale: number,
+    nextBrakeX: number,
+    nextBrakeZ: number,
+    step: MeleeCycleStep,
+    fromChain: boolean,
+  ): HeroMeleeBegin | null => {
+    const scale = durationScale > 0 ? durationScale : 1;
+    const index = usesCombo()
+      ? cycle.hero1hSteps.findIndex((row) => row.id === step.id)
+      : cycleStep;
+    if (!clock.tryBegin(Math.max(0, index), step, scale)) return null;
+    cycleStep = Math.max(0, index);
+    activeStep = step;
+    cycleResetTimer = 0;
+    plantLeft = fromChain ? 0 : cycle.plantMs / 1000;
+    brakeX = fromChain ? 0 : nextBrakeX;
+    brakeZ = fromChain ? 0 : nextBrakeZ;
+    activeElapsed = 0;
+    swingScale = scale;
+    missArmed = true;
+    clipProgress = 0;
+    linking = false;
+    liveLink = null;
+    pendingClip = null;
+    if (usesCombo()) {
+      damageCount += 1;
+      stringLive = true;
+      const spineIdx = (graph.defaultSpine as readonly MeleeCycleClip[]).indexOf(
+        step.clip,
+      );
+      if (spineIdx >= 0) spineCursor = spineIdx;
+    }
+    const timeScale = step.clipTimeScale / Math.max(1e-3, scale);
+    return {
+      kind: 'beat',
+      step,
+      clip: step.clip,
+      timeScale,
+      endAt: step.clipRecoverAt,
+      fadeIn: fromChain ? combo.chainFadeSec : 0.06,
+      fromChain,
+      finisher: usesCombo() && step.clip === graph.finisher,
+    };
+  };
 
   const begin = (
     durationScale: number,
     nextBrakeX: number,
     nextBrakeZ: number,
-  ): HeroMeleeBegin | null => {
+    stickX = 0,
+    stickZ = 0,
+  ): HeroMeleeCommit | null => {
+    if (settling || linking) return null;
     const heavy = isHeavy();
-    const steps = heavy ? meleePoolSteps(true) : cycle.lightChain;
-    const next = heavy
-      ? nextMeleePoolIndex(cycleStep, steps.length)
-      : chainIndex;
-    const step = steps[next]!;
-    const scale = durationScale > 0 ? durationScale : 1;
-    if (!clock.tryBegin(next, step, scale)) return null;
-    cycleStep = next;
-    chainSwingIndex = next;
-    if (!heavy) chainIndex = (next + 1) % steps.length;
-    activeStep = step;
-    cycleResetTimer = 0;
-    plantLeft = cycle.plantMs / 1000;
-    brakeX = nextBrakeX;
-    brakeZ = nextBrakeZ;
-    activeElapsed = 0;
-    swingScale = scale;
-    missArmed = true;
-    const timeScale = step.clipTimeScale / Math.max(1e-3, scale);
-    return {
-      step,
-      clip: step.clip,
-      timeScale,
-      endAt: step.clipRecoverAt,
-      fadeIn: heavy || next === 0 ? 0.06 : 0.04,
-    };
+    if (heavy) {
+      const steps = meleePoolSteps(true);
+      const next = nextMeleePoolIndex(cycleStep, steps.length);
+      const step = steps[next]!;
+      cycleStep = next;
+      return beginDamage(durationScale, nextBrakeX, nextBrakeZ, step, false);
+    }
+    const stick = classifyStick(stickX, stickZ);
+    bufferedStick = stick;
+    if (canContinue()) {
+      const nextClip = pickNextClip(stick);
+      if (!nextClip) return null;
+      return startLink(durationScale, nextClip, stick);
+    }
+    if (stringLive) resetString();
+    const openerId = graph.opener[stick];
+    const step = stepById(openerId);
+    if (!step) return null;
+    resetString();
+    return beginDamage(durationScale, nextBrakeX, nextBrakeZ, step, false);
+  };
+
+  const finishSwing = (out: HeroMeleeTick): void => {
+    lastEnded = activeStep;
+    const finisher =
+      usesCombo() && lastEnded !== null && lastEnded.clip === graph.finisher;
+    activeStep = null;
+    clipProgress = 0;
+    missArmed = false;
+    out.ended = true;
+    if (finisher) {
+      out.enteredSettle = true;
+    } else {
+      cycleResetTimer = cycle.resetSec;
+    }
   };
 
   return {
     clock,
-    phase: () => clock.phase(),
-    active: () => clock.active(),
-    blocksMove: () => clock.blocksMove(),
-    blocksDash: () => clock.blocksDash(),
+    phase: () => {
+      if (linking) return 'recover';
+      return clock.phase();
+    },
+    active: () => clock.active() || settling || linking,
+    settling: () => settling,
+    linking: () => linking,
+    locksYaw: () => {
+      if (linking) return false;
+      return clock.active() || settling;
+    },
+    blocksMove: () => {
+      if (linking) return true;
+      if (settling) return clipProgress < combo.locoCancelAt;
+      if (!clock.blocksMove()) return false;
+      if (
+        usesCombo() &&
+        clock.phase() === 'recover' &&
+        clipProgress >= combo.locoCancelAt
+      ) {
+        return false;
+      }
+      return true;
+    },
+    blocksDash: () => {
+      if (linking) return true;
+      if (settling) return clipProgress < combo.locoCancelAt;
+      if (!clock.active()) return false;
+      if (usesCombo()) {
+        if (clock.phase() !== 'recover') return true;
+        return clipProgress < combo.locoCancelAt;
+      }
+      return clock.blocksDash();
+    },
     cycleStep: () => cycleStep,
     currentStep: () => (clock.active() ? activeStep : null),
+    lastEndedStep: () => lastEnded,
+    noteClipTime(clipTime) {
+      const recover = recoverAtOf();
+      clipProgress = recover > 1e-4 ? Math.min(1.25, clipTime / recover) : 0;
+    },
+    clipProgress: () => clipProgress,
+    usesCombo,
     tryBegin: begin,
-    bufferPress() {
+    bufferPress(stickX = 0, stickZ = 0) {
+      if (linking) {
+        bufferedStick = classifyStick(stickX, stickZ);
+        clock.bufferPress(cycle.bufferMs);
+        return;
+      }
+      if (
+        usesCombo() &&
+        (clock.active() || settling) &&
+        clipProgress < combo.bufferOpenAt
+      ) {
+        return;
+      }
+      bufferedStick = classifyStick(stickX, stickZ);
       clock.bufferPress(cycle.bufferMs);
     },
-    consumeBufferedBegin(durationScale, nextBrakeX, nextBrakeZ) {
+    consumeBufferedBegin(durationScale, nextBrakeX, nextBrakeZ, stickX, stickZ) {
+      if (settling || linking) return null;
       if (!clock.consumeBuffer()) return null;
-      return begin(durationScale, nextBrakeX, nextBrakeZ);
+      const sx = stickX ?? 0;
+      const sz = stickZ ?? 0;
+      if (stickX === undefined && stickZ === undefined) {
+        return begin(durationScale, nextBrakeX, nextBrakeZ);
+      }
+      return begin(durationScale, nextBrakeX, nextBrakeZ, sx, sz);
     },
     tickIdle(dt) {
       clock.tickBuffer(dt);
-      if (clock.active()) return;
+      if (clock.active() || settling || linking) return;
       if (cycleResetTimer > 0) {
         cycleResetTimer -= dt;
         if (cycleResetTimer <= 0) {
           cycleResetTimer = 0;
           cycleStep = -1;
-          chainIndex = 0;
+          resetString();
         }
       }
     },
     tick(dt, events) {
+      const out = emptyTick();
+      if (settling) {
+        if (clipProgress >= 1) {
+          settling = false;
+          resetString();
+          cycleResetTimer = cycle.resetSec;
+          out.ended = true;
+        }
+        return out;
+      }
+      if (linking) {
+        linkElapsed += dt;
+        if (linkElapsed >= linkDuration) {
+          const next = pendingClip ? stepById(pendingClip) : null;
+          linking = false;
+          liveLink = null;
+          clipProgress = 0;
+          if (next) {
+            out.beatBegin = beginDamage(pendingScale, 0, 0, next, true);
+            out.chained = out.beatBegin !== null;
+          }
+        }
+        return out;
+      }
       const before = clock.phase();
-      const out = clock.tick(dt);
+      const clockOut = clock.tick(dt);
+      out.enteredActive = clockOut.enteredActive;
+      out.enteredRecover = clockOut.enteredRecover;
+      out.hitWindow = clockOut.hitWindow;
+      out.ended = clockOut.ended;
       if (clock.phase() === 'windup' || before === 'windup') {
         plantLeft = Math.max(0, plantLeft - dt);
       }
@@ -166,30 +490,94 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
         events.push({ kind: 'miss', source: 'mainCharacter' });
         missArmed = false;
       }
-      const chain = cycle.lightChain;
-      const canCancel =
-        !isHeavy() &&
-        chainSwingIndex < chain.length - 1 &&
-        clock.phase() === 'recover' &&
-        clock.buffered() &&
-        activeStep !== null;
-      if (canCancel) {
-        const recoverSec = (activeStep!.recoverMs / 1000) * swingScale;
-        const cancelAfter = Math.max(
-          0,
-          recoverSec - cycle.recoverCancelMs / 1000,
-        );
-        if (clock.elapsed() >= cancelAfter && clock.cancelRecover()) {
-          out.ended = true;
+      const nextClip =
+        usesCombo() && clock.buffered() ? pickNextClip(bufferedStick) : null;
+      const canLink =
+        usesCombo() &&
+        nextClip !== null &&
+        activeStep !== null &&
+        (clock.phase() === 'recover' || out.enteredRecover);
+      if (canLink && clock.cancelRecover()) {
+        lastEnded = activeStep;
+        activeStep = null;
+        missArmed = false;
+        clock.consumeBuffer();
+        const link = startLink(swingScale, nextClip, bufferedStick);
+        if (link) {
+          out.chained = true;
+          out.linkBegin = link;
+          return out;
         }
       }
-      if (out.ended) {
-        cycleResetTimer = cycle.resetSec;
-        missArmed = false;
+      if (clockOut.ended) {
+        finishSwing(out);
       }
       return out;
     },
+    interruptRecover() {
+      if (linking) return false;
+      if (settling) {
+        if (clipProgress < combo.locoCancelAt) return false;
+        settling = false;
+        resetString();
+        clipProgress = 0;
+        cycleResetTimer = cycle.resetSec;
+        return true;
+      }
+      if (!clock.active() || !usesCombo()) return false;
+      if (clipProgress < combo.locoCancelAt) return false;
+      if (clock.phase() !== 'recover') return false;
+      lastEnded = activeStep;
+      clock.reset();
+      activeStep = null;
+      clipProgress = 0;
+      missArmed = false;
+      plantLeft = 0;
+      cycleResetTimer = cycle.resetSec;
+      return true;
+    },
+    startSettle() {
+      const settleClip = cycle.finisherSettleClip;
+      const row = cycle.oneHandSteps.find((step) => step.clip === settleClip);
+      settleRecoverAt = row?.clipRecoverAt ?? 1.35;
+      settling = true;
+      linking = false;
+      liveLink = null;
+      clipProgress = 0;
+      cycleStep = -1;
+      activeStep = null;
+      stringLive = false;
+    },
     displacement(dt, facingX, facingZ) {
+      if (linking && liveLink) {
+        const window = linkDuration;
+        const segment = strikeStepSegment(
+          Math.max(0, linkElapsed - dt),
+          dt,
+          window,
+          liveLink.shuffleM,
+          cycle.stepEaseK,
+        );
+        const rx = facingZ;
+        const rz = -facingX;
+        let dirX = facingX;
+        let dirZ = facingZ;
+        if (liveLink.dir === 'left') {
+          dirX = -rx;
+          dirZ = -rz;
+        } else if (liveLink.dir === 'right') {
+          dirX = rx;
+          dirZ = rz;
+        } else if (liveLink.dir === 'back') {
+          dirX = -facingX;
+          dirZ = -facingZ;
+        }
+        return {
+          x: dirX * segment,
+          z: dirZ * segment,
+          speed: segment / Math.max(dt, 1e-5),
+        };
+      }
       const phase = clock.phase();
       if (phase === 'idle') return { x: 0, z: 0, speed: 0 };
       if (phase === 'windup' && plantLeft > 0) {
@@ -206,17 +594,35 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       if (phase === 'active') {
         const step = activeStep!;
         const window = Math.max(1e-3, (step.activeMs / 1000) * swingScale);
+        const lateral = step.stepLateralM ?? 0;
+        const scale = clampReach(
+          step.stepDistanceM,
+          lateral,
+          CONFIG.combat.saberRange,
+        );
         const segment = strikeStepSegment(
           Math.max(0, activeElapsed - dt),
           dt,
           window,
-          step.stepDistanceM,
+          step.stepDistanceM * scale,
           cycle.stepEaseK,
         );
+        const side = strikeStepSegment(
+          Math.max(0, activeElapsed - dt),
+          dt,
+          window,
+          Math.abs(lateral) * scale,
+          cycle.stepEaseK,
+        );
+        const sign = lateral < 0 ? -1 : 1;
+        const rx = facingZ;
+        const rz = -facingX;
+        const x = facingX * segment + rx * side * sign;
+        const z = facingZ * segment + rz * side * sign;
         return {
-          x: facingX * segment,
-          z: facingZ * segment,
-          speed: segment / Math.max(dt, 1e-5),
+          x,
+          z,
+          speed: Math.hypot(x, z) / Math.max(dt, 1e-5),
         };
       }
       return { x: 0, z: 0, speed: 0 };
@@ -280,14 +686,13 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
         endAt: began.endAt,
       });
     },
-    releaseClip(animator) {
-      animator.releaseFullBodyOneShot(0.12);
+    releaseClip(animator, fadeOut = 0.12) {
+      animator.releaseFullBodyOneShot(fadeOut);
     },
     reset() {
       clock.reset();
       cycleStep = -1;
-      chainIndex = 0;
-      chainSwingIndex = 0;
+      resetString();
       activeStep = null;
       cycleResetTimer = 0;
       plantLeft = 0;
@@ -296,6 +701,16 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       activeElapsed = 0;
       swingScale = 1;
       missArmed = false;
+      clipProgress = 0;
+      settling = false;
+      settleRecoverAt = 1;
+      linking = false;
+      linkElapsed = 0;
+      linkDuration = 0;
+      liveLink = null;
+      pendingClip = null;
+      pendingScale = 1;
+      bufferedStick = 'none';
     },
   };
 }

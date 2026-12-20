@@ -368,11 +368,13 @@ export async function bootHeroMeleeArena(
 
     {
       const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
+      mainCharacter.combo.undoBoneOffsets();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
         frozen ? 0 : mainCharacter.horizontalSpeed(),
         frozen ? null : mainCharacter.locoRelative(),
       );
+      mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt);
     }
     for (const enemy of hostiles) {
       if (enemy.recycled) continue;

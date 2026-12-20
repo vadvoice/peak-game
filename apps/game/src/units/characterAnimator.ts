@@ -202,6 +202,28 @@ export type CharacterAnimator = {
   playUpper: (name: OneShotName, opts?: OneShotOpts) => void;
   /** One-shot on the whole body. */
   playFull: (name: OneShotName, opts?: OneShotOpts) => void;
+  /**
+   * Overlap-blend a new full-body one-shot. The outgoing full-body action keeps
+   * playing; the new clip starts at `opts.startAt ?? 0`. Weights cross over
+   * `fadeSec` (default **0.10**). After the fade the old action stops.
+   * Combined full-body weight stays on the channel so loco does not show
+   * through. `playFull` remains the hard cut for dash / jump / orders / allies.
+   */
+  crossFadeFull: (
+    name: OneShotName,
+    opts?: OneShotOpts & { fadeSec?: number },
+  ) => void;
+  /**
+   * Drive the live full-body action (and the incoming fade action if fading)
+   * every frame.
+   */
+  setFullTimeScale: (scale: number) => void;
+  /** Current live full-body `action.time`, or 0. */
+  fullClipTime: () => number;
+  /** Live full-body clip duration, or 0. */
+  fullClipDuration: () => number;
+  /** Live KayKit clip name, or null. */
+  fullClipName: () => string | null;
   /** Cut every one-shot and return to locomotion (respawn / reset). */
   stopOneShots: () => void;
   /**
@@ -472,6 +494,11 @@ export function createCharacterAnimator(
 
   const upperChannel = makeChannel();
   const fullChannel = makeChannel();
+  /** Outgoing full-body action still playing during `crossFadeFull`. */
+  let fullFadeOutAction: THREE.AnimationAction | null = null;
+  let fullFadeIncoming: THREE.AnimationAction | null = null;
+  let fullFadeT = 1;
+  let fullFadeSec = 0.1;
   let activityName: ActivityAnimName | null = null;
   /** When true, activity/brace does not force idle loco. */
   let activityLegsLive = false;
@@ -585,6 +612,49 @@ export function createCharacterAnimator(
     channel.target = 0;
   };
 
+  const stopFullFadeOut = (): void => {
+    if (!fullFadeOutAction) {
+      fullFadeIncoming = null;
+      fullFadeT = 1;
+      return;
+    }
+    fullFadeOutAction.stop();
+    fullFadeOutAction = null;
+    fullFadeIncoming = null;
+    fullFadeT = 1;
+  };
+
+  const cutFull = (): void => {
+    stopFullFadeOut();
+    cut(fullChannel);
+  };
+
+  const liveFullAction = (): THREE.AnimationAction | null =>
+    fullChannel.action ?? fullFadeIncoming;
+
+  const applyFullWeights = (full: number): void => {
+    const incoming = fullChannel.action;
+    const outgoing = fullFadeOutAction;
+    if (outgoing && incoming) {
+      const t = fullFadeSec <= 0 ? 1 : Math.min(1, fullFadeT);
+      outgoing.setEffectiveWeight(full * (1 - t));
+      incoming.setEffectiveWeight(full * t);
+      return;
+    }
+    incoming?.setEffectiveWeight(full);
+  };
+
+  const stepFullCrossfade = (dt: number): void => {
+    if (!fullFadeOutAction) return;
+    if (!fullChannel.action) {
+      stopFullFadeOut();
+      return;
+    }
+    fullFadeT =
+      fullFadeSec <= 0 ? 1 : Math.min(1, fullFadeT + dt / fullFadeSec);
+    if (fullFadeT >= 1) stopFullFadeOut();
+  };
+
   const clearBraceLoop = (): void => {
     if (!bracing) return;
     bracing = false;
@@ -600,7 +670,7 @@ export function createCharacterAnimator(
   const clearBowHold = (): void => {
     if (!bowHold) return;
     bowHold = false;
-    cut(fullChannel);
+    cutFull();
   };
 
   return {
@@ -646,8 +716,11 @@ export function createCharacterAnimator(
         upperChannel.weight = 1;
         upperChannel.target = 1;
       }
-      if (!activityName && !bowHold) stepChannel(fullChannel, dt);
-      else if (fullChannel.action) {
+      if (!activityName && !bowHold) {
+        stepChannel(fullChannel, dt);
+        if (!fullChannel.action) stopFullFadeOut();
+        else stepFullCrossfade(dt);
+      } else if (fullChannel.action) {
         fullChannel.weight = 1;
         fullChannel.target = 1;
       }
@@ -662,12 +735,12 @@ export function createCharacterAnimator(
         upper[state].setEffectiveWeight(w * torso);
       }
       upperChannel.action?.setEffectiveWeight(up * legs);
-      fullChannel.action?.setEffectiveWeight(full);
+      applyFullWeights(full);
 
       mixer.update(dt);
     },
     playUpper(name, opts = {}) {
-      cut(fullChannel);
+      cutFull();
       if (bracing || activityLegsLive) {
         clearActivityState();
       }
@@ -678,19 +751,71 @@ export function createCharacterAnimator(
       clearActivityState();
       if (bowHold) clearBowHold();
       cut(upperChannel);
+      stopFullFadeOut();
       start(fullChannel, clips[name], opts);
+    },
+    crossFadeFull(name, opts = {}) {
+      clearActivityState();
+      if (bowHold) clearBowHold();
+      cut(upperChannel);
+      const clip = clips[name];
+      const fadeSec = opts.fadeSec ?? 0.1;
+      const outgoing = fullChannel.action;
+      const incoming = mixer.clipAction(clip);
+      // No live full-body clip, same cached action, or zero fade → hard start.
+      if (!outgoing || outgoing === incoming || fadeSec <= 0) {
+        stopFullFadeOut();
+        start(fullChannel, clip, opts);
+        return;
+      }
+      if (fullFadeOutAction && fullFadeOutAction !== outgoing) {
+        fullFadeOutAction.stop();
+        fullFadeOutAction = null;
+      }
+      fullFadeOutAction = outgoing;
+      fullFadeIncoming = incoming;
+      fullFadeSec = fadeSec;
+      fullFadeT = 0;
+      incoming.reset();
+      incoming.setLoop(THREE.LoopOnce, 1);
+      incoming.clampWhenFinished = true;
+      incoming.time = opts.startAt ?? 0;
+      incoming.setEffectiveTimeScale(opts.timeScale ?? 1);
+      incoming.enabled = true;
+      incoming.play();
+      fullChannel.action = incoming;
+      fullChannel.target = 1;
+      fullChannel.fadeIn = opts.fadeIn ?? 0.06;
+      fullChannel.fadeOut = opts.fadeOut ?? 0.15;
+      fullChannel.hold = opts.hold ?? false;
+      fullChannel.endAt = opts.endAt ?? Math.max(0, clip.duration - fullChannel.fadeOut);
+      applyFullWeights(fullChannel.weight);
+    },
+    setFullTimeScale(scale) {
+      liveFullAction()?.setEffectiveTimeScale(scale);
+      fullFadeIncoming?.setEffectiveTimeScale(scale);
+    },
+    fullClipTime() {
+      return liveFullAction()?.time ?? 0;
+    },
+    fullClipDuration() {
+      return liveFullAction()?.getClip().duration ?? 0;
+    },
+    fullClipName() {
+      const action = liveFullAction();
+      return action ? clipBaseName(action.getClip().name) : null;
     },
     stopOneShots() {
       clearActivityState();
       if (bowHold) clearBowHold();
       cut(upperChannel);
-      cut(fullChannel);
+      cutFull();
     },
     releaseFullBodyOneShot(fadeOut) {
       if (bowHold) return;
       if (!fullChannel.action) return;
       if (fadeOut === undefined || fadeOut <= 0) {
-        cut(fullChannel);
+        cutFull();
         return;
       }
       fullChannel.hold = false;
@@ -709,7 +834,7 @@ export function createCharacterAnimator(
       activityLegsLive = !!name && legsLive;
       clearBraceLoop();
       cut(upperChannel);
-      cut(fullChannel);
+      cutFull();
       if (!name) return;
       if (legsLive) {
         // Upper-only loop — legs keep loco (same as setBrace).
@@ -794,7 +919,7 @@ export function createCharacterAnimator(
         activityName = 'blocking';
         activityLegsLive = true;
         bracing = true;
-        cut(fullChannel);
+        cutFull();
         const action = mixer.clipAction(splitClip(clips.blocking).upper);
         action.reset();
         action.setLoop(THREE.LoopRepeat, Infinity);

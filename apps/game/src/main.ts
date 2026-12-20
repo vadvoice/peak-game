@@ -915,11 +915,13 @@ async function boot(): Promise<void> {
 
     {
       const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
+      mainCharacter.combo.undoBoneOffsets();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
         frozen ? 0 : mainCharacter.horizontalSpeed(),
         frozen ? null : mainCharacter.locoRelative(),
       );
+      mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt);
     }
     squad.updateAnim(dt);
     hirePendingAnim?.animator.update(dt, 0);

@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { CONFIG, type HeroGestureKind, type MeleeCycleStepId } from '@peak/game-config';
+import {
+  CONFIG,
+  type HeroGestureKind,
+  type MeleeCycleStep,
+  type MeleeCycleStepId,
+} from '@peak/game-config';
 import {
   DEFAULT_COSSACK_RANK,
   type CossackRank,
@@ -31,7 +36,16 @@ import {
 } from './dash';
 import { createHeroJump } from './jump';
 import { createHeroCommandVerb } from './commandVerb';
-import { createHeroMelee, type HeroMeleeBegin } from './melee';
+import {
+  createHeroMelee,
+  type HeroMeleeCommit,
+  type HeroMeleeLinkBegin,
+} from './melee';
+import {
+  createComboAnimator,
+  type ComboAnimator,
+  type ComboSwingSide,
+} from './comboAnimator';
 import {
   createCharacterAnimator,
   type ActivityAnimName,
@@ -89,6 +103,7 @@ export type MainCharacter = Damageable & {
   alive: boolean;
   downed: boolean;
   animator: CharacterAnimator;
+  combo: ComboAnimator;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
   /** Fixed-step: move + planted melee verb. Pass hostiles for aim-assist / saber. */
@@ -211,6 +226,12 @@ export async function createMainCharacter(
   );
 
   const animator = createCharacterAnimator(barbarian, clips);
+  const combo = createComboAnimator({
+    animator,
+    visualRoot,
+    restScale,
+    characterRoot: barbarian,
+  });
   scene.add(mesh);
 
   let rank: CossackRank = DEFAULT_COSSACK_RANK;
@@ -301,20 +322,56 @@ export async function createMainCharacter(
     }
   };
 
+  const swingSide = (side: MeleeCycleStep['side']): ComboSwingSide =>
+    side === 'left' || side === 'right' ? side : 'center';
+
+  const commitLink = (began: HeroMeleeLinkBegin): void => {
+    combo.playLink(began.clip, {
+      startAt: began.startAt,
+      endAt: began.endAt,
+      fadeSec: began.fadeSec,
+      timeScale: began.timeScale,
+      side: swingSide(began.side),
+    });
+  };
+
   const commitSwing = (
-    began: HeroMeleeBegin,
+    began: HeroMeleeCommit,
     hostiles: readonly Damageable[],
     events: CombatEvents,
   ): void => {
+    if (began.kind === 'link') {
+      commitLink(began);
+      return;
+    }
     // Plant first so aim-assist can snap a committed body.
     applyAimAssist(hostiles);
-    melee.playSwing(animator, began);
+    if (melee.usesCombo()) {
+      combo.playBeat(began.clip, {
+        timeScaleStart: began.timeScale,
+        endAt: began.endAt,
+        recoverAt: began.step.clipRecoverAt,
+        fromChain: began.fromChain,
+        fadeSec: began.fromChain
+          ? CONFIG.combat.meleeCycle.combo.chainFadeSec
+          : undefined,
+        side: swingSide(began.step.side),
+        finisher: began.finisher,
+      });
+    } else {
+      combo.reset();
+      melee.playSwing(animator, began);
+    }
     events.push({
       kind: 'swing',
       source: 'mainCharacter',
       side: began.step.side,
       role: 'hero',
     });
+  };
+
+  const noteMeleeClip = (): void => {
+    melee.noteClipTime(animator.fullClipTime());
   };
 
   const mainCharacter: MainCharacter = {
@@ -355,6 +412,7 @@ export async function createMainCharacter(
       downed = v;
     },
     animator,
+    combo,
     flashMaterials,
     position: () => body.translation(),
     takeHit(hit: MeleeHit): HitResult {
@@ -385,6 +443,7 @@ export async function createMainCharacter(
         animator.setActivity(null);
         dash.reset();
         melee.reset();
+        combo.reset();
         command.interrupt(true);
         motion.setDashOverlay('idle');
         const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
@@ -398,6 +457,7 @@ export async function createMainCharacter(
       if (jump.active()) jump.reset();
       if (melee.active()) {
         melee.reset();
+        combo.reset();
         animator.releaseFullBodyOneShot(0.1);
       }
       if (command.active()) {
@@ -417,16 +477,21 @@ export async function createMainCharacter(
         }
         jump.reset();
         melee.reset();
+        combo.reset();
         command.reset();
         return;
       }
 
       if (frozen) {
+        noteMeleeClip();
         if (input.consumeShove() && !dash.active()) {
-          melee.bufferPress();
+          const stick = input.getMove();
+          melee.bufferPress(stick.x, stick.z);
         }
         return;
       }
+
+      noteMeleeClip();
 
       if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) {
         horizontalSpeed = 0;
@@ -467,6 +532,10 @@ export async function createMainCharacter(
               (name) => clips[name].duration,
             );
             if (began) {
+              if (melee.active()) {
+                if (!melee.interruptRecover()) melee.reset();
+                combo.reset();
+              }
               yaw = began.yaw;
               motion.setDashOverlay('windup');
               horizontalSpeed = 0;
@@ -521,6 +590,7 @@ export async function createMainCharacter(
         horizontalSpeed = dashSeg / Math.max(dt, 1e-5);
       }
 
+      const stickNow = input.getMove();
       const tryCommit = (): void => {
         if (
           dash.active() ||
@@ -528,23 +598,25 @@ export async function createMainCharacter(
           melee.active() ||
           command.active()
         ) {
-          melee.bufferPress();
+          melee.bufferPress(stickNow.x, stickNow.z);
           return;
         }
         const began = melee.tryBegin(
           weaponDurationScale,
           lastMoveX,
           lastMoveZ,
+          stickNow.x,
+          stickNow.z,
         );
         if (began) commitSwing(began, hostiles, events);
       };
 
       if (input.consumeShove() && !dash.active()) {
-        if (melee.phase() === 'idle') tryCommit();
-        else melee.bufferPress();
+        if (!melee.active()) tryCommit();
+        else melee.bufferPress(stickNow.x, stickNow.z);
       }
       if (
-        melee.phase() === 'idle' &&
+        !melee.active() &&
         melee.clock.buffered() &&
         !command.active()
       ) {
@@ -552,6 +624,8 @@ export async function createMainCharacter(
           weaponDurationScale,
           lastMoveX,
           lastMoveZ,
+          stickNow.x,
+          stickNow.z,
         );
         if (began) commitSwing(began, hostiles, events);
       }
@@ -560,6 +634,7 @@ export async function createMainCharacter(
       if (meleeTick.hitWindow) {
         const tHit = body.translation();
         const fHit = facing();
+        const hitsBefore = melee.clock.hitCount();
         melee.resolveHits(
           tHit,
           fHit.x,
@@ -568,16 +643,47 @@ export async function createMainCharacter(
           events,
           weaponDamageScale,
         );
+        if (melee.usesCombo() && melee.clock.hitCount() > hitsBefore) {
+          combo.notifyHit(melee.currentStep()?.clip === 'jumpChop');
+        }
       }
-      if (meleeTick.ended) {
+      if (meleeTick.linkBegin) {
+        commitLink(meleeTick.linkBegin);
+      } else if (meleeTick.beatBegin) {
+        commitSwing(meleeTick.beatBegin, hostiles, events);
+      } else if (meleeTick.enteredSettle) {
+        melee.startSettle();
+        combo.playSettle(CONFIG.combat.meleeCycle.finisherSettleClip);
+      } else if (meleeTick.ended && !melee.settling() && !melee.linking()) {
+        if (melee.usesCombo()) combo.reset();
         melee.releaseClip(animator);
         if (melee.clock.buffered()) {
           const began = melee.consumeBufferedBegin(
             weaponDurationScale,
             0,
             0,
+            stickNow.x,
+            stickNow.z,
           );
           if (began) commitSwing(began, hostiles, events);
+        }
+      }
+
+      if (
+        melee.usesCombo() &&
+        melee.active() &&
+        !melee.linking() &&
+        melee.clipProgress() >= CONFIG.combat.meleeCycle.combo.locoCancelAt
+      ) {
+        const moveNow = input.getMove();
+        if (moveNow.x * moveNow.x + moveNow.z * moveNow.z > 1e-6) {
+          if (melee.interruptRecover()) {
+            combo.reset();
+            melee.releaseClip(
+              animator,
+              CONFIG.combat.meleeCycle.combo.locoFadeSec,
+            );
+          }
         }
       }
 
@@ -599,8 +705,10 @@ export async function createMainCharacter(
 
       forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
-      // Body faces camera (strafe/back/dodge read); hold yaw only mid-swing.
-      if (!melee.active()) {
+      // Body faces camera (strafe/back/dodge read); hold yaw on damage beats.
+      if (melee.linking()) {
+        applyAimAssist(hostiles);
+      } else if (!melee.locksYaw()) {
         easeYawToward(
           Math.atan2(forward.x, forward.z),
           dt,
@@ -889,6 +997,7 @@ export async function createMainCharacter(
     async equipWeapon(kind) {
       weaponKind = kind;
       melee.reset();
+      combo.reset();
       if (kind === 'light') {
         weaponDamageScale = CONFIG.loot.weapons.light.damageScale;
         weaponDurationScale = CONFIG.loot.weapons.light.durationScale;
@@ -921,6 +1030,7 @@ export async function createMainCharacter(
       dash.reset();
       jump.reset();
       melee.reset();
+      combo.reset();
       command.reset();
       motion.setDashOverlay('idle');
       prevYaw = 0;
