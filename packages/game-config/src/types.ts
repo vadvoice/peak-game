@@ -122,12 +122,65 @@ export type MeleeCycleStep = {
   /** Ease-out strike step along facing during active (m). */
   stepDistanceM: number;
   damageScale: number;
-  /** Clip time of authored apex (s). Windup ends here. */
+  /**
+   * Signed ease-out strike step on local X during active (m).
+   * Left negative, right positive. Hero 1H rows only; pools omit (0).
+   */
+  stepLateralM?: number;
+  /** Clip time where windup ends (s). Pool rows use the authored apex. */
   clipStrikeAt: number;
   /** Clip time when plant/settle has read (s). Recover ends near here. */
   clipRecoverAt: number;
-  /** Playback rate so clipStrikeAt lands at the end of windupMs. */
+  /**
+   * Pool / 2H: constant playback so clipStrikeAt lands at windupMs.
+   * Hero 1H rows: envelope peak (runtime combo owns the piecewise rate).
+   */
   clipTimeScale: number;
+};
+
+/** Camera-relative WASD at the buffered F / LMB press. */
+export type HeroComboStick = 'none' | 'left' | 'right' | 'forward' | 'back';
+
+/** Loaded MovementAdvanced dodge keys used as truncated combo links. */
+export type HeroComboLinkClip =
+  | 'dodgeForward'
+  | 'dodgeBack'
+  | 'dodgeLeft'
+  | 'dodgeRight';
+
+/** Visual + shuffle between two hero 1H damage beats. No damage. */
+export type HeroComboLink = {
+  clip: HeroComboLinkClip;
+  /** Logical travel; A/D dodge clips mirror at playback like strafe/dash. */
+  dir: Exclude<HeroComboStick, 'none'>;
+  startAt: number;
+  endAt: number;
+  durationMs: number;
+  timeScale: number;
+  shuffleM: number;
+};
+
+/**
+ * Hero 1H combo graph. Damage ids stay on `hero1hSteps`.
+ * `lightChain` still names the default no-stick spine rows.
+ */
+export type Hero1hComboGraph = {
+  defaultSpine: readonly MeleeCycleClip[];
+  /** Finisher clip; does not chain. Settle follows recover. */
+  finisher: MeleeCycleClip;
+  /** Max damage beats in one string before idle / settle. */
+  stringCap: number;
+  opener: Record<HeroComboStick, MeleeCycleClip>;
+  /** Stick branches after a non-finisher beat. `none` follows `defaultSpine`. */
+  branches: Record<Exclude<HeroComboStick, 'none'>, MeleeCycleClip>;
+  /** No-stick spine edges. */
+  spineLinks: readonly {
+    from: MeleeCycleClip;
+    to: MeleeCycleClip;
+    link: HeroComboLink;
+  }[];
+  /** Stick-branch links keyed by the destination damage clip. */
+  branchLinks: Partial<Record<MeleeCycleClip, HeroComboLink>>;
 };
 
 /** Starting-squad fight role. Hired Rogues stay `fighter` with the full 1H pool. */
@@ -182,7 +235,67 @@ export type SquadRoleCombat = {
   projectileSpeed: number;
 };
 
-/** Hero 1H uses `lightChain`; 2H and allies pick a random pool clip. Idle `resetSec` clears the lock. */
+/** Rest-scale multipliers for visualRoot strike stretch (ADR-003). */
+export type MeleeComboStretch = {
+  x: number;
+  y: number;
+  z: number;
+};
+
+/** Hero blade-tip smear during the strike window. */
+export type MeleeComboSmearConfig = {
+  /** Ribbon lifetime after the hit window ends (ms). */
+  lifeMs: number;
+  /** Ribbon width at the blade tip (m). */
+  widthM: number;
+};
+
+/**
+ * Hero 1H combo envelope. Progress is `action.time / clipRecoverAt`
+ * (not full clip duration). Piecewise mixer timeScale + visualRoot juice.
+ */
+export type MeleeComboConfig = {
+  /** Anticipation phase ends at this normalized progress. */
+  anticipationEnd: number;
+  /** Strike / smear phase ends at this normalized progress. */
+  strikeEnd: number;
+  /** Hit-stop window ends at this normalized progress. */
+  hitStopEnd: number;
+  anticipationTimeScale: number;
+  strikeTimeScale: number;
+  recoverTimeScale: number;
+  /** Input buffer opens at this progress. */
+  bufferOpenAt: number;
+  /**
+   * Link entry after the damage beat. Runtime gates on end of active,
+   * not a recover-progress wait. Kept for validate / docs.
+   */
+  cancelAt: number;
+  /** Loco / dash may interrupt recover after this progress. */
+  locoCancelAt: number;
+  /** Chain-link crossfade (s). */
+  chainFadeSec: number;
+  /** Loco interrupt crossfade (s). */
+  locoFadeSec: number;
+  /** Local mixer freeze on beat 1–2 connect (ms). */
+  hitStopMs: number;
+  /** Local mixer freeze on jumpChop finisher connect (ms). */
+  finisherHitStopMs: number;
+  /** visualRoot Y dip during anticipation (m). */
+  anticipationDipY: number;
+  /** visualRoot backward lean during anticipation (rad). */
+  anticipationLean: number;
+  strikeStretch: MeleeComboStretch;
+  /** visualRoot micro-jitter amplitude on hit-stop (m). */
+  jitterM: number;
+  torsoSpringHz: number;
+  torsoDamping: number;
+  headSpringHz: number;
+  headDamping: number;
+  smear: MeleeComboSmearConfig;
+};
+
+/** Hero 1H uses `hero1hSteps` + `comboGraph`; 2H and allies pick a random pool clip. Idle `resetSec` clears the lock. */
 export type MeleeCycleConfig = {
   resetSec: number;
   /** Remember one press this long while locked mid-swing (ms). */
@@ -192,8 +305,8 @@ export type MeleeCycleConfig = {
   /** Step ease-out exponent (same family as dash.easeK). */
   stepEaseK: number;
   /**
-   * Hero 1H chain: skip remaining recover this many ms before recover ends
-   * when the next F / LMB is buffered. Finisher does not cancel.
+   * Recover-cancel window (ms) before recover ends when the next F / LMB
+   * is buffered. Hero 1H uses combo cancelAt; kept for 2H / unused paths.
    */
   recoverCancelMs: number;
   /** Default sword + bronze saber. Length >= 2. Hired Rogues keep this pool. */
@@ -201,10 +314,23 @@ export type MeleeCycleConfig = {
   /** Bronze axe. Length >= 2. */
   twoHandSteps: readonly MeleeCycleStep[];
   /**
-   * Hero 1H / light saber only. Fixed order: sliceH → spinning2h → jumpChop → stab1h.
+   * Default no-stick spine rows: sliceH → spinning2h → jumpChop.
+   * Runtime looks up `hero1hSteps` by id; this array is the named spine.
    * KayKit Medium has no 1H spin; beat 2 reuses `Melee_2H_Attack_Spinning`.
    */
   lightChain: readonly MeleeCycleStep[];
+  /**
+   * Envelope-timed hero 1H damage rows: sliceH, sliceD, chop, kick,
+   * spinning2h, jumpChop.
+   */
+  hero1hSteps: readonly MeleeCycleStep[];
+  comboGraph: Hero1hComboGraph;
+  /**
+   * Visual lunge after jumpChop recover. Not a 4th damage beat.
+   * Clip times live on `oneHandSteps` `stab1h`.
+   */
+  finisherSettleClip: MeleeCycleClip;
+  combo: MeleeComboConfig;
 };
 
 /** Radians, applied after fitHeight on the hand socket. */

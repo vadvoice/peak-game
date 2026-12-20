@@ -8,6 +8,7 @@ import type {
   FortBuildingPlacement,
   FortPalisadePlacement,
   GameConfig,
+  MeleeComboConfig,
 } from './types';
 
 function fail(message: string): never {
@@ -103,6 +104,47 @@ function buildingAabb(
 }
 
 const CAPSULE_HEIGHT_EPS = 0.05;
+
+/** Piecewise combo timeScale at normalized progress `action.time / clipRecoverAt`. */
+function comboEnvelopeTimeScale(
+  progress: number,
+  combo: MeleeComboConfig,
+): number {
+  if (progress < combo.anticipationEnd) return combo.anticipationTimeScale;
+  if (progress < combo.strikeEnd) return combo.strikeTimeScale;
+  return combo.recoverTimeScale;
+}
+
+/**
+ * Wall seconds for the mixer to advance from clip t=0 to `targetClipTime`
+ * under the piecewise envelope. Hit-stop is contact-only and stays out of windup.
+ */
+function comboEnvelopeWallToClipTime(
+  targetClipTime: number,
+  clipRecoverAt: number,
+  combo: MeleeComboConfig,
+): number {
+  const cuts = [
+    0,
+    combo.anticipationEnd * clipRecoverAt,
+    combo.strikeEnd * clipRecoverAt,
+    Number.POSITIVE_INFINITY,
+  ];
+  let clip = 0;
+  let wall = 0;
+  for (let i = 0; i < 3 && clip < targetClipTime; i++) {
+    const scale = comboEnvelopeTimeScale(
+      (cuts[i]! + 1e-9) / clipRecoverAt,
+      combo,
+    );
+    const segEnd = Math.min(targetClipTime, cuts[i + 1]!);
+    if (segEnd > clip) {
+      wall += (segEnd - clip) / scale;
+      clip = segEnd;
+    }
+  }
+  return wall;
+}
 
 /** Runtime range checks for tunables (fail-fast at import). */
 export function assertGameConfig(config: GameConfig): void {
@@ -320,10 +362,100 @@ export function assertGameConfig(config: GameConfig): void {
         }
       }
     }
+    const combo = cycle.combo;
+    if (
+      !(
+        combo.anticipationEnd > 0 &&
+        combo.anticipationEnd < combo.strikeEnd &&
+        combo.strikeEnd < combo.hitStopEnd &&
+        combo.hitStopEnd < 1
+      )
+    ) {
+      fail(
+        'combat.meleeCycle.combo phase cuts must satisfy 0 < anticipationEnd < strikeEnd < hitStopEnd < 1',
+      );
+    }
+    const peakScale = Math.max(
+      combo.anticipationTimeScale,
+      combo.strikeTimeScale,
+      combo.recoverTimeScale,
+    );
+    if (
+      !(
+        combo.anticipationTimeScale > 0 &&
+        combo.strikeTimeScale > 0 &&
+        combo.recoverTimeScale > 0 &&
+        peakScale <= 3
+      )
+    ) {
+      fail('combat.meleeCycle.combo timeScale peak must be in (0, 3]');
+    }
+    if (
+      !(
+        combo.bufferOpenAt > 0 &&
+        combo.bufferOpenAt < combo.locoCancelAt &&
+        combo.locoCancelAt <= 1
+      )
+    ) {
+      fail(
+        'combat.meleeCycle.combo cancel windows must satisfy 0 < bufferOpenAt < locoCancelAt <= 1',
+      );
+    }
+    if (
+      !(
+        combo.cancelAt > 0 &&
+        combo.cancelAt <= combo.locoCancelAt &&
+        combo.bufferOpenAt < combo.cancelAt
+      )
+    ) {
+      fail(
+        'combat.meleeCycle.combo cancelAt is link entry and must satisfy bufferOpenAt < cancelAt <= locoCancelAt',
+      );
+    }
+    if (!(combo.chainFadeSec > 0 && combo.locoFadeSec > 0)) {
+      fail('combat.meleeCycle.combo fade seconds must be > 0');
+    }
+    if (!(combo.hitStopMs >= 0 && combo.finisherHitStopMs >= combo.hitStopMs)) {
+      fail('combat.meleeCycle.combo hitStopMs/finisherHitStopMs invalid');
+    }
+    if (!(combo.anticipationDipY < 0 && combo.anticipationLean > 0)) {
+      fail('combat.meleeCycle.combo anticipationDipY must be < 0 and anticipationLean > 0');
+    }
+    if (
+      !(
+        combo.strikeStretch.x > 0 &&
+        combo.strikeStretch.y > 0 &&
+        combo.strikeStretch.z > 0
+      )
+    ) {
+      fail('combat.meleeCycle.combo strikeStretch multipliers must be > 0');
+    }
+    if (!(combo.jitterM > 0 && combo.jitterM <= 0.05)) {
+      fail('combat.meleeCycle.combo jitterM must be in (0, 0.05]');
+    }
+    if (
+      !(
+        combo.torsoSpringHz > 0 &&
+        combo.torsoDamping > 0 &&
+        combo.headSpringHz > 0 &&
+        combo.headDamping > 0
+      )
+    ) {
+      fail('combat.meleeCycle.combo springHz/damping must be > 0');
+    }
+    if (!(combo.smear.lifeMs > 0 && combo.smear.widthM > 0)) {
+      fail('combat.meleeCycle.combo smear lifeMs/widthM must be > 0');
+    }
+    if (cycle.finisherSettleClip !== 'stab1h') {
+      fail("combat.meleeCycle.finisherSettleClip must be 'stab1h'");
+    }
+    if (!cycle.oneHandSteps.some((step) => step.clip === cycle.finisherSettleClip)) {
+      fail('combat.meleeCycle.finisherSettleClip must exist on oneHandSteps');
+    }
     const chain = cycle.lightChain;
-    const chainOrder = ['sliceH', 'spinning2h', 'jumpChop', 'stab1h'] as const;
+    const chainOrder = ['sliceH', 'spinning2h', 'jumpChop'] as const;
     if (chain.length !== chainOrder.length) {
-      fail('combat.meleeCycle.lightChain must be sliceH → spinning2h → jumpChop → stab1h');
+      fail('combat.meleeCycle.lightChain must name sliceH → spinning2h → jumpChop');
     }
     for (let i = 0; i < chain.length; i++) {
       const step = chain[i]!;
@@ -332,17 +464,55 @@ export function assertGameConfig(config: GameConfig): void {
           `combat.meleeCycle.lightChain[${i}] must be ${chainOrder[i]}`,
         );
       }
+    }
+    const heroAllow = new Set([
+      'sliceH',
+      'sliceD',
+      'chop',
+      'kick',
+      'spinning2h',
+      'jumpChop',
+    ]);
+    const dodgeAllow = new Set([
+      'dodgeForward',
+      'dodgeBack',
+      'dodgeLeft',
+      'dodgeRight',
+    ]);
+    const heroSteps = cycle.hero1hSteps;
+    if (heroSteps.length < 3) {
+      fail('combat.meleeCycle.hero1hSteps must include the default spine');
+    }
+    const heroById = new Map<string, (typeof heroSteps)[number]>();
+    for (let i = 0; i < heroSteps.length; i++) {
+      const step = heroSteps[i]!;
+      if (step.id !== step.clip || !heroAllow.has(step.clip)) {
+        fail(
+          `combat.meleeCycle.hero1hSteps[${i}] clip ${step.clip} is not in the hero 1H allow-list`,
+        );
+      }
+      if (heroById.has(step.id)) {
+        fail(`combat.meleeCycle.hero1hSteps duplicate step ${step.id}`);
+      }
+      heroById.set(step.id, step);
       if (!(step.windupMs >= 200 && step.windupMs <= 450)) {
-        fail(`combat.meleeCycle lightChain ${step.id} windupMs must be in 200..450`);
+        fail(`combat.meleeCycle hero1hSteps ${step.id} windupMs must be in 200..450`);
       }
       if (!(step.activeMs > 0 && step.recoverMs >= 0 && step.stepDistanceM >= 0)) {
-        fail(`combat.meleeCycle lightChain ${step.id} active/recover/step invalid`);
+        fail(`combat.meleeCycle hero1hSteps ${step.id} active/recover/step invalid`);
       }
-      if (!(step.stepDistanceM <= combat.saberRange)) {
-        fail(`combat.meleeCycle lightChain ${step.id} stepDistanceM must be <= saberRange`);
+      const lateral = step.stepLateralM ?? 0;
+      if (!Number.isFinite(lateral) || Math.abs(lateral) > 0.35) {
+        fail(`combat.meleeCycle hero1hSteps ${step.id} stepLateralM must be finite and small`);
+      }
+      const reach = Math.hypot(step.stepDistanceM, lateral);
+      if (!(reach <= combat.saberRange)) {
+        fail(
+          `combat.meleeCycle hero1hSteps ${step.id} strike step must stay inside saberRange`,
+        );
       }
       if (!(step.damageScale > 0 && step.damageScale <= 2)) {
-        fail(`combat.meleeCycle lightChain ${step.id} damageScale out of range`);
+        fail(`combat.meleeCycle hero1hSteps ${step.id} damageScale out of range`);
       }
       if (
         !(
@@ -352,14 +522,105 @@ export function assertGameConfig(config: GameConfig): void {
           step.clipTimeScale <= 3
         )
       ) {
-        fail(`combat.meleeCycle lightChain ${step.id} clip window invalid`);
+        fail(`combat.meleeCycle hero1hSteps ${step.id} clip window invalid`);
       }
-      const impliedWindup = step.clipStrikeAt / step.clipTimeScale;
-      if (Math.abs(impliedWindup - step.windupMs / 1000) > 0.02) {
+      if (step.clipTimeScale > peakScale + 1e-9) {
         fail(
-          `combat.meleeCycle lightChain ${step.id} clipTimeScale must land clipStrikeAt at windupMs`,
+          `combat.meleeCycle hero1hSteps ${step.id} clipTimeScale must be <= combo envelope peak`,
         );
       }
+      const impliedWindup = comboEnvelopeWallToClipTime(
+        step.clipStrikeAt,
+        step.clipRecoverAt,
+        combo,
+      );
+      if (Math.abs(impliedWindup - step.windupMs / 1000) > 0.02) {
+        fail(
+          `combat.meleeCycle hero1hSteps ${step.id} combo envelope must land clipStrikeAt at windupMs`,
+        );
+      }
+    }
+    for (const id of chainOrder) {
+      if (!heroById.has(id)) {
+        fail(`combat.meleeCycle.hero1hSteps missing default spine id ${id}`);
+      }
+    }
+    const graph = cycle.comboGraph;
+    if (
+      graph.defaultSpine.length !== chainOrder.length ||
+      graph.defaultSpine.some((id, i) => id !== chainOrder[i])
+    ) {
+      fail(
+        'combat.meleeCycle.comboGraph.defaultSpine must be sliceH → spinning2h → jumpChop',
+      );
+    }
+    if (graph.finisher !== 'jumpChop') {
+      fail("combat.meleeCycle.comboGraph.finisher must be 'jumpChop'");
+    }
+    if (!(graph.stringCap >= 3 && graph.stringCap <= 6)) {
+      fail('combat.meleeCycle.comboGraph.stringCap must be in 3..6');
+    }
+    const stickKeys = ['none', 'left', 'right', 'forward', 'back'] as const;
+    for (const stick of stickKeys) {
+      const clip = graph.opener[stick];
+      if (!clip || !heroAllow.has(clip) || !heroById.has(clip)) {
+        fail(`combat.meleeCycle.comboGraph.opener.${stick} is not a hero 1H clip`);
+      }
+    }
+    if (graph.opener.none !== 'sliceH') {
+      fail("combat.meleeCycle.comboGraph.opener.none must be 'sliceH'");
+    }
+    const branchKeys = ['left', 'right', 'forward', 'back'] as const;
+    for (const stick of branchKeys) {
+      const clip = graph.branches[stick];
+      if (!clip || !heroAllow.has(clip) || !heroById.has(clip)) {
+        fail(`combat.meleeCycle.comboGraph.branches.${stick} is not a hero 1H clip`);
+      }
+    }
+    const checkLink = (
+      label: string,
+      link: (typeof graph.spineLinks)[number]['link'],
+    ): void => {
+      if (!dodgeAllow.has(link.clip)) {
+        fail(`combat.meleeCycle.comboGraph ${label} link clip is not a loaded dodge name`);
+      }
+      if (
+        !(
+          link.startAt >= 0 &&
+          link.endAt > link.startAt &&
+          link.durationMs >= 140 &&
+          link.durationMs <= 180 &&
+          link.timeScale >= 0.85 &&
+          link.timeScale <= 1.15 &&
+          link.shuffleM >= 0.28 &&
+          link.shuffleM <= 0.45
+        )
+      ) {
+        fail(`combat.meleeCycle.comboGraph ${label} link window/shuffle invalid`);
+      }
+    };
+    if (graph.spineLinks.length !== chainOrder.length - 1) {
+      fail('combat.meleeCycle.comboGraph.spineLinks must cover the default spine edges');
+    }
+    for (let i = 0; i < graph.spineLinks.length; i++) {
+      const edge = graph.spineLinks[i]!;
+      if (edge.from !== chainOrder[i] || edge.to !== chainOrder[i + 1]) {
+        fail(
+          `combat.meleeCycle.comboGraph.spineLinks[${i}] must be ${chainOrder[i]} → ${chainOrder[i + 1]}`,
+        );
+      }
+      if (!heroById.has(edge.from) || !heroById.has(edge.to)) {
+        fail(`combat.meleeCycle.comboGraph.spineLinks[${i}] from/to must exist`);
+      }
+      checkLink(`spineLinks[${i}]`, edge.link);
+    }
+    for (const stick of branchKeys) {
+      const dest = graph.branches[stick];
+      const link = graph.branchLinks[dest];
+      if (!link) {
+        fail(`combat.meleeCycle.comboGraph.branchLinks missing ${dest}`);
+      }
+      checkLink(`branchLinks.${dest}`, link);
     }
   }
   if (!(combat.aimAssistDot >= -1 && combat.aimAssistDot <= 1)) {
