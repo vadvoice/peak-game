@@ -115,9 +115,9 @@ Same grammar. Region IDs change height / density / bank bias ([WORLD-GEN §7](./
 
 | Contract piece | Live strip today | Debt |
 | --- | --- | --- |
-| Road | Authored ±Z corridor `pathMinZ` −36 … `pathMaxZ` 58 | Not graph-routed |
+| Road | Authored ±Z corridor `pathMinZ` −40 … `pathMaxZ` 58 | Not graph-routed |
 | Hub entry | South-meadow camp sit (`CONFIG.camp.fire` (−9, 68)); village / well north | Mouth not scored against road arrival |
-| Fort entry | Open gate on the corridor; rear backdoor gap on north wall | Keep gate↔road lock + one flank exit |
+| Fort entry | Open gate on the corridor at `CONFIG.fort.entryGate` `(0, −24)`; rear **backdoor** gap at `(0, −36.5)` (~2.4 m); yard `±13.25 × 10.5 m` on stamp inner 18 m | Keep gate↔road lock + one flank exit; no stacked palisade |
 | Izba lots | `CONFIG.hub.houses` XYZ + fort cabins in `CONFIG.fort.buildings` | Seed lots on lanes / maidan (Phase 3) |
 | Maidan / croft / workshop | Authored `CONFIG.hub` well, landmarks, west farmPlots, crops, props | Same kits; rule-place later |
 | Yard fences | West-croft Kenney plank rings in `CONFIG.hub.fences` | Generator-placed rings later |

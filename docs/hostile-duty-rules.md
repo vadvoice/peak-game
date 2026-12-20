@@ -23,9 +23,9 @@ Fort-yard peace loop for Stage 2c gate guards. Binding for agents — do not con
 
 ## 2. Placement
 
-- **LAW:** Fort geometry is a closed rectangular palisade yard authored in [`CONFIG.fort`](../packages/game-config/src/config.ts) and composed by [`createFortYard`](../apps/game/src/villages/fortYard.ts). Anchor: `landform.aps.fortYard` `(0, −26)`; **entry** `entryGate` `z=−24` on the road; **backdoor** `z=−37` (~2.4 m gap on the north wall); sides `x=±10`; inner stamp **14 m**.
-- **LAW:** Perimeter **`patrol_*`** POIs ring the yard inset (including `patrol_backdoor`); shields with patrol schedules cover the ring without adding hostiles.
-- **LAW:** `CONFIG.encounter.hostiles[]` — home XZ + optional `loadout`, `duty`, `schedule`, `homePostId`. Spawn XZ must match the `homePostId` post.
+- **LAW:** Fort geometry is a closed rectangular palisade yard authored in [`CONFIG.fort`](../packages/game-config/src/config.ts) and composed by [`createFortYard`](../apps/game/src/villages/fortYard.ts). Anchor: `landform.aps.fortYard` `(0, −26)`; **entry** `entryGate` `(0, −24)` on the road; **backdoor** `(0, −36.5)` (2.4 m gap on the north wall); sides `x=±13.25`; depth **10.5 m**; inner stamp **18 m**. Palisade joints stay within `CONFIG.fort.spacing` (no stacked segments).
+- **LAW:** Perimeter **`patrol_*`** POIs ring the yard inset: `patrol_sw` → `patrol_nw` → `patrol_backdoor` → `patrol_ne` → `patrol_se` (`CONFIG.enemy.duty.patrolRoute`). The spikes shield (`followPatrolRoute`) walks that ring; other patrol legs may still pick a random `patrol` POI. Six hostiles; no extra spawns.
+- **LAW:** `CONFIG.encounter.hostiles[]` — home XZ + optional `loadout`, `duty`, `schedule`, `homePostId`, `followPatrolRoute`. Spawn XZ must match the `homePostId` post.
 - **LAW:** `CONFIG.enemy.duty.posts[]` — fort POI ids (`gate_throat_l`, `yard_front`, `patrol_sw`, `patrol_backdoor`, …). Y from heightfield at runtime; keep XZ on the walkable inset inside the palisade, outside solid throat spam and cabin colliders.
 - **LAW:** Exclusive posts use the shared slot book (one guard per id), mirroring hub `activities`.
 
