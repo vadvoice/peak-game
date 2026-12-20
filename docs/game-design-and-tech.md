@@ -555,9 +555,10 @@ Cheap character motion is a pile of safest defaults: instant speed, linear blend
 | Lock | Rule |
 | --- | --- |
 | Order | Movement first. Juice (§1.6) and lighting do not rescue a linear gait |
-| Speed | Ground travel eases in and out. One steady m/s is the cheap tell. Dash already ease-outs (§1.7) |
-| Gait | Walk/run/strafe keep stride phase across blends; mixer `timeScale` follows actual speed |
-| Anticipation | Hero plants and plays the authored coil inside `meleeCycle.windupMs`. Hostiles keep a longer telegraph |
+| Speed | Ally ground travel eases in and out (`allyAccel` / `allyBrake`). One steady m/s is the cheap tell. Dash already ease-outs (§1.7). Hero walk/sprint ramp is a later pass |
+| Gait | Walk/run/strafe keep stride phase across blends; mixer `timeScale` follows actual speed. Allies use body-relative loco on Hold/Form |
+| Locomotion sequence | Outgoing stride **finishes** or **phase-sync** crossfades before the next walk/run/strafe/back/idle sequence — no mid-cycle clip restart while the capsule slides (**anti-ice**; detail in [animation-principles.md](./art/animation-principles.md)) |
+| Anticipation | Hero plants and plays the authored coil inside `meleeCycle.windupMs`. Allies plant (`allyPlantMs`) when nearly stopped in melee range and `playFull`; moving fight stays `playUpper`. Hostiles keep a longer telegraph |
 | Follow-through | Hero recover plays through `clipRecoverAt`. Mash lock stays on the gameplay phase. Capsule stays planted for the verb |
 | Jump | Shipped suite: plant **100 ms** → `Jump_Start` → `Jump_Idle` → `Jump_Land` (**180 ms** recover). Hop `jumpVelocity` **7.6**, air gravity **−18** (apex ~**1.60 m**). Keep mesh squash (ADR-003). World gravity stays **−22**. |
 | Staging | High follow cam + one focal bright (sun, hit flash, hostile glint) |
@@ -920,7 +921,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | S2-08 | Horn (`R`): toast + cooldown; timed buff (`hornBuffMs`) grants Charge damage mult + small jog nudge (`hornChargeSpeedMult` ≤ 1.08) |
 | S2-09 | Party tunables live in `@peak/game-config` (`CONFIG.party` / `CONFIG.orders`); `Layers.ALLY` |
 | S2-10 | Cap growth later toward `partyHireableMax()`; do not exceed `maxIncludingMainCharacter` |
-| S2-11 | Ally anim verbs per [ally-animation-matrix.md](./art/ally-animation-matrix.md) (ack + Charge dodge + fighter Hold brace/riposte + fighter melee + archer bow + mage cast) |
+| S2-11 | Ally anim verbs per [ally-animation-matrix.md](./art/ally-animation-matrix.md) (ack + Charge dodge + fighter Hold brace/riposte + fighter melee + archer bow + mage cast). Loco: speed ramp, honest displacement, relative strafe/back on Hold/Form, sequence lock, `Idle_B` seed. Melee: strike clock + sweep; planted `playFull` |
 
 #### Acceptance criteria
 
@@ -972,6 +973,7 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | S2c-02 | Allies fight by role on Follow / Hold (in range only) / Charge (per-ally nearest): fighters melee, archer/mage shoot then point-blank punch; KayKit hit/death parity + `squadRoles.*.maxHp`; corpse despawn frees hire slot |
 | S2c-03 | KayKit weapon-class pool clip (`playFull` on the hero) + sword on `handslotr`; attack buffer; whoosh on swing vs impact on connect |
 | S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; windup telegraph separate. Practice dummy capsules are not spawned |
+| S2c-04a | **Fort duty (2026-12-20):** Before aggro, guards run `CONFIG.enemy.duty` travel/act (post, patrol, pace, skirmish, lookout, drill) with per-spawn loadouts; `alert` faces/braces (`alertLingerSec`) before chase; neighbour wake → alert; leash/disengage resumes **home post** not spawn freeze. Combat telegraph/tokens unchanged — [hostile-duty-rules.md](./hostile-duty-rules.md). |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
 
 #### Acceptance criteria

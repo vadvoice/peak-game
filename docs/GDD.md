@@ -25,7 +25,7 @@
 | Hetman double-tap Shift dash (0.40 s `Dodge_*` plant → burst → recover) | playable | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.7 + §4.9 |
 | Hetman KayKit jump suite (plant → `Jump_Start` / `Jump_Idle` / `Jump_Land`) | playable | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.10 · [`art/main-hero-animation-matrix.md`](./art/main-hero-animation-matrix.md) |
 | Hero melee (1H kick/punch + sword swings + jump chop, 2H axe swings; no slash mesh) | playable | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.6 |
-| Starting squad fighter / archer / mage roles (CombatRanged; Hetman melee) | playable | [`art/ally-animation-matrix.md`](./art/ally-animation-matrix.md) · [`game-design-and-tech.md`](./game-design-and-tech.md) §4.5 |
+| Starting squad fighter / archer / mage (bow idle + draw/release, mage cast glow/bolt, role SFX; Hetman melee) | playable | [`art/ally-animation-matrix.md`](./art/ally-animation-matrix.md) · [`game-design-and-tech.md`](./game-design-and-tech.md) §1.6 + §4.5 |
 | Full combat / ability juice (reward reveal, shot juice) | later | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.6 |
 | Iron loot chests (gold / light / heavy; floor pick + outline) | implemented | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.8 + §4.10 |
 | Title shell + critical-path preload | playable | [`game-design-and-tech.md`](./game-design-and-tech.md) §1.9 |

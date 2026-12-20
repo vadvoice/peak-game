@@ -313,9 +313,10 @@ The itch preview (`refs/inspiration/play/…`) advertises categories, not every 
 2. If bundle not in `public/models/animations/`, copy GLB from refs and add `asset-manifest.json` row.
 3. Extend `CharacterClips` + `loadCharacterClips` (and `OneShotName` / `ActivityAnimName` if needed).
 4. Prefer **`playFull`** for committed body moves (jump, dodge, main-hero melee); **`playUpper`** only when legs must keep locomotion (allies / hostiles).
-5. Main-hero defaults live in [main-hero-animation-matrix.md](main-hero-animation-matrix.md); ally verbs in [ally-animation-matrix.md](ally-animation-matrix.md) — update those when changing locked verbs.
-6. Direct the verb with [animation-principles.md](animation-principles.md) (speed curve, anticipation, follow-through, sound) before adding VFX.
-7. Update this catalog if you add clips agents should discover by name.
+5. Walk/run/strafe loco: **locomotion sequence lock** — finish the outgoing stride or phase-sync crossfade before the next gait; ramp speed; no restart at **t = 0** every steering tick ([animation-principles.md](animation-principles.md)).
+6. Main-hero defaults live in [main-hero-animation-matrix.md](main-hero-animation-matrix.md); ally verbs in [ally-animation-matrix.md](ally-animation-matrix.md) — update those when changing locked verbs.
+7. Direct the verb with [animation-principles.md](animation-principles.md) (speed curve, anticipation, follow-through, sound) before adding VFX.
+8. Update this catalog if you add clips agents should discover by name.
 
 ---
 

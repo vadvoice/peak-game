@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Clip pose | KayKit Rig_Medium mixer | `characterAnimator.ts` |
 | Loco blend | Idle / walk / run / back / strafe | Speed + relative axes |
-| Upper vs full body | Allies/hostiles keep legs; hero commits the body | `playUpper` / `playFull` |
+| Upper vs full body | Moving allies keep legs; planted ally melee and hero commit the body; hostiles still `playUpper` | `playUpper` / `playFull` |
 | Procedural lean / bob / squash | `visualRoot` only (ADR-003) | `proceduralMotion.ts` |
 | Impact / dash juice | Trails, hitstop, ghosts | §1.6 / §1.7 |
 | Light focal | Golden-hour sun + pinpricks + hit flash | Lighting doc |
@@ -78,16 +78,42 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 
 | Reference rule | Peak today | Target |
 | --- | --- | --- |
-| Ease in / out | Speed is instant: `0` → `walkSpeed` **6.8** or `sprintSpeed` **11.5**. Dash already ease-outs (`dash.easeK` **1.8**) | Ground speed **ramps**. Clip `timeScale` follows the ramped speed |
+| Ease in / out | Hero walk/sprint is still instant (`walkSpeed` **6.8** / `sprintSpeed` **11.5**). Allies ramp (`allyAccel` **16** / `allyBrake` **24**). Dash already ease-outs (`dash.easeK` **1.8**) | Ground speed **ramps**. Clip `timeScale` follows actual speed |
 | No constant speed | Dash burst is eased. Walk/run hold a flat m/s while input is held | Accel / brake on start, stop, and sprint toggle. Yaw already lerps (`yawLerp` **12**) |
-| Gait continuity | Incoming loco clip **resets to t=0** when weight was 0. Blend is linear over **0.18 s** | Match **stride phase** (`target.time = source.phase * target.duration`). Ease weights (smoothstep), not a linear ramp |
+| Gait continuity | Shared mixer phase-syncs incoming gait and smoothsteps weights over `locoFadeSec` **0.18 s** | Keep phase match; do not restart walk/run/strafe at frame 0 |
 | Stride vs ground | `timeScale = speed / authored` with hand values walk **2.2**, run **5.5**, strafe **5.0**, clamp **0.65–1.55** | Measure planted-foot speed per clip once; keep the clamp |
-| Anticipation | Hero melee plants (`meleeCycle.plantMs` **80**) and plays the KayKit coil from `t=0`. `clipTimeScale` lands `clipStrikeAt` at the end of `windupMs`. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up. Hostiles keep long wind-up. Allies/hostiles still `playUpper` until the later body-commit pass |
+| Anticipation | Hero melee plants (`meleeCycle.plantMs` **80**) and plays the KayKit coil from `t=0`. Ally melee plants (`allyPlantMs` **90**) when nearly stopped in range, then `playFull` from `t=0`. Moving allies keep `playUpper`. `clipTimeScale` lands `clipStrikeAt` at the end of `windupMs`. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up. Hostiles keep long wind-up. Hostiles still `playUpper` |
 | Follow-through | Hero recover plays through `clipRecoverAt`. Land uses `Jump_Land` + mesh squash (`impulseLand`). Dash recover **90 ms** lets `Dodge_*` settle. Jump land recover **180 ms** then loco | Let recover play; unlock next input at recover. Jump suite is shipped |
 | Overlap | Upper/lower split exists. Cape/sash are mesh, not sim | Legs lead on loco; torso/weapon settle later. Secondary sash/cloak is later, after gait is clean |
 | Squash & stretch | Jump stretch / land squash on `visualRoot` (ADR-003 rest ×) | Keep. Never scale the mixer root to `(1,1,1)` |
 | Staging / silhouette | High follow cam; squash proportions | Strong poses must read from above-behind. Hit flash + wind-up glint are the focal brights |
-| Variety | Everyone idles on `Idle_A`. `Idle_B` is in the kit, unused | Seed `Idle_A` / `Idle_B` on allies, NPCs, hostiles |
+| Variety | Hero stays `Idle_A`. Allies, hire NPCs, ambient, and hostiles seed `Idle_A` / `Idle_B` | Keep the seed; do not clone one idle across the party |
+
+### Locomotion sequence lock (anti-ice)
+
+**Problem:** If the capsule or steering changes while the legs restart a walk/run/strafe clip at **t = 0** every frame, the body **slides on ice** — full travel speed with feet that never plant.
+
+**Locomotion sequence** = one gait verb playing with a coherent stride: idle loop, walk, run, strafe, walk-back, or the **brake** (ease speed to 0 then settle into idle). Rapier owns translation; the mixer sells contact.
+
+**Quality lock:**
+
+1. **Finish the outgoing stride before the next locomotion sequence.** Do not snap a new gait clip the same frame input or AI steering flips. Either wait until the current clip reaches a **planting frame** (or end of stride cycle), or crossfade with **phase sync** so the incoming clip continues the foot rhythm (`syncWith` / `time = source.phase * target.duration`). See [kaykit-character-animations.md](./kaykit-character-animations.md) mixer notes.
+2. **Ground speed follows the clip, not the other way around.** Ramp m/s on start, stop, and gait change. Mixer `timeScale` tracks **actual** horizontal speed. Instant `0` → `walkSpeed` / `sprintSpeed` while the run cycle restarts = fail.
+3. **Stops get follow-through.** Releasing move input eases speed down, then idle — do not freeze the silhouette on a mid-stride run frame while the capsule already stopped.
+4. **Direction changes** (forward ↔ strafe ↔ back) are **sequences**, not instant clip swaps. Queue after stride boundary or phase-matched blend; hero camera-relative strafe/back already use separate clips — respect the same lock.
+
+**Exceptions (explicit FSM, not silent mixer hacks):**
+
+| Interrupt | Why |
+| --- | --- |
+| `playFull` verbs | Melee, dash, jump, death, Charge dodge, ally `jumpChop` — leg loco yields until `releaseFullBodyOneShot` / verb end |
+| Hit / stagger | Short flinch; return to loco only after the flinch window or at stride boundary when still moving |
+| `setActivity` / `setBrace` | Hub sit, Hold brace — legs live only when `legsLive`; otherwise full-body activity wins |
+| Hitstop | `dt = 0` on mixer holds pose; resume sequence on thaw |
+
+**Scope:** Main hero, allies, hostiles, hire wanderers, ambient NPCs on Rig_Medium speed loco. Fauna: same phase/ease idea on Idle/Walk/Gallop crossfades.
+
+**Runtime home:** `characterAnimator.ts` loco pick + phase-sync crossfade + smoothstep; ally XZ ramp in `allyMove.ts` (`allyAccel` / `allyBrake`); mixer `timeScale` from actual displacement. Hero ground speed is still instant pending a later hero ease pass. Loco thresholds live in `CONFIG.party.loco*`.
 
 ### Light, camera, sound (after movement)
 
@@ -95,7 +121,7 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 | --- | --- | --- |
 | **Light** | Eye goes to the brightest spot. Even light gives nowhere to look | [lighting-and-atmosphere.md](./lighting-and-atmosphere.md): one sun, haze, pinpricks. Combat: hit flash + hostile wind-up glint (`juice.windupGlintMs` **160**) |
 | **Camera** | High follow, look-down, dash lead | §1.5 / §1.7. Loco itself does not shake the camera |
-| **Sound** | No contact sound → no weight | Swing whoosh, impact on connect, dash whoosh + skid, dirt steps on main-hero `footDust`. Step SFX should follow **gait contact**, not a flat **0.28 s** cooldown alone |
+| **Sound** | No contact sound → no weight | Hetman swing whoosh + melee impact/clash. Ally fighter/rogue whoosh. Archer draw / string+whoosh / arrow hit. Mage staff raise / cast+bolt travel / bolt hit. Dash whoosh + skid, dirt steps on main-hero `footDust`. Step SFX should follow **gait contact**, not a flat **0.28 s** cooldown alone |
 
 Impact hierarchy stays §1.6: same-frame core, then sparks / ring / splat.
 
@@ -105,6 +131,7 @@ Impact hierarchy stays §1.6: same-frame core, then sparks / ring / splat.
 
 - Direct every verb before tuning VFX: clip, speed curve, blend, light accent, camera, sound.
 - Start with movement. Particles cannot rescue a linear gait.
+- **Locomotion sequence lock:** finish the outgoing stride (or phase-sync the blend) before the next walk/run/strafe/back/idle sequence — prevents ice.
 - Ease starts and stops. One steady speed is the cheap tell.
 - Anticipation before committed actions; overlap after stops.
 - Stage with light: one focal bright, not a uniformly lit party.
@@ -149,7 +176,9 @@ apps/game/src/player/dash.ts               Hetman dash FSM (wind-up / burst / re
 apps/game/src/player/jump.ts               Hetman jump FSM (plant / rise / air / land)
 apps/game/src/player/melee.ts              Hetman planted melee verb (brake, clip, step, sweep)
 apps/game/src/player/mainCharacterController.ts  hero speed, jump, melee, dash wiring
-apps/game/src/units/allyCombatFeel.ts      ally melee / hit / death playback
+apps/game/src/units/allyCombatFeel.ts      ally hit / death / clip playback helpers
+apps/game/src/units/allyMelee.ts           ally strike clock, plant, sweep, ranged
+apps/game/src/units/allyMove.ts            ally KCC move, accel/brake, honest speed
 apps/game/src/units/enemy.ts               hostile wind-up clip scale
 apps/game/src/life/animalAnimator.ts       fauna Idle/Walk/Eat/Gallop crossfade 0.2 s
 apps/game/src/audio/sfx.ts                 whoosh, impact, dash, footsteps
@@ -173,21 +202,23 @@ Hitstop passes `dt = 0` so the pose holds. `prefers-reduced-motion` skips squash
 | `CONFIG.enemy` | `windupMs`, `attackClip.clipStartAt/StrikeAt/EndAt` | Hostile telegraph + clip fit |
 | `CONFIG.juice.motion` | lean, bob, breath, jump/land squash | Procedural `visualRoot` |
 | `CONFIG.juice` | hitstop, glint, dash ghosts | Impact / dash layers |
-| `CONFIG.party` | `allyMaxHp`, corpse despawn | Ally life, not pose |
+| `CONFIG.party` | `allyAccel`, `allyBrake`, `locoWalkSpeed`, `locoRunSpeed`, `locoFadeSec`, authored paces, corpse despawn | Ally move ease + shared loco thresholds |
+| `CONFIG.combat` | `allyPlantMs`, `allyPlantSpeed`, `holdBlockAttack` | Ally planted melee + Hold riposte windows |
 
-Loco thresholds today live as animator constants (`WALK_SPEED` **0.45**, `RUN_SPEED` = `walkSpeed * 0.85`, fade **0.18 s**). Promote them into `CONFIG` when gait ease lands so agents stop hunting magic numbers.
+Loco thresholds live in `CONFIG.party`: `locoWalkSpeed` **0.45**, `locoRunSpeed` **5.78**, `locoFadeSec` **0.18**, authored walk/run/strafe paces, timeScale clamp.
 
 ## Uplift order (implementation)
 
 Do these in order. Each step is playable alone.
 
-1. **Speed ease** — ramp hero (then allies) into walk/sprint and out to idle. Drive mixer `timeScale` from the ramped speed.
-2. **Gait phase + eased blend** — stop resetting walk/run to frame 0; smoothstep weights; keep strafe/back.
-3. **Measured stride** — replace guessed authored paces with planted-foot measurement.
-4. **Strike windows** — shipped for the main hero: plant, `playFull` from `t=0`, apex at `clipStrikeAt`, settle through `clipRecoverAt`. Mash lock stays. Allies / hostiles still `playUpper`.
-5. **Jump suite** — shipped: plant `Jump_Start` → `Jump_Idle` → `Jump_Land` with existing squash; `Jump_Full_Short` remains a short-hop fallback.
-6. **Idle variety** — `Idle_B` seed on non-hero Rig_Medium actors.
-7. **Step SFX on contact** — dirt step when the gait plants, still throttled.
+1. **Speed ease** — allies ramp (`allyAccel` / `allyBrake`) and report honest displacement speed. Hero ground speed still instant. Mixer `timeScale` follows the speed passed to `update`.
+2. **Locomotion sequence lock** — phase-sync crossfade on shared Rig_Medium mixer; brake into idle on stop. **Anti-ice bar** for step 1–2 together.
+3. **Gait phase + eased blend** — shipped on the shared mixer: no t=0 gait restart; smoothstep weights; strafe/back kept (hero WASD + ally relative).
+4. **Measured stride** — replace guessed authored paces with planted-foot measurement.
+5. **Strike windows** — shipped for the main hero and for allies: plant when nearly stopped, `playFull` from `t=0` through `clipRecoverAt`, active cone sweep on the shared strike clock. Moving ally fight still `playUpper`. Hostiles still `playUpper`.
+6. **Jump suite** — shipped: plant `Jump_Start` → `Jump_Idle` → `Jump_Land` with existing squash; `Jump_Full_Short` remains a short-hop fallback.
+7. **Idle variety** — shipped: `Idle_B` seed on allies, NPCs, hostiles. Hero stays `Idle_A`.
+8. **Step SFX on contact** — dirt step when the gait plants, still throttled.
 
 Fauna keeps Idle/Walk/Eat/Gallop; apply the same ease + phase rules when those clips change, without adding combat verbs.
 
@@ -196,7 +227,7 @@ Fauna keeps Idle/Walk/Eat/Gallop; apply the same ease + phase rules when those c
 Play the hub→fort strip at the high follow cam. Compare with local `animation principles.mp4` for the *rules*, not the bird.
 
 1. Tap W: the hero does **not** reach full walk speed on the first frame; feet do not skate more than a short plant.
-2. Walk → sprint → stop: gait change keeps stride; stop shows a brake, and the torso/weapon settles after the capsule.
+2. Walk → sprint → stop: gait change keeps stride; **no ice** — feet plant while speed changes; a new run/walk/strafe clip does not restart at frame 0 on every tap. Stop shows a brake, then idle; torso/weapon settles after the capsule.
 3. F / LMB pool: each swing plants, shows a readable coil, a fast apex, and a recover. The capsule does not skate under the swing. Mash cannot overlap. Snappiness stays in the current `windupMs` band. 1H kicks/punches/sword swings/jump chop and 2H axe swings stay readable from the follow cam. Jump chop hops the mesh; the capsule stays grounded.
 4. Jump: takeoff, air, land squash. `Jump_Land` or equivalent recover is visible.
 5. Hostile wind-up stays longer and brighter (telegraph + glint) than the hero coil.

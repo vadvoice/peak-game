@@ -24,6 +24,7 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 | **Run / sprint** | **`Running_B`** | MovementBasic | Shipped — sprint = same clip + higher `timeScale` |
 | **Walk backward** | `Walking_Backwards` | MovementAdvanced | Wired — body faces camera; S |
 | **Strafe** | `Running_Strafe_Left`, `Running_Strafe_Right` | MovementAdvanced | Wired — body faces camera; A/D clip pick is mirrored so mesh-left `+X` matches travel |
+| **Loco playback rule** | Same clips as above | — | **Quality lock:** finish the outgoing stride (or phase-sync the blend) before starting the next gait sequence — walk/run/strafe/back/idle/brake. Ramped capsule speed + mixer `timeScale`; no restart at **t = 0** on every input tick ([animation-principles.md](animation-principles.md) anti-ice) |
 | **Sneak / crouch / crawl** | `Sneaking`, `Crouching`, `Crawling` | MovementAdvanced | Optional hub/stealth |
 | **Jump** | `Jump_Start` → `Jump_Idle` → `Jump_Land` | MovementBasic | Shipped — plant `100 ms` then hop; walk-off skips plant; `Jump_Full_Short` fallback only |
 | **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` for the **0.40 s** verb | MovementAdvanced | Shipped — clip-timed plant / burst / recover; `timeScale` ≈ 1; A/D `Dodge_*` pick is mirrored with strafe |
@@ -89,7 +90,7 @@ Config: `CONFIG.combat.meleeCycle.oneHandSteps` / `twoHandSteps`. Playback: **`p
 3. **Ship list** — MovementAdvanced in `asset-manifest.json` + `public/models/animations/`; CombatRanged shipped for squad archer/mage; hero Phase B still later.
 4. **Code pointers**
    - `loadCharacterClips` bindings — `characterAnimator.ts`
-   - Loco thresholds + relative move — `update(dt, speed, { localX, localZ })` (hero); allies speed-only
+   - Loco thresholds + relative move — `update(dt, speed, { localX, localZ })` (hero WASD; allies body-relative Hold/Form, not camera WASD). Shared mixer: phase-sync, smoothstep, `CONFIG.party.loco*`
    - Sit / sleep / lie — `setActivity('sitIdle' | 'lieIdle' | …)`
    - Pickup — `playFull('pickup')` on loot `E` (`main.ts` + controller helper)
    - Dash — `playFull('dodge*')` in `beginDash`
