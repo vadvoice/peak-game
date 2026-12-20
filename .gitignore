@@ -10,6 +10,8 @@ refs/assets/animations/**
 refs/assets/environment/**
 refs/assets/nature/**
 refs/assets/props/**
+refs/assets/audio/**
+!refs/assets/audio/.gitkeep
 !refs/assets/characters/.gitkeep
 !refs/assets/animations/.gitkeep
 !refs/assets/environment/.gitkeep
