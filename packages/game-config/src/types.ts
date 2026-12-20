@@ -28,11 +28,73 @@ export type PlayerDashConfig = {
 export type PlayerJumpConfig = {
   /** Ground coil before the hop impulse (ms). */
   plantMs: number;
-  /** Gravity while airborne (more hang than world gravity). */
+  /** Gravity while rising (more hang than world gravity). */
   airGravity: number;
   /** Land plant before walk/sprint resumes (ms). */
   landRecoverMs: number;
 };
+
+/** Main-hero tactile ground / air / juice tunables. */
+export type PlayerTactileConfig = {
+  /** Seconds to reach the held walk/sprint speed from rest. */
+  accelSec: number;
+  /** Seconds to brake from current speed to a full stop. */
+  brakeSec: number;
+  /** Normalized velocity · desired dir below this counts as a reverse pivot. */
+  pivotDot: number;
+  /** visualRoot squash dip on a reverse pivot (ms). */
+  pivotDipMs: number;
+  pivotSquash: Vec3;
+  /** Ledge grace after walk-off (s). */
+  coyoteSec: number;
+  /** Pre-land / plant jump buffer (s). */
+  jumpBufferSec: number;
+  /** Upward vy multiplier when jump is released while rising. */
+  jumpCutMul: number;
+  /** Descent gravity = airGravity × this (1.6–1.8). */
+  fallGravityMul: number;
+  /** Second hop impulse (m/s). */
+  doubleJumpVelocity: number;
+  /** Mid-air forward flip duration (s). */
+  doubleJumpFlipSec: number;
+  /** Once-per-air horizontal air-dodge (ms). */
+  airDashMs: number;
+  /** Crisp brake after air-dodge (ms). */
+  airDashBrakeMs: number;
+  airDashSpeed: number;
+  /** Forward pitch during air-dodge (radians). */
+  airDashPitch: number;
+  airDashStretch: Vec3;
+  /** Jump plant visualRoot dip (m). */
+  jumpAnticipationY: number;
+  jumpLaunchStretch: Vec3;
+  /** |vy| below this eases apex hang. */
+  apexVy: number;
+  apexStretch: Vec3;
+  landSquashMin: Vec3;
+  landSquashMax: Vec3;
+  landImpactMin: number;
+  landImpactMax: number;
+  landSpringHz: number;
+  /** < 1 under-damps land recover so the mesh bounces. */
+  landSpringDamp: number;
+  /** Ground travel (m) between alternating footsteps. */
+  strideM: number;
+  /** Chest/head yaw lead into the move dir (radians). */
+  boneLeadRad: number;
+  headSpringHz: number;
+  headSpringDamp: number;
+  /** Max airborne arm splay (radians). */
+  armSplayMax: number;
+  /** visualRoot pitch from forward accel (radians at sprint accel). */
+  accelPitchMax: number;
+  /** Run clip timeScale clamp (anti-slide). */
+  runTimeScaleMin: number;
+  runTimeScaleMax: number;
+};
+
+/** Alias used by the stylized locomotion runtime. */
+export type TactileMovementConfig = PlayerTactileConfig;
 
 export type PlayerConfig = {
   walkSpeed: number;
@@ -45,6 +107,7 @@ export type PlayerConfig = {
   eyeHeight: number;
   jump: PlayerJumpConfig;
   dash: PlayerDashConfig;
+  tactile: PlayerTactileConfig;
 };
 
 export type CameraConfig = {
@@ -141,12 +204,25 @@ export type MeleeCycleStep = {
 /** Camera-relative WASD at the buffered F / LMB press. */
 export type HeroComboStick = 'none' | 'left' | 'right' | 'forward' | 'back';
 
-/** Loaded MovementAdvanced dodge keys used as truncated combo links. */
+/**
+ * Link visuals between hero 1H damage beats.
+ * Melee carries use `startAt`/`endAt` on the outgoing (or family) clip.
+ * Dodge / block rows cover edges where a melee tail pops.
+ */
 export type HeroComboLinkClip =
   | 'dodgeForward'
   | 'dodgeBack'
   | 'dodgeLeft'
-  | 'dodgeRight';
+  | 'dodgeRight'
+  | 'sliceH'
+  | 'sliceD'
+  | 'chop'
+  | 'kick'
+  | 'spinning2h'
+  | 'jumpChop'
+  | 'stab1h'
+  | 'block'
+  | 'blockHit';
 
 /** Visual + shuffle between two hero 1H damage beats. No damage. */
 export type HeroComboLink = {
@@ -160,9 +236,36 @@ export type HeroComboLink = {
   shuffleM: number;
 };
 
+/** One from→to+stick transition. Stick flavors the link, not the damage id. */
+export type HeroComboEdge = {
+  from: MeleeCycleClip;
+  to: MeleeCycleClip;
+  stick: HeroComboStick;
+  link: HeroComboLink;
+};
+
+/**
+ * Rare position-gated insert. After `after`, matching stick plays `to` once,
+ * then the string rejoins at `rejoin`. Never on the finisher.
+ */
+export type HeroComboBranch = {
+  after: MeleeCycleClip;
+  stick: Exclude<HeroComboStick, 'none'>;
+  to: MeleeCycleClip;
+  rejoin: MeleeCycleClip;
+  maxPerString: number;
+};
+
+/** Stick scales upcoming beat travel; it does not pick the beat id. */
+export type HeroComboStepScale = {
+  distance: number;
+  lateral: number;
+};
+
 /**
  * Hero 1H combo graph. Damage ids stay on `hero1hSteps`.
  * `lightChain` still names the default no-stick spine rows.
+ * Stick does not change the opener. No-stick mash always advances `defaultSpine`.
  */
 export type Hero1hComboGraph = {
   defaultSpine: readonly MeleeCycleClip[];
@@ -170,17 +273,16 @@ export type Hero1hComboGraph = {
   finisher: MeleeCycleClip;
   /** Max damage beats in one string before idle / settle. */
   stringCap: number;
-  opener: Record<HeroComboStick, MeleeCycleClip>;
-  /** Stick branches after a non-finisher beat. `none` follows `defaultSpine`. */
-  branches: Record<Exclude<HeroComboStick, 'none'>, MeleeCycleClip>;
-  /** No-stick spine edges. */
-  spineLinks: readonly {
-    from: MeleeCycleClip;
-    to: MeleeCycleClip;
-    link: HeroComboLink;
-  }[];
-  /** Stick-branch links keyed by the destination damage clip. */
-  branchLinks: Partial<Record<MeleeCycleClip, HeroComboLink>>;
+  /** Stick does not change the opener unless a later side-opener mode ships. */
+  opener: { none: MeleeCycleClip };
+  stickDeadzone: number;
+  /** Stick must stay non-neutral this long at buffer time (ms). */
+  stickHoldMs: number;
+  stepScale: Record<HeroComboStick, HeroComboStepScale>;
+  /** Per from→to+stick link rows. Ban destination-only lookup. */
+  edges: readonly HeroComboEdge[];
+  /** Position-gated inserts. Empty = spine only. */
+  branches: readonly HeroComboBranch[];
 };
 
 /** Starting-squad fight role. Hired Rogues stay `fighter` with the full 1H pool. */
@@ -399,13 +501,41 @@ export type DummyConfig = {
   respawnSec: number;
 };
 
-/** KayKit chop timing for hostile melee (mirrors a saber combo step). */
+/** KayKit chop timing for hostile melee (fallback / opener floor). */
 export type EnemyAttackClipConfig = {
   clipStartAt: number;
   clipStrikeAt: number;
   clipEndAt: number;
-  /** When unset, runtime uses (clipStrikeAt − clipStartAt) / (windupMs / 1000). */
+  /** When unset, runtime uses clipStrikeAt / (windupMs / 1000) from t=0. */
   clipTimeScale?: number;
+};
+
+export type HostileAttackClipKey =
+  | 'chop'
+  | 'sliceH'
+  | 'stab2h'
+  | 'chop2h'
+  | 'dualSlice'
+  | 'dualChop'
+  | 'dualStab';
+
+/** One hostile melee string beat. Runtime plays these in order. */
+export type HostileMeleeStep = {
+  id: string;
+  clip: HostileAttackClipKey;
+  windupMs: number;
+  activeMs: number;
+  recoverMs: number;
+  /** Ease-out strike step along facing during active (m). */
+  stepDistanceM: number;
+  /** Multiplier on the archetype hit damage. String scales should sum near 1. */
+  damageScale: number;
+  /** Clip time where windup ends (s), played from t=0. */
+  clipStrikeAt: number;
+  /** Clip time when plant/settle has read (s). */
+  clipRecoverAt: number;
+  /** Constant playback so clipStrikeAt lands at windupMs. */
+  clipTimeScale: number;
 };
 
 /** Hostile gate guard (Stage 2c). */
@@ -413,6 +543,14 @@ export type EnemyConfig = {
   maxHp: number;
   /** Chase speed (m/s) — keep below player.walkSpeed so retreat always works. */
   moveSpeed: number;
+  /** Chase accel toward moveSpeed (m/s²). */
+  accel: number;
+  /** Chase brake toward a stop (m/s²). */
+  brake: number;
+  /** Opener plant before the first coil (ms). */
+  plantMs: number;
+  /** Crossfade between string beats (s). */
+  chainFadeSec: number;
   /** Guard notices a party member inside this radius. */
   aggroRadius: number;
   /** A guard that aggros or is hit wakes neighbours inside this radius. */
@@ -422,9 +560,9 @@ export type EnemyConfig = {
   attackRange: number;
   attackConeDot: number;
   attackDamage: number;
-  /** Telegraph before the strike lands — the player's reaction window. */
+  /** Opener wind-up floor / fallback if a step table is missing. */
   windupMs: number;
-  /** Active hurt frames after windup (cone resolve once at phase start). */
+  /** Active hurt frames after windup. */
   activeMs: number;
   recoverMs: number;
   attackClip: EnemyAttackClipConfig;
@@ -660,8 +798,6 @@ export type HostileDutyConfig = {
 
 export type HostileCharacterMesh = 'knight' | 'rogue' | 'rogueHooded';
 
-export type HostileAttackClipKey = 'chop' | 'stab2h' | 'dualSlice';
-
 export type HostileArchetypeConfig = {
   characterMesh: HostileCharacterMesh;
   /** KayKit shield on `handslotl` when true. */
@@ -669,6 +805,8 @@ export type HostileArchetypeConfig = {
   /** Right-hand weapon loadout. */
   weaponKind: 'sword1h' | 'axe2h';
   attackClip: HostileAttackClipKey;
+  /** Ordered melee string. Runtime uses this instead of the single attackClip. */
+  meleeSteps: readonly HostileMeleeStep[];
   canBlock: boolean;
   guardDamageScale: number;
   /** Min facing·incoming hit direction to count as a block (cosine). */
