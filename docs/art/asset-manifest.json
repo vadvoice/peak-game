@@ -1485,6 +1485,62 @@
     "notes": "Hostile shield guard left-hand socket. Scale: scale-table.json shipped-shield-round."
   },
   {
+    "id": "shipped-shield-square",
+    "path": "apps/game/public/models/weapons/shield_square.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — shield_square",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hostile guard_square loadout. Scale: shipped-shield-square."
+  },
+  {
+    "id": "shipped-shield-spikes",
+    "path": "apps/game/public/models/weapons/shield_spikes.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — shield_spikes",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hostile guard_spikes loadout. Scale: shipped-shield-spikes."
+  },
+  {
+    "id": "shipped-shield-badge",
+    "path": "apps/game/public/models/weapons/shield_badge.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — shield_badge",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hostile guard_badge loadout. Scale: shipped-shield-badge."
+  },
+  {
+    "id": "shipped-sword-2handed",
+    "path": "apps/game/public/models/weapons/sword_2handed.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE — sword_2handed",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "brute_sword2h hostile loadout. With sword_2handed.bin. Scale: shipped-sword-2handed."
+  },
+  {
     "id": "shipped-sword-1handed",
     "path": "apps/game/public/models/weapons/sword_1handed.gltf",
     "role": "weapon",
@@ -1847,6 +1903,230 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Crate Break 4 (~1.2s); fuller wooden smash; alternate prop break. Also reused at higher pitch as prop-chip SFX."
+  },
+  {
+    "id": "shipped-sfx-bow_draw_01",
+    "path": "apps/game/public/audio/sfx/sfx_bow_draw_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #536067 — Bow Loading",
+      "url": "https://freesound.org/s/536067/",
+      "author": "EminYILDIRIM"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bow draw variant 01 — string pull/stretch (~0.28s); HQ preview, silence trimmed, peak-normalized."
+  },
+  {
+    "id": "shipped-sfx-bow_draw_02",
+    "path": "apps/game/public/audio/sfx/sfx_bow_draw_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #490556 — Bow Drawn",
+      "url": "https://freesound.org/s/490556/",
+      "author": "Paveroux"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bow draw variant 02 — slower draw tension (~0.90s); HQ preview, trimmed to draw body."
+  },
+  {
+    "id": "shipped-sfx-bow_string_01",
+    "path": "apps/game/public/audio/sfx/sfx_bow_string_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #394179 — Longbow Release 2",
+      "url": "https://freesound.org/s/394179/",
+      "author": "saturdaysoundguy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bow string snap variant 01 — dry longbow twang on release (~0.13s)."
+  },
+  {
+    "id": "shipped-sfx-bow_string_02",
+    "path": "apps/game/public/audio/sfx/sfx_bow_string_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #394178 — Longbow Release 1",
+      "url": "https://freesound.org/s/394178/",
+      "author": "saturdaysoundguy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bow string snap variant 02 — alternate longbow twang (~0.23s)."
+  },
+  {
+    "id": "shipped-sfx-arrow_whoosh_01",
+    "path": "apps/game/public/audio/sfx/sfx_arrow_whoosh_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #394181 — ARCHERY flyby 2",
+      "url": "https://freesound.org/s/394181/",
+      "author": "saturdaysoundguy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Arrow flight start variant 01 — archery flyby (~0.26s); HQ preview, trimmed."
+  },
+  {
+    "id": "shipped-sfx-arrow_whoosh_02",
+    "path": "apps/game/public/audio/sfx/sfx_arrow_whoosh_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #789389 — Arrow Flyby",
+      "url": "https://freesound.org/s/789389/",
+      "author": "modusmogulus"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Arrow flight start variant 02 — designed arrow flyby (~0.52s); silence tail trimmed."
+  },
+  {
+    "id": "shipped-sfx-arrow_hit_01",
+    "path": "apps/game/public/audio/sfx/sfx_arrow_hit_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #384914 — Arrow Impact 1",
+      "url": "https://freesound.org/s/384914/",
+      "author": "Ali_6868"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Arrow connect variant 01 — short punchy impact (~0.17s)."
+  },
+  {
+    "id": "shipped-sfx-arrow_hit_02",
+    "path": "apps/game/public/audio/sfx/sfx_arrow_hit_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #384913 — Arrow Impact 2",
+      "url": "https://freesound.org/s/384913/",
+      "author": "Ali_6868"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Arrow connect variant 02 — sibling impact thud (~0.09s); leading silence trimmed."
+  },
+  {
+    "id": "shipped-sfx-staff_raise_01",
+    "path": "apps/game/public/audio/sfx/sfx_staff_raise_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #422495 — Swinging staff whoosh (low) 03",
+      "url": "https://freesound.org/s/422495/",
+      "author": "Nightflame"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Staff raise variant 01 — low bamboo/staff air whoosh (~0.21s)."
+  },
+  {
+    "id": "shipped-sfx-staff_raise_02",
+    "path": "apps/game/public/audio/sfx/sfx_staff_raise_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #422501 — Swinging staff whoosh (low) 05",
+      "url": "https://freesound.org/s/422501/",
+      "author": "Nightflame"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Staff raise variant 02 — sibling low staff whoosh (~0.28s)."
+  },
+  {
+    "id": "shipped-sfx-cast_01",
+    "path": "apps/game/public/audio/sfx/sfx_cast_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #442871 — Fire Spell",
+      "url": "https://freesound.org/s/442871/",
+      "author": "qubodup"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mage cast variant 01 — short warm fire-spell burst (~0.40s)."
+  },
+  {
+    "id": "shipped-sfx-cast_02",
+    "path": "apps/game/public/audio/sfx/sfx_cast_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #442872 — Fire Magic",
+      "url": "https://freesound.org/s/442872/",
+      "author": "qubodup"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mage cast variant 02 — fuller fire-magic body (~0.72s)."
+  },
+  {
+    "id": "shipped-sfx-bolt_travel_01",
+    "path": "apps/game/public/audio/sfx/sfx_bolt_travel_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #267887 — Short-Fireball-Woosh",
+      "url": "https://freesound.org/s/267887/",
+      "author": "wjl"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bolt travel variant 01 — warm fireball whoosh (~0.98s); not a laser."
+  },
+  {
+    "id": "shipped-sfx-bolt_travel_02",
+    "path": "apps/game/public/audio/sfx/sfx_bolt_travel_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #346916 — JM_FX_Fireball 03",
+      "url": "https://freesound.org/s/346916/",
+      "author": "Julien_Matthey"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bolt travel variant 02 — fireball passby (~0.88s); leading silence trimmed."
+  },
+  {
+    "id": "shipped-sfx-bolt_hit_01",
+    "path": "apps/game/public/audio/sfx/sfx_bolt_hit_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #539972 — Fire Burst Flash",
+      "url": "https://freesound.org/s/539972/",
+      "author": "Za-Games"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Spell connect variant 01 — warm fire burst (~0.66s)."
+  },
+  {
+    "id": "shipped-sfx-bolt_hit_02",
+    "path": "apps/game/public/audio/sfx/sfx_bolt_hit_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #431174 — Fireball Explosion",
+      "url": "https://freesound.org/s/431174/",
+      "author": "Blankened"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Spell connect variant 02 — short fireball impact (~0.78s); tail trimmed."
   },
   {
     "id": "shipped-amb-forest_steppe_a",
