@@ -1343,7 +1343,7 @@ export const CONFIG = {
     sunDistanceM: 48,
     shadowExtentM: 55,
     shadowTint: 0x2e1c12,
-    shadowTintAmount: 0.3,
+    shadowTintAmount: 0.26,
     highlightTintAmount: 0.04,
     /**
      * Day bloom off — UnrealBloom runs pre-ACES and turns HDR Sky sun into white-out.
@@ -1356,13 +1356,16 @@ export const CONFIG = {
     pinprickIntensity: 2.2,
     pinprickRadiusM: 0.18,
     shaftCount: 8,
-    shaftOpacity: 0.14,
-    /** Radial streak pass from projected sun UV (~reel SunRays 0.12). */
-    sunScreenRayIntensity: 0.12,
-    motePoolSize: 72,
+    shaftOpacity: 0.11,
+    /** Depth-masked screen streaks from projected sun UV (not radial blur). */
+    sunScreenRayIntensity: 0.09,
+    motePoolSize: 120,
     /** Full hub→fort strip (160 m @ centerZ 10). */
     forestAirMaxZ: 90,
     forestAirMinZ: -75,
+    /** Warm amber Fresnel edge on characters (static; not a second light). */
+    characterRimColor: 0xffa040,
+    characterRimStrength: 0.2,
     /**
      * Day = shipped golden-hour (mirrors flat fields). Night = cool low moon for
      * contrast; apply via `applyTimeOfDay` (dev `N`).
@@ -1375,13 +1378,13 @@ export const CONFIG = {
         sunElevationDeg: 18,
         sunAzimuthDeg: 125,
         shadowTint: 0x2e1c12,
-        shadowTintAmount: 0.3,
+        shadowTintAmount: 0.26,
         highlightTintAmount: 0.03,
         bloomThreshold: 0.998,
         bloomStrength: 0.06,
         bloomRadius: 0.14,
-        shaftOpacity: 0.14,
-        sunScreenRayIntensity: 0.12,
+        shaftOpacity: 0.11,
+        sunScreenRayIntensity: 0.09,
         fogColor: 0x8f7345,
         fogDensity: 0.01,
         environmentIntensity: 0.26,
@@ -1597,12 +1600,12 @@ export const CONFIG = {
   },
   /** Heightfield macro paint + one tiling detail (runtime consumes; no second ground). */
   groundPaint: {
-    grassColor: 0x6d7a3c,
+    grassColor: 0x5f7a38,
     earthColor: 0x9a7a48,
     pathColor: 0xb89858,
     bankColor: 0x6b5a3c,
     yardColor: 0xa68450,
-    slopeRockColor: 0x8a7860,
+    slopeRockColor: 0x7a7568,
     detailTileSize: 256,
     detailWorldScale: 2.5,
     detailStrength: 0.22,
@@ -1615,6 +1618,10 @@ export const CONFIG = {
     maxInstances: 700,
     bladeHeightM: 0.28,
     castShadow: false,
+    /** GPU tip sway amplitude (m); 0 under prefers-reduced-motion. */
+    windAmpM: 0.04,
+    /** Tip sway frequency (Hz). */
+    windHz: 0.6,
   },
   /**
    * Village hire hub (Stage 3 / P4) — irregular khutir facing the well.

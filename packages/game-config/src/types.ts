@@ -1046,18 +1046,22 @@ export type LightsConfig = {
   pinprickColor: number;
   pinprickIntensity: number;
   pinprickRadiusM: number;
-  /** Forest shafts + motes (Phase 4). */
+  /** Forest shafts + motes. */
   shaftCount: number;
   shaftOpacity: number;
   /**
-   * Screen-space sun-direction streaks (Roblox SunRays-style — not occlusion
-   * volumetrics). 0 = off.
+   * Screen-space sun-direction streaks (depth-masked sky only — not radial blur).
+   * 0 = off.
    */
   sunScreenRayIntensity: number;
   motePoolSize: number;
   /** Player Z must be ≤ this (and ≥ fort band) for shafts/motes. */
   forestAirMaxZ: number;
   forestAirMinZ: number;
+  /** Warm amber character Fresnel rim (hex). */
+  characterRimColor: number;
+  /** Rim edge strength (0 = off; ~0.15–0.25 reads). */
+  characterRimStrength: number;
   /** Day/night presets — flat fields above are the live (boot = day) values. */
   tod: Record<TimeOfDayId, LightingTodPreset>;
 };
@@ -1298,6 +1302,10 @@ export type NearCoverConfig = {
   maxInstances: number;
   bladeHeightM: number;
   castShadow: boolean;
+  /** Vertex tip sway amplitude (m). */
+  windAmpM: number;
+  /** Vertex tip sway frequency (Hz). */
+  windHz: number;
 };
 
 /** Sit pose on the camp ring (XZ + yaw facing the fire). */

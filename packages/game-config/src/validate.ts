@@ -2032,6 +2032,12 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(lights.forestAirMinZ < lights.forestAirMaxZ)) {
     fail('lights.forestAirMinZ must be < forestAirMaxZ');
   }
+  if (!(lights.characterRimStrength >= 0 && lights.characterRimStrength <= 1)) {
+    fail('lights.characterRimStrength must be in [0, 1]');
+  }
+  if (!Number.isFinite(lights.characterRimColor)) {
+    fail('lights.characterRimColor must be finite');
+  }
   if (!lights.tod?.day || !lights.tod?.night) {
     fail('lights.tod must define day and night presets');
   }
@@ -2439,6 +2445,12 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (typeof nearCover.castShadow !== 'boolean') {
     fail('nearCover.castShadow must be boolean');
+  }
+  if (!(nearCover.windAmpM >= 0 && nearCover.windAmpM <= 0.2)) {
+    fail('nearCover.windAmpM must be in [0, 0.2]');
+  }
+  if (!(nearCover.windHz >= 0 && nearCover.windHz <= 5)) {
+    fail('nearCover.windHz must be in [0, 5]');
   }
 
   if (!(hub.villagerCount >= 0 && hub.villagerCount <= hireable)) {
