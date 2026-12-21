@@ -28,6 +28,7 @@ import { allyTakeHit } from './allyCombatFeel';
 import { cancelAllyMelee, resetAllyMelee } from './allyMelee';
 import { resetAllyMoveVel } from './allyMove';
 import { applyAllyEarthTint } from './mainCharacterAccent';
+import { applyWarmRim } from '../rendering/warmRim';
 import {
   attachBow,
   attachNockArrow,
@@ -196,6 +197,7 @@ export async function createAlly(
   visual.position.y -= capsuleHeight / 2;
   const flashMaterials = shareTintedMaterial(visual, tintHue);
   applyAllyEarthTint(flashMaterials);
+  applyWarmRim(flashMaterials);
 
   const mesh = new THREE.Group();
   const { visualRoot, restScale } = attachCharacterVisual(mesh, visual);

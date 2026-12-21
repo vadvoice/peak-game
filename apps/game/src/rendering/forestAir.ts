@@ -137,13 +137,16 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
   const slots: MoteSlot[] = [];
   let moteCursor = 0;
   let emitAcc = 0;
+  let moteMat: THREE.MeshBasicMaterial | null = null;
+  const moteBaseOpacity = 0.5;
+  let liveMoteOpacity = 1;
 
   if (pool > 0) {
     const moteGeo = new THREE.PlaneGeometry(0.12, 0.12);
-    const moteMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
+    moteMat = new THREE.MeshBasicMaterial({
+      color: sunColor,
       transparent: true,
-      opacity: 0.55,
+      opacity: moteBaseOpacity,
       depthWrite: false,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
@@ -239,7 +242,9 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
         mesh.visible = towardSun > 0.08;
       }
 
-      if (!moteMesh) return;
+      if (!moteMesh || liveMoteOpacity <= 0.02) return;
+
+      if (moteMat) moteMat.opacity = moteBaseOpacity * liveMoteOpacity;
 
       emitAcc += dt;
       while (emitAcc >= 0.08) {
@@ -277,14 +282,20 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
         slot.y += slot.vy * dt;
         slot.z += slot.vz * dt;
         const fade = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1;
-        writeMote(slot, fade);
+        writeMote(slot, fade * liveMoteOpacity);
       }
       if (dirty) moteMesh.instanceMatrix.needsUpdate = true;
     },
     setTod(nextOpacity: number, nextSunColor: number) {
       liveShaftOpacity = nextOpacity;
+      // Night zeros shafts; also hide amber dust.
+      liveMoteOpacity = nextOpacity <= 0.02 ? 0 : 1;
       shaftMat.color.set(nextSunColor);
       shaftMat.opacity = nextOpacity;
+      if (moteMat) {
+        moteMat.color.set(nextSunColor);
+        moteMat.opacity = moteBaseOpacity * liveMoteOpacity;
+      }
     },
     dispose() {
       scene.remove(root);

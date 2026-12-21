@@ -58,6 +58,7 @@ export function applyTimeOfDay(id: TimeOfDayId, ctx: TimeOfDayContext): void {
 
   ctx.renderer.toneMappingExposure = p.toneMappingExposure;
   ctx.composer.applyLightsGrade();
+  // Night zeros shafts + motes; day restores shaft opacity / amber dust.
   ctx.forestAir.setTod(p.shaftOpacity, p.sunColor);
 
   currentTod = id;

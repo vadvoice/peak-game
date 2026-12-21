@@ -142,25 +142,110 @@ export function temperPlasterMaterials(root: THREE.Object3D): void {
   });
 }
 
-/** Warm amber tint for Kenney-style material colors (art brief autumn). */
-export function tintWarmAmber(root: THREE.Object3D): void {
-  const amber = new THREE.Color(0xd48420);
-  const earth = new THREE.Color(0x6b4a2a);
-  const gold = new THREE.Color(0xc4a050);
+/** world.jpeg autumn targets — Kenney names, not fragile hue bands. */
+const NATURE_CANOPY = new THREE.Color(0xc47820);
+const NATURE_BIRCH = new THREE.Color(0xd4c09a);
+const NATURE_GRASS = new THREE.Color(0x8a7a32);
+const NATURE_AMBER = new THREE.Color(0xd48420);
+const STONE_GREY = new THREE.Color(0x6e6a62);
+const STONE_LICHEN = new THREE.Color(0x6a7840);
+
+/**
+ * One-shot Kenney nature remint for a single material.
+ * Fall trees ship peach `leafsFall` + chalk `woodBirch` (envMapIntensity 1) — hue-band
+ * remints missed the leaves and left stems near-white, so sky IBL read mint.
+ */
+export function remintNatureMaterial(mat: THREE.MeshStandardMaterial): void {
+  mat.metalness = 0;
+  mat.roughness = Math.max(mat.roughness, 0.92);
+  const name = mat.name || '';
+
+  if (/wood|birch|bark/i.test(name)) {
+    mat.color.lerp(NATURE_BIRCH, 0.82);
+    mat.envMapIntensity = 0.05;
+    return;
+  }
+  if (/leaf/i.test(name)) {
+    mat.color.lerp(NATURE_CANOPY, 0.72);
+    mat.envMapIntensity = 0.1;
+    return;
+  }
+  if (/grass/i.test(name)) {
+    mat.color.copy(NATURE_GRASS).lerp(NATURE_AMBER, 0.3);
+    mat.envMapIntensity = 0.12;
+    return;
+  }
+
+  const hsl = { h: 0, s: 0, l: 0 };
+  mat.color.getHSL(hsl);
+  // Unnamed Kenney cyan/teal leftovers.
+  if (hsl.h > 0.42 && hsl.h < 0.55 && hsl.s > 0.35) {
+    mat.color.copy(NATURE_GRASS).lerp(NATURE_AMBER, 0.3);
+    mat.envMapIntensity = 0.12;
+    return;
+  }
+  // Hub crops / misc greens (hireHub only calls tintWarmAmber).
+  if (hsl.h > 0.18 && hsl.h < 0.45 && hsl.s > 0.25 && hsl.l < 0.75) {
+    mat.color.lerp(NATURE_AMBER, 0.35);
+  }
+  // Chalk scraps on detailed trees — kill mint IBL.
+  const lum = mat.color.r * 0.2126 + mat.color.g * 0.7152 + mat.color.b * 0.0722;
+  if (lum > 0.85) {
+    mat.color.lerp(NATURE_BIRCH, 0.7);
+    mat.envMapIntensity = 0.05;
+    return;
+  }
+  mat.envMapIntensity = Math.min(mat.envMapIntensity, 0.28);
+}
+
+/**
+ * Remint every MeshStandardMaterial under a nature root (trees, grass, bushes).
+ * Call once — do not stack with a second amber pass.
+ */
+export function temperNatureMaterials(root: THREE.Object3D): void {
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     for (const mat of mats) {
-      if (!('color' in mat) || !(mat.color instanceof THREE.Color)) continue;
-      const h = { h: 0, s: 0, l: 0 };
-      mat.color.getHSL(h);
-      // Push greens / cool midtones toward amber; leave dark bark-ish alone-ish
-      if (h.h > 0.15 && h.h < 0.45 && h.s > 0.15) {
-        mat.color.lerp(amber, 0.68);
-      } else if (h.h >= 0.08 && h.h <= 0.15 && h.s > 0.2) {
-        mat.color.lerp(gold, 0.35);
-      } else if (h.l > 0.25 && h.s < 0.25) {
-        mat.color.lerp(earth, 0.3);
+      if (mat instanceof THREE.MeshStandardMaterial) remintNatureMaterial(mat);
+    }
+  });
+}
+
+/** Alias for crop/prop callers — same one-shot remint as temperNatureMaterials. */
+export function tintWarmAmber(root: THREE.Object3D): void {
+  temperNatureMaterials(root);
+}
+
+/**
+ * Weathered stone for cliffs / rocks — Kenney `dirt` is warm peach (sat ~0.7), so
+ * sat-gated greys never fired. Name-drive dirt→grey and grass→lichen.
+ * Call only on rock/cliff roots (not mixed tree groups).
+ */
+export function temperStoneMaterials(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of mats) {
+      if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+      mat.metalness = 0;
+      mat.roughness = Math.max(mat.roughness, 0.95);
+      mat.envMapIntensity = Math.min(mat.envMapIntensity, 0.1);
+      const name = mat.name || '';
+      if (/grass/i.test(name)) {
+        mat.color.copy(STONE_LICHEN);
+        continue;
+      }
+      if (/dirt|default|rock|stone/i.test(name)) {
+        mat.color.lerp(STONE_GREY, 0.88);
+        continue;
+      }
+      const hsl = { h: 0, s: 0, l: 0 };
+      mat.color.getHSL(hsl);
+      const lum = mat.color.r * 0.2126 + mat.color.g * 0.7152 + mat.color.b * 0.0722;
+      // Warm Kenney peach / chalk leftovers without a useful name.
+      if (lum > 0.8 || (hsl.h < 0.12 && hsl.s > 0.2 && hsl.l > 0.35 && hsl.l < 0.8)) {
+        mat.color.lerp(STONE_GREY, 0.85);
       }
     }
   });

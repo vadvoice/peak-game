@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { CONFIG, Layers, targetHeightFor } from '@peak/game-config';
-import { loadGltf, placeProp, tintWarmAmber } from '../assets/loadGltf';
+import {
+  loadGltf,
+  placeProp,
+  remintNatureMaterial,
+  temperNatureMaterials,
+  temperStoneMaterials,
+} from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import { riverCenterX } from './landform';
 import { groundedInstanceY } from './seatBounds';
@@ -11,7 +17,6 @@ import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
 const _dummy = new THREE.Object3D();
-const _amber = new THREE.Color(0xc47828);
 
 function firstMesh(root: THREE.Object3D): THREE.Mesh | null {
   let found: THREE.Mesh | null = null;
@@ -21,20 +26,10 @@ function firstMesh(root: THREE.Object3D): THREE.Mesh | null {
   return found;
 }
 
-function amberMaterial(src: THREE.Material): THREE.Material {
+/** Clone + same one-shot remint as temperNatureMaterials. */
+function instanceNatureMaterial(src: THREE.Material): THREE.Material {
   const mat = src.clone();
-  if ('color' in mat && mat.color instanceof THREE.Color) {
-    const h = { h: 0, s: 0, l: 0 };
-    mat.color.getHSL(h);
-    if (h.h > 0.15 && h.h < 0.55) {
-      mat.color.lerp(_amber, 0.65);
-    } else {
-      mat.color.lerp(_amber, 0.28);
-    }
-  }
-  if ('roughness' in mat && typeof mat.roughness === 'number') {
-    mat.roughness = Math.max(mat.roughness, 0.85);
-  }
+  if (mat instanceof THREE.MeshStandardMaterial) remintNatureMaterial(mat);
   return mat;
 }
 
@@ -178,7 +173,7 @@ export async function addGrassClumps(
     if (!mesh) continue;
     const count = src.verge + src.bank + src.slope;
     const geo = mesh.geometry;
-    const mat = amberMaterial(
+    const mat = instanceNatureMaterial(
       Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material,
     );
     const instanced = new THREE.InstancedMesh(geo, mat, count);
@@ -624,6 +619,9 @@ export async function addNatureKitProps(
     });
   }
 
+  // Remint tree templates once before clone (shared mats). Rocks stay out of nature remint.
+  for (const kind of treeKinds) temperNatureMaterials(scenes[kind]);
+
   for (const p of trees) {
     const inst = scenes[p.kind].clone(true);
     const targetHeight = treeCanopyMin + canopySpan * p.canopyT;
@@ -641,6 +639,7 @@ export async function addNatureKitProps(
 
   for (const r of rocks) {
     const inst = scenes[r.kind].clone(true);
+    temperStoneMaterials(inst);
     mountSolid(physics, inst, root, {
       x: r.x,
       z: r.z,
@@ -651,8 +650,6 @@ export async function addNatureKitProps(
       mode: 'embed',
     });
   }
-
-  tintWarmAmber(root);
   scene.add(root);
   return root;
 }

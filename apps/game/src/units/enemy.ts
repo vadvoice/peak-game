@@ -31,6 +31,7 @@ import {
   type CharacterAnimator,
   type CharacterClips,
 } from './characterAnimator';
+import { applyWarmRim } from '../rendering/warmRim';
 import {
   attachDualHostileSwords,
   attachHostileWeapon,
@@ -219,6 +220,7 @@ export async function createEnemy(
     mat.color.setHex(0x4a5568);
     mat.color.offsetHSL(0.55, -0.05, -0.08);
   }
+  applyWarmRim(flashMaterials);
 
   const mesh = new THREE.Group();
   mesh.add(visual);

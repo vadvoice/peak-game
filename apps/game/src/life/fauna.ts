@@ -10,7 +10,6 @@ import {
   enableShadows,
   fitHeightFeetOnGround,
   loadGltf,
-  tintWarmAmber,
 } from '../assets/loadGltf';
 import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import { Layers, groups } from '../physics/layers';
@@ -141,7 +140,7 @@ async function createAnimal(
   enableShadows(visual);
   fitHeightFeetOnGround(visual, species.heightM);
   visual.position.y -= capsuleHeight / 2;
-  tintWarmAmber(visual);
+  // Kit-native fur/hide — no amber remint (was muddying fauna into terrain).
 
   const mesh = new THREE.Group();
   mesh.add(visual);

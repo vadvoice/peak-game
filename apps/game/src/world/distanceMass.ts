@@ -25,7 +25,6 @@ const FAR_RING_SCALE = 1.35;
 
 const _dummy = new THREE.Object3D();
 const _fogColor = new THREE.Color();
-const _amber = new THREE.Color(0xc47828);
 
 /** Deterministic LCG for stable layout across reloads. */
 function makeRand(seed: number): () => number {
@@ -110,7 +109,8 @@ function pointOnFarEllipse(
 }
 
 function tintTowardFog(base: number, fogHex: number, t: number): THREE.Color {
-  return new THREE.Color(base).lerp(_fogColor.set(fogHex), t).lerp(_amber, 0.12);
+  // Fog pull only — extra amber made far masses one ochre smear.
+  return new THREE.Color(base).lerp(_fogColor.set(fogHex), t);
 }
 
 /**
@@ -143,7 +143,7 @@ export function createDistanceMass(
 
   const hillGeo = createHillGeometry();
   const ridgeMat = new THREE.MeshStandardMaterial({
-    color: tintTowardFog(0x8a6e45, fogHex, 0.55),
+    color: tintTowardFog(0x7a7468, fogHex, 0.4),
     roughness: 1,
     metalness: 0,
     flatShading: true,
@@ -161,7 +161,7 @@ export function createDistanceMass(
 
   const treeGeo = createTreeCardGeometry();
   const treeMat = new THREE.MeshStandardMaterial({
-    color: tintTowardFog(0x5c4a2e, fogHex, 0.45),
+    color: tintTowardFog(0x4a5a32, fogHex, 0.35),
     roughness: 1,
     metalness: 0,
     flatShading: true,

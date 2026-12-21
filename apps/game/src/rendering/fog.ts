@@ -14,7 +14,7 @@ export function syncAtmosphereFog(
   const { fogColor, backgroundMul, sunLinkedFog } = CONFIG.atmosphere;
   const color = new THREE.Color(fogColor);
   if (sunLinkedFog && sun) {
-    color.lerp(sun.color, 0.18);
+    color.lerp(sun.color, 0.1);
   }
 
   if (scene.fog instanceof THREE.FogExp2) {

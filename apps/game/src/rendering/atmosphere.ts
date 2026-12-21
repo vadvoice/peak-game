@@ -25,9 +25,9 @@ const SKY_HDR_CLAMP = 1.35;
 const DAY_SUN_DISC = 0.22;
 /** Keep under createRenderer camera.far (~200) so the dome is not clipped. */
 const SKY_SCALE = 180;
-/** Soft additive corona (replaces broken screen-space god-ray glow). */
-const CORONA_DISTANCE_M = 90;
-const CORONA_SIZE_M = 28;
+/** Soft additive corona — slightly large/close so follow-cam still catches backlight. */
+const CORONA_DISTANCE_M = 72;
+const CORONA_SIZE_M = 40;
 /** Moon sits along the key direction from the camera (inside sky dome). */
 const MOON_DISTANCE_M = 95;
 const MOON_RADIUS_M = 2.4;
@@ -97,10 +97,11 @@ export function createAtmosphere(
   coronaCanvas.height = 128;
   {
     const ctx = coronaCanvas.getContext('2d')!;
-    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.18, 'rgba(255,255,255,0.55)');
-    g.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+    const g = ctx.createRadialGradient(64, 64, 1, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.12, 'rgba(255,255,255,0.5)');
+    g.addColorStop(0.4, 'rgba(255,255,255,0.14)');
+    g.addColorStop(0.72, 'rgba(255,255,255,0.04)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
@@ -111,7 +112,7 @@ export function createAtmosphere(
     map: coronaTex,
     color: CONFIG.lights.sunColor,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.68,
     depthWrite: false,
     depthTest: false,
     fog: false,

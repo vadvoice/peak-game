@@ -67,6 +67,7 @@ import {
   type MainCharacterWeaponKind,
   type WeaponBlade,
 } from '../units/weapon';
+import { applyWarmRim } from '../rendering/warmRim';
 import type { StrikePhase } from '../combat/strikeClock';
 
 type RestActivity = Extract<
@@ -224,6 +225,7 @@ export async function createMainCharacter(
   barbarian.position.y -= capsuleHeight / 2;
   const flashMaterials = shareTintedMaterial(barbarian);
   applyMainCharacterIdentity(barbarian, flashMaterials);
+  applyWarmRim(flashMaterials);
   const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
   const motion = createProceduralMotion(visualRoot, restScale, 0.17, {
     tactile: true,

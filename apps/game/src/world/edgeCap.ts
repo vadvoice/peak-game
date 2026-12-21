@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG, Layers } from '@peak/game-config';
-import { loadGltf, tintWarmAmber } from '../assets/loadGltf';
+import { loadGltf, temperStoneMaterials } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import {
   addBodyCuboid,
@@ -260,7 +260,7 @@ export async function addStripEdgeCap(
     });
   }
 
-  tintWarmAmber(root);
+  temperStoneMaterials(root);
   scene.add(root);
   return root;
 }

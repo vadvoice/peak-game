@@ -83,10 +83,10 @@ import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createMainCharacter } from './player/mainCharacterController';
 import { createAtmosphere } from './rendering/atmosphere';
 import { createComposer } from './rendering/createComposer';
-import { projectSunScreenUv } from './rendering/sunScreenRays';
 import { createForestAir } from './rendering/forestAir';
 import { createRenderer } from './rendering/createRenderer';
 import { addLights, syncSun } from './rendering/lights';
+import { projectSunScreenUv } from './rendering/sunScreenRays';
 import { toggleTimeOfDay } from './rendering/timeOfDay';
 import { createActionBar } from './ui/actionBar';
 import {

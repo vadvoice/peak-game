@@ -24,6 +24,11 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** Two crossed cards, feet at y=0. */
 function makeBladeGeometry(heightM: number): THREE.BufferGeometry {
   const w = heightM * 0.34;
@@ -50,9 +55,60 @@ function makeBladeGeometry(heightM: number): THREE.BufferGeometry {
   return geo;
 }
 
+type WindUniforms = {
+  uWindTime: { value: number };
+  uWindAmp: { value: number };
+  uWindHz: { value: number };
+};
+
+function applyBladeWind(
+  material: THREE.MeshStandardMaterial,
+  ampM: number,
+  hz: number,
+): WindUniforms {
+  const uniforms: WindUniforms = {
+    uWindTime: { value: 0 },
+    uWindAmp: { value: ampM },
+    uWindHz: { value: hz },
+  };
+
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWindTime = uniforms.uWindTime;
+    shader.uniforms.uWindAmp = uniforms.uWindAmp;
+    shader.uniforms.uWindHz = uniforms.uWindHz;
+
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <common>',
+      `#include <common>
+uniform float uWindTime;
+uniform float uWindAmp;
+uniform float uWindHz;`,
+    );
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+{
+  float tip = max( uv.y, 0.0 );
+  tip = tip * tip;
+  vec4 bladeWorld = vec4( 0.0, 0.0, 0.0, 1.0 );
+  #ifdef USE_INSTANCING
+    bladeWorld = instanceMatrix * bladeWorld;
+  #endif
+  bladeWorld = modelMatrix * bladeWorld;
+  float phase = bladeWorld.x * 0.72 + bladeWorld.z * 0.55;
+  float sway = sin( uWindTime * uWindHz * 6.2831853 + phase ) * uWindAmp * tip;
+  transformed.x += sway;
+}`,
+    );
+  };
+  material.customProgramCacheKey = () => 'near-cover-wind';
+  material.needsUpdate = true;
+  return uniforms;
+}
+
 /**
  * Instanced near-camera blades. Non-solid; density LOD around the Hetman.
- * Wind sway is deferred.
+ * GPU tip sway via vertex wind (amp 0 under prefers-reduced-motion).
  */
 export function createNearCover(scene: THREE.Scene): NearCover {
   const cfg = CONFIG.nearCover;
@@ -60,6 +116,9 @@ export function createNearCover(scene: THREE.Scene): NearCover {
   const fadeR = Math.max(cfg.fullRadiusM + 0.5, cfg.fadeRadiusM);
   const fullR = Math.max(1, cfg.fullRadiusM);
   const bladeH = Math.max(0.08, cfg.bladeHeightM);
+  const reduced = prefersReducedMotion();
+  const windAmp = reduced ? 0 : Math.max(0, cfg.windAmpM);
+  const windHz = Math.max(0, cfg.windHz);
 
   const geo = makeBladeGeometry(bladeH);
   const mat = new THREE.MeshStandardMaterial({
@@ -68,6 +127,7 @@ export function createNearCover(scene: THREE.Scene): NearCover {
     metalness: 0,
     side: THREE.DoubleSide,
   });
+  const windUniforms = applyBladeWind(mat, windAmp, windHz);
   const mesh = new THREE.InstancedMesh(geo, mat, maxInstances);
   mesh.name = 'nearCover';
   mesh.castShadow = Boolean(cfg.castShadow);
@@ -95,6 +155,9 @@ export function createNearCover(scene: THREE.Scene): NearCover {
 
   return {
     update(heroX: number, heroZ: number, sampler: HeightSampler): void {
+      // Advance wind every frame even when LOD placement skips.
+      windUniforms.uWindTime.value = performance.now() * 0.001;
+
       const dx = heroX - lastX;
       const dz = heroZ - lastZ;
       if (dx * dx + dz * dz < 0.16 && mesh.count > 0) return;
