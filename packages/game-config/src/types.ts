@@ -96,6 +96,11 @@ export type PlayerTactileConfig = {
 /** Alias used by the stylized locomotion runtime. */
 export type TactileMovementConfig = PlayerTactileConfig;
 
+export type WeaponSocketTune = {
+  position: [number, number, number];
+  rotationEulerDeg: [number, number, number];
+};
+
 export type PlayerConfig = {
   walkSpeed: number;
   sprintSpeed: number;

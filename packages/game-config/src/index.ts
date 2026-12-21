@@ -95,6 +95,7 @@ export type {
   PartyConfig,
   PhysicsConfig,
   PlayerConfig,
+  WeaponSocketTune,
   PlayerTactileConfig,
   TactileMovementConfig,
   MeleeComboConfig,

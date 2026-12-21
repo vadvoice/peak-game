@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG, targetHeightFor } from '@peak/game-config';
+import { CONFIG, targetHeightFor, type WeaponSocketTune } from '@peak/game-config';
 import { enableShadows, fitHeight, loadGltf } from '../assets/loadGltf';
 
 /** GLTFLoader sanitises `handslot.r` → `handslotr`. */
@@ -73,6 +73,7 @@ function clearSocketChildren(socket: THREE.Object3D): void {
 export async function attachSword(
   characterRoot: THREE.Object3D,
   kind: MainCharacterWeaponKind = 'default',
+  socketTune?: WeaponSocketTune,
 ): Promise<THREE.Object3D | null> {
   const socket = characterRoot.getObjectByName(HAND_SOCKET);
   if (!socket) {
@@ -93,6 +94,14 @@ export async function attachSword(
   );
   // handslot.r already aims kit +Y forward; keep authored node rotation (axe).
   socket.add(weapon);
+  if (socketTune) {
+    weapon.position.set(...socketTune.position);
+    weapon.rotation.set(
+      THREE.MathUtils.degToRad(socketTune.rotationEulerDeg[0]),
+      THREE.MathUtils.degToRad(socketTune.rotationEulerDeg[1]),
+      THREE.MathUtils.degToRad(socketTune.rotationEulerDeg[2]),
+    );
+  }
   return weapon;
 }
 
@@ -170,8 +179,9 @@ export function sampleWeaponBladeWorld(
 export async function equipMainCharacterWeapon(
   characterRoot: THREE.Object3D,
   kind: MainCharacterWeaponKind,
+  socketTune?: WeaponSocketTune,
 ): Promise<THREE.Object3D | null> {
-  return attachSword(characterRoot, kind);
+  return attachSword(characterRoot, kind, socketTune);
 }
 
 const BOW_PATH = '/models/weapons/bow_withString.gltf';

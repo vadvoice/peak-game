@@ -5,6 +5,7 @@ import {
   type HeroGestureKind,
   type MeleeCycleStep,
   type MeleeCycleStepId,
+  type WeaponSocketTune,
 } from '@peak/game-config';
 import {
   DEFAULT_COSSACK_RANK,
@@ -173,16 +174,28 @@ export type MainCharacter = Damageable & {
   syncMesh: () => void;
 };
 
+/** Lab / experimental body swap — omit on strip and melee arena. */
+export type MainCharacterOptions = {
+  bodyGlb?: string;
+  weaponSocket?: WeaponSocketTune;
+  /** Skip Barbarian warm-earth tint (flat-palette lab meshes). */
+  skipIdentity?: boolean;
+};
+
 export async function createMainCharacter(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   spawn: THREE.Vector3 = new THREE.Vector3(0, 2, 8),
   clips: CharacterClips,
+  options: MainCharacterOptions = {},
 ): Promise<MainCharacter> {
   const { rapier: RAPIER, world } = physics;
   const { capsuleHalfHeight, capsuleRadius } = CONFIG.player;
   const visualHeight = CONFIG.world.humanHeight;
   const capsuleHeight = capsuleHalfHeight * 2 + capsuleRadius * 2;
+  const bodyGlb = options.bodyGlb ?? '/models/characters/Barbarian.glb';
+  const skipIdentity = options.skipIdentity ?? Boolean(options.bodyGlb);
+  const weaponSocket = options.weaponSocket;
 
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
@@ -218,13 +231,15 @@ export async function createMainCharacter(
 
   const mesh = new THREE.Group();
 
-  const gltf = await loadGltf('/models/characters/Barbarian.glb');
+  const gltf = await loadGltf(bodyGlb);
   const barbarian = gltf.scene;
   enableShadows(barbarian);
   fitHeightFeetOnGround(barbarian, visualHeight);
   barbarian.position.y -= capsuleHeight / 2;
   const flashMaterials = shareTintedMaterial(barbarian);
-  applyMainCharacterIdentity(barbarian, flashMaterials);
+  if (!skipIdentity) {
+    applyMainCharacterIdentity(barbarian, flashMaterials);
+  }
   applyWarmRim(flashMaterials);
   const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
   const motion = createProceduralMotion(visualRoot, restScale, 0.17, {
@@ -235,7 +250,7 @@ export async function createMainCharacter(
   const reducedMotion = prefersReducedMotion();
   let weaponBlade = cacheWeaponBlade(
     barbarian,
-    await attachSword(barbarian, 'default'),
+    await attachSword(barbarian, 'default', weaponSocket),
   );
 
   const animator = createCharacterAnimator(barbarian, clips);
@@ -1169,7 +1184,7 @@ export async function createMainCharacter(
       }
       weaponBlade = cacheWeaponBlade(
         barbarian,
-        await equipMainCharacterWeapon(barbarian, kind),
+        await equipMainCharacterWeapon(barbarian, kind, weaponSocket),
       );
     },
     respawn(spawnPos) {
