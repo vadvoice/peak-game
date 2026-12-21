@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:arena": "vite --open /arena.html",
+    "dev:lab": "vite --open /lab.html",
     "build": "vite build",
     "check-types": "tsc --noEmit",
     "preview": "vite preview"
