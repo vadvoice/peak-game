@@ -62,7 +62,7 @@
 | **Kenney Nature Kit** | Trees, rocks, grass proxies, fences — instanced foliage for open map | CC0 |
 | **Kenney Castle Kit** | Extra fort bits if Quaternius/KayKit gaps appear | CC0 |
 
-**Pipeline tip:** Author villages as modular prefabs (fence, izba shell, gate, watchtower). Stream by chunk. Recolor Kenney greens toward **warm autumn amber** (art brief) in materials, not in Photoshop per tree.
+**Pipeline tip:** Author villages as modular prefabs (fence, izba shell, gate, watchtower). Stream by chunk. Soft single-pass remint on Kenney greens (muted moss + light amber — keep forest green readable) in materials, not in Photoshop per tree.
 
 **Avoid:** Mixing three building kits at full density in one view — pick KayKit OR Quaternius as the “hero architecture,” use the other only for missing pieces.
 

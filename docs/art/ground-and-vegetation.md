@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | Ground | Heightfield vertex colors from live masks + 256² grain (`groundPaint.ts` / `landform.ts`) | Continuous autumn grass / earth / bank, dirt showing through |
 | Path | Visual box `4.5 × 0.06 × 110` m with `createPathPaintMaterial` grain (`buildStripChunk.ts`) | Worn dirt grain on the same corridor stamp |
-| Near cover | Instanced blades around the Hetman; full ~**18 m**, fade ~**40 m**, `maxInstances` **700** (`nearCover.ts`) | Short cover at the feet; gone before the fog edge |
+| Near cover | Instanced blades around the Hetman; full ~**18 m**, fade ~**40 m**, `maxInstances` **700** + tip wind (`nearCover.ts`) | Short cover at the feet; gone before the fog edge |
 | Tufts | Kenney `grass*` / bushes, amber tint, `slopeGrassCount` **360** + verge **176** (`foliage.ts`) | Accents on a painted carpet, not the only green |
 | Trees / rocks | Kenney fall set + play rocks; man→wild | Masses and banks; yards and corridor stay clear |
 | Crops | Hub rows, `visible` PROP + soft candy | Croft texture; do not replace wild cover |
@@ -27,9 +27,8 @@ Ground truth stays the heightfield. A second ground mesh, Kenney `ground_path*` 
 Cheap tells that still remain:
 
 1. Paint uses live dress tests; WORLD-GEN L4 mask buffers stay future.
-2. Near cover has no wind sway this pass.
-3. Kenney tufts stay silhouette accents — do not raise `slopeGrassCount` as the beauty fix.
-4. Combat yards and the corridor stay clearer than wild flanks.
+2. Kenney tufts stay silhouette accents — do not raise `slopeGrassCount` as the beauty fix.
+3. Combat yards and the corridor stay clearer than wild flanks.
 
 ## Beauty without freezes
 
@@ -78,7 +77,7 @@ Cover rules:
 
 - Man→wild: thinner in hub / fort yards and on the path corridor; denser on flanks, banks, overlook.
 - Grass / short cover stay **non-solid**. Soft-cut candy on saber / dash stays on registered verge instances.
-- Wind: cheap vertex sway on near cover only, after the basement paint/cover ship. Lighting doc still owns “no wrap/wind shader this lighting pass.”
+- Wind: cheap GPU tip sway on near cover (`nearCover.windAmpM` / `windHz`; amp 0 under `prefers-reduced-motion`). No foliage wrap shader.
 - Flowers and extra Kenney clutter stay Tier B until a ship ([asset-sourcing.md](./asset-sourcing.md)).
 
 ## Perf budget
@@ -102,14 +101,14 @@ Do not instance a full-strip lawn of unique grass meshes. Do not load photoreal 
 | --- | --- | --- |
 | Heightfield material | Vertex-color `groundPaint` + 256² grain (`landform.ts`) | L4 buffers feeding paint |
 | Path visual | `createPathPaintMaterial` grain on the corridor box | Same family as corridor paint (keep) |
-| Near cover | Instanced blades, LOD ~18 / 40 m, cap 700 (`nearCover.ts`) | Wind sway later |
+| Near cover | Instanced blades, LOD ~18 / 40 m, cap 700 (`nearCover.ts`) | Tip wind shipped (`windAmpM` / `windHz`) |
 | Grass | 360 slope + 176 verge clumps, `grassHeight` **0.45** | Accents on paint (keep) |
 | Masks | Paint bakes live tests (`groundPaint.ts`); L4 buffers weak | Feed paint from L4 when buffers land (Phase 2) |
-| Wind | None | Near-cover vertex sway later |
+| Wind | Near-cover vertex tip sway | Foliage wrap / tuft wind later |
 
 ## Acceptance
 
-Basement paint / cover are live. Checkable on the strip now; L4 buffers and wind stay future:
+Basement paint / cover / near-cover wind are live. Checkable on the strip now; L4 buffers stay future:
 
 1. From the follow cam, hub→fort ground reads as autumn grass and dirt, not a single ochre fill.
 2. Path, hub yard, river bank, and wild flank are different ground colors; the corridor stays walk-readable.
