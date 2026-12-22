@@ -48,7 +48,24 @@ export function createHpHud(parent: HTMLElement): HpHud {
   regen.hidden = true;
 
   root.append(accent, row, regen);
+  root.style.transition = `opacity ${CONFIG.hp.hudFadeSec}s linear`;
+  // Starts faded: at full HP with no damage or regen the bar stays hidden.
+  root.classList.add('is-faded');
   parent.appendChild(root);
+
+  let prevHp: number = CONFIG.hp.max;
+  let regenOn = false;
+  let hideTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Show the bar now and schedule the fade; regen keeps it up until it stops. */
+  const wake = (): void => {
+    root.classList.remove('is-faded');
+    if (hideTimer !== null) clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      hideTimer = null;
+      if (!regenOn) root.classList.add('is-faded');
+    }, CONFIG.hp.hudHideDelaySec * 1000);
+  };
 
   const setHp = (current: number, max: number): void => {
     const c = Math.max(0, Math.min(max, current));
@@ -56,6 +73,9 @@ export function createHpHud(parent: HTMLElement): HpHud {
     fill.style.width = `${pct}%`;
     currentEl.textContent = String(Math.round(c));
     maxEl.textContent = String(Math.round(max));
+    // Only damage wakes the bar; regen is covered by setRegenVisible.
+    if (c < prevHp) wake();
+    prevHp = c;
   };
 
   setHp(CONFIG.hp.max, CONFIG.hp.max);
@@ -66,6 +86,11 @@ export function createHpHud(parent: HTMLElement): HpHud {
     },
     setRegenVisible(visible) {
       regen.hidden = !visible;
+      // Edge-only: callers pass the flag every frame.
+      if (visible !== regenOn) {
+        regenOn = visible;
+        wake();
+      }
     },
     root,
   };

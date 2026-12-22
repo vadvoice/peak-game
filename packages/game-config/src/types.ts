@@ -843,6 +843,10 @@ export type HpConfig = {
   respawnInvulnSec: number;
   /** Seconds the death overlay ignores Space (no accidental rise). */
   respawnInputDelaySec: number;
+  /** Hero HP HUD: seconds after the last damage or regen before it fades. */
+  hudHideDelaySec: number;
+  /** Hero HP HUD fade-out duration. */
+  hudFadeSec: number;
 };
 
 export type Vec2XZ = {

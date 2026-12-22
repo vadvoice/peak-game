@@ -323,6 +323,7 @@ async function boot(): Promise<void> {
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
+  actionBar.setSquadVisible(squad.allies.length > 0);
   const feedback = createCombatFeedback({
     hero: mainCharacter,
     juice,
@@ -759,6 +760,7 @@ async function boot(): Promise<void> {
               hireBusy = false;
               hirePendingAnim = null;
               if (result === 'hired') {
+                actionBar.setSquadVisible(true);
                 toast.show(`Hired! (${squad.allies.length} allies)`);
                 playHireConfirm();
               } else {
