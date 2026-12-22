@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
-import { Spring3D } from '../feel/springUtils';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
+import { Spring1D, Spring3D } from '../feel/springUtils';
 import type { LocoFeelSample } from './StylizedLocomotionController';
 
 /**
@@ -69,8 +69,16 @@ export type ClaySpringRig = {
   reset: () => void;
 };
 
-export function createClaySpringRig(characterRoot: THREE.Object3D): ClaySpringRig {
+/** Above this step the under-damped spring would overshoot into noise. */
+const MAX_SPRING_DT = 1 / 30;
+
+export function createClaySpringRig(
+  characterRoot: THREE.Object3D,
+  /** Flip rate (rad/s, pitch / yaw / roll) the torso trails behind. */
+  spinRate: Readonly<THREE.Vector3>,
+): ClaySpringRig {
   const cfg = CONFIG.player.tactile;
+  const follow = COMBAT_TUNING.juice.followThrough;
   const reduced = prefersReducedMotion();
   const bones: Record<BoneName, BoneSlot | null> = {
     chest: cacheBone(characterRoot, 'chest'),
@@ -79,6 +87,17 @@ export function createClaySpringRig(characterRoot: THREE.Object3D): ClaySpringRi
     upperarmr: cacheBone(characterRoot, 'upperarmr'),
   };
   const headLag = new Spring3D(0, 0, 0, hzToOmega(cfg.headSpringHz));
+  const lagX = new Spring1D(0, hzToOmega(follow.springHz));
+  const lagY = new Spring1D(0, hzToOmega(follow.springHz));
+  const lagZ = new Spring1D(0, hzToOmega(follow.springHz));
+  const trail = (spring: Spring1D, rate: number, dt: number): number => {
+    const u = THREE.MathUtils.clamp(rate / follow.fullSpinRate, -1, 1);
+    spring.setTarget(-u * follow.maxRad);
+    return spring.updateUnderdamped(
+      Math.min(dt, MAX_SPRING_DT),
+      follow.damping,
+    );
+  };
   let offsetsApplied = false;
   let prevVy = 0;
   let leadYaw = 0;
@@ -149,17 +168,28 @@ export function createClaySpringRig(characterRoot: THREE.Object3D): ClaySpringRi
         THREE.MathUtils.clamp(down / 12, 0, 1) * cfg.armSplayMax;
       armSplay += (splayTarget - armSplay) * leadRate;
 
+      const twistX = trail(lagX, spinRate.x, step);
+      const twistY = trail(lagY, spinRate.y, step);
+      const twistZ = trail(lagZ, spinRate.z, step);
+
       const chest = bones.chest;
       const head = bones.head;
       const armL = bones.upperarml;
       const armR = bones.upperarmr;
-      if (chest) applyLocalEuler(chest.bone, leadPitch, leadYaw, 0);
+      if (chest) {
+        applyLocalEuler(
+          chest.bone,
+          leadPitch + twistX,
+          leadYaw + twistY,
+          twistZ,
+        );
+      }
       if (head) {
         applyLocalEuler(
           head.bone,
-          headLag.value.x,
-          leadYaw * 1.15 + headLag.value.y,
-          headLag.value.z,
+          headLag.value.x + twistX * follow.headMul,
+          leadYaw * 1.15 + headLag.value.y + twistY * follow.headMul,
+          headLag.value.z + twistZ * follow.headMul,
         );
       }
       if (armL) applyLocalEuler(armL.bone, -armSplay, 0, armSplay * 0.35);
@@ -175,6 +205,9 @@ export function createClaySpringRig(characterRoot: THREE.Object3D): ClaySpringRi
     reset() {
       undo();
       headLag.snap(0, 0, 0);
+      lagX.snap(0);
+      lagY.snap(0);
+      lagZ.snap(0);
       prevVy = 0;
       leadYaw = 0;
       leadPitch = 0;

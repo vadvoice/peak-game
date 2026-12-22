@@ -33,6 +33,8 @@ export type CombatPhysics = {
     u: number,
     yawRate: number,
   ) => void;
+  /** Live flip rate (rad/s) as pitch / yaw / roll. One reused instance. */
+  readonly spinRate: Readonly<THREE.Vector3>;
   reset: () => void;
 };
 
@@ -64,6 +66,7 @@ export function createCombatPhysics(
   const spin = new THREE.Vector3();
   const current = new THREE.Vector3();
   const settle = new THREE.Vector3();
+  const spinRate = new THREE.Vector3();
   let bank = 0;
   let snapOn = true;
   let stallLeft = 0;
@@ -84,6 +87,7 @@ export function createCombatPhysics(
   };
 
   return {
+    spinRate,
     begin(move, localX, localZ) {
       release();
       setSnap(move.state !== 'AIR_COMBO' && move.state !== 'LAUNCHER');
@@ -138,9 +142,12 @@ export function createCombatPhysics(
       settle.multiplyScalar(Math.exp(-COMBAT_TUNING.stuntSettleRate * dt));
 
       const stunt = move?.stunt;
+      spinRate.set(0, 0, 0);
       if (stunt && !reducedMotion) {
+        spinRate.copy(current).negate();
         const p = phase(u, stunt.from, stunt.to);
         current.copy(spin).multiplyScalar(THREE.MathUtils.smoothstep(p, 0, 1));
+        spinRate.add(current).divideScalar(Math.max(dt, 1e-5));
         visualRoot.position.y += (stunt.liftM ?? 0) * Math.sin(p * Math.PI);
       }
 
@@ -154,6 +161,7 @@ export function createCombatPhysics(
       spin.set(0, 0, 0);
       current.set(0, 0, 0);
       settle.set(0, 0, 0);
+      spinRate.set(0, 0, 0);
       bank = 0;
       stallLeft = 0;
       setSnap(true);

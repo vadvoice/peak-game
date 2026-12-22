@@ -56,7 +56,7 @@ function prefersReducedMotion(): boolean {
 }
 
 function tagVfx(obj: THREE.Object3D, renderOrder: number): void {
-  obj.visible = false;
+  // Left visible with an empty draw range, so frame one compiles the shader.
   obj.renderOrder = renderOrder;
   obj.raycast = () => {};
   obj.userData.skipCameraCollision = true;
@@ -115,10 +115,13 @@ function makeGeometry(): {
   return { geo, pos, col };
 }
 
-export function createBladeSmear(scene: THREE.Scene): BladeSmear {
+export function createBladeSmear(
+  scene: THREE.Scene,
+  color: number = SMEAR_COLOR,
+): BladeSmear {
   const reduced = prefersReducedMotion();
   const fadeSec = CONFIG.juice.trailFadeMs / 1000;
-  const cream = new THREE.Color(SMEAR_COLOR);
+  const cream = new THREE.Color(color);
 
   const slots: SmearSlot[] = [];
   for (let i = 0; i < SMEAR_POOL; i++) {

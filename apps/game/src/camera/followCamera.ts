@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
+import { Spring1D } from '../feel/springUtils';
 import type { InputActions } from '../input/actions';
 
 export type FollowCameraUpdateOpts = {
@@ -16,6 +17,8 @@ export type FollowCameraUpdateOpts = {
 export type FollowCamera = {
   yaw: () => number;
   addTrauma: (amount: number, dirX?: number, dirZ?: number) => void;
+  /** Widen the lens by `deg`, then spring back. */
+  punchFov: (deg: number) => void;
   /**
    * 0 = combat follow, 1 = full overlook framing bias.
    * Orbit/zoom/death/trauma stay owned by update(); bias is additive on framing.
@@ -58,6 +61,7 @@ export function createFollowCamera(
   const shakeOffset = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const dashLeadOffset = new THREE.Vector3();
+  const fovPunch = new Spring1D(0, COMBAT_TUNING.juice.fovSpringHz * Math.PI * 2);
   let trauma = 0;
   let traumaDirX = 0;
   let traumaDirZ = 1;
@@ -73,6 +77,12 @@ export function createFollowCamera(
       traumaDirX = dirX / len;
       traumaDirZ = dirZ / len;
     }
+  };
+
+  const punchFov = (deg: number): void => {
+    if (reduced || deg <= fovPunch.value) return;
+    fovPunch.snap(deg);
+    fovPunch.setTarget(0);
   };
 
   const setOverlookWeight = (weight: number): void => {
@@ -134,6 +144,10 @@ export function createFollowCamera(
       useDistance = THREE.MathUtils.clamp(useDistance, cfg.zoomMin, distHi);
     }
 
+    useFov += fovPunch.updateUnderdamped(
+      Math.min(dt, 1 / 30),
+      COMBAT_TUNING.juice.fovDamping,
+    );
     if (Math.abs(camera.fov - useFov) > 1e-4) {
       camera.fov = useFov;
       camera.updateProjectionMatrix();
@@ -204,6 +218,7 @@ export function createFollowCamera(
   return {
     yaw: () => yaw,
     addTrauma,
+    punchFov,
     setOverlookWeight,
     update,
   };

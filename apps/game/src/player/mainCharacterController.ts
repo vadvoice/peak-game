@@ -6,6 +6,7 @@ import {
   type CombatContext,
   type CombatHealth,
   type CombatState,
+  type GroundForce,
   type HeroGestureKind,
   type MeleeCycleStep,
   type MeleeCycleStepId,
@@ -156,6 +157,8 @@ export type MainCharacter = Damageable & CombatHealth & {
   meleeStepId: () => MeleeCycleStepId | null;
   /** Hopak kick machine (`IDLE` when no kick / vault is live). */
   combatState: () => CombatState;
+  /** Limb or blade a kick swings, from late windup to its last hit frame. */
+  strikeBlade: () => WeaponBlade | null;
   /**
    * Plant → KayKit command clip → recover. `onPeak` fires once at the gesture
    * peak (squad hear / juice / SFX). Returns false if a committed verb is live.
@@ -257,14 +260,24 @@ export async function createMainCharacter(
   const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
   const motion = createProceduralMotion(visualRoot, restScale, 0.17, {
     tactile: true,
+    footOffsetM: capsuleHeight / 2,
   });
   const loco = createStylizedLocomotionController(motion);
-  const clayRig = createClaySpringRig(barbarian);
   const reducedMotion = prefersReducedMotion();
   let weaponBlade = cacheWeaponBlade(
     barbarian,
     await attachSword(barbarian, 'default', weaponSocket),
   );
+
+  const foot = barbarian.getObjectByName('footr');
+  /** Heel to just past the toes of the kicking foot. */
+  const kickBlade: WeaponBlade | null = foot
+    ? {
+        weapon: foot,
+        gripLocal: new THREE.Vector3(0, -0.05, 0),
+        tipLocal: new THREE.Vector3(0, 0.28, 0),
+      }
+    : null;
 
   const animator = createCharacterAnimator(barbarian, clips);
   const combo = createComboAnimator({
@@ -301,6 +314,8 @@ export async function createMainCharacter(
   let lastMoveX = 0;
   let lastMoveZ = 0;
   let sinceHurt = 999;
+  /** Regenerated HP not yet shown as a number. */
+  let healShown = 0;
   const dash = createHeroDash();
   const jump = createHeroJump();
   const melee = createHeroMelee(() => weaponKind === 'heavy');
@@ -311,6 +326,7 @@ export async function createMainCharacter(
     visualRoot,
     reducedMotion,
   );
+  const clayRig = createClaySpringRig(barbarian, combatPhysics.spinRate);
   const combatSystem = createCombatSystem(physics);
   const combatCtx: CombatContext = { grounded: true, canStart: false };
   let vaultClip: OneShotName = 'dodgeForward';
@@ -338,6 +354,11 @@ export async function createMainCharacter(
 
   const feetY = (bodyY: number): number =>
     bodyY - (capsuleHalfHeight + capsuleRadius);
+
+  const pushGroundBurst = (events: CombatEvents, force: GroundForce): void => {
+    const t = body.translation();
+    events.push({ kind: 'groundBurst', force, x: t.x, y: feetY(t.y), z: t.z });
+  };
 
   const pushFootDust = (
     events: CombatEvents,
@@ -506,7 +527,6 @@ export async function createMainCharacter(
       const speed = CONFIG.combat.mainCharacterKnockback;
       knockVx = hit.dirX * speed;
       knockVz = hit.dirZ * speed;
-      motion.impulseRecoil();
       const heavy = hit.damage >= CONFIG.combat.saberDamage * 0.85;
       animator.playFull(heavy ? 'hitHeavy' : 'hit', {
         fadeIn: 0.04,
@@ -530,7 +550,7 @@ export async function createMainCharacter(
         motion.setDashOverlay('idle');
         const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
         animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
-        return { hit: true, killed: true };
+        return { hit: true, killed: true, damage: hit.damage };
       }
       if (dash.active()) {
         dash.interrupt();
@@ -547,7 +567,9 @@ export async function createMainCharacter(
         command.interrupt(true);
         animator.releaseFullBodyOneShot(0.1);
       }
-      return { hit: true, killed: false };
+      // Last: the resets above rewrite the `visualRoot` pose.
+      motion.impulseRecoil(hit.dirX, hit.dirZ, yaw);
+      return { hit: true, killed: false, damage: hit.damage };
     },
     update(dt, input, cameraYaw, hostiles, events, frozen = false) {
       if (downed) {
@@ -579,6 +601,20 @@ export async function createMainCharacter(
           melee.bufferPress();
         }
         return;
+      }
+      if (
+        healShown >= COMBAT_TUNING.text.healChunk ||
+        (healShown >= 1 && hp >= maxHp)
+      ) {
+        const at = body.translation();
+        events.push({
+          kind: 'heal',
+          amount: healShown,
+          x: at.x,
+          y: at.y + capsuleHeight / 2,
+          z: at.z,
+        });
+        healShown = 0;
       }
 
       noteMeleeClip();
@@ -1100,6 +1136,7 @@ export async function createMainCharacter(
         jumpCutArmed = true;
         motion.impulseJump();
         loco.emitJump(false, body.translation(), events);
+        pushGroundBurst(events, 'jump');
         pushFootDust(events, 2);
       }
       if (hopakLaunch) {
@@ -1108,6 +1145,7 @@ export async function createMainCharacter(
         jumpCutArmed = false;
         verticalVelocity = COMBAT_TUNING.launchVelocity;
         motion.impulseJump();
+        pushGroundBurst(events, 'launch');
       }
       if (jumpCutArmed && verticalVelocity > 0 && !input.jumpHeld) {
         verticalVelocity *= CONFIG.player.tactile.jumpCutMul;
@@ -1192,6 +1230,14 @@ export async function createMainCharacter(
       }
 
       const groundedNow = controller.computedGrounded();
+      if (
+        groundedNow &&
+        hopak?.slam &&
+        (combatTick.strikeBegan ||
+          (jump.airborne() && hopakU >= hopak.anticipationEnd))
+      ) {
+        pushGroundBurst(events, 'slam');
+      }
       if (groundedNow && hopak && jump.airborne()) {
         // Slams and rolls ride through touchdown; air kicks yield to Jump_Land.
         if (combat.noteLanded()) jump.reset();
@@ -1305,7 +1351,9 @@ export async function createMainCharacter(
     tickRegen(dt) {
       if (downed || !alive || hp >= maxHp) return false;
       if (sinceHurt < CONFIG.hp.regenDelaySec) return false;
+      const before = hp;
       hp = Math.min(maxHp, hp + CONFIG.hp.regenPerSec * dt);
+      healShown += hp - before;
       return true;
     },
     timeSinceHurt: () => sinceHurt,
@@ -1316,6 +1364,16 @@ export async function createMainCharacter(
     meleePhase: () => melee.phase(),
     meleeStepId: () => melee.currentStep()?.id ?? null,
     combatState: () => combat.state(),
+    strikeBlade: () => {
+      const move = combat.move();
+      const u = combat.progress();
+      if (downed || !move?.hit) return null;
+      // The limb whips in before it can connect; trail that part too.
+      if (u < move.anticipationEnd * 0.6 || u > move.hit.activeWindow[1]) {
+        return null;
+      }
+      return move.clip === 'kick' ? kickBlade : weaponBlade;
+    },
     beginCommandGesture(kind, onPeak) {
       if (!alive || downed) return false;
       if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) return false;
@@ -1411,6 +1469,7 @@ export async function createMainCharacter(
     },
     respawn(spawnPos) {
       hp = maxHp;
+      healShown = 0;
       alive = true;
       downed = false;
       restActivity = null;
