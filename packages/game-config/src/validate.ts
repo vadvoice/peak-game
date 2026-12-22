@@ -268,14 +268,14 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(dash.stretch >= 0 && dash.stretch < 0.6)) {
     fail('player.dash.stretch out of range');
   }
-  if (!(dash.ghostCount >= 0 && dash.ghostCount <= 12)) {
-    fail('player.dash.ghostCount out of range');
+  if (!(dash.wakeCount >= 0 && dash.wakeCount <= 12)) {
+    fail('player.dash.wakeCount out of range');
   }
   if (!(camera.dashLookLeadM >= 0 && camera.dashLeadDecayMs > 0)) {
     fail('camera dash lead tunables invalid');
   }
-  if (!(juice.dashGhostLifeMs > 0 && juice.dashGhostIntervalMs > 0)) {
-    fail('juice dash ghost tunables must be > 0');
+  if (!(juice.dashWakeIntervalMs > 0)) {
+    fail('juice.dashWakeIntervalMs must be > 0');
   }
 
   if (!(camera.pitchMin < camera.pitchMax)) {
@@ -472,8 +472,8 @@ export function assertGameConfig(config: GameConfig): void {
     if (!(combo.chainFadeSec > 0 && combo.locoFadeSec > 0)) {
       fail('combat.meleeCycle.combo fade seconds must be > 0');
     }
-    if (!(combo.hitStopMs >= 0 && combo.finisherHitStopMs >= combo.hitStopMs)) {
-      fail('combat.meleeCycle.combo hitStopMs/finisherHitStopMs invalid');
+    for (const step of [...cycle.twoHandSteps, ...cycle.hero1hSteps]) {
+      if (!step.weight) fail(`combat.meleeCycle hero step ${step.id} needs a weight`);
     }
     if (!(combo.anticipationDipY < 0 && combo.anticipationLean > 0)) {
       fail('combat.meleeCycle.combo anticipationDipY must be < 0 and anticipationLean > 0');
@@ -776,6 +776,9 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(combat.aimAssistRange > 0 && combat.meleeMaxDy > 0)) {
     fail('combat aimAssistRange/meleeMaxDy must be > 0');
+  }
+  if (!(combat.strikeGapCloseM >= 0 && combat.strikeStandoffM > 0 && combat.strikeStandoffM < combat.saberRange)) {
+    fail('combat strikeGapCloseM must be >= 0 and strikeStandoffM inside saberRange');
   }
   if (!(combat.allyPlantMs >= 40 && combat.allyPlantMs <= 150)) {
     fail('combat.allyPlantMs must be in 40..150');
@@ -1277,15 +1280,6 @@ export function assertGameConfig(config: GameConfig): void {
     )
   ) {
     fail('juice.motion land/turn tunables invalid');
-  }
-  if (
-    !(
-      motion.dustPool >= 8 &&
-      motion.dustPool <= 64 &&
-      motion.dustLifeMs > 0
-    )
-  ) {
-    fail('juice.motion dust pool/life invalid');
   }
   const command = juice.command;
   if (

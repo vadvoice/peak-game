@@ -1,5 +1,7 @@
 /** Shared game design / tunable shape (engine-agnostic). */
 
+import type { HitWeight } from './CombatConfig';
+
 export type Vec3 = {
   x: number;
   y: number;
@@ -21,8 +23,8 @@ export type PlayerDashConfig = {
   cooldownSec: number;
   /** Mesh squash/stretch amount (not collider). */
   stretch: number;
-  /** Pooled afterimages during burst. */
-  ghostCount: number;
+  /** Dust bursts peeling off both sides during the burst. */
+  wakeCount: number;
 };
 
 export type PlayerJumpConfig = {
@@ -201,6 +203,8 @@ export type MeleeCycleStep = {
    * Hero 1H rows: envelope peak (runtime combo owns the piecewise rate).
    */
   clipTimeScale: number;
+  /** Hero rows only: picks the `COMBAT_TUNING.saber` reaction, hit-stop and shake. */
+  weight?: HitWeight;
 };
 
 /** Camera-relative WASD at the buffered F / LMB press. */
@@ -381,10 +385,6 @@ export type MeleeComboConfig = {
   chainFadeSec: number;
   /** Loco interrupt crossfade (s). */
   locoFadeSec: number;
-  /** Local mixer freeze on beat 1–2 connect (ms). */
-  hitStopMs: number;
-  /** Local mixer freeze on jumpChop finisher connect (ms). */
-  finisherHitStopMs: number;
   /** visualRoot Y dip during anticipation (m). */
   anticipationDipY: number;
   /** visualRoot backward lean during anticipation (rad). */
@@ -477,6 +477,10 @@ export type CombatConfig = {
   aimAssistDot: number;
   /** Aim assist search range (m). */
   aimAssistRange: number;
+  /** Longest extra slide a saber windup adds to reach its target (m). */
+  strikeGapCloseM: number;
+  /** Centre distance that slide aims for (m). */
+  strikeStandoffM: number;
   /** Max |ΔY| between attacker and target for any melee hit (m). */
   meleeMaxDy: number;
   /** Ally saber tick damage (Follow / Hold / Charge). */
@@ -751,8 +755,7 @@ export type JuiceConfig = {
    * Fight-tips hierarchy: aftermath trails the frozen connect frame.
    */
   postCoreVfxDelayMs: number;
-  dashGhostLifeMs: number;
-  dashGhostIntervalMs: number;
+  dashWakeIntervalMs: number;
   /** Procedural visualRoot lean / bob / squash / foot dust. */
   motion: MotionFeelConfig;
   /** Stage 3 Follow / Hold / Charge / Horn presentation. */
@@ -816,8 +819,6 @@ export type MotionFeelConfig = {
   /** |yawRate| (rad/s) at sprint that kicks turn dust. */
   turnYawRate: number;
   turnDustCooldownMs: number;
-  dustPool: number;
-  dustLifeMs: number;
 };
 
 export type HpConfig = {

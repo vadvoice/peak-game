@@ -17,6 +17,7 @@ export type {
   ComboHit,
   ComboMove,
   ComboMoveId,
+  GroundBurstTuning,
   GroundForce,
   HitReaction,
   HitWeight,

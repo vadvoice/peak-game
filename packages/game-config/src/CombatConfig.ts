@@ -47,14 +47,45 @@ export interface HitReaction {
   stall?: boolean;
 }
 
-/** Force class of a kick: picks its hit-stop, shake and star count. */
+/** Force class of a hero blow: picks its hit-stop, shake and star count. */
 export type HitWeight = 'light' | 'medium' | 'heavy';
 
 /** Floating number style: plain, boosted, resisted, healing. */
 export type CombatTextType = 'normal' | 'weak' | 'resist' | 'heal';
 
 /** Moments that throw a ring of dust off the ground. */
-export type GroundForce = 'jump' | 'launch' | 'slam';
+export type GroundForce =
+  | 'jump'
+  | 'launch'
+  | 'slam'
+  | 'airHop'
+  | 'sprint'
+  | 'dash'
+  | 'airDash'
+  | 'wake'
+  | 'skid'
+  | 'stomp'
+  | 'drag'
+  | 'thud';
+
+/** One puff burst. An arc under 360 is a fan around the event's direction. */
+export type GroundBurstTuning = {
+  puffs: number;
+  /** Distance a puff covers before drag stops it. */
+  reachM: number;
+  arcDeg: number;
+  /** Multiplies `dust.puffM`. */
+  size: number;
+  /** Camera shake and lens punch at full power. */
+  trauma: number;
+  fovDeg: number;
+  /** Leaves or droplets thrown when the ground has them. */
+  bits: number;
+  /** Off the ground: cloud colour, no bits. */
+  air?: boolean;
+  /** Accent colour carried by every other puff. */
+  tint?: number;
+};
 
 export interface ComboHit extends HitReaction {
   weight: HitWeight;
@@ -146,13 +177,19 @@ export const COMBAT_TUNING = {
   heroHitstunSec: 0.18,
   heroInvulnMs: 350,
   heroKnockback: 5,
-  /** Stagger from saber / charge blows, which carry no `HitReaction`. */
+  /** Stagger from blows that carry no `HitReaction` (keg blasts). */
   enemyStaggerMs: 350,
   enemyRespawnInvulnSec: 0.5,
   /** Struck props blink this long. Characters recoil instead. */
   hitFlashMs: 80,
   /** Struck characters jolt along the blow, then spring back. */
   recoil: { distanceM: 0.16, settleSec: 0.1 },
+  /** What a hero saber beat does to the body it lands on, by step `weight`. */
+  saber: {
+    light: { hitstunSec: 0.35, knockback: 3, launchVy: 0 },
+    medium: { hitstunSec: 0.45, knockback: 5, launchVy: 0 },
+    heavy: { hitstunSec: 0.65, knockback: 9, launchVy: 3 },
+  } satisfies Record<HitWeight, HitReaction>,
   /** Air kick connects: hero and target both float this long. */
   hoverStallSec: 0.28,
   death: { knockback: 7, launchVy: 5 },
@@ -192,29 +229,72 @@ export const COMBAT_TUNING = {
     },
     /** Trauma is 0..1 and shakes by its square. */
     weights: {
-      light: { hitstopMs: 40, trauma: 0.4, stars: 5, starM: 0.5 },
-      medium: { hitstopMs: 47, trauma: 0.55, stars: 7, starM: 0.68 },
-      heavy: { hitstopMs: 55, trauma: 0.8, stars: 10, starM: 0.95 },
+      light: { hitstopMs: 50, trauma: 0.5, stars: 5, starM: 0.5 },
+      medium: { hitstopMs: 75, trauma: 0.68, stars: 7, starM: 0.68 },
+      heavy: { hitstopMs: 110, trauma: 0.9, stars: 10, starM: 0.95 },
     } satisfies Record<
       HitWeight,
       { hitstopMs: number; trauma: number; stars: number; starM: number }
     >,
+    /** Props take this share of the weight's hit-stop and trauma. */
+    propScale: 0.8,
     ground: {
-      jump: { puffs: 8, radiusM: 0.7, trauma: 0, fovDeg: 0 },
-      launch: { puffs: 12, radiusM: 1.1, trauma: 0.25, fovDeg: 4 },
-      slam: { puffs: 18, radiusM: 2, trauma: 0.7, fovDeg: 4 },
-    } satisfies Record<
-      GroundForce,
-      { puffs: number; radiusM: number; trauma: number; fovDeg: number }
-    >,
+      jump: { puffs: 8, reachM: 0.7, arcDeg: 360, size: 1, trauma: 0, fovDeg: 0, bits: 6 },
+      launch: { puffs: 12, reachM: 1.1, arcDeg: 360, size: 1, trauma: 0.25, fovDeg: 4, bits: 5 },
+      slam: { puffs: 18, reachM: 2, arcDeg: 360, size: 1.15, trauma: 0.7, fovDeg: 4, bits: 9 },
+      airHop: { puffs: 8, reachM: 0.8, arcDeg: 360, size: 0.8, trauma: 0, fovDeg: 0, bits: 0, air: true },
+      sprint: { puffs: 6, reachM: 1.3, arcDeg: 50, size: 0.95, trauma: 0, fovDeg: 0, bits: 6 },
+      dash: { puffs: 9, reachM: 1.6, arcDeg: 80, size: 1.1, trauma: 0, fovDeg: 0, bits: 4, tint: 0xd98a86 },
+      airDash: { puffs: 7, reachM: 1.2, arcDeg: 70, size: 0.8, trauma: 0, fovDeg: 0, bits: 0, air: true, tint: 0xd98a86 },
+      wake: { puffs: 2, reachM: 0.8, arcDeg: 300, size: 0.8, trauma: 0, fovDeg: 0, bits: 1, tint: 0xd98a86 },
+      skid: { puffs: 7, reachM: 1.3, arcDeg: 110, size: 1.05, trauma: 0, fovDeg: 0, bits: 3 },
+      stomp: { puffs: 9, reachM: 1.4, arcDeg: 180, size: 1.1, trauma: 0.1, fovDeg: 0, bits: 4 },
+      drag: { puffs: 2, reachM: 0.35, arcDeg: 140, size: 0.85, trauma: 0, fovDeg: 0, bits: 1 },
+      thud: { puffs: 12, reachM: 1.3, arcDeg: 360, size: 1.1, trauma: 0.2, fovDeg: 0, bits: 5 },
+    } satisfies Record<GroundForce, GroundBurstTuning>,
+    dust: {
+      puffSec: 0.45,
+      puffM: 0.27,
+      /** Footstep and hop puffs, as a share of `puffM`. */
+      stepSize: 0.5,
+      /** Bare ground on the flat pads, and the pale tone all dust leans to. */
+      color: 0xcdb48c,
+      /** 0 = exact paint under the feet, 1 = `color`. */
+      lighten: 0.25,
+      airColor: 0xf2ede2,
+      leafColors: [0x6f9a3a, 0x93b04a, 0xc9a83e],
+      dropColor: 0x7fc4e0,
+      wetPuffColor: 0x9cc6d4,
+      bitSec: 0.6,
+      bitM: 0.13,
+      /** A burst this far from the hero no longer shakes the camera. */
+      shakeRadiusM: 9,
+      /** Cover density (0..1) above which the ground throws leaves. */
+      leafCover: 0.4,
+      /** Slots allocated at boot; a full pool reuses its slots. */
+      puffPool: 128,
+      bitPool: 64,
+    },
+    /** Sprint bursts: speed as a share of walk..sprint (0..1). */
+    sprintCue: { startAt: 0.4, resetAt: 0.1 },
+    /** Launched bodies. */
+    body: {
+      /** Slide distance between dust puffs, and the slowest slide that shows. */
+      dragStepM: 0.18,
+      dragMinSpeed: 1.2,
+      /** Slide and fall speeds that give a full-power burst. */
+      dragFullSpeed: 8,
+      thudFullSpeed: 4.5,
+      /** Softer landings than this stay silent. */
+      thudMinSpeed: 1.5,
+      /** Weakest burst that still spawns. */
+      minPower: 0.6,
+    },
     fovSpringHz: 3,
     fovDamping: 0.6,
     starSec: 0.32,
-    puffSec: 0.45,
-    puffM: 0.27,
     /** Slots allocated at boot; a full pool reuses its slots. */
     starPool: 64,
-    puffPool: 56,
   },
   /** Floating damage / heal numbers. */
   text: {
@@ -263,9 +343,9 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       weight: 'light',
       activeWindow: [0.38, 0.54],
-      damage: 10,
+      damage: 14,
       hitstunSec: 0.4,
-      knockback: 2.4,
+      knockback: 2.8,
       launchVy: 0,
       reachM: 0.9,
       radiusM: 0.75,
@@ -285,7 +365,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       weight: 'light',
       activeWindow: [0.12, 0.54],
-      damage: 8,
+      damage: 12,
       hitstunSec: 0.55,
       knockback: 3,
       launchVy: 0,
@@ -307,9 +387,9 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       weight: 'medium',
       activeWindow: [0.36, 0.54],
-      damage: 12,
+      damage: 22,
       hitstunSec: 0.45,
-      knockback: 4,
+      knockback: 6,
       launchVy: 0,
       reachM: 0.9,
       radiusM: 0.85,
@@ -329,9 +409,9 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       weight: 'heavy',
       activeWindow: [0.34, 0.54],
-      damage: 18,
+      damage: 36,
       hitstunSec: 0.6,
-      knockback: 9,
+      knockback: 11,
       launchVy: 3.5,
       reachM: 0.8,
       radiusM: 1,
@@ -353,7 +433,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       weight: 'medium',
       activeWindow: [0.34, 0.54],
-      damage: 10,
+      damage: 16,
       hitstunSec: 0.7,
       knockback: 1.2,
       launchVy: 10.5,
@@ -376,7 +456,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       weight: 'light',
       activeWindow: [0.36, 0.54],
-      damage: 9,
+      damage: 14,
       hitstunSec: 0.6,
       knockback: 1.6,
       launchVy: 2.4,
@@ -399,7 +479,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       weight: 'medium',
       activeWindow: [0.34, 0.54],
-      damage: 11,
+      damage: 18,
       hitstunSec: 0.6,
       knockback: 1.6,
       launchVy: 2.4,
@@ -423,9 +503,9 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       weight: 'heavy',
       activeWindow: [0.38, 0.62],
-      damage: 22,
+      damage: 36,
       hitstunSec: 0.7,
-      knockback: 5,
+      knockback: 7,
       launchVy: -14,
       reachM: 0.3,
       radiusM: 1.6,
@@ -465,6 +545,15 @@ export function assertComboMoves(): void {
     if (!(w.hitstopMs >= 0 && w.hitstopMs <= 134 && w.trauma >= 0 && w.trauma <= 1)) {
       throw new Error(`COMBAT_TUNING.juice.weights.${id}: hitstop 0..134 ms, trauma 0..1`);
     }
+  }
+  const { ground, sprintCue } = COMBAT_TUNING.juice;
+  for (const [id, g] of Object.entries(ground)) {
+    if (!(g.puffs > 0 && g.reachM > 0 && g.arcDeg > 0 && g.arcDeg <= 360 && g.size > 0)) {
+      throw new Error(`COMBAT_TUNING.juice.ground.${id}: needs puffs, reach, size and an arc of 0..360`);
+    }
+  }
+  if (!(sprintCue.resetAt < sprintCue.startAt && sprintCue.startAt < 1)) {
+    throw new Error('COMBAT_TUNING.juice.sprintCue must reset below its start');
   }
   const { from, to } = COMBAT_TUNING.cancelWindow;
   if (!(from > 0 && from < to && to <= 1)) {
