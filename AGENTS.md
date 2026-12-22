@@ -4,7 +4,7 @@ Short entry point for agents. Doc map and where each kind of fact lives: [docs/R
 
 ## Start here
 
-- **Dev pads:** `/` = strip · `/arena.html` = fight practice (default hero melee) · `/lab.html` = destruction / env experiments (default destruction; `?scene=stress` for the 100-oak test, `?scene=house` for the breakable house). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
+- **Dev pads:** `/` = strip · `/arena.html` = fight practice (default hero melee) · `/lab.html` = destruction / env experiments (default destruction; `?scene=stress` for the 100-oak test; the breakable house is always in the default lab). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
 - **Feature status:** [docs/GDD.md](docs/GDD.md). **Stage scope and acceptance:** [docs/stages.md](docs/stages.md).
 - **Glossary** (Hetman vs Kozak, orders, archetypes): [docs/GLOSSARY.md](docs/GLOSSARY.md).
 

@@ -134,7 +134,7 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 
 **Stage 4d (2026-12-23): breakable house (lab only)**
 
-- Scene `/lab.html?scene=house`: one storey, 4 x 6 m, built from the same kit panels as the wall. Same runtime (`world/collapseWall.ts`), different data (`house.support.json`).
+- In the default `/lab.html` scene (no param): one storey, 4 x 6 m, built from the same kit panels as the wall. Same runtime (`world/collapseWall.ts`), different data (`house.support.json`).
 - **Roof:** the kit roof cut offline into 6 sections (`blender-peak-chunk-roof.py`), each exported lying flat so its debris cuboid fits. One side panel gone: the roof holds. Two next to each other: only the sections above them fall.
 - **Doorway:** `opening` in the JSON cuts the hole in a panel's collider. It needs only width and top; it always goes down to the floor.
 - **Falling:** unsupported pieces drop and topple over their thin side (`CONFIG.destructionPilot.collapseDrop`). A straight drop left panels standing upright.
