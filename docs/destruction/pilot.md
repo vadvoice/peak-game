@@ -137,6 +137,7 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - In the default `/lab.html` scene (no param): one storey, 4 x 6 m, built from the same kit panels as the wall. Same runtime (`world/collapseWall.ts`), different data (`house.support.json`).
 - **Roof:** the kit roof cut offline into 6 sections (`blender-peak-chunk-roof.py`), each exported lying flat so its debris cuboid fits. One side panel gone: the roof holds. Two next to each other: only the sections above them fall.
 - **Doorway:** `opening` in the JSON cuts the hole in a panel's collider. It needs only width and top; it always goes down to the floor.
+- **Furniture:** solid pieces in `house.furniture.json` break like barrels: `CONFIG.destructionPilot.furniture` HP, then their collider goes and wood planks spawn. Decor stays intact. Reset restores them.
 - **Falling:** unsupported pieces drop and topple over their thin side (`CONFIG.destructionPilot.collapseDrop`). A straight drop left panels standing upright.
 - **Known limits:** pieces fall whole, with no smaller fragments. Falling pieces hurt nobody. Landed rubble has no collision. Debris ignores standing pieces, so a fallen roof section can poke through a wall that still stands.
 - Check: `pnpm --filter @peak/game check-support-graph` (also validates every `*.support.json`).
