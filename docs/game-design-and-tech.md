@@ -752,7 +752,7 @@ Do **not** implement in the current test chunk; keep hooks clean so later work i
 | Open-world **streaming** | Single elongated strip / one loaded chunk | W1+ per OPEN-WORLD-REGIONS |
 | **Procedural** village/map layout | Hand-placed kits + rules in one arena | Chunk generators + region graph; lot grammar = [SETTLEMENT-BUILD-RULES](./architecture/SETTLEMENT-BUILD-RULES.md) |
 | **Dynamic Tabor** wagons | Wagons = **static or kinematic** dressing colliders only | Moving cover + squad Tabor order |
-| Multiplayer transport | Single-player loop first | Server-authoritative hit events; local hit-stop only |
+| Multiplayer transport | Single-player loop first | [Colyseus](https://github.com/colyseus/colyseus) on future `apps/api`; server-authoritative hits; local hit-stop only — [FUTURE-MULTIPLAYER.md](./architecture/FUTURE-MULTIPLAYER.md) |
 
 **Test-arena cover:** barrels, crates, fence posts, houses, palisade = **fixed** `RigidBodyDesc.fixed()` primitives (`Cuboid` / `Capsule`) on `Layers.PROP` / `GROUND` — no trimesh hulls, no dynamic wagon physics in sandbox.
 
@@ -1210,7 +1210,7 @@ Tunables: `CONFIG.loot` in `@peak/game-config`.
 | 9 | Hire | At villages / hubs (Stage 3) |
 | 10 | HP UI | Arsenal SC `current/max` (+ optional regen tick); Monomakh accents; English |
 | 11 | Audio | Punchy SFX + shouted order barks (EN placeholders → UK later) |
-| 12 | Multiplayer | Not before single-player fun |
+| 12 | Multiplayer | Not before single-player fun; planned stack = Colyseus — [FUTURE-MULTIPLAYER.md](./architecture/FUTURE-MULTIPLAYER.md) |
 
 **Still soft:** exact Sich death fantasy copy beyond command-transfer; horn buff gameplay; Hetman dash numbers (§4.9, designed). **Locked:** party **10 including Hetman**; test-arena **≤25** active animated units; skirmish win for 2c = clear gate guards (banner flip). Camera-relative WASD remains the move basis; dash is the same basis, double-tap Shift while moving.
 
