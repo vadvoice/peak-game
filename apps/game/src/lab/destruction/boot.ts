@@ -12,6 +12,7 @@ import {
   playHurt,
   playMeleeImpact,
   playMiss,
+  playPropBreak,
   playSwingWhoosh,
   playWindupCue,
   preloadSfx,
@@ -108,16 +109,26 @@ export async function bootDestructionLab(
   const debris = createDebrisPool(physics, scene, {
     poolSize: CONFIG.destructionPilot.maxActiveDebris,
   });
-  await placePilotProps(physics, scene);
+  const juice = createJuiceSystem(scene);
+  const dust = createDustPool(scene);
+  const follow = createFollowCamera(camera);
+
+  const pilot = await placePilotProps(physics, scene, {
+    debris,
+    juice: {
+      dust,
+      juice,
+      onLand: (info) => {
+        follow.addTrauma(CONFIG.juice.traumaLand, info.dirX, info.dirZ);
+      },
+    },
+  });
 
   resumeAudio();
 
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
-  const follow = createFollowCamera(camera);
   const input = new InputActions(renderer.domElement);
   const toast = createOrderToast(app);
-  const juice = createJuiceSystem(scene);
-  const dust = createDustPool(scene);
   const bladeSmear = createBladeSmear(scene);
   const statsHud = createArenaStatsHud(app);
   renderer.compile(scene, camera);
@@ -149,6 +160,7 @@ export async function bootDestructionLab(
     deathOverlay.hide();
     juice.clear();
     debris.clear();
+    pilot.reset();
     mainCharacter.respawn(heroSpawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
     hornCooldown = 0;
@@ -208,6 +220,7 @@ export async function bootDestructionLab(
       accumulator += dt;
       while (accumulator >= step) {
         combatScratch.length = 0;
+        pilot.pushCombatTargets(combatScratch);
         mainCharacter.update(
           step,
           input,
@@ -224,6 +237,7 @@ export async function bootDestructionLab(
     juice.update(dt);
     dust.update(dt);
     debris.update(dt);
+    pilot.update(dt);
     vignette.update(dt);
 
     events.drain((ev) => {
@@ -284,6 +298,30 @@ export async function bootDestructionLab(
             playClash();
           }
           break;
+        case 'propBreak': {
+          const fromHero = ev.source === 'mainCharacter';
+          juice.emitImpact({
+            x: ev.x,
+            y: ev.y,
+            z: ev.z,
+            dirX: ev.dirX,
+            dirZ: ev.dirZ,
+            tier: 'prop',
+            target: ev.target,
+            attacker: fromHero ? mainCharacter : undefined,
+            playerInvolved: fromHero,
+          });
+          if (fromHero) {
+            follow.addTrauma(
+              traumaFromAmp(CONFIG.destructibles.shakeAmp),
+              ev.dirX,
+              ev.dirZ,
+            );
+          }
+          playPropBreak();
+          dust.emit(ev.x, ev.y - 0.2, ev.z, 2);
+          break;
+        }
         case 'windup':
           playWindupCue();
           break;
