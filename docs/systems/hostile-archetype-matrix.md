@@ -10,7 +10,7 @@ Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCh
 
 | Mesh | Meaning | When visible |
 | --- | --- | --- |
-| Overhead HP bar (`ui/CombatHud.ts`) | Hostile **HP** and archetype (width + color) | Fighting or recently hit; fades after a short hold |
+| Overhead HP bar (`ui/CombatHud.ts`) | Hostile **HP**; archetype by bar width (one red) | Fighting or recently hit; fades after a short hold |
 
 Wind-up tell is the KayKit coil plus weapon-tip glint. There is no ground attack pie.
 

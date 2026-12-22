@@ -18,11 +18,7 @@ export type CombatHud = HpHud & {
   /** The hero struck this unit; its overhead bar stays up for a while. */
   noteHeroHit: (target: Damageable) => void;
   /** Call once per rendered frame: advances bar timers. */
-  update: (
-    dt: number,
-    hero: { x: number; z: number },
-    hostiles: readonly HudHostile[],
-  ) => void;
+  update: (dt: number, hostiles: readonly HudHostile[]) => void;
   /** Call after the camera has moved this frame: projects bars to screen. */
   render: (camera: THREE.Camera) => void;
 };
@@ -63,14 +59,13 @@ export function createCombatHud(parent: HTMLElement): CombatHud {
   const barFor = (h: HudHostile): Bar => {
     let bar = bars.get(h);
     if (!bar) {
-      const look = cfg.archetypeBars[h.archetype];
       const el = document.createElement('div');
       el.className = 'enemy-hp';
-      el.style.width = `${look.widthPx}px`;
+      el.style.width = `${cfg.archetypeWidthPx[h.archetype]}px`;
       el.style.height = `${cfg.barHeightPx}px`;
       const fill = document.createElement('div');
       fill.className = 'enemy-hp-fill';
-      fill.style.background = look.color;
+      fill.style.background = cfg.barColor;
       el.appendChild(fill);
       layer.appendChild(el);
       bar = { hostile: h, el, fill, timer: 0, shown: false, shownHp: -1 };
@@ -87,7 +82,7 @@ export function createCombatHud(parent: HTMLElement): CombatHud {
       // instead of lingering. Upgrade to a short death fade if playtests want it.
       barFor(target as HudHostile).timer = target.alive ? cfg.holdSec : 0;
     },
-    update(dt, _hero, hostiles) {
+    update(dt, hostiles) {
       for (const h of hostiles) {
         const bar = barFor(h);
         if (h.isDead) {

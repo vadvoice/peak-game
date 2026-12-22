@@ -223,7 +223,7 @@ export async function bootHeroMeleeArena(
     feedback.update(dt);
 
     mainCharacter.tickDowned(dt);
-    hpHud.update(dt, mainCharacter.position(), hostiles);
+    hpHud.update(dt, hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
     if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
 

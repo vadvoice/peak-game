@@ -331,12 +331,14 @@ export const COMBAT_TUNING = {
     anchorOffsetM: 1.1,
     /** Overhead bar thickness, px. */
     barHeightPx: 5,
-    /** Per-archetype bar width and fill, so crowds read without name text. */
-    archetypeBars: {
-      shieldGuard: { widthPx: 56, color: '#8FA3B5' },
-      twoHandBrute: { widthPx: 80, color: '#C43C2A' },
-      lightRaider: { widthPx: 44, color: '#D48420' },
-    } satisfies Record<HostileArchetype, { widthPx: number; color: string }>,
+    /** One red for every enemy bar; matches the hero HP fill. */
+    barColor: '#C43C2A',
+    /** Per-archetype bar width, so crowds read without name text. */
+    archetypeWidthPx: {
+      shieldGuard: 56,
+      twoHandBrute: 80,
+      lightRaider: 44,
+    } satisfies Record<HostileArchetype, number>,
   },
 } as const;
 
