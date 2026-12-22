@@ -140,6 +140,10 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - **Falling:** unsupported pieces drop and topple over their thin side (`CONFIG.destructionPilot.collapseDrop`). A straight drop left panels standing upright.
 - **Known limits:** pieces fall whole, with no smaller fragments. Falling pieces hurt nobody. Landed rubble has no collision. Debris ignores standing pieces, so a fallen roof section can poke through a wall that still stands.
 - Check: `pnpm --filter @peak/game check-support-graph` (also validates every `*.support.json`).
+- **Floor:** six grounded `floor_*` tiles (2 m kit panel) cover the 4 x 6 m interior. They never collapse.
+- **Furniture:** `house.furniture.json` lists the interior. Solid items (bed, table, chairs, stool, cabinet, bookcase, barrel, crate) get a PROP collider; decor (candles on the table) does not. Heights come from the `*Height` keys in `CONFIG.world`, via `scale-table.json`. Furniture is not part of the support graph and does not break.
+- **Layout rule:** keep a 1 m walkway from the door to the room centre. `check-house-layout` fails if a solid item enters it, leaves the room, or overlaps another solid item.
+- Check: `pnpm --filter @peak/game check-house-layout`.
 
 **Stage 5: decide**
 - Report: what felt good, before/after numbers, cost to add one more model, and a recommendation to ship, change or drop each archetype.
