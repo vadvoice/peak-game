@@ -6,14 +6,10 @@ export type StaggerDelay = {
 };
 
 export type SupportGraph = {
-  /** Mark `id` broken; return intact pieces that lost grounded reachability. */
+  /** Mark `id` broken; return every unbroken piece that no longer stands. */
   removePiece: (id: string) => string[];
-  /** Preview: intact pieces unsupported if `id` were removed (excludes `id`). */
-  unsupportedAfterRemove: (id: string) => string[];
-  /** Intact pieces currently unreachable from any intact grounded piece. */
-  takeUnsupported: () => string[];
   /**
-   * Release delays by BFS distance from `breakOriginId` among `unsupportedIds`,
+   * Release delays by BFS distance from `breakOriginId` over the load links,
    * linearly mapped into [minSec, maxSec] (origin distance 0 → minSec).
    */
   staggerDelays: (
@@ -24,68 +20,75 @@ export type SupportGraph = {
   ) => StaggerDelay[];
   reset: () => void;
   isBroken: (id: string) => boolean;
-  pieceIds: () => readonly string[];
 };
 
+type Piece = SupportGraphJson['pieces'][number];
+
+/** Pieces with every carrier before what it carries. Throws on data that cannot stand. */
+function loadOrder(json: SupportGraphJson): Piece[] {
+  const byId = new Map(json.pieces.map((p) => [p.id, p]));
+  const order: Piece[] = [];
+  const state = new Map<string, 'open' | 'done'>();
+  const fail = (msg: string): never => {
+    throw new Error(`supportGraph ${json.id}: ${msg}`);
+  };
+  if (byId.size !== json.pieces.length) fail('duplicate piece id');
+  const visit = (piece: Piece): void => {
+    if (state.get(piece.id) === 'done') return;
+    if (state.get(piece.id) === 'open') fail(`cycle through ${piece.id}`);
+    state.set(piece.id, 'open');
+    const restsOn = piece.restsOn ?? [];
+    if (new Set(restsOn).size !== restsOn.length) fail(`${piece.id} lists a support twice`);
+    if (!piece.grounded && restsOn.length < (piece.minSupports ?? 1)) {
+      fail(`${piece.id} can never stand`);
+    }
+    for (const id of restsOn) {
+      visit(byId.get(id) ?? fail(`${piece.id} rests on unknown piece ${id}`));
+    }
+    state.set(piece.id, 'done');
+    order.push(piece);
+  };
+  json.pieces.forEach(visit);
+  return order;
+}
+
 /**
- * Pure support-graph v1: a piece stands iff BFS from any still-intact
- * grounded piece reaches it. Adjacency is authored undirected edges only.
+ * Pure load graph: a piece stands while unbroken and either grounded or carried
+ * by at least `minSupports` standing `restsOn` pieces.
  */
 export function createSupportGraph(json: SupportGraphJson): SupportGraph {
-  const pieceIds = json.pieces.map((p) => p.id);
-  const grounded = new Set(
-    json.pieces.filter((p) => p.grounded).map((p) => p.id),
-  );
-  const adj = new Map<string, string[]>();
-  for (const id of pieceIds) adj.set(id, []);
-  for (const [a, b] of json.adjacency) {
-    if (!adj.has(a) || !adj.has(b)) continue;
-    adj.get(a)!.push(b);
-    adj.get(b)!.push(a);
+  const order = loadOrder(json);
+  const links = new Map<string, string[]>(order.map((p) => [p.id, []]));
+  for (const { id, restsOn = [] } of order) {
+    for (const carrier of restsOn) {
+      links.get(id)!.push(carrier);
+      links.get(carrier)!.push(id);
+    }
   }
 
   const broken = new Set<string>();
 
-  const computeUnsupported = (extraBroken: string | null): string[] => {
-    const isOut = (id: string) =>
-      broken.has(id) || (extraBroken !== null && id === extraBroken);
-
-    const queue: string[] = [];
-    const reached = new Set<string>();
-    for (const id of grounded) {
-      if (isOut(id)) continue;
-      queue.push(id);
-      reached.add(id);
-    }
-    for (let i = 0; i < queue.length; i += 1) {
-      const cur = queue[i]!;
-      for (const n of adj.get(cur) ?? []) {
-        if (isOut(n) || reached.has(n)) continue;
-        reached.add(n);
-        queue.push(n);
-      }
-    }
-
+  /** One pass is enough: carriers are settled before what they carry. */
+  const computeUnsupported = (): string[] => {
+    const standing = new Set<string>();
     const out: string[] = [];
-    for (const id of pieceIds) {
-      if (isOut(id) || reached.has(id)) continue;
-      out.push(id);
+    for (const { id, grounded, restsOn = [], minSupports = 1 } of order) {
+      if (broken.has(id)) continue;
+      if (grounded || restsOn.filter((c) => standing.has(c)).length >= minSupports) {
+        standing.add(id);
+      } else {
+        out.push(id);
+      }
     }
     return out;
   };
 
   const bfsDistances = (origin: string): Map<string, number> => {
-    const dist = new Map<string, number>();
-    if (!adj.has(origin)) return dist;
-    const queue: string[] = [origin];
-    dist.set(origin, 0);
-    for (let i = 0; i < queue.length; i += 1) {
-      const cur = queue[i]!;
-      const d = dist.get(cur)!;
-      for (const n of adj.get(cur) ?? []) {
-        if (dist.has(n)) continue;
-        dist.set(n, d + 1);
-        queue.push(n);
+    const dist = new Map<string, number>([[origin, 0]]);
+    // A Map visits keys added while iterating, so it doubles as the queue.
+    for (const [cur, d] of dist) {
+      for (const n of links.get(cur) ?? []) {
+        if (!dist.has(n)) dist.set(n, d + 1);
       }
     }
     return dist;
@@ -93,18 +96,9 @@ export function createSupportGraph(json: SupportGraphJson): SupportGraph {
 
   return {
     removePiece(id: string): string[] {
-      if (!adj.has(id) || broken.has(id)) return [];
+      if (!links.has(id) || broken.has(id)) return [];
       broken.add(id);
-      return computeUnsupported(null);
-    },
-
-    unsupportedAfterRemove(id: string): string[] {
-      if (!adj.has(id) || broken.has(id)) return [];
-      return computeUnsupported(id);
-    },
-
-    takeUnsupported(): string[] {
-      return computeUnsupported(null);
+      return computeUnsupported();
     },
 
     staggerDelays(breakOriginId, unsupportedIds, minSec, maxSec): StaggerDelay[] {
@@ -130,10 +124,6 @@ export function createSupportGraph(json: SupportGraphJson): SupportGraph {
 
     isBroken(id: string): boolean {
       return broken.has(id);
-    },
-
-    pieceIds(): readonly string[] {
-      return pieceIds;
     },
   };
 }

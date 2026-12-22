@@ -674,22 +674,31 @@ export type DestructionChunkSet = {
   chunks: readonly DestructionChunkDef[];
 };
 
-/** Authored support graph JSON — reachability from grounded pieces (v1). */
+/** Authored load graph: a piece stands while grounded, or while enough of `restsOn` stands. */
 export type SupportGraphJson = {
   id: string;
   pieces: readonly {
     id: string;
     /** True when the piece rests on ground / foundation. */
     grounded: boolean;
+    /** Pieces that carry this one. Side neighbours that only touch do not belong here. */
+    restsOn?: readonly string[];
+    /** How many of `restsOn` must still stand; 1 when omitted. */
+    minSupports?: number;
     /** Public URL path to the piece mesh (glTF/GLB). */
     asset: string;
-    /** Local translation [x,y,z] meters in the assembled wall frame. */
+    /** Mesh node inside `asset`; the whole scene when omitted. */
+    node?: string;
+    /** Local translation [x,y,z] meters in the assembled frame. */
     position: readonly [number, number, number];
     /** Optional quaternion xyzw; identity when omitted. */
     rotation?: readonly [number, number, number, number];
+    /** Walkable hole in piece space (m), cut out of the collider. */
+    opening?: {
+      min: readonly [number, number, number];
+      max: readonly [number, number, number];
+    };
   }[];
-  /** Undirected edges; no spatial hash in the pilot. */
-  adjacency: readonly (readonly [string, string])[];
 };
 
 /** Arena destruction-pilot budgets (starting guesses — measure in stage 4). */
@@ -702,6 +711,8 @@ export type DestructionPilotConfig = {
   collapseReleasesPerFrame: number;
   collapseStaggerSecMin: number;
   collapseStaggerSecMax: number;
+  /** Unsupported pieces: sideways nudge and topple speed as they drop. */
+  collapseDrop: { impulse: number; toppleRadS: number };
   oakHitsToFellMin: number;
   oakHitsToFellMax: number;
   /** Soft p95 frame budget during collapse (ms). */

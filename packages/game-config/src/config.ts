@@ -1180,6 +1180,8 @@ export const CONFIG = {
     collapseReleasesPerFrame: 6,
     collapseStaggerSecMin: 0.3,
     collapseStaggerSecMax: 0.8,
+    /** Pieces that lose their support drop: a nudge plus enough spin to topple a standing panel. */
+    collapseDrop: { impulse: 0.5, toppleRadS: 0.9 },
     oakHitsToFellMin: 4,
     oakHitsToFellMax: 6,
     p95FrameMsBudget: 16.7,

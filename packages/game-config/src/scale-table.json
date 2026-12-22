@@ -1041,7 +1041,7 @@
       ],
       "rotationY": 0,
       "destructible": true,
-      "hp": 120,
+      "hp": 30,
       "breakProfile": "wood",
       "notes": "Destruction pilot Door_1_Flat; ~4–5 sabers @ 28 dmg"
     },
@@ -1080,6 +1080,60 @@
       "hp": 120,
       "breakProfile": "wood",
       "notes": "Destruction pilot Floor_WoodDark; ~4–5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-door-trim": {
+      "shape": "box",
+      "halfExtents": [
+        0.79,
+        1.15,
+        0.2
+      ],
+      "position": [
+        0,
+        1.15,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 120,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot DoorFrame_Flat_WoodDark; live box = measured mesh minus opening"
+    },
+    "prop-destruction-house-roof": {
+      "shape": "box",
+      "halfExtents": [
+        1.4,
+        0.2,
+        2.5
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Lab house roof section (Roof_4x6_Sections); live box = measured mesh"
+    },
+    "prop-destruction-house-gable": {
+      "shape": "box",
+      "halfExtents": [
+        2.2,
+        1.54,
+        0.3
+      ],
+      "position": [
+        0,
+        1.41,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Lab house gable (Roof_Front_Brick4); live box = measured mesh"
     }
   }
 }

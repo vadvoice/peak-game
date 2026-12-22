@@ -1432,7 +1432,9 @@ export function assertGameConfig(config: GameConfig): void {
     !(
       destructionPilot.collapseStaggerSecMin > 0 &&
       destructionPilot.collapseStaggerSecMax >= destructionPilot.collapseStaggerSecMin &&
-      destructionPilot.collapseStaggerSecMax <= 3
+      destructionPilot.collapseStaggerSecMax <= 3 &&
+      destructionPilot.collapseDrop.impulse >= 0 &&
+      destructionPilot.collapseDrop.toppleRadS >= 0
     )
   ) {
     fail('destructionPilot collapse stagger range invalid');
