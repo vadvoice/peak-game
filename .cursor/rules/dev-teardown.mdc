@@ -13,7 +13,7 @@ User asks to stop dev, kill background processes, shut down the game for the day
 
 ## Agent checklist (run on macOS host)
 
-1. **Dev server chain** — stop anything serving `@peak/game` on port **3500** ([PORTS.md](docs/architecture/PORTS.md)):
+1. **Dev server chain** — stop anything serving `@peak/game` on port **3500** ([PORTS.md](../../docs/architecture/ports.md)):
    - `turbo run dev`, `vite` under `apps/game`, esbuild children tied to that vite.
 2. **Agent-browser** — stop orphaned playtest/automation Chrome (common cause of sound after vite is dead):
    - `agent-browser-darwin-arm64`

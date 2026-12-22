@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "art_direction_brief": "docs/art-direction-brief.md",
+  "art_direction_brief": "docs/art/art-direction-brief.md",
   "assets": [
     {
       "id": "player-idle",

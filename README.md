@@ -10,9 +10,9 @@ Browser Kozak adventure: muster a brotherhood, seek the reason, deliver justice 
 | `packages/game-config/` | Shared tunables (`@peak/game-config`) — edit speeds/camera/HP/party here |
 | `packages/contracts/` | Zod schemas for API/client/admin (`@peak/contracts`) |
 | `packages/typescript-config/` | Shared TS configs |
-| `docs/` | Vision, GDD, ADRs, art brief, design/tech spec |
-| `docs/architecture/STAGE-1-READY.md` | Stage 1 checklist / playtest notes |
-| `docs/architecture/PORTS.md` | Local dev ports **3500–3505** (game on **3500**) |
+| `docs/` | Documentation — start at [`docs/README.md`](docs/README.md) (GDD index, design, stages, systems, art, ADRs) |
+| `docs/architecture/stage-1-ready.md` | Stage 1 checklist / playtest notes |
+| `docs/architecture/ports.md` | Local dev ports **3500–3505** (game on **3500**) |
 | `refs/assets/` | CC0 kits by role (payloads gitignored; see `refs/assets/README.md`) |
 | `refs/inspiration/` | Art refs; play captures stay local (gitignored) |
 | `AGENTS.md` | Agent instructions |
@@ -31,4 +31,4 @@ pnpm --filter @peak/game dev
 
 ## Next
 
-Playtest Stage 1 against `docs/game-design-and-tech.md` §4.2.
+Playtest Stage 1 against `docs/stages.md` §4.2.
