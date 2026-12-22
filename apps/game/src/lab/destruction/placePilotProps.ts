@@ -61,13 +61,13 @@ export type DestructionPilotHandles = {
 };
 
 export type PlacePilotPropsOptions = {
-  layout: Pick<LabSceneConfig, 'oaks' | 'barrels' | 'kegs' | 'walls'>;
+  layout: Pick<LabSceneConfig, 'oaks' | 'barrels' | 'kegs' | 'walls' | 'houses'>;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
   onBlast: (x: number, z: number) => void;
 };
 
-/** Oaks, shatter barrels and collapse walls at the scene's layout points. */
+/** Oaks, shatter barrels, collapse walls and houses at the scene's layout points. */
 export async function placePilotProps(
   physics: PhysicsWorld,
   scene: THREE.Scene,
@@ -103,10 +103,15 @@ export async function placePilotProps(
   root.name = 'destructionPilotProps';
   scene.add(root);
 
-  const graph = await fetch('/data/destruction/wall.support.json').then((r) => {
-    if (!r.ok) throw new Error(`wall.support.json ${r.status}`);
-    return r.json() as Promise<SupportGraphJson>;
-  });
+  const placeStructure = async (name: 'wall' | 'house', { x, z }: LabPoint) =>
+    createCollapseWall({
+      physics,
+      parent: root,
+      graph: await loadSupportGraph(name),
+      debris: stoneDebris,
+      origin: { x, y: 0, z },
+      takeSlot: budget.takeSlot,
+    });
   const [oaks, barrels, kegs, walls] = await Promise.all([
     Promise.all(
       layout.oaks.map(({ x, z }) =>
@@ -124,18 +129,10 @@ export async function placePilotProps(
         }),
       ),
     ),
-    Promise.all(
-      layout.walls.map(({ x, z }) =>
-        createCollapseWall({
-          physics,
-          parent: root,
-          graph,
-          debris: stoneDebris,
-          origin: { x, y: 0, z },
-          takeSlot: budget.takeSlot,
-        }),
-      ),
-    ),
+    Promise.all([
+      ...layout.walls.map((at) => placeStructure('wall', at)),
+      ...layout.houses.map((at) => placeStructure('house', at)),
+    ]),
   ]);
 
   const pushCombatTargets = (out: Damageable[]): void => {
@@ -183,6 +180,12 @@ export async function placePilotProps(
       for (const wall of walls) wall.reset();
     },
   };
+}
+
+async function loadSupportGraph(name: string): Promise<SupportGraphJson> {
+  const r = await fetch(`/data/destruction/${name}.support.json`);
+  if (!r.ok) throw new Error(`${name}.support.json ${r.status}`);
+  return r.json() as Promise<SupportGraphJson>;
 }
 
 async function placeShatterBarrel(

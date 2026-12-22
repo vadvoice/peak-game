@@ -1,4 +1,4 @@
-export type LabSceneId = 'destruction' | 'stress';
+export type LabSceneId = 'destruction' | 'stress' | 'house';
 
 export type LabPoint = { x: number; z: number };
 
@@ -11,6 +11,7 @@ export type LabSceneConfig = {
   /** Explosive barrels. */
   kegs: readonly LabPoint[];
   walls: readonly LabPoint[];
+  houses: readonly LabPoint[];
 };
 
 /** Evenly spaced grid centred on x, growing toward -z (the spawn camera's view). */
@@ -30,6 +31,7 @@ export const LAB_SCENES = {
     barrels: [{ x: 2.5, z: 1.5 }],
     kegs: [{ x: 5, z: 3 }, { x: 5, z: 6.5 }, { x: 5, z: 10 }],
     walls: [{ x: 0, z: 12 }],
+    houses: [],
   },
   /** Stage 4: everything sits in front of the spawn camera, inside the shadow frustum. */
   stress: {
@@ -40,12 +42,24 @@ export const LAB_SCENES = {
     barrels: grid(15, 2, 20, 1.6, 1.6),
     kegs: grid(7, 1, 16.8, 4, 0),
     walls: grid(4, 1, 14, 8, 0),
+    houses: [],
+  },
+  /** Walk-in cottage: door faces the hero, one keg for a blast test. */
+  house: {
+    chromeTitle: 'House lab — break two side panels to drop that side of the roof',
+    groundHalfExtentM: 24,
+    hero: { x: 0, z: 11, yaw: Math.PI },
+    oaks: [],
+    barrels: [],
+    kegs: [{ x: 5, z: 3 }],
+    walls: [],
+    houses: [{ x: 0, z: 0 }],
   },
 } as const satisfies Record<LabSceneId, LabSceneConfig>;
 
 const DEFAULT_SCENE: LabSceneId = 'destruction';
 
-/** `?scene=destruction|stress` on `/lab.html`; unknown ids fall back to destruction. */
+/** `?scene=destruction|stress|house` on `/lab.html`; unknown ids fall back to destruction. */
 export function resolveLabSceneId(): LabSceneId {
   if (typeof window === 'undefined') {
     return DEFAULT_SCENE;
