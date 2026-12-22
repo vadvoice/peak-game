@@ -37,13 +37,17 @@ import {
   type CharacterAnimator,
   type CharacterClips,
 } from './characterAnimator';
+import { attachCharacterVisual } from '../feel/proceduralMotion';
+import { HitRecoil } from '../feel/hitRecoil';
 import { applyWarmRim } from '../rendering/warmRim';
 import {
   attachDualHostileSwords,
   attachHostileWeapon,
   attachShield,
+  cacheWeaponBlade,
   hideNamed,
   shareTintedMaterial,
+  type WeaponBlade,
 } from './weapon';
 import {
   hostileArchetypeFromSpawn,
@@ -76,6 +80,10 @@ export type Enemy = Damageable & CombatHealth & {
   animator: CharacterAnimator;
   flashMaterials: THREE.MeshStandardMaterial[];
   horizontalSpeed: number;
+  /** Striking weapon (or bare hand) that carries the windup glint. */
+  tellBlade: WeaponBlade | null;
+  /** Windup glint size 0..1; 0 = not attacking. */
+  readonly tell: number;
   /** Single ground ring: hostile read + HP remainder (arc angle). */
   lifeRing: THREE.Mesh;
   update: (
@@ -182,6 +190,9 @@ export async function createEnemy(
 ): Promise<Enemy> {
   const { rapier: RAPIER, world } = physics;
   const cfg = CONFIG.enemy;
+  const reducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)',
+  ).matches;
   const archetype = hostileArchetypeFromSpawn(home);
   const profile = resolveHostileProfile(home);
   const homePost = home.homePostId
@@ -227,7 +238,8 @@ export async function createEnemy(
   applyWarmRim(flashMaterials);
 
   const mesh = new THREE.Group();
-  mesh.add(visual);
+  const { visualRoot } = attachCharacterVisual(mesh, visual);
+  const recoil = new HitRecoil();
   const lifeRing = makeLifeRing();
   mesh.add(lifeRing);
   mesh.traverse((obj) => {
@@ -248,11 +260,19 @@ export async function createEnemy(
       const src = Array.isArray(obj.material) ? obj.material[0] : obj.material;
       if (!(src instanceof THREE.MeshStandardMaterial)) return;
       const mat = src.clone();
-      mat.emissive = mat.emissive?.clone?.() ?? new THREE.Color(0x000000);
       obj.material = mat;
       swordMats.push(mat);
     });
   }
+  const hand = visual.getObjectByName('handslotr');
+  const tellBlade: WeaponBlade | null =
+    cacheWeaponBlade(visual, sword) ??
+    (hand && {
+      weapon: hand,
+      tipLocal: new THREE.Vector3(),
+      gripLocal: new THREE.Vector3(),
+    }) ??
+    null;
   const animator = createCharacterAnimator(visual, clips, {
     idleB: Math.random() < 0.5,
   });
@@ -275,7 +295,7 @@ export async function createEnemy(
   let lastTokens: AttackTokens | null = null;
   let invulnLeft = 0;
   let stallLeft = 0;
-  let telling = false;
+  let tell = 0;
   /** Under a launch: physics owns the body until it lands. */
   let launched = false;
   /** Launch velocity held back until hitstop ends, which zeroes motion. */
@@ -354,41 +374,6 @@ export async function createEnemy(
       mat.depthWrite = true;
     }
     visual.scale.setScalar(visualBaseScale);
-  };
-
-  const setSwordGlint = (amount: number): void => {
-    for (const mat of swordMats) {
-      if (amount <= 0) {
-        mat.emissive.setHex(0x000000);
-        mat.emissiveIntensity = 0;
-      } else {
-        mat.emissive.setHex(0xfff2c0);
-        mat.emissiveIntensity = 0.4 + amount * 2.2;
-      }
-    }
-  };
-
-  /** Archetype colour builds with windup progress (0 = off). */
-  const setBodyTell = (amount: number): void => {
-    if (amount <= 0) {
-      if (telling) clearTell();
-      return;
-    }
-    telling = true;
-    const tell = COMBAT_TUNING.telegraph;
-    for (const mat of flashMaterials) {
-      mat.emissive.setHex(tell.archetypes[archetype].color);
-      mat.emissiveIntensity = tell.flashIntensity * amount;
-    }
-  };
-
-  const clearTell = (): void => {
-    telling = false;
-    setSwordGlint(0);
-    for (const mat of flashMaterials) {
-      mat.emissive.setHex(0x000000);
-      mat.emissiveIntensity = 0;
-    }
   };
 
   const releaseToken = (): void => {
@@ -558,7 +543,7 @@ export async function createEnemy(
     corpseTimer = cfg.corpseDespawnSec;
     cancelHostileMelee(meleeHost);
     releaseToken();
-    clearTell();
+    tell = 0;
     setBlocking(false);
     setLifeRing(lifeRing, 0, profile.maxHp, false);
     collider.setCollisionGroups(CORPSE_GROUPS);
@@ -599,6 +584,10 @@ export async function createEnemy(
     animator,
     flashMaterials,
     horizontalSpeed: 0,
+    tellBlade,
+    get tell() {
+      return tell;
+    },
     lifeRing,
     get isDead() {
       return !alive;
@@ -618,7 +607,9 @@ export async function createEnemy(
       const reaction = hit.reaction;
       const fx = Math.sin(yaw);
       const fz = Math.cos(yaw);
-      const frontal = hit.dirX * fx + hit.dirZ * fz;
+      // The blow travels against the guard's facing when it lands in front.
+      const frontal = -(hit.dirX * fx + hit.dirZ * fz);
+      const counter = brain.phase === 'windup';
       const inString = hostileMeleeActive(meleeHost);
       const chipBlock =
         isBlocking &&
@@ -631,6 +622,11 @@ export async function createEnemy(
       if (chipBlock) damage *= profile.guardDamageScale;
       hp = Math.max(0, hp - damage);
       setLifeRing(lifeRing, hp, profile.maxHp, alive);
+      if (!reducedMotion) {
+        recoil.kick(hit.dirX, hit.dirZ, yaw, chipBlock ? 0.5 : 1);
+        // Hitstop skips `update`, so show the jolt on the frozen frame too.
+        recoil.apply(visualRoot);
+      }
       body.wakeUp();
       body.applyImpulse(
         {
@@ -653,7 +649,7 @@ export async function createEnemy(
         setBlocking(false);
         cancelHostileMelee(meleeHost);
         releaseToken();
-        clearTell();
+        tell = 0;
         brain.phase = 'stagger';
         brain.timer = reaction?.hitstunSec ?? cfg.staggerMs / 1000;
         brain.focus = null;
@@ -698,9 +694,9 @@ export async function createEnemy(
       }
       if (hp <= 0) {
         killEnemy(hit);
-        return { hit: true, killed: true, ...(chipBlock ? { blocked: true } : {}) };
+        return { hit: true, killed: true, damage, blocked: chipBlock, counter };
       }
-      return { hit: true, killed: false, ...(chipBlock ? { blocked: true } : {}) };
+      return { hit: true, killed: false, damage, blocked: chipBlock, counter };
     },
     update(dt, party, tokens, events, frozen = false) {
       lastTokens = tokens;
@@ -712,6 +708,8 @@ export async function createEnemy(
         horizontalSpeed = 0;
         return;
       }
+      recoil.update(dt);
+      recoil.apply(visualRoot);
       invulnLeft = Math.max(0, invulnLeft - dt);
       if (brain.phase === 'dead') {
         horizontalSpeed = 0;
@@ -776,17 +774,15 @@ export async function createEnemy(
         const tick = tickHostileMelee(meleeHost, dt, events);
         if (brain.phase === 'windup') {
           const windupMs = hostileMeleeWindupMs(meleeHost);
-          const left = hostileMeleeWindupLeft(meleeHost);
-          setBodyTell(windupMs > 0 ? 0.25 + 0.75 * (1 - (left * 1000) / windupMs) : 0);
-          const glintSec = CONFIG.juice.windupGlintMs / 1000;
-          if (glintSec > 0 && left <= glintSec && windupMs > 0) {
-            setSwordGlint(1 - left / glintSec);
-          } else {
-            setSwordGlint(0);
-          }
+          const u = 1 - (hostileMeleeWindupLeft(meleeHost) * 1000) / windupMs;
+          const cfgTell = COMBAT_TUNING.telegraph;
+          tell = THREE.MathUtils.smoothstep(
+            u,
+            cfgTell.glintFrom,
+            cfgTell.pauseAt,
+          );
         } else {
-          setBodyTell(0);
-          setSwordGlint(0);
+          tell = 0;
         }
         if (tick.stepM > 0 && dt > 1e-4) {
           const fx = Math.sin(yaw);
@@ -803,7 +799,7 @@ export async function createEnemy(
         }
         if (tick.ended) {
           tokens.release(id);
-          clearTell();
+          tell = 0;
           brain.phase = 'chase';
           const focus = pickTarget(t.x, t.z, party, cfg.aggroRadius);
           if (focus) {
@@ -968,7 +964,7 @@ export async function createEnemy(
       hp = profile.maxHp;
       clearLaunch();
       cancelHostileMelee(meleeHost);
-      clearTell();
+      tell = 0;
       setBlocking(false);
       releaseToken();
       brain.phase = 'duty';
@@ -999,7 +995,7 @@ export async function createEnemy(
       collider.setCollisionGroups(LIVE_GROUPS);
       invulnLeft = COMBAT_TUNING.enemyRespawnInvulnSec;
       cancelHostileMelee(meleeHost);
-      clearTell();
+      tell = 0;
       setBlocking(false);
       releaseToken();
       brain.phase = 'duty';

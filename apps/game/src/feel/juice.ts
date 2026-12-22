@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG, type HitWeight } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 
 /**
@@ -18,7 +18,7 @@ export type ImpactEvent = {
   dirX: number;
   dirZ: number;
   tier: ImpactTier;
-  /** Unit that took the hit (for material flash). */
+  /** Unit that took the hit (frozen with the attacker; props also blink). */
   target?: Damageable;
   /** Attacker frozen with the target on player-involved blows. */
   attacker?: Damageable;
@@ -27,6 +27,8 @@ export type ImpactEvent = {
    * a ten-body scrum would otherwise stutter constantly.
    */
   playerInvolved: boolean;
+  /** Kick force: sets the hit-stop. `CombatJuice` draws the burst instead. */
+  weight?: HitWeight;
 };
 
 export type OrderPulseKind = 'follow' | 'hold' | 'charge' | 'horn';
@@ -56,7 +58,6 @@ export type JuiceSystem = {
 };
 
 const FLASH_HIT = new THREE.Color(0xffe8c8);
-const FLASH_HURT = new THREE.Color(0xff5a3c);
 const SPLAT_WARM = new THREE.Color(0xd98a2e);
 const SPLAT_HURT = new THREE.Color(0xb3261e);
 const SPLAT_WOOD = new THREE.Color(0xc4a06a);
@@ -345,7 +346,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     slot.maxLife = CONFIG.juice.splatLifeMs / 1000;
     slot.life = slot.maxLife;
     slot.mesh.visible = true;
-    slot.mesh.position.set(x, y + 0.35, z);
+    slot.mesh.position.set(x, y, z);
     slot.mesh.scale.setScalar(size * (0.85 + Math.random() * 0.4));
     slot.mesh.rotation.set(
       -Math.PI / 2 + (Math.random() - 0.5) * 0.4,
@@ -403,7 +404,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       slot.vy = elev * speed * rise;
       slot.vz = (nz * 0.75 + pz * spread) * speed;
       slot.mesh.visible = true;
-      slot.mesh.position.set(x, y + 0.55, z);
+      slot.mesh.position.set(x, y, z);
       slot.mesh.scale.setScalar(0.55 + Math.random() * 0.7);
       slot.mesh.material.opacity = 1;
       slot.mesh.material.color.copy(color);
@@ -432,7 +433,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     slot.life = slot.maxLife;
     slot.peakRadius = peakRadius;
     slot.mesh.visible = true;
-    slot.mesh.position.set(x, y + 0.5, z);
+    slot.mesh.position.set(x, y, z);
     slot.mesh.scale.setScalar(0.15);
     slot.mesh.material.opacity = 0.9;
   };
@@ -478,7 +479,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     if (reduced) return;
     spawnSparkBurst(
       x,
-      y,
+      y + 0.55,
       z,
       cmd.hornSparkCount,
       0.55,
@@ -619,8 +620,9 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
 
     // Frame-0 core: hitstop + flash only (shake/SFX stay in main drain).
     if (ev.playerInvolved) {
-      const stopMs =
-        ev.tier === 'kill'
+      const stopMs = ev.weight
+        ? COMBAT_TUNING.juice.weights[ev.weight].hitstopMs
+        : ev.tier === 'kill'
           ? j.hitstopKillMs
           : hurt
             ? j.hitstopHurtMs
@@ -634,7 +636,12 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       if (ev.attacker) freeze(ev.attacker, stop);
     }
 
-    if (ev.target) flashTarget(ev.target, hurt ? FLASH_HURT : FLASH_HIT);
+    // Only props blink; characters show the hit through recoil and sparks.
+    if (ev.target && (ev.tier === 'prop' || ev.tier === 'propHit')) {
+      flashTarget(ev.target, FLASH_HIT);
+    }
+
+    if (ev.weight) return;
 
     const delaySec = (reduced ? 0 : j.postCoreVfxDelayMs) / 1000;
     pendingAftermath.push({

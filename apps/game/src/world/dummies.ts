@@ -110,9 +110,9 @@ export function createDummiesAt(
         dummy.hp = Math.max(0, dummy.hp - hit.damage);
         if (dummy.hp <= 0) {
           killDummy(dummy);
-          return { hit: true, killed: true };
+          return { hit: true, killed: true, damage: hit.damage };
         }
-        return { hit: true, killed: false };
+        return { hit: true, killed: false, damage: hit.damage };
       },
     };
     dummies.push(dummy);

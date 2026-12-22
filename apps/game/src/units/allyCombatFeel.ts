@@ -1,5 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '@peak/game-config';
+import type { ProceduralMotion } from '../feel/proceduralMotion';
 import type { MeleeCycleStep, RangedCycleStep } from '@peak/game-config';
 import { NO_HIT, type HitResult, type MeleeHit } from '../combat/melee';
 import type { CharacterAnimator, OneShotName } from './characterAnimator';
@@ -127,6 +128,8 @@ export type AllyForHit = AllyDeathMutable & {
   iFrames: number;
   pushVx: number;
   pushVz: number;
+  yaw: number;
+  motion: Pick<ProceduralMotion, 'impulseRecoil'>;
 };
 
 export function allyTakeHit(
@@ -144,6 +147,7 @@ export function allyTakeHit(
   const push = CONFIG.enemy.allyPushback;
   ally.pushVx = hit.dirX * push;
   ally.pushVz = hit.dirZ * push;
+  ally.motion.impulseRecoil(hit.dirX, hit.dirZ, ally.yaw);
   playAllyHit(ally.animator, { ...hit, damage }, {
     isGuarding: ally.isGuarding,
     horizontalSpeed: ally.horizontalSpeed,
@@ -151,9 +155,9 @@ export function allyTakeHit(
   if (ally.hp <= 0) {
     onDeath();
     applyAllyDeath(ally);
-    return { hit: true, killed: true };
+    return { hit: true, killed: true, damage };
   }
-  return { hit: true, killed: false };
+  return { hit: true, killed: false, damage };
 }
 
 export function applyAllyDeath(state: AllyDeathMutable): void {

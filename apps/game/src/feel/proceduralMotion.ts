@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import type { Order } from '../ai/orders';
 import { captureRestScale } from '../assets/loadGltf';
+import { HitRecoil } from './hitRecoil';
 import { Spring1D } from './springUtils';
 
 export type DashVisualPhase = 'idle' | 'windup' | 'burst' | 'recover';
@@ -25,6 +26,8 @@ export type ProceduralMotionInput = {
 export type ProceduralMotionOpts = {
   /** Main-hero tactile squash / pivot / apex / land bounce. */
   tactile?: boolean;
+  /** Root origin to soles (m). Grounded squash then keeps the feet planted. */
+  footOffsetM?: number;
 };
 
 export type ProceduralMotion = {
@@ -36,7 +39,8 @@ export type ProceduralMotion = {
   impulseDoubleJump: () => void;
   impulseBark: () => void;
   impulseHop: () => void;
-  impulseRecoil: () => void;
+  /** Jolt along a blow (world XZ), then spring back. */
+  impulseRecoil: (dirX: number, dirZ: number, yaw: number) => void;
   setDashOverlay: (phase: DashVisualPhase) => void;
   setAirDashOverlay: (phase: AirDashVisualPhase) => void;
   setJumpPlant: (on: boolean) => void;
@@ -80,9 +84,9 @@ export function createProceduralMotion(
   const tactile = !!opts.tactile;
   const tcfg = CONFIG.player.tactile;
   const reduced = prefersReducedMotion();
-  const landSx = new Spring1D(1, tcfg.landSpringHz * Math.PI * 2);
-  const landSy = new Spring1D(1, tcfg.landSpringHz * Math.PI * 2);
-  const landSz = new Spring1D(1, tcfg.landSpringHz * Math.PI * 2);
+  const squash = COMBAT_TUNING.juice.squash;
+  const footOffset = opts.footOffsetM ?? 0;
+  const squashY = new Spring1D(1, tcfg.landSpringHz * Math.PI * 2);
   const phase = seed * Math.PI * 2;
   const breathHz = cfg.breathHz * (0.85 + (seed * 7) % 0.3);
   const bobHz = cfg.bobHz * (0.85 + (seed * 11) % 0.3);
@@ -98,7 +102,7 @@ export function createProceduralMotion(
   let strikeSide: StrikeSide = 'center';
   let strikePitch = 0;
   let strikeYaw = 0;
-  let recoilZ = 0;
+  const recoil = new HitRecoil();
   let clock = seed * 10;
   let turnDustCd = 0;
   let dustQueued: 0 | 1 | 2 = 0;
@@ -111,7 +115,9 @@ export function createProceduralMotion(
   let jumpPlant = false;
   let plantDip = 0;
   let flipT = 0;
-  let landSpringLive = false;
+  let squashLive = false;
+  let squashHold = 0;
+  let footAnchor = 1;
   let pivotDipLeft = 0;
 
   const applyPose = (): void => {
@@ -175,13 +181,14 @@ export function createProceduralMotion(
           : strikePitch;
     visualRoot.rotation.y = reduced ? 0 : strikeYaw;
     visualRoot.rotation.z = idlePose ? roll : 0;
-    visualRoot.position.y = idlePose
-      ? bobY + hopLift + stanceY + plantDip
-      : hopLift + plantDip;
-    visualRoot.position.z = reduced ? 0 : recoilZ;
+    const scaleY = sy * dy * ay * (1 - breath * 0.6);
+    visualRoot.position.y =
+      (idlePose ? bobY + hopLift + stanceY + plantDip : hopLift + plantDip) -
+      footAnchor * footOffset * (1 - scaleY);
+    recoil.apply(visualRoot);
     visualRoot.scale.set(
       restScale.x * sx * dx * ax * (1 + breath),
-      restScale.y * sy * dy * ay * (1 - breath * 0.6),
+      restScale.y * scaleY,
       restScale.z * sz * dz * az * (1 + breath),
     );
   };
@@ -193,35 +200,36 @@ export function createProceduralMotion(
     sz = z;
   };
 
+  /** Volume-preserving deform: hold at `y`, then spring back to rest. */
+  const impulseSquash = (y: number, holdSec: number): void => {
+    if (reduced) return;
+    const xz = 1 / Math.sqrt(y);
+    impulseToward(xz, y, xz);
+    squashY.snap(y);
+    squashHold = holdSec;
+    squashLive = true;
+  };
+
   return {
     visualRoot,
     update(dt, input) {
+      footAnchor = input.grounded ? 1 : expLerp(footAnchor, 0, cfg.damp, dt);
       clock += dt;
       turnDustCd = Math.max(0, turnDustCd - dt);
       pivotDipLeft = Math.max(0, pivotDipLeft - dt);
       flipT = Math.max(0, flipT - dt);
       const cmd = CONFIG.juice.command;
-      if (tactile && landSpringLive && !reduced) {
-        landSx.setTarget(1);
-        landSy.setTarget(1);
-        landSz.setTarget(1);
-        sx = landSx.updateUnderdamped(dt, tcfg.landSpringDamp);
-        sy = landSy.updateUnderdamped(dt, tcfg.landSpringDamp);
-        sz = landSz.updateUnderdamped(dt, tcfg.landSpringDamp);
-        if (
-          Math.abs(sx - 1) < 0.004 &&
-          Math.abs(sy - 1) < 0.004 &&
-          Math.abs(sz - 1) < 0.004 &&
-          Math.abs(landSx.velocity) < 0.04
-        ) {
-          sx = 1;
+      if (squashLive && squashHold > 0) {
+        squashHold -= dt;
+      } else if (squashLive) {
+        squashY.setTarget(1);
+        sy = squashY.updateUnderdamped(dt, tcfg.landSpringDamp);
+        if (Math.abs(sy - 1) < 0.004 && Math.abs(squashY.velocity) < 0.04) {
           sy = 1;
-          sz = 1;
-          landSx.snap(1);
-          landSy.snap(1);
-          landSz.snap(1);
-          landSpringLive = false;
+          squashLive = false;
         }
+        sx = 1 / Math.sqrt(sy);
+        sz = sx;
       } else {
         const recoverMs = barkRecover ? cmd.barkSquashMs : cfg.squashRecoverMs;
         const recover = recoverMs / 1000;
@@ -265,8 +273,7 @@ export function createProceduralMotion(
           strikePhase = 'idle';
         }
       }
-      recoilZ = expLerp(recoilZ, 0, cfg.damp * 1.4, dt);
-      if (Math.abs(recoilZ) < 0.002) recoilZ = 0;
+      recoil.update(dt);
 
       if (reduced) {
         pitch = 0;
@@ -277,7 +284,6 @@ export function createProceduralMotion(
         sz = 1;
         strikePitch = 0;
         strikeYaw = 0;
-        recoilZ = 0;
         plantDip = 0;
         flipT = 0;
         applyPose();
@@ -295,7 +301,7 @@ export function createProceduralMotion(
       }
       if (tactile && !input.grounded && Math.abs(vy) < tcfg.apexVy) {
         targetPitch = 0;
-        if (!landSpringLive) {
+        if (!squashLive) {
           sx = expLerp(sx, tcfg.apexStretch.x, cfg.damp, dt);
           sy = expLerp(sy, tcfg.apexStretch.y, cfg.damp, dt);
           sz = expLerp(sz, tcfg.apexStretch.z, cfg.damp, dt);
@@ -341,16 +347,14 @@ export function createProceduralMotion(
       applyPose();
     },
     impulseJump() {
-      const j = tactile ? tcfg.jumpLaunchStretch : cfg.jumpStretch;
       barkRecover = false;
-      landSpringLive = false;
       jumpPlant = false;
-      impulseToward(j.x, j.y, j.z);
       if (tactile) {
-        landSx.snap(j.x);
-        landSy.snap(j.y);
-        landSz.snap(j.z);
+        impulseSquash(squash.stretchY, 0);
+        return;
       }
+      const j = cfg.jumpStretch;
+      impulseToward(j.x, j.y, j.z);
     },
     impulseLand(impactSpeed) {
       barkRecover = false;
@@ -362,17 +366,10 @@ export function createProceduralMotion(
           0,
           1,
         );
-        const a = tcfg.landSquashMin;
-        const b = tcfg.landSquashMax;
-        impulseToward(
-          a.x + (b.x - a.x) * u,
-          a.y + (b.y - a.y) * u,
-          a.z + (b.z - a.z) * u,
+        impulseSquash(
+          THREE.MathUtils.lerp(squash.softLandY, squash.slamY, u),
+          squash.holdSec * u,
         );
-        landSx.snap(sx);
-        landSy.snap(sy);
-        landSz.snap(sz);
-        landSpringLive = !reduced;
         return;
       }
       const l = cfg.landSquash;
@@ -382,17 +379,20 @@ export function createProceduralMotion(
       if (reduced || !tactile) return;
       const p = tcfg.pivotSquash;
       barkRecover = false;
-      landSpringLive = false;
+      squashLive = false;
       impulseToward(p.x, p.y, p.z);
       pivotDipLeft = tcfg.pivotDipMs / 1000;
     },
     impulseDoubleJump() {
       if (reduced) return;
       flipT = tcfg.doubleJumpFlipSec;
-      const j = tactile ? tcfg.jumpLaunchStretch : cfg.jumpStretch;
       barkRecover = false;
-      landSpringLive = false;
       jumpPlant = false;
+      if (tactile) {
+        impulseSquash(squash.stretchY, 0);
+        return;
+      }
+      const j = cfg.jumpStretch;
       impulseToward(j.x, j.y, j.z);
     },
     impulseBark() {
@@ -408,9 +408,11 @@ export function createProceduralMotion(
       impulseToward(cmd.hopSquashXZ, cmd.hopStretchY, cmd.hopSquashXZ);
       hopLift = cmd.hopLift;
     },
-    impulseRecoil() {
+    impulseRecoil(dirX, dirZ, yaw) {
       if (reduced) return;
-      recoilZ = -0.14;
+      recoil.kick(dirX, dirZ, yaw);
+      // Hitstop skips `update`, so show the jolt on the frozen frame too.
+      recoil.apply(visualRoot);
     },
     setDashOverlay(phase) {
       dashPhase = phase;
@@ -470,7 +472,7 @@ export function createProceduralMotion(
       strikeSide = 'center';
       strikePitch = 0;
       strikeYaw = 0;
-      recoilZ = 0;
+      recoil.reset();
       turnDustCd = 0;
       dustQueued = 0;
       stanceY = 0;
@@ -482,16 +484,13 @@ export function createProceduralMotion(
       jumpPlant = false;
       plantDip = 0;
       flipT = 0;
-      landSpringLive = false;
+      squashLive = false;
+      footAnchor = 1;
       pivotDipLeft = 0;
-      landSx.snap(1);
-      landSy.snap(1);
-      landSz.snap(1);
       visualRoot.rotation.x = 0;
       visualRoot.rotation.y = 0;
       visualRoot.rotation.z = 0;
-      visualRoot.position.y = 0;
-      visualRoot.position.z = 0;
+      visualRoot.position.set(0, 0, 0);
       visualRoot.scale.copy(restScale);
     },
   };
