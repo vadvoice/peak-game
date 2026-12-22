@@ -16,7 +16,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | --- | --- | --- |
 | Stages 1, 2b closed; 2 and 2c playable | Stage 2 acceptance pending playtest | [stages](docs/stages.md) |
 | Hetman locomotion, dash, jump, gestures | Shipped; tuning from host playtest | [game-design](docs/design/game-design.md), [feel](docs/design/feel.md) §1.7, §1.10–1.11 |
-| Hero melee combo graph, plant, smear | Shipped | [main-hero matrix](docs/animation/main-hero-animation-matrix.md), [feel](docs/design/feel.md) §1.6 |
+| Hero melee combo graph, plant, smear | Shipped; weighted hits (fight feel stage 1) playtest pending | [main-hero matrix](docs/animation/main-hero-animation-matrix.md), [feel](docs/design/feel.md) §1.6 |
 | Combat Hopak kicks, juice, combat text | Chunks 1–3 shipped; playtest pending | [combat tuning](packages/game-config/src/CombatConfig.ts), [feel](docs/design/feel.md) §1.6 |
 | Squad orders, roles, allies, animation | Shipped; command smoothness playtest pending | [ally matrix](docs/animation/ally-animation-matrix.md), [stages](docs/stages.md) §4.5 |
 | Hostiles: archetypes, fort duty, fort yard | Shipped | [archetypes](docs/systems/hostile-archetype-matrix.md), [duty](docs/systems/hostile-duty-rules.md) |

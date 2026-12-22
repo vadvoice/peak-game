@@ -81,11 +81,13 @@ KayKit Medium ships one kick clip, so kick variety comes from the stunts. `kickA
 
 Feedback scales with `hit.weight` (`COMBAT_TUNING.juice.weights`):
 
-| Weight | Moves | Hit-stop | Trauma |
-| --- | --- | --- | --- |
-| light | `hopakKick`, `hopakSweep`, `airKick` | 40 ms | 0.4 |
-| medium | `spinKick`, `launcher`, `airSpinKick` | 47 ms | 0.55 |
-| heavy | `butterflyKick`, `airSlam` | 55 ms | 0.8 |
+| Weight | Kicks | Saber beats (`step.weight`) |
+| --- | --- | --- |
+| light | `hopakKick`, `hopakSweep`, `airKick` | `sliceH`, `sliceD` |
+| medium | `spinKick`, `launcher`, `airSpinKick` | `spinning2h`, `chop`, `kick`; 2H `stab2h`, `spinning2h`, `slice2h` |
+| heavy | `butterflyKick`, `airSlam` | `jumpChop`; 2H `chop2h`, `spin2h` |
+
+A saber opener turns toward the held stick, then aim-assists. If the target is out of blade reach, the windup slides in (`CONFIG.combat.strikeGapCloseM`, `strikeStandoffM`).
 
 The trail follows whatever the clip swings: the right foot on kick clips, the weapon on `hopakSweep` and `airSlam`.
 

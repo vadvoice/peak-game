@@ -369,7 +369,7 @@ All **[ASSUMPTION]** until host playtest. Own them in `CONFIG.player` / `CONFIG.
 | `dashCooldown` | 0.70 | s | Must stay ≥ wind-up+burst+recover (0.40 s) |
 | `dashIFrames` | wind-up + burst | s | Recover is hittable |
 | `dashStretch` | 0.18 | scale | Mesh only |
-| `dashGhostCount` | 4 | — | Readability vs fill rate |
+| `wakeCount` | 4 | — | Readability vs fill rate |
 | `dashCameraLead` | 1.1 | m | Hetman must stay in lower third (§1.5) |
 
 Walk 6.8 m/s · sprint 11.5 m/s stay as they are. Verb total **400 ms** matches `Dodge_*`. Dash peak ≫ sprint during burst, then plant.
@@ -383,7 +383,7 @@ Walk 6.8 m/s · sprint 11.5 m/s stay as they are. Verb total **400 ms** matches 
 | HD-03 | Camera-relative dir; yaw snaps to camera-facing; clip = `Dodge_Forward` / `Back` / `Left` / `Right` |
 | HD-04 | Whoosh on burst start, skid on recover/plant (CC0 one-shots; manifest row) |
 | HD-05 | Wind-up / burst / recover mesh squash (reduced-motion: skip) |
-| HD-06 | Pooled afterimages + dust puffs (reuse smoke pool); optional camera-space speed lines |
+| HD-06 | Dust puffs at start, along the path and at the stop (`feel/dustPool.ts`); optional camera-space speed lines |
 | HD-07 | Follow cam look-at lead along dash dir, then decay; collision pull-in unchanged |
 | HD-08 | Follow allies do not dash; trail/catch-up unchanged |
 | HD-09 | Controls hint: `double-tap Shift dash` |
@@ -395,12 +395,12 @@ Walk 6.8 m/s · sprint 11.5 m/s stay as they are. Verb total **400 ms** matches 
 2. Shift-dash + A/D strafes camera-left/right; S dashes camera-back. Matching `Dodge_*` plays at about real clip speed, with a visible plant before and after travel.
 3. Dash into a house/barrel **slides or stops** — no clipping through PROP.
 4. First W still walks with **no extra delay** vs today’s locomotion. First Shift still sprints.
-5. Burst reads as **not** an ice slide: visible coil, stretch, whoosh, skid (even before afterimages).
+5. Burst reads as **not** an ice slide: visible coil, stretch, whoosh, skid (even before dust).
 6. Four Follow allies remain a blob/snake; they catch up, they do not teleport.
 7. Saber swing cannot be dashed away mid-active; after recover, dash works.
-8. `prefers-reduced-motion`: dash still moves; whoosh/skid remain; no speed lines / lead / squash / ghosts.
+8. `prefers-reduced-motion`: dash still moves; whoosh/skid remain; no speed lines / lead / squash / dust.
 
-Tunables: `CONFIG.player.dash`, `CONFIG.camera.dashLookLeadM` / `dashLeadDecayMs`, `CONFIG.juice.dashGhost*` in `@peak/game-config`.
+Tunables: `CONFIG.player.dash`, `CONFIG.camera.dashLookLeadM` / `dashLeadDecayMs`, `CONFIG.juice.dashWakeIntervalMs` in `@peak/game-config`.
 
 ### 4.10 Loot box reveal (sandbox playable)
 

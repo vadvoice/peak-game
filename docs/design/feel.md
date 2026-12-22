@@ -91,7 +91,7 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 | --- | --- | --- | --- |
 | Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside the active pool step `windupMs`; enemies: planted string coil + weapon-tip glint |
 | Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + `stepDistanceM` ease-out; hero strike smear only, no ground sector |
-| Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Impact core: `juice.hitstop*Ms`, flash, shake, knockback, ting/clang; combo local mixer freeze **40 / 65 ms**; sparks/ring **after** core frame |
+| Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Hero blows (saber and kicks) scale hit-stop, shake and stars by `weight` (`COMBAT_TUNING.juice.weights`); saber knockback and hitstun by the same weight (`COMBAT_TUNING.saber`). One hit-stop clock: `juice.isFrozen`. Shared by every page through `feel/combatFeedback.ts` |
 | Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs` if no buffer; a buffered 1H press after active enters the edge link, then the next spine coil; finisher waits recover then stab settle; idle `resetSec` (1 s) resets the chain |
 
 Hetman 1H timings live in `CONFIG.combat.meleeCycle.hero1hSteps[]` (spine rows also named by `lightChain[]`); 2H timings live in `twoHandSteps[]` (windup **220–280 ms**, except 2H `spin2h` **390 ms** so the long clip stays ≤ 3×; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap windup / active. After active, a buffered 1H press enters the link (`cancelAt` marks link entry); 1 s idle resets the 1H graph and the 2H last-clip lock.
@@ -147,7 +147,7 @@ Stagger: toast text (Monomakh) → supporting stat/number (Arsenal SC) → fade.
 | Phase | Animation / mesh | VFX | Camera | Audio | Physics |
 | --- | --- | --- | --- | --- | --- |
 | Wind-up | `Dodge_*` coil for `windupMs` (**70**); camera-facing yaw stays; optional squash on XZ | — | Look-at may lead | — | Plant. No travel. WASD already walked |
-| Burst | Clip travel / apex at ~real `Dodge_*` speed (**0.40 s** verb); stretch along dash axis | Afterimages (3–5 ghosts, fade) | Look-at **leads** along dash dir | **Whoosh** at go | High speed, **ease-out** (not constant); ~**4.5 m** attempted |
+| Burst | Clip travel / apex at ~real `Dodge_*` speed (**0.40 s** verb); stretch along dash axis | Dust wake off both sides | Look-at **leads** along dash dir | **Whoosh** at go | High speed, **ease-out** (not constant); ~**4.5 m** attempted |
 | Recover | Clip settle / plant for `recoverMs` (**90**); fade into loco | Dust / skid ticks | Lead decays over ~150 ms | **Skid** on plant | Brake. Held keys resume walk/sprint when recover ends; KCC still blocked by PROP/GROUND |
 
 Minimum first playable: **burst motion + whoosh + skid**. Afterimages, speed lines, camera lead, squash/stretch are additive layers (same rule as §1.6). `prefers-reduced-motion`: skip speed lines, camera lead, and squash; keep the displacement.
@@ -242,9 +242,9 @@ Rules:
 **D. Feel math (squash / afterimage / lead)**
 
 - **Squash/stretch:** scale the **visual mesh only** (not the Rapier capsule). Multiply from **rest scale** after `fitHeight*` (see [ADR-003](../decisions/ADR-003-visual-scale-juice.md)) — never assign `scale.set(1 + ε, …)` on a fitted root. Burst: stretch `1 + 0.18` along dash XZ, squash `1 - 0.12` on Y; wind-up inverts for `windupMs`; recover plants a lighter squash; always `copy(rest)` when the dash ends.
-- **Afterimages:** every ~40 ms while bursting, copy world matrix onto the next pooled ghost (unlit, ~0.35 alpha, no shadow). Fade 120–180 ms. **3–5** active. `skipCameraCollision` on ghosts.
+- **Wake:** during the burst, dust peels off both sides of the path every `CONFIG.juice.dashWakeIntervalMs` (`player.dash.wakeCount` times). It replaced the pooled afterimage boxes.
 - **Speed lines:** 4–8 thin quads in **camera** space, aligned to dash dir projected to view; life = burst. Skip if reduced motion.
-- **Dust:** reuse `juice.emitSmokePuff` at feet on **commit** and **stop** (kick at start, puff/skid at stop).
+- **Dust:** `groundBurst` forces `dash` (commit) and `skid` (stop); an air dash uses `airDash`. See §1.11.
 - **Camera lead:** offset `lookAt` (not the Hetman) by `dashDir * 1.1 m` during burst so the body sits slightly behind the aim point — high follow cam already looks down, so keep lead **small** or the Hetman leaves the lower third.
 
 **E. Anti-patterns**
@@ -291,6 +291,20 @@ Uplift order and host acceptance live in the principles doc. Do not copy those t
 > Runtime: `StylizedLocomotionController.ts`, `ClaySpringRig.ts`, `proceduralMotion.ts`. Tunables: `CONFIG.player.tactile`. Collider stays upright and scale-locked; squash lives on `visualRoot` (ADR-003).
 
 Ground travel ramps to walk/sprint in **0.08 s** and brakes to a stop in **0.10 s**. Mixer `timeScale` follows actual speed. A reverse input (normalized velocity · desired dir **< −0.5**) cuts XZ velocity, dips `visualRoot` for two frames, and kicks dust.
+
+**Dust says what the feet did.** Every puff comes from one pool (`feel/dustPool.ts`) and every burst is a `groundBurst` event with a force from `COMBAT_TUNING.juice.ground`:
+
+| Force | When | Shape |
+| --- | --- | --- |
+| `jump`, `launch`, `slam` | Leaving or hitting the ground | Ring |
+| `airHop`, `airDash` | Second jump, air dash | Pale cloud ring / fan, no ground dust |
+| `sprint` | Once per sprint, at speed-up | Narrow fan backward |
+| `dash`, `wake` | Ground dash start / during it | Fan backward / off both sides, crimson accent |
+| `skid` | Stopping from a sprint, pivot, dash end | Fan ahead of the feet |
+| `stomp` | Heavy saber strike opens on the ground | Half ring from the front foot |
+| `drag`, `thud` | Launched enemy slides / lands | Trail by distance / ring by fall speed (`juice.body`) |
+
+On the strip, puffs take the painted ground colour; tall cover also throws leaves and the river throws droplets (`sampleDustGround`). Flat pads use `juice.dust.color`. Footsteps stay small on purpose. `prefers-reduced-motion` turns all of it off.
 
 Jump keeps the KayKit suite. Coyote **0.12 s** after walk-off. Buffer **0.12 s**. Releasing Space while rising multiplies upward vy by **0.45**. Descent gravity is **1.7×** rise. One mid-air hop (`doubleJumpVelocity` **7.2**) with a visualRoot forward flip. Land squash scales with impact speed and recovers on an under-damped spring.
 
