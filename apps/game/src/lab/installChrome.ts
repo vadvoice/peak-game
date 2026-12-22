@@ -12,6 +12,6 @@ export function installLabChrome(app: HTMLElement, title: string): void {
   arena.href = '/arena.html';
   arena.textContent = 'Arena';
   bar.append(arena);
-  bar.append(' · Shift+` debug anim · Enter respawn');
+  bar.append(' · Shift+` debug anim · Enter respawn · ?body=kozak');
   app.appendChild(bar);
 }

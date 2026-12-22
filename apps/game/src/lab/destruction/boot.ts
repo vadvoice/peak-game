@@ -8,8 +8,8 @@ import {
   playDashWhoosh,
   playDeath,
   playFootDirtWalk,
+  playHorn,
   playHurt,
-  playLightImpact,
   playMeleeImpact,
   playMiss,
   playSwingWhoosh,
@@ -26,6 +26,7 @@ import { InputActions } from '../../input/actions';
 import { createPhysicsDebugRenderer } from '../../physics/debugRenderer';
 import { createPhysicsWorld, stepPhysics } from '../../physics/world';
 import { createMainCharacter } from '../../player/mainCharacterController';
+import { resolveHeroBodyOptions } from '../../player/resolveBodyGlb';
 import { createAtmosphere } from '../../rendering/atmosphere';
 import { createComposer } from '../../rendering/createComposer';
 import { createRenderer } from '../../rendering/createRenderer';
@@ -38,11 +39,13 @@ import { createHpHud } from '../../ui/hpHud';
 import { createHurtVignette } from '../../ui/hurtVignette';
 import { createOrderToast } from '../../ui/orderToast';
 import { loadCharacterClips } from '../../units/characterAnimator';
-import { createDummiesAt, syncDummies, updateDummies } from '../../world/dummies';
+import { createDebrisPool } from '../../world/debrisPool';
 import { capsuleCenterYFromHeightfield } from '../../world/landform';
 import { createFlatArenaGround } from '../../arenas/shared/flatGround';
 import type { LabSceneConfig } from '../config';
 import { installLabChrome } from '../installChrome';
+import { placePilotProps } from './placePilotProps';
+import { createArenaStatsHud } from './statsHud';
 
 function traumaFromAmp(amp: number): number {
   const max = CONFIG.juice.shakeMaxM;
@@ -50,8 +53,18 @@ function traumaFromAmp(amp: number): number {
   return Math.sqrt(Math.min(1, amp / max));
 }
 
-/** Flat pad for experimental Kozak body + KayKit Rig_Medium clips. */
-export async function bootKozakLab(
+function countAwakeDynamicBodies(world: {
+  forEachRigidBody: (f: (body: { isDynamic(): boolean; isSleeping(): boolean }) => void) => void;
+}): number {
+  let n = 0;
+  world.forEachRigidBody((b) => {
+    if (b.isDynamic() && !b.isSleeping()) n += 1;
+  });
+  return n;
+}
+
+/** Destruction lab pad — hero + oak/barrel/wall + debris pool + stats. */
+export async function bootDestructionLab(
   app: HTMLElement,
   layout: LabSceneConfig,
 ): Promise<void> {
@@ -80,21 +93,22 @@ export async function bootKozakLab(
     z: layout.hero.z,
   };
 
-  const [mainCharacter, dummies] = await Promise.all([
-    createMainCharacter(
-      physics,
-      scene,
-      new THREE.Vector3(heroSpawn.x, heroSpawn.y, heroSpawn.z),
-      clips,
-      { bodyGlb: layout.bodyGlb, skipIdentity: true },
-    ),
-    createDummiesAt(physics, scene, layout.dummies),
-  ]);
-
+  const mainCharacter = await createMainCharacter(
+    physics,
+    scene,
+    new THREE.Vector3(heroSpawn.x, heroSpawn.y, heroSpawn.z),
+    clips,
+    resolveHeroBodyOptions(),
+  );
   mainCharacter.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
   mainCharacter.setYaw(layout.hero.yaw);
+
+  const debris = createDebrisPool(physics, scene, {
+    poolSize: CONFIG.destructionPilot.maxActiveDebris,
+  });
+  await placePilotProps(physics, scene);
 
   resumeAudio();
 
@@ -105,6 +119,7 @@ export async function bootKozakLab(
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
   const bladeSmear = createBladeSmear(scene);
+  const statsHud = createArenaStatsHud(app);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
 
@@ -125,29 +140,29 @@ export async function bootKozakLab(
   const sunScreenUv = new THREE.Vector2(0.5, 0.7);
   let accumulator = 0;
   const step = CONFIG.physics.timestep;
-
   const combatScratch: Damageable[] = [];
-  const buildCombatTargets = (): Damageable[] => {
-    combatScratch.length = 0;
-    for (const d of dummies) {
-      if (d.alive) combatScratch.push(d);
-    }
-    return combatScratch;
-  };
+  const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
+  let hornCooldown = 0;
+  let lastRafMs = performance.now();
 
-  const resetLab = (): void => {
+  const resetArena = (): void => {
     deathOverlay.hide();
     juice.clear();
+    debris.clear();
     mainCharacter.respawn(heroSpawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
-    for (const d of dummies) {
-      if (!d.alive) d.respawnIn = 0;
-    }
+    hornCooldown = 0;
+    actionBar.setCooldown('horn', 0, hornCdMax);
   };
 
   const onKeydown = (ev: KeyboardEvent): void => {
+    if (ev.code === 'Backspace' && !mainCharacter.downed) {
+      ev.preventDefault();
+      resetArena();
+      return;
+    }
     if (ev.code === 'Enter' && mainCharacter.downed) {
-      resetLab();
+      resetArena();
     }
   };
   window.addEventListener('keydown', onKeydown);
@@ -156,6 +171,10 @@ export async function bootKozakLab(
 
   const loop = (): void => {
     requestAnimationFrame(loop);
+    const now = performance.now();
+    const frameIntervalMs = now - lastRafMs;
+    lastRafMs = now;
+    const cpuStart = now;
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
 
@@ -169,15 +188,31 @@ export async function bootKozakLab(
       !mainCharacter.downed && move.x * move.x + move.z * move.z > 1e-6;
 
     juice.tickHitstop(dt);
+    hornCooldown = Math.max(0, hornCooldown - dt);
+    if (
+      !mainCharacter.downed &&
+      input.consumeHorn() &&
+      hornCooldown <= 0 &&
+      !mainCharacter.commandGestureActive()
+    ) {
+      mainCharacter.beginCommandGesture('horn', () => {
+        hornCooldown = hornCdMax;
+        actionBar.flash('horn');
+        actionBar.setCooldown('horn', hornCooldown, hornCdMax);
+        toast.show('Horn!');
+        playHorn();
+        follow.addTrauma(CONFIG.juice.command.hornTrauma, 0, 1);
+      });
+    }
     if (!mainCharacter.downed) {
       accumulator += dt;
       while (accumulator >= step) {
-        const targets = buildCombatTargets();
+        combatScratch.length = 0;
         mainCharacter.update(
           step,
           input,
           follow.yaw(),
-          targets,
+          combatScratch,
           events,
           juice.isFrozen(mainCharacter),
         );
@@ -186,20 +221,19 @@ export async function bootKozakLab(
       }
     }
 
-    updateDummies(dummies, dt);
     juice.update(dt);
     dust.update(dt);
+    debris.update(dt);
     vignette.update(dt);
 
     events.drain((ev) => {
       switch (ev.kind) {
-        case 'swing': {
+        case 'swing':
           if (ev.source === 'mainCharacter') {
             playSwingWhoosh();
             actionBar.flash('saber');
           }
           break;
-        }
         case 'miss':
           if (ev.source === 'mainCharacter') playMiss();
           break;
@@ -224,12 +258,10 @@ export async function bootKozakLab(
             );
             playMeleeImpact();
             playClash();
-          } else {
-            playLightImpact();
           }
           break;
         }
-        case 'kill': {
+        case 'kill':
           juice.emitImpact({
             x: ev.x,
             y: ev.y,
@@ -252,7 +284,6 @@ export async function bootKozakLab(
             playClash();
           }
           break;
-        }
         case 'windup':
           playWindupCue();
           break;
@@ -317,6 +348,7 @@ export async function bootKozakLab(
     if (dashCd > prevDashCd + 0.05) actionBar.flash('dash');
     prevDashCd = dashCd;
     actionBar.setCooldown('dash', dashCd, dashCdMax);
+    actionBar.setCooldown('horn', hornCooldown, hornCdMax);
     actionBar.setPointerLockHint(!input.pointerLockedActive);
     actionBar.setInteractAvailable(false);
 
@@ -345,7 +377,7 @@ export async function bootKozakLab(
     }
 
     mainCharacter.syncMesh();
-    syncDummies(dummies);
+    debris.sync();
     physicsDebug.sync();
 
     const t = mainCharacter.body.translation();
@@ -381,7 +413,23 @@ export async function bootKozakLab(
     }
 
     input.endFrame();
+    // Composer last pass is a fullscreen quad — accumulate all passes for readout.
+    renderer.info.autoReset = false;
+    renderer.info.reset();
     composer.render();
+    const info = renderer.info.render;
+    statsHud.set({
+      drawCalls: info.calls,
+      triangles: info.triangles,
+      activeDebris: debris.activeCount(),
+      debrisCapacity: debris.capacity(),
+      rigidBodies: physics.world.bodies.len(),
+      colliders: physics.world.colliders.len(),
+      awakeBodies: countAwakeDynamicBodies(physics.world),
+      frameMs: frameIntervalMs,
+      cpuMs: performance.now() - cpuStart,
+    });
+    renderer.info.reset();
   };
 
   loop();
