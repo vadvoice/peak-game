@@ -10,10 +10,13 @@ export { COMBAT_TUNING, COMBO_MOVES } from './CombatConfig';
 export type {
   CombatAction,
   CombatContext,
+  CombatHealth,
   CombatState,
   ComboClip,
+  ComboHit,
   ComboMove,
   ComboMoveId,
+  HitReaction,
 } from './CombatConfig';
 export { DEV_PORTS, DEV_PORT_RANGE } from './ports';
 export type { DevPortKey } from './ports';

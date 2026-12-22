@@ -1,3 +1,4 @@
+import { COMBAT_TUNING } from './CombatConfig';
 import type {
   GameConfig,
   HeroComboEdge,
@@ -768,8 +769,8 @@ export const CONFIG = {
     allyIFramesMs: 280,
     /** Damage multiplier while Hold brace / isGuarding. */
     allyGuardDamageScale: 0.35,
-    mainCharacterIFramesMs: 350,
-    mainCharacterKnockback: 5,
+    mainCharacterIFramesMs: COMBAT_TUNING.heroInvulnMs,
+    mainCharacterKnockback: COMBAT_TUNING.heroKnockback,
     /**
      * Bow long axis is native Z. Identity keeps limbs on handslot +Z, which
      * is world-up in Running_HoldingBow / Draw / Release. z=π flips the −X
@@ -788,7 +789,7 @@ export const CONFIG = {
   },
   /** Stage 2c gate guard. Two attackers on a standing MainCharacter kill in ~6–7 s. */
   enemy: {
-    maxHp: 80,
+    maxHp: COMBAT_TUNING.hp.enemy,
     moveSpeed: 6.2,
     accel: 14,
     brake: 22,
@@ -799,7 +800,7 @@ export const CONFIG = {
     leashRadius: 16,
     attackRange: 1.5,
     attackConeDot: 0.3,
-    attackDamage: 12,
+    attackDamage: COMBAT_TUNING.enemyDamage,
     windupMs: 250,
     activeMs: 90,
     recoverMs: 380,
@@ -808,7 +809,7 @@ export const CONFIG = {
       clipStrikeAt: 0.583,
       clipEndAt: 0.967,
     },
-    staggerMs: 350,
+    staggerMs: COMBAT_TUNING.enemyStaggerMs,
     maxAttackersOnMainCharacter: 2,
     maxAttackersOnAlly: 1,
     ringRadius: 2.8,
@@ -1184,7 +1185,6 @@ export const CONFIG = {
     traumaLand: 0.28,
     traumaDecay: 8,
     shakeMaxM: 0.22,
-    flashFrames: 2,
     splatLifeMs: 220,
     trailFadeMs: 140,
     vignetteMs: 450,
@@ -1240,7 +1240,7 @@ export const CONFIG = {
     },
   },
   hp: {
-    max: 100,
+    max: COMBAT_TUNING.hp.hero,
     regenPerSec: 6,
     regenDelaySec: 6,
     respawnInvulnSec: 1.5,

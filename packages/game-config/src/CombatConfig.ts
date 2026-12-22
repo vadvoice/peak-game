@@ -1,5 +1,7 @@
 /** Combat Hopak: shared move types, tuning, and the data-driven move table. */
 
+import type { HostileArchetype } from './types';
+
 export type CombatState =
   | 'IDLE'
   | 'GROUND_COMBO'
@@ -23,6 +25,39 @@ export type ComboMoveId =
 /** Verb keys of the KayKit clips in `CharacterClips`. */
 export type ComboClip = 'kick' | 'spinning2h' | 'chop' | 'dodgeForward';
 
+/** Read-only combat vitals shared by the hero and hostiles. */
+export interface CombatHealth {
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly isDead: boolean;
+  /** Seconds left unable to act. */
+  readonly hitstunTimer: number;
+  /** Seconds left ignoring hits. */
+  readonly invulnerableTimer: number;
+}
+
+/** What a connecting blow does to the target's body. */
+export interface HitReaction {
+  hitstunSec: number;
+  /** Horizontal launch speed away from the attacker (m/s). */
+  knockback: number;
+  /** Vertical speed (m/s): up = launcher, down = spike, 0 = stay put. */
+  launchVy: number;
+  /** Float the target at hover gravity (air juggles). */
+  stall?: boolean;
+}
+
+export interface ComboHit extends HitReaction {
+  /** Progress range in which the overlap check runs. */
+  activeWindow: readonly [startNorm: number, endNorm: number];
+  damage: number;
+  /** Overlap sphere: centre distance ahead of the hero, and radius. */
+  reachM: number;
+  radiusM: number;
+  /** Min facing·toward-target; -1 hits all around. */
+  arcDot: number;
+}
+
 export interface ComboMove {
   state: Exclude<CombatState, 'IDLE'>;
   /** Vault swaps this for the `Dodge_*` clip that matches its direction. */
@@ -40,6 +75,8 @@ export interface ComboMove {
   timeScale: { windup: number; strike: number; recovery: number };
   /** Metres travelled between `anticipationEnd` and `strikeEnd`. */
   lungeM: number;
+  /** Omit on evasive moves. */
+  hit?: ComboHit;
   /** Follow-up on a buffered attack. Omit on finishers. */
   next?: ComboMoveId;
   launchesAirborne?: boolean;
@@ -91,6 +128,40 @@ export const COMBAT_TUNING = {
   bankDamp: 14,
   /** Decay of an interrupted flip back to upright (1/s). */
   stuntSettleRate: 16,
+
+  /** `CONFIG.hp` / `CONFIG.enemy` read these; archetype multipliers stay there. */
+  hp: { hero: 100, enemy: 80 },
+  /** Hostile blow before archetype and per-beat scales. */
+  enemyDamage: 12,
+  heroHitstunSec: 0.18,
+  heroInvulnMs: 350,
+  heroKnockback: 5,
+  /** Stagger from saber / charge blows, which carry no `HitReaction`. */
+  enemyStaggerMs: 350,
+  enemyRespawnInvulnSec: 0.5,
+  hitFlashMs: 80,
+  /** Air kick connects: hero and target both float this long. */
+  hoverStallSec: 0.28,
+  death: { knockback: 7, launchVy: 5 },
+  /** Hostile tell: body colour builds through windup, opener freezes at its peak. */
+  telegraph: {
+    /** Windup fraction where the opener freezes. */
+    pauseAt: 0.7,
+    flashIntensity: 1.1,
+    archetypes: {
+      shieldGuard: { color: 0xffb020, pauseMs: 110 },
+      twoHandBrute: { color: 0xff2a10, pauseMs: 170 },
+      lightRaider: { color: 0x2fc4ff, pauseMs: 80 },
+    } satisfies Record<HostileArchetype, { color: number; pauseMs: number }>,
+  },
+  hud: {
+    /** Fighting hostiles inside this range can own the target bar. */
+    engageRadiusM: 7,
+    /** Last hostile struck keeps the bar this long. */
+    holdSec: 3,
+    /** Empty bar lingers after a kill. */
+    killLingerSec: 0.8,
+  },
 } as const;
 
 export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
@@ -104,6 +175,16 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     timeScale: { windup: 2.2, strike: 2.4, recovery: 1.7 },
     lungeM: 0.7,
     next: 'hopakSweep',
+    hit: {
+      activeWindow: [0.38, 0.54],
+      damage: 10,
+      hitstunSec: 0.4,
+      knockback: 2.4,
+      launchVy: 0,
+      reachM: 0.9,
+      radiusM: 0.75,
+      arcDot: 0.2,
+    },
   },
   hopakSweep: {
     state: 'GROUND_COMBO',
@@ -115,6 +196,16 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     timeScale: { windup: 1.4, strike: 2.2, recovery: 2.4 },
     lungeM: 1,
     next: 'spinKick',
+    hit: {
+      activeWindow: [0.12, 0.54],
+      damage: 8,
+      hitstunSec: 0.4,
+      knockback: 3,
+      launchVy: 0,
+      reachM: 0,
+      radiusM: 1.5,
+      arcDot: -1,
+    },
   },
   spinKick: {
     state: 'GROUND_COMBO',
@@ -126,6 +217,16 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     timeScale: { windup: 2, strike: 2.4, recovery: 1.7 },
     lungeM: 1.3,
     next: 'butterflyKick',
+    hit: {
+      activeWindow: [0.36, 0.54],
+      damage: 12,
+      hitstunSec: 0.45,
+      knockback: 4,
+      launchVy: 0,
+      reachM: 0.9,
+      radiusM: 0.85,
+      arcDot: 0,
+    },
     stunt: { axis: 'yaw', turns: -1, from: 0.05, to: 0.5 },
   },
   butterflyKick: {
@@ -137,6 +238,16 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     strikeEnd: 0.52,
     timeScale: { windup: 1.7, strike: 1.9, recovery: 1.5 },
     lungeM: 1.7,
+    hit: {
+      activeWindow: [0.34, 0.54],
+      damage: 18,
+      hitstunSec: 0.6,
+      knockback: 9,
+      launchVy: 3.5,
+      reachM: 0.8,
+      radiusM: 1,
+      arcDot: -0.2,
+    },
     stunt: { axis: 'roll', turns: 1, from: 0.08, to: 0.54, liftM: 0.45 },
   },
   launcher: {
@@ -150,6 +261,16 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 0.4,
     launchesAirborne: true,
     next: 'airKick',
+    hit: {
+      activeWindow: [0.34, 0.54],
+      damage: 10,
+      hitstunSec: 0.7,
+      knockback: 1.2,
+      launchVy: 10.5,
+      reachM: 0.9,
+      radiusM: 0.95,
+      arcDot: 0,
+    },
     stunt: { axis: 'yaw', turns: -1, from: 0.05, to: 0.54 },
   },
   airKick: {
@@ -162,6 +283,17 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     timeScale: { windup: 2.4, strike: 2.4, recovery: 1.8 },
     lungeM: 0.7,
     next: 'airSpinKick',
+    hit: {
+      activeWindow: [0.36, 0.54],
+      damage: 9,
+      hitstunSec: 0.6,
+      knockback: 1.6,
+      launchVy: 2.4,
+      reachM: 0.8,
+      radiusM: 1.1,
+      arcDot: -0.1,
+      stall: true,
+    },
   },
   airSpinKick: {
     state: 'AIR_COMBO',
@@ -173,6 +305,17 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     timeScale: { windup: 2, strike: 2.2, recovery: 1.8 },
     lungeM: 0.9,
     next: 'airSlam',
+    hit: {
+      activeWindow: [0.34, 0.54],
+      damage: 11,
+      hitstunSec: 0.6,
+      knockback: 1.6,
+      launchVy: 2.4,
+      reachM: 0.7,
+      radiusM: 1.2,
+      arcDot: -0.3,
+      stall: true,
+    },
     stunt: { axis: 'yaw', turns: -1, from: 0.05, to: 0.5 },
   },
   airSlam: {
@@ -185,6 +328,16 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     timeScale: { windup: 1.6, strike: 2.4, recovery: 1.4 },
     lungeM: 0.5,
     slam: true,
+    hit: {
+      activeWindow: [0.38, 0.62],
+      damage: 22,
+      hitstunSec: 0.7,
+      knockback: 5,
+      launchVy: -14,
+      reachM: 0.3,
+      radiusM: 1.6,
+      arcDot: -1,
+    },
     stunt: { axis: 'pitch', turns: 1, from: 0.02, to: 0.5 },
   },
   vault: {
@@ -222,6 +375,17 @@ export function assertComboMoves(): void {
         Number.isInteger(m.stunt.turns));
     if (!ordered || !scales || !stuntOk) {
       throw new Error(`COMBO_MOVES.${id}: phases must finish before cancelWindow.from`);
+    }
+    if (m.hit) {
+      const [start, end] = m.hit.activeWindow;
+      // A slam cannot be cancelled in its dive, so its window may run past.
+      const latest = m.slam ? 1 : from;
+      if (
+        !(start >= 0 && start < end && end <= latest) ||
+        !(m.hit.damage > 0 && m.hit.radiusM > 0 && m.hit.hitstunSec > 0)
+      ) {
+        throw new Error(`COMBO_MOVES.${id}: invalid hit`);
+      }
     }
   }
 }
