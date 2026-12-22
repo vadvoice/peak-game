@@ -10,7 +10,7 @@ Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCh
 
 | Mesh | Meaning | When visible |
 | --- | --- | --- |
-| **`lifeRing`** | Hostile identity + **HP** as one arc | Alive; full circle at 100% HP (softer opacity), arc shrinks when hurt |
+| Overhead HP bar (`ui/CombatHud.ts`) | Hostile **HP** and archetype (width + color) | Fighting or recently hit; fades after a short hold |
 
 Wind-up tell is the KayKit coil plus weapon-tip glint. There is no ground attack pie.
 
@@ -56,13 +56,9 @@ Approach read: **three silhouettes** — shield Knight (round/square/spikes), 2H
 
 ## Windup tell
 
-A star glint swells on the weapon tip from 30% of every windup and is full size at 70%, where the string opener also freezes with aim locked. The body is never tinted. A hit during the windup is a counter-hit (gold number). Values: `COMBAT_TUNING.telegraph`.
+From 30% of every windup the blade heats (emissive) and a warm smear trails the edge, both full at 70%, where the string opener also freezes with aim locked. The body is never tinted. A hit during the windup is a counter-hit (gold number). Values: `COMBAT_TUNING.telegraph`.
 
-| Archetype | Glint colour | Freeze |
-| --- | --- | --- |
-| shieldGuard | amber | 110 ms |
-| twoHandBrute | red | 170 ms |
-| lightRaider | cyan | 80 ms |
+All tells share `COMBAT_TUNING.telegraph.color`. Archetypes differ only by freeze length (`COMBAT_TUNING.telegraph.archetypes.*.pauseMs`) and silhouette. Archetype color lives on the overhead HP bar, not on attacks.
 
 ---
 
@@ -78,6 +74,6 @@ A star glint swells on the weapon tip from 30% of every windup and is full size 
 ## Checklist
 
 1. Verb map — this file.
-2. Single `lifeRing` — no duplicate static + HP rings.
+2. HP lives only on the overhead bar — no ground ring.
 3. Shipped: shield variants + `sword_2handed` + `stab2h` / `dualSlice` / `dualChop` / `dualStab` in CombatMelee loader.
 4. Code — [`enemy.ts`](../../apps/game/src/units/enemy.ts) + [`hostileMelee.ts`](../../apps/game/src/units/hostileMelee.ts) + [`enemyPeace.ts`](../../apps/game/src/ai/enemyPeace.ts) duty/alert.
