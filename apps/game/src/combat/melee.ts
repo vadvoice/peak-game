@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { CONFIG, type MeleeCycleStep } from '@peak/game-config';
+import { CONFIG, type HitReaction, type MeleeCycleStep } from '@peak/game-config';
 import type { HostileArchetype } from '@peak/game-config';
 import type { CombatEvents, CombatRoleTag, CombatSource } from './events';
 // events.ts imports Damageable from here — keep this import type-only.
@@ -15,6 +15,8 @@ export type MeleeHit = {
   impulse: number;
   /** Heavy blows interrupt a windup and stun; ally ticks do not. */
   stagger: boolean;
+  /** Launch / hitstun of a hopak kick; replaces `impulse` when set. */
+  reaction?: HitReaction;
 };
 
 export type HitResult = {
@@ -96,6 +98,8 @@ export type SmashBounds = {
 export type Damageable = {
   readonly team: Team;
   readonly alive: boolean;
+  /** Rapier collider, for units that overlap checks can find. */
+  readonly collider?: { readonly handle: number } | null;
   /** Body / smash centre in world space. */
   position(): { x: number; y: number; z: number };
   /**

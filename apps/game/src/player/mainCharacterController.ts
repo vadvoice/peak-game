@@ -4,6 +4,7 @@ import {
   COMBAT_TUNING,
   CONFIG,
   type CombatContext,
+  type CombatHealth,
   type CombatState,
   type HeroGestureKind,
   type MeleeCycleStep,
@@ -24,6 +25,7 @@ import {
   createProceduralMotion,
   type ProceduralMotion,
 } from '../feel/proceduralMotion';
+import { createCombatSystem } from '../combat/CombatSystem';
 import type { CombatEvents } from '../combat/events';
 import {
   NO_HIT,
@@ -97,7 +99,7 @@ function shortestYawDelta(from: number, to: number): number {
   return delta;
 }
 
-export type MainCharacter = Damageable & {
+export type MainCharacter = Damageable & CombatHealth & {
   mesh: THREE.Group;
   visualRoot: THREE.Group;
   body: RAPIER.RigidBody;
@@ -134,6 +136,8 @@ export type MainCharacter = Damageable & {
   takeHit: (hit: MeleeHit) => HitResult;
   /** Soft-fail rise at spawn. */
   respawn: (spawn: { x: number; y: number; z: number }) => void;
+  /** Drop a hero killed mid-air to the ground; the fixed step stops on death. */
+  tickDowned: (dt: number) => void;
   /** Out-of-combat regen tick (render frame). Returns true while regenerating. */
   tickRegen: (dt: number) => boolean;
   /** Last damage age (seconds); used by HUD vignette callers. */
@@ -291,6 +295,7 @@ export async function createMainCharacter(
   let alive = true;
   let downed = false;
   let iFrames = 0;
+  let hitstun = 0;
   let knockVx = 0;
   let knockVz = 0;
   let lastMoveX = 0;
@@ -306,6 +311,7 @@ export async function createMainCharacter(
     visualRoot,
     reducedMotion,
   );
+  const combatSystem = createCombatSystem(physics);
   const combatCtx: CombatContext = { grounded: true, canStart: false };
   let vaultClip: OneShotName = 'dodgeForward';
   /** World dodge direction, captured at the press. */
@@ -347,7 +353,8 @@ export async function createMainCharacter(
     });
   };
 
-  const applyAimAssist = (hostiles: readonly Damageable[]): void => {
+  /** Snap to the best hostile ahead. False when none is in the cone. */
+  const applyAimAssist = (hostiles: readonly Damageable[]): boolean => {
     const t = body.translation();
     const f = facing();
     let best: Damageable | null = null;
@@ -369,6 +376,7 @@ export async function createMainCharacter(
       const p = best.position();
       yaw = Math.atan2(p.x - t.x, p.z - t.z);
     }
+    return best !== null;
   };
 
   const swingSide = (side: MeleeCycleStep['side']): ComboSwingSide =>
@@ -457,6 +465,15 @@ export async function createMainCharacter(
       hp = v;
     },
     maxHp,
+    get isDead() {
+      return !alive;
+    },
+    get hitstunTimer() {
+      return hitstun;
+    },
+    get invulnerableTimer() {
+      return iFrames;
+    },
     motion,
     get alive() {
       return alive;
@@ -484,6 +501,7 @@ export async function createMainCharacter(
       }
       hp = Math.max(0, hp - hit.damage);
       iFrames = CONFIG.combat.mainCharacterIFramesMs / 1000;
+      hitstun = COMBAT_TUNING.heroHitstunSec;
       sinceHurt = 0;
       const speed = CONFIG.combat.mainCharacterKnockback;
       knockVx = hit.dirX * speed;
@@ -575,6 +593,7 @@ export async function createMainCharacter(
       }
 
       iFrames = Math.max(0, iFrames - dt);
+      hitstun = Math.max(0, hitstun - dt);
       sinceHurt += dt;
       melee.tickIdle(dt);
       dash.tickIdle(dt);
@@ -688,7 +707,8 @@ export async function createMainCharacter(
           jump.blocksMove() ||
           melee.active() ||
           command.active() ||
-          combat.active()
+          combat.active() ||
+          hitstun > 0
         ) {
           melee.bufferPress(stickNow.x, stickNow.z);
           return;
@@ -711,7 +731,8 @@ export async function createMainCharacter(
         !melee.active() &&
         melee.clock.buffered() &&
         !command.active() &&
-        !combat.active()
+        !combat.active() &&
+        hitstun <= 0
       ) {
         const began = melee.consumeBufferedBegin(
           weaponDurationScale,
@@ -799,12 +820,14 @@ export async function createMainCharacter(
         !airDashing &&
         !melee.active() &&
         !command.active() &&
-        !jump.blocksDash();
+        !jump.blocksDash() &&
+        hitstun <= 0;
       const combatTick = combat.tick(dt, combatCtx, vaultClip);
       if (combatTick.ended) combatPhysics.end();
       const hopak = combat.move();
       const hopakU = combat.progress();
       if (hopak && combatTick.began) {
+        combatSystem.beginSwing();
         // A saber settle may still be driving the full-body action.
         if (combo.active()) combo.reset();
         const vaulting = hopak.state === 'VAULT';
@@ -835,6 +858,24 @@ export async function createMainCharacter(
       if (hopak?.slam && combatTick.strikeBegan && !combatCtx.grounded) {
         verticalVelocity = -COMBAT_TUNING.slamVelocity;
       }
+      if (hopak) {
+        const at = body.translation();
+        const landed = combatSystem.sweep(
+          hopak,
+          combat.prevProgress(),
+          hopakU,
+          at.x,
+          at.y,
+          at.z,
+          yaw,
+          hostiles,
+          events,
+        );
+        if (landed > 0 && hopak.hit?.stall) {
+          combatPhysics.stall();
+          verticalVelocity = combatPhysics.hoverEntryVy(verticalVelocity);
+        }
+      }
       const jumpPlanted = jump.blocksMove();
       const meleePlanted = melee.blocksMove();
       const commandPlanted = command.blocksMove();
@@ -847,6 +888,7 @@ export async function createMainCharacter(
         jumpPlanted ||
         meleePlanted ||
         commandPlanted ||
+        hitstun > 0 ||
         hopak
           ? { x: 0, z: 0 }
           : input.getMove();
@@ -864,12 +906,15 @@ export async function createMainCharacter(
             .set(0, 0, 0)
             .addScaledVector(forward, -stickNow.z)
             .addScaledVector(right, stickNow.x);
-          if (moveDir.lengthSq() < 1e-6) moveDir.copy(forward);
-          easeYawToward(
-            Math.atan2(moveDir.x, moveDir.z),
-            dt,
-            COMBAT_TUNING.turnRate,
-          );
+          const steering = moveDir.lengthSq() > 1e-6;
+          if (steering || !applyAimAssist(hostiles)) {
+            if (!steering) moveDir.copy(forward);
+            easeYawToward(
+              Math.atan2(moveDir.x, moveDir.z),
+              dt,
+              COMBAT_TUNING.turnRate,
+            );
+          }
         }
       } else if (melee.linking()) {
         applyAimAssist(hostiles);
@@ -1235,6 +1280,28 @@ export async function createMainCharacter(
       const turnDust = motion.consumeDust();
       if (turnDust !== 0) pushFootDust(events, turnDust);
     },
+    tickDowned(dt) {
+      if (!downed) return;
+      const t = body.translation();
+      const half =
+        capsuleHalfHeight + capsuleRadius + CONFIG.physics.controllerOffset;
+      const floor = world.castRay(
+        new RAPIER.Ray(t, { x: 0, y: -1, z: 0 }),
+        20,
+        true,
+        undefined,
+        groups(Layers.PLAYER, Layers.GROUND | Layers.PROP),
+        undefined,
+        body,
+      );
+      const drop = floor ? floor.timeOfImpact - half : 0;
+      if (drop <= 0.02) return;
+      verticalVelocity =
+        Math.min(verticalVelocity, 0) + CONFIG.physics.gravity * dt;
+      const y = t.y - Math.min(drop, -verticalVelocity * dt);
+      body.setTranslation({ x: t.x, y, z: t.z }, true);
+      body.setNextKinematicTranslation({ x: t.x, y, z: t.z });
+    },
     tickRegen(dt) {
       if (downed || !alive || hp >= maxHp) return false;
       if (sinceHurt < CONFIG.hp.regenDelaySec) return false;
@@ -1350,6 +1417,7 @@ export async function createMainCharacter(
       campStandUpLeft = 0;
       animator.setActivity(null);
       iFrames = CONFIG.hp.respawnInvulnSec;
+      hitstun = 0;
       sinceHurt = 999;
       knockVx = 0;
       knockVz = 0;

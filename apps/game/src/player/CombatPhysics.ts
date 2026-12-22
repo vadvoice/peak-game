@@ -19,6 +19,8 @@ export type CombatPhysics = {
   lunge: (move: ComboMove, prevU: number, u: number) => number;
   /** Clamp into the hover band when an air attack starts. */
   hoverEntryVy: (vy: number) => number;
+  /** An air kick connected: extend the float past the strike. */
+  stall: () => void;
   /** True while the move floats at reduced gravity. */
   hovering: (move: ComboMove | null, u: number) => boolean;
   /**
@@ -64,6 +66,7 @@ export function createCombatPhysics(
   const settle = new THREE.Vector3();
   let bank = 0;
   let snapOn = true;
+  let stallLeft = 0;
 
   const setSnap = (on: boolean): void => {
     if (on === snapOn) return;
@@ -112,11 +115,17 @@ export function createCombatPhysics(
         COMBAT_TUNING.hoverVyMax,
       );
     },
+    stall() {
+      stallLeft = COMBAT_TUNING.hoverStallSec;
+    },
     hovering(move, u) {
       if (move?.state !== 'AIR_COMBO') return false;
-      return !move.slam || u < move.anticipationEnd;
+      if (move.slam) return u < move.anticipationEnd;
+      // A whiff drops out of the float once the kick is spent.
+      return stallLeft > 0 || u < (move.hit?.activeWindow[1] ?? 0);
     },
     applyStunt(dt, move, u, yawRate) {
+      stallLeft = Math.max(0, stallLeft - dt);
       const bankTarget =
         move && !reducedMotion
           ? -THREE.MathUtils.clamp(
@@ -146,6 +155,7 @@ export function createCombatPhysics(
       current.set(0, 0, 0);
       settle.set(0, 0, 0);
       bank = 0;
+      stallLeft = 0;
       setSnap(true);
     },
   };

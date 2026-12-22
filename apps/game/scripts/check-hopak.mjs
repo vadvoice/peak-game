@@ -143,6 +143,73 @@ try {
     }
     assert.ok(root.quaternion.angleTo(new THREE.Quaternion()) < 0.01);
   }
+  // Kicks connect once per swing, only in the active window, only in the arc.
+  {
+    const { createCombatSystem } = await vite.ssrLoadModule(
+      '/src/combat/CombatSystem.ts',
+    );
+    const { createPhysicsWorld } = await vite.ssrLoadModule(
+      '/src/physics/world.ts',
+    );
+    const { Layers, groups } = await vite.ssrLoadModule('/src/physics/layers.ts');
+    const physics = await createPhysicsWorld();
+    const { rapier, world } = physics;
+    const unit = (z) => {
+      const body = world.createRigidBody(
+        rapier.RigidBodyDesc.fixed().setTranslation(0, 1, z),
+      );
+      const collider = world.createCollider(
+        rapier.ColliderDesc.capsule(0.4, 0.3).setCollisionGroups(
+          groups(Layers.DUMMY, 0xffff),
+        ),
+        body,
+      );
+      const hits = [];
+      return {
+        team: 'hostile',
+        alive: true,
+        collider,
+        hits,
+        flashMaterials: [],
+        position: () => body.translation(),
+        takeHit(hit) {
+          hits.push(hit);
+          return { hit: true, killed: false };
+        },
+      };
+    };
+    const front = unit(1.2);
+    const behind = unit(-1);
+    world.step();
+    const system = createCombatSystem(physics);
+    const emitted = [];
+    const events = { push: (ev) => emitted.push(ev) };
+    const swing = (move) => {
+      const at = [];
+      system.beginSwing();
+      for (let i = 0; i < 100; i += 1) {
+        const n = system.sweep(
+          move, i / 100, (i + 1) / 100, 0, 1, 0, 0, [front, behind], events,
+        );
+        if (n > 0) at.push((i + 1) / 100);
+      }
+      return at;
+    };
+    const kick = COMBO_MOVES.hopakKick;
+    const at = swing(kick);
+    assert.equal(front.hits.length, 1);
+    assert.equal(behind.hits.length, 0);
+    assert.equal(front.hits[0].damage, kick.hit.damage);
+    assert.ok(
+      at[0] >= kick.hit.activeWindow[0] && at[0] <= kick.hit.activeWindow[1],
+    );
+    assert.equal(emitted.length, 1);
+    swing(COMBO_MOVES.hopakSweep);
+    assert.equal(front.hits.length, 2);
+    assert.equal(behind.hits.length, 1);
+    swing(COMBO_MOVES.vault);
+    assert.equal(front.hits.length, 2);
+  }
   console.log('hopak check ok');
 } finally {
   await vite.close();
