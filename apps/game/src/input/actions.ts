@@ -1,6 +1,6 @@
 import { CONFIG } from '@peak/game-config';
 
-/** Action map: Move, Sprint, Jump, Look, Zoom, Shove, Orders, Horn, Dash. */
+/** Action map: Move, Sprint, Jump, Look, Zoom, Shove, Kick, Orders, Horn, Dash. */
 
 export type MoveAxes = { x: number; z: number };
 
@@ -15,6 +15,7 @@ export class InputActions {
   zoomDelta = 0;
   private pointerLocked = false;
   private shovePressed = false;
+  private kickPressed = false;
   private jumpPressed = false;
   private orderFollowPressed = false;
   private orderHoldPressed = false;
@@ -35,6 +36,7 @@ export class InputActions {
     window.addEventListener('keyup', this.onKeyUp);
     canvas.addEventListener('click', this.requestPointerLock);
     canvas.addEventListener('mousedown', this.onMouseDown);
+    canvas.addEventListener('contextmenu', this.onContextMenu);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
     document.addEventListener('mousemove', this.onMouseMove);
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
@@ -46,6 +48,7 @@ export class InputActions {
     window.removeEventListener('keyup', this.onKeyUp);
     this.canvas.removeEventListener('click', this.requestPointerLock);
     this.canvas.removeEventListener('mousedown', this.onMouseDown);
+    this.canvas.removeEventListener('contextmenu', this.onContextMenu);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     document.removeEventListener('mousemove', this.onMouseMove);
     this.canvas.removeEventListener('wheel', this.onWheel);
@@ -106,6 +109,15 @@ export class InputActions {
     return false;
   }
 
+  /** Hopak kick — RMB while locked, or Q anytime. */
+  consumeKick(): boolean {
+    if (this.kickPressed) {
+      this.kickPressed = false;
+      return true;
+    }
+    return false;
+  }
+
   consumeOrderFollow(): boolean {
     if (this.orderFollowPressed) {
       this.orderFollowPressed = false;
@@ -157,6 +169,7 @@ export class InputActions {
     return (
       this.jumpPressed ||
       this.shovePressed ||
+      this.kickPressed ||
       this.interactPressed ||
       this.hornPressed ||
       this.orderFollowPressed ||
@@ -242,6 +255,7 @@ export class InputActions {
       }
     }
     if (e.code === 'KeyF') this.shovePressed = true;
+    if (e.code === 'KeyQ') this.kickPressed = true;
     if (e.code === 'Digit1' || e.code === 'Numpad1') {
       this.orderFollowPressed = true;
     }
@@ -289,7 +303,13 @@ export class InputActions {
   };
 
   private readonly onMouseDown = (e: MouseEvent): void => {
-    if (e.button === 0 && this.pointerLocked) this.shovePressed = true;
+    if (!this.pointerLocked) return;
+    if (e.button === 0) this.shovePressed = true;
+    if (e.button === 2) this.kickPressed = true;
+  };
+
+  private readonly onContextMenu = (e: MouseEvent): void => {
+    e.preventDefault();
   };
 
   private readonly onMouseMove = (e: MouseEvent): void => {

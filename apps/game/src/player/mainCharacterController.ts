@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import {
+  COMBAT_TUNING,
   CONFIG,
+  type CombatContext,
+  type CombatState,
   type HeroGestureKind,
   type MeleeCycleStep,
   type MeleeCycleStepId,
@@ -31,8 +34,11 @@ import {
 import type { InputActions } from '../input/actions';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
+import { createCombatAnimator } from './CombatAnimator';
+import { createCombatPhysics } from './CombatPhysics';
 import {
   createHeroDash,
+  dodgeClipForDash,
   type DashCameraLead,
 } from './dash';
 import { createHeroJump } from './jump';
@@ -58,6 +64,7 @@ import {
   type CharacterAnimator,
   type CharacterClips,
   type LocoRelative,
+  type OneShotName,
 } from '../units/characterAnimator';
 import { applyMainCharacterIdentity } from '../units/mainCharacterAccent';
 import {
@@ -143,6 +150,8 @@ export type MainCharacter = Damageable & {
   weaponBlade: () => WeaponBlade | null;
   meleePhase: () => StrikePhase;
   meleeStepId: () => MeleeCycleStepId | null;
+  /** Hopak kick machine (`IDLE` when no kick / vault is live). */
+  combatState: () => CombatState;
   /**
    * Plant → KayKit command clip → recover. `onPeak` fires once at the gesture
    * peak (squad hear / juice / SFX). Returns false if a committed verb is live.
@@ -291,6 +300,17 @@ export async function createMainCharacter(
   const jump = createHeroJump();
   const melee = createHeroMelee(() => weaponKind === 'heavy');
   const command = createHeroCommandVerb();
+  const combat = createCombatAnimator(animator);
+  const combatPhysics = createCombatPhysics(
+    controller,
+    visualRoot,
+    reducedMotion,
+  );
+  const combatCtx: CombatContext = { grounded: true, canStart: false };
+  let vaultClip: OneShotName = 'dodgeForward';
+  /** World dodge direction, captured at the press. */
+  let vaultX = 0;
+  let vaultZ = 1;
   let restActivity: RestActivity | null = null;
   let campStandUpLeft = 0;
   const forward = new THREE.Vector3();
@@ -399,6 +419,16 @@ export async function createMainCharacter(
     });
   };
 
+  const cancelCombat = (): void => {
+    combat.cancel();
+    combatPhysics.end();
+  };
+
+  const resetCombat = (): void => {
+    combat.cancel();
+    combatPhysics.reset();
+  };
+
   const noteMeleeClip = (): void => {
     melee.noteClipTime(animator.fullClipTime());
   };
@@ -449,7 +479,7 @@ export async function createMainCharacter(
     takeHit(hit: MeleeHit): HitResult {
       const dashIFrames =
         dash.phase() === 'windup' || dash.phase() === 'burst';
-      if (!alive || downed || hit.damage <= 0 || iFrames > 0 || dashIFrames) {
+      if (!alive || downed || hit.damage <= 0 || iFrames > 0 || dashIFrames || combat.invulnerable()) {
         return NO_HIT;
       }
       hp = Math.max(0, hp - hit.damage);
@@ -478,6 +508,7 @@ export async function createMainCharacter(
         melee.reset();
         combo.reset();
         command.interrupt(true);
+        resetCombat();
         motion.setDashOverlay('idle');
         const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
         animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
@@ -487,6 +518,7 @@ export async function createMainCharacter(
         dash.interrupt();
         motion.setDashOverlay('idle');
       }
+      if (combat.active()) cancelCombat();
       if (jump.active()) jump.reset();
       if (melee.active()) {
         melee.reset();
@@ -512,6 +544,7 @@ export async function createMainCharacter(
         melee.reset();
         combo.reset();
         command.reset();
+        resetCombat();
         loco.reset();
         clayRig.reset();
         return;
@@ -555,7 +588,15 @@ export async function createMainCharacter(
         knockVz = 0;
       }
 
-      if (!dash.active()) {
+      if (combat.active()) {
+        const axes = input.consumeDash();
+        if (axes) {
+          vaultX = Math.cos(cameraYaw) * axes.x + Math.sin(cameraYaw) * axes.z;
+          vaultZ = -Math.sin(cameraYaw) * axes.x + Math.cos(cameraYaw) * axes.z;
+          vaultClip = dodgeClipForDash(yaw, vaultX, vaultZ);
+          combat.press('dodge');
+        }
+      } else if (!dash.active()) {
         const canDash =
           dash.cooldownRemaining() <= 0 &&
           !melee.blocksDash() &&
@@ -646,7 +687,8 @@ export async function createMainCharacter(
           dash.active() ||
           jump.blocksMove() ||
           melee.active() ||
-          command.active()
+          command.active() ||
+          combat.active()
         ) {
           melee.bufferPress(stickNow.x, stickNow.z);
           return;
@@ -668,7 +710,8 @@ export async function createMainCharacter(
       if (
         !melee.active() &&
         melee.clock.buffered() &&
-        !command.active()
+        !command.active() &&
+        !combat.active()
       ) {
         const began = melee.consumeBufferedBegin(
           weaponDurationScale,
@@ -741,6 +784,57 @@ export async function createMainCharacter(
       const dashDir = dash.dir();
       const airDashTick = loco.tickAirDash(dt);
       const airDashing = airDashTick.active;
+
+      if (input.consumeKick()) combat.press('attack');
+      if (
+        combat.state() === 'GROUND_COMBO' &&
+        controller.computedGrounded() &&
+        input.consumeJump()
+      ) {
+        combat.press('jump');
+      }
+      combatCtx.grounded = controller.computedGrounded();
+      combatCtx.canStart =
+        !dashing &&
+        !airDashing &&
+        !melee.active() &&
+        !command.active() &&
+        !jump.blocksDash();
+      const combatTick = combat.tick(dt, combatCtx, vaultClip);
+      if (combatTick.ended) combatPhysics.end();
+      const hopak = combat.move();
+      const hopakU = combat.progress();
+      if (hopak && combatTick.began) {
+        // A saber settle may still be driving the full-body action.
+        if (combo.active()) combo.reset();
+        const vaulting = hopak.state === 'VAULT';
+        const fx = Math.sin(yaw);
+        const fz = Math.cos(yaw);
+        combatPhysics.begin(
+          hopak,
+          vaulting ? vaultX * fz - vaultZ * fx : 0,
+          vaulting ? vaultX * fx + vaultZ * fz : 1,
+        );
+        // Kill carried run speed so the lunge distance is the authored one.
+        loco.tickPlanar({
+          dt,
+          desiredX: 0,
+          desiredZ: 0,
+          maxSpeed: 0,
+          grounded: combatCtx.grounded,
+          locked: true,
+        });
+        lastMoveX = 0;
+        lastMoveZ = 0;
+        if (hopak.state === 'AIR_COMBO') {
+          jumpCutArmed = false;
+          verticalVelocity = combatPhysics.hoverEntryVy(verticalVelocity);
+        }
+      }
+      const hopakLaunch = !!hopak?.launchesAirborne && combatTick.strikeBegan;
+      if (hopak?.slam && combatTick.strikeBegan && !combatCtx.grounded) {
+        verticalVelocity = -COMBAT_TUNING.slamVelocity;
+      }
       const jumpPlanted = jump.blocksMove();
       const meleePlanted = melee.blocksMove();
       const commandPlanted = command.blocksMove();
@@ -752,7 +846,8 @@ export async function createMainCharacter(
         airDashing ||
         jumpPlanted ||
         meleePlanted ||
-        commandPlanted
+        commandPlanted ||
+        hopak
           ? { x: 0, z: 0 }
           : input.getMove();
       const speed = input.sprint
@@ -762,7 +857,21 @@ export async function createMainCharacter(
       forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
       // Body faces camera (strafe/back/dodge read); hold yaw on damage beats.
-      if (melee.linking()) {
+      if (hopak) {
+        // Aim the kick during windup only; the strike commits its line.
+        if (hopak.state !== 'VAULT' && hopakU < hopak.anticipationEnd) {
+          moveDir
+            .set(0, 0, 0)
+            .addScaledVector(forward, -stickNow.z)
+            .addScaledVector(right, stickNow.x);
+          if (moveDir.lengthSq() < 1e-6) moveDir.copy(forward);
+          easeYawToward(
+            Math.atan2(moveDir.x, moveDir.z),
+            dt,
+            COMBAT_TUNING.turnRate,
+          );
+        }
+      } else if (melee.linking()) {
         applyAimAssist(hostiles);
       } else if (!melee.locksYaw()) {
         easeYawToward(
@@ -772,7 +881,27 @@ export async function createMainCharacter(
         );
       }
 
-      if (airDashing) {
+      let hopakX = 0;
+      let hopakZ = 0;
+      if (hopak) {
+        const lunge = combatPhysics.lunge(
+          hopak,
+          combat.prevProgress(),
+          hopakU,
+        );
+        const vaulting = hopak.state === 'VAULT';
+        moveDir.set(
+          vaulting ? vaultX : Math.sin(yaw),
+          0,
+          vaulting ? vaultZ : Math.cos(yaw),
+        );
+        hopakX = moveDir.x * lunge;
+        hopakZ = moveDir.z * lunge;
+        horizontalSpeed = lunge / Math.max(dt, 1e-5);
+        locoLocalX = 0;
+        locoLocalZ = 0;
+        forwardAccel = 0;
+      } else if (airDashing) {
         const ad = loco.airDashDir();
         moveDir.set(ad.x, 0, ad.z);
         horizontalSpeed = airDashTick.speed;
@@ -862,6 +991,7 @@ export async function createMainCharacter(
         !airDashing &&
         !melee.active() &&
         !command.active() &&
+        !hopak &&
         loco.jumpBuffer() > 0;
       if (canGroundJump && jump.phase() === 'idle' && grounded) {
         const began = jump.tryBegin(clips.jumpStart.duration);
@@ -927,11 +1057,18 @@ export async function createMainCharacter(
         loco.emitJump(false, body.translation(), events);
         pushFootDust(events, 2);
       }
+      if (hopakLaunch) {
+        jump.enterAir();
+        loco.markJumped();
+        jumpCutArmed = false;
+        verticalVelocity = COMBAT_TUNING.launchVelocity;
+        motion.impulseJump();
+      }
       if (jumpCutArmed && verticalVelocity > 0 && !input.jumpHeld) {
         verticalVelocity *= CONFIG.player.tactile.jumpCutMul;
         jumpCutArmed = false;
       }
-      if (jumpTick.enteredAir) {
+      if (jumpTick.enteredAir && !hopak) {
         animator.setActivity('jumpIdle');
       }
       if (jumpTick.enteredLand) {
@@ -948,10 +1085,15 @@ export async function createMainCharacter(
         // Suspend vertical gravity for the air-dodge burst.
       } else if (grounded && !jump.airborne()) {
         verticalVelocity = Math.min(verticalVelocity, 0);
-      } else if ((!grounded || jump.airborne()) && !jumpTick.launch) {
+      } else if (
+        (!grounded || jump.airborne()) &&
+        !jumpTick.launch &&
+        !hopakLaunch
+      ) {
         const rise = CONFIG.player.jump.airGravity;
-        const g =
-          verticalVelocity < 0
+        const g = combatPhysics.hovering(hopak, hopakU)
+          ? rise * COMBAT_TUNING.hoverGravityMul
+          : verticalVelocity < 0
             ? rise * CONFIG.player.tactile.fallGravityMul
             : rise;
         verticalVelocity += g * dt;
@@ -966,6 +1108,10 @@ export async function createMainCharacter(
         desired.x = ad.x * airDashTick.speed * dt + knockVx * dt;
         desired.y = verticalVelocity * dt;
         desired.z = ad.z * airDashTick.speed * dt + knockVz * dt;
+      } else if (hopak) {
+        desired.x = hopakX + knockVx * dt;
+        desired.y = verticalVelocity * dt;
+        desired.z = hopakZ + knockVz * dt;
       } else if (jump.blocksMove()) {
         desired.x = knockVx * dt;
         desired.y = verticalVelocity * dt;
@@ -1001,6 +1147,11 @@ export async function createMainCharacter(
       }
 
       const groundedNow = controller.computedGrounded();
+      if (groundedNow && hopak && jump.airborne()) {
+        // Slams and rolls ride through touchdown; air kicks yield to Jump_Land.
+        if (combat.noteLanded()) jump.reset();
+        else combatPhysics.end();
+      }
       const landTick = jump.noteGrounded(groundedNow);
       if (landTick.enteredLand) {
         animator.playFull('jumpLand', {
@@ -1011,7 +1162,7 @@ export async function createMainCharacter(
       if (wasGrounded && !groundedNow && jump.phase() === 'idle') {
         jump.enterAir();
         loco.noteLeftGround(false);
-        animator.setActivity('jumpIdle');
+        if (!hopak) animator.setActivity('jumpIdle');
       }
       let landedNow = false;
       let impactSpeed = 0;
@@ -1054,7 +1205,7 @@ export async function createMainCharacter(
         impactSpeed,
       });
 
-      if (jump.phase() === 'air' && !melee.active()) {
+      if (jump.phase() === 'air' && !melee.active() && !combat.active()) {
         animator.setActivity('jumpIdle');
       }
 
@@ -1064,7 +1215,8 @@ export async function createMainCharacter(
       prevYaw = yaw;
       motion.update(dt, {
         speed: horizontalSpeed,
-        yawRate,
+        // Kicks bank in `combatPhysics`, airborne included.
+        yawRate: hopak ? 0 : yawRate,
         grounded: groundedNow,
         sprinting:
           !dashing &&
@@ -1072,12 +1224,14 @@ export async function createMainCharacter(
           !jump.blocksMove() &&
           !melee.active() &&
           !command.active() &&
+          !hopak &&
           input.sprint &&
           horizontalSpeed > 0.5,
         stance: 'follow',
         accel: forwardAccel,
         vy: verticalVelocity,
       });
+      combatPhysics.applyStunt(dt, combat.move(), hopakU, yawRate);
       const turnDust = motion.consumeDust();
       if (turnDust !== 0) pushFootDust(events, turnDust);
     },
@@ -1094,10 +1248,11 @@ export async function createMainCharacter(
     weaponBlade: () => weaponBlade,
     meleePhase: () => melee.phase(),
     meleeStepId: () => melee.currentStep()?.id ?? null,
+    combatState: () => combat.state(),
     beginCommandGesture(kind, onPeak) {
       if (!alive || downed) return false;
       if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) return false;
-      if (dash.active() || melee.active() || jump.active() || command.active()) {
+      if (dash.active() || melee.active() || jump.active() || command.active() || combat.active()) {
         return false;
       }
       if (!controller.computedGrounded()) return false;
@@ -1121,11 +1276,11 @@ export async function createMainCharacter(
     },
     commandGestureActive: () => command.active(),
     playPickup() {
-      if (!alive || downed || command.active()) return;
+      if (!alive || downed || command.active() || combat.active()) return;
       animator.playFull('pickup', { fadeIn: 0.05, fadeOut: 0.12 });
     },
     playInteract() {
-      if (!alive || downed || command.active()) return;
+      if (!alive || downed || command.active() || combat.active()) return;
       animator.playFull('interact', { fadeIn: 0.05, fadeOut: 0.12 });
     },
     setRestActivity(name) {
@@ -1208,6 +1363,7 @@ export async function createMainCharacter(
         melee.reset();
         combo.reset();
         command.reset();
+        resetCombat();
         motion.setDashOverlay('idle');
       prevYaw = 0;
       wasGrounded = true;
