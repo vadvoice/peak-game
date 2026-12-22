@@ -21,6 +21,8 @@ export type ActionBar = {
   flash: (id: ActionSlotId) => void;
   setInteractAvailable: (available: boolean) => void;
   setPointerLockHint: (visible: boolean) => void;
+  /** Hide the orders group (Form Up / Hold / Charge) when there is no squad. */
+  setSquadVisible: (visible: boolean) => void;
 };
 
 type SlotDef = {
@@ -104,6 +106,9 @@ export function createActionBar(parent: HTMLElement): ActionBar {
   const sweeps = new Map<'dash' | 'horn', HTMLElement>();
   const cdText = new Map<'dash' | 'horn', HTMLElement>();
 
+  const orderSlots: HTMLElement[] = [];
+  let ordersGap: HTMLElement | null = null;
+
   let lastGroup: SlotDef['group'] | null = null;
   for (const def of SLOTS) {
     if (lastGroup && lastGroup !== def.group) {
@@ -111,6 +116,7 @@ export function createActionBar(parent: HTMLElement): ActionBar {
       gap.className = 'action-slot-gap';
       gap.setAttribute('aria-hidden', 'true');
       tray.appendChild(gap);
+      if (lastGroup === 'orders') ordersGap = gap;
     }
     lastGroup = def.group;
 
@@ -118,6 +124,7 @@ export function createActionBar(parent: HTMLElement): ActionBar {
     slot.className = 'action-slot';
     slot.dataset.id = def.id;
     slot.title = `${def.label} (${def.key})`;
+    if (def.group === 'orders') orderSlots.push(slot);
 
     const icon = document.createElement('img');
     icon.className = 'action-slot-icon';
@@ -212,6 +219,10 @@ export function createActionBar(parent: HTMLElement): ActionBar {
     },
     setPointerLockHint(visible) {
       lockHint.classList.toggle('is-hidden', !visible);
+    },
+    setSquadVisible(visible) {
+      for (const slot of orderSlots) slot.hidden = !visible;
+      if (ordersGap) ordersGap.hidden = !visible;
     },
   };
 }

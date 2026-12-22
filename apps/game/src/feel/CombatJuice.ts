@@ -4,8 +4,8 @@ import type { FollowCamera } from '../camera/followCamera';
 import type { CombatEvent } from '../combat/events';
 import type { Damageable } from '../combat/melee';
 import type { Enemy } from '../units/enemy';
-import { sampleWeaponBladeWorld, type WeaponBlade } from '../units/weapon';
-import { createBladeSmear } from './bladeSmear';
+import type { WeaponBlade } from '../units/weapon';
+import { type BladeSmear, createBladeSmear } from './bladeSmear';
 import type { ImpactEvent, JuiceSystem } from './juice';
 
 /**
@@ -23,7 +23,7 @@ export type CombatJuice = {
     ev: Extract<CombatEvent, { kind: 'groundBurst' }>,
     nearness: number,
   ) => void;
-  /** Call after every `syncMesh`: trail and glints follow this frame's pose. */
+  /** Call after every `syncMesh`: trails and tells follow this frame's pose. */
   update: (
     dt: number,
     blade: WeaponBlade | null,
@@ -34,10 +34,6 @@ export type CombatJuice = {
 
 const STAR_CORE = new THREE.Color(0xfffbe6);
 const STAR_TIP = new THREE.Color(0xff9a2e);
-/** Over 1 so the middle burns white through any tint. */
-const GLINT_CORE = new THREE.Color(3, 3, 3);
-const GLINT_TIP = new THREE.Color(1, 1, 1);
-const GLINT_SPIN = 5;
 const KICK_TRAIL_COLOR = 0xffd9a0;
 const STAR_DRAG = 5;
 const STAR_GRAVITY = 9;
@@ -65,8 +61,6 @@ const _pos = new THREE.Vector3();
 const _quat = new THREE.Quaternion();
 const _roll = new THREE.Quaternion();
 const _scale = new THREE.Vector3();
-const _grip = new THREE.Vector3();
-const _color = new THREE.Color();
 const _forward = new THREE.Vector3(0, 0, 1);
 
 /** Fixed-size instanced pool. Live particles are packed at the front. */
@@ -210,28 +204,12 @@ export function createCombatJuice(
     cfg.starPool,
   );
   stars.mesh.renderOrder = 14;
-  const glints = new THREE.InstancedMesh(
-    starGeometry(4, 0.16, GLINT_CORE, GLINT_TIP),
-    new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      transparent: true,
-      // A raised weapon is often behind its owner; the tell must still read.
-      depthTest: false,
-      depthWrite: false,
-    }),
-    COMBAT_TUNING.telegraph.glintPool,
-  );
-  glints.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  glints.setColorAt(0, GLINT_TIP);
-  glints.frustumCulled = false;
-  glints.raycast = () => {};
-  glints.userData.skipCameraCollision = true;
-  glints.renderOrder = 14;
-  glints.count = 0;
-  scene.add(stars.mesh, glints);
-  let glintSpin = 0;
+  // One smear per hostile showing a tell; slots are reused frame to frame.
+  const tellSmears: BladeSmear[] = [];
+  for (let i = 0; i < COMBAT_TUNING.telegraph.tellPool; i++) {
+    tellSmears.push(createBladeSmear(scene, COMBAT_TUNING.telegraph.color));
+  }
+  scene.add(stars.mesh);
 
   const impact: ImpactEvent = {
     x: 0,
@@ -303,29 +281,25 @@ export function createCombatJuice(
       trail.update(dt);
       stars.update(dt, STAR_DRAG, STAR_GRAVITY, camera.quaternion);
 
-      const tell = COMBAT_TUNING.telegraph;
-      glintSpin += GLINT_SPIN * dt;
-      _roll.setFromAxisAngle(_forward, glintSpin);
-      _quat.copy(camera.quaternion).multiply(_roll);
       let n = 0;
       for (const h of hostiles) {
-        if (h.tell <= 0 || !h.tellBlade || n === tell.glintPool) continue;
-        sampleWeaponBladeWorld(h.tellBlade, _grip, _pos);
-        _matrix.compose(_pos, _quat, _scale.setScalar(tell.glintM * h.tell));
-        glints.setMatrixAt(n, _matrix);
-        glints.setColorAt(n, _color.setHex(tell.archetypes[h.archetype].color));
+        if (h.tell <= 0 || !h.tellBlade || n === tellSmears.length) continue;
+        // shortcut: a slot follows its index, so a hostile leaving mid-tell can hand its trail to the next; upgrade to a per-hostile map if that reads wrong.
+        const s = tellSmears[n]!;
+        s.setActive(true);
+        s.setStrength(h.tell);
+        s.sample(h.tellBlade);
         n += 1;
       }
-      glints.count = n;
-      if (n > 0) {
-        glints.instanceMatrix.needsUpdate = true;
-        glints.instanceColor!.needsUpdate = true;
+      for (let i = 0; i < tellSmears.length; i++) {
+        if (i >= n) tellSmears[i]!.setActive(false);
+        tellSmears[i]!.update(dt);
       }
     },
     clear() {
       trail.clear();
       stars.clear();
-      glints.count = 0;
+      for (const s of tellSmears) s.clear();
     },
   };
 }

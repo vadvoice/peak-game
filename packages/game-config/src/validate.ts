@@ -1535,6 +1535,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(hp.respawnInvulnSec >= 0 && hp.respawnInputDelaySec >= 0)) {
     fail('hp respawnInvulnSec/respawnInputDelaySec must be >= 0');
   }
+  if (!(hp.hudHideDelaySec >= 0 && hp.hudFadeSec >= 0)) {
+    fail('hp hudHideDelaySec/hudFadeSec must be >= 0');
+  }
 
   if (!(fog.density >= 0)) fail('fog.density must be >= 0');
   if (!(atmosphere.fogDensity >= 0)) fail('atmosphere.fogDensity must be >= 0');

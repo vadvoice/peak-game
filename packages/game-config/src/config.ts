@@ -1265,6 +1265,8 @@ export const CONFIG = {
     regenDelaySec: 6,
     respawnInvulnSec: 1.5,
     respawnInputDelaySec: 0.8,
+    hudHideDelaySec: 3,
+    hudFadeSec: 0.4,
   },
   fog: {
     color: 0xc9a66a,

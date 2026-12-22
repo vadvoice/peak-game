@@ -323,6 +323,7 @@ async function boot(): Promise<void> {
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
+  actionBar.setSquadVisible(squad.allies.length > 0);
   const feedback = createCombatFeedback({
     hero: mainCharacter,
     juice,
@@ -759,6 +760,7 @@ async function boot(): Promise<void> {
               hireBusy = false;
               hirePendingAnim = null;
               if (result === 'hired') {
+                actionBar.setSquadVisible(true);
                 toast.show(`Hired! (${squad.allies.length} allies)`);
                 playHireConfirm();
               } else {
@@ -997,7 +999,7 @@ async function boot(): Promise<void> {
     });
 
     mainCharacter.tickDowned(dt);
-    hpHud.update(dt, mainCharacter.position(), hostiles);
+    hpHud.update(dt, hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
     if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
     hpHud.setRegenVisible(regenerating);
@@ -1069,6 +1071,7 @@ async function boot(): Promise<void> {
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
     combatText.update(dt, camera);
+    hpHud.render(camera);
     // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.
     syncSun(sun, target);
     atmosphere.update(dt);

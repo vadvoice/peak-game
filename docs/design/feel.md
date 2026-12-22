@@ -96,11 +96,11 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 
 Hetman 1H timings live in `CONFIG.combat.meleeCycle.hero1hSteps[]` (spine rows also named by `lightChain[]`); 2H timings live in `twoHandSteps[]` (windup **220–280 ms**, except 2H `spin2h` **390 ms** so the long clip stays ≤ 3×; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap windup / active. After active, a buffered 1H press enters the link (`cancelAt` marks link entry); 1 s idle resets the 1H graph and the 2H last-clip lock.
 
-**Enemy tell:** each string beat coils from `t=0`; a weapon-tip glint swells from 30% to 70% of that step’s `windupMs` (opener **260–400 ms**) and holds until the strike. Reaction window is the full wind-up.
+**Enemy tell:** each string beat coils from `t=0`; the blade heats and a warm smear trails it, both ramping from 30% to 70% of that step’s `windupMs` (opener **260–400 ms**) and holds until the strike. Reaction window is the full wind-up.
 
 **Swipe VFX (runtime)**
 
-Hero strike window draws a warm blade-tip smear from grip/tip samples. No gold ground sector. Whoosh on `swing` and hit juice/SFX stay. Hostile tell is the coil + weapon-tip glint. The ground life ring stays HP.
+Hero strike window draws a warm blade-tip smear from grip/tip samples. No gold ground sector. Whoosh on `swing` and hit juice/SFX stay. Hostile tell is the coil + weapon-tip glint. Hostile HP is the overhead bar only; no ground ring.
 
 **Impact hierarchy (do not start every channel on frame 0):** frame 0 — knockback, hitstop, hit flash, impact SFX, shake peak; following frames — sparks, expanding ring, splat.
 

@@ -193,20 +193,23 @@ export const COMBAT_TUNING = {
   /** Air kick connects: hero and target both float this long. */
   hoverStallSec: 0.28,
   death: { knockback: 7, launchVy: 5 },
-  /** Hostile tell: a glint swells on the weapon tip; the opener freezes at its peak. */
+  /** Hostile tell: the blade heats and a warm smear trails it; the opener freezes at its peak. */
   telegraph: {
     /** Windup fraction where the opener freezes. */
     pauseAt: 0.7,
-    /** Windup fraction where the glint appears; full size at `pauseAt`. */
+    /** Windup fraction where the tell starts; full strength at `pauseAt`. */
     glintFrom: 0.3,
-    glintM: 0.55,
-    /** Hostiles that can glint at once. */
-    glintPool: 16,
+    /** Hostiles that can show a tell at once. */
+    tellPool: 16,
+    /** Blade emissive at full tell (0 = none). */
+    heat: 0.9,
+    /** One tell color for every attack; archetypes differ by timing and silhouette. */
+    color: 0xfff1d0,
     archetypes: {
-      shieldGuard: { color: 0xffb020, pauseMs: 110 },
-      twoHandBrute: { color: 0xff2a10, pauseMs: 170 },
-      lightRaider: { color: 0x2fc4ff, pauseMs: 80 },
-    } satisfies Record<HostileArchetype, { color: number; pauseMs: number }>,
+      shieldGuard: { pauseMs: 110 },
+      twoHandBrute: { pauseMs: 170 },
+      lightRaider: { pauseMs: 80 },
+    } satisfies Record<HostileArchetype, { pauseMs: number }>,
   },
   juice: {
     /** `visualRoot` height factors; width follows as 1/sqrt(y) so volume holds. */
@@ -320,12 +323,22 @@ export const COMBAT_TUNING = {
     } satisfies Record<CombatTextType, { color: string; scale: number }>,
   },
   hud: {
-    /** Fighting hostiles inside this range can own the target bar. */
-    engageRadiusM: 7,
-    /** Last hostile struck keeps the bar this long. */
+    /** A fighting or just-struck hostile keeps its overhead bar this long after contact. */
     holdSec: 3,
-    /** Empty bar lingers after a kill. */
-    killLingerSec: 0.8,
+    /** The bar fades over the last this many seconds of holdSec. */
+    fadeSec: 0.6,
+    /** World height above the hostile's body centre where the bar floats. */
+    anchorOffsetM: 1.1,
+    /** Overhead bar thickness, px. */
+    barHeightPx: 5,
+    /** One red for every enemy bar; matches the hero HP fill. */
+    barColor: '#C43C2A',
+    /** Per-archetype bar width, so crowds read without name text. */
+    archetypeWidthPx: {
+      shieldGuard: 56,
+      twoHandBrute: 80,
+      lightRaider: 44,
+    } satisfies Record<HostileArchetype, number>,
   },
 } as const;
 
