@@ -57,8 +57,6 @@ export type ComboBeatOpts = {
   fadeSec?: number;
   fromChain?: boolean;
   side?: ComboSwingSide;
-  /** Jump-chop / last damage beat uses `finisherHitStopMs`. */
-  finisher?: boolean;
 };
 
 export type ComboLinkOpts = {
@@ -82,13 +80,12 @@ export type ComboAnimator = {
   playLink: (clip: OneShotName, opts: ComboLinkOpts) => void;
   /** Visual lunge/settle only — no damage window. */
   playSettle: (clip?: OneShotName) => void;
-  notifyHit: (finisher?: boolean) => void;
   /** Restore mixer-authored bone quats. Call before the next mixer tick. */
   undoBoneOffsets: () => void;
-  lateUpdate: (dt: number) => void;
+  /** `frozen`: hit-stop holds the mixer (`juice.isFrozen`); only the body jitters. */
+  lateUpdate: (dt: number, frozen: boolean) => void;
   progress: () => number;
   active: () => boolean;
-  hitStopping: () => boolean;
   reset: () => void;
 };
 
@@ -99,8 +96,6 @@ const FALLBACK = {
   anticipationTimeScale: 1.6,
   strikeTimeScale: 2.6,
   recoverTimeScale: 1.4,
-  hitStopMs: 40,
-  finisherHitStopMs: 65,
   anticipationDipY: -0.08,
   strikeStretch: { x: 0.92, y: 1.12, z: 1.08 },
   jitterM: 0.012,
@@ -142,8 +137,6 @@ type Envelope = {
   anticipationTimeScale: number;
   strikeTimeScale: number;
   recoverTimeScale: number;
-  hitStopMs: number;
-  finisherHitStopMs: number;
   anticipationDipY: number;
   strikeStretchX: number;
   strikeStretchY: number;
@@ -194,8 +187,6 @@ function readEnvelope(): Envelope {
       anticipationTimeScale: number;
       strikeTimeScale: number;
       recoverTimeScale: number;
-      hitStopMs: number;
-      finisherHitStopMs: number;
       anticipationDipY: number;
       anticipationLean: number;
       strikeStretch: { x?: number; y?: number; z?: number };
@@ -210,8 +201,6 @@ function readEnvelope(): Envelope {
     anticipationTimeScale?: number;
     strikeTimeScale?: number;
     recoverTimeScale?: number;
-    hitStopMs?: number;
-    finisherHitStopMs?: number;
     anticipationDipY?: number;
     anticipationLean?: number;
     strikeStretch?: { x?: number; y?: number; z?: number };
@@ -243,11 +232,6 @@ function readEnvelope(): Envelope {
     recoverTimeScale: num(
       nested.recoverTimeScale ?? cycle.recoverTimeScale,
       FALLBACK.recoverTimeScale,
-    ),
-    hitStopMs: num(nested.hitStopMs ?? cycle.hitStopMs, FALLBACK.hitStopMs),
-    finisherHitStopMs: num(
-      nested.finisherHitStopMs ?? cycle.finisherHitStopMs,
-      FALLBACK.finisherHitStopMs,
     ),
     anticipationDipY: num(
       nested.anticipationDipY ?? cycle.anticipationDipY,
@@ -361,19 +345,14 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
   const leanX = new Spring1D(0, 16);
 
   let live = false;
-  let settle = false;
   let linking = false;
   let linkStartAt = 0;
   let linkTimeScale = 1;
-  let finisherBeat = false;
   let recoverAt = 1;
   let timeScaleStart = 1;
   let side: ComboSwingSide = 'center';
   let progress01 = 0;
   let offsetsApplied = false;
-  let hitStopLeft = 0;
-  let savedMixerTimeScale = 1;
-  let mixerFrozen = false;
   let jitterX = 0;
   let jitterZ = 0;
   let appliedDip = 0;
@@ -419,31 +398,13 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
     offsetsApplied = false;
   };
 
-  const thawMixer = (): void => {
-    if (!mixerFrozen) return;
-    animator.mixer.timeScale = savedMixerTimeScale;
-    mixerFrozen = false;
-  };
-
-  const freezeMixer = (): void => {
-    if (!mixerFrozen) {
-      savedMixerTimeScale = animator.mixer.timeScale;
-      mixerFrozen = true;
-    }
-    applyTimeScale(animator, 0);
-    animator.mixer.timeScale = 0;
-  };
-
   const beginClip = (
     clip: OneShotName,
     beat: ComboBeatOpts,
-    visualSettle: boolean,
   ): void => {
     const fromChain = beat.fromChain === true;
     if (!fromChain) restoreVisual();
     undoBoneOffsets();
-    thawMixer();
-    hitStopLeft = 0;
 
     const env = readEnvelope();
     const fadeSec = beat.fadeSec ?? (fromChain ? env.chainFadeSec : 0.06);
@@ -464,9 +425,7 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
     applyTimeScale(animator, beat.timeScaleStart);
 
     live = true;
-    settle = visualSettle;
     linking = false;
-    finisherBeat = beat.finisher === true || clip === 'jumpChop';
     recoverAt = Math.max(1e-4, beat.recoverAt ?? beat.endAt);
     timeScaleStart = beat.timeScaleStart;
     side = beat.side ?? CLIP_SIDE[clip] ?? 'center';
@@ -486,12 +445,10 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
 
   return {
     playBeat(clip, beat) {
-      beginClip(clip, beat, false);
+      beginClip(clip, beat);
     },
     playLink(clip, opts) {
       undoBoneOffsets();
-      thawMixer();
-      hitStopLeft = 0;
       const fadeSec = opts.fadeSec ?? readEnvelope().chainFadeSec;
       const timeScale = opts.timeScale ?? 1;
       const playOpts: ComboPlayOpts = {
@@ -509,11 +466,9 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
       }
       applyTimeScale(animator, timeScale);
       live = true;
-      settle = false;
       linking = true;
       linkStartAt = opts.startAt;
       linkTimeScale = timeScale;
-      finisherBeat = false;
       recoverAt = Math.max(1e-4, opts.endAt - opts.startAt);
       timeScaleStart = timeScale;
       side = opts.side ?? 'center';
@@ -535,24 +490,11 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
           fromChain: live,
           fadeSec: readEnvelope().chainFadeSec,
           side: 'center',
-          finisher: false,
         },
-        true,
       );
     },
-    notifyHit(finisher = false) {
-      if (!live || settle || linking) return;
-      const env = readEnvelope();
-      if (progress01 < env.anticipationEnd || progress01 > env.hitStopEnd) {
-        return;
-      }
-      const ms =
-        finisher || finisherBeat ? env.finisherHitStopMs : env.hitStopMs;
-      hitStopLeft = Math.max(hitStopLeft, ms / 1000);
-      freezeMixer();
-    },
     undoBoneOffsets,
-    lateUpdate(dt) {
+    lateUpdate(dt, frozen) {
       const env = readEnvelope();
       torsoYaw.omega = hzToOmega(env.torsoSpringHz);
       torsoRoll.omega = hzToOmega(env.torsoSpringHz);
@@ -567,25 +509,17 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
       }
 
       const step = dt > 0 ? dt : 0;
-      if (hitStopLeft > 0) {
-        hitStopLeft = Math.max(0, hitStopLeft - step);
-        freezeMixer();
-        if (hitStopLeft <= 0) thawMixer();
-      }
-
       const clipNow = clipTimeOf(animator);
       progress01 = linking
         ? Math.min(1.25, Math.max(0, clipNow - linkStartAt) / recoverAt)
         : Math.min(1.25, clipNow / recoverAt);
 
-      if (hitStopLeft <= 0) {
-        applyTimeScale(
-          animator,
-          linking
-            ? linkTimeScale
-            : envelopeTimeScale(progress01, env, timeScaleStart),
-        );
-      }
+      applyTimeScale(
+        animator,
+        linking
+          ? linkTimeScale
+          : envelopeTimeScale(progress01, env, timeScaleStart),
+      );
 
       if (linking) {
         torsoYaw.setTarget(0);
@@ -652,9 +586,8 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
         return;
       }
 
-      if (progress01 >= 1 && hitStopLeft <= 0) {
+      if (progress01 >= 1) {
         live = false;
-        settle = false;
         restoreVisual();
         applyTimeScale(animator, 1);
         return;
@@ -731,7 +664,7 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
         visualRoot.rotation.x = appliedLean;
         jitterX = 0;
         jitterZ = 0;
-        if (hitStopLeft > 0) {
+        if (frozen) {
           const j = env.jitterM;
           jitterX = (Math.random() * 2 - 1) * j;
           jitterZ = (Math.random() * 2 - 1) * j;
@@ -782,16 +715,11 @@ export function createComboAnimator(opts: ComboAnimatorOpts): ComboAnimator {
     },
     progress: () => progress01,
     active: () => live,
-    hitStopping: () => hitStopLeft > 0,
     reset() {
       undoBoneOffsets();
-      thawMixer();
       restoreVisual();
       live = false;
-      settle = false;
       linking = false;
-      finisherBeat = false;
-      hitStopLeft = 0;
       progress01 = 0;
       applyTimeScale(animator, 1);
       torsoYaw.snap(0);

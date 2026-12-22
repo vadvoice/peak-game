@@ -103,7 +103,8 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
           result,
           false,
           'hero',
-          move,
+          hit.weight,
+          move.state !== 'GROUND_COMBO',
         );
       }
       return landed;

@@ -355,9 +355,30 @@ export async function createMainCharacter(
   const feetY = (bodyY: number): number =>
     bodyY - (capsuleHalfHeight + capsuleRadius);
 
-  const pushGroundBurst = (events: CombatEvents, force: GroundForce): void => {
+  const pushGroundBurst = (
+    events: CombatEvents,
+    force: GroundForce,
+    dirX?: number,
+    dirZ?: number,
+    power?: number,
+  ): void => {
     const t = body.translation();
-    events.push({ kind: 'groundBurst', force, x: t.x, y: feetY(t.y), z: t.z });
+    events.push({
+      kind: 'groundBurst',
+      force,
+      x: t.x,
+      y: feetY(t.y),
+      z: t.z,
+      dirX,
+      dirZ,
+      power,
+    });
+  };
+
+  const pushDashSkid = (events: CombatEvents): void => {
+    if (!controller.computedGrounded()) return;
+    const d = dash.dir();
+    pushGroundBurst(events, 'skid', d.x, d.z);
   };
 
   const pushFootDust = (
@@ -375,9 +396,13 @@ export async function createMainCharacter(
   };
 
   /** Snap to the best hostile ahead. False when none is in the cone. */
-  const applyAimAssist = (hostiles: readonly Damageable[]): boolean => {
+  const pickAimTarget = (
+    hostiles: readonly Damageable[],
+    fromYaw: number,
+  ): Damageable | null => {
     const t = body.translation();
-    const f = facing();
+    const fx = Math.sin(fromYaw);
+    const fz = Math.cos(fromYaw);
     let best: Damageable | null = null;
     let bestDot: number = CONFIG.combat.aimAssistDot;
     for (const h of hostiles) {
@@ -387,18 +412,29 @@ export async function createMainCharacter(
       const dz = p.z - t.z;
       const dist = Math.hypot(dx, dz);
       if (dist > CONFIG.combat.aimAssistRange || dist < 1e-3) continue;
-      const dot = (dx * f.x + dz * f.z) / dist;
+      const dot = (dx * fx + dz * fz) / dist;
       if (dot >= bestDot) {
         bestDot = dot;
         best = h;
       }
     }
-    if (best) {
-      const p = best.position();
-      yaw = Math.atan2(p.x - t.x, p.z - t.z);
-    }
+    return best;
+  };
+
+  const yawTo = (target: Damageable): number => {
+    const t = body.translation();
+    const p = target.position();
+    return Math.atan2(p.x - t.x, p.z - t.z);
+  };
+
+  const applyAimAssist = (hostiles: readonly Damageable[]): boolean => {
+    const best = pickAimTarget(hostiles, yaw);
+    if (best) yaw = yawTo(best);
     return best !== null;
   };
+
+  /** The body eases here during a saber windup; the strike then holds its line. */
+  let swingYaw = 0;
 
   const swingSide = (side: MeleeCycleStep['side']): ComboSwingSide =>
     side === 'left' || side === 'right' ? side : 'center';
@@ -417,13 +453,30 @@ export async function createMainCharacter(
     began: HeroMeleeCommit,
     hostiles: readonly Damageable[],
     events: CombatEvents,
+    /** World yaw of the held stick; an opener swings that way. */
+    stickYaw: number | null,
   ): void => {
     if (began.kind === 'link') {
       commitLink(began);
       return;
     }
-    // Plant first so aim-assist can snap a committed body.
-    applyAimAssist(hostiles);
+    swingYaw = (began.fromChain ? null : stickYaw) ?? yaw;
+    const aimed = pickAimTarget(hostiles, swingYaw);
+    if (aimed) {
+      swingYaw = yawTo(aimed);
+      // Long props report their centre, not their near face: no slide for those.
+      if (!aimed.smashBounds) {
+        const t = body.translation();
+        const p = aimed.position();
+        const gap =
+          Math.hypot(p.x - t.x, p.z - t.z) -
+          CONFIG.combat.strikeStandoffM -
+          began.step.stepDistanceM;
+        melee.closeGap(
+          Math.min(CONFIG.combat.strikeGapCloseM, Math.max(0, gap)),
+        );
+      }
+    }
     if (melee.usesCombo()) {
       combo.playBeat(began.clip, {
         timeScaleStart: began.timeScale,
@@ -434,7 +487,6 @@ export async function createMainCharacter(
           ? CONFIG.combat.meleeCycle.combo.chainFadeSec
           : undefined,
         side: swingSide(began.step.side),
-        finisher: began.finisher,
       });
     } else {
       combo.reset();
@@ -692,7 +744,12 @@ export async function createMainCharacter(
         ) {
           const axes = input.consumeDash();
           if (axes) {
-            loco.tryBeginAirDash(axes, cameraYaw, body.translation(), events);
+            if (
+              loco.tryBeginAirDash(axes, cameraYaw, body.translation(), events)
+            ) {
+              const ad = loco.airDashDir();
+              pushGroundBurst(events, 'airDash', -ad.x, -ad.z);
+            }
           }
         }
       }
@@ -716,18 +773,19 @@ export async function createMainCharacter(
 
       const dashBefore = dash.phase();
       const tDash = body.translation();
-      const dashSeg = dash.tick(
-        dt,
-        tDash,
-        yaw,
-        events,
-        reducedMotion,
-      ).segment;
+      const dashTick = dash.tick(dt, tDash, events);
+      const dashSeg = dashTick.segment;
       const dashPhase = dash.phase();
+      const dashStarted = dashBefore === 'windup' && dashPhase === 'burst';
+      if ((dashStarted || dashTick.wake) && controller.computedGrounded()) {
+        const d = dash.dir();
+        pushGroundBurst(events, dashStarted ? 'dash' : 'wake', -d.x, -d.z);
+      }
       if (dashPhase !== 'idle' || dashBefore !== 'idle') {
         motion.setDashOverlay(dashPhase);
       }
       if (dashBefore === 'burst' && dashPhase === 'recover') {
+        pushDashSkid(events);
         animator.releaseFullBodyOneShot(CONFIG.player.dash.recoverMs / 1000);
       }
       if (dashPhase === 'windup' || dashPhase === 'recover') {
@@ -737,6 +795,10 @@ export async function createMainCharacter(
       }
 
       const stickNow = input.getMove();
+      const stickYaw =
+        stickNow.x * stickNow.x + stickNow.z * stickNow.z > 1e-6
+          ? cameraYaw + Math.atan2(stickNow.x, stickNow.z)
+          : null;
       const tryCommit = (): void => {
         if (
           dash.active() ||
@@ -756,7 +818,7 @@ export async function createMainCharacter(
           stickNow.x,
           stickNow.z,
         );
-        if (began) commitSwing(began, hostiles, events);
+        if (began) commitSwing(began, hostiles, events, stickYaw);
       };
 
       if (input.consumeShove() && !dash.active()) {
@@ -777,14 +839,30 @@ export async function createMainCharacter(
           stickNow.x,
           stickNow.z,
         );
-        if (began) commitSwing(began, hostiles, events);
+        if (began) commitSwing(began, hostiles, events, stickYaw);
       }
 
       const meleeTick = melee.tick(dt, events);
+      if (
+        meleeTick.enteredActive &&
+        melee.currentStep()?.weight === 'heavy' &&
+        controller.computedGrounded()
+      ) {
+        const t = body.translation();
+        const f = facing();
+        events.push({
+          kind: 'groundBurst',
+          force: 'stomp',
+          x: t.x + f.x * capsuleRadius,
+          y: feetY(t.y),
+          z: t.z + f.z * capsuleRadius,
+          dirX: f.x,
+          dirZ: f.z,
+        });
+      }
       if (meleeTick.hitWindow) {
         const tHit = body.translation();
         const fHit = facing();
-        const hitsBefore = melee.clock.hitCount();
         melee.resolveHits(
           tHit,
           fHit.x,
@@ -793,14 +871,11 @@ export async function createMainCharacter(
           events,
           weaponDamageScale,
         );
-        if (melee.usesCombo() && melee.clock.hitCount() > hitsBefore) {
-          combo.notifyHit(melee.currentStep()?.clip === 'jumpChop');
-        }
       }
       if (meleeTick.linkBegin) {
         commitLink(meleeTick.linkBegin);
       } else if (meleeTick.beatBegin) {
-        commitSwing(meleeTick.beatBegin, hostiles, events);
+        commitSwing(meleeTick.beatBegin, hostiles, events, stickYaw);
       } else if (meleeTick.enteredSettle) {
         melee.startSettle();
         combo.playSettle(CONFIG.combat.meleeCycle.finisherSettleClip);
@@ -815,7 +890,7 @@ export async function createMainCharacter(
             stickNow.x,
             stickNow.z,
           );
-          if (began) commitSwing(began, hostiles, events);
+          if (began) commitSwing(began, hostiles, events, stickYaw);
         }
       }
 
@@ -880,6 +955,7 @@ export async function createMainCharacter(
           desiredX: 0,
           desiredZ: 0,
           maxSpeed: 0,
+          sprint: false,
           grounded: combatCtx.grounded,
           locked: true,
         });
@@ -954,6 +1030,8 @@ export async function createMainCharacter(
         }
       } else if (melee.linking()) {
         applyAimAssist(hostiles);
+      } else if (melee.phase() === 'windup') {
+        easeYawToward(swingYaw, dt, COMBAT_TUNING.turnRate);
       } else if (!melee.locksYaw()) {
         easeYawToward(
           Math.atan2(forward.x, forward.z),
@@ -964,6 +1042,9 @@ export async function createMainCharacter(
 
       let hopakX = 0;
       let hopakZ = 0;
+      if (hopak || airDashing || dashing || meleePlanted || commandPlanted) {
+        loco.breakSprint();
+      }
       if (hopak) {
         const lunge = combatPhysics.lunge(
           hopak,
@@ -1005,17 +1086,32 @@ export async function createMainCharacter(
           desiredX: moveDir.x,
           desiredZ: moveDir.z,
           maxSpeed: speed,
+          sprint: input.sprint,
           grounded: controller.computedGrounded(),
           locked: jumpPlanted,
         });
         horizontalSpeed = planar.speed;
+        if (planar.cue === 'sprint') {
+          const inv = 1 / planar.speed;
+          pushGroundBurst(events, 'sprint', -planar.vx * inv, -planar.vz * inv);
+        } else if (planar.cue === 'skid') {
+          // A pivot has already zeroed the velocity; last tick's still points.
+          const was = Math.hypot(lastMoveX, lastMoveZ);
+          if (was > 1e-4) {
+            pushGroundBurst(
+              events,
+              'skid',
+              lastMoveX / was,
+              lastMoveZ / was,
+              Math.min(1, was / CONFIG.player.sprintSpeed),
+            );
+          }
+        }
         lastMoveX = planar.vx;
         lastMoveZ = planar.vz;
         forwardAccel = planar.accel;
         if (planar.pivoted) {
-          const tPivot = body.translation();
-          loco.emitPivot(tPivot, events);
-          pushFootDust(events, 2);
+          loco.emitPivot(body.translation(), events);
         }
         if (horizontalSpeed > 1e-4) {
           const inv = 1 / horizontalSpeed;
@@ -1098,7 +1194,7 @@ export async function createMainCharacter(
           jumpCutArmed = true;
           verticalVelocity = CONFIG.player.jumpVelocity;
           motion.impulseJump();
-          loco.emitJump(false, body.translation(), events);
+          loco.emitJump(false, events);
           pushFootDust(events, 2);
           animator.playFull('jumpStart', {
             timeScale: began.timeScale,
@@ -1119,7 +1215,8 @@ export async function createMainCharacter(
           loco.markJumped();
           jumpCutArmed = true;
           verticalVelocity = CONFIG.player.tactile.doubleJumpVelocity;
-          loco.emitJump(true, body.translation(), events);
+          loco.emitJump(true, events);
+          pushGroundBurst(events, 'airHop');
           animator.playFull('jumpStart', {
             timeScale: began.timeScale,
             fadeIn: 0.04,
@@ -1135,7 +1232,7 @@ export async function createMainCharacter(
         loco.markJumped();
         jumpCutArmed = true;
         motion.impulseJump();
-        loco.emitJump(false, body.translation(), events);
+        loco.emitJump(false, events);
         pushGroundBurst(events, 'jump');
         pushFootDust(events, 2);
       }
@@ -1224,6 +1321,7 @@ export async function createMainCharacter(
       const phaseBeforeTravel = dash.phase();
       dash.noteTravel(mv.x, mv.z, pos, events);
       if (phaseBeforeTravel === 'burst' && dash.phase() === 'recover') {
+        pushDashSkid(events);
         motion.setDashOverlay('recover');
         animator.releaseFullBodyOneShot(CONFIG.player.dash.recoverMs / 1000);
         horizontalSpeed = 0;

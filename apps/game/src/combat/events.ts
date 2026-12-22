@@ -35,10 +35,19 @@ export type CombatEvent =
   | { kind: 'pivotTurn'; x: number; y: number; z: number }
   /** Hop launch. */
   | { kind: 'jump'; isDoubleJump: boolean }
-  /** Hero shoved off or into the ground; y is the soles. */
-  | { kind: 'groundBurst'; force: GroundForce; x: number; y: number; z: number }
-  /** Mid-air second hop puff. */
-  | { kind: 'airPuff'; x: number; y: number; z: number }
+  /** Dust kicked up by the hero or a thrown body; y is the soles. */
+  | {
+      kind: 'groundBurst';
+      force: GroundForce;
+      x: number;
+      y: number;
+      z: number;
+      /** Way the puffs fly (unit). Only bursts with an arc under 360 need it. */
+      dirX?: number;
+      dirZ?: number;
+      /** 0..1 scale on reach, size and shake; full when absent. */
+      power?: number;
+    }
   /** A swing finished its active window without touching anything. */
   | {
       kind: 'miss';
@@ -60,7 +69,7 @@ export type CombatEvent =
       role?: CombatRoleTag;
       hostileArchetype?: HostileArchetype;
       blocked?: boolean;
-      /** Hopak kicks only. */
+      /** Hero saber and kicks only. */
       weight?: HitWeight;
       /** Damage dealt to a character. */
       amount?: number;
@@ -79,7 +88,7 @@ export type CombatEvent =
       role?: CombatRoleTag;
       hostileArchetype?: HostileArchetype;
       blocked?: boolean;
-      /** Hopak kicks only. */
+      /** Hero saber and kicks only. */
       weight?: HitWeight;
       /** Damage dealt to a character. */
       amount?: number;
@@ -168,7 +177,6 @@ export type CombatEvent =
       dirX: number;
       dirZ: number;
     }
-  | { kind: 'dashGhost'; x: number; y: number; z: number; yaw: number }
   | {
       kind: 'footDust';
       x: number;

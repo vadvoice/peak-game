@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type * as THREE from 'three';
-import { CONFIG, type ComboMove, type HitReaction, type MeleeCycleStep } from '@peak/game-config';
+import { CONFIG, type HitReaction, type HitWeight, type MeleeCycleStep } from '@peak/game-config';
 import type { HostileArchetype } from '@peak/game-config';
 import type { CombatEvents, CombatRoleTag, CombatSource } from './events';
 // events.ts imports Damageable from here — keep this import type-only.
@@ -16,7 +16,7 @@ export type MeleeHit = {
   impulse: number;
   /** Heavy blows interrupt a windup and stun; ally ticks do not. */
   stagger: boolean;
-  /** Launch / hitstun of a hopak kick; replaces `impulse` when set. */
+  /** Launch / hitstun of a hero blow; units use it over `impulse`. */
   reaction?: HitReaction;
 };
 
@@ -79,7 +79,8 @@ export function emitMeleeOutcome(
   result: HitResult,
   heavy = false,
   role?: CombatRoleTag,
-  move?: ComboMove,
+  weight?: HitWeight,
+  boosted = false,
 ): void {
   if (!result.hit) return;
   const hostileArchetype = hostileArchetypeOf(target);
@@ -92,11 +93,9 @@ export function emitMeleeOutcome(
     dirX,
     dirZ,
     ...(role ? { role } : {}),
-    ...(move?.hit ? { weight: move.hit.weight } : {}),
+    ...(weight ? { weight } : {}),
     ...(result.damage ? { amount: result.damage } : {}),
-    ...(result.counter || (move && move.state !== 'GROUND_COMBO')
-      ? { boosted: true }
-      : {}),
+    ...(result.counter || boosted ? { boosted: true } : {}),
     ...(hostileArchetype ? { hostileArchetype } : {}),
     ...(result.blocked ? { blocked: true } : {}),
   };

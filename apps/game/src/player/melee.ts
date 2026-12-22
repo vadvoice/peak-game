@@ -1,4 +1,5 @@
 import {
+  COMBAT_TUNING,
   CONFIG,
   type HeroComboLink,
   type HeroComboStick,
@@ -30,7 +31,6 @@ export type HeroMeleeBegin = {
   endAt: number;
   fadeIn: number;
   fromChain: boolean;
-  finisher: boolean;
 };
 
 export type HeroMeleeLinkBegin = {
@@ -96,6 +96,8 @@ export type HeroMelee = {
   /** Drop recover after locoCancelAt so WASD / dash can take over. */
   interruptRecover: () => boolean;
   startSettle: () => void;
+  /** Extra slide spread over the rest of this windup, to reach an aimed target. */
+  closeGap: (metres: number) => void;
   /** Plant brake then strike step. Facing is unit XZ. */
   displacement: (
     dt: number,
@@ -176,6 +178,9 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   let brakeX = 0;
   let brakeZ = 0;
   let activeElapsed = 0;
+  let gapM = 0;
+  /** Windup time spent planting before the gap slide may start. */
+  let plantedFromSec = 0;
   let swingScale = 1;
   let missArmed = false;
   let activeStep: MeleeCycleStep | null = null;
@@ -344,9 +349,11 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     activeStep = step;
     cycleResetTimer = 0;
     plantLeft = fromChain ? 0 : cycle.plantMs / 1000;
+    plantedFromSec = plantLeft;
     brakeX = fromChain ? 0 : nextBrakeX;
     brakeZ = fromChain ? 0 : nextBrakeZ;
     activeElapsed = 0;
+    gapM = 0;
     swingScale = scale;
     missArmed = true;
     clipProgress = 0;
@@ -371,7 +378,6 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       endAt: step.clipRecoverAt,
       fadeIn: fromChain ? combo.chainFadeSec : 0.06,
       fromChain,
-      finisher: usesCombo() && step.clip === graph.finisher,
     };
   };
 
@@ -620,6 +626,9 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       activeStep = null;
       stringLive = false;
     },
+    closeGap(metres) {
+      gapM = metres;
+    },
     displacement(dt, facingX, facingZ) {
       if (linking && liveLink) {
         const window = linkDuration;
@@ -661,6 +670,22 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
           x: vx * dt,
           z: vz * dt,
           speed: Math.hypot(vx, vz),
+        };
+      }
+      if (phase === 'windup' && gapM > 0) {
+        const windupSec = (activeStep!.windupMs / 1000) * swingScale;
+        const from = plantedFromSec;
+        const segment = strikeStepSegment(
+          Math.max(0, clock.elapsed() - from - dt),
+          dt,
+          windupSec - from,
+          gapM,
+          cycle.stepEaseK,
+        );
+        return {
+          x: facingX * segment,
+          z: facingZ * segment,
+          speed: segment / Math.max(dt, 1e-5),
         };
       }
       if (phase === 'active') {
@@ -721,6 +746,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       const { units, props } = resolveSwingTargets(cone, targets);
       const damage =
         CONFIG.combat.saberDamage * step.damageScale * weaponDamageScale;
+      const weight = step.weight!;
       const applyHit = (target: Damageable): void => {
         if (!clock.claimHit(target)) return;
         missArmed = false;
@@ -731,6 +757,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
           dirZ: facingZ,
           impulse: CONFIG.physics.shoveImpulse,
           stagger: true,
+          reaction: COMBAT_TUNING.saber[weight],
         });
         emitMeleeOutcome(
           events,
@@ -744,6 +771,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
             step.id === 'spin2h' ||
             step.id === 'chop2h',
           'hero',
+          weight,
         );
       };
       for (const target of units) applyHit(target);
