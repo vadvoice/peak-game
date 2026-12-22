@@ -1,9 +1,20 @@
 import { CONFIG } from './config';
+import { assertComboMoves } from './CombatConfig';
 import { assertGameConfig } from './validate';
 
 assertGameConfig(CONFIG);
+assertComboMoves();
 
 export { CONFIG, partyHireableMax } from './config';
+export { COMBAT_TUNING, COMBO_MOVES } from './CombatConfig';
+export type {
+  CombatAction,
+  CombatContext,
+  CombatState,
+  ComboClip,
+  ComboMove,
+  ComboMoveId,
+} from './CombatConfig';
 export { DEV_PORTS, DEV_PORT_RANGE } from './ports';
 export type { DevPortKey } from './ports';
 export { Layers } from './layers';
