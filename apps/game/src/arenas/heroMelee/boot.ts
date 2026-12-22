@@ -279,6 +279,7 @@ export async function bootHeroMeleeArena(
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
     combatText.update(dt, camera);
+    hpHud.render(camera);
     syncSun(sun, target);
     atmosphere.update(dt);
     composer.setSunScreenRays(

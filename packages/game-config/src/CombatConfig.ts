@@ -320,12 +320,20 @@ export const COMBAT_TUNING = {
     } satisfies Record<CombatTextType, { color: string; scale: number }>,
   },
   hud: {
-    /** Fighting hostiles inside this range can own the target bar. */
-    engageRadiusM: 7,
-    /** Last hostile struck keeps the bar this long. */
+    /** A fighting or just-struck hostile keeps its overhead bar this long after contact. */
     holdSec: 3,
-    /** Empty bar lingers after a kill. */
-    killLingerSec: 0.8,
+    /** The bar fades over the last this many seconds of holdSec. */
+    fadeSec: 0.6,
+    /** World height above the hostile's body centre where the bar floats. */
+    anchorOffsetM: 1.1,
+    /** Overhead bar thickness, px. */
+    barHeightPx: 5,
+    /** Per-archetype bar width and fill, so crowds read without name text. */
+    archetypeBars: {
+      shieldGuard: { widthPx: 56, color: '#8FA3B5' },
+      twoHandBrute: { widthPx: 80, color: '#C43C2A' },
+      lightRaider: { widthPx: 44, color: '#D48420' },
+    } satisfies Record<HostileArchetype, { widthPx: number; color: string }>,
   },
 } as const;
 

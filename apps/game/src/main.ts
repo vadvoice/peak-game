@@ -1071,6 +1071,7 @@ async function boot(): Promise<void> {
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
     combatText.update(dt, camera);
+    hpHud.render(camera);
     // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.
     syncSun(sun, target);
     atmosphere.update(dt);

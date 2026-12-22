@@ -129,29 +129,32 @@ canvas {
   margin-top: 2px;
 }
 
-#target-hud {
+/* Overhead enemy bars: positioned per frame by CombatHud.render. */
+#enemy-hp-layer {
   position: fixed;
-  left: 50%;
-  top: calc(max(14px, env(safe-area-inset-top)) + 30px);
-  transform: translateX(-50%);
-  z-index: 10;
-  width: min(280px, 60vw);
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
   pointer-events: none;
-  text-align: center;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
-  opacity: 0;
-  transition: opacity 0.15s linear;
 }
 
-#target-hud.is-visible {
-  opacity: 1;
+.enemy-hp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  background: rgba(20, 14, 8, 0.65);
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  box-sizing: border-box;
 }
 
-#target-hud .hp-bar-track {
-  height: 10px;
+.enemy-hp-fill {
+  height: 100%;
+  width: 100%;
+  transition: width 0.12s linear;
 }
 
-/* Bottom-center action tray (WoW-style): orders | combat | interact */
+/* Bottom-center action tray: orders | combat | interact */
 #action-bar {
   position: fixed;
   left: 50%;
