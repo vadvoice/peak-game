@@ -3,31 +3,13 @@ import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
 import { createAttackTokens } from '../../ai/enemyBrain';
 import { resumeAudio } from '../../audio/context';
-import {
-  playHostileDeathFall,
-  playHostileMeleeImpact,
-  playHostileSwingWhoosh,
-  playHostileWindupTelegraph,
-  preloadHostileSfx,
-} from '../../audio/hostileSfx';
-import {
-  playClash,
-  playDashSkid,
-  playDashWhoosh,
-  playDeath,
-  playFootDirtWalk,
-  playHurt,
-  playLightImpact,
-  playMeleeImpact,
-  playMiss,
-  playSwingWhoosh,
-  playWindupCue,
-  preloadSfx,
-} from '../../audio/sfx';
+import { preloadHostileSfx } from '../../audio/hostileSfx';
+import { preloadSfx } from '../../audio/sfx';
 import { createFollowCamera } from '../../camera/followCamera';
 import type { Damageable } from '../../combat/melee';
-import { createCombatEvents, type CombatEvent } from '../../combat/events';
+import { createCombatEvents } from '../../combat/events';
 import { createJuiceSystem } from '../../feel/juice';
+import { createCombatFeedback } from '../../feel/combatFeedback';
 import { createCombatJuice } from '../../feel/CombatJuice';
 import { createBladeSmear } from '../../feel/bladeSmear';
 import { createDustPool } from '../../feel/dustPool';
@@ -56,12 +38,6 @@ import type { ArenaLayout } from '../config';
 import { createFlatArenaGround } from '../shared/flatGround';
 import { installArenaChrome } from './installChrome';
 import { primeArenaHostiles, respawnArenaHostiles } from './primeHostiles';
-
-function traumaFromAmp(amp: number): number {
-  const max = CONFIG.juice.shakeMaxM;
-  if (max < 1e-6 || amp <= 0) return 0;
-  return Math.sqrt(Math.min(1, amp / max));
-}
 
 /** Isolated hero melee pad — shares main-character combat with the strip. */
 export async function bootHeroMeleeArena(
@@ -132,22 +108,23 @@ export async function bootHeroMeleeArena(
   const hpHud = createCombatHud(app);
   hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const deathOverlay = createDeathOverlay(app);
-  const spawnHitText = (
-    ev: Extract<CombatEvent, { kind: 'hit' | 'kill' }>,
-  ): void => {
-    if (!ev.amount) return;
-    combatText.spawn({
-      position: ev,
-      amount: ev.amount,
-      type: ev.blocked ? 'resist' : ev.boosted ? 'weak' : 'normal',
-    });
-  };
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
+  const feedback = createCombatFeedback({
+    hero: mainCharacter,
+    juice,
+    combatJuice,
+    follow,
+    dust,
+    hpHud,
+    vignette,
+    actionBar,
+    deathOverlay,
+    combatText,
+  });
   const heroAnimDebug = createHeroAnimDebug(app);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
   let prevDashCd = 0;
-  let footSfxCd = 0;
 
   const timer = new THREE.Timer();
   timer.connect(document);
@@ -175,6 +152,7 @@ export async function bootHeroMeleeArena(
     deathOverlay.hide();
     juice.clear();
     combatJuice.clear();
+    dust.clear();
     tokens.clear();
     mainCharacter.respawn(heroSpawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
@@ -241,159 +219,8 @@ export async function bootHeroMeleeArena(
     dust.update(dt);
     vignette.update(dt);
 
-    events.drain((ev) => {
-      switch (ev.kind) {
-        case 'swing': {
-          if (ev.source === 'enemy' && ev.hostileArchetype) {
-            playHostileSwingWhoosh(ev.hostileArchetype);
-          } else if (ev.source === 'mainCharacter') {
-            playSwingWhoosh();
-            actionBar.flash('saber');
-          }
-          break;
-        }
-        case 'miss':
-          if (ev.source === 'mainCharacter') playMiss();
-          break;
-        case 'hit': {
-          if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
-          spawnHitText(ev);
-          const fromHero = ev.source === 'mainCharacter';
-          if (ev.weight) combatJuice.strike(ev, mainCharacter);
-          else {
-            juice.emitImpact({
-              x: ev.x,
-              y: ev.y,
-              z: ev.z,
-              dirX: ev.dirX,
-              dirZ: ev.dirZ,
-              tier: fromHero ? 'medium' : 'light',
-              target: ev.target,
-              attacker: fromHero ? mainCharacter : undefined,
-              playerInvolved: fromHero,
-            });
-          }
-          if (fromHero) {
-            if (!ev.weight) {
-              follow.addTrauma(
-                traumaFromAmp(CONFIG.juice.shakeMeleeAmp),
-                ev.dirX,
-                ev.dirZ,
-              );
-            }
-            playMeleeImpact();
-            playClash();
-          }
-          if (ev.target.team === 'hostile' && ev.hostileArchetype) {
-            playHostileMeleeImpact(ev.hostileArchetype, {
-              blocked: ev.blocked,
-            });
-          } else if (!fromHero) {
-            playLightImpact();
-          }
-          break;
-        }
-        case 'kill': {
-          if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
-          spawnHitText(ev);
-          if (ev.weight) combatJuice.strike(ev, mainCharacter);
-          else {
-            juice.emitImpact({
-              x: ev.x,
-              y: ev.y,
-              z: ev.z,
-              dirX: ev.dirX,
-              dirZ: ev.dirZ,
-              tier: 'kill',
-              target: ev.target,
-              attacker:
-                ev.source === 'mainCharacter' ? mainCharacter : undefined,
-              playerInvolved: ev.source === 'mainCharacter',
-            });
-          }
-          if (ev.source === 'mainCharacter') {
-            if (!ev.weight) {
-              follow.addTrauma(
-                traumaFromAmp(CONFIG.juice.shakeKillAmp),
-                ev.dirX,
-                ev.dirZ,
-              );
-            }
-            playMeleeImpact();
-            playClash();
-          }
-          if (ev.target.team === 'hostile' && ev.hostileArchetype) {
-            playHostileMeleeImpact(ev.hostileArchetype, {
-              blocked: ev.blocked,
-            });
-            playHostileDeathFall(ev.hostileArchetype);
-          }
-          break;
-        }
-        case 'windup':
-          if (ev.source === 'enemy' && ev.hostileArchetype) {
-            playHostileWindupTelegraph(ev.hostileArchetype);
-          } else {
-            playWindupCue();
-          }
-          break;
-        case 'mainCharacterHurt':
-          hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
-          vignette.pulse();
-          playHurt();
-          juice.emitImpact({
-            x: ev.x,
-            y: ev.y,
-            z: ev.z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier: 'hurt',
-            target: mainCharacter,
-            playerInvolved: true,
-          });
-          follow.addTrauma(
-            traumaFromAmp(CONFIG.juice.shakeHurtAmp),
-            ev.dirX,
-            ev.dirZ,
-          );
-          break;
-        case 'heal':
-          combatText.spawn({ position: ev, amount: ev.amount, type: 'heal' });
-          break;
-        case 'groundBurst':
-          combatJuice.groundBurst(ev);
-          break;
-        case 'mainCharacterDown':
-          hpHud.setHp(0, mainCharacter.maxHp);
-          deathOverlay.show();
-          playDeath();
-          break;
-        case 'dashStart':
-          playDashWhoosh();
-          juice.emitSmokePuff(ev.x, ev.y, ev.z, 1.15);
-          break;
-        case 'dashEnd':
-          playDashSkid();
-          juice.emitSmokePuff(ev.x, ev.y, ev.z, 0.85);
-          break;
-        case 'dashGhost':
-          juice.emitDashGhost(ev.x, ev.y, ev.z, ev.yaw);
-          break;
-        case 'footDust': {
-          dust.emit(ev.x, ev.y, ev.z, ev.count);
-          const ht = mainCharacter.body.translation();
-          const dx = ev.x - ht.x;
-          const dz = ev.z - ht.z;
-          if (footSfxCd <= 0 && dx * dx + dz * dz < 0.45 * 0.45) {
-            footSfxCd = 0.28;
-            playFootDirtWalk();
-          }
-          break;
-        }
-        default:
-          break;
-      }
-    });
+    events.drain(feedback.handle);
+    feedback.update(dt);
 
     mainCharacter.tickDowned(dt);
     hpHud.update(dt, mainCharacter.position(), hostiles);
@@ -421,7 +248,7 @@ export async function bootHeroMeleeArena(
         mainCharacter.locoFeel(),
         mainCharacter.combo.active(),
       );
-      mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt);
+      mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt, frozen);
       if (!mainCharacter.downed && mainCharacter.meleePhase() === 'active') {
         bladeSmear.setActive(true);
         bladeSmear.sample(mainCharacter.weaponBlade());

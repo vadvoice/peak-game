@@ -2,24 +2,12 @@ import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
 import { resumeAudio } from '../../audio/context';
-import {
-  playClash,
-  playDashSkid,
-  playDashWhoosh,
-  playDeath,
-  playFootDirtWalk,
-  playHorn,
-  playHurt,
-  playMeleeImpact,
-  playMiss,
-  playPropBreak,
-  playSwingWhoosh,
-  playWindupCue,
-  preloadSfx,
-} from '../../audio/sfx';
+import { playHorn, playPropBreak, preloadSfx } from '../../audio/sfx';
 import { createFollowCamera } from '../../camera/followCamera';
 import type { Damageable } from '../../combat/melee';
 import { createCombatEvents } from '../../combat/events';
+import { createCombatFeedback } from '../../feel/combatFeedback';
+import { createCombatJuice } from '../../feel/CombatJuice';
 import { createJuiceSystem } from '../../feel/juice';
 import { createBladeSmear } from '../../feel/bladeSmear';
 import { createDustPool } from '../../feel/dustPool';
@@ -47,12 +35,6 @@ import type { LabSceneConfig } from '../config';
 import { installLabChrome } from '../installChrome';
 import { placePilotProps } from './placePilotProps';
 import { createArenaStatsHud } from './statsHud';
-
-function traumaFromAmp(amp: number): number {
-  const max = CONFIG.juice.shakeMaxM;
-  if (max < 1e-6 || amp <= 0) return 0;
-  return Math.sqrt(Math.min(1, amp / max));
-}
 
 function countAwakeDynamicBodies(world: {
   forEachRigidBody: (
@@ -121,7 +103,7 @@ export async function bootDestructionLab(
     debris,
     onBlast(x, z) {
       juice.emitSmokePuff(x, 0.6, z);
-      dust.emit(x, 0.1, z, 2);
+      dust.burst({ force: 'slam', x, y: 0, z });
       playPropBreak();
       const hero = mainCharacter.body.translation();
       const dx = x - hero.x;
@@ -143,6 +125,7 @@ export async function bootDestructionLab(
   const input = new InputActions(renderer.domElement);
   const toast = createOrderToast(app);
   const bladeSmear = createBladeSmear(scene);
+  const combatJuice = createCombatJuice(scene, camera, juice, follow);
   const statsHud = createArenaStatsHud(app);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
@@ -152,10 +135,20 @@ export async function bootDestructionLab(
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
+  const feedback = createCombatFeedback({
+    hero: mainCharacter,
+    juice,
+    combatJuice,
+    follow,
+    dust,
+    hpHud,
+    vignette,
+    actionBar,
+    deathOverlay,
+  });
   const heroAnimDebug = createHeroAnimDebug(app);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
   let prevDashCd = 0;
-  let footSfxCd = 0;
 
   const timer = new THREE.Timer();
   timer.connect(document);
@@ -172,6 +165,8 @@ export async function bootDestructionLab(
   const resetArena = (): void => {
     deathOverlay.hide();
     juice.clear();
+    combatJuice.clear();
+    dust.clear();
     debris.clear();
     pilot.reset();
     mainCharacter.respawn(heroSpawn);
@@ -257,144 +252,8 @@ export async function bootDestructionLab(
     pilot.update(dt, viewer.x, viewer.z);
     vignette.update(dt);
 
-    events.drain((ev) => {
-      switch (ev.kind) {
-        case 'swing':
-          if (ev.source === 'mainCharacter') {
-            playSwingWhoosh();
-            actionBar.flash('saber');
-          }
-          break;
-        case 'miss':
-          if (ev.source === 'mainCharacter') playMiss();
-          break;
-        case 'hit': {
-          const fromHero = ev.source === 'mainCharacter';
-          juice.emitImpact({
-            x: ev.x,
-            y: ev.y,
-            z: ev.z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier: 'propHit',
-            target: ev.target,
-            attacker: fromHero ? mainCharacter : undefined,
-            playerInvolved: fromHero,
-          });
-          if (fromHero) {
-            follow.addTrauma(
-              traumaFromAmp(CONFIG.juice.shakeMeleeAmp),
-              ev.dirX,
-              ev.dirZ,
-            );
-            playMeleeImpact();
-            playClash();
-          }
-          break;
-        }
-        case 'kill':
-          juice.emitImpact({
-            x: ev.x,
-            y: ev.y,
-            z: ev.z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier: 'kill',
-            target: ev.target,
-            attacker:
-              ev.source === 'mainCharacter' ? mainCharacter : undefined,
-            playerInvolved: ev.source === 'mainCharacter',
-          });
-          if (ev.source === 'mainCharacter') {
-            follow.addTrauma(
-              traumaFromAmp(CONFIG.juice.shakeKillAmp),
-              ev.dirX,
-              ev.dirZ,
-            );
-            playMeleeImpact();
-            playClash();
-          }
-          break;
-        case 'propBreak': {
-          const fromHero = ev.source === 'mainCharacter';
-          juice.emitImpact({
-            x: ev.x,
-            y: ev.y,
-            z: ev.z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier: 'prop',
-            target: ev.target,
-            attacker: fromHero ? mainCharacter : undefined,
-            playerInvolved: fromHero,
-          });
-          if (fromHero) {
-            follow.addTrauma(
-              traumaFromAmp(CONFIG.destructibles.shakeAmp),
-              ev.dirX,
-              ev.dirZ,
-            );
-          }
-          playPropBreak();
-          dust.emit(ev.x, ev.y - 0.2, ev.z, 2);
-          break;
-        }
-        case 'windup':
-          playWindupCue();
-          break;
-        case 'mainCharacterHurt':
-          hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
-          vignette.pulse();
-          playHurt();
-          juice.emitImpact({
-            x: mainCharacter.position().x,
-            y: mainCharacter.position().y,
-            z: mainCharacter.position().z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier: 'hurt',
-            target: mainCharacter,
-            playerInvolved: true,
-          });
-          follow.addTrauma(
-            traumaFromAmp(CONFIG.juice.shakeHurtAmp),
-            ev.dirX,
-            ev.dirZ,
-          );
-          break;
-        case 'mainCharacterDown':
-          hpHud.setHp(0, mainCharacter.maxHp);
-          deathOverlay.show();
-          playDeath();
-          break;
-        case 'dashStart':
-          playDashWhoosh();
-          juice.emitSmokePuff(ev.x, ev.y, ev.z, 1.15);
-          break;
-        case 'dashEnd':
-          playDashSkid();
-          juice.emitSmokePuff(ev.x, ev.y, ev.z, 0.85);
-          break;
-        case 'dashGhost':
-          juice.emitDashGhost(ev.x, ev.y, ev.z, ev.yaw);
-          break;
-        case 'footDust': {
-          dust.emit(ev.x, ev.y, ev.z, ev.count);
-          const ht = mainCharacter.body.translation();
-          const dx = ev.x - ht.x;
-          const dz = ev.z - ht.z;
-          if (footSfxCd <= 0 && dx * dx + dz * dz < 0.45 * 0.45) {
-            footSfxCd = 0.28;
-            playFootDirtWalk();
-          }
-          break;
-        }
-        default:
-          break;
-      }
-    });
-
-    if (footSfxCd > 0) footSfxCd -= dt;
+    events.drain(feedback.handle);
+    feedback.update(dt);
 
     const regenerating = mainCharacter.tickRegen(dt);
     if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
@@ -421,7 +280,7 @@ export async function bootDestructionLab(
         mainCharacter.locoFeel(),
         mainCharacter.combo.active(),
       );
-      mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt);
+      mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt, frozen);
       if (!mainCharacter.downed && mainCharacter.meleePhase() === 'active') {
         bladeSmear.setActive(true);
         bladeSmear.sample(mainCharacter.weaponBlade());
@@ -432,6 +291,7 @@ export async function bootDestructionLab(
     }
 
     mainCharacter.syncMesh();
+    combatJuice.update(dt, mainCharacter.strikeBlade(), []);
     debris.sync();
     physicsDebug.sync();
 
