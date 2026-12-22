@@ -1,0 +1,241 @@
+{
+  "id": "house_pilot",
+  "pieces": [
+    {
+      "id": "corner_fl",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Corner_Exterior_Brick.gltf",
+      "position": [-2.0, 0.0, 3.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "corner_fr",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Corner_Exterior_Brick.gltf",
+      "position": [2.0, 0.0, 3.0],
+      "rotation": [0.0, 0.707107, 0.0, 0.707107]
+    },
+    {
+      "id": "corner_br",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Corner_Exterior_Brick.gltf",
+      "position": [2.0, 0.0, -3.0],
+      "rotation": [0.0, 1.0, 0.0, 0.0]
+    },
+    {
+      "id": "corner_bl",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Corner_Exterior_Brick.gltf",
+      "position": [-2.0, 0.0, -3.0],
+      "rotation": [0.0, -0.707107, 0.0, 0.707107]
+    },
+    {
+      "id": "front_door",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Door_Flat.gltf",
+      "position": [-1.0, 0.0, 3.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0],
+      "opening": {"min": [-0.558, 0.0, -0.35], "max": [0.558, 2.141, 0.2]}
+    },
+    {
+      "id": "front_window",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Window_Wide_Flat.gltf",
+      "position": [1.0, 0.0, 3.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "back_l",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "position": [-1.0, 0.0, -3.0],
+      "rotation": [0.0, 1.0, 0.0, 0.0]
+    },
+    {
+      "id": "back_r",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "position": [1.0, 0.0, -3.0],
+      "rotation": [0.0, 1.0, 0.0, 0.0]
+    },
+    {
+      "id": "left_0",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "position": [-2.0, 0.0, -2.0],
+      "rotation": [0.0, -0.707107, 0.0, 0.707107]
+    },
+    {
+      "id": "right_0",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "position": [2.0, 0.0, -2.0],
+      "rotation": [0.0, 0.707107, 0.0, 0.707107]
+    },
+    {
+      "id": "left_1",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Window_Wide_Flat.gltf",
+      "position": [-2.0, 0.0, 0.0],
+      "rotation": [0.0, -0.707107, 0.0, 0.707107]
+    },
+    {
+      "id": "right_1",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Window_Wide_Flat.gltf",
+      "position": [2.0, 0.0, 0.0],
+      "rotation": [0.0, 0.707107, 0.0, 0.707107]
+    },
+    {
+      "id": "left_2",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "position": [-2.0, 0.0, 2.0],
+      "rotation": [0.0, -0.707107, 0.0, 0.707107]
+    },
+    {
+      "id": "right_2",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "position": [2.0, 0.0, 2.0],
+      "rotation": [0.0, 0.707107, 0.0, 0.707107]
+    },
+    {
+      "id": "door_trim",
+      "grounded": false,
+      "restsOn": ["front_door"],
+      "asset": "/models/destruction/wall/DoorFrame_Flat_WoodDark.gltf",
+      "position": [-1.0, 0.0, 3.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0],
+      "opening": {"min": [-0.558, 0.0, -0.35], "max": [0.558, 2.141, 0.2]}
+    },
+    {
+      "id": "door_leaf",
+      "grounded": false,
+      "restsOn": ["door_trim"],
+      "asset": "/models/destruction/wall/Door_1_Flat.gltf",
+      "position": [-1.513, 0.0, 2.94],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "roof_l_0",
+      "grounded": false,
+      "restsOn": ["corner_bl", "left_0", "left_1"],
+      "minSupports": 2,
+      "asset": "/models/destruction/house/Roof_4x6_Sections.gltf",
+      "node": "roof_l_0",
+      "position": [-1.205342, 4.478654, -2.393017],
+      "rotation": [0, 0, 0.4567098, 0.88961574]
+    },
+    {
+      "id": "roof_l_1",
+      "grounded": false,
+      "restsOn": ["left_0", "left_1", "left_2"],
+      "minSupports": 2,
+      "asset": "/models/destruction/house/Roof_4x6_Sections.gltf",
+      "node": "roof_l_1",
+      "position": [-1.232022, 4.520307, 0.0],
+      "rotation": [0, 0, 0.45624394, 0.88985475]
+    },
+    {
+      "id": "roof_l_2",
+      "grounded": false,
+      "restsOn": ["corner_fl", "left_2", "left_1"],
+      "minSupports": 2,
+      "asset": "/models/destruction/house/Roof_4x6_Sections.gltf",
+      "node": "roof_l_2",
+      "position": [-1.206613, 4.47964, 2.393123],
+      "rotation": [0, 0, 0.45593329, 0.89001395]
+    },
+    {
+      "id": "roof_r_0",
+      "grounded": false,
+      "restsOn": ["corner_br", "right_0", "right_1"],
+      "minSupports": 2,
+      "asset": "/models/destruction/house/Roof_4x6_Sections.gltf",
+      "node": "roof_r_0",
+      "position": [1.154586, 4.61361, -2.335298],
+      "rotation": [0, 0, -0.47001084, 0.88266064]
+    },
+    {
+      "id": "roof_r_1",
+      "grounded": false,
+      "restsOn": ["right_0", "right_1", "right_2"],
+      "minSupports": 2,
+      "asset": "/models/destruction/house/Roof_4x6_Sections.gltf",
+      "node": "roof_r_1",
+      "position": [1.202603, 4.674381, 0.0],
+      "rotation": [0, 0, -0.45632159, 0.88981493]
+    },
+    {
+      "id": "roof_r_2",
+      "grounded": false,
+      "restsOn": ["corner_fr", "right_2", "right_1"],
+      "minSupports": 2,
+      "asset": "/models/destruction/house/Roof_4x6_Sections.gltf",
+      "node": "roof_r_2",
+      "position": [1.156213, 4.614921, 2.391333],
+      "rotation": [0, 0, -0.46924039, 0.88307047]
+    },
+    {
+      "id": "gable_front",
+      "grounded": false,
+      "restsOn": ["front_door", "front_window", "corner_fl", "corner_fr"],
+      "minSupports": 3,
+      "asset": "/models/destruction/house/Roof_Front_Brick4.gltf",
+      "position": [0.0, 3.0, 3.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "gable_back",
+      "grounded": false,
+      "restsOn": ["back_l", "back_r", "corner_bl", "corner_br"],
+      "minSupports": 3,
+      "asset": "/models/destruction/house/Roof_Front_Brick4.gltf",
+      "position": [0.0, 3.0, -3.0],
+      "rotation": [0.0, 1.0, 0.0, 0.0]
+    },
+    {
+      "id": "floor_l_0",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [-1.0, 0.0, -2.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_l_2",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [-1.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_l_4",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [-1.0, 0.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_r_0",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [1.0, 0.0, -2.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_r_2",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [1.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_r_4",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [1.0, 0.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    }
+  ]
+}

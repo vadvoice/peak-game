@@ -1,5 +1,6 @@
-// Self-check for support-graph reachability: `pnpm --filter @peak/game check-support-graph`.
+// Self-check for the support-graph load rule and data: `pnpm --filter @peak/game check-support-graph`.
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const vite = await createServer({
@@ -8,111 +9,123 @@ const vite = await createServer({
   logLevel: 'error',
 });
 
+const ground = (id) => ({ id, grounded: true, asset: '', position: [0, 0, 0] });
+const on = (id, restsOn, minSupports) => ({
+  id,
+  grounded: false,
+  restsOn,
+  minSupports,
+  asset: '',
+  position: [0, 0, 0],
+});
+
 try {
   const { createSupportGraph } = await vite.ssrLoadModule(
     '/src/world/supportGraph.ts',
   );
+  const graph = (...pieces) => createSupportGraph({ id: 'test', pieces });
+  const lost = (g, id) => g.removePiece(id).sort();
 
-  /** Tiny 2-column wall: bases B0/B1, link L, tops T0/T1. */
-  const json = {
-    id: 'smoke',
-    pieces: [
-      { id: 'B0', grounded: true, asset: '', position: [0, 0, 0] },
-      { id: 'B1', grounded: true, asset: '', position: [1, 0, 0] },
-      { id: 'L', grounded: false, asset: '', position: [0.5, 1, 0] },
-      { id: 'T0', grounded: false, asset: '', position: [0, 2, 0] },
-      { id: 'T1', grounded: false, asset: '', position: [1, 2, 0] },
-    ],
-    adjacency: [
-      ['B0', 'L'],
-      ['B1', 'L'],
-      ['L', 'T0'],
-      ['L', 'T1'],
-      ['B0', 'T0'],
-      ['B1', 'T1'],
-    ],
-  };
-
-  // 1. Remove a top → only that falls; bases stay.
+  // Cascade, authored top first; repeated, already-lost and unknown ids are harmless.
   {
-    const g = createSupportGraph(json);
-    const fallen = g.removePiece('T0');
-    assert.deepEqual(fallen, []);
-    assert.equal(g.isBroken('T0'), true);
-    assert.equal(g.isBroken('B0'), false);
-    assert.deepEqual(g.takeUnsupported(), []);
+    const g = graph(on('T', ['M']), on('M', ['G']), ground('G'));
+    assert.deepEqual(lost(g, 'G'), ['M', 'T']);
+    assert.deepEqual(lost(g, 'G'), []);
+    assert.deepEqual(lost(g, 'M'), ['T']);
+    assert.deepEqual(lost(g, 'T'), []);
+    assert.deepEqual(lost(g, 'nope'), []);
   }
 
-  // 2. Remove a base that others rest on → upper island falls.
+  // Breaking a top piece leaves its carriers.
+  assert.deepEqual(lost(graph(ground('G'), on('T', ['G'])), 'T'), []);
+
+  // minSupports threshold: 2 of 3 holds, 1 of 3 falls; reset restores it.
   {
-    const g = createSupportGraph({
-      id: 'base',
-      pieces: [
-        { id: 'G', grounded: true, asset: '', position: [0, 0, 0] },
-        { id: 'U', grounded: false, asset: '', position: [0, 1, 0] },
-        { id: 'U2', grounded: false, asset: '', position: [0, 2, 0] },
-      ],
-      adjacency: [
-        ['G', 'U'],
-        ['U', 'U2'],
-      ],
-    });
-    const fallen = g.removePiece('G');
-    assert.deepEqual([...fallen].sort(), ['U', 'U2']);
+    const g = graph(ground('A'), ground('B'), ground('C'), on('R', ['A', 'B', 'C'], 2));
+    for (let round = 0; round < 2; round += 1) {
+      assert.deepEqual(lost(g, 'A'), []);
+      assert.deepEqual(lost(g, 'B'), ['R']);
+      assert.equal(g.isBroken('A'), true);
+      g.reset();
+      assert.equal(g.isBroken('A'), false);
+    }
   }
 
-  // 3. Break the linking piece → two islands (T0 via B0, T1 via B1) stay if bases hold;
-  //    use a graph where L is the only link between left and right uppers over one base.
+  // Default minSupports: only the last support matters.
   {
-    const g = createSupportGraph({
-      id: 'split',
-      pieces: [
-        { id: 'G', grounded: true, asset: '', position: [0, 0, 0] },
-        { id: 'L', grounded: false, asset: '', position: [0, 1, 0] },
-        { id: 'A', grounded: false, asset: '', position: [-1, 2, 0] },
-        { id: 'B', grounded: false, asset: '', position: [1, 2, 0] },
-      ],
-      adjacency: [
-        ['G', 'L'],
-        ['L', 'A'],
-        ['L', 'B'],
-      ],
-    });
-    const fallen = g.removePiece('L');
-    assert.deepEqual([...fallen].sort(), ['A', 'B']);
-    assert.equal(g.isBroken('G'), false);
+    const g = graph(ground('A'), ground('B'), on('R', ['A', 'B']));
+    assert.deepEqual(lost(g, 'A'), []);
+    assert.deepEqual(lost(g, 'B'), ['R']);
   }
 
-  // 4. Remove the last grounded piece → everything unsupported falls.
+  // Standing side neighbours, below or above, do not carry load.
   {
-    const g = createSupportGraph(json);
-    g.removePiece('B0');
-    const fallen = g.removePiece('B1');
-    assert.deepEqual([...fallen].sort(), ['L', 'T0', 'T1']);
+    const g = graph(ground('A'), ground('B'), on('UA', ['A']), on('UB', ['B']), on('F', ['UA', 'UB']));
+    assert.deepEqual(lost(g, 'A'), ['UA']);
   }
 
-  // Stagger: farther pieces get later delays within [0.3, 0.8].
+  // Stagger: farther pieces release later, mapped into [min, max]; links go both ways.
   {
-    const g = createSupportGraph({
-      id: 'stagger',
-      pieces: [
-        { id: 'G', grounded: true, asset: '', position: [0, 0, 0] },
-        { id: 'M', grounded: false, asset: '', position: [0, 1, 0] },
-        { id: 'T', grounded: false, asset: '', position: [0, 2, 0] },
-      ],
-      adjacency: [
-        ['G', 'M'],
-        ['M', 'T'],
-      ],
-    });
-    const delays = g.staggerDelays('G', ['M', 'T'], 0.3, 0.8);
-    const byId = Object.fromEntries(delays.map((d) => [d.id, d.delaySec]));
-    assert.ok(byId.M >= 0.3 && byId.M <= 0.8);
-    assert.ok(byId.T >= 0.3 && byId.T <= 0.8);
-    assert.ok(byId.T >= byId.M);
+    const g = graph(ground('G'), ground('H'), on('M', ['G', 'H'], 2), on('T', ['M']));
+    const delays = (origin, ids) =>
+      g.staggerDelays(origin, ids, 0.25, 0.75).map((d) => [d.id, d.delaySec]);
+    assert.deepEqual(delays('G', ['T', 'M']), [['T', 0.75], ['M', 0.5]]);
+    assert.deepEqual(delays('G', ['G', 'H']), [['G', 0.25], ['H', 0.75]]);
+    assert.deepEqual(delays('G', []), []);
   }
 
-  console.log('check-support-graph: ok');
+  // Bad data throws at creation.
+  assert.throws(() => graph(ground('G'), on('T', ['typo'])), /unknown piece typo/);
+  assert.throws(() => graph(on('A', ['B']), on('B', ['A'])), /cycle/);
+  assert.throws(() => graph(on('A', undefined)), /never stand/);
+  assert.throws(() => graph(ground('G'), ground('G')), /duplicate/);
+  assert.throws(() => graph(ground('G'), on('A', ['G', 'G'], 2)), /twice/);
+  assert.throws(() => graph(ground('G'), on('A', ['G'], 2)), /never stand/);
+
+  // Shipped data: creating each graph validates it.
+  const dir = new URL('../public/data/destruction/', import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith('.support.json'));
+  const shipped = new Map(
+    files.map((f) => [f, createSupportGraph(JSON.parse(readFileSync(new URL(f, dir), 'utf8')))]),
+  );
+
+  // Shipped assets: files and node names exist, and openings leave wall on both sides
+  // (one that reaches the edge is skipped silently and the doorway stays solid).
+  for (const f of files) {
+    for (const piece of JSON.parse(readFileSync(new URL(f, dir), 'utf8')).pieces) {
+      const gltf = JSON.parse(readFileSync(new URL(`../public${piece.asset}`, import.meta.url), 'utf8'));
+      if (piece.node) assert.ok(gltf.nodes.some((n) => n.name === piece.node), `${piece.id}: no node ${piece.node}`);
+      if (!piece.opening) continue;
+      const pos = gltf.meshes.flatMap((m) => m.primitives.map((p) => gltf.accessors[p.attributes.POSITION]));
+      const minX = Math.min(...pos.map((a) => a.min[0]));
+      const maxX = Math.max(...pos.map((a) => a.max[0]));
+      assert.ok(piece.opening.min[0] > minX + 0.08 && piece.opening.max[0] < maxX - 0.08, `${f} ${piece.id}: opening too wide`);
+    }
+  }
+
+  const wall = shipped.get('wall.support.json');
+  assert.ok(wall, 'wall.support.json is missing');
+  const doorLoad = ['floor_l1', 'g_door_leaf', 'g_door_trim', 'u_window'];
+  assert.deepEqual(lost(wall, 'g_door'), doorLoad);
+  for (const id of doorLoad) wall.removePiece(id);
+  assert.deepEqual(lost(wall, 'g_corner_l'), ['u_corner_l']);
+  wall.reset();
+  assert.deepEqual(lost(wall, 'g_door_trim'), ['g_door_leaf']);
+  wall.reset();
+  for (const id of ['g_door_leaf', 'g_skirt_r']) {
+    assert.deepEqual(lost(wall, id), [], `${id} must not carry load`);
+  }
+  assert.deepEqual(lost(wall, 'g_wall_r'), ['floor_l1', 'u_window_r']);
+
+  const house = shipped.get('house.support.json');
+  assert.ok(house, 'house.support.json is missing');
+  assert.deepEqual(lost(house, 'left_1'), [], 'one side panel gone: the roof holds');
+  assert.deepEqual(lost(house, 'left_0').sort(), ['roof_l_0', 'roof_l_1']);
+  house.reset();
+  assert.deepEqual(lost(house, 'front_door'), ['door_leaf', 'door_trim']);
+  assert.deepEqual(lost(house, 'corner_fl').filter((id) => !id.startsWith('door')), ['gable_front']);
+
+  console.log(`check-support-graph: ok (${files.join(', ')})`);
 } finally {
   await vite.close();
 }

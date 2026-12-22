@@ -17,6 +17,7 @@
     "check-dust-pool": "node scripts/check-dust-pool.mjs",
     "check-rubble": "node scripts/check-rubble.mjs",
     "check-support-graph": "node scripts/check-support-graph.mjs",
+    "check-house-layout": "node scripts/check-house-layout.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

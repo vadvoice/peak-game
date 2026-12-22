@@ -1417,6 +1417,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(destructionPilot.maxActiveDebris >= 1 && destructionPilot.maxActiveDebris <= 400)) {
     fail('destructionPilot.maxActiveDebris must be in 1..400');
   }
+  if (!(destructionPilot.furniture.hp > 0 && destructionPilot.furniture.planks >= 1)) {
+    fail('destructionPilot.furniture.hp must be > 0 and planks ≥ 1');
+  }
   if (!(destructionPilot.maxTreesFalling >= 1 && destructionPilot.maxTreesFalling <= 16)) {
     fail('destructionPilot.maxTreesFalling must be in 1..16');
   }
@@ -1432,7 +1435,9 @@ export function assertGameConfig(config: GameConfig): void {
     !(
       destructionPilot.collapseStaggerSecMin > 0 &&
       destructionPilot.collapseStaggerSecMax >= destructionPilot.collapseStaggerSecMin &&
-      destructionPilot.collapseStaggerSecMax <= 3
+      destructionPilot.collapseStaggerSecMax <= 3 &&
+      destructionPilot.collapseDrop.impulse >= 0 &&
+      destructionPilot.collapseDrop.toppleRadS >= 0
     )
   ) {
     fail('destructionPilot collapse stagger range invalid');

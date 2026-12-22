@@ -608,6 +608,55 @@
       "targetKey": "houseHeight",
       "runtimeScale": 1.4407,
       "notes": "Destruction pilot wall wide window. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
+    },
+    "shipped-bed-twin2": {
+      "path": "apps/game/public/models/props/Bed_Twin2.gltf",
+      "nativeHeight": 0.76,
+      "targetKey": "bedHeight",
+      "runtimeScale": 0.9211,
+      "notes": "House lab interior. native Y=0.76m → bedHeight=0.7m (scale 0.9211)"
+    },
+    "shipped-table-large": {
+      "path": "apps/game/public/models/props/Table_Large.gltf",
+      "nativeHeight": 0.813,
+      "targetKey": "tableHeight",
+      "runtimeScale": 0.9225,
+      "notes": "House lab interior. native Y=0.813m → tableHeight=0.75m (scale 0.9225)"
+    },
+    "shipped-chair-1": {
+      "path": "apps/game/public/models/props/Chair_1.gltf",
+      "nativeHeight": 1.123,
+      "targetKey": "chairHeight",
+      "runtimeScale": 0.8014,
+      "notes": "House lab interior. native Y=1.123m → chairHeight=0.9m (scale 0.8014)"
+    },
+    "shipped-bookcase-2": {
+      "path": "apps/game/public/models/props/Bookcase_2.gltf",
+      "nativeHeight": 2.545,
+      "targetKey": "bookcaseHeight",
+      "runtimeScale": 0.8251,
+      "notes": "House lab interior. native Y=2.545m → bookcaseHeight=2.1m (scale 0.8251)"
+    },
+    "shipped-cabinet": {
+      "path": "apps/game/public/models/props/Cabinet.gltf",
+      "nativeHeight": 0.997,
+      "targetKey": "cabinetHeight",
+      "runtimeScale": 1.003,
+      "notes": "House lab interior. native Y=0.997m → cabinetHeight=1.0m (scale 1.003)"
+    },
+    "shipped-stool": {
+      "path": "apps/game/public/models/props/Stool.gltf",
+      "nativeHeight": 0.589,
+      "targetKey": "stoolHeight",
+      "runtimeScale": 0.764,
+      "notes": "House lab interior. native Y=0.589m → stoolHeight=0.45m (scale 0.764)"
+    },
+    "shipped-candlestick-triple": {
+      "path": "apps/game/public/models/props/CandleStick_Triple.gltf",
+      "nativeHeight": 0.463,
+      "targetKey": "candleHeight",
+      "runtimeScale": 0.54,
+      "notes": "House lab interior. native Y=0.463m → candleHeight=0.25m (scale 0.54)"
     }
   },
   "colliders": {
@@ -1041,7 +1090,7 @@
       ],
       "rotationY": 0,
       "destructible": true,
-      "hp": 120,
+      "hp": 30,
       "breakProfile": "wood",
       "notes": "Destruction pilot Door_1_Flat; ~4–5 sabers @ 28 dmg"
     },
@@ -1080,6 +1129,60 @@
       "hp": 120,
       "breakProfile": "wood",
       "notes": "Destruction pilot Floor_WoodDark; ~4–5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-door-trim": {
+      "shape": "box",
+      "halfExtents": [
+        0.79,
+        1.15,
+        0.2
+      ],
+      "position": [
+        0,
+        1.15,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 120,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot DoorFrame_Flat_WoodDark; live box = measured mesh minus opening"
+    },
+    "prop-destruction-house-roof": {
+      "shape": "box",
+      "halfExtents": [
+        1.4,
+        0.2,
+        2.5
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Lab house roof section (Roof_4x6_Sections); live box = measured mesh"
+    },
+    "prop-destruction-house-gable": {
+      "shape": "box",
+      "halfExtents": [
+        2.2,
+        1.54,
+        0.3
+      ],
+      "position": [
+        0,
+        1.41,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Lab house gable (Roof_Front_Brick4); live box = measured mesh"
     }
   }
 }

@@ -26,7 +26,7 @@ import { addSeatedCollider } from './seatSolid';
 import { removePropBody, type TrackedCollider } from './staticColliders';
 import { createSupportGraph, type SupportGraph } from './supportGraph';
 
-/** Map Quaternius wall asset basename → scale-table collider id. */
+/** Map building asset basename → scale-table collider id. */
 const ASSET_COLLIDER: Record<string, string> = {
   'Corner_Exterior_Brick.gltf': 'prop-destruction-wall-corner',
   'Wall_UnevenBrick_Door_Flat.gltf': 'prop-destruction-wall-door-frame',
@@ -36,19 +36,30 @@ const ASSET_COLLIDER: Record<string, string> = {
   'Door_1_Flat.gltf': 'prop-destruction-wall-door-leaf',
   'Wall_BottomCover.gltf': 'prop-destruction-wall-skirt',
   'Floor_WoodDark.gltf': 'prop-destruction-wall-floor',
+  'DoorFrame_Flat_WoodDark.gltf': 'prop-destruction-wall-door-trim',
+  'Roof_4x6_Sections.gltf': 'prop-destruction-house-roof',
+  'Roof_Front_Brick4.gltf': 'prop-destruction-house-gable',
 };
+
+/** Thinnest debris cuboid half extent; floors are nearly flat. */
+const MIN_DEBRIS_HALF_M = 0.02;
+
+/** Kit files each load their own copy of the same materials; the first of each name wins. */
+const sharedMaterials = new Map<string, THREE.Material>();
 
 const _smashBox = new THREE.Box3();
 const _worldPos = new THREE.Vector3();
 const _worldQuat = new THREE.Quaternion();
 const _worldScale = new THREE.Vector3();
+const _thin = new THREE.Vector3();
 
 type ReleaseJob = {
   id: string;
   remainingSec: number;
   dirX: number;
   dirZ: number;
-  impulse: number;
+  /** Null when the piece lost its support: it drops instead of being kicked. */
+  impulse: number | null;
 };
 
 type PieceRuntime = {
@@ -86,7 +97,7 @@ export type CreateCollapseWallOptions = {
   parent: THREE.Object3D;
   graph: SupportGraphJson;
   debris: DebrisPool;
-  /** World pose of the assembled wall frame. */
+  /** World pose of the assembled structure. */
   origin?: { x: number; y: number; z: number };
   /** Shared per-frame release budget; replaces `collapseReleasesPerFrame` when given. */
   takeSlot?: () => boolean;
@@ -97,6 +108,80 @@ function colliderIdForAsset(asset: string): string {
   const id = ASSET_COLLIDER[base];
   if (!id) throw new Error(`collapseWall: no collider map for ${asset}`);
   return id;
+}
+
+/** Tips a dropped piece over its thin side; a straight drop leaves tall panels standing. */
+function toppleTorque(
+  half: readonly [number, number, number],
+  quat: THREE.Quaternion,
+  dirX: number,
+  dirZ: number,
+): { torqueX: number; torqueY: number; torqueZ: number } {
+  const thin = half.indexOf(Math.min(...half));
+  _thin.set(0, 0, 0).setComponent(thin, 1).applyQuaternion(quat).setY(0);
+  // Lying flat (floors): no thin side to tip over, follow the hit.
+  if (_thin.lengthSq() < 0.01) _thin.set(dirX, 0, dirZ);
+  _thin.normalize();
+  if (_thin.x * dirX + _thin.z * dirZ < 0) _thin.negate();
+  const axis = new THREE.Vector3(_thin.z, 0, -_thin.x);
+  // Box inertia about that axis: m / 3 * sum of h^2 across it.
+  const local = axis.clone().applyQuaternion(quat.clone().invert()).toArray();
+  const across = half.reduce((sum, h, i) => sum + h * h * (1 - local[i]! ** 2), 0);
+  const torque =
+    (CONFIG.destructionPilot.collapseDrop.toppleRadS *
+      CONFIG.destructibles.shardMass *
+      across) / 3;
+  return { torqueX: axis.x * torque, torqueY: 0, torqueZ: axis.z * torque };
+}
+
+/** Safe to repeat on a cached scene: a shared material maps to itself. */
+function shareMaterials(root: THREE.Object3D): void {
+  const share = (mat: THREE.Material): THREE.Material => {
+    if (!mat.name) return mat;
+    const shared = sharedMaterials.get(mat.name);
+    if (!shared) sharedMaterials.set(mat.name, mat);
+    return shared ?? mat;
+  };
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.material = Array.isArray(obj.material)
+      ? obj.material.map(share)
+      : share(obj.material);
+  });
+}
+
+/** Copy at the piece origin: the graph, not the asset, places it. */
+function clonePiece(src: THREE.Object3D): THREE.Object3D {
+  const piece = cloneGltfScene(src);
+  piece.position.set(0, 0, 0);
+  piece.quaternion.identity();
+  return piece;
+}
+
+/** Hidden "door" box that `addSeatedCollider` cuts out of the piece's collider. */
+function addOpening(
+  piece: THREE.Object3D,
+  bounds: THREE.Box3,
+  opening: NonNullable<SupportGraphJson['pieces'][number]['opening']>,
+): void {
+  const cut = new THREE.Box3(
+    new THREE.Vector3(...opening.min),
+    new THREE.Vector3(...opening.max),
+  );
+  // Full thickness picks the cut axis; down to the base leaves no sill.
+  const size = bounds.getSize(new THREE.Vector3());
+  const thin = size.x < size.z ? 'x' : 'z';
+  cut.min[thin] = bounds.min[thin];
+  cut.max[thin] = bounds.max[thin];
+  cut.min.y = bounds.min.y;
+
+  const box = new THREE.Mesh(new THREE.BoxGeometry(...cut.getSize(size).toArray()));
+  cut.getCenter(box.position);
+  box.name = 'door_opening';
+  box.visible = false;
+  // Raycasts ignore `visible`, so the camera would stop at the doorway.
+  box.raycast = () => {};
+  piece.add(box);
 }
 
 function collectDistinctFlashMaterials(
@@ -128,7 +213,7 @@ function collectDistinctFlashMaterials(
 }
 
 /**
- * Pilot wall: per-piece Damageable + support-graph collapse into debris pool.
+ * Wall or house: per-piece Damageable + support-graph collapse into debris pool.
  */
 export async function createCollapseWall(
   opts: CreateCollapseWallOptions,
@@ -154,6 +239,7 @@ export async function createCollapseWall(
     await Promise.all(
       uniqueAssets.map(async (url) => {
         const gltf = await loadGltf(url);
+        shareMaterials(gltf.scene);
         return [url, gltf.scene] as const;
       }),
     ),
@@ -184,7 +270,7 @@ export async function createCollapseWall(
       pilot.collapseStaggerSecMax,
     );
     for (const { id: uid, delaySec } of delays) {
-      enqueueRelease(uid, dirX, dirZ, impulse, delaySec);
+      enqueueRelease(uid, dirX, dirZ, null, delaySec);
     }
   };
 
@@ -192,7 +278,7 @@ export async function createCollapseWall(
     id: string,
     dirX: number,
     dirZ: number,
-    impulse: number,
+    impulse: number | null,
     delaySec: number,
   ): void => {
     if (released.has(id)) return;
@@ -212,8 +298,7 @@ export async function createCollapseWall(
   const spawnDebris = (job: ReleaseJob): void => {
     const piece = pieces.get(job.id);
     if (!piece) return;
-    piece.mesh.visible = false;
-    // Solid until it drops: a queued piece still looks like standing wall.
+    // Solid until it drops: a queued piece still looks like it stands.
     if (piece.tracked) {
       removePropBody(physics, piece.tracked.body);
       piece.tracked = null;
@@ -221,18 +306,26 @@ export async function createCollapseWall(
     piece.mesh.updateMatrixWorld(true);
     piece.mesh.matrixWorld.decompose(_worldPos, _worldQuat, _worldScale);
     _worldPos.copy(piece.center).applyMatrix4(piece.mesh.matrixWorld);
+    // Hiding is not enough: camera raycasts ignore `visible`.
+    piece.mesh.removeFromParent();
 
     const dLen = Math.hypot(job.dirX, job.dirZ) || 1;
     const fx = job.dirX / dLen;
     const fz = job.dirZ / dLen;
-    const baseBoost = job.impulse * dest.shardImpulseScale;
-    const horiz =
-      dest.burstRadialImpulseMin +
-      Math.random() * (dest.burstRadialImpulseMax - dest.burstRadialImpulseMin) +
-      baseBoost * 0.35;
-    const up =
-      dest.burstUpImpulseMin +
-      Math.random() * (dest.burstUpImpulseMax - dest.burstUpImpulseMin);
+    let horiz = pilot.collapseDrop.impulse;
+    let up = 0;
+    let topple: Pick<AuthoredChunkSpawn, 'torqueX' | 'torqueY' | 'torqueZ'> = {};
+    if (job.impulse === null) {
+      topple = toppleTorque(piece.halfExtents, _worldQuat, fx, fz);
+    } else {
+      horiz =
+        dest.burstRadialImpulseMin +
+        Math.random() * (dest.burstRadialImpulseMax - dest.burstRadialImpulseMin) +
+        job.impulse * dest.shardImpulseScale * 0.35;
+      up =
+        dest.burstUpImpulseMin +
+        Math.random() * (dest.burstUpImpulseMax - dest.burstUpImpulseMin);
+    }
 
     const spawn: AuthoredChunkSpawn = {
       mesh: piece.debrisMesh,
@@ -247,6 +340,7 @@ export async function createCollapseWall(
       impulseX: fx * horiz,
       impulseY: up,
       impulseZ: fz * horiz,
+      ...topple,
     };
     debris.spawnAuthoredChunks([spawn]);
     piece.state = 'broken';
@@ -262,16 +356,20 @@ export async function createCollapseWall(
   }
 
   for (const def of graphJson.pieces) {
-    const src = templates.get(def.asset);
-    if (!src) continue;
+    const scene = templates.get(def.asset);
+    if (!scene) continue;
+    // GLTFLoader strips characters such as dots and spaces from node names.
+    const src = def.node
+      ? scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(def.node))
+      : scene;
+    if (!src) throw new Error(`collapseWall: no node ${def.node} in ${def.asset}`);
     const colliderId = colliderIdForAsset(def.asset);
     const entry = SCALE_TABLE.colliders[colliderId];
-    if (!entry?.destructible || !(entry.hp! > 0) || !entry.halfExtents) {
+    if (!entry?.destructible || !(entry.hp! > 0)) {
       throw new Error(`collapseWall: bad scale-table row ${colliderId}`);
     }
-    const he = entry.halfExtents as [number, number, number];
 
-    const mesh = cloneGltfScene(src);
+    const mesh = clonePiece(src);
     enableShadows(mesh);
     const [px, py, pz] = def.position;
     mesh.position.set(px, py, pz);
@@ -287,8 +385,13 @@ export async function createCollapseWall(
 
     // Pool drives the group at the cuboid centre, so the kit mesh hangs off it.
     const debrisMesh = new THREE.Group();
-    const kit = cloneGltfScene(src);
-    const center = new THREE.Box3().setFromObject(kit).getCenter(new THREE.Vector3());
+    const kit = clonePiece(src);
+    const bounds = new THREE.Box3().setFromObject(kit);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const half = bounds
+      .getSize(new THREE.Vector3())
+      .multiplyScalar(0.5)
+      .max(new THREE.Vector3().setScalar(MIN_DEBRIS_HALF_M));
     kit.position.sub(center);
     debrisMesh.add(kit);
     enableShadows(debrisMesh);
@@ -296,13 +399,15 @@ export async function createCollapseWall(
 
     const flashMaterials = collectDistinctFlashMaterials(mesh);
     const maxHp = entry.hp!;
+    if (def.opening) addOpening(mesh, bounds, def.opening);
+    worldVisibleBounds(mesh, _smashBox);
     const smash: SmashBounds = {
-      minX: origin.x + px - he[0],
-      maxX: origin.x + px + he[0],
-      minY: origin.y + py,
-      maxY: origin.y + py + he[1] * 2,
-      minZ: origin.z + pz - he[2],
-      maxZ: origin.z + pz + he[2],
+      minX: _smashBox.min.x,
+      maxX: _smashBox.max.x,
+      minY: _smashBox.min.y,
+      maxY: _smashBox.max.y,
+      minZ: _smashBox.min.z,
+      maxZ: _smashBox.max.z,
     };
     const smashCenter = {
       x: (smash.minX + smash.maxX) * 0.5,
@@ -316,14 +421,14 @@ export async function createCollapseWall(
       rock: new PropRock(mesh, pilot.rock.wall),
       debrisMesh,
       center,
-      halfExtents: he,
+      halfExtents: half.toArray(),
       maxHp,
       hp: maxHp,
       state: 'intact',
       fallDir: [0, 0],
       seed: hashPieceSeed(def.id),
       alive: true,
-      tracked: null,
+      tracked: addSeatedCollider(physics, mesh, Layers.PROP),
       smash,
       smashCenter,
       flashMaterials:
@@ -354,23 +459,6 @@ export async function createCollapseWall(
     };
 
     pieces.set(def.id, runtime);
-  }
-
-  root.updateMatrixWorld(true);
-  for (const piece of pieces.values()) {
-    piece.tracked = addSeatedCollider(physics, piece.mesh, Layers.PROP);
-    worldVisibleBounds(piece.mesh, _smashBox);
-    if (!_smashBox.isEmpty()) {
-      piece.smash.minX = _smashBox.min.x;
-      piece.smash.maxX = _smashBox.max.x;
-      piece.smash.minY = _smashBox.min.y;
-      piece.smash.maxY = _smashBox.max.y;
-      piece.smash.minZ = _smashBox.min.z;
-      piece.smash.maxZ = _smashBox.max.z;
-      piece.smashCenter.x = (_smashBox.min.x + _smashBox.max.x) * 0.5;
-      piece.smashCenter.y = (_smashBox.min.y + _smashBox.max.y) * 0.5;
-      piece.smashCenter.z = (_smashBox.min.z + _smashBox.max.z) * 0.5;
-    }
   }
 
   return {
@@ -406,7 +494,7 @@ export async function createCollapseWall(
         piece.fallDir[0] = 0;
         piece.fallDir[1] = 0;
         piece.alive = true;
-        piece.mesh.visible = true;
+        root.add(piece.mesh);
         piece.rock.settle();
         if (!piece.tracked) {
           piece.tracked = addSeatedCollider(physics, piece.mesh, Layers.PROP);

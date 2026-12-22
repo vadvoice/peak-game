@@ -39,7 +39,7 @@ Host playtest note: walls not destructible yet — that is this stage.
 
 ### Locked decisions that bind Stage 3
 
-4. Support rule v1 = **reachability**. Piece stands iff BFS from any **still-intact grounded** piece reaches it. No material attenuation. Adjacency from authored JSON only (no spatial hash).
+4. *(Superseded 2026-12-23 by the load rule: [pilot.md](./pilot.md) rule 4. The adjacency and helper names below are history.)* Support rule v1 = **reachability**. Piece stands iff BFS from any **still-intact grounded** piece reaches it. No material attenuation. Adjacency from authored JSON only (no spatial hash).
 5. Collapse **staggered by graph distance from the break** over ~0.3–0.8 s (`collapseStaggerSecMin/Max`), with **per-frame release cap** (`collapseReleasesPerFrame` = 6).
 2 / 6 / 7 / 8. Debris = cuboids (convex only if cuboid wrong); one pool; GROUND (+ DEBRIS) only — never characters; settle timer → sleep/disable.
 10. Plain meshes; hide with `visible=false`, not zero-scale. No BatchedMesh yet (Stage 4).

@@ -4,7 +4,7 @@ Short entry point for agents. Doc map and where each kind of fact lives: [docs/R
 
 ## Start here
 
-- **Dev pads:** `/` = strip · `/arena.html` = fight practice (default hero melee) · `/lab.html` = destruction / env experiments (default destruction; `?scene=stress` for the 100-oak test). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
+- **Dev pads:** `/` = strip · `/arena.html` = fight practice (default hero melee) · `/lab.html` = destruction / env experiments (default destruction; `?scene=stress` for the 100-oak test; the breakable house is always in the default lab). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
 - **Feature status:** [docs/GDD.md](docs/GDD.md). **Stage scope and acceptance:** [docs/stages.md](docs/stages.md).
 - **Glossary** (Hetman vs Kozak, orders, archetypes): [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
@@ -22,7 +22,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | Hostiles: archetypes, fort duty, fort yard | Shipped | [archetypes](docs/systems/hostile-archetype-matrix.md), [duty](docs/systems/hostile-duty-rules.md) |
 | World: strip, hub, khutir, solids, breakables | Shipped | [stages](docs/stages.md) §4.4–4.8, [physics](docs/systems/physics-and-navigation-rules.md) |
 | Fauna (forest band, hub livestock) | Shipped | [fauna](docs/systems/fauna-behaviour-rules.md) |
-| Destruction lab: stress scene, kegs, rubble, chips | Lab only; host playtest pending | [destruction pilot](docs/destruction/pilot.md) |
+| Destruction lab: stress scene, house, kegs, rubble, chips | Lab only; host playtest pending | [destruction pilot](docs/destruction/pilot.md) |
 | Loot chests, interact prompt, title shell | Shipped | [interact](docs/systems/interact-prompt-rules.md), [design](docs/design/game-design.md) §1.8–1.9 |
 | Lighting, grade, day/night | Shipped; look-core playtest pending | [lighting](docs/art/lighting-and-atmosphere.md) |
 | Quality locks: animation, ground, settlements | Locks; runtime uplift pending where noted | [animation](docs/animation/animation-principles.md), [ground](docs/art/ground-and-vegetation.md), [settlements](docs/architecture/settlement-build-rules.md) |

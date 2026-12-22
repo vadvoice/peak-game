@@ -1180,6 +1180,8 @@ export const CONFIG = {
     collapseReleasesPerFrame: 6,
     collapseStaggerSecMin: 0.3,
     collapseStaggerSecMax: 0.8,
+    /** Pieces that lose their support drop: a nudge plus enough spin to topple a standing panel. */
+    collapseDrop: { impulse: 0.5, toppleRadS: 0.9 },
     oakHitsToFellMin: 4,
     oakHitsToFellMax: 6,
     p95FrameMsBudget: 16.7,
@@ -1187,6 +1189,8 @@ export const CONFIG = {
     /** Breaks farther than `farM` from the hero get chips only, no debris bodies. */
     chaos: { farM: 45, maxDelaySec: 0.3 },
     keg: { radiusM: 5, damage: 200, impulse: 12, fuseSec: 0.12 },
+    /** Solid house furniture: hits to break, wood planks spawned on the break. */
+    furniture: { hp: 60, planks: 6 },
     rock: {
       damping: 0.3,
       barrel: { tiltRad: 0.22, omega: 20 },
@@ -2084,6 +2088,13 @@ export const CONFIG = {
     campfireHeight: 0.55,
     /** Floor gold pile visual height (Coin_Pile is tiny native). */
     coinPileHeight: 0.35,
+    bedHeight: 0.7,
+    tableHeight: 0.75,
+    chairHeight: 0.9,
+    bookcaseHeight: 2.1,
+    cabinetHeight: 1.0,
+    stoolHeight: 0.45,
+    candleHeight: 0.25,
     grassHeight: 0.45,
     vergeFenceHeight: 1.2,
     swordLength: 0.95,

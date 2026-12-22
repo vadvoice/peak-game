@@ -674,22 +674,31 @@ export type DestructionChunkSet = {
   chunks: readonly DestructionChunkDef[];
 };
 
-/** Authored support graph JSON — reachability from grounded pieces (v1). */
+/** Authored load graph: a piece stands while grounded, or while enough of `restsOn` stands. */
 export type SupportGraphJson = {
   id: string;
   pieces: readonly {
     id: string;
     /** True when the piece rests on ground / foundation. */
     grounded: boolean;
+    /** Pieces that carry this one. Side neighbours that only touch do not belong here. */
+    restsOn?: readonly string[];
+    /** How many of `restsOn` must still stand; 1 when omitted. */
+    minSupports?: number;
     /** Public URL path to the piece mesh (glTF/GLB). */
     asset: string;
-    /** Local translation [x,y,z] meters in the assembled wall frame. */
+    /** Mesh node inside `asset`; the whole scene when omitted. */
+    node?: string;
+    /** Local translation [x,y,z] meters in the assembled frame. */
     position: readonly [number, number, number];
     /** Optional quaternion xyzw; identity when omitted. */
     rotation?: readonly [number, number, number, number];
+    /** Walkable hole in piece space (m), cut out of the collider. */
+    opening?: {
+      min: readonly [number, number, number];
+      max: readonly [number, number, number];
+    };
   }[];
-  /** Undirected edges; no spatial hash in the pilot. */
-  adjacency: readonly (readonly [string, string])[];
 };
 
 /** Arena destruction-pilot budgets (starting guesses — measure in stage 4). */
@@ -702,6 +711,8 @@ export type DestructionPilotConfig = {
   collapseReleasesPerFrame: number;
   collapseStaggerSecMin: number;
   collapseStaggerSecMax: number;
+  /** Unsupported pieces: sideways nudge and topple speed as they drop. */
+  collapseDrop: { impulse: number; toppleRadS: number };
   oakHitsToFellMin: number;
   oakHitsToFellMax: number;
   /** Soft p95 frame budget during collapse (ms). */
@@ -712,6 +723,7 @@ export type DestructionPilotConfig = {
   chaos: { farM: number; maxDelaySec: number };
   /** Explosive barrel; `fuseSec` delays the damage so chains ripple. */
   keg: { radiusM: number; damage: number; impulse: number; fuseSec: number };
+  furniture: { hp: number; planks: number };
   /** Non-breaking hits: peak lean (rad), spring speed (rad/s), damping ratio 0–1, barrel shove (m). */
   rock: {
     damping: number;
@@ -1661,6 +1673,14 @@ export type WorldScaleConfig = {
   campfireHeight: number;
   /** Loot gold pile target height. */
   coinPileHeight: number;
+  /** House lab interior furniture (m, real-world height). */
+  bedHeight: number;
+  tableHeight: number;
+  chairHeight: number;
+  bookcaseHeight: number;
+  cabinetHeight: number;
+  stoolHeight: number;
+  candleHeight: number;
   /** Kenney grass / bush clump height. */
   grassHeight: number;
   /** Path-verge garden fence post height (not fort palisade). */
@@ -1697,6 +1717,13 @@ export type WorldHeightKey =
   | 'propHeight'
   | 'campfireHeight'
   | 'coinPileHeight'
+  | 'bedHeight'
+  | 'tableHeight'
+  | 'chairHeight'
+  | 'bookcaseHeight'
+  | 'cabinetHeight'
+  | 'stoolHeight'
+  | 'candleHeight'
   | 'grassHeight'
   | 'vergeFenceHeight'
   | 'swordLength'
