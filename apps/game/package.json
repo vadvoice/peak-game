@@ -9,6 +9,7 @@
     "dev:lab": "vite --open /lab.html",
     "build": "vite build",
     "check-types": "tsc --noEmit",
+    "check-hopak": "node scripts/check-hopak.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
