@@ -2,7 +2,7 @@
 
 > **Status:** Designed — rules for later location generators; **not implemented** as `generateChunk` yet.  
 > **Owns:** How height, masks, action points (APs), and paths are **decided** (layered fields + playability stamps).  
-> **Does not own:** Settlement lots / entry / river-in-village dress → [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md); streaming / depth stack A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); ground paint / plant LOD → [ground-and-vegetation.md](../art/ground-and-vegetation.md); browser presentation look → [§3.5](../game-design-and-tech.md); art mood → [art-direction-brief.md](../art/art-direction-brief.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
+> **Does not own:** Settlement lots / entry / river-in-village dress → [settlement-build-rules.md](./settlement-build-rules.md); streaming / depth stack A–F → [open-world-regions.md](./open-world-regions.md); ground paint / plant LOD → [ground-and-vegetation.md](../art/ground-and-vegetation.md); browser presentation look → [§3.5](../design/game-design.md); art mood → [art-direction-brief.md](../art/art-direction-brief.md); seat / collide → [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2.  
 > **Runtime sink (locked):** bake → THREE height mesh + Rapier `HeightfieldCollider` + bilinear `HeightSampler` ([`apps/game/src/world/landform.ts`](../../apps/game/src/world/landform.ts)). One authoritative height. P0 scale: **1 unit = 1 m**. Live play chunk: **~80×160 m**.
 
 ## 1. Purpose
@@ -21,9 +21,9 @@ Industry stance (indie-scaled): **gameplay constraints first**, then layered dep
 
 | Concern | Doc / module |
 | --- | --- |
-| Chunk load/unload, proxy ring, Streams A–F APIs | [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md) |
+| Chunk load/unload, proxy ring, Streams A–F APIs | [open-world-regions.md](./open-world-regions.md) |
 | Height / masks / AP placement / path / ecology hints | **This contract** |
-| Road-first lots, entry, lanes, river-in-settlement | [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) |
+| Road-first lots, entry, lanes, river-in-settlement | [settlement-build-rules.md](./settlement-build-rules.md) |
 | Fog, sky, distance proxies, overlook camera framing | Streams A / C / E (presentation) |
 | Kit scale, meters | `CONFIG.world`, `scale-table.json` |
 | Which shipped mesh | [region-palettes.md](../art/region-palettes.md) |
@@ -49,9 +49,9 @@ Region IDs (`forest_steppe`, `dnipro`, `steppe`, `polissia`, `carpathians`, `pon
 
 1. **Determinism** — same `(worldSeed, regionId, chunkId, overrides)` → same outputs on every machine.
 2. **One height authority** — all feet, water, physics, and proxies sample the baked grid (or bilinear sampler from it). No second competing ground mesh as truth.
-3. **Nature before play stamps** — drainage and organic height run **before** hub / fort / path / ford stamps. Settlement dress **reads** the finished road; it does not invent a second road ([SETTLEMENT-BUILD-RULES](./SETTLEMENT-BUILD-RULES.md)).
+3. **Nature before play stamps** — drainage and organic height run **before** hub / fort / path / ford stamps. Settlement dress **reads** the finished road; it does not invent a second road ([settlement-build-rules](./settlement-build-rules.md)).
 4. **Layer dependency** — layer *N* reads only earlier layers; never rewrite an earlier field except L7 stamps on height.
-5. **Props on sampler** — dressing / foliage / kits seat the **base** on `sampleHeight`. Seat modes, rock `embed`, and collider bounds: [physics §2](../physics-and-navigation-rules.md) · [prop-seating.mdc](../../.cursor/rules/prop-seating.mdc). Grass clumps and distance proxies stay non-solid.
+5. **Props on sampler** — dressing / foliage / kits seat the **base** on `sampleHeight`. Seat modes, rock `embed`, and collider bounds: [physics §2](../systems/physics-and-navigation-rules.md) · [prop-seating.mdc](../../.cursor/rules/prop-seating.mdc). Grass clumps and distance proxies stay non-solid.
 6. **Scale** — `CONFIG.world.metersPerUnit === 1`.
 7. **Border honesty** — proxy ring may show ridges/trees; it must not advertise fake quest POIs the player cannot reach.
 8. **Hybrid control** — forced AP overrides always win placement; generator fills land/river/path/ecology between them.
@@ -88,7 +88,7 @@ overrides + game needs
                         → validate hard checks
 ```
 
-Settlement dress runs **after** the road and stamps exist. Grammar: [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md).
+Settlement dress runs **after** the road and stamps exist. Grammar: [settlement-build-rules.md](./settlement-build-rules.md).
 
 `distPath` / `distPOI` in L4 use **provisional** path/AP positions from overrides or a coarse prior; after L5–L6, masks that depend on final APs/paths are **refreshed once** before L8 (still no rewrite of L1–L3).
 
@@ -164,7 +164,7 @@ Settlement dress runs **after** the road and stamps exist. Grammar: [SETTLEMENT-
 | --- | --- |
 | **In** | Final height + masks + APs |
 | **Out** | `dressHints`: grass / tree / rock density fields or count caps |
-| **Rule** | Rule-place grass; sparse trees/rocks. **Kits are not L8** — lots live in [SETTLEMENT-BUILD-RULES](./SETTLEMENT-BUILD-RULES.md) after the path exists. Density rises with wildness (`distPOI`) and falls in corridors/yards (man→wild gradient). Respect `CONFIG.landform.slopeGrassCount` / `slopeTreeCount` / `slopeRockCount` as strip-scale budgets until per-region caps land in config. Ground **paint** and near-cover LOD live in [ground-and-vegetation.md](../art/ground-and-vegetation.md) — L8 scatter is not the carpet. |
+| **Rule** | Rule-place grass; sparse trees/rocks. **Kits are not L8** — lots live in [settlement-build-rules](./settlement-build-rules.md) after the path exists. Density rises with wildness (`distPOI`) and falls in corridors/yards (man→wild gradient). Respect `CONFIG.landform.slopeGrassCount` / `slopeTreeCount` / `slopeRockCount` as strip-scale budgets until per-region caps land in config. Ground **paint** and near-cover LOD live in [ground-and-vegetation.md](../art/ground-and-vegetation.md) — L8 scatter is not the carpet. |
 
 ### Bake
 
@@ -257,7 +257,7 @@ generateChunk(input) → {
 - Photoreal terrain splat AAA density in browser. Stylized mask paint on the heightfield is in scope — [ground-and-vegetation.md](../art/ground-and-vegetation.md).
 - Infinite voxel / No Man’s Sky-scale streaming math.
 - Full Whittaker 20-biome tables, Zipf megacities, H3 population models.
-- Runtime village generator this milestone (lot **rules** live in [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md); live kits stay authored).
+- Runtime village generator this milestone (lot **rules** live in [settlement-build-rules.md](./settlement-build-rules.md); live kits stay authored).
 
 Hand-touched AAA quality remains a **bar** (“every play cell intentional via stamps + validation”), not a mandate to sculpt offline.
 
@@ -275,11 +275,11 @@ Hand-touched AAA quality remains a **bar** (“every play cell intentional via s
 
 ## Related
 
-- [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) — road-first khutir lots, entry, river treatment, seed rebuild
-- [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md) — depth stack, streaming, region catalog names
+- [settlement-build-rules.md](./settlement-build-rules.md) — road-first khutir lots, entry, river treatment, seed rebuild
+- [open-world-regions.md](./open-world-regions.md) — depth stack, streaming, region catalog names
 - [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (which asset)
 - [ground-and-vegetation.md](../art/ground-and-vegetation.md) — heightfield paint, plant LOD, nature-picture budget
-- [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2 — seat / collide
-- [game-design-and-tech.md](../game-design-and-tech.md) §3.4–3.5 — perf + presentation
+- [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2 — seat / collide
+- [docs/tech/stack-and-budgets.md](../tech/stack-and-budgets.md) §3.4–3.5 — perf + presentation
 - [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md) — three.js r187 + Rapier
 - [vision.md](../vision.md) — fantasy + loop

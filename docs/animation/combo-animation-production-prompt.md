@@ -1,9 +1,9 @@
 # Combo and melee animation — production prompt
 
 > **Status:** Shipped 2026-12-20. Hero 1H F / LMB plays the KayKit combo graph (`hero1hSteps` + `comboGraph`). Authored `combo_*` clips are still optional later work.  
-> **Art lock:** [art-direction-brief.md](./art-direction-brief.md) — squat heroic silhouettes, readable at the high follow cam.  
-> **Clip catalogs:** [kaykit-character-animations.md](./kaykit-character-animations.md) · [main-hero-animation-matrix.md](./main-hero-animation-matrix.md) · [ally-animation-matrix.md](./ally-animation-matrix.md) · [hostile-archetype-matrix.md](./hostile-archetype-matrix.md).  
-> **Quality lock:** [animation-principles.md](./animation-principles.md). Juice: [§1.6](../game-design-and-tech.md#16-action-juice-patterns). Numbers: `CONFIG.combat.meleeCycle` in `packages/game-config/src/config.ts`.  
+> **Art lock:** [art-direction-brief.md](../art/art-direction-brief.md) — squat heroic silhouettes, readable at the high follow cam.  
+> **Clip catalogs:** [kaykit-character-animations.md](./kaykit-character-animations.md) · [main-hero-animation-matrix.md](./main-hero-animation-matrix.md) · [ally-animation-matrix.md](./ally-animation-matrix.md) · [hostile-archetype-matrix.md](../systems/hostile-archetype-matrix.md).  
+> **Quality lock:** [animation-principles.md](./animation-principles.md). Juice: [§1.6](../design/feel.md#16-action-juice-patterns). Numbers: `CONFIG.combat.meleeCycle` in `packages/game-config/src/config.ts`.  
 > **Runtime:** `apps/game/src/player/melee.ts` · `apps/game/src/player/comboAnimator.ts` · `apps/game/src/feel/bladeSmear.ts` · `apps/game/src/combat/strikeClock.ts` · `apps/game/src/units/allyMelee.ts` · `apps/game/src/units/characterAnimator.ts`.  
 > **Motion refs (local, gitignored):** `refs/inspiration/play/fight_tips.mp4` · `refs/inspiration/play/sword-combo-ref/` · optional `~/Downloads/Sword fight combo animation.mp4`. Encode conclusions here; do not import the reels into `apps/game/`.
 
@@ -116,7 +116,7 @@ Combat on the squad fires only on Follow / Hold / Charge. Ally loco stays body-r
 
 ## 7. Later authored clips (not shipped)
 
-Use this section only when replacing a chain beat with a new Rig_Medium clip. KayKit 1.1 already ships the three live damage verbs plus the stab settle. New clips are for a beat the kit cannot read (true 1H pirouette). Mixamo is an optional supplement, not CC0 — see [asset-sourcing.md](./asset-sourcing.md). Retarget to Rig_Medium Adventurer naming.
+Use this section only when replacing a chain beat with a new Rig_Medium clip. KayKit 1.1 already ships the three live damage verbs plus the stab settle. New clips are for a beat the kit cannot read (true 1H pirouette). Mixamo is an optional supplement, not CC0 — see [asset-sourcing.md](../art/asset-sourcing.md). Retarget to Rig_Medium Adventurer naming.
 
 ### Constraints any new clip must meet
 
@@ -197,11 +197,11 @@ Project: peak-game / Volya — apps/game, packages/game-config.
 Task: Melee / combo animation work that keeps the 2026-12-20 shipped hero 1H combo graph unless the task names a GDD change.
 
 Read:
-- docs/art/combo-animation-production-prompt.md
-- docs/art/main-hero-animation-matrix.md
-- docs/art/ally-animation-matrix.md
-- docs/art/animation-principles.md
-- docs/game-design-and-tech.md §1.6
+- docs/animation/combo-animation-production-prompt.md
+- docs/animation/main-hero-animation-matrix.md
+- docs/animation/ally-animation-matrix.md
+- docs/animation/animation-principles.md
+- docs/design/feel.md §1.6
 
 Keep:
 1. Hero 1H no-stick spine sliceH → spinning2h → jumpChop with edge links, then stab1h settle; stick flavors links and travel; rare sliceD / kick inserts rejoin the spine; 2H twoHandSteps random; resetSec 1.

@@ -1,8 +1,8 @@
 # Region palettes — dress role → shipped asset
 
 > **Status:** Thin lookup for Stage 3 / W2. Answers *which mesh*, not *how to generate land* or *how to lay lots*.  
-> **Land / masks:** [WORLD-GEN-CONTRACT.md](../architecture/WORLD-GEN-CONTRACT.md) (L8 ecology + corridor/yard clear).  
-> **Lot grammar:** [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md) (road → entry → lanes → kits).  
+> **Land / masks:** [world-gen-contract.md](../architecture/world-gen-contract.md) (L8 ecology + corridor/yard clear).  
+> **Lot grammar:** [settlement-build-rules.md](../architecture/settlement-build-rules.md) (road → entry → lanes → kits).  
 > **Ground paint / plant LOD:** [ground-and-vegetation.md](./ground-and-vegetation.md) (this file still only names meshes).  
 > **Kit family / license / rebuild tiers:** [asset-sourcing.md](./asset-sourcing.md) · provenance rows in [asset-manifest.json](./asset-manifest.json).  
 > **Audio:** [audio-world-strategy.md](./audio-world-strategy.md) (not listed here).
@@ -27,11 +27,11 @@ Live hub→fort strip (`composeStrip` → `dressChunk` → `buildStripChunk` / `
 
 ## Placement rules (one line / role)
 
-Point at WORLD-GEN masks and settlement roles; this file only names the mesh. Seat / collide stays [physics §2](../physics-and-navigation-rules.md).
+Point at WORLD-GEN masks and settlement roles; this file only names the mesh. Seat / collide stays [physics §2](../systems/physics-and-navigation-rules.md).
 
 | Role | Rule |
 | --- | --- |
-| `hub_building` | Hire AP lots that touch a lane or the maidan ([settlement rules](../architecture/SETTLEMENT-BUILD-RULES.md)); irregular khutir; live XYZ = `CONFIG.hub.houses`. Not L8 wild_fill. |
+| `hub_building` | Hire AP lots that touch a lane or the maidan ([settlement rules](../architecture/settlement-build-rules.md)); irregular khutir; live XYZ = `CONFIG.hub.houses`. Not L8 wild_fill. |
 | `hub_well` | Hire AP center (`CONFIG.hub.well`); scenery landmark for villager leash — not an interact volume. |
 | `hub_market` | Maidan kit near well (`CONFIG.hub.landmarks` kind `market`); solid. |
 | `hub_lumbermill` | West-edge shed (`CONFIG.hub.landmarks` kind `lumbermill`); outside path corridor. |
@@ -123,9 +123,9 @@ Full Whittaker tables · new asset research · photoreal splat stacks · audio b
 
 ## Related
 
-- [WORLD-GEN-CONTRACT.md](../architecture/WORLD-GEN-CONTRACT.md) — height / masks / L8 ecology (where)
-- [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md) — road / entry / lots / river treatment
+- [world-gen-contract.md](../architecture/world-gen-contract.md) — height / masks / L8 ecology (where)
+- [settlement-build-rules.md](../architecture/settlement-build-rules.md) — road / entry / lots / river treatment
 - [ground-and-vegetation.md](./ground-and-vegetation.md) — heightfield paint and plant LOD
 - [asset-manifest.json](./asset-manifest.json) — provenance for every shipped path
 - [asset-sourcing.md](./asset-sourcing.md) — kit family choice (which kit) + rebuild tiers
-- [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) — region IDs + depth stack
+- [open-world-regions.md](../architecture/open-world-regions.md) — region IDs + depth stack

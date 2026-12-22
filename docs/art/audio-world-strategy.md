@@ -2,7 +2,7 @@
 
 > Status: **Locked for sourcing** (2026-12-15). Playbook for finding and approving SFX / music / ambience that match Peak’s autumn Kozak world — not a random free-pack dump.  
 > Runtime buses / adaptive mixer are **out of scope** here; this doc owns **what to search, where, and how to gate** candidates.  
-> Refs: [art-direction-brief.md](./art-direction-brief.md) · [vision.md](../vision.md) · [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) · animation weight SFX: [animation-principles.md](./animation-principles.md) · existing combat stubs in `apps/game/src/audio/sfx.ts`.
+> Refs: [art-direction-brief.md](./art-direction-brief.md) · [vision.md](../vision.md) · [open-world-regions.md](../architecture/open-world-regions.md) · animation weight SFX: [animation-principles.md](../animation/animation-principles.md) · existing combat stubs in `apps/game/src/audio/sfx.ts`.
 
 ---
 
@@ -52,7 +52,7 @@ Roles to **search and curate** (targets for packs; runtime wiring comes later). 
 
 ### 3.1 Region ambience beds
 
-Aligned with [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) region IDs. Prefer **seamless loops** ~20–60 s (or longer Epidemic previews for shortlisting).
+Aligned with [open-world-regions.md](../architecture/open-world-regions.md) region IDs. Prefer **seamless loops** ~20–60 s (or longer Epidemic previews for shortlisting).
 
 | Role id | Region / feel | Elements | Variants | Example query / prompt |
 | --- | --- | --- | ---: | --- |
@@ -225,6 +225,6 @@ Name files by role id where practical (`amb_forest_steppe_a.ogg`, `sfx_foot_dirt
 
 - [asset-sourcing.md](./asset-sourcing.md) — mesh kits; audio keys called out there
 - [asset-manifest.json](./asset-manifest.json) — provenance for every shipped file
-- [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) — region IDs for ambience beds
-- [game-design-and-tech.md](../game-design-and-tech.md) — bark cadence, horn, impact juice
+- [open-world-regions.md](../architecture/open-world-regions.md) — region IDs for ambience beds
+- [docs/design/game-design.md](../design/game-design.md) — bark cadence, horn, impact juice
 - Project audio-design skill — buses / ducking / loudness when runtime mixer is built

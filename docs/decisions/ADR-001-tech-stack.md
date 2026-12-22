@@ -22,4 +22,4 @@
 - Always pass pinned versions into Context7 queries.
 - Game stack versions are single-sourced via the root pnpm `catalog` (see `pnpm-workspace.yaml`).
 - Open-world foliage/lighting must stay browser-safe: instancing, fog, one main light, chunk streaming — not desktop-AAA density.
-- Physics, collision layers, KCC, and nav deferrals follow [physics-and-navigation-rules.md](../physics-and-navigation-rules.md); pin Yuka only when a NavMesh consumer lands (do not add a dead dependency).
+- Physics, collision layers, KCC, and nav deferrals follow [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md); pin Yuka only when a NavMesh consumer lands (do not add a dead dependency).

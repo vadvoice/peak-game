@@ -2,8 +2,8 @@
 
 > **Status:** World **presentation** + **depth-stack** plan for Stage 3b+; **V0 (Vista on strip)** scaffolds the live hub→fort strip in place.  
 > **Refs:** [`refs/inspiration/art/world.jpeg`](../../refs/inspiration/art/world.jpeg) (far overlook + action points); vintage Ukrainian-republic map as **silhouette memory** only.  
-> **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../game-design-and-tech.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m) · **evolve the live strip** (no separate `?zone=` scene) · **perceived curvature only** (ridge overlap + haze + sky/fog match — no planetary sphere).  
-> **Landform content rules** (height / masks / AP suitability / path stamps): [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). **Settlement lots / entry / river-in-village:** [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md). **Ground paint / plant LOD:** [ground-and-vegetation.md](../art/ground-and-vegetation.md). This file owns streaming + depth-stack presentation (A–F).
+> **Locks:** [ADR-001](../decisions/ADR-001-tech-stack.md) (three.js r187 + Rapier) · [vision](../vision.md) · [§3.4–3.5](../design/game-design.md) performance / open-world presentation · P0 scale (`CONFIG.world`, 1 unit = 1 m) · **evolve the live strip** (no separate `?zone=` scene) · **perceived curvature only** (ridge overlap + haze + sky/fog match — no planetary sphere).  
+> **Landform content rules** (height / masks / AP suitability / path stamps): [world-gen-contract.md](./world-gen-contract.md). **Settlement lots / entry / river-in-village:** [settlement-build-rules.md](./settlement-build-rules.md). **Ground paint / plant LOD:** [ground-and-vegetation.md](../art/ground-and-vegetation.md). This file owns streaming + depth-stack presentation (A–F).
 
 ## 1. Problem
 
@@ -11,7 +11,7 @@ Peak needs an **open stylized map** that plays like the world.jpeg fantasy: a de
 
 Constraints:
 
-- Browser desktop Chrome **~60 FPS** with party ≤10 + a busy mid-poly village chunk ([§3.4](../game-design-and-tech.md)).
+- Browser desktop Chrome **~60 FPS** with party ≤10 + a busy mid-poly village chunk ([§3.4](../design/game-design.md)).
 - Not a history/cartography sim; vibe over accuracy ([vision](../vision.md)).
 - **Live strip today:** hand-authored **~80×160 m** hub→fort strip ([`apps/game/src/world/buildStripChunk.ts`](../../apps/game/src/world/buildStripChunk.ts)), always loaded. **P0** (scale) and **P1** (dress approach + solid props) are done. Full **W1 streaming** (multi-chunk load/unload) remains deferred; V0 proves depth on this one play chunk first.
 
@@ -19,7 +19,7 @@ Constraints:
 
 | Inspiration (`world.jpeg`) | Live strip today |
 | --- | --- |
-| Rolling height, river corridor, far ridge silhouettes | Heightfield + FBM/rolls + sine river carve ([`landform.ts`](../../apps/game/src/world/landform.ts)); still lacks seeded drainage / suitability (see [WORLD-GEN-CONTRACT](./WORLD-GEN-CONTRACT.md)) |
+| Rolling height, river corridor, far ridge silhouettes | Heightfield + FBM/rolls + sine river carve ([`landform.ts`](../../apps/game/src/world/landform.ts)); still lacks seeded drainage / suitability (see [world-gen-contract](./world-gen-contract.md)) |
 | Warm sky + haze blending into distance | Atmosphere + sun-linked fog (Stream A); tune vs art brief ongoing |
 | Overlook framing / deep vista | Stream E overlook director on west ridge; combat follow remains default |
 | Midground smoke / water / path life | Path + kits + river ribbon + chimney smoke; ecology masks still weak |
@@ -42,7 +42,7 @@ WorldGraph (stylized Peak Ukraine, ~2–4 km traversable)
 | **Chunk** | Streaming unit (**80 m** grid). V0: the elongated strip is **one authored play chunk** using the same `WorldContext` / `HeightSampler` APIs W1 will load later. |
 | **Action point** | Player-facing landmark: hire hub, skirmish, ford, overlook — what the minimap marks. |
 
-**Authored vs generated:** hand-place (or force-override) action points and major paths; rule-place verge/foliage and heightfield layers from a **per-region seed** per [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md). Village / fort kits follow [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) (road → entry → lanes → lots). Live strip kits stay authored XYZ. Villages stay modular kits ([§3.5](../game-design-and-tech.md)), not 1:1 maps.
+**Authored vs generated:** hand-place (or force-override) action points and major paths; rule-place verge/foliage and heightfield layers from a **per-region seed** per [world-gen-contract.md](./world-gen-contract.md). Village / fort kits follow [settlement-build-rules.md](./settlement-build-rules.md) (road → entry → lanes → lots). Live strip kits stay authored XYZ. Villages stay modular kits ([§3.5](../design/game-design.md)), not 1:1 maps.
 
 **Modular composition:** `composeStrip` orchestrates layers (landform → sampler → distanceMass + `dressChunk`). Combat / hire / loot keep working; D’s `dressChunk` calls `buildStripChunk` for kits/verge/foliage and owns riverWater / chimneySmoke.
 
@@ -95,7 +95,7 @@ Drawn from Ukraine’s natural zones (Polissia → forest-steppe → steppe, plu
 
 ## 5. Auto-loading & performance
 
-Extends [§3.4](../game-design-and-tech.md). Chosen policy: **ring streaming** around the Hetman (full behavior = **W1**).
+Extends [§3.4](../design/game-design.md). Chosen policy: **ring streaming** around the Hetman (full behavior = **W1**).
 
 | Layer | Policy |
 | --- | --- |
@@ -184,11 +184,11 @@ apps/game/src/
 
 ## Related
 
-- [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md) — layered height/masks/AP/path rules for location generation
-- [SETTLEMENT-BUILD-RULES.md](./SETTLEMENT-BUILD-RULES.md) — road-first khutir lots, entry, river treatment
+- [world-gen-contract.md](./world-gen-contract.md) — layered height/masks/AP/path rules for location generation
+- [settlement-build-rules.md](./settlement-build-rules.md) — road-first khutir lots, entry, river treatment
 - [ground-and-vegetation.md](../art/ground-and-vegetation.md) — heightfield paint, plant LOD, nature-picture budget
 - [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (strip-backed)
-- [game-design-and-tech.md](../game-design-and-tech.md) §1.4 world flow · §3.4–3.5 perf / presentation · §4.4 Stage 3
+- [docs/design/game-design.md](../design/game-design.md) §1.4 world flow · [docs/tech/stack-and-budgets.md](../tech/stack-and-budgets.md) §3.4–3.5 perf / presentation · §4.4 Stage 3
 - [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md)
 - [art-direction-brief.md](../art/art-direction-brief.md)
 - [audio-world-strategy.md](../art/audio-world-strategy.md) — per-region ambience / music / SFX sourcing (vibe gate + API keys)

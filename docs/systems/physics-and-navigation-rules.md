@@ -2,7 +2,7 @@
 
 Binding engineering contract for Peak Game collision, rigid bodies, layers, movement polish, and AI navigation. Future gameplay code must follow **LAW** rows; **TARGET** rows are deferred migrations — do not drive-by rewrite to satisfy them.
 
-**Stack:** three.js **0.187.0** + `@dimforge/rapier3d-compat` **0.21.0** ([ADR-001](./decisions/ADR-001-tech-stack.md)). Tunables live in `@peak/game-config` (`CONFIG.physics`, `CONFIG.party`). Layer bits: [`packages/game-config/src/layers.ts`](../packages/game-config/src/layers.ts). Rapier packing: [`apps/game/src/physics/layers.ts`](../apps/game/src/physics/layers.ts).
+**Stack:** three.js **0.187.0** + `@dimforge/rapier3d-compat` **0.21.0** ([ADR-001](../decisions/ADR-001-tech-stack.md)). Tunables live in `@peak/game-config` (`CONFIG.physics`, `CONFIG.party`). Layer bits: [`packages/game-config/src/layers.ts`](../../packages/game-config/src/layers.ts). Rapier packing: [`apps/game/src/physics/layers.ts`](../../apps/game/src/physics/layers.ts).
 
 ## Status legend
 
@@ -17,7 +17,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 - **LAW:** Strict separation between **visual meshes** (Three.js) and **physics colliders** (Rapier). Collision proxies are primitive cuboids sized from the seated visible bounds, or a terrain **heightfield** — never detailed KayKit / Quaternius render meshes as default collision. Destructible HP stays on the scale-table; the live box does not.
 - **LAW:** Gameplay must not move units by mutating `mesh.position` alone. Physics / `KinematicCharacterController` compute the authoritative transform; visuals sync afterward via `syncMesh()` (or equivalent) after the fixed step.
-- **LAW:** Preserve the **fixed-timestep accumulator** in [`apps/game/src/main.ts`](../apps/game/src/main.ts):
+- **LAW:** Preserve the **fixed-timestep accumulator** in [`apps/game/src/main.ts`](../../apps/game/src/main.ts):
   - `FIXED_DT = CONFIG.physics.timestep` (currently `1 / 60`)
   - Frame delta clamped to ≤ `0.1` s (spiral-of-death guard)
   - Gameplay + `world.step()` run inside `while (accumulator >= FIXED_DT)`; render path runs once per frame
@@ -34,7 +34,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 | Hostiles / training dummies | **LAW (now)** | Remain **Dynamic** for impulse shove / knockback until a knock-velocity migration epic. The live strip spawns no practice capsules (`encounter.dummies` is empty); hostiles are the skirmish targets. |
 | Hostiles as KCC walkers | **TARGET** | Migrate to kinematic + velocity overlays (Hetman-style `knockVx`); reserve Dynamic for debris / short ragdoll. |
 | Sensors & triggers (hitboxes, pickups, aggro) | **TARGET** | `ColliderDesc` with `setSensor(true)`; overlap via `EventQueue`; no physical depenetration. |
-| Combat / interact queries today | **LAW** | Melee cones, distance / AABB checks ([`apps/game/src/combat/melee.ts`](../apps/game/src/combat/melee.ts), loot / hire hubs). Legal until sensors land. |
+| Combat / interact queries today | **LAW** | Melee cones, distance / AABB checks ([`apps/game/src/combat/melee.ts`](../../apps/game/src/combat/melee.ts), loot / hire hubs). Legal until sensors land. |
 | Temporary dynamic props (debris) | **LAW** | Damping, sleep, pooling / cleanup. Membership `DEBRIS` must **not** block KCC. |
 | Play-ring solids (fences, trees, rocks, crates, buildings, wells, chests, banners) | **LAW** | `mountSolid` / `solidify`: scale with `placeProp`, then seat by mode — **`upright`** (default): support band (~12 cm of lowest verts) on one height sample + ~4 cm; **`conform`**: long walls, wagons, and path-verge rails pitch so both ends meet the ground; **`embed`**: rocks pitch when the footprint is long, then plant on a **small centroid neighborhood average** (~0.45 m, + ~1 cm clearance) — never max-lift over the full support AABB (wide Kenney pancakes hover when one uphill corner wins). Far-corner burial on slopes is OK. Keep rock `targetHeight` near `CONFIG.world.rockHeight` so XZ span stays compact. Collider bounds (KayKit-aware): **`visible`** = full mesh AABB; **`trunk`** = tree support capsule (`trunkRadiusMin`/`Max` ~0.5–0.85 m — canopy stays walkable); **`footprint`** = thin ground slab (~0.44 m) for stalls / farm plots; **`building`** = **per-mesh cuboids** for materials `Stone` / `White` / `Metal` only (izba walls + foundation — drops Beige sand apron and Brown roof eaves); **`workshop`** = per-mesh cuboids for all materials except `Beige` (market / lumbermill + hay/cargo); **`rail`** = thin fence wall (`railHalfThickness` ~0.25 m) **plus** a flat top cap (`railCapHalfHeight`) so jump can land; **`shell`** = hollow wagon (floor footprint + four wall plates at `shellWallHalfThickness`). Scale-table halfExtents/capsules size debris and store HP — they do **not** drive live Rapier blockers. Hub crops use **`visible`** PROP blockers **and** soft-foliage saber candy. Hub yard fences stay on croft rings only (no maidan stubs hugging izbas). Palisade and gate stay `GROUND`; other solids stay `PROP`. A hidden door mesh is cut out of the frame box so the open gate stays a throat. Grass, bushes, and distance cards stay non-solid (soft-cut candy on saber/dash). Destructible smash queries use mesh AABB center / closest XZ point, not feet-only body translation. |
 | Projectiles (future) | **TARGET** | Own reserved layer bit; damp / sleep / pool; CCD or short substeps when fast. Never alias onto `DEBRIS`. |
@@ -79,7 +79,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
   - Max climb / min slide angles set on the controller at spawn
   - `characterMass`, gravity, timestep
 - **LAW:** Humanoid NPCs (allies, ambient, hostiles) may **short-hop** onto PROP tops via `CONFIG.party.npcHop*` when desired XZ is blocked; fauna do not hop. Hetman keeps full jump.
-- **LAW:** Dash and walk use the **same KCC path** — no teleport through props (`docs/game-design-and-tech.md` §1.7 / §4.9).
+- **LAW:** Dash and walk use the **same KCC path** — no teleport through props (`docs/design/feel.md` §1.7 / §4.9).
 - **LAW:** Melee hit resolution = cone / range queries, not contact manifolds. Destructibles take damage only from saber / ally melee / Charge body-contact via the same `takeHit` HP path (§4.8c) — walk/dash contact does not drain HP.
 - **TARGET:** When `PROJECTILE` Dynamics exist, use CCD or short substeps so fast bodies do not tunnel thin obstacles.
 
@@ -94,8 +94,8 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 ### Micro-steering & separation
 
-- **LAW:** Soft ally–ally separation ([`apps/game/src/units/squad.ts`](../apps/game/src/units/squad.ts), `CONFIG.party.separationRadius` / `separationStrength`) applied before `computeColliderMovement`.
-- **LAW:** Follow / Hold / Charge + hostile chase use shared capsule whisker micro-steer ([`apps/game/src/ai/obstacleSteer.ts`](../apps/game/src/ai/obstacleSteer.ts)) filtering `GROUND \| PROP`. Primary ±angle, then secondary ±75°/±110° when blocked; fully boxed → seek-blend 0 (side-slide / reverse). Desired velocity is deflected before ally KCC / enemy `setLinvel`. Tunables: `CONFIG.party.chargeWhisker*`, `CONFIG.enemy.steerWhisker*`. Allies snap to a deeper trail sample after ~0.85 s stuck; hostiles side-slide then abandon chase to home — no NavMesh this milestone.
+- **LAW:** Soft ally–ally separation ([`apps/game/src/units/squad.ts`](../../apps/game/src/units/squad.ts), `CONFIG.party.separationRadius` / `separationStrength`) applied before `computeColliderMovement`.
+- **LAW:** Follow / Hold / Charge + hostile chase use shared capsule whisker micro-steer ([`apps/game/src/ai/obstacleSteer.ts`](../../apps/game/src/ai/obstacleSteer.ts)) filtering `GROUND \| PROP`. Primary ±angle, then secondary ±75°/±110° when blocked; fully boxed → seek-blend 0 (side-slide / reverse). Desired velocity is deflected before ally KCC / enemy `setLinvel`. Tunables: `CONFIG.party.chargeWhisker*`, `CONFIG.enemy.steerWhisker*`. Allies snap to a deeper trail sample after ~0.85 s stuck; hostiles side-slide then abandon chase to home — no NavMesh this milestone.
 - **LAW:** Agent budget — `CONFIG.party.maxIncludingHetman` ≤ **10** (Hetman + hireable allies); animated hostiles stay in the **tens** (see design doc §3.4). Design for Peak caps, not 30–80 skinned KCCs.
 
 ---
@@ -110,7 +110,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 ## Related
 
-- [game-design-and-tech.md](./game-design-and-tech.md) §3.3 — stack APIs; §3.4 — performance budget
-- [ADR-001-tech-stack.md](./decisions/ADR-001-tech-stack.md) — version pins
-- [ADR-003-visual-scale-juice.md](./decisions/ADR-003-visual-scale-juice.md) — visual scale vs physics capsule
-- [WORLD-GEN-CONTRACT.md](./architecture/WORLD-GEN-CONTRACT.md) — heightfield as physics sink
+- [docs/tech/stack-and-budgets.md](../tech/stack-and-budgets.md) §3.3 — stack APIs; §3.4 — performance budget
+- [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md) — version pins
+- [ADR-003-visual-scale-juice.md](../decisions/ADR-003-visual-scale-juice.md) — visual scale vs physics capsule
+- [world-gen-contract.md](../architecture/world-gen-contract.md) — heightfield as physics sink

@@ -2,7 +2,7 @@
 
 > **Status:** Ready after Gate 2 (oak fell + barrel shatter wired in `/lab.html`).
 > **Use:** paste everything under "Prompt" into a new agent chat (orchestrator).
-> **Parent:** [destruction-pilot-prompt.md](./destruction-pilot-prompt.md) locked decisions 1–12.
+> **Parent:** [destruction-pilot-prompt.md](./pilot.md) locked decisions 1–12.
 > **Do not** start Stage 4 (measure/batch) or strip work. **Do not** commit unless the user asks.
 
 ## Prompt
@@ -12,7 +12,7 @@ Workspace: `/Users/vashevchenko/Projects/lab/peak-game`
 
 ### Read first
 
-- `docs/art/destruction-pilot-prompt.md` (locked decisions; Stage 3; Gate 3; checks at every gate)
+- `docs/destruction/pilot.md` (locked decisions; Stage 3; Gate 3; checks at every gate)
 - `.agents/skills/prototype-fast/SKILL.md`
 - `.agents/skills/verify-and-stop/SKILL.md`
 - `packages/game-config/src/types.ts` — `SupportGraphJson`, `BreakPiece`, `DestructionPilotConfig`

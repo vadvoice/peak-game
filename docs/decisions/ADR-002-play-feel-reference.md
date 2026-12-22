@@ -14,7 +14,7 @@ We are **not** affiliated with that title’s rights holder. Shipped marketing, 
 1. **Neutral language in public-facing docs** (README, vision, art brief, architecture checklists, `refs/` READMEs): describe mechanics and camera without trademarked game names.
 2. **This ADR is the canonical internal note** for implementers and agents: camera framing, party density, HUD/toast cadence, and order bark rhythm intentionally follow patterns observed in **Shieldwall** during local study.
 3. **No third-party play capture in git or published builds.** Suggested local filename: `refs/inspiration/play/play-ref-final-battle.mp4` (rename older local files if needed).
-4. **Design specification** for what we derived from study lives in `docs/game-design-and-tech.md` §1.5 (camera, group movement, HUD, audio/orders) — implement from those rules, not from cloning UI/assets.
+4. **Design specification** for what we derived from study lives in `docs/design/game-design.md` §1.5 (camera, group movement, HUD, audio/orders) — implement from those rules, not from cloning UI/assets.
 
 ## Consequences
 

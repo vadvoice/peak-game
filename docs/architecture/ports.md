@@ -5,7 +5,7 @@ Reserved for **peak-game** workspace processes on `localhost`. Keep other lab ap
 | Port | Assignee | Status |
 | --- | --- | --- |
 | **3500** | `@peak/game` (Vite dev server) | In use |
-| **3501** | `@peak/api` (future Colyseus game server) | Reserved — [FUTURE-MULTIPLAYER.md](./FUTURE-MULTIPLAYER.md) |
+| **3501** | `@peak/api` (future Colyseus game server) | Reserved — [future-multiplayer.md](./future-multiplayer.md) |
 | **3502** | Admin UI (future) | Reserved |
 | **3503–3505** | Spare (tooling, preview, websocket helper, etc.) | Reserved |
 

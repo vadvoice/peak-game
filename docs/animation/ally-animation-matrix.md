@@ -1,12 +1,12 @@
 # Squad allies — KayKit verb map
 
-Locked clip bindings for Peak **squad members** (Rig_Medium). Shared pack with the main hero via `loadCharacterClips()`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md). Hero mirror: [main-hero-animation-matrix.md](main-hero-animation-matrix.md). Playback quality: [animation-principles.md](animation-principles.md).
+Locked clip bindings for Peak **squad members** (Rig_Medium). Shared pack with the main hero via `loadCharacterClips()`. Catalog: [kaykit-character-animations.md](./kaykit-character-animations.md). Hero mirror: [main-hero-animation-matrix.md](./main-hero-animation-matrix.md). Playback quality: [animation-principles.md](./animation-principles.md).
 
 Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/units/allyCombatFeel.ts` + `apps/game/src/units/allyMelee.ts` + `apps/game/src/units/squad.ts` + `apps/game/src/ai/hostOrders.ts` (+ `ally.ts`).
 
 **Convention:** Allies pass **body-relative** loco (`update(dt, horizontalSpeed, { localX, localZ })`) so Hold/Form shuffle vs facing reads as walk / strafe / walk-back. Hero WASD stays camera-relative; do not copy WASD onto allies. Moving fight keeps **`playUpper`** so legs loco; in-range melee nearly stopped plants `CONFIG.combat.allyPlantMs` then **`playFull`** from `t=0` through `clipRecoverAt`. **`playFull`** also for Charge dodge, order ack, and hired `jumpChop`. **`setBrace(true)`** for Hold upper-body block (legs stay live). Mixer `timeScale` follows **actual** XZ speed after KCC.
 
-**Loco quality:** Same **locomotion sequence lock** as the hero — phase-sync crossfade + smoothstep weights; no gait restart at **t = 0** ([animation-principles.md](animation-principles.md)). Ground speed ramps (`allyAccel` / `allyBrake`). Idle seeds `Idle_A` / `Idle_B`. Settled archers loop `Ranged_Bow_Idle` so the bow sits in both hands (Idle_A hangs the arms).
+**Loco quality:** Same **locomotion sequence lock** as the hero — phase-sync crossfade + smoothstep weights; no gait restart at **t = 0** ([animation-principles.md](./animation-principles.md)). Ground speed ramps (`allyAccel` / `allyBrake`). Idle seeds `Idle_A` / `Idle_B`. Settled archers loop `Ranged_Bow_Idle` so the bow sits in both hands (Idle_A hangs the arms).
 
 Starting mix: `CONFIG.party.startRoles` = fighter, fighter, archer, mage (`allyCount` 4). Hired villagers stay Rogue + sword + the full 1H pool (no hire class picker). Combat fires only on Follow / Hold / Charge. Archer range ~8 m; mage range ~7 m (`CONFIG.combat.squadRoles`).
 

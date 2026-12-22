@@ -2,7 +2,7 @@
 
 Atmosphere wildlife on the hub→fort strip. Binding for agents — do not contradict without an explicit migration.
 
-**Stack:** Quaternius Ultimate Animated Animals (CC0) · three.js `AnimationMixer` · Rapier KCC · [`CONFIG.fauna`](../packages/game-config/src/config.ts).  
+**Stack:** Quaternius Ultimate Animated Animals (CC0) · three.js `AnimationMixer` · Rapier KCC · [`CONFIG.fauna`](../../packages/game-config/src/config.ts).  
 **Physics contract:** [physics-and-navigation-rules.md](./physics-and-navigation-rules.md).
 
 ## Status legend
@@ -71,7 +71,7 @@ stateDiagram-v2
 
 - **LAW:** Leash goals reject play corridor and wrong-band wildness (forest vs hub).
 - **LAW:** `AnimationMixer` timeScale tracks horizontal speed vs reference walk/gallop.
-- **LAW:** Gait changes ease; fauna follow the same cheap-vs-directed bar as Rig_Medium ([animation-principles.md](./art/animation-principles.md)) without adding combat clips.
+- **LAW:** Gait changes ease; fauna follow the same cheap-vs-directed bar as Rig_Medium ([animation-principles.md](../animation/animation-principles.md)) without adding combat clips.
 - **LAW:** No Attack / Death / Jump clips wired in v1.
 
 ## 5. Presentation

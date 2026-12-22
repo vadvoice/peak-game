@@ -1,6 +1,6 @@
 # Main hero — KayKit verb map
 
-Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](kaykit-character-animations.md). Playback quality (ease, anticipation, follow-through): [animation-principles.md](animation-principles.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts` + `apps/game/src/player/jump.ts` + `apps/game/src/player/StylizedLocomotionController.ts` + `apps/game/src/player/ClaySpringRig.ts` + `apps/game/src/player/commandVerb.ts`.
+Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip catalog and kit paths: [kaykit-character-animations.md](./kaykit-character-animations.md). Playback quality (ease, anticipation, follow-through): [animation-principles.md](./animation-principles.md). Runtime: `apps/game/src/units/characterAnimator.ts` + `apps/game/src/player/mainCharacterController.ts` + `apps/game/src/player/jump.ts` + `apps/game/src/player/StylizedLocomotionController.ts` + `apps/game/src/player/ClaySpringRig.ts` + `apps/game/src/player/commandVerb.ts`.
 
 **Pack fact:** MovementBasic has `Walking_A|B|C` and `Running_A|B` only — **no `Running_C`**. “Run profile C” → `Running_B` (+ sprint = higher `timeScale` via speed).
 
@@ -24,7 +24,7 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 | **Run / sprint** | **`Running_B`** | MovementBasic | Shipped — sprint = same clip + higher `timeScale` |
 | **Walk backward** | `Walking_Backwards` | MovementAdvanced | Wired — body faces camera; S |
 | **Strafe** | `Running_Strafe_Left`, `Running_Strafe_Right` | MovementAdvanced | Wired — body faces camera; A/D clip pick is mirrored so mesh-left `+X` matches travel |
-| **Loco playback rule** | Same clips as above | — | **Quality lock:** finish the outgoing stride (or phase-sync the blend) before starting the next gait sequence — walk/run/strafe/back/idle/brake. Ramped capsule speed + mixer `timeScale`; no restart at **t = 0** on every input tick ([animation-principles.md](animation-principles.md) anti-ice) |
+| **Loco playback rule** | Same clips as above | — | **Quality lock:** finish the outgoing stride (or phase-sync the blend) before starting the next gait sequence — walk/run/strafe/back/idle/brake. Ramped capsule speed + mixer `timeScale`; no restart at **t = 0** on every input tick ([animation-principles.md](./animation-principles.md) anti-ice) |
 | **Sneak / crouch / crawl** | `Sneaking`, `Crouching`, `Crawling` | MovementAdvanced | Optional hub/stealth |
 | **Jump** | `Jump_Start` → `Jump_Idle` → `Jump_Land` | MovementBasic | Shipped — plant `100 ms` then hop; walk-off skips plant; coyote hop and double jump reuse `Jump_Start`; `Jump_Full_Short` fallback only |
 | **Dash / dodge** | `Dodge_Forward` (+ L/R/Back by dir) `playFull` for the **0.40 s** verb | MovementAdvanced | Shipped — clip-timed plant / burst / recover; `timeScale` ≈ 1; A/D `Dodge_*` pick is mirrored with strafe. Air-dodge keeps `Jump_Idle` and stretches `visualRoot` |
@@ -54,7 +54,7 @@ Hero 1H plays `CONFIG.combat.meleeCycle.hero1hSteps` through `comboGraph`. No-st
 | rare left insert | `sliceD` | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` |
 | rare forward insert | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
 
-KayKit Medium ships no 1H spin. The spin beat reuses `Melee_2H_Attack_Spinning` (hip yaw ~360°) until an authored 1H clip exists. Punch stays on hired-Rogue `oneHandSteps`. Starting fighters use `fighterMeleeSteps`. Archer/mage point-blank is `punch`. Catalog: [kaykit-character-animations.md](kaykit-character-animations.md).
+KayKit Medium ships no 1H spin. The spin beat reuses `Melee_2H_Attack_Spinning` (hip yaw ~360°) until an authored 1H clip exists. Punch stays on hired-Rogue `oneHandSteps`. Starting fighters use `fighterMeleeSteps`. Archer/mage point-blank is `punch`. Catalog: [kaykit-character-animations.md](./kaykit-character-animations.md).
 
 **Jump chop:** Beat 3 finisher. The clip hops hips ~0.67 m / feet ~0.87 m, lands, then chops. Hero melee stays on the grounded plant FSM — combo `playBeat` shows the hop, the capsule does not take jump velocity. Combo envelope lands `clipStrikeAt` **0.733** on the landing chop (windup **403 ms**). Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` stays on the 2H axe pool with a **390 ms** coil so `clipTimeScale` stays ≤ 3.
 
@@ -104,7 +104,7 @@ Full-body plant → gesture → recover. Capsule plants through the pose; squad 
 
 Plant **70 ms**, recover **90 ms**. Dash / melee / jump reject while the verb is live; recover returns loco. Camp auto-follow uses the same Follow wave. `prefers-reduced-motion` scales plant off and shortens the pose (`reducedMotionScale` **0.65**).
 
-Config: `CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph` (hero 1H) / `twoHandSteps` (hero 2H) / `combo` envelope. Playback: 1H `combo.playBeat` from `t=0` through `clipRecoverAt`; links `combo.playLink` on the edge row (`startAt`/`endAt`, timeScale ~1); chain `crossFadeFull` **0.10 s**. 2H still `playFull`. The opener plants (`plantMs` **80**); chain commits do not re-plant. Active step uses facing + lateral, scaled by stick; yaw holds on damage and may aim-assist on the link. Weapon damage scale applies to every chain / pool step. Hero strike window draws a blade-tip smear; no gold ground sector. Runtime: `apps/game/src/player/melee.ts` + `comboAnimator.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](animation-principles.md).
+Config: `CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph` (hero 1H) / `twoHandSteps` (hero 2H) / `combo` envelope. Playback: 1H `combo.playBeat` from `t=0` through `clipRecoverAt`; links `combo.playLink` on the edge row (`startAt`/`endAt`, timeScale ~1); chain `crossFadeFull` **0.10 s**. 2H still `playFull`. The opener plants (`plantMs` **80**); chain commits do not re-plant. Active step uses facing + lateral, scaled by stick; yaw holds on damage and may aim-assist on the link. Weapon damage scale applies to every chain / pool step. Hero strike window draws a blade-tip smear; no gold ground sector. Runtime: `apps/game/src/player/melee.ts` + `comboAnimator.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](./animation-principles.md).
 
 | Also loaded | Clips |
 | --- | --- |
@@ -114,7 +114,7 @@ Config: `CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph` (hero 1H) / `twoHa
 
 ## Phase B — ranged / magic
 
-`Rig_Medium_CombatRanged.glb` is shipped for squad archer/mage. Hero bow / gun / magic stay later. No muskets; `Ranged_Magic_Summon` unused. Squad verbs: [ally-animation-matrix.md](ally-animation-matrix.md).
+`Rig_Medium_CombatRanged.glb` is shipped for squad archer/mage. Hero bow / gun / magic stay later. No muskets; `Ranged_Magic_Summon` unused. Squad verbs: [ally-animation-matrix.md](./ally-animation-matrix.md).
 
 | Loadout | Clips |
 | --- | --- |

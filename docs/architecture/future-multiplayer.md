@@ -1,6 +1,6 @@
 # Future multiplayer (planned)
 
-> **Status:** Intent only — not scheduled in current stages. Single-player loop and sandbox fun stay first ([game-design-and-tech.md](../game-design-and-tech.md) decision #12, [vision.md](../vision.md) non-goals).
+> **Status:** Intent only — not scheduled in current stages. Single-player loop and sandbox fun stay first ([docs/design/game-design.md](../design/game-design.md) decision #12, [vision.md](../vision.md) non-goals).
 
 ## Direction
 
@@ -11,13 +11,13 @@
 | Piece | Placeholder |
 | --- | --- |
 | Game client | `apps/game` — join room, send input, apply server state |
-| Server | Future `apps/api` (reserved port **3501** — [PORTS.md](./PORTS.md)) |
+| Server | Future `apps/api` (reserved port **3501** — [ports.md](./ports.md)) |
 | Wire contracts | `@peak/contracts` (Zod today; extend for room messages / snapshots) |
 
 ## Design constraints already in docs
 
 - **Server authority** for combat hits and squad-affecting events; client prediction only where explicitly designed.
-- **Hit-stop / juice:** local to participants only — never stall global sim for remote peers ([game-design-and-tech.md](../game-design-and-tech.md) §1.6 multiplayer-safe hit-stop).
+- **Hit-stop / juice:** local to participants only — never stall global sim for remote peers ([docs/design/feel.md](../design/feel.md) §1.6 multiplayer-safe hit-stop).
 - **Party cap:** `CONFIG.party` max 10 including Hetman — room design must respect or deliberately override with a product decision.
 - **Physics:** Rapier sim today is browser-local; multiplayer pass must define what runs on server vs replicated snapshots (no implementation in sandbox).
 

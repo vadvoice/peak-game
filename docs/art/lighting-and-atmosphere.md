@@ -128,7 +128,7 @@ Boot: `syncSun` once at origin before `createAtmosphere` so the PMREM bake match
 
 ## Related
 
-- [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) stream **A** / **D**  
+- [open-world-regions.md](../architecture/open-world-regions.md) stream **A** / **D**  
 - [ground-and-vegetation.md](./ground-and-vegetation.md) — ground paint under this light
 - `AGENTS.md` Current Phase — golden-hour / look-core bullets  
 - ADR-001 — one main light, browser-safe density

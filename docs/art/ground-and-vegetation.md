@@ -3,9 +3,9 @@
 > **Status:** Basement live (2026-12-19). Heightfield `groundPaint` mask + 256 grain and `nearCover` LOD ship on the strip. WORLD-GEN L4 mask buffers stay future — paint bakes from live dress tests until those land.  
 
 > **Owns:** How the heightfield reads as autumn ground, how vegetation layers on that paint, and the browser budget that keeps the picture without freezes.  
-> **Does not own:** Height / masks / AP / path → [WORLD-GEN-CONTRACT.md](../architecture/WORLD-GEN-CONTRACT.md); lots → [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md); which mesh → [region-palettes.md](./region-palettes.md); sun / fog / grade → [lighting-and-atmosphere.md](./lighting-and-atmosphere.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
+> **Does not own:** Height / masks / AP / path → [world-gen-contract.md](../architecture/world-gen-contract.md); lots → [settlement-build-rules.md](../architecture/settlement-build-rules.md); which mesh → [region-palettes.md](./region-palettes.md); sun / fog / grade → [lighting-and-atmosphere.md](./lighting-and-atmosphere.md); seat / collide → [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2.  
 > **Art lock:** [art-direction-brief.md](./art-direction-brief.md) — warm autumn amber, tactile earth, readable silhouettes. Refs: `refs/inspiration/art/world.jpeg`, `forest-golden-hour.jpg`.  
-> **Perf lock:** [§3.4](../game-design-and-tech.md) — **60 FPS** desktop Chrome, party-of-10, busy hub.
+> **Perf lock:** [§3.4](../design/game-design.md) — **60 FPS** desktop Chrome, party-of-10, busy hub.
 
 ## What you see in play
 
@@ -18,7 +18,7 @@
 | Trees / rocks | Kenney fall set + play rocks; man→wild | Masses and banks; yards and corridor stay clear |
 | Crops | Hub rows, `visible` PROP + soft candy | Croft texture; do not replace wild cover |
 
-Ground truth stays the heightfield. A second ground mesh, Kenney `ground_path*` / `ground_river*` tiles, or KayKit hex tiles are forbidden ([SETTLEMENT-BUILD-RULES](../architecture/SETTLEMENT-BUILD-RULES.md) Tier C).
+Ground truth stays the heightfield. A second ground mesh, Kenney `ground_path*` / `ground_river*` tiles, or KayKit hex tiles are forbidden ([settlement-build-rules](../architecture/settlement-build-rules.md) Tier C).
 
 ## Why the world feels empty
 
@@ -91,7 +91,7 @@ Stay inside §3.4. Beauty that hitchs the follow cam fails.
 | Terrain | One mesh, one material, one detail tile |
 | LOD | Near cover drops with distance; far picture is paint + haze |
 | Shadows | Ground receives; short cover may skip `castShadow` if the map gets expensive `[ASSUMPTION]` |
-| Streaming later | Same paint + LOD per chunk; proxy ring stays flat tint + billboard masses ([OPEN-WORLD](../architecture/OPEN-WORLD-REGIONS.md)) |
+| Streaming later | Same paint + LOD per chunk; proxy ring stays flat tint + billboard masses ([OPEN-WORLD](../architecture/open-world-regions.md)) |
 
 Do not instance a full-strip lawn of unique grass meshes. Do not load photoreal foliage atlases to fake the carpet.
 
@@ -128,9 +128,9 @@ Basement paint / cover / near-cover wind are live. Checkable on the strip now; L
 
 ## Related
 
-- [WORLD-GEN-CONTRACT.md](../architecture/WORLD-GEN-CONTRACT.md) — masks that drive paint and L8 scatter
-- [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md) — yards, lanes, river banks
+- [world-gen-contract.md](../architecture/world-gen-contract.md) — masks that drive paint and L8 scatter
+- [settlement-build-rules.md](../architecture/settlement-build-rules.md) — yards, lanes, river banks
 - [region-palettes.md](./region-palettes.md) — which shipped plant mesh
 - [lighting-and-atmosphere.md](./lighting-and-atmosphere.md) — sun, haze, grade
-- [game-design-and-tech.md](../game-design-and-tech.md) §3.4–3.5 — perf + presentation
-- [OPEN-WORLD-REGIONS.md](../architecture/OPEN-WORLD-REGIONS.md) — chunk LOD / proxy ring
+- [docs/tech/stack-and-budgets.md](../tech/stack-and-budgets.md) §3.4–3.5 — perf + presentation
+- [open-world-regions.md](../architecture/open-world-regions.md) — chunk LOD / proxy ring

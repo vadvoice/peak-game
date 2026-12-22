@@ -1,7 +1,7 @@
 # Asset Sourcing Recommendation
 
 > Status: **Pipeline locked; kits organized by role under `refs/assets/` (payloads gitignored; including Fantasy Props).** Matches [art-direction-brief.md](./art-direction-brief.md) squat heroic silhouettes + browser three.js.  
-> Rule: every shipped file → `docs/art/asset-manifest.json`. Inventory / restore: `refs/assets/README.md`. Ready checklist: `docs/architecture/STAGE-1-READY.md`.
+> Rule: every shipped file → `docs/art/asset-manifest.json`. Inventory / restore: `refs/assets/README.md`. Ready checklist: `docs/architecture/stage-1-ready.md`.
 
 ---
 
@@ -13,7 +13,7 @@
 | **Weapons / props** | KayKit accessories first; **Quaternius Fantasy Props / Modular Weapons** for sabers, wagons, flags, coins | KayKit covers swords/shields/bows/staff; Quaternius fills **Tabor wagons**, curved blades, camp clutter |
 | **Environment** | **KayKit Medieval Builder** (and Hex if you want hex tiles) as default; **Quaternius Medieval Village MegaKit** as Sich kit expansion | Same palette/proportions as KayKit chars; Quaternius for denser wooden palisade / cabin modularity |
 | **Nature** | **Kenney Nature Kit** (+ Castle Kit pieces as needed) | Flat-shaded trees/rocks/fences; cheap to instance in three.js; remint colors toward warm autumn |
-| **Fauna** | **Quaternius Ultimate Animated Animals** | CC0 Deer / Stag / Fox (+ livestock later); shared AnimalArmature clips — forest atmosphere only ([fauna-behaviour-rules](../fauna-behaviour-rules.md)) |
+| **Fauna** | **Quaternius Ultimate Animated Animals** | CC0 Deer / Stag / Fox (+ livestock later); shared AnimalArmature clips — forest atmosphere only ([fauna-behaviour-rules](../systems/fauna-behaviour-rules.md)) |
 | **Animations** | **KayKit Character Animations** first; **Quaternius Universal Animation Library** only if you later adopt Quaternius bases | Avoid mixing two humanoid scales unless you retarget deliberately |
 | **Mixamo** | **Optional supplement**, not primary | Great rifle/musket & sword packs, but **not CC0** — Adobe Mixamo terms; extra export/retarget friction for three.js |
 
@@ -68,7 +68,7 @@
 
 ### Rebuild brick tiers
 
-A later “rebuild the world from scratch” consumes these tiers. Settlement roles → bricks: [SETTLEMENT-BUILD-RULES.md](../architecture/SETTLEMENT-BUILD-RULES.md). Mesh paths: [region-palettes.md](./region-palettes.md).
+A later “rebuild the world from scratch” consumes these tiers. Settlement roles → bricks: [settlement-build-rules.md](../architecture/settlement-build-rules.md). Mesh paths: [region-palettes.md](./region-palettes.md).
 
 | Tier | Rule | What |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ Heightfield stays the sole ground. Dirt path is a stamp + verge, not a tile mesh
 
 | Source | Best for | License / friction |
 | --- | --- | --- |
-| **KayKit Character Animations** | Walk/run/jump, 1H melee, block, hit, death, ranged aim/reload/shoot — Stage 1–2 on KayKit rigs. Clip catalog: [kaykit-character-animations.md](kaykit-character-animations.md). Main-hero defaults + Phase A/B: [main-hero-animation-matrix.md](main-hero-animation-matrix.md). Playback quality: [animation-principles.md](animation-principles.md) | CC0, same family |
+| **KayKit Character Animations** | Walk/run/jump, 1H melee, block, hit, death, ranged aim/reload/shoot — Stage 1–2 on KayKit rigs. Clip catalog: [kaykit-character-animations.md](../animation/kaykit-character-animations.md). Main-hero defaults + Phase A/B: [main-hero-animation-matrix.md](../animation/main-hero-animation-matrix.md). Playback quality: [animation-principles.md](../animation/animation-principles.md) | CC0, same family |
 | **Quaternius Universal Animation Library (+ UAL 2)** | Broad locomotion + combat + gun if you move to Quaternius bases; Mixamo-compatible naming | **CC0** |
 | **Mixamo** Pro Sword/Shield, Pro Rifle/Musket, Magic packs | Musket reload theater, shield-wall idles, horn/spell gestures | **Not CC0** — free with Adobe account; check current Mixamo/Adobe terms before shipping commercially; FBX → glTF conversion step |
 

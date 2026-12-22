@@ -3,7 +3,7 @@
 > **Status:** Basement live instance (2026-12-19). Quality lock for village / fort layout. Live hub is `composeStrip` + `createHireHub` from rewritten `CONFIG.hub` (west crofts, plank rings, south camp). Live fort is `CONFIG.fort` + `createFortYard`. Runtime seed generator **not implemented**; WORLD-GEN L4 buffers stay future.  
 
 > **Owns:** Road-first settlement grammar, irregular khutir lots, river-in-settlement treatment, seed rebuild vs persist, role → brick mapping.  
-> **Does not own:** Height / masks / AP suitability / path stamps → [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md); streaming / depth A–F → [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md); which mesh → [region-palettes.md](../art/region-palettes.md); kit tiers / ship gate → [asset-sourcing.md](../art/asset-sourcing.md); seat / collide → [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2.  
+> **Does not own:** Height / masks / AP suitability / path stamps → [world-gen-contract.md](./world-gen-contract.md); streaming / depth A–F → [open-world-regions.md](./open-world-regions.md); which mesh → [region-palettes.md](../art/region-palettes.md); kit tiers / ship gate → [asset-sourcing.md](../art/asset-sourcing.md); seat / collide → [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2.  
 > **Play ref (local):** `refs/inspiration/play/village:cities build rules.mp4` — ~45 s vertical reel. Map the **rules**, not the Mediterranean kit, CTA, or third-party name in public copy.  
 > **Scale:** `CONFIG.world` + [`scale-table.json`](../../packages/game-config/src/scale-table.json). A brick without a public mesh + manifest row + scale-table row is not rebuild-ready. Live exceptions (manifested, no scale-table row yet): edge-cap cliffs / `rock_tall*`, `fence_simpleLow`, `plant_bushLarge`.
 
@@ -109,7 +109,7 @@ Lagoon / causeway / drawbridge: Kenney Castle `bridge-draw` is reserve only; `po
 
 ## Culture = region profile
 
-Same grammar. Region IDs change height / density / bank bias ([WORLD-GEN §7](./WORLD-GEN-CONTRACT.md), [region-palettes](../art/region-palettes.md)). No new biomes this pass. `steppe` / `polissia` reuse shipped meshes. Skip `carpathians` / `pontic` until those rows ship.
+Same grammar. Region IDs change height / density / bank bias ([WORLD-GEN §7](./world-gen-contract.md), [region-palettes](../art/region-palettes.md)). No new biomes this pass. `steppe` / `polissia` reuse shipped meshes. Skip `carpathians` / `pontic` until those rows ship.
 
 ## Live strip mapping
 
@@ -136,7 +136,7 @@ Basement compose is the live instance, not a generator close. Checkable when a g
 6. Combat yards and the path corridor stay clear of trees and blocking kits.
 7. Every placed brick is Tier A (public + manifest + scale-table), or a named Tier B ship landed first.
 8. Same seed + overrides → same lots. Smashed wood / party / loot are the persist set, not the house list.
-9. Strip still targets ~60 FPS desktop Chrome with party-of-10 in a busy hub ([§3.4](../game-design-and-tech.md)).
+9. Strip still targets ~60 FPS desktop Chrome with party-of-10 in a busy hub ([§3.4](../design/game-design.md)).
 
 ## Non-goals
 
@@ -148,10 +148,10 @@ Basement compose is the live instance, not a generator close. Checkable when a g
 
 ## Related
 
-- [WORLD-GEN-CONTRACT.md](./WORLD-GEN-CONTRACT.md) — land, APs, path, stamps, L8 ecology
-- [OPEN-WORLD-REGIONS.md](./OPEN-WORLD-REGIONS.md) — streaming + depth stack
+- [world-gen-contract.md](./world-gen-contract.md) — land, APs, path, stamps, L8 ecology
+- [open-world-regions.md](./open-world-regions.md) — streaming + depth stack
 - [region-palettes.md](../art/region-palettes.md) — role → shipped mesh
 - [asset-sourcing.md](../art/asset-sourcing.md) — kit family + rebuild brick tiers
-- [physics-and-navigation-rules.md](../physics-and-navigation-rules.md) §2 — seat / collide
-- [game-design-and-tech.md](../game-design-and-tech.md) §3.5 — presentation
+- [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2 — seat / collide
+- [docs/tech/stack-and-budgets.md](../tech/stack-and-budgets.md) §3.5 — presentation
 - [ground-and-vegetation.md](../art/ground-and-vegetation.md) — ground paint and plant cover

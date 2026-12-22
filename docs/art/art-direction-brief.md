@@ -125,7 +125,7 @@ Implemented stack (tunables, tuning): [lighting-and-atmosphere.md](./lighting-an
 
 ## Runtime motion (engine)
 
-Quality lock (playback, timing, cheap-vs-directed): [animation-principles.md](./animation-principles.md) — mapped from local play ref `animation principles.mp4`. Clip bindings stay in the KayKit matrices. Motion starts with ease, anticipation, and follow-through; light and sound stage the pose after the gait reads.
+Quality lock (playback, timing, cheap-vs-directed): [animation-principles.md](../animation/animation-principles.md) — mapped from local play ref `animation principles.mp4`. Clip bindings stay in the KayKit matrices. Motion starts with ease, anticipation, and follow-through; light and sound stage the pose after the gait reads.
 
 - Silhouettes must stay readable from the high follow cam: strong coils, clear apex, settle after the stop.
 - Squash & stretch live on `visualRoot` from rest scale ([ADR-003](../decisions/ADR-003-visual-scale-juice.md)).
@@ -135,7 +135,7 @@ Quality lock (playback, timing, cheap-vs-directed): [animation-principles.md](./
 
 - **2D / 3D:** Stylized 3D
 - **Target Resolution / Aspect:** Browser desktop-first (exact res TBD at scaffold)
-- **Camera / View:** Third-person exploration baseline (high follow — see `docs/game-design-and-tech.md` §1.5)
+- **Camera / View:** Third-person exploration baseline (high follow — see `docs/design/game-design.md` §1.5)
 - **Filtering / Scale:** Soft stylized (not pixel-art nearest-neighbor)
 - **Engine / Import Notes:** Vite + TypeScript + three.js r187 + Rapier — `docs/decisions/ADR-001-tech-stack.md`
 

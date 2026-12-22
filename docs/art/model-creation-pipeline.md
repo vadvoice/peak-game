@@ -4,7 +4,7 @@
 > **Art lock:** [art-direction-brief.md](./art-direction-brief.md) — squat heroic silhouettes, warm autumn, no ink outlines.  
 > **Sourcing / ship:** [asset-sourcing.md](./asset-sourcing.md) · [asset-manifest.json](./asset-manifest.json) · [`scale-table.json`](../../packages/game-config/src/scale-table.json).  
 > **Runtime load:** [ADR-001](../decisions/ADR-001-tech-stack.md) three.js r187 · `threejs-gltf-loading` · ADR-003 rest scale.  
-> **Motion after mesh:** [animation-principles.md](./animation-principles.md) · KayKit Rig_Medium matrices.  
+> **Motion after mesh:** [animation-principles.md](../animation/animation-principles.md) · KayKit Rig_Medium matrices.  
 > **Play ref (local):** `refs/inspiration/play/model creation.mp4` — ~47 s vertical reel. Map the **process**, not the kitsune, Roblox studs, or third-party CTA.  
 > **Host tools (straight path):** prompt via terminal `claude -p --model sonnet` (Sonnet medium); draw sheet via **Nano Banana** (`NANO_BANANA_API_KEY`); mesh draft + optional reference API keys stay **user-supplied**.
 
@@ -112,7 +112,7 @@ Peak is **browser three.js r187** on a compact stylized strip, party-of-10, high
 | **Draw cost** | One character ≈ KayKit band (**≤ ~7k tris** default). Props/fauna: lower unless the silhouette needs teeth. Party + hostiles + foliage share the frame. |
 | **Textures** | Downsample toward **256 / 128** when many instances; power-of-two; sRGB only for color maps. |
 | **Clones** | Skinned clones need `SkeletonUtils.clone` — shared skeleton = frozen clones (`threejs-gltf-loading`). |
-| **Motion** | Root motion off; Rapier owns translation. Appendage chains sell follow-through ([animation-principles.md](./animation-principles.md)). |
+| **Motion** | Root motion off; Rapier owns translation. Appendage chains sell follow-through ([animation-principles.md](../animation/animation-principles.md)). |
 | **Humanoids** | Default path remains **KayKit Adventurers + Rig_Medium**, not Meshy. Retarget or recolor before generating a new body. |
 | **AI provenance** | Manifest `source.kind` must record generation tool + that the mesh was cleaned in Blender (Steam / disclosure later). |
 

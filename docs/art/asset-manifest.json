@@ -39,7 +39,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Locomotion/melee/ranged for KayKit rigs. Main-hero verb map: docs/art/main-hero-animation-matrix.md. Kit payload gitignored."
+    "notes": "Locomotion/melee/ranged for KayKit rigs. Main-hero verb map: docs/animation/main-hero-animation-matrix.md. Kit payload gitignored."
   },
   {
     "id": "kaykit-medieval-builder-1.0",

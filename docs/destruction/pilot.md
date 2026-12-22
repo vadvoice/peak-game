@@ -68,7 +68,7 @@ Not used: `trellis-2` (kits already cover these models), `mcp-for-blender` (scri
 ### Stages
 
 **Stage 0: contracts and baseline (orchestrator, no subagents)**
-- Read `AGENTS.md`, `docs/game-design-and-tech.md` §4.8c, `docs/physics-and-navigation-rules.md`, `destructibles.ts`, `debrisPool.ts`, `seatSolid.ts`, `heroMelee/boot.ts`.
+- Read `AGENTS.md`, `docs/stages.md` §4.8c, `docs/systems/physics-and-navigation-rules.md`, `destructibles.ts`, `debrisPool.ts`, `seatSolid.ts`, `heroMelee/boot.ts`.
 - Write the shared types: break state, chunk set, support graph JSON.
 - Add the `destruction` lab scene and a small stats readout: draw calls, triangles, active bodies, frame time p50/p95.
 - Gate 0: types pass, arena `heroMelee` still works, baseline numbers recorded.
@@ -86,7 +86,7 @@ Not used: `trellis-2` (kits already cover these models), `mcp-for-blender` (scri
 - **User gate 2: stop and ask for a playtest.** Does felling feel good? If not, tune here. Do not start stage 3.
 
 **Stage 3: collapse (1 agent for graph, then wire + reviewer)**
-- Paste-ready brief: [destruction-pilot-stage3-prompt.md](./destruction-pilot-stage3-prompt.md).
+- Paste-ready brief: [destruction-pilot-stage3-prompt.md](./pilot-stage3.md).
 - New `world/supportGraph.ts` as pure TypeScript with no three.js or Rapier imports, plus a script check for: remove a top piece, remove a base piece, split into two islands, remove the last grounded piece.
 - Then wire the wall in the lab (per-piece Damageable + staggered release into the debris pool).
 - **User gate 3: stop and ask for a playtest.** Does collapse read as structural?
@@ -127,7 +127,7 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 
 **Stage 5: decide**
 - Report: what felt good, before/after numbers, cost to add one more model, and a recommendation to ship, change or drop each archetype.
-- If shipping, draft `docs/art/destructible-world-rules.md` and a GDD section. Ask before any strip work.
+- If shipping, draft `destructible-world rules doc (planned, not written yet)` and a GDD section. Ask before any strip work.
 
 ### Budgets to test (starting guesses, not measurements)
 

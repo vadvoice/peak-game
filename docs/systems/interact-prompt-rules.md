@@ -2,7 +2,7 @@
 
 Player-facing **`E`** interact read: Helldivers-style **gold key chip** projected in screen space above the nearest valid target. Binding reference for agents — extend here when adding new interactables.
 
-**GDD:** [game-design-and-tech.md §1.8](./game-design-and-tech.md) (loot + floor pick) · hub hire P4-02.  
+**GDD:** [docs/design/game-design.md §1.8](../design/game-design.md) (loot + floor pick) · hub hire P4-02.  
 **Stack:** DOM overlay on `#app` · `THREE.Vector3.project(camera)` · no CSS2DRenderer · no world-position juice on props.
 
 ## Status legend
@@ -24,7 +24,7 @@ Player-facing **`E`** interact read: Helldivers-style **gold key chip** projecte
 
 ## 2. Target priority & range
 
-Resolved each frame in [`apps/game/src/main.ts`](../apps/game/src/main.ts) (XZ distance from Hetman feet/center):
+Resolved each frame in [`apps/game/src/main.ts`](../../apps/game/src/main.ts) (XZ distance from Hetman feet/center):
 
 | Priority | System | Query | Radius config |
 | --- | --- | --- | --- |
@@ -39,8 +39,8 @@ Resolved each frame in [`apps/game/src/main.ts`](../apps/game/src/main.ts) (XZ d
 
 ## 3. World anchor → screen
 
-Module: [`apps/game/src/ui/interactWorldPrompt.ts`](../apps/game/src/ui/interactWorldPrompt.ts)  
-Styles: [`apps/game/src/styles/main.css`](../apps/game/src/styles/main.css) (`.interact-world-prompt*`)
+Module: [`apps/game/src/ui/interactWorldPrompt.ts`](../../apps/game/src/ui/interactWorldPrompt.ts)  
+Styles: [`apps/game/src/styles/main.css`](../../apps/game/src/styles/main.css) (`.interact-world-prompt*`)
 
 | Target | Anchor (world `x,y,z`) |
 | --- | --- |

@@ -8,13 +8,13 @@
 | --- | --- |
 | Vision | `docs/vision.md` |
 | Art direction | `docs/art/art-direction-brief.md` |
-| Design + tech + Stage 1 spec | `docs/game-design-and-tech.md` |
+| Design + tech + Stage 1 spec | `docs/stages.md` §4.2 (design: `docs/design/game-design.md`) |
 | Stack ADR | `docs/decisions/ADR-001-tech-stack.md` |
 | Layout ADR | `docs/decisions/ADR-000-layout.md` |
 | Play-feel ADR | `docs/decisions/ADR-002-play-feel-reference.md` |
 | Asset sourcing | `docs/art/asset-sourcing.md` |
 | Provenance | `docs/art/asset-manifest.json` |
-| Open-world regions (Stage 3+) | `docs/architecture/OPEN-WORLD-REGIONS.md` |
+| Open-world regions (Stage 3+) | `docs/architecture/open-world-regions.md` |
 
 ## Vendor kits (`refs/assets/` — role folders; payloads gitignored)
 
@@ -58,13 +58,13 @@ Deferred (not §4.2 blockers): gamepad left-stick (S1-01 text); combat damage / 
 
 ## Do next (Stage 2)
 
-1. Squad Follow / orders when ready (`docs/game-design-and-tech.md` Stage 2).
+1. Squad Follow / orders when ready (`docs/design/game-design.md` Stage 2).
 2. Retune speeds/camera/shove in `packages/game-config/src/config.ts` as feel demands.
 3. Copy **only** needed glTFs from role folders under `refs/assets/` into `apps/game/src/assets/` or `apps/game/public/` and append manifest rows when leaving capsules.
 4. Do **not** commit kit payloads, `refs/assets/_downloads/`, or nested vendor `.git` dirs.
 
 ## Party / camera locks (reminder)
 
-- Camera-relative WASD; high follow cam per `docs/game-design-and-tech.md` §1.5; jump on.
+- Camera-relative WASD; high follow cam per `docs/design/game-design.md` §1.5; jump on.
 - Party max **10 including Hetman**.
 - English UI: Arsenal SC default; Monomakh for short accent lines on HP/toasts.

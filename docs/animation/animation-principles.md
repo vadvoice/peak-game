@@ -1,9 +1,9 @@
 # Animation principles (runtime)
 
 > **Status:** Designed (2026-12-19). Clip verbs are shipped; this file is the quality lock for playback, timing, and direction.  
-> **Art lock:** [art-direction-brief.md](./art-direction-brief.md) — squat heroic silhouettes, readable at the high follow cam.  
-> **Clip catalogs:** [kaykit-character-animations.md](./kaykit-character-animations.md) · [main-hero-animation-matrix.md](./main-hero-animation-matrix.md) · [ally-animation-matrix.md](./ally-animation-matrix.md) · [hostile-archetype-matrix.md](./hostile-archetype-matrix.md).  
-> **Feel siblings:** juice [§1.6](../game-design-and-tech.md#16-action-juice-patterns) · dash [§1.7](../game-design-and-tech.md#17-hetman-dash-feel--double-tap-theory) · lighting [lighting-and-atmosphere.md](./lighting-and-atmosphere.md) · audio [audio-world-strategy.md](./audio-world-strategy.md).  
+> **Art lock:** [art-direction-brief.md](../art/art-direction-brief.md) — squat heroic silhouettes, readable at the high follow cam.  
+> **Clip catalogs:** [kaykit-character-animations.md](./kaykit-character-animations.md) · [main-hero-animation-matrix.md](./main-hero-animation-matrix.md) · [ally-animation-matrix.md](./ally-animation-matrix.md) · [hostile-archetype-matrix.md](../systems/hostile-archetype-matrix.md).  
+> **Feel siblings:** juice [§1.6](../design/feel.md#16-action-juice-patterns) · dash [§1.7](../design/feel.md#17-hetman-dash-feel--double-tap-theory) · lighting [lighting-and-atmosphere.md](../art/lighting-and-atmosphere.md) · audio [audio-world-strategy.md](../art/audio-world-strategy.md).  
 > **Play ref (local):** `refs/inspiration/play/animation principles.mp4` — ~74 s vertical reel. Rules below.
 
 ## What you see in play
@@ -119,7 +119,7 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 
 | Track | Rule | Peak home |
 | --- | --- | --- |
-| **Light** | Eye goes to the brightest spot. Even light gives nowhere to look | [lighting-and-atmosphere.md](./lighting-and-atmosphere.md): one sun, haze, pinpricks. Combat: impact stars + hostile weapon-tip glint. Never tint a whole character |
+| **Light** | Eye goes to the brightest spot. Even light gives nowhere to look | [lighting-and-atmosphere.md](../art/lighting-and-atmosphere.md): one sun, haze, pinpricks. Combat: impact stars + hostile weapon-tip glint. Never tint a whole character |
 | **Camera** | High follow, look-down, dash lead | §1.5 / §1.7. Loco itself does not shake the camera |
 | **Sound** | No contact sound → no weight | Hetman swing whoosh + melee impact/clash. Ally fighter/rogue whoosh. Archer draw / string+whoosh / arrow hit. Mage staff raise / cast+bolt travel / bolt hit. Dash whoosh + skid, dirt steps on main-hero `footDust`. Step SFX should follow **gait contact**, not a flat **0.28 s** cooldown alone |
 
