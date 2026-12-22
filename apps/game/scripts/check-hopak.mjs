@@ -204,11 +204,192 @@ try {
       at[0] >= kick.hit.activeWindow[0] && at[0] <= kick.hit.activeWindow[1],
     );
     assert.equal(emitted.length, 1);
+    // The burst sits on the near side of the body (capsule radius 0.3).
+    assert.equal(emitted[0].weight, kick.hit.weight);
+    assert.ok(Math.abs(emitted[0].z - 0.9) < 0.01, `contact ${emitted[0].z}`);
     swing(COMBO_MOVES.hopakSweep);
     assert.equal(front.hits.length, 2);
     assert.equal(behind.hits.length, 1);
     swing(COMBO_MOVES.vault);
     assert.equal(front.hits.length, 2);
+  }
+  // Squash keeps volume and planted feet, holds, then springs back to rest.
+  {
+    const THREE = await import('three');
+    const { createProceduralMotion } = await vite.ssrLoadModule(
+      '/src/feel/proceduralMotion.ts',
+    );
+    const { COMBAT_TUNING } = await vite.ssrLoadModule('@peak/game-config');
+    const { squash } = COMBAT_TUNING.juice;
+    const root = new THREE.Group();
+    const FOOT = 0.8;
+    const motion = createProceduralMotion(root, new THREE.Vector3(1, 1, 1), 0, {
+      tactile: true,
+      footOffsetM: FOOT,
+    });
+    const input = { speed: 0, yawRate: 0, grounded: true, sprinting: false };
+    const near = (a, b, eps) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
+    const { x: sx, y: sy } = root.scale;
+    assert.deepEqual([sx, sy], [1, 1]);
+    motion.impulseLand(100);
+    let held = 0;
+    for (let i = 0; i < 90; i += 1) {
+      motion.update(DT, input);
+      const s = root.scale;
+      // 0.03 leaves room for the idle breath layered on top.
+      near(s.x * s.y * s.z, 1, 0.03);
+      near(root.position.y - FOOT * s.y, -FOOT, 0.02);
+      if (s.y < squash.slamY + 0.02) held += DT;
+    }
+    assert.ok(held >= squash.holdSec, `held ${held}`);
+    near(root.scale.y, 1, 0.03);
+    motion.impulseJump();
+    motion.update(DT, { ...input, grounded: false, vy: 5 });
+    assert.ok(root.scale.y > 1.15 && root.scale.x < 0.95);
+  }
+
+  // The torso trails a spin, then swings past centre when it stops.
+  {
+    const THREE = await import('three');
+    const { createClaySpringRig } = await vite.ssrLoadModule(
+      '/src/player/ClaySpringRig.ts',
+    );
+    const body = new THREE.Group();
+    const chest = new THREE.Object3D();
+    chest.name = 'chest';
+    body.add(chest);
+    const spin = new THREE.Vector3();
+    const rig = createClaySpringRig(body, spin);
+    const feel = {
+      vx: 0, vz: 0, vy: 0, yaw: 0, moveDirX: 0, moveDirZ: 1, grounded: true,
+      accel: 0, launched: false, landed: false, impactSpeed: 0,
+    };
+    const twist = () => {
+      rig.undo();
+      rig.lateUpdate(DT, feel, false);
+      return chest.rotation.y;
+    };
+    spin.y = -40;
+    let lag = 0;
+    for (let i = 0; i < 12; i += 1) lag = Math.max(lag, twist());
+    assert.ok(lag > 0.2, `lag ${lag}`);
+    spin.y = 0;
+    let past = 0;
+    let last = 0;
+    for (let i = 0; i < 90; i += 1) past = Math.min(past, (last = twist()));
+    assert.ok(past < -0.05, `overshoot ${past}`);
+    assert.ok(Math.abs(last) < 0.01);
+  }
+
+  // Overfilled pools reuse their slots; expired particles free them.
+  {
+    const THREE = await import('three');
+    const { createParticlePool } = await vite.ssrLoadModule(
+      '/src/feel/CombatJuice.ts',
+    );
+    const pool = createParticlePool(
+      new THREE.PlaneGeometry(),
+      new THREE.MeshBasicMaterial(),
+      4,
+    );
+    const seen = new Set();
+    const spawn = (life) => {
+      const p = pool.take();
+      seen.add(p);
+      Object.assign(p, { size: 1, age: 0, life });
+    };
+    for (let i = 0; i < 11; i += 1) spawn(i % 2 ? 0.05 : 0.5);
+    pool.update(DT, 1, 0, null);
+    assert.equal(pool.mesh.count, 4);
+    for (let i = 0; i < 6; i += 1) pool.update(DT, 1, 0, null);
+    assert.ok(pool.live() > 0 && pool.live() < 4);
+    for (let i = 0; i < 60; i += 1) pool.update(DT, 1, 0, null);
+    assert.equal(pool.mesh.count, 0);
+    for (let i = 0; i < 9; i += 1) spawn(0.1);
+    assert.equal(seen.size, 4);
+  }
+  // Recoil follows the blow in world space and is home in about 100 ms.
+  {
+    const THREE = await import('three');
+    const { HitRecoil } = await vite.ssrLoadModule('/src/feel/hitRecoil.ts');
+    const { COMBAT_TUNING } = await vite.ssrLoadModule('@peak/game-config');
+    const { distanceM, settleSec } = COMBAT_TUNING.recoil;
+    const unit = new THREE.Group();
+    unit.rotation.y = 0.7;
+    const root = new THREE.Group();
+    unit.add(root);
+    const recoil = new HitRecoil();
+    recoil.kick(1, 0, unit.rotation.y);
+    recoil.apply(root);
+    const at = root.getWorldPosition(new THREE.Vector3());
+    assert.ok(at.distanceTo(new THREE.Vector3(distanceM, 0, 0)) < 1e-6);
+    for (let t = 0; t < settleSec; t += DT) recoil.update(DT);
+    recoil.apply(root);
+    assert.ok(root.position.length() < distanceM * 0.1);
+  }
+
+  // Floating numbers: pooled, projected, culled, recycled oldest-first.
+  {
+    const THREE = await import('three');
+    const made = [];
+    const node = () => {
+      const el = { style: {}, children: [], textContent: '' };
+      el.setAttribute = () => {};
+      el.appendChild = (c) => el.children.push(c);
+      el.remove = () => (el.removed = true);
+      made.push(el);
+      return el;
+    };
+    globalThis.document = { createElement: node };
+    globalThis.window = {
+      innerWidth: 1000,
+      innerHeight: 500,
+      matchMedia: () => ({ matches: false }),
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    const { CombatTextSystem, popScale } = await vite.ssrLoadModule(
+      '/src/ui/CombatTextSystem.ts',
+    );
+    const { COMBAT_TUNING } = await vite.ssrLoadModule('@peak/game-config');
+    const cfg = COMBAT_TUNING.text;
+    assert.equal(popScale(0), 0);
+    assert.ok(Math.abs(popScale(cfg.popSec * 0.6) - cfg.popPeak) < 1e-9);
+    assert.equal(popScale(cfg.popSec), 1);
+
+    const camera = new THREE.PerspectiveCamera(55, 2, 0.1, 100);
+    camera.position.set(0, 0, 10);
+    const parent = node();
+    const text = new CombatTextSystem(parent);
+    const layer = parent.children[0];
+    const spans = layer.children;
+    assert.equal(spans.length, cfg.pool);
+    const spawn = (z, amount = 12.4, type = 'normal') =>
+      text.spawn({ position: { x: 0, y: 0, z }, amount, type });
+    const shown = () => spans.filter((s) => s.style.visibility === 'visible');
+
+    spawn(0, 12.4, 'weak');
+    spawn(20); // behind the camera
+    text.update(DT, camera);
+    assert.equal(shown().length, 1);
+    assert.equal(spans[0].textContent, '12');
+    assert.equal(spans[0].style.color, cfg.types.weak.color);
+    const x = Number(/translate3d\(([-\d.]+)px/.exec(spans[0].style.transform)[1]);
+    assert.ok(Math.abs(x - 500) <= cfg.jitterPx + 0.1, `x ${x}`);
+    for (let t = 0; t < cfg.lifeSec; t += DT) text.update(DT, camera);
+    assert.equal(shown().length, 0);
+
+    for (let i = 0; i < cfg.pool; i += 1) {
+      spawn(0, i + 1);
+      text.update(0.001, camera);
+    }
+    spawn(0, 999);
+    assert.equal(spans[0].textContent, '999');
+    assert.equal(made.length, cfg.pool + 2);
+    text.dispose();
+    assert.equal(layer.removed, true);
+    delete globalThis.document;
+    delete globalThis.window;
   }
   console.log('hopak check ok');
 } finally {
