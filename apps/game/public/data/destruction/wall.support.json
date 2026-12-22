@@ -1,0 +1,94 @@
+{
+  "id": "wall_pilot",
+  "pieces": [
+    {
+      "id": "g_corner_l",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Corner_Exterior_Brick.gltf",
+      "position": [-2.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "g_door",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Door_Flat.gltf",
+      "position": [0.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "g_wall_r",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "position": [2.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "g_door_leaf",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Door_1_Flat.gltf",
+      "position": [0.0, 0.05, 0.05],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "g_skirt_door",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_BottomCover.gltf",
+      "position": [0.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "g_skirt_r",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Wall_BottomCover.gltf",
+      "position": [2.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_l1",
+      "grounded": false,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [1.0, 3.0, -1.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "u_corner_l",
+      "grounded": false,
+      "asset": "/models/destruction/wall/Corner_Exterior_Brick.gltf",
+      "position": [-2.0, 3.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "u_window",
+      "grounded": false,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Window_Wide_Flat.gltf",
+      "position": [0.0, 3.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "u_window_r",
+      "grounded": false,
+      "asset": "/models/destruction/wall/Wall_UnevenBrick_Window_Thin_Round.gltf",
+      "position": [2.0, 3.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    }
+  ],
+  "adjacency": [
+    ["g_corner_l", "g_door"],
+    ["g_door", "g_wall_r"],
+    ["g_door", "g_door_leaf"],
+    ["g_door", "g_skirt_door"],
+    ["g_wall_r", "g_skirt_r"],
+    ["g_corner_l", "g_skirt_door"],
+    ["g_door", "floor_l1"],
+    ["g_wall_r", "floor_l1"],
+    ["g_corner_l", "floor_l1"],
+    ["g_door", "u_window"],
+    ["g_wall_r", "u_window_r"],
+    ["g_corner_l", "u_corner_l"],
+    ["floor_l1", "u_window"],
+    ["floor_l1", "u_window_r"],
+    ["floor_l1", "u_corner_l"],
+    ["u_corner_l", "u_window"],
+    ["u_window", "u_window_r"]
+  ]
+}

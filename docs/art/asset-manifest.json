@@ -3233,5 +3233,313 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "sfx.fauna.hub_return"
+  },
+  {
+    "id": "shipped-oak-fell",
+    "path": "apps/game/public/models/destruction/oak_fell.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_oak_fall (derived fell set)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot. Offline cut of shipped-tree-oak-fall into stump/log/canopy (blender-peak-fell-tree.py). Scale: scale-table.json shipped-oak-fell."
+  },
+  {
+    "id": "shipped-barrel-chunks",
+    "path": "apps/game/public/models/destruction/barrel_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Barrel (derived chunks)",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot. Offline bisect of shipped-barrel into 5 chunks (blender-peak-chunk-prop.py). Companion: public/data/destruction/barrel.chunks.json. Scale: scale-table.json shipped-barrel-chunks."
+  },
+  {
+    "id": "shipped-wall-corner-exterior-brick",
+    "path": "apps/game/public/models/destruction/wall/Corner_Exterior_Brick.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Corner_Exterior_Brick",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall piece. With Corner_Exterior_Brick.bin + shared wall atlases. Kit: quaternius-medieval-village-megakit-gltf."
+  },
+  {
+    "id": "shipped-wall-door-1-flat",
+    "path": "apps/game/public/models/destruction/wall/Door_1_Flat.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Door_1_Flat",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall door leaf. With Door_1_Flat.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-floor-wood-dark",
+    "path": "apps/game/public/models/destruction/wall/Floor_WoodDark.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Floor_WoodDark",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall floor slab. With Floor_WoodDark.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-bottom-cover",
+    "path": "apps/game/public/models/destruction/wall/Wall_BottomCover.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_BottomCover",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall skirt. With Wall_BottomCover.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-uneven-brick-door-flat",
+    "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Door_Flat.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_UnevenBrick_Door_Flat",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall door frame. With Wall_UnevenBrick_Door_Flat.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-uneven-brick-straight",
+    "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_UnevenBrick_Straight",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall straight. With Wall_UnevenBrick_Straight.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-uneven-brick-window-thin-round",
+    "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Window_Thin_Round.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_UnevenBrick_Window_Thin_Round",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall thin window. With Wall_UnevenBrick_Window_Thin_Round.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-uneven-brick-window-wide-flat",
+    "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Window_Wide_Flat.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_UnevenBrick_Window_Wide_Flat",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall wide window. With Wall_UnevenBrick_Window_Wide_Flat.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-atlas-plaster-basecolor",
+    "path": "apps/game/public/models/destruction/wall/T_Plaster_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_Plaster_BaseColor",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-plaster-normal",
+    "path": "apps/game/public/models/destruction/wall/T_Plaster_Normal.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_Plaster_Normal",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/ORM for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-plaster-orm",
+    "path": "apps/game/public/models/destruction/wall/T_Plaster_ORM.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_Plaster_ORM",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-rocktrim-basecolor",
+    "path": "apps/game/public/models/destruction/wall/T_RockTrim_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_RockTrim_BaseColor",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-rocktrim-normal",
+    "path": "apps/game/public/models/destruction/wall/T_RockTrim_Normal.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_RockTrim_Normal",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/ORM for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-rocktrim-orm",
+    "path": "apps/game/public/models/destruction/wall/T_RockTrim_ORM.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_RockTrim_ORM",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-unevenbrick-basecolor",
+    "path": "apps/game/public/models/destruction/wall/T_UnevenBrick_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_UnevenBrick_BaseColor",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/Roughness for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-unevenbrick-normal",
+    "path": "apps/game/public/models/destruction/wall/T_UnevenBrick_Normal.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_UnevenBrick_Normal",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Roughness for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-unevenbrick-roughness",
+    "path": "apps/game/public/models/destruction/wall/T_UnevenBrick_Roughness.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_UnevenBrick_Roughness",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-woodtrim-basecolor",
+    "path": "apps/game/public/models/destruction/wall/T_WoodTrim_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_WoodTrim_BaseColor",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/Roughness for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-woodtrim-normal",
+    "path": "apps/game/public/models/destruction/wall/T_WoodTrim_Normal.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_WoodTrim_Normal",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Roughness for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-woodtrim-roughness",
+    "path": "apps/game/public/models/destruction/wall/T_WoodTrim_Roughness.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_WoodTrim_Roughness",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
   }
 ]

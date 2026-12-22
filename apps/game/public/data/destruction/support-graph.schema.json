@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "peak-destruction-support-graph",
+  "title": "SupportGraphJson",
+  "description": "Authored adjacency for the destruction pilot collapse archetype. Matches @peak/game-config SupportGraphJson.",
+  "type": "object",
+  "required": ["id", "pieces", "adjacency"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "pieces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "grounded", "asset", "position"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "grounded": { "type": "boolean" },
+          "asset": { "type": "string", "minLength": 1 },
+          "position": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": { "type": "number" }
+          },
+          "rotation": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "number" },
+            "description": "Quaternion xyzw; identity when omitted."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "adjacency": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "additionalProperties": false
+}
