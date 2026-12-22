@@ -17,6 +17,10 @@ export type DebrisPool = {
     halfExtents: THREE.Vector3,
     count: number,
   ) => number;
+  /** Currently spawned (not despawned) shards — for arena stats. */
+  activeCount: () => number;
+  /** Pool capacity (fixed at create). */
+  capacity: () => number;
   update: (dt: number) => void;
   sync: () => void;
   clear: () => void;
@@ -37,12 +41,18 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+export type CreateDebrisPoolOptions = {
+  /** Override pool size (destruction pilot uses destructionPilot.maxActiveDebris). */
+  poolSize?: number;
+};
+
 export function createDebrisPool(
   physics: PhysicsWorld,
   scene: THREE.Scene,
+  opts?: CreateDebrisPoolOptions,
 ): DebrisPool {
   const cfg = CONFIG.destructibles;
-  const poolSize = cfg.maxActiveShards;
+  const poolSize = opts?.poolSize ?? cfg.maxActiveShards;
   const { rapier: RAPIER, world } = physics;
 
   const slots: ShardSlot[] = [];
@@ -264,5 +274,13 @@ export function createDebrisPool(
     for (const slot of slots) despawnSlot(slot);
   };
 
-  return { spawnBurst, update, sync, clear };
+  const activeCount: DebrisPool['activeCount'] = () => {
+    let n = 0;
+    for (const s of slots) if (s.active) n += 1;
+    return n;
+  };
+
+  const capacity: DebrisPool['capacity'] = () => poolSize;
+
+  return { spawnBurst, activeCount, capacity, update, sync, clear };
 }
