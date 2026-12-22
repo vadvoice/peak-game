@@ -17,11 +17,23 @@ Do not invent ChatGPT / OpenAI for the sheet. The reel’s “Claude writes → 
 | Refs | User (images) + optional **reference** API key when set | User owns the key; agent uses env when present |
 | Sheet **prompt** | Claude Sonnet medium | Terminal: `claude -p --model sonnet` (print mode). Host Claude auth — no key in repo |
 | Sheet **draw** | Nano Banana | `NANO_BANANA_API_KEY` (already on host). Fallback `GEMINI_API_KEY` → model `gemini-2.5-flash-image` unless `GEMINI_IMAGE_MODEL` overrides. Prefer Nano Banana MCP/REST over Cursor GenerateImage when the key works |
-| Mesh draft | Meshy (or equiv.) | User **mesh** key (`MESHY_API_KEY` when exported) |
+| Mesh draft | Meshy (or equiv.) · optional **TRELLIS.2** on Linux CUDA ≥24GB | User **mesh** key (`MESHY_API_KEY` when exported); TRELLIS = offline GPU host — skill `trellis-2` |
 | Blender ask text | Same Claude CLI | Ordered cleanup prompt from this doc |
 | Ship | Agent + host playtest | GLB → manifest → scale-table |
 
 Never print key values. Personal store names: `peak-game-env-api-keys.md`.
+
+### Agent skills (`.agents/skills/`)
+
+| Skill | Role in this pipeline |
+| --- | --- |
+| `trellis-2` | Optional **image→3D** draft on a Linux CUDA host (alternative to Meshy) |
+| `mcp-for-blender` | Interactive Blender edits via MCP when the addon is connected |
+| `blender-peak-*.py` | **Repeatable** cleanup / Rig_Medium — prefer over ad-hoc MCP for ship gates |
+| `create-game-assets` | Manifest, brief, provenance |
+| `dream-loop` | Visual polish loop (screenshot vs target) — not a mesh shortcut; see `references/peak-volya.md` |
+
+Runtime stays **browser-only** (`apps/game`); nothing in this table runs inside the Vite bundle.
 
 ## What you see in play
 

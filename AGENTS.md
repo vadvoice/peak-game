@@ -56,6 +56,8 @@
 - **Settlement build rules (2026-12-19):** Quality lock [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md) from local `village:cities build rules.mp4` — nature builds land, then road → entry → lanes → irregular khutir lots; shipped bricks first. Live hub is the basement compose (`composeStrip` + `createHireHub` from `CONFIG.hub`); seed lots stay future.
 - **Ground and vegetation (2026-12-19):** Quality lock [ground-and-vegetation.md](docs/art/ground-and-vegetation.md) — heightfield mask paint first, then near cover LOD, then clumps/trees; 60 FPS party-of-10. Live strip ships `groundPaint` mask + grain and `nearCover`; L4 buffers stay future.
 - **Look-core grade redo (2026-12-21):** Fog/split-tone pulled back (`fogDensity` **0.01**, `shadowTintAmount` **0.26`); nature remint is Kenney-name-driven (`leaf*` burnt orange, `woodBirch` warm cream + env **0.05** so sky IBL cannot mint stems, `grass` autumn olive); rocks/cliffs `temperStoneMaterials` forces `dirt`→grey + lichen; fauna keep kit fur (no amber); warm character Fresnel rim (`warmRim`); near-cover tip wind; god light = corona + haze + amber motes (pool **120**) + soft shaft quads + depth-masked screen streaks (radial blur still off) — [lighting-and-atmosphere.md](docs/art/lighting-and-atmosphere.md). Host playtest pending.
+- **Agent art / visual skills (2026-12-22):** `.agents/skills/` adds `mcp-for-blender`, `trellis-2`, vendored `dream-loop` (+ Peak overlay `peak-volya.md`). Router dispatches them with `create-game-assets` / `threejs-*`. **Runtime = browser tab only**; Blender, TRELLIS, and dream-loop captures are **out-of-band** (factory / polish), not in the Vite bundle.
+- **Future multiplayer (planned, 2026-12-22):** [Colyseus](https://github.com/colyseus/colyseus) on future `apps/api` after single-player fun — [FUTURE-MULTIPLAYER.md](docs/architecture/FUTURE-MULTIPLAYER.md).
 
 ## Repository Layout
 
@@ -67,7 +69,8 @@
 - `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
 - `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
 - `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md); ally verb map: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md); animation quality: [animation-principles.md](docs/art/animation-principles.md); ground paint / plants: [ground-and-vegetation.md](docs/art/ground-and-vegetation.md).
-- `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**); world land [WORLD-GEN-CONTRACT.md](docs/architecture/WORLD-GEN-CONTRACT.md); settlement lots [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md).
+- `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**); world land [WORLD-GEN-CONTRACT.md](docs/architecture/WORLD-GEN-CONTRACT.md); settlement lots [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md); multiplayer intent [FUTURE-MULTIPLAYER.md](docs/architecture/FUTURE-MULTIPLAYER.md).
+- `.agents/skills/` — Game router + `threejs-*`, `create-game-assets`, `dream-loop`, `mcp-for-blender`, `trellis-2` (canonical in git; mirror to `.claude/skills/` locally if needed).
 - `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
 - `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).
 
@@ -76,7 +79,7 @@
 1. **Context7:** Read pinned versions from `docs/decisions/ADR-001-tech-stack.md` before querying library docs.
 2. **Asset provenance:** Every shipped visual/audio/font in `apps/game/` needs a `docs/art/asset-manifest.json` row.
 3. **Minimal scope:** Stage 1 = Hetman move/jump + follow camera + foggy greybox + knockback + HP UI (**Arsenal SC** primary, **Monomakh** accents). No squad AI yet.
-4. **Skills:** Use `awesome-gamedev-agent-skills` via router; prefer `threejs-*` + `prototype-fast`.
+4. **Skills:** Load `router` first; then `threejs-*` + `prototype-fast` for runtime work. Art factory: `create-game-assets`, `mcp-for-blender`, `trellis-2`, `dream-loop` per [model-creation-pipeline.md](docs/art/model-creation-pipeline.md).
 5. **Party / camera:** Max 10 including Hetman (`CONFIG.party` in `@peak/game-config`); camera-relative WASD; high follow cam per `docs/game-design-and-tech.md` §1.5 and ADR-002.
 6. **Packages vs apps:** Reusable types/constants/config → `packages/*`; Zod boundary schemas → `@peak/contracts`; engine glue → `apps/*`. Edit gameplay tunables only in `packages/game-config/src/config.ts` (see `.claude/rules/packages.md`).
 7. **Visual scale juice:** After `fitHeight*` / `placeProp`, capture `rest = captureRestScale(root)`; squash/stretch = multiply from `rest`, restore with `copy(rest)` — never hard-code `(1,1,1)` ([ADR-003](docs/decisions/ADR-003-visual-scale-juice.md)).

@@ -1,3 +1,6 @@
+# --- Dream-loop working files ---
+.dream-loop/
+
 # --- Temporary artifacts ---
 .tmp_frames/
 .tmp_video_audio.wav
