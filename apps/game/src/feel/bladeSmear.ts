@@ -21,6 +21,8 @@ const VERTS = SMEAR_SAMPLES * 2;
 
 export type BladeSmear = {
   setActive: (on: boolean) => void;
+  /** Opacity multiplier, 0..1. Default 1; enemy tells ramp it with the windup. */
+  setStrength: (k: number) => void;
   /** Record the current blade pose. Call each strike frame after the mixer. */
   sample: (blade: WeaponBlade | null) => void;
   update: (dt: number) => void;
@@ -159,6 +161,7 @@ export function createBladeSmear(
     });
   }
 
+  let strength = 1;
   let cursor = 0;
   let live: SmearSlot | null = null;
 
@@ -210,7 +213,7 @@ export function createBladeSmear(
     posAttr.needsUpdate = true;
     colAttr.needsUpdate = true;
     slot.mesh.geometry.setDrawRange(0, last * 6);
-    slot.mesh.material.opacity = SMEAR_OPACITY * fadeMul;
+    slot.mesh.material.opacity = SMEAR_OPACITY * fadeMul * strength;
     slot.mesh.visible = fadeMul > 0.02;
   };
 
@@ -299,5 +302,9 @@ export function createBladeSmear(
     live = null;
   };
 
-  return { setActive, sample, update, clear };
+  const setStrength = (k: number): void => {
+    strength = k;
+  };
+
+  return { setActive, setStrength, sample, update, clear };
 }

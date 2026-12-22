@@ -80,12 +80,10 @@ export type Enemy = Damageable & CombatHealth & {
   animator: CharacterAnimator;
   flashMaterials: THREE.MeshStandardMaterial[];
   horizontalSpeed: number;
-  /** Striking weapon (or bare hand) that carries the windup glint. */
+  /** Striking weapon (or bare hand) that carries the windup tell. */
   tellBlade: WeaponBlade | null;
-  /** Windup glint size 0..1; 0 = not attacking. */
+  /** Windup tell strength 0..1; 0 = not attacking. */
   readonly tell: number;
-  /** Single ground ring: hostile read + HP remainder (arc angle). */
-  lifeRing: THREE.Mesh;
   update: (
     dt: number,
     party: readonly PartyTarget[],
@@ -110,52 +108,6 @@ const LIVE_GROUPS = groups(
 );
 /** Corpses tumble on the world but never block or get hit. */
 const CORPSE_GROUPS = groups(Layers.DUMMY, Layers.GROUND | Layers.PROP);
-
-const LIFE_RING_COLOR = new THREE.Color(0xb3261e);
-
-function makeLifeRing(): THREE.Mesh {
-  const mesh = new THREE.Mesh(
-    new THREE.RingGeometry(0.48, 0.59, 24, 1, -Math.PI / 2, Math.PI * 2),
-    new THREE.MeshBasicMaterial({
-      color: LIFE_RING_COLOR,
-      transparent: true,
-      opacity: 0.52,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
-  );
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.042;
-  mesh.renderOrder = 8;
-  mesh.raycast = () => {};
-  mesh.userData.skipCameraCollision = true;
-  return mesh;
-}
-
-function setLifeRing(
-  mesh: THREE.Mesh,
-  hp: number,
-  maxHp: number,
-  aliveUnit: boolean,
-): void {
-  if (!aliveUnit) {
-    mesh.visible = false;
-    return;
-  }
-  const ratio = maxHp > 0 ? THREE.MathUtils.clamp(hp / maxHp, 0, 1) : 0;
-  mesh.visible = true;
-  const mat = mesh.material as THREE.MeshBasicMaterial;
-  mat.opacity = ratio >= 0.999 ? 0.52 : 0.88;
-  mesh.geometry.dispose();
-  mesh.geometry = new THREE.RingGeometry(
-    0.48,
-    0.59,
-    24,
-    1,
-    -Math.PI / 2,
-    Math.PI * 2 * ratio,
-  );
-}
 
 function hostileBodyY(
   x: number,
@@ -284,8 +236,6 @@ export async function createEnemy(
   const mesh = new THREE.Group();
   const { visualRoot } = attachCharacterVisual(mesh, visual);
   const recoil = new HitRecoil();
-  const lifeRing = makeLifeRing();
-  mesh.add(lifeRing);
   mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
@@ -340,6 +290,17 @@ export async function createEnemy(
   let invulnLeft = 0;
   let stallLeft = 0;
   let tell = 0;
+  // The blade heats with the tell. swordMats are this enemy's own clones, so nothing leaks.
+  let heatShown = 0;
+  const syncHeat = (): void => {
+    const k = tell * COMBAT_TUNING.telegraph.heat;
+    if (k === heatShown) return;
+    heatShown = k;
+    for (const m of swordMats) {
+      m.emissive.setHex(COMBAT_TUNING.telegraph.color);
+      m.emissiveIntensity = k;
+    }
+  };
   /** Under a launch: physics owns the body until it lands. */
   let launched = false;
   /** Launch velocity held back until hitstop ends, which zeroes motion. */
@@ -616,7 +577,6 @@ export async function createEnemy(
     releaseToken();
     tell = 0;
     setBlocking(false);
-    setLifeRing(lifeRing, 0, profile.maxHp, false);
     collider.setCollisionGroups(CORPSE_GROUPS);
     stallLeft = 0;
     body.setGravityScale(1, true);
@@ -659,7 +619,6 @@ export async function createEnemy(
     get tell() {
       return tell;
     },
-    lifeRing,
     get isDead() {
       return !alive;
     },
@@ -692,7 +651,6 @@ export async function createEnemy(
       let damage = hit.damage;
       if (chipBlock) damage *= profile.guardDamageScale;
       hp = Math.max(0, hp - damage);
-      setLifeRing(lifeRing, hp, profile.maxHp, alive);
       if (!reducedMotion) {
         recoil.kick(hit.dirX, hit.dirZ, yaw, chipBlock ? 0.5 : 1);
         // Hitstop skips `update`, so show the jolt on the frozen frame too.
@@ -1023,6 +981,7 @@ export async function createEnemy(
       );
     },
     syncMesh() {
+      syncHeat();
       if (recycled || (!alive && !mesh.visible)) return;
       const t = body.translation();
       if (alive) {
@@ -1055,7 +1014,6 @@ export async function createEnemy(
       animator.stopOneShots();
       resetHostileMelee(meleeHost);
       mesh.visible = true;
-      setLifeRing(lifeRing, hp, profile.maxHp, true);
       collider.setEnabled(true);
     },
     respawnHome() {
@@ -1086,12 +1044,9 @@ export async function createEnemy(
       resetHostileMelee(meleeHost);
       mesh.visible = true;
       mesh.position.set(brain.homeX, homeY, brain.homeZ);
-      setLifeRing(lifeRing, hp, profile.maxHp, true);
       visual.scale.setScalar(visualBaseScale);
     },
   };
-
-  setLifeRing(lifeRing, hp, profile.maxHp, true);
 
   return enemy;
 }
