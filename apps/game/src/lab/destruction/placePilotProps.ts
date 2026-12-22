@@ -21,6 +21,10 @@ import {
 import { Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
 import { shareTintedMaterial } from '../../units/weapon';
+import {
+  createCollapseWall,
+  type CollapseWall,
+} from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
 import {
   createFellTree,
@@ -51,6 +55,7 @@ export type DestructionPilotHandles = {
   oak: FellTree;
   barrel: ShatterBarrel;
   shatter: ShatterProp;
+  wall: CollapseWall;
   update: (dt: number) => void;
   pushCombatTargets: (out: Damageable[]) => void;
   reset: () => void;
@@ -62,8 +67,7 @@ export type PlacePilotPropsOptions = {
 };
 
 /**
- * Oak fell + barrel shatter + static wall for the destruction pilot pad.
- * Wall stays visual/collider-only (Stage 3).
+ * Oak fell + barrel shatter + collapse wall for the destruction pilot pad.
  */
 export async function placePilotProps(
   physics: PhysicsWorld,
@@ -91,57 +95,34 @@ export async function placePilotProps(
     }),
   ]);
 
-  const wall = new THREE.Group();
-  wall.name = 'pilotWall';
-  wall.position.set(0, 0, 12);
-  const uniqueAssets = [...new Set(graph.pieces.map((p) => p.asset))];
-  const templates = new Map(
-    await Promise.all(
-      uniqueAssets.map(async (url) => {
-        const gltf = await loadGltf(url);
-        return [url, gltf.scene] as const;
-      }),
-    ),
-  );
-  for (const piece of graph.pieces) {
-    const src = templates.get(piece.asset);
-    if (!src) continue;
-    const mesh = cloneGltfScene(src);
-    enableShadows(mesh);
-    const [px, py, pz] = piece.position;
-    mesh.position.set(px, py, pz);
-    if (piece.rotation) {
-      mesh.quaternion.set(
-        piece.rotation[0],
-        piece.rotation[1],
-        piece.rotation[2],
-        piece.rotation[3],
-      );
-    }
-    wall.add(mesh);
-  }
-  root.add(wall);
-  wall.updateMatrixWorld(true);
-  for (const child of wall.children) {
-    addSeatedCollider(physics, child, Layers.PROP);
-  }
+  const wall = await createCollapseWall({
+    physics,
+    parent: root,
+    graph,
+    debris,
+    origin: { x: 0, y: 0, z: 12 },
+  });
 
   return {
     root,
     oak,
     barrel: barrelKit.barrel,
     shatter: barrelKit.shatter,
+    wall,
     update(dt: number) {
       updateFellTrees([oak], dt);
+      wall.update(dt);
     },
     pushCombatTargets(out: Damageable[]) {
       if (oak.alive) out.push(oak);
       if (barrelKit.barrel.alive) out.push(barrelKit.barrel);
+      wall.pushCombatTargets(out);
     },
     reset() {
-      // Caller clears debris first; then restore oak + intact barrel collider.
+      // Caller clears debris first; then restore oak + barrel + wall.
       oak.reset();
       barrelKit.barrel.reset();
+      wall.reset();
     },
   };
 }
