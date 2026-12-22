@@ -1189,6 +1189,8 @@ export const CONFIG = {
     /** Breaks farther than `farM` from the hero get chips only, no debris bodies. */
     chaos: { farM: 45, maxDelaySec: 0.3 },
     keg: { radiusM: 5, damage: 200, impulse: 12, fuseSec: 0.12 },
+    /** Solid house furniture: hits to break, wood planks spawned on the break. */
+    furniture: { hp: 60, planks: 6 },
     rock: {
       damping: 0.3,
       barrel: { tiltRad: 0.22, omega: 20 },

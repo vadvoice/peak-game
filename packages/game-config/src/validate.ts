@@ -1417,6 +1417,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(destructionPilot.maxActiveDebris >= 1 && destructionPilot.maxActiveDebris <= 400)) {
     fail('destructionPilot.maxActiveDebris must be in 1..400');
   }
+  if (!(destructionPilot.furniture.hp > 0 && destructionPilot.furniture.planks >= 1)) {
+    fail('destructionPilot.furniture.hp must be > 0 and planks ≥ 1');
+  }
   if (!(destructionPilot.maxTreesFalling >= 1 && destructionPilot.maxTreesFalling <= 16)) {
     fail('destructionPilot.maxTreesFalling must be in 1..16');
   }

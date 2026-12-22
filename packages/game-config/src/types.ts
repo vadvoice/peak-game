@@ -723,6 +723,7 @@ export type DestructionPilotConfig = {
   chaos: { farM: number; maxDelaySec: number };
   /** Explosive barrel; `fuseSec` delays the damage so chains ripple. */
   keg: { radiusM: number; damage: number; impulse: number; fuseSec: number };
+  furniture: { hp: number; planks: number };
   /** Non-breaking hits: peak lean (rad), spring speed (rad/s), damping ratio 0–1, barrel shove (m). */
   rock: {
     damping: number;
