@@ -1457,7 +1457,7 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(destructionPilot.rubbleCap >= 1 && destructionPilot.rubbleCap <= 2000)) {
     fail('destructionPilot.rubbleCap must be in 1..2000');
   }
-  const { chips, chaos, keg } = destructionPilot;
+  const { chips, chaos, keg, rock } = destructionPilot;
   if (!(chips.capacity >= 1 && chips.capacity <= 5000 && chips.lifeSec > 0)) {
     fail('destructionPilot.chips invalid');
   }
@@ -1466,6 +1466,16 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(keg.radiusM > 0 && keg.damage > 0 && keg.impulse >= 0 && keg.fuseSec >= 0)) {
     fail('destructionPilot.keg invalid');
+  }
+  // PropRock substeps at 1/120 s; omega past 40 loses accuracy there.
+  if (
+    !(rock.damping >= 0.1 && rock.damping <= 0.9) ||
+    !(rock.barrelSlideM >= 0 && rock.barrelSlideM <= 0.5) ||
+    [rock.barrel, rock.wall, rock.oak].some(
+      (r) => !(r.tiltRad >= 0 && r.tiltRad <= 0.6 && r.omega > 0 && r.omega <= 40),
+    )
+  ) {
+    fail('destructionPilot.rock invalid');
   }
 
   if (!(loot.interactRadius > 0.5 && loot.interactRadius <= 6)) {
