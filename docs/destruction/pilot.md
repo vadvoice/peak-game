@@ -23,7 +23,7 @@ Do not use `house.glb` for C. It is one merged mesh, so it has no pieces to put 
 1. **No runtime slicing.** Cut offline with checked-in Blender scripts run through `apps/game/scripts/blender-cli.sh`. The Cell Fracture add-on is not installed; use plane bisects with capped faces.
 2. **Colliders for debris are cuboids.** Use a convex hull only if a cuboid looks wrong in the arena. No trimesh debris and no CoACD.
 3. **Trees fall by script**, hinged at the cut. They are not dynamic bodies. Trunk collider goes off at the break; a small stump collider stays.
-4. **Support rule v1 is reachability.** A piece stands if a BFS from grounded pieces reaches it. No material attenuation. Adjacency is authored in JSON for the pilot; no spatial hash.
+4. **Support rule v2 is load** (replaced reachability on 2026-12-23). A piece stands if it is `grounded`, or if at least `minSupports` of the pieces in its `restsOn` list stand. Side neighbours do not carry load. Computed only when a piece breaks. Links are authored in `*.support.json`; no material attenuation, no spatial hash.
 5. **Collapse is staggered by distance from the break** over about 0.3 to 0.8 s, with a per-frame cap.
 6. **One debris pool.** Extend `apps/game/src/world/debrisPool.ts`. Start at 48 bodies, not 200. Recycle the oldest.
 7. **Debris collides with `GROUND` only** for new chunks. Never with characters. Falling damage, if added, is an overlap query, not debris contacts.
@@ -131,6 +131,15 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - Barrels and kegs also move along the blow; mesh, collider and hit box move together. Walls and oaks never shift.
 - Cost: all 170 stress-size props rocking at once adds about 0.02-0.04 ms per frame (Apple M5 Pro).
 - Check: `pnpm --filter @peak/game check-rock`.
+
+**Stage 4d (2026-12-23): breakable house (lab only)**
+
+- Scene `/lab.html?scene=house`: one storey, 4 x 6 m, built from the same kit panels as the wall. Same runtime (`world/collapseWall.ts`), different data (`house.support.json`).
+- **Roof:** the kit roof cut offline into 6 sections (`blender-peak-chunk-roof.py`), each exported lying flat so its debris cuboid fits. One side panel gone: the roof holds. Two next to each other: only the sections above them fall.
+- **Doorway:** `opening` in the JSON cuts the hole in a panel's collider. It needs only width and top; it always goes down to the floor.
+- **Falling:** unsupported pieces drop and topple over their thin side (`CONFIG.destructionPilot.collapseDrop`). A straight drop left panels standing upright.
+- **Known limits:** pieces fall whole, with no smaller fragments. Falling pieces hurt nobody. Landed rubble has no collision. Debris ignores standing pieces, so a fallen roof section can poke through a wall that still stands.
+- Check: `pnpm --filter @peak/game check-support-graph` (also validates every `*.support.json`).
 
 **Stage 5: decide**
 - Report: what felt good, before/after numbers, cost to add one more model, and a recommendation to ship, change or drop each archetype.
