@@ -54,6 +54,18 @@ Approach read: **three silhouettes** — shield Knight (round/square/spikes), 2H
 
 ---
 
+## Windup tell
+
+Body emissive builds in the archetype colour through every windup; the string opener also freezes at 70% of its coil with aim locked. Values: `COMBAT_TUNING.telegraph`.
+
+| Archetype | Colour | Freeze |
+| --- | --- | --- |
+| shieldGuard | amber | 110 ms |
+| twoHandBrute | red | 170 ms |
+| lightRaider | cyan | 80 ms |
+
+---
+
 ## Block rules (shield guard)
 
 - Brace while circling `ringRadius` without an attack token (`Melee_Blocking` upper, legs live).

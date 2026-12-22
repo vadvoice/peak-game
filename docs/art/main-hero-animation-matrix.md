@@ -64,7 +64,7 @@ KayKit Medium ships no 1H spin. The spin beat reuses `Melee_2H_Attack_Spinning` 
 
 ## Combat Hopak (Q / RMB)
 
-Moves live in `COMBO_MOVES`, shared numbers in `COMBAT_TUNING` (`packages/game-config/src/CombatConfig.ts`). Buffer **150 ms**; a buffered press fires at move progress **0.55–0.85**. Blends **0.08 s** through `crossFadeFull`. No damage yet.
+Moves live in `COMBO_MOVES`, shared numbers in `COMBAT_TUNING` (`packages/game-config/src/CombatConfig.ts`). Buffer **150 ms**; a buffered press fires at move progress **0.55–0.85**. Blends **0.08 s** through `crossFadeFull`. Damage, active window and launch sit in each move's `hit`.
 
 | Move | KayKit clip | `visualRoot` stunt | Follow-up |
 | --- | --- | --- | --- |
