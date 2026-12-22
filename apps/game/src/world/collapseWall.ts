@@ -17,6 +17,7 @@ import {
   type MeleeHit,
   type SmashBounds,
 } from '../combat/melee';
+import { PropRock } from '../feel/propRock';
 import { Layers } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { AuthoredChunkSpawn, DebrisPool } from './debrisPool';
@@ -53,6 +54,7 @@ type ReleaseJob = {
 type PieceRuntime = {
   id: string;
   mesh: THREE.Object3D;
+  rock: PropRock;
   /** Falling copy on the shared source materials, so rubble can batch it. */
   debrisMesh: THREE.Object3D;
   /** Piece-local bounds centre: kit origins sit at the foot, debris cuboids at the middle. */
@@ -311,6 +313,7 @@ export async function createCollapseWall(
     const runtime: PieceRuntime = {
       id: def.id,
       mesh,
+      rock: new PropRock(mesh, pilot.rock.wall),
       debrisMesh,
       center,
       halfExtents: he,
@@ -341,7 +344,10 @@ export async function createCollapseWall(
       takeHit(hit: MeleeHit): HitResult {
         if (hit.damage <= 0 || !runtime.alive) return NO_HIT;
         runtime.hp = Math.max(0, runtime.hp - hit.damage);
-        if (runtime.hp > 0) return { hit: true, killed: false };
+        if (runtime.hp > 0) {
+          runtime.rock.kick(hit.dirX, hit.dirZ);
+          return { hit: true, killed: false };
+        }
         killPiece(runtime.id, hit.dirX, hit.dirZ, hit.impulse);
         return { hit: true, killed: true, propBreak: true };
       },
@@ -370,6 +376,7 @@ export async function createCollapseWall(
   return {
     root,
     update(dt: number) {
+      for (const piece of pieces.values()) piece.rock.update(dt);
       if (queue.length === 0) return;
       for (const job of queue) job.remainingSec -= dt;
       let releasedThisFrame = 0;
@@ -400,6 +407,7 @@ export async function createCollapseWall(
         piece.fallDir[1] = 0;
         piece.alive = true;
         piece.mesh.visible = true;
+        piece.rock.settle();
         if (!piece.tracked) {
           piece.tracked = addSeatedCollider(physics, piece.mesh, Layers.PROP);
         }

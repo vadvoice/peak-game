@@ -125,6 +125,13 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - **Known limits:** at most 3 trees fall at once, so felling 100 takes about 45 s. Strip `spawnBurst` planks still ignore their impulse (zero mass until the next step); fixed only in rubble mode.
 - Checks: `pnpm --filter @peak/game check-rubble | check-chips | check-chaos`.
 
+**Stage 4c (2026-12-22): hit weight (lab only)**
+
+- Non-breaking hits rock the prop through `feel/propRock.ts` (scripted springs, no dynamic bodies). Tune in `CONFIG.destructionPilot.rock`.
+- Barrels and kegs also move along the blow; mesh, collider and hit box move together. Walls and oaks never shift.
+- Cost: all 170 stress-size props rocking at once adds about 0.02-0.04 ms per frame (Apple M5 Pro).
+- Check: `pnpm --filter @peak/game check-rock`.
+
 **Stage 5: decide**
 - Report: what felt good, before/after numbers, cost to add one more model, and a recommendation to ship, change or drop each archetype.
 - If shipping, draft `destructible-world rules doc (planned, not written yet)` and a GDD section. Ask before any strip work.

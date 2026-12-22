@@ -25,6 +25,7 @@ import {
   type MeleeHit,
   type SmashBounds,
 } from '../combat/melee';
+import { PropRock } from '../feel/propRock';
 import { Layers } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
@@ -37,8 +38,6 @@ import type { HeightSampler } from './types';
 const CUT_FRAC = 0.12;
 /** Prototype tune — seconds for 0 → ~90° hinge. */
 const FALL_DURATION_SEC = 1.35;
-const WOBBLE_DURATION = 0.28;
-const WOBBLE_AMP = 0.12;
 const CHIP_COUNT = 2;
 const CHIP_HALF = new THREE.Vector3(0.07, 0.035, 0.11);
 
@@ -50,8 +49,6 @@ const TRUNK_HALF_MAX = 1.35;
 
 const FLAT_SAMPLER: HeightSampler = { sampleHeight: () => 0 };
 
-const _wobbleEuler = new THREE.Euler(0, 0, 0, 'XYZ');
-const _wobbleQuat = new THREE.Quaternion();
 const _hingeAxis = new THREE.Vector3();
 const _fallQuat = new THREE.Quaternion();
 
@@ -112,7 +109,7 @@ export function normalizeFallDir(dirX: number, dirZ: number): [number, number] {
 
 /** Hinge axis = up × fallDir (right-handed topple away from hitter). */
 export function hingeAxisFromFallDir(dirX: number, dirZ: number): THREE.Vector3 {
-  return new THREE.Vector3(-dirZ, 0, dirX).normalize();
+  return new THREE.Vector3(dirZ, 0, -dirX).normalize();
 }
 
 function easeInCubic(t: number): number {
@@ -191,14 +188,6 @@ function trunkSmashFromContact(root: THREE.Object3D): SmashBounds | null {
     minZ: contact.cz - radius,
     maxZ: contact.cz + radius,
   };
-}
-
-function restQuaternion(obj: THREE.Object3D): THREE.Quaternion {
-  const stored = obj.userData.restQuaternion as THREE.Quaternion | undefined;
-  if (stored) return stored;
-  const q = obj.quaternion.clone();
-  obj.userData.restQuaternion = q;
-  return q;
 }
 
 /** Remint edits the cached GLTF's shared materials, so it must run once per URL. */
@@ -340,7 +329,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
   let fallDir: [number, number] = [0, 0];
   let fallT = 0;
   let pendingFall = false;
-  let hitWobble = 0;
+  const rock = new PropRock(intact, CONFIG.destructionPilot.rock.oak);
   const hingeRest = fellParts.hinge.quaternion.clone();
 
   const piece: BreakPiece = {
@@ -389,8 +378,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
     syncPiece();
 
     intact.visible = false;
-    hitWobble = 0;
-    intact.quaternion.copy(restQuaternion(intact));
+    rock.settle();
     fellParts.root.visible = true;
     fellParts.hinge.quaternion.copy(hingeRest);
 
@@ -452,7 +440,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
       if (hp > 0) {
         state = 'damaged';
         syncPiece();
-        hitWobble = WOBBLE_DURATION;
+        rock.kick(...normalizeFallDir(hit.dirX, hit.dirZ));
         if (debris) {
           debris.spawnBurst(
             smashCenter.x,
@@ -486,7 +474,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
         const u = Math.min(1, fallT / FALL_DURATION_SEC);
         const angle = easeInCubic(u) * (Math.PI * 0.5);
         const [dx, dz] = fallDir;
-        _hingeAxis.set(-dz, 0, dx);
+        _hingeAxis.set(dz, 0, -dx);
         if (_hingeAxis.lengthSq() < 1e-8) _hingeAxis.set(1, 0, 0);
         else _hingeAxis.normalize();
         _fallQuat.setFromAxisAngle(_hingeAxis, angle);
@@ -495,28 +483,12 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
         return;
       }
 
-      if (hitWobble <= 0 || !tree.alive) return;
-      hitWobble = Math.max(0, hitWobble - dt);
-      const rest = restQuaternion(intact);
-      if (hitWobble <= 0) {
-        intact.quaternion.copy(rest);
-        return;
-      }
-      const fade = hitWobble / WOBBLE_DURATION;
-      const phase = performance.now() * 0.001 * 42;
-      _wobbleEuler.set(
-        Math.sin(phase) * WOBBLE_AMP * fade,
-        0,
-        Math.cos(phase * 1.3) * WOBBLE_AMP * 0.85 * fade,
-      );
-      _wobbleQuat.setFromEuler(_wobbleEuler);
-      intact.quaternion.copy(rest).multiply(_wobbleQuat);
+      rock.update(dt);
     },
     reset() {
       if (state === 'falling') releaseFallSlot();
       pendingFall = false;
       fallT = 0;
-      hitWobble = 0;
       hp = maxHp;
       state = 'intact';
       fallDir = [0, 0];
@@ -524,7 +496,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
       fellParts.hinge.quaternion.copy(hingeRest);
       fellParts.root.visible = false;
       intact.visible = true;
-      intact.quaternion.copy(restQuaternion(intact));
+      rock.settle();
 
       if (stumpTracked) {
         removePropBody(physics, stumpTracked.body);

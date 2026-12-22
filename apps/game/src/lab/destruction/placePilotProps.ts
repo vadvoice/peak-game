@@ -18,7 +18,8 @@ import {
   type MeleeHit,
   type SmashBounds,
 } from '../../combat/melee';
-import { Layers } from '../../physics/layers';
+import { PropRock } from '../../feel/propRock';
+import { groups, Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
 import { shareTintedMaterial } from '../../units/weapon';
 import { blast, createChaosBudget } from '../../world/chaosBudget';
@@ -30,7 +31,7 @@ import {
   updateFellTrees,
   type FellTreeJuiceDeps,
 } from '../../world/fellTree';
-import { worldVisibleBounds } from '../../world/seatBounds';
+import { supportContact, worldVisibleBounds } from '../../world/seatBounds';
 import { addSeatedCollider, solidify } from '../../world/seatSolid';
 import {
   createShatterProp,
@@ -47,6 +48,7 @@ const CANOPY_REACH_M = 3;
 export type ShatterBarrel = Damageable & {
   readonly root: THREE.Object3D;
   readonly maxHp: number;
+  update: (dt: number) => void;
   reset: () => void;
 };
 
@@ -116,9 +118,9 @@ export async function placePilotProps(
     ),
     Promise.all(
       layout.kegs.map((at) =>
-        placeShatterBarrel(physics, root, woodDebris, at, () => {
-          onBlast(at.x, at.z);
-          fuses.push({ ...at, sec: CONFIG.destructionPilot.keg.fuseSec });
+        placeShatterBarrel(physics, root, woodDebris, at, (x, z) => {
+          onBlast(x, z);
+          fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
         }),
       ),
     ),
@@ -157,6 +159,8 @@ export async function placePilotProps(
       }
       budget.update(dt, viewerX, viewerZ);
       updateFellTrees(oaks, dt);
+      for (const barrel of barrels) barrel.update(dt);
+      for (const keg of kegs) keg.update(dt);
       for (const wall of walls) wall.update(dt);
       chips.update(dt);
     },
@@ -187,7 +191,7 @@ async function placeShatterBarrel(
   debris: DebrisPool,
   at: LabPoint,
   /** Makes it an explosive keg (painted red). */
-  onBreak?: () => void,
+  onBreak?: (x: number, z: number) => void,
 ): Promise<ShatterBarrel> {
   const entry = SCALE_TABLE.colliders['prop-destruction-barrel'];
   if (!entry?.destructible || !(entry.hp! > 0)) {
@@ -246,6 +250,45 @@ async function placeShatterBarrel(
     z: (smash.minZ + smash.maxZ) * 0.5,
   };
 
+  const tune = CONFIG.destructionPilot.rock;
+  const rock = new PropRock(intact, tune.barrel, (supportContact(intact)?.span ?? 0) * 0.5);
+  /** Total shove since the last reset. */
+  let movedX = 0;
+  let movedZ = 0;
+
+  const moveBy = (dx: number, dz: number): void => {
+    movedX += dx;
+    movedZ += dz;
+    rock.shift(dx, dz);
+    smash.minX += dx;
+    smash.maxX += dx;
+    smash.minZ += dz;
+    smash.maxZ += dz;
+    smashCenter.x += dx;
+    smashCenter.z += dz;
+    if (!tracked) return;
+    const t = tracked.body.translation();
+    tracked.body.setTranslation({ x: t.x + dx, y: t.y, z: t.z + dz }, false);
+  };
+
+  /** Shove along the blow unless a prop or character already stands there. */
+  const shove = (dirX: number, dirZ: number): void => {
+    if (!tracked) return;
+    const { collider } = tracked;
+    const dx = dirX * tune.barrelSlideM;
+    const dz = dirZ * tune.barrelSlideM;
+    const c = collider.translation();
+    const blocked = physics.world.intersectionWithShape(
+      { x: c.x + dx, y: c.y, z: c.z + dz },
+      collider.rotation(),
+      collider.shape,
+      undefined,
+      groups(Layers.PROP, Layers.PROP | Layers.PLAYER),
+      collider,
+    );
+    if (!blocked) moveBy(dx, dz);
+  };
+
   const maxHp = entry.hp!;
   let hp = maxHp;
   let alive = true;
@@ -268,7 +311,11 @@ async function placeShatterBarrel(
     takeHit(hit: MeleeHit): HitResult {
       if (hit.damage <= 0 || !alive) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
-      if (hp > 0) return { hit: true, killed: false };
+      if (hp > 0) {
+        rock.kick(hit.dirX, hit.dirZ);
+        shove(hit.dirX, hit.dirZ);
+        return { hit: true, killed: false };
+      }
       alive = false;
       hp = 0;
       if (tracked) {
@@ -276,11 +323,14 @@ async function placeShatterBarrel(
         tracked = null;
       }
       shatter.shatter(hit.dirX, hit.dirZ, hit.impulse);
-      onBreak?.();
+      onBreak?.(smashCenter.x, smashCenter.z);
       return { hit: true, killed: true, propBreak: true };
     },
+    update: (dt) => rock.update(dt),
     reset() {
       shatter.reset();
+      moveBy(-movedX, -movedZ);
+      rock.settle();
       hp = maxHp;
       alive = true;
       intact.visible = true;

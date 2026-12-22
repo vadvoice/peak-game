@@ -276,7 +276,7 @@ export async function bootDestructionLab(
             z: ev.z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
-            tier: fromHero ? 'medium' : 'light',
+            tier: 'propHit',
             target: ev.target,
             attacker: fromHero ? mainCharacter : undefined,
             playerInvolved: fromHero,
