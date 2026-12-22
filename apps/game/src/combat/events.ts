@@ -1,4 +1,9 @@
-import type { HostileArchetype, SaberComboSide } from '@peak/game-config';
+import type {
+  GroundForce,
+  HitWeight,
+  HostileArchetype,
+  SaberComboSide,
+} from '@peak/game-config';
 import type { Damageable } from './melee';
 
 export type CombatSource = 'mainCharacter' | 'ally' | 'enemy';
@@ -9,6 +14,7 @@ export type CombatRoleTag = 'fighter' | 'archer' | 'mage' | 'rogue' | 'hero';
 /**
  * Plain facts emitted by the fixed step. Presentation (juice, SFX, HUD,
  * objective) reacts when main drains the queue once per rendered frame.
+ * On `hit` / `kill`, x/y/z is the contact point on the target.
  */
 export type CombatEvent =
   /** A swing started (whoosh), whether or not it will connect. */
@@ -29,6 +35,8 @@ export type CombatEvent =
   | { kind: 'pivotTurn'; x: number; y: number; z: number }
   /** Hop launch. */
   | { kind: 'jump'; isDoubleJump: boolean }
+  /** Hero shoved off or into the ground; y is the soles. */
+  | { kind: 'groundBurst'; force: GroundForce; x: number; y: number; z: number }
   /** Mid-air second hop puff. */
   | { kind: 'airPuff'; x: number; y: number; z: number }
   /** A swing finished its active window without touching anything. */
@@ -52,6 +60,12 @@ export type CombatEvent =
       role?: CombatRoleTag;
       hostileArchetype?: HostileArchetype;
       blocked?: boolean;
+      /** Hopak kicks only. */
+      weight?: HitWeight;
+      /** Damage dealt to a character. */
+      amount?: number;
+      /** Launcher, air hit, or counter-hit during a windup. */
+      boosted?: boolean;
     }
   | {
       kind: 'kill';
@@ -65,6 +79,12 @@ export type CombatEvent =
       role?: CombatRoleTag;
       hostileArchetype?: HostileArchetype;
       blocked?: boolean;
+      /** Hopak kicks only. */
+      weight?: HitWeight;
+      /** Damage dealt to a character. */
+      amount?: number;
+      /** Launcher, air hit, or counter-hit during a windup. */
+      boosted?: boolean;
     }
   | {
       kind: 'bowDraw';
@@ -111,7 +131,16 @@ export type CombatEvent =
       y: number;
       z: number;
     }
-  | { kind: 'mainCharacterHurt'; damage: number; dirX: number; dirZ: number }
+  | {
+      kind: 'mainCharacterHurt';
+      damage: number;
+      x: number;
+      y: number;
+      z: number;
+      dirX: number;
+      dirZ: number;
+    }
+  | { kind: 'heal'; amount: number; x: number; y: number; z: number }
   | { kind: 'mainCharacterDown' }
   | {
       kind: 'propBreak';

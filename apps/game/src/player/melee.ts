@@ -7,6 +7,7 @@ import {
 } from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import {
+  contactPoint,
   emitMeleeOutcome,
   meleePoolSteps,
   nextMeleePoolIndex,
@@ -568,6 +569,8 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       if (canLink && clock.cancelRecover()) {
         lastEnded = activeStep;
         activeStep = null;
+        // The last active tick can link at once; its swing is already gone.
+        out.hitWindow = false;
         missArmed = false;
         clock.consumeBuffer();
         armBranch(nextClip, bufferedStick);
@@ -721,7 +724,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       const applyHit = (target: Damageable): void => {
         if (!clock.claimHit(target)) return;
         missArmed = false;
-        const p = target.position();
+        const p = contactPoint(target, origin);
         const result = target.takeHit({
           damage,
           dirX: facingX,

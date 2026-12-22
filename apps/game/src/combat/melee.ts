@@ -1,5 +1,6 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
 import type * as THREE from 'three';
-import { CONFIG, type HitReaction, type MeleeCycleStep } from '@peak/game-config';
+import { CONFIG, type ComboMove, type HitReaction, type MeleeCycleStep } from '@peak/game-config';
 import type { HostileArchetype } from '@peak/game-config';
 import type { CombatEvents, CombatRoleTag, CombatSource } from './events';
 // events.ts imports Damageable from here — keep this import type-only.
@@ -26,6 +27,10 @@ export type HitResult = {
   propBreak?: boolean;
   /** Shield chip-block (hostile guard). */
   blocked?: boolean;
+  /** Damage after guard scaling. Set by characters; props show no number. */
+  damage?: number;
+  /** Landed while the target was winding up. */
+  counter?: boolean;
 };
 
 export const NO_HIT: HitResult = Object.freeze({ hit: false, killed: false });
@@ -53,6 +58,16 @@ function hostileArchetypeOf(target: Damageable): HostileArchetype | undefined {
   return tagged.archetype;
 }
 
+/** Nearest point on the target's body to `from`. Read it before `takeHit`. */
+export function contactPoint(
+  target: Damageable,
+  from: { x: number; y: number; z: number },
+): { x: number; y: number; z: number } {
+  const c = target.collider;
+  const hit = c?.isValid() ? c.projectPoint(from, true) : null;
+  return hit?.point ?? target.position();
+}
+
 /** Map takeHit result → combat event (propBreak vs kill vs hit). */
 export function emitMeleeOutcome(
   events: CombatEvents,
@@ -64,6 +79,7 @@ export function emitMeleeOutcome(
   result: HitResult,
   heavy = false,
   role?: CombatRoleTag,
+  move?: ComboMove,
 ): void {
   if (!result.hit) return;
   const hostileArchetype = hostileArchetypeOf(target);
@@ -76,6 +92,11 @@ export function emitMeleeOutcome(
     dirX,
     dirZ,
     ...(role ? { role } : {}),
+    ...(move?.hit ? { weight: move.hit.weight } : {}),
+    ...(result.damage ? { amount: result.damage } : {}),
+    ...(result.counter || (move && move.state !== 'GROUND_COMBO')
+      ? { boosted: true }
+      : {}),
     ...(hostileArchetype ? { hostileArchetype } : {}),
     ...(result.blocked ? { blocked: true } : {}),
   };
@@ -99,7 +120,10 @@ export type Damageable = {
   readonly team: Team;
   readonly alive: boolean;
   /** Rapier collider, for units that overlap checks can find. */
-  readonly collider?: { readonly handle: number } | null;
+  readonly collider?: Pick<
+    RAPIER.Collider,
+    'handle' | 'isValid' | 'projectPoint'
+  > | null;
   /** Body / smash centre in world space. */
   position(): { x: number; y: number; z: number };
   /**
@@ -108,7 +132,7 @@ export type Damageable = {
    */
   smashBounds?(): SmashBounds | null;
   takeHit(hit: MeleeHit): HitResult;
-  /** Materials to flash on impact (one per unit, shared by its meshes). */
+  /** Props blink these on impact. Characters are never tinted by hits. */
   readonly flashMaterials: readonly THREE.MeshStandardMaterial[];
 };
 

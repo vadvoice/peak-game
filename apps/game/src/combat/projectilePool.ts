@@ -3,7 +3,7 @@ import { CONFIG, targetHeightFor } from '@peak/game-config';
 import { enableShadows, fitHeight, loadGltf } from '../assets/loadGltf';
 import type { RangedJuice } from '../feel/rangedJuice';
 import type { CombatEvents, CombatRoleTag } from './events';
-import { emitMeleeOutcome, type Damageable } from './melee';
+import { contactPoint, emitMeleeOutcome, type Damageable } from './melee';
 import type { PhysicsWorld } from '../physics/world';
 import { hasRangedLos } from './rangedHit';
 
@@ -141,7 +141,7 @@ export async function createProjectilePool(
       events.push({ kind: 'miss', source: 'ally', role: slot.role });
       return;
     }
-    const p = target.position();
+    const p = contactPoint(target, from);
     rangedJuice.impactBurst(p.x, p.y, p.z, slot.kind);
     const result = target.takeHit({
       damage: slot.damage,

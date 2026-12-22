@@ -1,6 +1,7 @@
 import { COMBAT_TUNING, CONFIG, type HostileMeleeStep } from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import {
+  contactPoint,
   emitMeleeOutcome,
   sweepCone,
   type Damageable,
@@ -192,6 +193,7 @@ function resolveSweep(
   const damage = host.profile.attackDamage * step.damageScale;
   for (const target of hitScratch) {
     if (!rt.clock.claimHit(target)) continue;
+    const p = contactPoint(target, t);
     const result = target.takeHit({
       damage,
       dirX: fx,
@@ -200,12 +202,14 @@ function resolveSweep(
       stagger: false,
     });
     if (!result.hit) continue;
-    const p = target.position();
     emitMeleeOutcome(events, 'enemy', target, p, fx, fz, result, false);
     if ((target as PartyTarget).isMainCharacter) {
       events.push({
         kind: 'mainCharacterHurt',
         damage,
+        x: p.x,
+        y: p.y,
+        z: p.z,
         dirX: fx,
         dirZ: fz,
       });

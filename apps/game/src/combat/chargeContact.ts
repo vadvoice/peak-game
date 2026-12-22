@@ -2,6 +2,7 @@ import { CONFIG } from '@peak/game-config';
 import type { Ally } from '../units/ally';
 import type { Order } from '../ai/orders';
 import {
+  contactPoint,
   emitMeleeOutcome,
   smashSamplePoint,
   type Damageable,
@@ -54,7 +55,7 @@ export function applyChargeContactDamage(
     }
     if (!best) continue;
 
-    const p = best.position();
+    const p = contactPoint(best, t);
     const result = best.takeHit({
       damage,
       dirX: fx,

@@ -7,6 +7,7 @@ import {
 } from '@peak/game-config';
 import type { CombatEvents, CombatRoleTag } from '../combat/events';
 import {
+  contactPoint,
   emitMeleeOutcome,
   nearestTarget,
   nextMeleePoolIndex,
@@ -259,7 +260,7 @@ function resolveAllySweep(
   const strike = (target: Damageable): void => {
     if (!rt.clock.claimHit(target)) return;
     rt.missArmed = false;
-    const p = target.position();
+    const p = contactPoint(target, t);
     const result = target.takeHit({
       damage: dmg,
       dirX: fx,

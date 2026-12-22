@@ -3,7 +3,7 @@ import type { ComboMove } from '@peak/game-config';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { CombatEvents } from './events';
-import { emitMeleeOutcome, type Damageable } from './melee';
+import { contactPoint, emitMeleeOutcome, type Damageable } from './melee';
 
 /** Active-window hits for hopak moves, against live Rapier colliders. */
 export type CombatSystem = {
@@ -82,6 +82,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
         hitEntityIds.add(id);
         const dirX = near ? fx : dx / dist;
         const dirZ = near ? fz : dz / dist;
+        const contact = contactPoint(target, { x, y, z });
         const result = target.takeHit({
           damage: hit.damage,
           dirX,
@@ -96,12 +97,13 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
           events,
           'mainCharacter',
           target,
-          p,
+          contact,
           dirX,
           dirZ,
           result,
           false,
           'hero',
+          move,
         );
       }
       return landed;
