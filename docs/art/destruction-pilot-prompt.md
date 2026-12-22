@@ -96,6 +96,35 @@ Not used: `trellis-2` (kits already cover these models), `mcp-for-blender` (scri
 - Try `InstancedMesh` for trees and `BatchedMesh` for mixed chunks, one batch per material. Include the shadow pass in the numbers.
 - Keep a change only if draw calls or p95 frame time improve clearly. Otherwise revert it and record why.
 
+**Stage 4 result (2026-12-22): batching reverted, plain meshes stay**
+
+Scene `/lab.html?scene=stress`, all props in view, shadow pass included. Apple M5 Pro, headless Chromium, 1440x900, vsync off. `B` breaks everything at once.
+
+| Variant | Draws idle | Frame p50 / p95 idle | Draws after break | Worst frame, repeat breaks |
+| --- | --- | --- | --- | --- |
+| Plain meshes | 719 | 1.7-1.9 / 2.5-2.9 ms | 629 | 3-4 ms |
+| `InstancedMesh` trees | 323 | 1.6-1.7 / 2.8 ms | 633 | 4 ms |
+| `BatchedMesh` barrels + walls | 480 | 1.6-1.8 / 3.1-3.2 ms | 537 | 4 ms |
+| Both | 84 | 1.5-1.8 / 3.1-3.2 ms | 541 | 10-11 ms |
+
+- Why reverted: draws fall while idle, but p95 does not improve, and broken props need their own meshes, so the saving mostly disappears during destruction.
+- p95 here is mostly the fixed 60 Hz physics step: the 3-prop pad also reads 2.6 ms.
+- With vsync on, plain meshes use 3.2-3.7 ms CPU p95 of the 16.7 ms budget. The first break-all costs one 62 ms frame.
+- Debris chunks (max 48) were not batched. Retry batching if a weaker target machine misses budget.
+
+**Stage 4b result (2026-12-22): built for chaos (lab only)**
+
+Replaces the "48 bodies" and "plain meshes for debris" limits above; intact props stay plain meshes.
+
+- **Rubble:** `world/rubble.ts` + `debrisPool.ts` (`rubbleCap`). Up to 240 moving pieces; landed ones drop their body and stay as `BatchedMesh` rubble (cap 400, oldest recycled, no collision).
+- **Chips:** `world/chipField.ts`. Up to 800 instanced splinters / stones / leaves, no physics. Flat ground only. Off with reduced motion.
+- **Chaos budget:** `world/chaosBudget.ts`. Blast hits, `B`, and wall releases share `collapseReleasesPerFrame` (6). Saber breaks stay immediate. Breaks past `chaos.farM` shed chips only.
+- **Kegs:** red barrels explode and chain (`destructionPilot.keg`). They do not hurt the hero yet.
+- **Hitch cause:** 45.7 ms of the old 53.5 ms break frame was first-use texture upload, not mesh cloning. Rubble batches now load those at boot.
+- **Break-all, 225 pieces moving, vsync off:** frame p95 3.2-3.4 ms, draws peak 1287, then 507 once settled.
+- **Known limits:** at most 3 trees fall at once, so felling 100 takes about 45 s. Strip `spawnBurst` planks still ignore their impulse (zero mass until the next step); fixed only in rubble mode.
+- Checks: `pnpm --filter @peak/game check-rubble | check-chips | check-chaos`.
+
 **Stage 5: decide**
 - Report: what felt good, before/after numbers, cost to add one more model, and a recommendation to ship, change or drop each archetype.
 - If shipping, draft `docs/art/destructible-world-rules.md` and a GDD section. Ask before any strip work.
