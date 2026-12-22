@@ -199,7 +199,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     hit: {
       activeWindow: [0.12, 0.54],
       damage: 8,
-      hitstunSec: 0.4,
+      hitstunSec: 0.55,
       knockback: 3,
       launchVy: 0,
       reachM: 0,
