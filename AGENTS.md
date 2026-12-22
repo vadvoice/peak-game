@@ -70,7 +70,7 @@
 - `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
 - `docs/art/` — Art brief, sourcing, `asset-manifest.json`; KayKit clip catalog: [kaykit-character-animations.md](docs/art/kaykit-character-animations.md); main-hero verb map: [main-hero-animation-matrix.md](docs/art/main-hero-animation-matrix.md); ally verb map: [ally-animation-matrix.md](docs/art/ally-animation-matrix.md); animation quality: [animation-principles.md](docs/art/animation-principles.md); ground paint / plants: [ground-and-vegetation.md](docs/art/ground-and-vegetation.md).
 - `docs/architecture/` — Implementation readiness checklists; `PORTS.md` (local dev **3500–3505**, game **3500**); world land [WORLD-GEN-CONTRACT.md](docs/architecture/WORLD-GEN-CONTRACT.md); settlement lots [SETTLEMENT-BUILD-RULES.md](docs/architecture/SETTLEMENT-BUILD-RULES.md); multiplayer intent [FUTURE-MULTIPLAYER.md](docs/architecture/FUTURE-MULTIPLAYER.md).
-- `.agents/skills/` — Game router + `threejs-*`, `create-game-assets`, `dream-loop`, `mcp-for-blender`, `trellis-2` (canonical in git; mirror to `.claude/skills/` locally if needed).
+- `.agents/skills/` — Game router + `threejs-*`, `create-game-assets`, `dream-loop`, `mcp-for-blender`, `trellis-2` (canonical). `.claude/skills/*` = symlinks into `.agents/skills/` for Claude/Cursor.
 - `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
 - `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).
 

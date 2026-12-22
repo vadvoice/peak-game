@@ -11,7 +11,7 @@
 4. **`refs/` holds non-runtime material:** `refs/assets/` (vendor kits by role: `characters/`, `animations/`, `environment/`, `nature/`, `props/`), `refs/inspiration/` (art/play), `refs/fonts/` (sources). Copy into `apps/game/` deliberately; never bind the bundler to whole kit trees.
 5. **Kit payloads under `refs/assets/<role>/` are gitignored** (README + `.gitkeep` tracked). Restore from URLs in `refs/assets/README.md` when needed.
 6. **Third-party play captures under `refs/inspiration/play/` are gitignored** (copyright). Keep local for design study only.
-7. **Agent skills live in `.agents/skills/`**, never inside `apps/` or `packages/`.
+7. **Agent skills live in `.agents/skills/`**, never inside `apps/` or `packages/`. `.claude/skills/<name>` symlinks to `.agents/skills/<name>` (tracked) for Claude Code discovery — do not copy skill trees.
 8. **Shared agent instructions** live in `AGENTS.md`, imported by `CLAUDE.md`, with path-scoped rules in `.claude/rules/`.
 
 ## Consequences
