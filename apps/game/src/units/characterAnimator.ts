@@ -22,6 +22,8 @@ export type CharacterClips = {
   chop: THREE.AnimationClip;
   /** Unarmed front kick — 1H hero/ally pool. */
   kick: THREE.AnimationClip;
+  /** Same kick on its own action, so kick → kick can cross-fade. */
+  kickAlt: THREE.AnimationClip;
   /** Unarmed straight punch — 1H hero/ally pool. */
   punch: THREE.AnimationClip;
   /** Side 1H slash — 1H hero/ally pool. */
@@ -105,6 +107,7 @@ export type CharacterClips = {
 export type OneShotName =
   | 'chop'
   | 'kick'
+  | 'kickAlt'
   | 'punch'
   | 'sliceH'
   | 'sliceD'
@@ -170,6 +173,8 @@ export type ActivityOpts = {
    * Default false — full-body freeze (hub sit / parked block).
    */
   legsLive?: boolean;
+  /** Overlap-blend from the live full-body clip instead of cutting. */
+  fadeSec?: number;
 };
 
 export type OneShotOpts = {
@@ -352,6 +357,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     bowAimIdle: find(ranged.animations, 'Ranged_Bow_Aiming_Idle'),
     chop: find(melee.animations, 'Melee_1H_Attack_Chop'),
     kick: find(melee.animations, 'Melee_Unarmed_Attack_Kick'),
+    kickAlt: find(melee.animations, 'Melee_Unarmed_Attack_Kick').clone(),
     punch: find(melee.animations, 'Melee_Unarmed_Attack_Punch_A'),
     sliceH: find(melee.animations, 'Melee_1H_Attack_Slice_Horizontal'),
     sliceD: find(melee.animations, 'Melee_1H_Attack_Slice_Diagonal'),
@@ -732,6 +738,7 @@ export function createCharacterAnimator(
       } else if (fullChannel.action) {
         fullChannel.weight = 1;
         fullChannel.target = 1;
+        stepFullCrossfade(dt);
       }
       // legsLive activity uses upper-only block via setBrace; full channel off.
       const full = activityLegsLive ? 0 : fullChannel.weight;
@@ -843,7 +850,14 @@ export function createCharacterAnimator(
       activityLegsLive = !!name && legsLive;
       clearBraceLoop();
       cut(upperChannel);
-      cutFull();
+      const from =
+        name && !legsLive && opts.fadeSec ? fullChannel.action : null;
+      if (from) {
+        stopFullFadeOut();
+        fullChannel.action = null;
+      } else {
+        cutFull();
+      }
       if (!name) return;
       if (legsLive) {
         // Upper-only loop — legs keep loco (same as setBrace).
@@ -871,6 +885,12 @@ export function createCharacterAnimator(
       action.setEffectiveTimeScale(1);
       action.setEffectiveWeight(1);
       action.play();
+      if (from && from !== action) {
+        fullFadeOutAction = from;
+        fullFadeIncoming = action;
+        fullFadeSec = opts.fadeSec ?? 0;
+        fullFadeT = 0;
+      }
       fullChannel.action = action;
       fullChannel.weight = 1;
       fullChannel.target = 1;
