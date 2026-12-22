@@ -39,6 +39,7 @@ import {
 } from '../../world/shatterProp';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
 import type { LabPoint, LabSceneConfig } from '../config';
+import { placeHouseFurniture } from './placeHouseFurniture';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
@@ -131,7 +132,11 @@ export async function placePilotProps(
     ),
     Promise.all([
       ...layout.walls.map((at) => placeStructure('wall', at)),
-      ...layout.houses.map((at) => placeStructure('house', at)),
+      ...layout.houses.map(async (at) => {
+        const house = await placeStructure('house', at);
+        await placeHouseFurniture(physics, root, at);
+        return house;
+      }),
     ]),
   ]);
 

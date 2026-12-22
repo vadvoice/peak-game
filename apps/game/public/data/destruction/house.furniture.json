@@ -1,0 +1,96 @@
+{
+  "id": "house_interior",
+  "items": [
+    {
+      "id": "bed",
+      "scaleId": "shipped-bed-twin2",
+      "asset": "/models/props/Bed_Twin2.gltf",
+      "x": -0.9,
+      "z": -1.6,
+      "yaw": 0,
+      "solid": true
+    },
+    {
+      "id": "bookcase",
+      "scaleId": "shipped-bookcase-2",
+      "asset": "/models/props/Bookcase_2.gltf",
+      "x": -1.6,
+      "z": 1.4,
+      "yaw": 1.5708,
+      "solid": true
+    },
+    {
+      "id": "cabinet",
+      "scaleId": "shipped-cabinet",
+      "asset": "/models/props/Cabinet.gltf",
+      "x": 1.6,
+      "z": -2.1,
+      "yaw": 1.5708,
+      "solid": true
+    },
+    {
+      "id": "table",
+      "scaleId": "shipped-table-large",
+      "asset": "/models/props/Table_Large.gltf",
+      "x": 1.25,
+      "z": 0.0,
+      "yaw": 1.5708,
+      "solid": true
+    },
+    {
+      "id": "chair_a",
+      "scaleId": "shipped-chair-1",
+      "asset": "/models/props/Chair_1.gltf",
+      "x": 0.45,
+      "z": -0.5,
+      "yaw": 0,
+      "solid": true
+    },
+    {
+      "id": "chair_b",
+      "scaleId": "shipped-chair-1",
+      "asset": "/models/props/Chair_1.gltf",
+      "x": 0.45,
+      "z": 0.5,
+      "yaw": 0,
+      "solid": true
+    },
+    {
+      "id": "stool",
+      "scaleId": "shipped-stool",
+      "asset": "/models/props/Stool.gltf",
+      "x": -0.1,
+      "z": 0.9,
+      "yaw": 0,
+      "solid": true
+    },
+    {
+      "id": "barrel",
+      "scaleId": "shipped-barrel-apples",
+      "asset": "/models/props/Barrel_Apples.gltf",
+      "x": 0.8,
+      "z": -2.4,
+      "yaw": 0,
+      "solid": true
+    },
+    {
+      "id": "crate",
+      "scaleId": "shipped-crate-wooden",
+      "asset": "/models/props/Crate_Wooden.gltf",
+      "x": 0.3,
+      "z": 2.0,
+      "yaw": 0,
+      "solid": true
+    },
+    {
+      "id": "candles",
+      "scaleId": "shipped-candlestick-triple",
+      "asset": "/models/props/CandleStick_Triple.gltf",
+      "x": 1.25,
+      "z": -0.3,
+      "yaw": 0,
+      "solid": false,
+      "y": 0.75
+    }
+  ]
+}

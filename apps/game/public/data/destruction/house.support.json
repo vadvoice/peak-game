@@ -194,6 +194,48 @@
       "asset": "/models/destruction/house/Roof_Front_Brick4.gltf",
       "position": [0.0, 3.0, -3.0],
       "rotation": [0.0, 1.0, 0.0, 0.0]
+    },
+    {
+      "id": "floor_l_0",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [-1.0, 0.0, -2.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_l_2",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [-1.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_l_4",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [-1.0, 0.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_r_0",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [1.0, 0.0, -2.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_r_2",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [1.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "floor_r_4",
+      "grounded": true,
+      "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
+      "position": [1.0, 0.0, 2.0],
+      "rotation": [0.0, 0.0, 0.0, 1.0]
     }
   ]
 }
