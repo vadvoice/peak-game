@@ -118,17 +118,17 @@ Crown sits above the plan's 1.45–1.60 guess because Kozak is chibi like KayKit
 
 Lab smoke after rebind: walk alternates legs, arms swing from shoulders with bent elbows, sword sits in the right-hand grip — no lab `weaponSocket` needed.
 
-**Playtest surface (not the strip):**
+**Playtest surface — URL body override (any entry):**
 
 | Item | Value |
 | --- | --- |
-| URL | `http://localhost:3500/lab.html` (`?scene=kozak` default) |
+| Param | `?body=kozak` on `/`, `/arena.html`, or `/lab.html` |
 | Public mesh | `apps/game/public/models/lab/Kozak.glb` (not under `characters/`) |
-| Boot | `apps/game/src/lab/` — flat pad, KayKit `Rig_Medium` clips, 2 dummies |
-| npm | `pnpm --filter @peak/game dev:lab` |
-| Main hero | Unchanged — `Barbarian.glb` on `/` and `/arena.html` |
+| Resolver | `apps/game/src/player/resolveBodyGlb.ts` |
+| Default hero | `Barbarian.glb` when `?body=` omitted |
+| Lab pad | `/lab.html` = destruction / env experiments (not Kozak-only) |
 
-`createMainCharacter(..., { bodyGlb, weaponSocket?, skipIdentity? })` — lab only passes `bodyGlb`.
+`createMainCharacter(..., resolveHeroBodyOptions())` — `skipIdentity` when alias set.
 
 Ship gate (manifest + default hero swap) waits for an explicit promote.
 
@@ -183,7 +183,7 @@ cp refs/work/kozak-rigged.glb apps/game/public/models/lab/Kozak.glb
 4. **Share Rig_Medium** instead of inventing a new skeleton or retargeting Mixamo onto Peak clips.
 5. **Mirror after decimate** can push tris slightly over the 7k target — document the real count.
 6. **Bone heat is a draft** — expect weight paint on soft costume volumes.
-7. Keep experiments on **`/lab.html`**, not `?hero=` on the strip.
+7. Kozak body via **`?body=kozak`** on any entry; env/destruction experiments live on **`/lab.html`**.
 8. **`neutral_bone` in a skinned GLB = unweighted verts.** Gate on it before export, not in the lab.
 9. **Bone heat fails silently on generator meshes** — weld on import, heat a voxel proxy (largest island only), transfer weights.
 10. **Match the rig's rest pose** (T-pose for Rig_Medium) and fit mesh landmarks (neck / shoulder / hip) to joints, not total height.

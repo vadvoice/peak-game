@@ -13,4 +13,8 @@ Reserved for **peak-game** workspace processes on `localhost`. Keep other lab ap
 
 Run the game: `pnpm --filter @peak/game dev` → [http://localhost:3500](http://localhost:3500).
 
-Hero melee **arena** (isolated pad, same Vite port): [http://localhost:3500/arena.html](http://localhost:3500/arena.html) — optional `?layout=heroMelee`; config in `apps/game/src/arenas/config.ts`. Dev: `pnpm --filter @peak/game dev:arena`.
+**Arena** (fight practice, same Vite port): [http://localhost:3500/arena.html](http://localhost:3500/arena.html) — default hero melee; config in `apps/game/src/arenas/config.ts`. Dev: `pnpm --filter @peak/game dev:arena`.
+
+**Lab** (destruction / env experiments): [http://localhost:3500/lab.html](http://localhost:3500/lab.html) — default destruction; `?scene=` for future pads; config in `apps/game/src/lab/config.ts`. Dev: `pnpm --filter @peak/game dev:lab`.
+
+Hero body override on any entry: `?body=kozak` → `/models/lab/Kozak.glb` (`apps/game/src/player/resolveBodyGlb.ts`).

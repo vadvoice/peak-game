@@ -2,6 +2,7 @@
 
 ## Current Phase
 
+- **Dev pads (2026-12-22):** `/` = strip; `/arena.html` = fight practice (default hero melee); `/lab.html` = destruction / env experiments (default destruction). `?body=kozak` swaps hero to `/models/lab/Kozak.glb` on any entry (`resolveBodyGlb.ts`). Ports: [PORTS.md](docs/architecture/PORTS.md).
 - **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — main character move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
 - **Main character + rank (2026-12-16):** Runtime type `MainCharacter` (`mainCharacterController.ts`); brotherhood rank in `@peak/contracts` (`CossackRank`, default **Kozak** → Hetman); **Hetman** is a rank title, not the player type name.
 - **Stage 2 playable (2026-12-12):** Squad orders + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka deferred until NavMesh (physics-and-navigation-rules §5).
@@ -62,7 +63,7 @@
 ## Repository Layout
 
 - Root — pnpm workspace + Turborepo orchestration only (`package.json`, `pnpm-workspace.yaml`, `turbo.json`). No runtime source here.
-- `apps/game/` — Runnable browser game (`@peak/game`). Future: `apps/api`.
+- `apps/game/` — Runnable browser game (`@peak/game`). Entries: `index.html` (strip), `arena.html` (fight), `lab.html` (destruction/env). Future: `apps/api`.
 - `packages/` — Shared libraries: `@peak/game-config` (tunables / types / layers), `@peak/contracts` (Zod wire/API schemas), `@peak/typescript-config` (tooling).
 - `docs/vision.md` — North star.
 - `docs/GDD.md` — One-page GDD (expand with `game-docs` when core loop exists).
