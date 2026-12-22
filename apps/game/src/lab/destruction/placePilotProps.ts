@@ -21,15 +21,13 @@ import {
 import { Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
 import { shareTintedMaterial } from '../../units/weapon';
-import {
-  createCollapseWall,
-  type CollapseWall,
-} from '../../world/collapseWall';
+import { blast, createChaosBudget } from '../../world/chaosBudget';
+import { createChipField, type ChipKind } from '../../world/chipField';
+import { createCollapseWall } from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
 import {
   createFellTree,
   updateFellTrees,
-  type FellTree,
   type FellTreeJuiceDeps,
 } from '../../world/fellTree';
 import { worldVisibleBounds } from '../../world/seatBounds';
@@ -37,12 +35,14 @@ import { addSeatedCollider, solidify } from '../../world/seatSolid';
 import {
   createShatterProp,
   loadBarrelShatterAssets,
-  type ShatterProp,
 } from '../../world/shatterProp';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
+import type { LabPoint, LabSceneConfig } from '../config';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
+/** Fallen canopy centre, measured from the trunk. */
+const CANOPY_REACH_M = 3;
 
 export type ShatterBarrel = Damageable & {
   readonly root: THREE.Object3D;
@@ -51,78 +51,132 @@ export type ShatterBarrel = Damageable & {
 };
 
 export type DestructionPilotHandles = {
-  root: THREE.Group;
-  oak: FellTree;
-  barrel: ShatterBarrel;
-  shatter: ShatterProp;
-  wall: CollapseWall;
-  update: (dt: number) => void;
+  update: (dt: number, viewerX: number, viewerZ: number) => void;
+  /** Queue a killing blow on every prop through the shared budget. */
+  breakAll: () => void;
   pushCombatTargets: (out: Damageable[]) => void;
   reset: () => void;
 };
 
 export type PlacePilotPropsOptions = {
+  layout: Pick<LabSceneConfig, 'oaks' | 'barrels' | 'kegs' | 'walls'>;
   debris: DebrisPool;
-  juice?: FellTreeJuiceDeps;
+  juice: FellTreeJuiceDeps;
+  onBlast: (x: number, z: number) => void;
 };
 
-/**
- * Oak fell + barrel shatter + collapse wall for the destruction pilot pad.
- */
+/** Oaks, shatter barrels and collapse walls at the scene's layout points. */
 export async function placePilotProps(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   opts: PlacePilotPropsOptions,
 ): Promise<DestructionPilotHandles> {
-  const { debris, juice } = opts;
+  const { layout, debris, juice, onBlast } = opts;
+  const budget = createChaosBudget();
+  const chips = createChipField(scene);
+  const fuses: { x: number; z: number; sec: number }[] = [];
+
+  /** Every spawned chunk sheds chips; far ones shed only chips. */
+  const debrisWithChips = (kind: ChipKind, perChunk: number): DebrisPool => ({
+    ...debris,
+    spawnAuthoredChunks(chunks) {
+      for (const c of chunks) {
+        const len = Math.hypot(c.impulseX, c.impulseZ) || 1;
+        chips.emit(kind, c.x, c.y, c.z, c.impulseX / len, c.impulseZ / len, perChunk);
+      }
+      return debris.spawnAuthoredChunks(chunks.filter((c) => !budget.isFar(c.x, c.z)));
+    },
+  });
+  const woodDebris = debrisWithChips('wood', 6);
+  const stoneDebris = debrisWithChips('stone', 12);
+  const oakJuice: FellTreeJuiceDeps = {
+    ...juice,
+    onLand(info) {
+      juice.onLand?.(info);
+      const { x, z, dirX, dirZ } = info;
+      chips.emit('leaf', x + dirX * CANOPY_REACH_M, 0.8, z + dirZ * CANOPY_REACH_M, dirX, dirZ, 24);
+    },
+  };
   const root = new THREE.Group();
   root.name = 'destructionPilotProps';
   scene.add(root);
 
-  const [oak, barrelKit, graph] = await Promise.all([
-    createFellTree({
-      physics,
-      parent: root,
-      x: -7,
-      z: 3,
-      debris,
-      juice,
-    }),
-    placeShatterBarrel(physics, root, debris),
-    fetch('/data/destruction/wall.support.json').then((r) => {
-      if (!r.ok) throw new Error(`wall.support.json ${r.status}`);
-      return r.json() as Promise<SupportGraphJson>;
-    }),
+  const graph = await fetch('/data/destruction/wall.support.json').then((r) => {
+    if (!r.ok) throw new Error(`wall.support.json ${r.status}`);
+    return r.json() as Promise<SupportGraphJson>;
+  });
+  const [oaks, barrels, kegs, walls] = await Promise.all([
+    Promise.all(
+      layout.oaks.map(({ x, z }) =>
+        createFellTree({ physics, parent: root, x, z, debris, juice: oakJuice }),
+      ),
+    ),
+    Promise.all(
+      layout.barrels.map((at) => placeShatterBarrel(physics, root, woodDebris, at)),
+    ),
+    Promise.all(
+      layout.kegs.map((at) =>
+        placeShatterBarrel(physics, root, woodDebris, at, () => {
+          onBlast(at.x, at.z);
+          fuses.push({ ...at, sec: CONFIG.destructionPilot.keg.fuseSec });
+        }),
+      ),
+    ),
+    Promise.all(
+      layout.walls.map(({ x, z }) =>
+        createCollapseWall({
+          physics,
+          parent: root,
+          graph,
+          debris: stoneDebris,
+          origin: { x, y: 0, z },
+          takeSlot: budget.takeSlot,
+        }),
+      ),
+    ),
   ]);
 
-  const wall = await createCollapseWall({
-    physics,
-    parent: root,
-    graph,
-    debris,
-    origin: { x: 0, y: 0, z: 12 },
-  });
+  const pushCombatTargets = (out: Damageable[]): void => {
+    for (const oak of oaks) if (oak.alive) out.push(oak);
+    for (const barrel of barrels) if (barrel.alive) out.push(barrel);
+    for (const keg of kegs) if (keg.alive) out.push(keg);
+    for (const wall of walls) wall.pushCombatTargets(out);
+  };
+  const aliveTargets = (): Damageable[] => {
+    const out: Damageable[] = [];
+    pushCombatTargets(out);
+    return out;
+  };
 
   return {
-    root,
-    oak,
-    barrel: barrelKit.barrel,
-    shatter: barrelKit.shatter,
-    wall,
-    update(dt: number) {
-      updateFellTrees([oak], dt);
-      wall.update(dt);
+    update(dt, viewerX, viewerZ) {
+      for (const fuse of fuses) fuse.sec -= dt;
+      while (fuses.length > 0 && fuses[0]!.sec <= 0) {
+        const { x, z } = fuses.shift()!;
+        blast(budget, aliveTargets(), x, z);
+      }
+      budget.update(dt, viewerX, viewerZ);
+      updateFellTrees(oaks, dt);
+      for (const wall of walls) wall.update(dt);
+      chips.update(dt);
     },
-    pushCombatTargets(out: Damageable[]) {
-      if (oak.alive) out.push(oak);
-      if (barrelKit.barrel.alive) out.push(barrelKit.barrel);
-      wall.pushCombatTargets(out);
+    breakAll() {
+      const hit = { damage: Infinity, dirX: 0, dirZ: -1, impulse: 6, stagger: false };
+      for (const t of aliveTargets()) {
+        const { x, z } = t.position();
+        budget.request(x, z, () => t.takeHit(hit), () => t.alive);
+      }
     },
+    pushCombatTargets,
     reset() {
-      // Caller clears debris first; then restore oak + barrel + wall.
-      oak.reset();
-      barrelKit.barrel.reset();
-      wall.reset();
+      // Caller clears debris first; then restore every prop.
+      budget.clear();
+      fuses.length = 0;
+      chips.clear();
+      for (const oak of oaks) oak.reset();
+      for (const barrel of barrels) barrel.reset();
+      for (const keg of kegs) keg.reset();
+      for (const wall of walls) wall.reset();
     },
   };
 }
@@ -131,7 +185,10 @@ async function placeShatterBarrel(
   physics: PhysicsWorld,
   parent: THREE.Object3D,
   debris: DebrisPool,
-): Promise<{ barrel: ShatterBarrel; shatter: ShatterProp }> {
+  at: LabPoint,
+  /** Makes it an explosive keg (painted red). */
+  onBreak?: () => void,
+): Promise<ShatterBarrel> {
   const entry = SCALE_TABLE.colliders['prop-destruction-barrel'];
   if (!entry?.destructible || !(entry.hp! > 0)) {
     throw new Error('prop-destruction-barrel missing or not destructible');
@@ -147,8 +204,8 @@ async function placeShatterBarrel(
   placeProp(intact, {
     targetHeight: targetHeightFor('shipped-barrel', CONFIG.world),
   });
-  intact.position.x += 2.5;
-  intact.position.z += 1.5;
+  intact.position.x += at.x;
+  intact.position.z += at.z;
   parent.add(intact);
 
   let tracked: TrackedCollider | null = solidify(
@@ -193,6 +250,7 @@ async function placeShatterBarrel(
   let hp = maxHp;
   let alive = true;
   const flashMaterials = shareTintedMaterial(intact, 0.1);
+  if (onBreak) for (const m of flashMaterials) m.color.set(0xd8301c);
 
   const barrel: ShatterBarrel = {
     team: 'neutral',
@@ -218,6 +276,7 @@ async function placeShatterBarrel(
         tracked = null;
       }
       shatter.shatter(hit.dirX, hit.dirZ, hit.impulse);
+      onBreak?.();
       return { hit: true, killed: true, propBreak: true };
     },
     reset() {
@@ -231,5 +290,5 @@ async function placeShatterBarrel(
     },
   };
 
-  return { barrel, shatter };
+  return barrel;
 }

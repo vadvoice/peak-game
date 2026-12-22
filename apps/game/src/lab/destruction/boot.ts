@@ -55,11 +55,13 @@ function traumaFromAmp(amp: number): number {
 }
 
 function countAwakeDynamicBodies(world: {
-  forEachRigidBody: (f: (body: { isDynamic(): boolean; isSleeping(): boolean }) => void) => void;
+  forEachRigidBody: (
+    f: (body: { isDynamic(): boolean; isEnabled(): boolean; isSleeping(): boolean }) => void,
+  ) => void;
 }): number {
   let n = 0;
   world.forEachRigidBody((b) => {
-    if (b.isDynamic() && !b.isSleeping()) n += 1;
+    if (b.isDynamic() && b.isEnabled() && !b.isSleeping()) n += 1;
   });
   return n;
 }
@@ -108,13 +110,24 @@ export async function bootDestructionLab(
 
   const debris = createDebrisPool(physics, scene, {
     poolSize: CONFIG.destructionPilot.maxActiveDebris,
+    rubbleCap: CONFIG.destructionPilot.rubbleCap,
   });
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
   const follow = createFollowCamera(camera);
 
   const pilot = await placePilotProps(physics, scene, {
+    layout,
     debris,
+    onBlast(x, z) {
+      juice.emitSmokePuff(x, 0.6, z);
+      dust.emit(x, 0.1, z, 2);
+      playPropBreak();
+      const hero = mainCharacter.body.translation();
+      const dx = x - hero.x;
+      const dz = z - hero.z;
+      follow.addTrauma(0.6 / (1 + Math.hypot(dx, dz) / 6), dx, dz);
+    },
     juice: {
       dust,
       juice,
@@ -175,6 +188,9 @@ export async function bootDestructionLab(
     }
     if (ev.code === 'Enter' && mainCharacter.downed) {
       resetArena();
+    }
+    if (ev.code === 'KeyB' && !ev.repeat) {
+      pilot.breakAll();
     }
   };
   window.addEventListener('keydown', onKeydown);
@@ -237,7 +253,8 @@ export async function bootDestructionLab(
     juice.update(dt);
     dust.update(dt);
     debris.update(dt);
-    pilot.update(dt);
+    const viewer = mainCharacter.body.translation();
+    pilot.update(dt, viewer.x, viewer.z);
     vignette.update(dt);
 
     events.drain((ev) => {
@@ -461,6 +478,7 @@ export async function bootDestructionLab(
       triangles: info.triangles,
       activeDebris: debris.activeCount(),
       debrisCapacity: debris.capacity(),
+      rubble: debris.rubbleCount(),
       rigidBodies: physics.world.bodies.len(),
       colliders: physics.world.colliders.len(),
       awakeBodies: countAwakeDynamicBodies(physics.world),
