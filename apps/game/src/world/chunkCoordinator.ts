@@ -25,7 +25,7 @@ export type ChunkCoord = {
 /** V0 always-loaded authored hub→fort strip. */
 export const V0_PLAY_CHUNK_ID: ChunkId = 'strip-hub-fort';
 
-/** Streaming cell size (m). Matches OPEN-WORLD-REGIONS §2. */
+/** Streaming cell size (m). Matches open-world-regions §2. */
 export const CHUNK_SIZE_M = 80;
 
 /**

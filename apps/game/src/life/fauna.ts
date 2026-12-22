@@ -179,7 +179,7 @@ async function createAnimal(
 
 /**
  * Authored mid-strip forest wildlife (Deer / Stag / Fox).
- * @see docs/fauna-behaviour-rules.md
+ * @see docs/systems/fauna-behaviour-rules.md
  */
 export async function createFauna(
   physics: PhysicsWorld,

@@ -1161,7 +1161,7 @@ export const CONFIG = {
     breakSquashY: 0.72,
     breakSquashXz: 1.18,
   },
-  /** Arena destruction pilot — docs/art/destruction-pilot-prompt.md budgets. */
+  /** Arena destruction pilot — docs/destruction/pilot.md budgets. */
   destructionPilot: {
     maxActiveDebris: 240,
     rubbleCap: 400,
@@ -1937,7 +1937,7 @@ export const CONFIG = {
   },
   /**
    * Mid-strip forest wildlife (Quaternius UAA). Atmosphere only — see
-   * docs/fauna-behaviour-rules.md.
+   * docs/systems/fauna-behaviour-rules.md.
    */
   fauna: {
     maxCount: 14,

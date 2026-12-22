@@ -631,7 +631,7 @@ export type DestructiblesConfig = {
 
 /**
  * Presentation-free break piece (destruction pilot). Server could own later.
- * See docs/art/destruction-pilot-prompt.md locked decision 11.
+ * See docs/destruction/pilot.md locked decision 11.
  */
 export type BreakPieceState =
   | 'intact'

@@ -13,7 +13,7 @@ pnpm --filter @peak/game dev
 
 Or `pnpm dev` (Turborepo runs all persistent `dev` tasks).
 
-Then open the Vite URL (default `http://localhost:3500`). Click the canvas to lock the mouse. Port map: `docs/architecture/PORTS.md`.
+Then open the Vite URL (default `http://localhost:3500`). Click the canvas to lock the mouse. Port map: `docs/architecture/ports.md`.
 
 **Controls:** WASD move · Shift sprint · double-tap Shift dash · Space jump · mouse orbit · wheel zoom · F / LMB saber · 1 Follow · 2 Hold · 3 Charge · R horn · E hire (near village NPC)
 
@@ -23,7 +23,7 @@ Then open the Vite URL (default `http://localhost:3500`). Click the canvas to lo
 - `@dimforge/rapier3d-compat` **0.21.0**
 - Vite **6.4.6** + TypeScript **5.9.3** (pins via root pnpm catalog)
 
-Spec: `docs/game-design-and-tech.md` §4.5–4.6
+Spec: `docs/stages.md` §4.5–4.6
 
 ## Config
 

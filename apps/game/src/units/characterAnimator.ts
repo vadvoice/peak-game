@@ -4,7 +4,7 @@ import { loadGltf } from '../assets/loadGltf';
 
 /**
  * Shared Rig_Medium clip pack. Main-hero defaults + Phase A extras:
- * see `docs/art/main-hero-animation-matrix.md`.
+ * see `docs/animation/main-hero-animation-matrix.md`.
  */
 export type CharacterClips = {
   idle: THREE.AnimationClip;
