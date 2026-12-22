@@ -904,6 +904,21 @@
       "breakProfile": "wood",
       "notes": "Hub bench; ~3 sabers; walk-on via autostep"
     },
+    "prop-destruction-oak": {
+      "shape": "capsule",
+      "capsuleHalfHeight": 1.0,
+      "capsuleRadius": 0.28,
+      "position": [
+        0,
+        1.2,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot oak fell; ~5 sabers @ 28 dmg (4–6 budget); live block = seatSolid trunk / fellTree"
+    },
     "prop-destruction-barrel": {
       "shape": "box",
       "halfExtents": [
