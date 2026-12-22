@@ -706,7 +706,9 @@ export async function createEnemy(
       lastTokens = tokens;
       if (frozen) {
         const v = body.linvel();
-        body.setLinvel({ x: 0, y: launchPending ? 0 : v.y, z: 0 }, true);
+        // Hitstop can start a tick after the launch: hold it for the thaw.
+        if (launched && !launchPending) queueLaunch(v.x, v.y, v.z);
+        body.setLinvel({ x: 0, y: launched ? 0 : v.y, z: 0 }, true);
         horizontalSpeed = 0;
         return;
       }
