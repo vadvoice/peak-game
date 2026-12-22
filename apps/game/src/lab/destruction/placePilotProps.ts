@@ -39,7 +39,7 @@ import {
 } from '../../world/shatterProp';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
 import type { LabPoint, LabSceneConfig } from '../config';
-import { placeHouseFurniture } from './placeHouseFurniture';
+import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
@@ -113,6 +113,7 @@ export async function placePilotProps(
       origin: { x, y: 0, z },
       takeSlot: budget.takeSlot,
     });
+  const houseFurniture: HouseFurnitureBreak[] = [];
   const [oaks, barrels, kegs, walls] = await Promise.all([
     Promise.all(
       layout.oaks.map(({ x, z }) =>
@@ -134,7 +135,7 @@ export async function placePilotProps(
       ...layout.walls.map((at) => placeStructure('wall', at)),
       ...layout.houses.map(async (at) => {
         const house = await placeStructure('house', at);
-        await placeHouseFurniture(physics, root, at);
+        houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris)));
         return house;
       }),
     ]),
@@ -145,6 +146,7 @@ export async function placePilotProps(
     for (const barrel of barrels) if (barrel.alive) out.push(barrel);
     for (const keg of kegs) if (keg.alive) out.push(keg);
     for (const wall of walls) wall.pushCombatTargets(out);
+    for (const piece of houseFurniture) if (piece.alive) out.push(piece);
   };
   const aliveTargets = (): Damageable[] => {
     const out: Damageable[] = [];
@@ -183,6 +185,7 @@ export async function placePilotProps(
       for (const barrel of barrels) barrel.reset();
       for (const keg of kegs) keg.reset();
       for (const wall of walls) wall.reset();
+      for (const piece of houseFurniture) piece.reset();
     },
   };
 }

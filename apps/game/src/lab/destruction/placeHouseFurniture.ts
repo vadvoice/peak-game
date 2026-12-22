@@ -6,12 +6,28 @@ import {
   loadGltf,
   placeProp,
 } from '../../assets/loadGltf';
+import {
+  NO_HIT,
+  type Damageable,
+  type HitResult,
+  type MeleeHit,
+  type SmashBounds,
+} from '../../combat/melee';
+import { shareTintedMaterial } from '../../units/weapon';
 import { Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
-import { solidify } from '../../world/seatSolid';
+import type { DebrisPool } from '../../world/debrisPool';
+import { worldVisibleBounds } from '../../world/seatBounds';
+import { addSeatedCollider, solidify } from '../../world/seatSolid';
+import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
 import type { LabPoint } from '../config';
 
 const FLAT = { sampleHeight: () => 0 };
+const _box = new THREE.Box3();
+const _size = new THREE.Vector3();
+
+/** A solid piece of house furniture that breaks into wood planks. */
+export type HouseFurnitureBreak = Damageable & { reset: () => void };
 
 export type HouseFurnitureItem = {
   id: string;
@@ -43,16 +59,91 @@ function loadLayout(): Promise<HouseFurnitureLayout> {
   return layoutP;
 }
 
-/** Furniture for one house. Authored in `house.furniture.json`; checked by `check-house-layout`. */
+/** Solid breakable piece: a killing blow removes its collider and throws planks. */
+function makeBreakable(
+  physics: PhysicsWorld,
+  root: THREE.Object3D,
+  debris: DebrisPool,
+): HouseFurnitureBreak {
+  const tune = CONFIG.destructionPilot.furniture;
+  const maxHp = tune.hp;
+  let hp = maxHp;
+  let alive = true;
+  let tracked: TrackedCollider | null = solidify(physics, root, FLAT, Layers.PROP);
+
+  // Static piece: bounds and centre are taken once at placement.
+  worldVisibleBounds(root, _box);
+  _box.getSize(_size);
+  const centre = new THREE.Vector3();
+  _box.getCenter(centre);
+  const smash: SmashBounds = {
+    minX: _box.min.x,
+    maxX: _box.max.x,
+    minY: _box.min.y,
+    maxY: _box.max.y,
+    minZ: _box.min.z,
+    maxZ: _box.max.z,
+  };
+  const halfExtents = new THREE.Vector3(_size.x, _size.y, _size.z).multiplyScalar(0.5);
+
+  const flashMaterials = shareTintedMaterial(root, 0.1);
+
+  return {
+    team: 'neutral',
+    get alive() {
+      return alive;
+    },
+    flashMaterials:
+      flashMaterials.length > 0
+        ? flashMaterials
+        : [new THREE.MeshStandardMaterial({ color: 0x8b6914 })],
+    position: () => centre,
+    smashBounds: () => (alive ? smash : null),
+    takeHit(hit: MeleeHit): HitResult {
+      if (hit.damage <= 0 || !alive) return NO_HIT;
+      hp = Math.max(0, hp - hit.damage);
+      if (hp > 0) return { hit: true, killed: false };
+      alive = false;
+      if (tracked) {
+        removePropBody(physics, tracked.body);
+        tracked = null;
+      }
+      root.visible = false;
+      debris.spawnBurst(
+        centre.x,
+        centre.y,
+        centre.z,
+        hit.dirX,
+        hit.dirZ,
+        hit.impulse,
+        halfExtents,
+        tune.planks,
+      );
+      return { hit: true, killed: true, propBreak: true };
+    },
+    reset() {
+      hp = maxHp;
+      alive = true;
+      root.visible = true;
+      if (!tracked) tracked = addSeatedCollider(physics, root, Layers.PROP);
+    },
+  };
+}
+
+/**
+ * Furniture for one house. Authored in `house.furniture.json`; checked by `check-house-layout`.
+ * Solid pieces come back as breakables; decor stays as plain meshes.
+ */
 export async function placeHouseFurniture(
   physics: PhysicsWorld,
   parent: THREE.Object3D,
   origin: LabPoint,
-): Promise<void> {
+  debris: DebrisPool,
+): Promise<HouseFurnitureBreak[]> {
   const layout = await loadLayout();
 
-  await Promise.all(
-    layout.items.map(async (item) => {
+  const placed = await Promise.all(
+    layout.items.map(async (item): Promise<HouseFurnitureBreak | null> => {
       const gltf = await loadGltf(item.asset);
       const root = cloneGltfScene(gltf.scene);
       enableShadows(root);
@@ -65,7 +156,8 @@ export async function placeHouseFurniture(
       root.position.x += origin.x + item.x;
       root.position.z += origin.z + item.z;
       parent.add(root);
-      if (item.solid) solidify(physics, root, FLAT, Layers.PROP);
+      return item.solid ? makeBreakable(physics, root, debris) : null;
     }),
   );
+  return placed.filter((b): b is HouseFurnitureBreak => b !== null);
 }
