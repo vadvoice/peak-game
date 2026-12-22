@@ -538,6 +538,76 @@
       "targetKey": "allyHeight",
       "runtimeScale": 0.3794,
       "notes": "Fit via CONFIG.fauna.species.donkey.heightM (1.50m AABB, ears) at runtime; withers ~1.11m"
+    },
+    "shipped-oak-fell": {
+      "path": "apps/game/public/models/destruction/oak_fell.glb",
+      "nativeHeight": 1.2262,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 4.0775,
+      "notes": "Destruction pilot fell set (stump/log/canopy). native Y=1.2262m \u2192 treeCanopyMin=5m (scale 4.0775); matches shipped-tree-oak-fall"
+    },
+    "shipped-barrel-chunks": {
+      "path": "apps/game/public/models/destruction/barrel_chunks.glb",
+      "nativeHeight": 0.898,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.1136,
+      "notes": "Destruction pilot shatter chunks (5). native Y=0.898m \u2192 propHeight=1m (scale 1.1136); matches shipped-barrel"
+    },
+    "shipped-wall-corner-exterior-brick": {
+      "path": "apps/game/public/models/destruction/wall/Corner_Exterior_Brick.gltf",
+      "nativeHeight": 3.0156,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4922,
+      "notes": "Destruction pilot wall piece. native Y=3.0156m \u2192 houseHeight=4.5m (scale 1.4922)"
+    },
+    "shipped-wall-door-1-flat": {
+      "path": "apps/game/public/models/destruction/wall/Door_1_Flat.gltf",
+      "nativeHeight": 2.0997,
+      "targetKey": "houseHeight",
+      "runtimeScale": 2.1432,
+      "notes": "Destruction pilot wall door leaf. native Y=2.0997m \u2192 houseHeight=4.5m (scale 2.1432)"
+    },
+    "shipped-wall-floor-wood-dark": {
+      "path": "apps/game/public/models/destruction/wall/Floor_WoodDark.gltf",
+      "nativeHeight": 2.0,
+      "targetKey": "houseHeight",
+      "runtimeScale": 2.25,
+      "notes": "Destruction pilot floor slab; nativeHorizontal=2.0m (thickness 0.02m) \u2192 houseHeight=4.5m (scale 2.25)"
+    },
+    "shipped-wall-bottom-cover": {
+      "path": "apps/game/public/models/destruction/wall/Wall_BottomCover.gltf",
+      "nativeHeight": 0.2375,
+      "targetKey": "houseHeight",
+      "runtimeScale": 18.9474,
+      "notes": "Destruction pilot skirt. native Y=0.2375m \u2192 houseHeight=4.5m (scale 18.9474); pilot may seat at authored 1:1 instead"
+    },
+    "shipped-wall-uneven-brick-door-flat": {
+      "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Door_Flat.gltf",
+      "nativeHeight": 3.1227,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4407,
+      "notes": "Destruction pilot wall door frame. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
+    },
+    "shipped-wall-uneven-brick-straight": {
+      "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "nativeHeight": 3.1227,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4407,
+      "notes": "Destruction pilot wall straight. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
+    },
+    "shipped-wall-uneven-brick-window-thin-round": {
+      "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Window_Thin_Round.gltf",
+      "nativeHeight": 3.1227,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4407,
+      "notes": "Destruction pilot wall thin window. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
+    },
+    "shipped-wall-uneven-brick-window-wide-flat": {
+      "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Window_Wide_Flat.gltf",
+      "nativeHeight": 3.1227,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4407,
+      "notes": "Destruction pilot wall wide window. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
     }
   },
   "colliders": {
@@ -833,6 +903,168 @@
       "hp": 84,
       "breakProfile": "wood",
       "notes": "Hub bench; ~3 sabers; walk-on via autostep"
+    },
+    "prop-destruction-barrel": {
+      "shape": "box",
+      "halfExtents": [
+        0.389,
+        0.5,
+        0.389
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot barrel (intact+chunks); same HP pattern as prop-barrel; ~3 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-corner": {
+      "shape": "box",
+      "halfExtents": [
+        0.27,
+        1.51,
+        0.29
+      ],
+      "position": [
+        0,
+        1.51,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 196,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Corner_Exterior_Brick; ~7 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-door-frame": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        1.56,
+        0.2
+      ],
+      "position": [
+        0,
+        1.56,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_UnevenBrick_Door_Flat; ~6 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-straight": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        1.56,
+        0.2
+      ],
+      "position": [
+        0,
+        1.56,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_UnevenBrick_Straight; ~6 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-window-wide": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        1.56,
+        0.2
+      ],
+      "position": [
+        0,
+        1.56,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_UnevenBrick_Window_Wide_Flat; ~5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-window-thin": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        1.56,
+        0.2
+      ],
+      "position": [
+        0,
+        1.56,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_UnevenBrick_Window_Thin_Round; ~5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-door-leaf": {
+      "shape": "box",
+      "halfExtents": [
+        0.56,
+        1.05,
+        0.06
+      ],
+      "position": [
+        0,
+        1.05,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 120,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Door_1_Flat; ~4–5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-skirt": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        0.12,
+        0.22
+      ],
+      "position": [
+        0,
+        0.12,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 120,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_BottomCover; ~4–5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-floor": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        0.01,
+        1.0
+      ],
+      "position": [
+        0,
+        0.01,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 120,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Floor_WoodDark; ~4–5 sabers @ 28 dmg"
     }
   }
 }

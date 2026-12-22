@@ -158,6 +158,7 @@ export function assertGameConfig(config: GameConfig): void {
     encounter,
     juice,
     destructibles,
+    destructionPilot,
     loot,
     hp,
     fog,
@@ -1435,6 +1436,41 @@ export function assertGameConfig(config: GameConfig): void {
     )
   ) {
     fail('destructibles break squash scale invalid');
+  }
+
+  if (!(destructionPilot.maxActiveDebris >= 1 && destructionPilot.maxActiveDebris <= 128)) {
+    fail('destructionPilot.maxActiveDebris must be in 1..128');
+  }
+  if (!(destructionPilot.maxTreesFalling >= 1 && destructionPilot.maxTreesFalling <= 16)) {
+    fail('destructionPilot.maxTreesFalling must be in 1..16');
+  }
+  if (
+    !(
+      destructionPilot.collapseReleasesPerFrame >= 1 &&
+      destructionPilot.collapseReleasesPerFrame <= 32
+    )
+  ) {
+    fail('destructionPilot.collapseReleasesPerFrame must be in 1..32');
+  }
+  if (
+    !(
+      destructionPilot.collapseStaggerSecMin > 0 &&
+      destructionPilot.collapseStaggerSecMax >= destructionPilot.collapseStaggerSecMin &&
+      destructionPilot.collapseStaggerSecMax <= 3
+    )
+  ) {
+    fail('destructionPilot collapse stagger range invalid');
+  }
+  if (
+    !(
+      destructionPilot.oakHitsToFellMin >= 1 &&
+      destructionPilot.oakHitsToFellMax >= destructionPilot.oakHitsToFellMin
+    )
+  ) {
+    fail('destructionPilot oakHitsToFell range invalid');
+  }
+  if (!(destructionPilot.p95FrameMsBudget > 0 && destructionPilot.p95FrameMsBudget <= 50)) {
+    fail('destructionPilot.p95FrameMsBudget must be in (0, 50]');
   }
 
   if (!(loot.interactRadius > 0.5 && loot.interactRadius <= 6)) {

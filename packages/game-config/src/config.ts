@@ -1163,6 +1163,17 @@ export const CONFIG = {
     breakSquashY: 0.72,
     breakSquashXz: 1.18,
   },
+  /** Arena destruction pilot — docs/art/destruction-pilot-prompt.md budgets. */
+  destructionPilot: {
+    maxActiveDebris: 48,
+    maxTreesFalling: 3,
+    collapseReleasesPerFrame: 6,
+    collapseStaggerSecMin: 0.3,
+    collapseStaggerSecMax: 0.8,
+    oakHitsToFellMin: 4,
+    oakHitsToFellMax: 6,
+    p95FrameMsBudget: 16.7,
+  },
   juice: {
     hitstopMediumMs: 50,
     hitstopHurtMs: 50,

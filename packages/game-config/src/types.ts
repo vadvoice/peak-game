@@ -632,6 +632,79 @@ export type DestructiblesConfig = {
   breakSquashXz: number;
 };
 
+/**
+ * Presentation-free break piece (destruction pilot). Server could own later.
+ * See docs/art/destruction-pilot-prompt.md locked decision 11.
+ */
+export type BreakPieceState =
+  | 'intact'
+  | 'damaged'
+  | 'falling'
+  | 'broken'
+  | 'settled';
+
+export type BreakPiece = {
+  id: string;
+  hp: number;
+  state: BreakPieceState;
+  /** XZ hinge / eject direction; [0, 0] when unused. */
+  fallDir: readonly [number, number];
+  seed: number;
+};
+
+/** One authored debris chunk for shatter / collapse sets. */
+export type DestructionChunkDef = {
+  id: string;
+  /** Mesh node name inside `chunksAsset` GLB. */
+  node: string;
+  /** Cuboid half-extents (m). Convex hull only if cuboid reads wrong. */
+  halfExtents: readonly [number, number, number];
+  localPosition: readonly [number, number, number];
+  /** Optional quaternion xyzw; identity when omitted. */
+  localRotation?: readonly [number, number, number, number];
+};
+
+/** Intact model + offline chunk list (barrel shatter, wall pieces). */
+export type DestructionChunkSet = {
+  id: string;
+  intactAsset: string;
+  /** Single GLB holding every chunk node. */
+  chunksAsset: string;
+  chunks: readonly DestructionChunkDef[];
+};
+
+/** Authored support graph JSON — reachability from grounded pieces (v1). */
+export type SupportGraphJson = {
+  id: string;
+  pieces: readonly {
+    id: string;
+    /** True when the piece rests on ground / foundation. */
+    grounded: boolean;
+    /** Public URL path to the piece mesh (glTF/GLB). */
+    asset: string;
+    /** Local translation [x,y,z] meters in the assembled wall frame. */
+    position: readonly [number, number, number];
+    /** Optional quaternion xyzw; identity when omitted. */
+    rotation?: readonly [number, number, number, number];
+  }[];
+  /** Undirected edges; no spatial hash in the pilot. */
+  adjacency: readonly (readonly [string, string])[];
+};
+
+/** Arena destruction-pilot budgets (starting guesses — measure in stage 4). */
+export type DestructionPilotConfig = {
+  /** Debris pool size for the destruction arena (strip stays on destructibles.maxActiveShards). */
+  maxActiveDebris: number;
+  maxTreesFalling: number;
+  collapseReleasesPerFrame: number;
+  collapseStaggerSecMin: number;
+  collapseStaggerSecMax: number;
+  oakHitsToFellMin: number;
+  oakHitsToFellMax: number;
+  /** Soft p95 frame budget during collapse (ms). */
+  p95FrameMsBudget: number;
+};
+
 export type JuiceConfig = {
   hitstopMediumMs: number;
   /** Hitstop when the MainCharacter is struck. */
@@ -1736,6 +1809,8 @@ export type GameConfig = {
   encounter: EncounterConfig;
   juice: JuiceConfig;
   destructibles: DestructiblesConfig;
+  /** Arena-only destruction pilot budgets — not strip gameplay. */
+  destructionPilot: DestructionPilotConfig;
   loot: LootConfig;
   hp: HpConfig;
   fog: FogConfig;
