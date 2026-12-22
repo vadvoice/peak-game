@@ -3,6 +3,7 @@
 ## Current Phase
 
 - **Dev pads (2026-12-22):** `/` = strip; `/arena.html` = fight practice (default hero melee); `/lab.html` = destruction / env experiments (default destruction). `?body=kozak` swaps hero to `/models/lab/Kozak.glb` on any entry (`resolveBodyGlb.ts`). Ports: [PORTS.md](docs/architecture/PORTS.md).
+- **Combat Hopak Chunk 1 (2026-12-22):** **Q / RMB** kick strings beside the saber (F / LMB unchanged): 4-beat ground combo, Space in the cancel window = launcher, 2 air kicks + slam, double-tap Shift (moving) = vault with i-frames. Tuning + move table in `packages/game-config/src/CombatConfig.ts` (`COMBAT_TUNING`, `COMBO_MOVES`); runtime `player/CombatAnimator.ts` + `player/CombatPhysics.ts`; flips write `visualRoot` only. No damage or VFX yet. Self-check: `pnpm --filter @peak/game check-hopak`. Host playtest pending.
 - **Stage 1 closed (2026-12-12):** Vite + three.js r187 + Rapier in `apps/game` — main character move/jump, follow cam, greybox, shove, HP UI; §4.2 accepted.
 - **Main character + rank (2026-12-16):** Runtime type `MainCharacter` (`mainCharacterController.ts`); brotherhood rank in `@peak/contracts` (`CossackRank`, default **Kozak** → Hetman); **Hetman** is a rank title, not the player type name.
 - **Stage 2 playable (2026-12-12):** Squad orders + EN barks/horn toast; §4.5 acceptance pending host playtest. Yuka deferred until NavMesh (physics-and-navigation-rules §5).

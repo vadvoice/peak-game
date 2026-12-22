@@ -62,6 +62,25 @@ KayKit Medium ships no 1H spin. The spin beat reuses `Melee_2H_Attack_Spinning` 
 
 ---
 
+## Combat Hopak (Q / RMB)
+
+Moves live in `COMBO_MOVES`, shared numbers in `COMBAT_TUNING` (`packages/game-config/src/CombatConfig.ts`). Buffer **150 ms**; a buffered press fires at move progress **0.55–0.85**. Blends **0.08 s** through `crossFadeFull`. No damage yet.
+
+| Move | KayKit clip | `visualRoot` stunt | Follow-up |
+| --- | --- | --- | --- |
+| `hopakKick` | `Melee_Unarmed_Attack_Kick` | — | `hopakSweep` |
+| `hopakSweep` | `Melee_2H_Attack_Spinning` | — (spin is in the clip) | `spinKick` |
+| `spinKick` | kick | yaw 360° | `butterflyKick` |
+| `butterflyKick` | kick | roll 360° + hop | finisher |
+| `launcher` (Space during the ground string) | kick | yaw 360° | `airKick` |
+| `airKick` → `airSpinKick` | kick | — / yaw 360° | `airSlam` |
+| `airSlam` | `Melee_1H_Attack_Chop` | pitch 360° | finisher, holds until touchdown |
+| `vault` (double-tap Shift + move) | `Dodge_*` | 360° toward travel + hop | `hopakKick` |
+
+KayKit Medium ships one kick clip, so kick variety comes from the stunts. `kickAlt` is the same clip on a second action so kick → kick can blend.
+
+---
+
 ## Squad orders (Hetman)
 
 Full-body plant → gesture → recover. Capsule plants through the pose; squad `hear`, toast, bark SFX, and juice fire at **gesture peak** (`broadcastAtSec`), not keypress. Toggle-clear / Esc stay silent (no dismiss clip). Tunables: `CONFIG.orders.heroGesture`. Runtime: `apps/game/src/player/commandVerb.ts`.
