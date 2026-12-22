@@ -43,7 +43,7 @@ import { projectSunScreenUv } from '../../rendering/sunScreenRays';
 import { createActionBar } from '../../ui/actionBar';
 import { createDeathOverlay } from '../../ui/deathOverlay';
 import { createHeroAnimDebug } from '../../ui/heroAnimDebug';
-import { createHpHud } from '../../ui/hpHud';
+import { createCombatHud } from '../../ui/CombatHud';
 import { createHurtVignette } from '../../ui/hurtVignette';
 import { createOrderToast } from '../../ui/orderToast';
 import { loadCharacterClips } from '../../units/characterAnimator';
@@ -125,7 +125,7 @@ export async function bootHeroMeleeArena(
   const events = createCombatEvents();
   const tokens = createAttackTokens();
 
-  const hpHud = createHpHud(app);
+  const hpHud = createCombatHud(app);
   hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
@@ -241,6 +241,7 @@ export async function bootHeroMeleeArena(
           if (ev.source === 'mainCharacter') playMiss();
           break;
         case 'hit': {
+          if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
           const fromHero = ev.source === 'mainCharacter';
           juice.emitImpact({
             x: ev.x,
@@ -272,6 +273,7 @@ export async function bootHeroMeleeArena(
           break;
         }
         case 'kill': {
+          if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
           juice.emitImpact({
             x: ev.x,
             y: ev.y,
@@ -360,6 +362,8 @@ export async function bootHeroMeleeArena(
       }
     });
 
+    mainCharacter.tickDowned(dt);
+    hpHud.update(dt, mainCharacter.position(), hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
     if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
 
@@ -371,13 +375,13 @@ export async function bootHeroMeleeArena(
     actionBar.setInteractAvailable(false);
 
     {
-      const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
+      const frozen = juice.isFrozen(mainCharacter);
       mainCharacter.combo.undoBoneOffsets();
       mainCharacter.clayRig.undo();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
-        frozen ? 0 : mainCharacter.horizontalSpeed(),
-        frozen ? null : mainCharacter.locoRelative(),
+        frozen || mainCharacter.downed ? 0 : mainCharacter.horizontalSpeed(),
+        frozen || mainCharacter.downed ? null : mainCharacter.locoRelative(),
       );
       mainCharacter.clayRig.lateUpdate(
         frozen || mainCharacter.downed ? 0 : dt,

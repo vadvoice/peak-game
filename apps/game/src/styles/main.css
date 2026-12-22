@@ -99,6 +99,28 @@ canvas {
   margin-top: 2px;
 }
 
+#target-hud {
+  position: fixed;
+  left: 50%;
+  top: calc(max(14px, env(safe-area-inset-top)) + 30px);
+  transform: translateX(-50%);
+  z-index: 10;
+  width: min(280px, 60vw);
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  transition: opacity 0.15s linear;
+}
+
+#target-hud.is-visible {
+  opacity: 1;
+}
+
+#target-hud .hp-bar-track {
+  height: 10px;
+}
+
 /* Bottom-center action tray (WoW-style): orders | combat | interact */
 #action-bar {
   position: fixed;

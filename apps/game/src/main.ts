@@ -100,7 +100,7 @@ import { createHeroAnimDebug } from './ui/heroAnimDebug';
 import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
 import { createGameShell } from './ui/gameShell';
-import { createHpHud } from './ui/hpHud';
+import { createCombatHud } from './ui/CombatHud';
 import { createHurtVignette } from './ui/hurtVignette';
 import { createObjectiveHud } from './ui/objectiveHud';
 import { createOrderToast } from './ui/orderToast';
@@ -334,7 +334,7 @@ async function boot(): Promise<void> {
     return Math.sqrt(Math.min(1, amp / max));
   };
 
-  const hpHud = createHpHud(app);
+  const hpHud = createCombatHud(app);
   hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const objective = createObjectiveHud(app);
   const deathOverlay = createDeathOverlay(app);
@@ -918,13 +918,13 @@ async function boot(): Promise<void> {
     }
 
     {
-      const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
+      const frozen = juice.isFrozen(mainCharacter);
       mainCharacter.combo.undoBoneOffsets();
       mainCharacter.clayRig.undo();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
-        frozen ? 0 : mainCharacter.horizontalSpeed(),
-        frozen ? null : mainCharacter.locoRelative(),
+        frozen || mainCharacter.downed ? 0 : mainCharacter.horizontalSpeed(),
+        frozen || mainCharacter.downed ? null : mainCharacter.locoRelative(),
       );
       mainCharacter.clayRig.lateUpdate(
         frozen || mainCharacter.downed ? 0 : dt,
@@ -1021,6 +1021,7 @@ async function boot(): Promise<void> {
           if (ev.source === 'mainCharacter') playMiss();
           break;
         case 'hit': {
+          if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
           const fromMainCharacter = ev.source === 'mainCharacter';
           const propHit = ev.target.team === 'neutral';
           juice.emitImpact({
@@ -1070,6 +1071,7 @@ async function boot(): Promise<void> {
           break;
         }
         case 'kill': {
+          if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
           const allyDowned =
             ev.target.team === 'party' &&
             ev.target !== mainCharacter;
@@ -1205,6 +1207,8 @@ async function boot(): Promise<void> {
       }
     });
 
+    mainCharacter.tickDowned(dt);
+    hpHud.update(dt, mainCharacter.position(), hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
     if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
     hpHud.setRegenVisible(regenerating);
