@@ -10,6 +10,7 @@
     "build": "vite build",
     "check-types": "tsc --noEmit",
     "check-hopak": "node scripts/check-hopak.mjs",
+    "check-support-graph": "node scripts/check-support-graph.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
