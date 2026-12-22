@@ -4,7 +4,29 @@ import { CONFIG, Layers } from '@peak/game-config';
 import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 
+/** Debris hits ground (+ other debris). Never characters. */
 const DEBRIS_FILTER = Layers.GROUND | Layers.DEBRIS;
+
+export type AuthoredChunkSpawn = {
+  /** Scene-ready mesh (caller owns materials). Pool parents it while active. */
+  mesh: THREE.Object3D;
+  halfExtents: readonly [number, number, number] | THREE.Vector3;
+  x: number;
+  y: number;
+  z: number;
+  /** Optional world quaternion; identity when omitted. */
+  qx?: number;
+  qy?: number;
+  qz?: number;
+  qw?: number;
+  /** Linear impulse applied at spawn. */
+  impulseX: number;
+  impulseY: number;
+  impulseZ: number;
+  torqueX?: number;
+  torqueY?: number;
+  torqueZ?: number;
+};
 
 export type DebrisPool = {
   spawnBurst: (
@@ -17,6 +39,8 @@ export type DebrisPool = {
     halfExtents: THREE.Vector3,
     count: number,
   ) => number;
+  /** Spawn authored meshes with cuboid colliders. Recycles oldest when full. */
+  spawnAuthoredChunks: (chunks: readonly AuthoredChunkSpawn[]) => number;
   /** Currently spawned (not despawned) shards — for arena stats. */
   activeCount: () => number;
   /** Pool capacity (fixed at create). */
@@ -26,12 +50,19 @@ export type DebrisPool = {
   clear: () => void;
 };
 
+type SlotKind = 'plank' | 'chunk';
+
 type ShardSlot = {
   active: boolean;
+  kind: SlotKind;
   age: number;
   sinking: boolean;
+  settled: boolean;
   sinkY0: number;
-  mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>;
+  /** Procedural plank visual (always present). */
+  plank: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>;
+  /** Authored chunk mesh while kind === 'chunk'. */
+  chunk: THREE.Object3D | null;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   spawnOrder: number;
@@ -39,6 +70,13 @@ type ShardSlot = {
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+function halfExtentsOf(
+  he: AuthoredChunkSpawn['halfExtents'],
+): { x: number; y: number; z: number } {
+  if (he instanceof THREE.Vector3) return { x: he.x, y: he.y, z: he.z };
+  return { x: he[0], y: he[1], z: he[2] };
 }
 
 export type CreateDebrisPoolOptions = {
@@ -76,12 +114,12 @@ export function createDebrisPool(
       transparent: true,
       opacity: 1,
     });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.visible = false;
-    mesh.userData.skipCameraCollision = true;
-    scene.add(mesh);
+    const plank = new THREE.Mesh(geo, mat);
+    plank.castShadow = true;
+    plank.receiveShadow = true;
+    plank.visible = false;
+    plank.userData.skipCameraCollision = true;
+    scene.add(plank);
 
     const body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
@@ -101,22 +139,36 @@ export function createDebrisPool(
 
     slots.push({
       active: false,
+      kind: 'plank',
       age: 0,
       sinking: false,
+      settled: false,
       sinkY0: 0,
-      mesh,
+      plank,
+      chunk: null,
       body,
       collider,
       spawnOrder: 0,
     });
   }
 
+  const detachChunk = (slot: ShardSlot): void => {
+    if (!slot.chunk) return;
+    scene.remove(slot.chunk);
+    slot.chunk = null;
+  };
+
   const despawnSlot = (slot: ShardSlot): void => {
     slot.active = false;
     slot.sinking = false;
+    slot.settled = false;
     slot.age = 0;
-    slot.mesh.visible = false;
+    slot.kind = 'plank';
+    slot.plank.visible = false;
+    slot.plank.material.opacity = 1;
+    detachChunk(slot);
     slot.collider.setEnabled(false);
+    slot.collider.setHalfExtents({ x: 0.05, y: 0.05, z: 0.05 });
     slot.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     slot.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     slot.body.sleep();
@@ -139,6 +191,8 @@ export function createDebrisPool(
     if (oldest) despawnSlot(oldest);
     return slots[fifoCursor]!;
   };
+
+  const visualOf = (slot: ShardSlot): THREE.Object3D => slot.chunk ?? slot.plank;
 
   const spawnBurst: DebrisPool['spawnBurst'] = (
     x,
@@ -171,14 +225,16 @@ export function createDebrisPool(
       const pz = z + sz;
 
       slot.active = true;
+      slot.kind = 'plank';
       slot.age = 0;
       slot.sinking = false;
+      slot.settled = false;
       slot.spawnOrder = orderSeq++;
-      slot.mesh.visible = true;
-      slot.mesh.scale.set(Math.abs(sx) * 2, Math.abs(sy) * 2, Math.abs(sz) * 2);
-      slot.mesh.material.opacity = 1;
-      slot.mesh.position.set(px, py, pz);
-      slot.mesh.rotation.set(
+      slot.plank.visible = true;
+      slot.plank.scale.set(Math.abs(sx) * 2, Math.abs(sy) * 2, Math.abs(sz) * 2);
+      slot.plank.material.opacity = 1;
+      slot.plank.position.set(px, py, pz);
+      slot.plank.rotation.set(
         Math.random() * Math.PI,
         Math.random() * Math.PI,
         Math.random() * Math.PI,
@@ -187,6 +243,8 @@ export function createDebrisPool(
       slot.body.setTranslation({ x: px, y: py, z: pz }, true);
       slot.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
       slot.body.wakeUp();
+      // Procedural planks keep a small cuboid; visual scale carries the read.
+      slot.collider.setHalfExtents({ x: 0.05, y: 0.05, z: 0.05 });
       slot.collider.setEnabled(true);
 
       const theta = Math.random() * Math.PI * 2;
@@ -228,6 +286,58 @@ export function createDebrisPool(
     return spawned;
   };
 
+  const spawnAuthoredChunks: DebrisPool['spawnAuthoredChunks'] = (chunks) => {
+    let spawned = 0;
+    for (const c of chunks) {
+      const slot = claimSlot();
+      if (slot.active) despawnSlot(slot);
+
+      const he = halfExtentsOf(c.halfExtents);
+      const qx = c.qx ?? 0;
+      const qy = c.qy ?? 0;
+      const qz = c.qz ?? 0;
+      const qw = c.qw ?? 1;
+
+      slot.active = true;
+      slot.kind = 'chunk';
+      slot.age = 0;
+      slot.sinking = false;
+      slot.settled = false;
+      slot.spawnOrder = orderSeq++;
+      slot.plank.visible = false;
+
+      c.mesh.visible = true;
+      c.mesh.position.set(c.x, c.y, c.z);
+      c.mesh.quaternion.set(qx, qy, qz, qw);
+      c.mesh.userData.skipCameraCollision = true;
+      scene.add(c.mesh);
+      slot.chunk = c.mesh;
+
+      slot.body.setTranslation({ x: c.x, y: c.y, z: c.z }, true);
+      slot.body.setRotation({ x: qx, y: qy, z: qz, w: qw }, true);
+      slot.body.wakeUp();
+      slot.collider.setHalfExtents(he);
+      slot.collider.setEnabled(true);
+
+      slot.body.applyImpulse(
+        { x: c.impulseX, y: c.impulseY, z: c.impulseZ },
+        true,
+      );
+      slot.body.applyTorqueImpulse(
+        {
+          x: c.torqueX ?? (Math.random() - 0.5) * 0.8,
+          y: c.torqueY ?? (Math.random() - 0.5) * 0.8,
+          z: c.torqueZ ?? (Math.random() - 0.5) * 0.8,
+        },
+        true,
+      );
+
+      spawned++;
+      fifoCursor = (fifoCursor + 1) % poolSize;
+    }
+    return spawned;
+  };
+
   const update: DebrisPool['update'] = (dt) => {
     const sinkStart = cfg.sinkStartSec;
     const despawn = cfg.despawnSec;
@@ -236,6 +346,18 @@ export function createDebrisPool(
     for (const slot of slots) {
       if (!slot.active) continue;
       slot.age += dt;
+
+      if (slot.kind === 'chunk') {
+        // Authored debris: settle then sleep (no sink). Stays until clear / recycle.
+        if (!slot.settled && slot.age >= sinkStart) {
+          slot.settled = true;
+          slot.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+          slot.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+          slot.body.sleep();
+        }
+        continue;
+      }
+
       if (slot.age >= despawn) {
         despawnSlot(slot);
         continue;
@@ -250,10 +372,10 @@ export function createDebrisPool(
         }
         const t = Math.min(1, (slot.age - sinkStart) / sinkDur);
         const ty = slot.sinkY0 - t * 0.85;
-        slot.mesh.position.y = ty;
-        slot.mesh.material.opacity = 1 - t;
+        slot.plank.position.y = ty;
+        slot.plank.material.opacity = 1 - t;
         slot.body.setTranslation(
-          { x: slot.mesh.position.x, y: ty, z: slot.mesh.position.z },
+          { x: slot.plank.position.x, y: ty, z: slot.plank.position.z },
           true,
         );
       }
@@ -265,8 +387,9 @@ export function createDebrisPool(
       if (!slot.active || slot.sinking) continue;
       const t = slot.body.translation();
       const r = slot.body.rotation();
-      slot.mesh.position.set(t.x, t.y, t.z);
-      slot.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+      const v = visualOf(slot);
+      v.position.set(t.x, t.y, t.z);
+      v.quaternion.set(r.x, r.y, r.z, r.w);
     }
   };
 
@@ -282,5 +405,13 @@ export function createDebrisPool(
 
   const capacity: DebrisPool['capacity'] = () => poolSize;
 
-  return { spawnBurst, activeCount, capacity, update, sync, clear };
+  return {
+    spawnBurst,
+    spawnAuthoredChunks,
+    activeCount,
+    capacity,
+    update,
+    sync,
+    clear,
+  };
 }
