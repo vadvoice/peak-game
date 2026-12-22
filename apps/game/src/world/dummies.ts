@@ -88,6 +88,17 @@ export function createDummiesAt(
       position: () => body.translation(),
       takeHit(hit: MeleeHit): HitResult {
         if (!dummy.alive || hit.damage <= 0) return NO_HIT;
+        const reaction = hit.reaction;
+        if (reaction) {
+          body.setLinvel(
+            {
+              x: hit.dirX * reaction.knockback,
+              y: reaction.launchVy,
+              z: hit.dirZ * reaction.knockback,
+            },
+            true,
+          );
+        }
         body.applyImpulse(
           {
             x: hit.dirX * hit.impulse,

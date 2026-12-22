@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { CONFIG, type HostileArchetype, type HostileSpawn } from '@peak/game-config';
+import {
+  COMBAT_TUNING,
+  CONFIG,
+  type CombatHealth,
+  type HostileArchetype,
+  type HostileSpawn,
+} from '@peak/game-config';
 import {
   createHostileDutyState,
   type HostileDutyState,
@@ -55,7 +61,7 @@ import {
   type HostileMeleeHost,
 } from './hostileMelee';
 
-export type Enemy = Damageable & {
+export type Enemy = Damageable & CombatHealth & {
   id: number;
   archetype: HostileArchetype;
   mesh: THREE.Group;
@@ -89,6 +95,13 @@ export type Enemy = Damageable & {
 };
 
 let enemyId = 0;
+
+const LIVE_GROUPS = groups(
+  Layers.DUMMY,
+  Layers.GROUND | Layers.PLAYER | Layers.DUMMY | Layers.PROP | Layers.ALLY,
+);
+/** Corpses tumble on the world but never block or get hit. */
+const CORPSE_GROUPS = groups(Layers.DUMMY, Layers.GROUND | Layers.PROP);
 
 const LIFE_RING_COLOR = new THREE.Color(0xb3261e);
 
@@ -193,16 +206,7 @@ export async function createEnemy(
       .setMass(cfg.mass)
       .setFriction(0.7)
       .setRestitution(0.05)
-      .setCollisionGroups(
-        groups(
-          Layers.DUMMY,
-          Layers.GROUND |
-            Layers.PLAYER |
-            Layers.DUMMY |
-            Layers.PROP |
-            Layers.ALLY,
-        ),
-      ),
+      .setCollisionGroups(LIVE_GROUPS),
     body,
   );
 
@@ -269,6 +273,54 @@ export async function createEnemy(
   let recycled = false;
   const corpseFadeMats: THREE.MeshStandardMaterial[] = [...flashMaterials, ...swordMats];
   let lastTokens: AttackTokens | null = null;
+  let invulnLeft = 0;
+  let stallLeft = 0;
+  let telling = false;
+  /** Under a launch: physics owns the body until it lands. */
+  let launched = false;
+  /** Launch velocity held back until hitstop ends, which zeroes motion. */
+  let launchPending = false;
+  const launchVel = { x: 0, y: 0, z: 0 };
+  const downRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+
+  const queueLaunch = (vx: number, vy: number, vz: number): void => {
+    launchVel.x = vx;
+    launchVel.y = vy;
+    launchVel.z = vz;
+    launchPending = true;
+    launched = true;
+  };
+
+  const flushLaunch = (): void => {
+    if (!launchPending) return;
+    launchPending = false;
+    body.setLinvel(launchVel, true);
+  };
+
+  const clearLaunch = (): void => {
+    launchPending = false;
+    launched = false;
+    stallLeft = 0;
+    body.setGravityScale(1, true);
+  };
+
+  const onGround = (): boolean => {
+    const t = body.translation();
+    downRay.origin.x = t.x;
+    downRay.origin.y = t.y;
+    downRay.origin.z = t.z;
+    return (
+      world.castRay(
+        downRay,
+        capsuleHeight / 2 + 0.12,
+        true,
+        undefined,
+        LIVE_GROUPS,
+        undefined,
+        body,
+      ) !== null
+    );
+  };
 
   const meleeHost: HostileMeleeHost = {
     id,
@@ -316,7 +368,22 @@ export async function createEnemy(
     }
   };
 
+  /** Archetype colour builds with windup progress (0 = off). */
+  const setBodyTell = (amount: number): void => {
+    if (amount <= 0) {
+      if (telling) clearTell();
+      return;
+    }
+    telling = true;
+    const tell = COMBAT_TUNING.telegraph;
+    for (const mat of flashMaterials) {
+      mat.emissive.setHex(tell.archetypes[archetype].color);
+      mat.emissiveIntensity = tell.flashIntensity * amount;
+    }
+  };
+
   const clearTell = (): void => {
+    telling = false;
     setSwordGlint(0);
     for (const mat of flashMaterials) {
       mat.emissive.setHex(0x000000);
@@ -481,7 +548,7 @@ export async function createEnemy(
     return true;
   };
 
-  const killEnemy = (): void => {
+  const killEnemy = (hit: MeleeHit): void => {
     alive = false;
     recycled = false;
     hp = 0;
@@ -494,8 +561,15 @@ export async function createEnemy(
     clearTell();
     setBlocking(false);
     setLifeRing(lifeRing, 0, profile.maxHp, false);
-    collider.setEnabled(false);
-    body.wakeUp();
+    collider.setCollisionGroups(CORPSE_GROUPS);
+    stallLeft = 0;
+    body.setGravityScale(1, true);
+    const fling = COMBAT_TUNING.death;
+    queueLaunch(
+      hit.dirX * fling.knockback,
+      Math.max(fling.launchVy, hit.reaction?.launchVy ?? 0),
+      hit.dirZ * fling.knockback,
+    );
     animator.playFull('death', { hold: true, fadeIn: 0.1 });
   };
 
@@ -526,12 +600,22 @@ export async function createEnemy(
     flashMaterials,
     horizontalSpeed: 0,
     lifeRing,
+    get isDead() {
+      return !alive;
+    },
+    get hitstunTimer() {
+      return brain.phase === 'stagger' ? brain.timer : 0;
+    },
+    get invulnerableTimer() {
+      return invulnLeft;
+    },
     get recycled() {
       return recycled;
     },
     position: () => body.translation(),
     takeHit(hit: MeleeHit): HitResult {
-      if (!alive || hit.damage <= 0) return NO_HIT;
+      if (!alive || hit.damage <= 0 || invulnLeft > 0) return NO_HIT;
+      const reaction = hit.reaction;
       const fx = Math.sin(yaw);
       const fz = Math.cos(yaw);
       const frontal = hit.dirX * fx + hit.dirZ * fz;
@@ -556,6 +640,14 @@ export async function createEnemy(
         },
         true,
       );
+      if (reaction) {
+        queueLaunch(
+          hit.dirX * reaction.knockback,
+          reaction.launchVy || body.linvel().y,
+          hit.dirZ * reaction.knockback,
+        );
+        stallLeft = reaction.stall ? COMBAT_TUNING.hoverStallSec : 0;
+      }
       alertNeighbours?.(enemy);
       if (hit.stagger || brain.phase === 'windup') {
         setBlocking(false);
@@ -563,10 +655,15 @@ export async function createEnemy(
         releaseToken();
         clearTell();
         brain.phase = 'stagger';
-        brain.timer = cfg.staggerMs / 1000;
+        brain.timer = reaction?.hitstunSec ?? cfg.staggerMs / 1000;
         brain.focus = null;
         brain.strikeDone = false;
-        animator.playFull('hit', { fadeIn: 0.04, fadeOut: 0.1, endAt: 0.4 });
+        if (reaction && (reaction.launchVy > 0 || !onGround())) {
+          // Reel until touchdown instead of idling in mid-air.
+          animator.playFull('hitHeavy', { fadeIn: 0.04, hold: true });
+        } else {
+          animator.playFull('hit', { fadeIn: 0.04, fadeOut: 0.1, endAt: 0.4 });
+        }
       } else if (chipBlock) {
         animator.playUpper('blockHit', {
           fadeIn: 0.03,
@@ -600,7 +697,7 @@ export async function createEnemy(
         });
       }
       if (hp <= 0) {
-        killEnemy();
+        killEnemy(hit);
         return { hit: true, killed: true, ...(chipBlock ? { blocked: true } : {}) };
       }
       return { hit: true, killed: false, ...(chipBlock ? { blocked: true } : {}) };
@@ -609,13 +706,15 @@ export async function createEnemy(
       lastTokens = tokens;
       if (frozen) {
         const v = body.linvel();
-        body.setLinvel({ x: 0, y: v.y, z: 0 }, true);
+        body.setLinvel({ x: 0, y: launchPending ? 0 : v.y, z: 0 }, true);
         horizontalSpeed = 0;
         return;
       }
+      invulnLeft = Math.max(0, invulnLeft - dt);
       if (brain.phase === 'dead') {
         horizontalSpeed = 0;
         if (recycled) return;
+        flushLaunch();
         corpseTimer -= dt;
         const t = body.translation();
         const sinkStart = cfg.corpseDespawnSec - cfg.corpseSinkStartSec;
@@ -634,11 +733,13 @@ export async function createEnemy(
         } else {
           mesh.position.set(t.x, t.y, t.z);
         }
-        const speed = Math.hypot(body.linvel().x, body.linvel().z);
+        const vel = body.linvel();
+        const speed = Math.hypot(vel.x, vel.y, vel.z);
         if (age > 0.35 && speed < 0.08) body.sleep();
         if (corpseTimer <= 0) {
           recycled = true;
           mesh.visible = false;
+          collider.setEnabled(false);
           body.sleep();
         }
         return;
@@ -649,12 +750,22 @@ export async function createEnemy(
 
       if (brain.phase === 'stagger') {
         setBlocking(false);
-        setLinvelXZ(0, 0);
+        flushLaunch();
+        if (!launched) setLinvelXZ(0, 0);
+        body.setGravityScale(
+          stallLeft > 0 ? COMBAT_TUNING.hoverGravityMul : 1,
+          true,
+        );
+        stallLeft = Math.max(0, stallLeft - dt);
         chaseVx = 0;
         chaseVz = 0;
         horizontalSpeed = 0;
-        brain.timer -= dt;
-        if (brain.timer <= 0) brain.phase = 'chase';
+        brain.timer = Math.max(0, brain.timer - dt);
+        if (brain.timer <= 0 && (!launched || onGround())) {
+          clearLaunch();
+          animator.releaseFullBodyOneShot(0.12);
+          brain.phase = 'chase';
+        }
         return;
       }
 
@@ -664,6 +775,7 @@ export async function createEnemy(
         if (brain.phase === 'windup') {
           const windupMs = hostileMeleeWindupMs(meleeHost);
           const left = hostileMeleeWindupLeft(meleeHost);
+          setBodyTell(windupMs > 0 ? 0.25 + 0.75 * (1 - (left * 1000) / windupMs) : 0);
           const glintSec = CONFIG.juice.windupGlintMs / 1000;
           if (glintSec > 0 && left <= glintSec && windupMs > 0) {
             setSwordGlint(1 - left / glintSec);
@@ -671,6 +783,7 @@ export async function createEnemy(
             setSwordGlint(0);
           }
         } else {
+          setBodyTell(0);
           setSwordGlint(0);
         }
         if (tick.stepM > 0 && dt > 1e-4) {
@@ -851,6 +964,7 @@ export async function createEnemy(
     resetAliveHome() {
       if (!alive) return;
       hp = profile.maxHp;
+      clearLaunch();
       cancelHostileMelee(meleeHost);
       clearTell();
       setBlocking(false);
@@ -879,6 +993,9 @@ export async function createEnemy(
       hp = profile.maxHp;
       corpseTimer = 0;
       resetCorpseVisuals();
+      clearLaunch();
+      collider.setCollisionGroups(LIVE_GROUPS);
+      invulnLeft = COMBAT_TUNING.enemyRespawnInvulnSec;
       cancelHostileMelee(meleeHost);
       clearTell();
       setBlocking(false);

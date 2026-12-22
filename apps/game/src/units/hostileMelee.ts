@@ -1,4 +1,4 @@
-import { CONFIG, type HostileMeleeStep } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG, type HostileMeleeStep } from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import {
   emitMeleeOutcome,
@@ -30,6 +30,9 @@ type HostileMeleeRuntime = {
   stepIndex: number;
   plantLeft: number;
   activeElapsed: number;
+  /** Opener freeze at the coil: pending, then counting down. */
+  pausePending: boolean;
+  pauseLeft: number;
   step: HostileMeleeStep | null;
 };
 
@@ -44,6 +47,8 @@ function runtime(host: HostileMeleeHost): HostileMeleeRuntime {
       stepIndex: 0,
       plantLeft: 0,
       activeElapsed: 0,
+      pausePending: false,
+      pauseLeft: 0,
       step: null,
     };
     fights.set(host, rt);
@@ -134,6 +139,8 @@ function beginBeat(
   if (!rt.clock.tryBegin(index, step)) return false;
   rt.stepIndex = index;
   rt.step = step;
+  rt.pausePending = index === 0;
+  rt.pauseLeft = 0;
   rt.activeElapsed = 0;
   rt.plantLeft = index === 0 ? CONFIG.enemy.plantMs / 1000 : 0;
   host.brain.phase = 'windup';
@@ -227,6 +234,14 @@ export function tickHostileMelee(
     cancelHostileMelee(host);
     return { stepM: 0, ended: true };
   }
+  // Frozen coil: aim is committed too, so a vault sidesteps it.
+  if (rt.pauseLeft > 0) {
+    rt.pauseLeft -= dt;
+    if (rt.pauseLeft <= 0) {
+      host.animator.setFullTimeScale(rt.step.clipTimeScale ?? 1);
+    }
+    return { stepM: 0, ended: false };
+  }
   const p = focus.position();
   const t = host.position();
   const targetYaw = Math.atan2(p.x - t.x, p.z - t.z);
@@ -244,6 +259,16 @@ export function tickHostileMelee(
       0,
       rt.step.windupMs / 1000 - rt.clock.elapsed(),
     );
+  }
+  const tell = COMBAT_TUNING.telegraph;
+  if (
+    rt.pausePending &&
+    rt.clock.phase() === 'windup' &&
+    rt.clock.elapsed() >= (rt.step.windupMs / 1000) * tell.pauseAt
+  ) {
+    rt.pausePending = false;
+    rt.pauseLeft = tell.archetypes[host.archetype].pauseMs / 1000;
+    host.animator.setFullTimeScale(0);
   }
   let stepM = 0;
   if (rt.clock.phase() === 'active') {
