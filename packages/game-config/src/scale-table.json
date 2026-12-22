@@ -1,0 +1,1085 @@
+{
+  "assets": {
+    "shipped-main-character-barbarian": {
+      "path": "apps/game/public/models/characters/Barbarian.glb",
+      "nativeHeight": 2.3978,
+      "targetKey": "humanHeight",
+      "runtimeScale": 0.6673,
+      "notes": "native Y=2.3978m \u2192 humanHeight=1.6m (scale 0.6673)"
+    },
+    "shipped-ally-knight": {
+      "path": "apps/game/public/models/characters/Knight.glb",
+      "nativeHeight": 2.5431,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.5505,
+      "notes": "native Y=2.5431m \u2192 allyHeight=1.4m (scale 0.5505)"
+    },
+    "shipped-ally-ranger": {
+      "path": "apps/game/public/models/characters/Ranger.glb",
+      "nativeHeight": 2.275,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.6154,
+      "notes": "native Y=2.275m \u2192 allyHeight=1.4m (scale 0.6154)"
+    },
+    "shipped-ally-mage": {
+      "path": "apps/game/public/models/characters/Mage.glb",
+      "nativeHeight": 2.6547,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.5274,
+      "notes": "native Y=2.6547m \u2192 allyHeight=1.4m (scale 0.5274)"
+    },
+    "shipped-rogue": {
+      "path": "apps/game/public/models/characters/Rogue.glb",
+      "nativeHeight": 2.1804,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.6421,
+      "notes": "native Y=2.1804m \u2192 allyHeight=1.4m (scale 0.6421)"
+    },
+    "shipped-rogue-hooded": {
+      "path": "apps/game/public/models/characters/Rogue_Hooded.glb",
+      "nativeHeight": 2.173,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.6443,
+      "notes": "native Y=2.173m \u2192 allyHeight=1.4m (scale 0.6443)"
+    },
+    "shipped-fence-wood-straight": {
+      "path": "apps/game/public/models/environment/fence_wood_straight.gltf",
+      "nativeHeight": 0.55,
+      "targetKey": "fenceHeight",
+      "runtimeScale": 5.4544,
+      "notes": "native Y=0.55m \u2192 fenceHeight=3m (scale 5.4544)"
+    },
+    "shipped-fence-wood-straight-gate": {
+      "path": "apps/game/public/models/environment/fence_wood_straight_gate.gltf",
+      "nativeHeight": 0.65,
+      "targetKey": "fenceHeight",
+      "runtimeScale": 4.6154,
+      "notes": "native Y=0.65m \u2192 fenceHeight=3m (scale 4.6154)"
+    },
+    "shipped-tree-oak-fall": {
+      "path": "apps/game/public/models/nature/tree_oak_fall.glb",
+      "nativeHeight": 1.2262,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 4.0775,
+      "notes": "native Y=1.2262m \u2192 treeCanopyMin=5m (scale 4.0775)"
+    },
+    "shipped-tree-thin-fall": {
+      "path": "apps/game/public/models/nature/tree_thin_fall.glb",
+      "nativeHeight": 1.4903,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 3.355,
+      "notes": "native Y=1.4903m \u2192 treeCanopyMin=5m (scale 3.355)"
+    },
+    "shipped-rock-small-a": {
+      "path": "apps/game/public/models/nature/rock_smallA.glb",
+      "nativeHeight": 0.1912,
+      "targetKey": "rockHeight",
+      "runtimeScale": 4.7065,
+      "notes": "native Y=0.1912m \u2192 rockHeight=0.9m (scale 4.7065)"
+    },
+    "shipped-house": {
+      "path": "apps/game/public/models/environment/house.glb",
+      "nativeHeight": 0.9138,
+      "targetKey": "houseHeight",
+      "runtimeScale": 4.9242,
+      "notes": "native Y=0.9138m \u2192 houseHeight=4.5m (scale 4.9242)"
+    },
+    "shipped-watchtower": {
+      "path": "apps/game/public/models/environment/watchtower.glb",
+      "nativeHeight": 1.9785,
+      "targetKey": "watchtowerHeight",
+      "runtimeScale": 3.5381,
+      "notes": "native Y=1.9785m \u2192 watchtowerHeight=7m (scale 3.5381)"
+    },
+    "shipped-well": {
+      "path": "apps/game/public/models/environment/well.glb",
+      "nativeHeight": 0.7366,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.3575,
+      "notes": "native Y=0.7366m \u2192 propHeight=1m (scale 1.3575)"
+    },
+    "shipped-grass": {
+      "path": "apps/game/public/models/nature/grass.glb",
+      "nativeHeight": 0.254,
+      "targetKey": "grassHeight",
+      "runtimeScale": 1.7717,
+      "notes": "native Y=0.254m \u2192 grassHeight=0.45m (scale 1.7717)"
+    },
+    "shipped-grass-large": {
+      "path": "apps/game/public/models/nature/grass_large.glb",
+      "nativeHeight": 0.254,
+      "targetKey": "grassHeight",
+      "runtimeScale": 1.7717,
+      "notes": "native Y=0.254m \u2192 grassHeight=0.45m (scale 1.7717)"
+    },
+    "shipped-grass-leafs": {
+      "path": "apps/game/public/models/nature/grass_leafs.glb",
+      "nativeHeight": 0.1425,
+      "targetKey": "grassHeight",
+      "runtimeScale": 3.1579,
+      "notes": "native Y=0.1425m \u2192 grassHeight=0.45m (scale 3.1579)"
+    },
+    "shipped-plant-bush": {
+      "path": "apps/game/public/models/nature/plant_bush.glb",
+      "nativeHeight": 0.2444,
+      "targetKey": "grassHeight",
+      "runtimeScale": 1.8409,
+      "notes": "native Y=0.2444m \u2192 grassHeight=0.45m (scale 1.8409)"
+    },
+    "shipped-fence-simple": {
+      "path": "apps/game/public/models/nature/fence_simple.glb",
+      "nativeHeight": 0.345,
+      "targetKey": "vergeFenceHeight",
+      "runtimeScale": 3.478,
+      "notes": "native Y=0.345m \u2192 vergeFenceHeight=1.2m (scale 3.478)"
+    },
+    "shipped-tree-cone-fall": {
+      "path": "apps/game/public/models/nature/tree_cone_fall.glb",
+      "nativeHeight": 1.4303,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 3.4957,
+      "notes": "native Y=1.4303m \u2192 treeCanopyMin=5m (scale 3.4957)"
+    },
+    "shipped-tree-fat-fall": {
+      "path": "apps/game/public/models/nature/tree_fat_fall.glb",
+      "nativeHeight": 1.1504,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 4.3464,
+      "notes": "native Y=1.1504m \u2192 treeCanopyMin=5m (scale 4.3464)"
+    },
+    "shipped-tree-tall-fall": {
+      "path": "apps/game/public/models/nature/tree_tall_fall.glb",
+      "nativeHeight": 1.6877,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 2.9626,
+      "notes": "native Y=1.6877m \u2192 treeCanopyMin=5m (scale 2.9626)"
+    },
+    "shipped-tree-simple-fall": {
+      "path": "apps/game/public/models/nature/tree_simple_fall.glb",
+      "nativeHeight": 1.5194,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 3.2907,
+      "notes": "native Y=1.5194m \u2192 treeCanopyMin=5m (scale 3.2907)"
+    },
+    "shipped-tree-detailed-fall": {
+      "path": "apps/game/public/models/nature/tree_detailed_fall.glb",
+      "nativeHeight": 1.3324,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 3.7526,
+      "notes": "native Y=1.3324m \u2192 treeCanopyMin=5m (scale 3.7526)"
+    },
+    "shipped-rock-large-a": {
+      "path": "apps/game/public/models/nature/rock_largeA.glb",
+      "nativeHeight": 0.2598,
+      "targetKey": "rockHeight",
+      "runtimeScale": 3.4645,
+      "notes": "native Y=0.2598m \u2192 rockHeight=0.9m (scale 3.4645)"
+    },
+    "shipped-rock-small-b": {
+      "path": "apps/game/public/models/nature/rock_smallB.glb",
+      "nativeHeight": 0.1768,
+      "targetKey": "rockHeight",
+      "runtimeScale": 5.0907,
+      "notes": "native Y=0.1768m \u2192 rockHeight=0.9m (scale 5.0907)"
+    },
+    "shipped-barrel": {
+      "path": "apps/game/public/models/props/Barrel.gltf",
+      "nativeHeight": 0.898,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.1136,
+      "notes": "native Y=0.898m \u2192 propHeight=1m (scale 1.1136)"
+    },
+    "shipped-crate-wooden": {
+      "path": "apps/game/public/models/props/Crate_Wooden.gltf",
+      "nativeHeight": 0.9309,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.0742,
+      "notes": "native Y=0.9309m \u2192 propHeight=1m (scale 1.0742)"
+    },
+    "shipped-prop-wagon": {
+      "path": "apps/game/public/models/props/Prop_Wagon.gltf",
+      "nativeHeight": 1.5292,
+      "targetKey": "propHeight",
+      "runtimeScale": 0.6539,
+      "notes": "native Y=1.5292m \u2192 propHeight=1m (scale 0.6539)"
+    },
+    "shipped-bench": {
+      "path": "apps/game/public/models/props/Bench.gltf",
+      "nativeHeight": 0.5332,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.8754,
+      "notes": "native Y=0.5332m \u2192 propHeight=1m (scale 1.8754)"
+    },
+    "shipped-anvil": {
+      "path": "apps/game/public/models/props/Anvil.gltf",
+      "nativeHeight": 0.556,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.7984,
+      "notes": "native Y=0.556m \u2192 propHeight=1m (scale 1.7984)"
+    },
+    "shipped-market": {
+      "path": "apps/game/public/models/environment/market.glb",
+      "nativeHeight": 0.8639,
+      "targetKey": "marketHeight",
+      "runtimeScale": 4.167,
+      "notes": "native Y=0.8639m \u2192 marketHeight=3.6m (scale 4.167)"
+    },
+    "shipped-farm-plot": {
+      "path": "apps/game/public/models/environment/farm_plot.glb",
+      "nativeHeight": 0.4566,
+      "targetKey": "farmPlotHeight",
+      "runtimeScale": 3.5045,
+      "notes": "native Y=0.4566m \u2192 farmPlotHeight=1.6m (scale 3.5045)"
+    },
+    "shipped-lumbermill": {
+      "path": "apps/game/public/models/environment/lumbermill.glb",
+      "nativeHeight": 1.4695,
+      "targetKey": "lumbermillHeight",
+      "runtimeScale": 3.7427,
+      "notes": "native Y=1.4695m \u2192 lumbermillHeight=5.5m (scale 3.7427)"
+    },
+    "shipped-fence-planks": {
+      "path": "apps/game/public/models/nature/fence_planks.glb",
+      "nativeHeight": 0.345,
+      "targetKey": "vergeFenceHeight",
+      "runtimeScale": 3.478,
+      "notes": "native Y=0.345m \u2192 vergeFenceHeight=1.2m (scale 3.478)"
+    },
+    "shipped-crops-wheat-b": {
+      "path": "apps/game/public/models/nature/crops_wheatStageB.glb",
+      "nativeHeight": 0.5349,
+      "targetKey": "cropHeight",
+      "runtimeScale": 1.402,
+      "notes": "native Y=0.5349m \u2192 cropHeight=0.75m (scale 1.402)"
+    },
+    "shipped-crops-dirt-row": {
+      "path": "apps/game/public/models/nature/crops_dirtRow.glb",
+      "nativeHeight": 0.05,
+      "targetKey": "cropHeight",
+      "runtimeScale": 15,
+      "notes": "native Y=0.05m \u2192 cropHeight=0.75m (scale 15)"
+    },
+    "shipped-crop-carrot": {
+      "path": "apps/game/public/models/nature/crop_carrot.glb",
+      "nativeHeight": 0.6194,
+      "targetKey": "cropHeight",
+      "runtimeScale": 1.2108,
+      "notes": "native Y=0.6194m \u2192 cropHeight=0.75m (scale 1.2108)"
+    },
+    "shipped-crop-pumpkin": {
+      "path": "apps/game/public/models/nature/crop_pumpkin.glb",
+      "nativeHeight": 0.3338,
+      "targetKey": "cropHeight",
+      "runtimeScale": 2.2467,
+      "notes": "native Y=0.3338m \u2192 cropHeight=0.75m (scale 2.2467)"
+    },
+    "shipped-stall-empty": {
+      "path": "apps/game/public/models/props/Stall_Empty.gltf",
+      "nativeHeight": 2.6272,
+      "targetKey": "propHeight",
+      "runtimeScale": 0.3806,
+      "notes": "native Y=2.6272m \u2192 propHeight=1m (scale 0.3806)"
+    },
+    "shipped-stall-cart-empty": {
+      "path": "apps/game/public/models/props/Stall_Cart_Empty.gltf",
+      "nativeHeight": 2.6318,
+      "targetKey": "propHeight",
+      "runtimeScale": 0.38,
+      "notes": "native Y=2.6318m \u2192 propHeight=1m (scale 0.38)"
+    },
+    "shipped-bucket-wooden": {
+      "path": "apps/game/public/models/props/Bucket_Wooden_1.gltf",
+      "nativeHeight": 0.2928,
+      "targetKey": "propHeight",
+      "runtimeScale": 3.4154,
+      "notes": "native Y=0.2928m \u2192 propHeight=1m (scale 3.4154)"
+    },
+    "shipped-farm-crate-apple": {
+      "path": "apps/game/public/models/props/FarmCrate_Apple.gltf",
+      "nativeHeight": 0.2438,
+      "targetKey": "propHeight",
+      "runtimeScale": 4.1021,
+      "notes": "native Y=0.2438m \u2192 propHeight=1m (scale 4.1021)"
+    },
+    "shipped-farm-crate-empty": {
+      "path": "apps/game/public/models/props/FarmCrate_Empty.gltf",
+      "nativeHeight": 0.2438,
+      "targetKey": "propHeight",
+      "runtimeScale": 4.1021,
+      "notes": "native Y=0.2438m \u2192 propHeight=1m (scale 4.1021)"
+    },
+    "shipped-barrel-apples": {
+      "path": "apps/game/public/models/props/Barrel_Apples.gltf",
+      "nativeHeight": 0.898,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.1136,
+      "notes": "native Y=0.898m \u2192 propHeight=1m (scale 1.1136)"
+    },
+    "shipped-sword-1handed": {
+      "path": "apps/game/public/models/weapons/sword_1handed.gltf",
+      "nativeHeight": 1.7753,
+      "targetKey": "swordLength",
+      "runtimeScale": 0.5351,
+      "notes": "native Y=1.7753m \u2192 swordLength=0.95m (scale 0.5351)"
+    },
+    "shipped-loot-chest-iron": {
+      "path": "apps/game/public/models/props/Chest_Iron.gltf",
+      "nativeHeight": 0.7152,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.3982,
+      "notes": "native Y=0.7152m \u2192 propHeight=1m (scale 1.3982)"
+    },
+    "shipped-sword-bronze": {
+      "path": "apps/game/public/models/weapons/Sword_Bronze.gltf",
+      "nativeHeight": 1.1322,
+      "targetKey": "swordLength",
+      "runtimeScale": 0.8391,
+      "notes": "native Y=1.1322m \u2192 swordLength=0.95m (scale 0.8391)"
+    },
+    "shipped-axe-bronze": {
+      "path": "apps/game/public/models/weapons/Axe_Bronze.gltf",
+      "nativeHeight": 0.8269,
+      "targetKey": "swordLength",
+      "runtimeScale": 1.1488,
+      "notes": "native Y=0.8269m \u2192 swordLength=0.95m (scale 1.1488)"
+    },
+    "shipped-shield-round": {
+      "path": "apps/game/public/models/weapons/shield_round.gltf",
+      "nativeHeight": 0.749,
+      "targetKey": "shieldHeight",
+      "runtimeScale": 0.7744,
+      "notes": "KayKit shield_round \u2192 shieldHeight=0.58m (hostile brace read)"
+    },
+    "shipped-shield-square": {
+      "path": "apps/game/public/models/weapons/shield_square.gltf",
+      "nativeHeight": 1.1929,
+      "targetKey": "shieldHeight",
+      "runtimeScale": 0.4862,
+      "notes": "KayKit shield_square \u2192 shieldHeight=0.58m"
+    },
+    "shipped-shield-spikes": {
+      "path": "apps/game/public/models/weapons/shield_spikes.gltf",
+      "nativeHeight": 1.037,
+      "targetKey": "shieldHeight",
+      "runtimeScale": 0.5593,
+      "notes": "KayKit shield_spikes \u2192 shieldHeight=0.58m"
+    },
+    "shipped-shield-badge": {
+      "path": "apps/game/public/models/weapons/shield_badge.gltf",
+      "nativeHeight": 1.0216,
+      "targetKey": "shieldHeight",
+      "runtimeScale": 0.5677,
+      "notes": "KayKit shield_badge \u2192 shieldHeight=0.58m"
+    },
+    "shipped-sword-2handed": {
+      "path": "apps/game/public/models/weapons/sword_2handed.gltf",
+      "nativeHeight": 2.3658,
+      "targetKey": "swordLength",
+      "runtimeScale": 0.4648,
+      "notes": "KayKit sword_2handed \u2192 ~1.10m blade read (1.1/2.3658)"
+    },
+    "shipped-bow-with-string": {
+      "path": "apps/game/public/models/weapons/bow_withString.gltf",
+      "nativeHeight": 1.9837,
+      "targetKey": "bowLength",
+      "runtimeScale": 0.5797,
+      "notes": "KayKit bow_withString long axis Z=1.9837m \u2192 bowLength=1.15m"
+    },
+    "shipped-staff": {
+      "path": "apps/game/public/models/weapons/staff.gltf",
+      "nativeHeight": 2.1547,
+      "targetKey": "staffLength",
+      "runtimeScale": 0.7194,
+      "notes": "KayKit staff native Y=2.1547m \u2192 staffLength=1.55m"
+    },
+    "shipped-arrow-bow": {
+      "path": "apps/game/public/models/weapons/arrow_bow.gltf",
+      "nativeHeight": 1.2615,
+      "targetKey": "bowLength",
+      "runtimeScale": 0.9116,
+      "notes": "KayKit arrow_bow long axis Z=1.2615m; projectile visual ~ bowLength"
+    },
+    "shipped-coin-pile": {
+      "path": "apps/game/public/models/props/Coin_Pile.gltf",
+      "nativeHeight": 0.0735,
+      "targetKey": "coinPileHeight",
+      "runtimeScale": 4.763,
+      "notes": "native Y=0.0735m \u2192 coinPileHeight=0.35m (scale 4.763)"
+    },
+    "shipped-flag-blue": {
+      "path": "apps/game/public/models/environment/flag_blue.gltf",
+      "nativeHeight": 0.2775,
+      "targetKey": "bannerHeight",
+      "runtimeScale": 11.5328,
+      "notes": "native Y=0.2775m \u2192 bannerHeight=3.2m (scale 11.5328)"
+    },
+    "shipped-flag-red": {
+      "path": "apps/game/public/models/environment/flag_red.gltf",
+      "nativeHeight": 0.2775,
+      "targetKey": "bannerHeight",
+      "runtimeScale": 11.5328,
+      "notes": "native Y=0.2775m \u2192 bannerHeight=3.2m (scale 11.5328)"
+    },
+    "shipped-crops-wheat-a": {
+      "path": "apps/game/public/models/nature/crops_wheatStageA.glb",
+      "nativeHeight": 0.3349,
+      "targetKey": "cropHeight",
+      "runtimeScale": 2.2395,
+      "notes": "native Y=0.3349m \u2192 cropHeight=0.75m (scale 2.2395)"
+    },
+    "shipped-crop-turnip": {
+      "path": "apps/game/public/models/nature/crop_turnip.glb",
+      "nativeHeight": 0.6607,
+      "targetKey": "cropHeight",
+      "runtimeScale": 1.1352,
+      "notes": "native Y=0.6607m \u2192 cropHeight=0.75m (scale 1.1352)"
+    },
+    "shipped-crop-melon": {
+      "path": "apps/game/public/models/nature/crop_melon.glb",
+      "nativeHeight": 0.348,
+      "targetKey": "cropHeight",
+      "runtimeScale": 2.1552,
+      "notes": "native Y=0.348m \u2192 cropHeight=0.75m (scale 2.1552)"
+    },
+    "shipped-crops-leafs-b": {
+      "path": "apps/game/public/models/nature/crops_leafsStageB.glb",
+      "nativeHeight": 0.6771,
+      "targetKey": "cropHeight",
+      "runtimeScale": 1.1077,
+      "notes": "native Y=0.6771m \u2192 cropHeight=0.75m (scale 1.1077)"
+    },
+    "shipped-crops-corn-c": {
+      "path": "apps/game/public/models/nature/crops_cornStageC.glb",
+      "nativeHeight": 1.25,
+      "targetKey": "cropHeight",
+      "runtimeScale": 0.6,
+      "notes": "native Y=1.25m \u2192 cropHeight=0.75m (scale 0.6); prefer height override ~1.1 for tall rows"
+    },
+    "shipped-animal-deer": {
+      "path": "apps/game/public/models/animals/Deer.gltf",
+      "nativeHeight": 4.2741,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.3463,
+      "notes": "Fit via CONFIG.fauna.species.deer.heightM (1.48m AABB, ears) at runtime; withers ~1.06m"
+    },
+    "shipped-animal-stag": {
+      "path": "apps/game/public/models/animals/Stag.gltf",
+      "nativeHeight": 5.3782,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.3719,
+      "notes": "Fit via CONFIG.fauna.species.stag.heightM (2.0m AABB, antlers) at runtime; withers ~1.22m"
+    },
+    "shipped-animal-fox": {
+      "path": "apps/game/public/models/animals/Fox.gltf",
+      "nativeHeight": 2.6666,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.2325,
+      "notes": "Fit via CONFIG.fauna.species.fox.heightM (0.62m) at runtime"
+    },
+    "shipped-animal-wolf": {
+      "path": "apps/game/public/models/animals/Wolf.gltf",
+      "nativeHeight": 2.6739,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.4114,
+      "notes": "Fit via CONFIG.fauna.species.wolf.heightM (1.10m) at runtime; withers ~0.91m"
+    },
+    "shipped-animal-husky": {
+      "path": "apps/game/public/models/animals/Husky.gltf",
+      "nativeHeight": 3.1825,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.22,
+      "notes": "Fit via CONFIG.fauna.species.husky.heightM (0.7m) at runtime"
+    },
+    "shipped-animal-shiba": {
+      "path": "apps/game/public/models/animals/ShibaInu.gltf",
+      "nativeHeight": 3.0865,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.175,
+      "notes": "Fit via CONFIG.fauna.species.shiba.heightM (0.54m) at runtime"
+    },
+    "shipped-animal-cow": {
+      "path": "apps/game/public/models/animals/Cow.gltf",
+      "nativeHeight": 4.5867,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.3576,
+      "notes": "Fit via CONFIG.fauna.species.cow.heightM (1.64m AABB ≈ back) at runtime"
+    },
+    "shipped-animal-horse": {
+      "path": "apps/game/public/models/animals/Horse.gltf",
+      "nativeHeight": 4.8239,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.4561,
+      "notes": "Fit via CONFIG.fauna.species.horse.heightM (2.20m AABB, ears) at runtime; withers ~1.64m vs Hetman 1.6m"
+    },
+    "shipped-animal-alpaca": {
+      "path": "apps/game/public/models/animals/Alpaca.gltf",
+      "nativeHeight": 5.3062,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.2789,
+      "notes": "Fit via CONFIG.fauna.species.alpaca.heightM (1.48m AABB, ears/neck) at runtime; withers ~0.80m"
+    },
+    "shipped-campfire-stones": {
+      "path": "apps/game/public/models/nature/campfire_stones.glb",
+      "nativeHeight": 0.0778,
+      "targetKey": "campfireHeight",
+      "runtimeScale": 7.0739,
+      "notes": "native Y=0.0778m → campfireHeight=0.55m (scale 7.0739); measured from shipped campfire_stones.glb; XZ ring ~3.8m at that scale"
+    },
+    "shipped-campfire-logs": {
+      "path": "apps/game/public/models/nature/campfire_logs.glb",
+      "nativeHeight": 0.0626,
+      "targetKey": "campfireHeight",
+      "runtimeScale": 7.0739,
+      "notes": "native Y=0.0626m; runtime matches stoneScale 7.0739 (~0.443m), not full campfireHeight"
+    },
+    "shipped-animal-donkey": {
+      "path": "apps/game/public/models/animals/Donkey.gltf",
+      "nativeHeight": 3.9538,
+      "targetKey": "allyHeight",
+      "runtimeScale": 0.3794,
+      "notes": "Fit via CONFIG.fauna.species.donkey.heightM (1.50m AABB, ears) at runtime; withers ~1.11m"
+    },
+    "shipped-oak-fell": {
+      "path": "apps/game/public/models/destruction/oak_fell.glb",
+      "nativeHeight": 1.2262,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 4.0775,
+      "notes": "Destruction pilot fell set (stump/log/canopy). native Y=1.2262m \u2192 treeCanopyMin=5m (scale 4.0775); matches shipped-tree-oak-fall"
+    },
+    "shipped-barrel-chunks": {
+      "path": "apps/game/public/models/destruction/barrel_chunks.glb",
+      "nativeHeight": 0.898,
+      "targetKey": "propHeight",
+      "runtimeScale": 1.1136,
+      "notes": "Destruction pilot shatter chunks (5). native Y=0.898m \u2192 propHeight=1m (scale 1.1136); matches shipped-barrel"
+    },
+    "shipped-wall-corner-exterior-brick": {
+      "path": "apps/game/public/models/destruction/wall/Corner_Exterior_Brick.gltf",
+      "nativeHeight": 3.0156,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4922,
+      "notes": "Destruction pilot wall piece. native Y=3.0156m \u2192 houseHeight=4.5m (scale 1.4922)"
+    },
+    "shipped-wall-door-1-flat": {
+      "path": "apps/game/public/models/destruction/wall/Door_1_Flat.gltf",
+      "nativeHeight": 2.0997,
+      "targetKey": "houseHeight",
+      "runtimeScale": 2.1432,
+      "notes": "Destruction pilot wall door leaf. native Y=2.0997m \u2192 houseHeight=4.5m (scale 2.1432)"
+    },
+    "shipped-wall-floor-wood-dark": {
+      "path": "apps/game/public/models/destruction/wall/Floor_WoodDark.gltf",
+      "nativeHeight": 2.0,
+      "targetKey": "houseHeight",
+      "runtimeScale": 2.25,
+      "notes": "Destruction pilot floor slab; nativeHorizontal=2.0m (thickness 0.02m) \u2192 houseHeight=4.5m (scale 2.25)"
+    },
+    "shipped-wall-bottom-cover": {
+      "path": "apps/game/public/models/destruction/wall/Wall_BottomCover.gltf",
+      "nativeHeight": 0.2375,
+      "targetKey": "houseHeight",
+      "runtimeScale": 18.9474,
+      "notes": "Destruction pilot skirt. native Y=0.2375m \u2192 houseHeight=4.5m (scale 18.9474); pilot may seat at authored 1:1 instead"
+    },
+    "shipped-wall-uneven-brick-door-flat": {
+      "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Door_Flat.gltf",
+      "nativeHeight": 3.1227,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4407,
+      "notes": "Destruction pilot wall door frame. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
+    },
+    "shipped-wall-uneven-brick-straight": {
+      "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+      "nativeHeight": 3.1227,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4407,
+      "notes": "Destruction pilot wall straight. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
+    },
+    "shipped-wall-uneven-brick-window-thin-round": {
+      "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Window_Thin_Round.gltf",
+      "nativeHeight": 3.1227,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4407,
+      "notes": "Destruction pilot wall thin window. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
+    },
+    "shipped-wall-uneven-brick-window-wide-flat": {
+      "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Window_Wide_Flat.gltf",
+      "nativeHeight": 3.1227,
+      "targetKey": "houseHeight",
+      "runtimeScale": 1.4407,
+      "notes": "Destruction pilot wall wide window. native Y=3.1227m \u2192 houseHeight=4.5m (scale 1.4407)"
+    }
+  },
+  "colliders": {
+    "gate-wing-left": {
+      "halfExtents": [
+        2.204,
+        1.5,
+        0.273
+      ],
+      "position": [
+        -3.2,
+        1.5,
+        -24
+      ],
+      "rotationY": 0,
+      "notes": "from fence AABB @ scale 5.4544"
+    },
+    "gate-wing-right": {
+      "halfExtents": [
+        2.204,
+        1.5,
+        0.273
+      ],
+      "position": [
+        3.2,
+        1.5,
+        -24
+      ],
+      "rotationY": 0,
+      "notes": "from fence AABB @ scale 5.4544"
+    },
+    "gate-lintel": {
+      "halfExtents": [
+        3.779,
+        0.36,
+        0.273
+      ],
+      "position": [
+        0,
+        2.64,
+        -24
+      ],
+      "rotationY": 0,
+      "notes": "from gate/fence AABB @ scale 4.6154"
+    },
+    "gate-floor": {
+      "halfExtents": [
+        1.75,
+        0.25,
+        2
+      ],
+      "position": [
+        0,
+        0.25,
+        -22
+      ],
+      "rotationY": 0,
+      "notes": "approach slab under gate opening"
+    },
+    "palisade-left": {
+      "halfExtents": [
+        0.45,
+        1.5,
+        8
+      ],
+      "position": [
+        -8.5,
+        1.5,
+        -20
+      ],
+      "rotationY": 0.08,
+      "notes": "continuous side wall @ scale 5.4544"
+    },
+    "palisade-right": {
+      "halfExtents": [
+        0.45,
+        1.5,
+        8
+      ],
+      "position": [
+        8.5,
+        1.5,
+        -20
+      ],
+      "rotationY": -0.08,
+      "notes": "continuous side wall @ scale 5.4544"
+    },
+    "palisade-rear-left": {
+      "halfExtents": [
+        6,
+        1.5,
+        0.42300000000000004
+      ],
+      "position": [
+        -8,
+        1.5,
+        -34
+      ],
+      "rotationY": 0,
+      "notes": "rear Sich wall left @ scale 5.4544"
+    },
+    "palisade-rear-right": {
+      "halfExtents": [
+        6,
+        1.5,
+        0.42300000000000004
+      ],
+      "position": [
+        8,
+        1.5,
+        -34
+      ],
+      "rotationY": 0,
+      "notes": "rear Sich wall right @ scale 5.4544"
+    },
+    "prop-barrel": {
+      "shape": "box",
+      "halfExtents": [
+        0.389,
+        0.5,
+        0.389
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "local barrel @ propHeight scale 1.1136; ~3 MainCharacter sabers @ 28 dmg"
+    },
+    "prop-crate": {
+      "shape": "box",
+      "halfExtents": [
+        0.452,
+        0.5,
+        0.488
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 112,
+      "breakProfile": "wood",
+      "notes": "local crate @ propHeight scale 1.0742; ~4 MainCharacter sabers @ 28 dmg"
+    },
+    "prop-loot-chest-iron": {
+      "shape": "box",
+      "halfExtents": [
+        0.89,
+        0.5,
+        0.53
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": false,
+      "notes": "local iron loot chest @ propHeight scale 1.3982; interact-open only"
+    },
+    "prop-fence-post": {
+      "shape": "capsule",
+      "capsuleHalfHeight": 0.45,
+      "capsuleRadius": 0.14,
+      "position": [
+        0,
+        0.6,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Verge fence HP/shards @ vergeFenceHeight; live block = seatSolid rail (~2 sabers @ 28)"
+    },
+    "prop-wagon": {
+      "shape": "box",
+      "halfExtents": [
+        0.638,
+        0.5,
+        1.316
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "notes": "local wagon @ propHeight scale 0.6539"
+    },
+    "prop-house": {
+      "shape": "box",
+      "halfExtents": [
+        2.7,
+        0.7,
+        2.651
+      ],
+      "position": [
+        0,
+        0.7,
+        0
+      ],
+      "rotationY": 0,
+      "notes": "reference mesh AABB @ houseHeight — live block = seatSolid building band (not this box)"
+    },
+    "prop-watchtower": {
+      "shape": "box",
+      "halfExtents": [
+        1.116,
+        0.7,
+        1.97
+      ],
+      "position": [
+        0,
+        0.7,
+        0
+      ],
+      "rotationY": 0,
+      "notes": "reference mesh AABB @ watchtowerHeight — live block = seatSolid building band (not this box)"
+    },
+    "prop-hub-fence": {
+      "shape": "capsule",
+      "capsuleHalfHeight": 0.45,
+      "capsuleRadius": 0.12,
+      "position": [
+        0,
+        0.6,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Hub yard fence HP/shards; live block = seatSolid rail (railHalfThickness ~0.12)"
+    },
+    "prop-hub-stall": {
+      "shape": "box",
+      "halfExtents": [
+        0.7,
+        0.45,
+        0.5
+      ],
+      "position": [
+        0,
+        0.45,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 112,
+      "breakProfile": "wood",
+      "notes": "Hub stall / stall-cart wood; ~4 sabers; footprint collider at runtime"
+    },
+    "prop-hub-crate": {
+      "shape": "box",
+      "halfExtents": [
+        0.4,
+        0.28,
+        0.4
+      ],
+      "position": [
+        0,
+        0.28,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hub farm crate / bucket / barrel-apples; ~3 sabers"
+    },
+    "prop-hub-bench": {
+      "shape": "box",
+      "halfExtents": [
+        0.7,
+        0.28,
+        0.25
+      ],
+      "position": [
+        0,
+        0.28,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hub bench; ~3 sabers; walk-on via autostep"
+    },
+    "prop-destruction-oak": {
+      "shape": "capsule",
+      "capsuleHalfHeight": 1.0,
+      "capsuleRadius": 0.28,
+      "position": [
+        0,
+        1.2,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot oak fell; ~5 sabers @ 28 dmg (4–6 budget); live block = seatSolid trunk / fellTree"
+    },
+    "prop-destruction-barrel": {
+      "shape": "box",
+      "halfExtents": [
+        0.389,
+        0.5,
+        0.389
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot barrel (intact+chunks); same HP pattern as prop-barrel; ~3 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-corner": {
+      "shape": "box",
+      "halfExtents": [
+        0.27,
+        1.51,
+        0.29
+      ],
+      "position": [
+        0,
+        1.51,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 196,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Corner_Exterior_Brick; ~7 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-door-frame": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        1.56,
+        0.2
+      ],
+      "position": [
+        0,
+        1.56,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_UnevenBrick_Door_Flat; ~6 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-straight": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        1.56,
+        0.2
+      ],
+      "position": [
+        0,
+        1.56,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_UnevenBrick_Straight; ~6 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-window-wide": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        1.56,
+        0.2
+      ],
+      "position": [
+        0,
+        1.56,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_UnevenBrick_Window_Wide_Flat; ~5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-window-thin": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        1.56,
+        0.2
+      ],
+      "position": [
+        0,
+        1.56,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_UnevenBrick_Window_Thin_Round; ~5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-door-leaf": {
+      "shape": "box",
+      "halfExtents": [
+        0.56,
+        1.05,
+        0.06
+      ],
+      "position": [
+        0,
+        1.05,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 120,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Door_1_Flat; ~4–5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-skirt": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        0.12,
+        0.22
+      ],
+      "position": [
+        0,
+        0.12,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 120,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Wall_BottomCover; ~4–5 sabers @ 28 dmg"
+    },
+    "prop-destruction-wall-floor": {
+      "shape": "box",
+      "halfExtents": [
+        1.0,
+        0.01,
+        1.0
+      ],
+      "position": [
+        0,
+        0.01,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 120,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot Floor_WoodDark; ~4–5 sabers @ 28 dmg"
+    }
+  }
+}

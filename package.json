@@ -1,0 +1,22 @@
+{
+  "name": "peak-game",
+  "private": true,
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "check-types": "turbo run check-types"
+  },
+  "devDependencies": {
+    "turbo": "2.11.14"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "9.15.0"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

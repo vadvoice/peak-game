@@ -1,3 +1,6 @@
+# --- Dream-loop working files ---
+.dream-loop/
+
 # --- Temporary artifacts ---
 .tmp_frames/
 .tmp_video_audio.wav
@@ -10,6 +13,8 @@ refs/assets/animations/**
 refs/assets/environment/**
 refs/assets/nature/**
 refs/assets/props/**
+refs/assets/audio/**
+!refs/assets/audio/.gitkeep
 !refs/assets/characters/.gitkeep
 !refs/assets/animations/.gitkeep
 !refs/assets/environment/.gitkeep
@@ -41,7 +46,7 @@ refs/assets/**/.git/
 .env.*
 !.env.example
 
-# --- Node / browser toolchain (game/) ---
+# --- Node / browser toolchain ---
 node_modules/
 npm-debug.log*
 yarn-debug.log*
@@ -56,7 +61,7 @@ out/
 *.local
 
 # --- Vite ---
-game/.vite/
+apps/game/.vite/
 vite.config.*.timestamp-*
 
 # --- TypeScript ---
@@ -85,3 +90,6 @@ blob-report/
 # --- Logs ---
 logs/
 *.log
+
+# --- Audio sourcing scratch (agent working notes) ---
+apps/game/scripts/_audio_scratch/

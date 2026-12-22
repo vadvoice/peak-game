@@ -1,0 +1,217 @@
+import type { Order } from '../ai/orders';
+
+export type ActionSlotId =
+  | 'follow'
+  | 'hold'
+  | 'charge'
+  | 'saber'
+  | 'dash'
+  | 'horn'
+  | 'interact';
+
+export type ActionBar = {
+  root: HTMLElement;
+  setOrder: (order: Order) => void;
+  /** Sweep overlay: remaining/duration in seconds. duration<=0 clears. */
+  setCooldown: (
+    id: 'dash' | 'horn',
+    remainingSec: number,
+    durationSec: number,
+  ) => void;
+  flash: (id: ActionSlotId) => void;
+  setInteractAvailable: (available: boolean) => void;
+  setPointerLockHint: (visible: boolean) => void;
+};
+
+type SlotDef = {
+  id: ActionSlotId;
+  key: string;
+  label: string;
+  icon: string;
+  group: 'orders' | 'combat' | 'utility';
+};
+
+const SLOTS: readonly SlotDef[] = [
+  {
+    id: 'follow',
+    key: '1',
+    label: 'Form Up',
+    icon: '/ui/icons/follow.svg',
+    group: 'orders',
+  },
+  {
+    id: 'hold',
+    key: '2',
+    label: 'Hold',
+    icon: '/ui/icons/hold.svg',
+    group: 'orders',
+  },
+  {
+    id: 'charge',
+    key: '3',
+    label: 'Charge',
+    icon: '/ui/icons/charge.svg',
+    group: 'orders',
+  },
+  {
+    id: 'saber',
+    key: 'F',
+    label: 'Melee',
+    icon: '/ui/icons/saber.svg',
+    group: 'combat',
+  },
+  {
+    id: 'dash',
+    key: '⇧⇧',
+    label: 'Dash',
+    icon: '/ui/icons/dash.svg',
+    group: 'combat',
+  },
+  {
+    id: 'horn',
+    key: 'R',
+    label: 'Horn',
+    icon: '/ui/icons/horn.svg',
+    group: 'combat',
+  },
+  {
+    id: 'interact',
+    key: 'E',
+    label: 'Interact',
+    icon: '/ui/icons/interact.svg',
+    group: 'utility',
+  },
+];
+
+export function createActionBar(parent: HTMLElement): ActionBar {
+  const root = document.createElement('div');
+  root.id = 'action-bar';
+  root.setAttribute('role', 'toolbar');
+  root.setAttribute('aria-label', 'Actions');
+
+  const lockHint = document.createElement('div');
+  lockHint.className = 'action-bar-lock';
+  lockHint.textContent = 'Click canvas to lock mouse';
+
+  const loco = document.createElement('div');
+  loco.className = 'action-bar-loco';
+  loco.textContent = 'WASD move · Shift sprint · Space jump · F/LMB melee · Q/RMB kick · Mouse look';
+
+  const tray = document.createElement('div');
+  tray.className = 'action-bar-tray';
+
+  const slots = new Map<ActionSlotId, HTMLElement>();
+  const sweeps = new Map<'dash' | 'horn', HTMLElement>();
+  const cdText = new Map<'dash' | 'horn', HTMLElement>();
+
+  let lastGroup: SlotDef['group'] | null = null;
+  for (const def of SLOTS) {
+    if (lastGroup && lastGroup !== def.group) {
+      const gap = document.createElement('div');
+      gap.className = 'action-slot-gap';
+      gap.setAttribute('aria-hidden', 'true');
+      tray.appendChild(gap);
+    }
+    lastGroup = def.group;
+
+    const slot = document.createElement('div');
+    slot.className = 'action-slot';
+    slot.dataset.id = def.id;
+    slot.title = `${def.label} (${def.key})`;
+
+    const icon = document.createElement('img');
+    icon.className = 'action-slot-icon';
+    icon.src = def.icon;
+    icon.alt = '';
+    icon.draggable = false;
+
+    const keyBadge = document.createElement('span');
+    keyBadge.className = 'action-slot-key';
+    keyBadge.textContent = def.key;
+
+    const name = document.createElement('span');
+    name.className = 'action-slot-name';
+    name.textContent = def.label;
+
+    slot.append(icon, keyBadge, name);
+
+    if (def.id === 'dash' || def.id === 'horn') {
+      const sweep = document.createElement('div');
+      sweep.className = 'action-slot-sweep';
+      sweep.hidden = true;
+      const text = document.createElement('span');
+      text.className = 'action-slot-cd';
+      text.hidden = true;
+      slot.append(sweep, text);
+      sweeps.set(def.id, sweep);
+      cdText.set(def.id, text);
+    }
+
+    if (def.id === 'interact') {
+      slot.classList.add('is-disabled');
+    }
+
+    slots.set(def.id, slot);
+    tray.appendChild(slot);
+  }
+
+  root.append(lockHint, loco, tray);
+  parent.appendChild(root);
+
+  const setOrder = (order: Order): void => {
+    for (const id of ['follow', 'hold', 'charge'] as const) {
+      slots.get(id)?.classList.toggle('is-active', id === order);
+    }
+  };
+
+  const setCooldown = (
+    id: 'dash' | 'horn',
+    remainingSec: number,
+    durationSec: number,
+  ): void => {
+    const sweep = sweeps.get(id);
+    const text = cdText.get(id);
+    if (!sweep || !text) return;
+    const ready = remainingSec <= 0 || durationSec <= 0;
+    if (ready) {
+      sweep.hidden = true;
+      text.hidden = true;
+      sweep.style.setProperty('--cd', '0');
+      slots.get(id)?.classList.remove('is-cooling');
+      return;
+    }
+    const ratio = Math.min(1, Math.max(0, remainingSec / durationSec));
+    sweep.hidden = false;
+    text.hidden = false;
+    sweep.style.setProperty('--cd', String(ratio));
+    text.textContent =
+      remainingSec >= 1
+        ? String(Math.ceil(remainingSec))
+        : remainingSec.toFixed(1);
+    slots.get(id)?.classList.add('is-cooling');
+  };
+
+  const flash = (id: ActionSlotId): void => {
+    const slot = slots.get(id);
+    if (!slot) return;
+    slot.classList.remove('is-flash');
+    // Restart CSS animation.
+    void slot.offsetWidth;
+    slot.classList.add('is-flash');
+  };
+
+  setOrder('none');
+
+  return {
+    root,
+    setOrder,
+    setCooldown,
+    flash,
+    setInteractAvailable(available) {
+      slots.get('interact')?.classList.toggle('is-disabled', !available);
+    },
+    setPointerLockHint(visible) {
+      lockHint.classList.toggle('is-hidden', !visible);
+    },
+  };
+}

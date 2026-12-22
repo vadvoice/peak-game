@@ -1,0 +1,157 @@
+# Settlement build rules
+
+> **Status:** Basement live instance (2026-12-19). Quality lock for village / fort layout. Live hub is `composeStrip` + `createHireHub` from rewritten `CONFIG.hub` (west crofts, plank rings, south camp). Live fort is `CONFIG.fort` + `createFortYard`. Runtime seed generator **not implemented**; WORLD-GEN L4 buffers stay future.  
+
+> **Owns:** Road-first settlement grammar, irregular khutir lots, river-in-settlement treatment, seed rebuild vs persist, role → brick mapping.  
+> **Does not own:** Height / masks / AP suitability / path stamps → [world-gen-contract.md](./world-gen-contract.md); streaming / depth A–F → [open-world-regions.md](./open-world-regions.md); which mesh → [region-palettes.md](../art/region-palettes.md); kit tiers / ship gate → [asset-sourcing.md](../art/asset-sourcing.md); seat / collide → [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2.  
+> **Play ref (local):** `refs/inspiration/play/village:cities build rules.mp4` — ~45 s vertical reel. Map the **rules**, not the Mediterranean kit, CTA, or third-party name in public copy.  
+> **Scale:** `CONFIG.world` + [`scale-table.json`](../../packages/game-config/src/scale-table.json). A brick without a public mesh + manifest row + scale-table row is not rebuild-ready. Live exceptions (manifested, no scale-table row yet): edge-cap cliffs / `rock_tall*`, `fence_simpleLow`, `plant_bushLarge`.
+
+## What you see in play
+
+| Layer | Where | Owner |
+| --- | --- | --- |
+| Land + stamps | Heightfield, river carve, hub/fort/path flats | WORLD-GEN L1–L7 |
+| Road | Hub → fort corridor (`pathHalfWidthM` 2.25 → ~4.5 m play width) | WORLD-GEN L6 / live `pathMinZ`…`pathMaxZ` |
+| Hire khutir | Well + ~5 izbas + market / lumbermill / west crofts / plank rings; south-meadow camp | `villages/hireHub.ts` · `CONFIG.hub` · `campfire.ts` |
+| Fort yard | Closed Hexagon palisade rectangle + open gate + cabins / tower / well | `villages/fortYard.ts` · `CONFIG.fort` |
+| Verge | Kenney rails + barrels / crates / wagon near settlements | `dressing.ts` · `settlement.ts` |
+| Ecology | Grass / trees / rocks, man→wild | WORLD-GEN L8 · `foliage.ts` |
+| Water | Code ribbon on the river mask | `riverWater.ts` |
+
+Ground truth is the heightfield. Dirt path is a stamp + verge, not a tile mesh.
+
+## Why villages look generic
+
+A settlement reads as a demo when kits scatter in wild fill, houses ignore the road, the gate sits off the approach, and every reload is a new hand-placed XYZ list. The directed version uses the **same shipped bricks**. The difference is decisions made **before the first lot**.
+
+Cheap tells on the live strip:
+
+1. Izbas sit on authored `CONFIG.hub.houses` XYZ, not on lots that touch a lane or the maidan.
+2. Play opens at the south-meadow camp; hub mouth is still an open clearing; the fort gate is the only entry aligned to the road.
+3. River has a ribbon, re-carve after L7, and a bank bias, but no crossing lined up with a settlement entry and no dock mesh.
+4. West-croft plank rings ship in `CONFIG.hub.fences`; they are authored rails, not seed lots.
+5. Reload rebuilds the authored list, not a seed.
+
+## What the reference teaches
+
+The reel is a city-builder lecture. Peak maps the **process**, not the orthogonal streets, sea walls, plaza fountains, or player road-drawing.
+
+| Beat (~s) | On-screen rule | Peak mapping |
+| --- | --- | --- |
+| 0–5 | City builds itself from rules | Generator fills lots; nobody authors every house |
+| 5–10 | **First comes the road.** Gate opens wherever the road arrives. **Only then** streets | WORLD-GEN path first; entry on that arrival; lanes after |
+| 10–16 | River through the city → docks, promenade, bridges lined up with the gate | Ford on the road now; bank walk + landing clutter; bridge later |
+| 16–23 | Lagoon → islands, sea wall, one way in: causeway + drawbridge | `pontic` later; one sentence only |
+| 23–31 | Houses never saved. Reload rebuilds from the seed. Only damage and what people built persist | Generated kits disposable; session state persists later |
+| 31–41 | Same rules + different culture → northern town or desert city. Nobody placed a house by hand | Region profile changes palette / density, not grammar |
+
+## Game adaptation (do not paste the city builder)
+
+Peak is commander-in-the-fray on a compact stylized map. Villages stay **irregular khutir** lots: well + clustered izbas facing the lane or the well. Fort stays a palisade yard with a gate on the road.
+
+| Keep from the reel | Drop from the reel |
+| --- | --- |
+| Road first, then entry, then lanes, then kits | Orthogonal street grid |
+| Crossing lined up with the entry | Sea wall / lagoon / drawbridge as MVP |
+| Seed rebuild; persist damage + player-built | Player-drawn roads / city-builder save |
+| Same grammar, different culture | Mediterranean houses, plaza fountain kit |
+
+## Two-phase order
+
+Nature builds **land**. Play builds **circulation**. Settlement dress reads the finished road; it does not invent a second road.
+
+```text
+WORLD-GEN L1–L3 land + drainage
+  → L5 APs (forced overrides win)
+    → L6 path / road connecting required APs
+      → L7 play stamps (flatten last)
+        → settlement: entry → lanes → lots → river treatment
+          → L8 ecology (man→wild; corridors and combat yards clear)
+```
+
+1. Nature builds land (WORLD-GEN L1–L3).
+2. Play builds circulation: required APs, then the **road** connecting them.
+3. Play stamps flatten last (L7) on hub / fort / path / ford.
+4. Settlement **entry** (fort gate, hub mouth) sits where that road arrives.
+5. Only then **lanes** inside the AP footprint.
+6. Only then **kits** on lots that touch a lane or the maidan. Khutir stays irregular; houses face the lane or well, not a scatter in wild fill.
+7. River through a settlement: crossing on the road (ford now; bridge later), bank walk along water, landing clutter at the bank.
+8. Ecology last (L8).
+
+Forced AP / path overrides still win (WORLD-GEN hybrid control). Hand XYZ in `CONFIG.hub` remains the basement compose list until the settlement generator lands (Phase 3).
+
+## Settlement roles → bricks
+
+Rebuild-from-scratch uses **Tier A** (shipped). Name a **Tier B** candidate only when Tier A has a hole. Full mesh paths live in [region-palettes.md](../art/region-palettes.md). Tiers live in [asset-sourcing.md](../art/asset-sourcing.md).
+
+| Role | Grammar | Tier A brick | Tier B if hole |
+| --- | --- | --- | --- |
+| `entry` | Opens where the road arrives | Fort: Hexagon `fence_wood_straight_gate` on the corridor. Hub: open mouth on the same road (no palisade) | — |
+| `lane` | Dirt inside the AP; houses face it | Heightfield stamp + Kenney verge rails near settlement | Kenney `path_*` tiles are **Tier C** (second ground) |
+| `izba lot` | Irregular cluster; face lane or well | KayKit Builder `house.glb` | Hexagon `building_home_*` / Quaternius walls — only after a ship; do not mix as co-equal hero architecture |
+| `maidan` | Open yard at well | `well.glb` + `market.glb` + stalls / bench | — |
+| `croft` | Farm beds off the combat pad | `farm_plot.glb` + shipped Kenney crops | Extra Kenney crop stages unshipped |
+| `workshop` | Edge of hub, off corridor | `lumbermill.glb` | Builder `mill` / `watermill`; Hexagon blacksmith |
+| `fort yard` | Flat combat pad behind gate | Palisade + `house` + `watchtower` + well | Hexagon church / tavern / stone wall — later, after ship |
+| `river bank` | Walk the bank; dress with shipped clutter | Code ribbon + grass / tree / rock + barrels / crates / wagon | Dock mesh — none shipped |
+| `crossing` | On the road, lined up with entry | Ford on carved channel (`ford` stamp) | Kenney `bridge_wood*` or Builder `bridge` |
+| `verge` | Settlement-scoped, along the road | Kenney `fence_simple*` + Quaternius barrels / crates / wagon | Extra Kenney fence corners / gates |
+| `edge cap` | Strip rim mountain wall | Kenney cliffs + `rock_tall*` (`edgeCap.ts`) | Hexagon hills as **distance cards only**, never playable ground |
+
+Lagoon / causeway / drawbridge: Kenney Castle `bridge-draw` is reserve only; `pontic` later.
+
+## Seed / persist
+
+- Generated kits are disposable. Same `(worldSeed, regionId, chunkId, overrides)` rebuilds the same village.
+- Persist only session state: party, loot, smashed wood, later player-built pieces. Peak has no city-builder save today — this is the later contract, not a live feature.
+- Live strip: one basement instance + forced AP overrides. `composeStrip` + `createHireHub` place `CONFIG.hub` XYZ; `createFortYard` places `CONFIG.fort` until the generator lands.
+
+## Culture = region profile
+
+Same grammar. Region IDs change height / density / bank bias ([WORLD-GEN §7](./world-gen-contract.md), [region-palettes](../art/region-palettes.md)). No new biomes this pass. `steppe` / `polissia` reuse shipped meshes. Skip `carpathians` / `pontic` until those rows ship.
+
+## Live strip mapping
+
+| Contract piece | Live strip today | Debt |
+| --- | --- | --- |
+| Road | Authored ±Z corridor `pathMinZ` −40 … `pathMaxZ` 58 | Not graph-routed |
+| Hub entry | South-meadow camp sit (`CONFIG.camp.fire` (−9, 68)); village / well north | Mouth not scored against road arrival |
+| Fort entry | Open gate on the corridor at `CONFIG.fort.entryGate` `(0, −24)`; rear **backdoor** gap at `(0, −36.5)` (~2.4 m); yard `±13.25 × 10.5 m` on stamp inner 18 m | Keep gate↔road lock + one flank exit; no stacked palisade |
+| Izba lots | `CONFIG.hub.houses` XYZ + fort cabins in `CONFIG.fort.buildings` | Seed lots on lanes / maidan (Phase 3) |
+| Maidan / croft / workshop | Authored `CONFIG.hub` well, landmarks, west farmPlots, crops, props | Same kits; rule-place later |
+| Yard fences | West-croft Kenney plank rings in `CONFIG.hub.fences` | Generator-placed rings later |
+| Crossing | River re-carve after L7 + code ribbon; no bridge mesh | Ford stamp; ship a bridge before placing one |
+| Seed | None | Add with W0 / generator |
+
+## Acceptance
+
+Basement compose is the live instance, not a generator close. Checkable when a generator or a from-scratch rebuild lands (Phase 3). Leftover basement debt that does not need `generateChunk`: market on the well maidan (not the camp meadow), lots touching lane/maidan, hub mouth vs road arrival.
+
+1. Required APs connected by the road **before** any settlement kit is placed.
+2. Fort gate (and hub mouth) sits on that road arrival; party-of-10 can walk the throat.
+3. Every izba / workshop / croft lot touches a lane or the maidan; none sit in L8 wild_fill.
+4. Houses face the lane or the well; cluster stays irregular khutir, not a street grid.
+5. River crossing, if the road crosses water, lines up with the settlement entry. Live default = ford.
+6. Combat yards and the path corridor stay clear of trees and blocking kits.
+7. Every placed brick is Tier A (public + manifest + scale-table), or a named Tier B ship landed first.
+8. Same seed + overrides → same lots. Smashed wood / party / loot are the persist set, not the house list.
+9. Strip still targets ~60 FPS desktop Chrome with party-of-10 in a busy hub ([§3.4](../design/game-design.md)).
+
+## Non-goals
+
+- Galia street grid, lagoon cities, sea walls, plaza fountains, player road-drawing.
+- Zipf megacities, village BSP metrics, 1:1 historical maps.
+- Hex / square tiles or Kenney `ground_path*` / `ground_river*` as playable ground.
+- Mixing KayKit Builder + Quaternius Village + Hexagon as co-equal hero architecture in one view.
+- New downloads this pass. Reserve kits stay in `refs/assets/` until a ship.
+
+## Related
+
+- [world-gen-contract.md](./world-gen-contract.md) — land, APs, path, stamps, L8 ecology
+- [open-world-regions.md](./open-world-regions.md) — streaming + depth stack
+- [region-palettes.md](../art/region-palettes.md) — role → shipped mesh
+- [asset-sourcing.md](../art/asset-sourcing.md) — kit family + rebuild brick tiers
+- [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2 — seat / collide
+- [docs/tech/stack-and-budgets.md](../tech/stack-and-budgets.md) §3.5 — presentation
+- [ground-and-vegetation.md](../art/ground-and-vegetation.md) — ground paint and plant cover

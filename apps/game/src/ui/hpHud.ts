@@ -1,0 +1,72 @@
+import { CONFIG } from '@peak/game-config';
+import {
+  COSSACK_RANK_LABELS,
+  DEFAULT_COSSACK_RANK,
+} from '@peak/contracts';
+
+export type HpHud = {
+  setHp: (current: number, max: number) => void;
+  /** Rank title above the bar (Kozak → Hetman). */
+  setRankLabel: (label: string) => void;
+  /** Show the regen tick only while actually regenerating. */
+  setRegenVisible: (visible: boolean) => void;
+  root: HTMLElement;
+};
+
+export function createHpHud(parent: HTMLElement): HpHud {
+  const root = document.createElement('div');
+  root.id = 'hp-hud';
+
+  const accent = document.createElement('div');
+  accent.className = 'hp-accent';
+  accent.textContent = COSSACK_RANK_LABELS[DEFAULT_COSSACK_RANK];
+
+  const row = document.createElement('div');
+  row.className = 'hp-row';
+
+  const track = document.createElement('div');
+  track.className = 'hp-bar-track';
+  const fill = document.createElement('div');
+  fill.className = 'hp-bar-fill';
+  track.appendChild(fill);
+
+  const text = document.createElement('div');
+  text.className = 'hp-text';
+  const currentEl = document.createElement('span');
+  currentEl.className = 'hp-current';
+  currentEl.textContent = '100';
+  const maxEl = document.createElement('span');
+  maxEl.className = 'hp-max';
+  maxEl.textContent = '100';
+  text.append(currentEl, document.createTextNode('/'), maxEl);
+
+  row.append(track, text);
+
+  const regen = document.createElement('div');
+  regen.className = 'hp-regen';
+  regen.textContent = `+${CONFIG.hp.regenPerSec.toFixed(0)}/s`;
+  regen.hidden = true;
+
+  root.append(accent, row, regen);
+  parent.appendChild(root);
+
+  const setHp = (current: number, max: number): void => {
+    const c = Math.max(0, Math.min(max, current));
+    const pct = max > 0 ? (c / max) * 100 : 0;
+    fill.style.width = `${pct}%`;
+    currentEl.textContent = String(Math.round(c));
+    maxEl.textContent = String(Math.round(max));
+  };
+
+  setHp(CONFIG.hp.max, CONFIG.hp.max);
+  return {
+    setHp,
+    setRankLabel(label) {
+      accent.textContent = label;
+    },
+    setRegenVisible(visible) {
+      regen.hidden = !visible;
+    },
+    root,
+  };
+}

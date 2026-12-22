@@ -1,0 +1,69 @@
+---
+description: Conventional commit message format (qoomon gist) for Peak Game
+alwaysApply: true
+---
+
+# Commit conventions
+
+Follow [Conventional Commit Messages (qoomon gist)](https://gist.github.com/qoomon/5dfcdf8eec66a051ecd85625518cfd13), aligned with [conventionalcommits.org](https://www.conventionalcommits.org/). One commit = one coherent intent; stage by chunk, not unrelated `git add -A`.
+
+## Subject format
+
+```
+<type>(<optional scope>): <description>
+```
+
+- **Description (required):** imperative, present tense (`add` not `added`); lowercase start; no trailing period.
+- **Scope (optional):** extra context — not issue IDs. Prefer Peak Game boundaries:
+
+| Scope | When |
+|-------|------|
+| `game` | `apps/game` runtime / scenes / systems |
+| `game-config` | `packages/game-config` tunables & layers |
+| `contracts` | `packages/contracts` Zod wire schemas |
+| `docs` | `docs/`, `AGENTS.md`, ADRs |
+| `art` | manifests, `refs/assets` sourcing notes (not large binaries) |
+| `build` / `ops` | turbo, CI, deploy, repo tooling |
+
+Omit scope when the change is obvious from type + description alone.
+
+## Types
+
+| Type | Use |
+|------|-----|
+| `feat` | New or changed player-facing API/UI behavior |
+| `fix` | Bugfix for prior `feat` (or regressions) |
+| `refactor` | Code structure; same behavior |
+| `perf` | Performance-only refactor |
+| `style` | Formatting / whitespace; no behavior |
+| `test` | Tests only |
+| `docs` | Documentation only |
+| `build` | Build tools, deps, version bumps |
+| `ops` | IaC, CI/CD, monitoring, backups |
+| `chore` | `.gitignore`, init, misc maintenance |
+
+Initial commit: `chore: init`. Merge/revert: default Git messages.
+
+## Body and footer (optional)
+
+Blank line after subject, then body (why / contrast with before), then footer.
+
+- Reference issues in footer: `Closes #123` (not in scope).
+- **Breaking changes:** `!` before `:` in subject (e.g. `feat(game-config)!: rename party cap key`) and footer must start with `BREAKING CHANGE:` plus explanation.
+
+## Examples (Peak Game)
+
+```
+feat(game): add barrel destructible shard pool on prop break
+fix(game): prevent ally slot compression through gate collider
+refactor(game-config): centralize destructible HP in scale-table
+docs: document M1 choke Follow acceptance in GDD
+build: bump three.js to r187 in game app
+chore: ignore refs asset payloads in gitignore
+```
+
+## Agents
+
+- Commit only when the user asks; draft messages in this format.
+- Prefer HEREDOC for multi-line commits (`git commit -m "$(cat <<'EOF' ... EOF)"`).
+- Do not use sentence-case subjects without a type prefix.

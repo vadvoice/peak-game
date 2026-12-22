@@ -1,26 +1,53 @@
-# Peak Game — Project Instructions
+# Volya — Project Instructions
 
-## Current Phase
+Short entry point for agents. Doc map and where each kind of fact lives: [docs/README.md](docs/README.md). Dated history: [docs/log/phase-log.md](docs/log/phase-log.md).
 
-- **Architecture prep complete:** docs locked, vendor kits by role under `refs/assets/` (gitignored payloads), `game/src/*` module stubs ready.
-- **Next:** Scaffold Vite + three.js r187 + Rapier in `game/` per `docs/architecture/STAGE-1-READY.md` and `docs/game-design-and-tech.md` §4.
+## Start here
+
+- **Dev pads:** `/` = strip · `/arena.html` = fight practice (default hero melee) · `/lab.html` = destruction / env experiments (default destruction; `?scene=stress` for the 100-oak test). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
+- **Feature status:** [docs/GDD.md](docs/GDD.md). **Stage scope and acceptance:** [docs/stages.md](docs/stages.md).
+- **Glossary** (Hetman vs Kozak, orders, archetypes): [docs/GLOSSARY.md](docs/GLOSSARY.md).
+
+## Current state
+
+One line per system. The rule or tuning lives in the linked doc; the dated detail lives in the phase log. "Playtest pending" = built, not yet confirmed on a host machine.
+
+| System | State | Read |
+| --- | --- | --- |
+| Stages 1, 2b closed; 2 and 2c playable | Stage 2 acceptance pending playtest | [stages](docs/stages.md) |
+| Hetman locomotion, dash, jump, gestures | Shipped; tuning from host playtest | [game-design](docs/design/game-design.md), [feel](docs/design/feel.md) §1.7, §1.10–1.11 |
+| Hero melee combo graph, plant, smear | Shipped; weighted hits (fight feel stage 1) playtest pending | [main-hero matrix](docs/animation/main-hero-animation-matrix.md), [feel](docs/design/feel.md) §1.6 |
+| Combat Hopak kicks, juice, combat text | Chunks 1–3 shipped; playtest pending | [combat tuning](packages/game-config/src/CombatConfig.ts), [feel](docs/design/feel.md) §1.6 |
+| Squad orders, roles, allies, animation | Shipped; command smoothness playtest pending | [ally matrix](docs/animation/ally-animation-matrix.md), [stages](docs/stages.md) §4.5 |
+| Hostiles: archetypes, fort duty, fort yard | Shipped | [archetypes](docs/systems/hostile-archetype-matrix.md), [duty](docs/systems/hostile-duty-rules.md) |
+| World: strip, hub, khutir, solids, breakables | Shipped | [stages](docs/stages.md) §4.4–4.8, [physics](docs/systems/physics-and-navigation-rules.md) |
+| Fauna (forest band, hub livestock) | Shipped | [fauna](docs/systems/fauna-behaviour-rules.md) |
+| Destruction lab: stress scene, kegs, rubble, chips | Lab only; host playtest pending | [destruction pilot](docs/destruction/pilot.md) |
+| Loot chests, interact prompt, title shell | Shipped | [interact](docs/systems/interact-prompt-rules.md), [design](docs/design/game-design.md) §1.8–1.9 |
+| Lighting, grade, day/night | Shipped; look-core playtest pending | [lighting](docs/art/lighting-and-atmosphere.md) |
+| Quality locks: animation, ground, settlements | Locks; runtime uplift pending where noted | [animation](docs/animation/animation-principles.md), [ground](docs/art/ground-and-vegetation.md), [settlements](docs/architecture/settlement-build-rules.md) |
+| Open-world regions, world-gen contract | Designed; generator later | [regions](docs/architecture/open-world-regions.md), [world-gen](docs/architecture/world-gen-contract.md) |
+| Multiplayer | Planned after single-player fun | [future-multiplayer](docs/architecture/future-multiplayer.md) |
+| Agent art / visual skills | Out-of-band tools; runtime is the browser tab only | [model pipeline](docs/art/model-creation-pipeline.md) |
 
 ## Repository Layout
 
-- `game/` — Exclusive runnable browser app. Never put `package.json` at repo root.
-- `docs/vision.md` — North star.
-- `docs/GDD.md` — One-page GDD (expand with `game-docs` when core loop exists).
-- `docs/game-design-and-tech.md` — Full design + tech + Stage 1 acceptance.
-- `docs/decisions/` — ADRs (`ADR-000` layout, `ADR-001` stack, `ADR-002` internal play-feel reference).
-- `docs/art/` — Art brief, sourcing, `asset-manifest.json`.
-- `docs/architecture/` — Implementation readiness checklists.
-- `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `game/` selectively.
-- `refs/inspiration/` — Mood art + local play captures (not runtime; see ADR-002).
+- Root — pnpm workspace + Turborepo orchestration only (`package.json`, `pnpm-workspace.yaml`, `turbo.json`). No runtime source here.
+- `apps/game/` — Runnable browser game (`@peak/game`). Entries: `index.html` (strip), `arena.html` (fight), `lab.html` (destruction/env). Future: `apps/api`.
+- `packages/` — Shared libraries: `@peak/game-config` (tunables / types / layers), `@peak/contracts` (Zod wire/API schemas), `@peak/typescript-config` (tooling).
+- `docs/` — Documentation. Start at [docs/README.md](docs/README.md).
+- `.agents/skills/` — Game router + `threejs-*`, `create-game-assets`, `dream-loop`, `mcp-for-blender`, `trellis-2` (canonical). `.claude/skills/*` = symlinks into `.agents/skills/` for Claude/Cursor.
+- `refs/assets/` — Third-party kits by role (`characters/`, `animations/`, `environment/`, `nature/`, `props/`); payloads gitignored — restore via `refs/assets/README.md`; copy into `apps/game/` selectively.
+- `refs/inspiration/` — Mood art + local play captures (not runtime; see [ADR-002](docs/decisions/ADR-002-play-feel-reference.md)).
 
 ## Core Rules
 
-1. **Context7:** Read pinned versions from `docs/decisions/ADR-001-tech-stack.md` before querying library docs.
-2. **Asset provenance:** Every shipped visual/audio/font in `game/` needs a `docs/art/asset-manifest.json` row.
+1. **Context7:** Read pinned versions from [ADR-001](docs/decisions/ADR-001-tech-stack.md) before querying library docs.
+2. **Asset provenance:** Every shipped visual/audio/font in `apps/game/` needs a row in [`docs/art/asset-manifest.json`](docs/art/asset-manifest.json).
 3. **Minimal scope:** Stage 1 = Hetman move/jump + follow camera + foggy greybox + knockback + HP UI (**Arsenal SC** primary, **Monomakh** accents). No squad AI yet.
-4. **Skills:** Use `awesome-gamedev-agent-skills` via router; prefer `threejs-*` + `prototype-fast`.
-5. **Party / camera:** Max 10 including Hetman; camera-relative WASD; high follow cam per `docs/game-design-and-tech.md` §1.5 and ADR-002.
+4. **Skills:** Load `router` first; then `threejs-*` + `prototype-fast` for runtime work. Art factory: `create-game-assets`, `mcp-for-blender`, `trellis-2`, `dream-loop` per [model-creation-pipeline](docs/art/model-creation-pipeline.md).
+5. **Party / camera:** Max 10 including Hetman (`CONFIG.party` in `@peak/game-config`); camera-relative WASD; high follow cam per [game-design](docs/design/game-design.md) §1.5 and [ADR-002](docs/decisions/ADR-002-play-feel-reference.md).
+6. **Packages vs apps:** Reusable types/constants/config → `packages/*`; Zod boundary schemas → `@peak/contracts`; engine glue → `apps/*`. Edit gameplay tunables only in `packages/game-config/src/config.ts` (see `.claude/rules/packages.md`).
+7. **Visual scale juice:** After `fitHeight*` / `placeProp`, capture `rest = captureRestScale(root)`; squash/stretch = multiply from `rest`, restore with `copy(rest)` — never hard-code `(1,1,1)` ([ADR-003](docs/decisions/ADR-003-visual-scale-juice.md)).
+8. **Prop seating:** Solids use `mountSolid` / `solidify` on the strip `HeightSampler`. Rock `embed` = pitch when long + centroid neighborhood plant (not full-AABB max-lift); keep rock scale near `world.rockHeight` — see `.cursor/rules/prop-seating.mdc` and [physics](docs/systems/physics-and-navigation-rules.md) §2.
+9. **Docs upkeep:** Change rules in the system doc, status in the phase log, and the row above when a system's state changes. Never copy a tunable number into a doc; name the `CONFIG` / `COMBAT_TUNING` key instead. See `.claude/rules/docs-and-design.md`.

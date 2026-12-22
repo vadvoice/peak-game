@@ -71,7 +71,7 @@ one production tool inside a controlled pipeline, never as proof that an asset i
 | True pixel art | Use generated work as a draft; enforce grid, palette, clusters, and frames with pixel tools |
 | Tileable surface or tileset | Produce a small family; repair seams; test repeated 3×3 before approval |
 | UI art or icons | Keep text and interaction code-native; prefer SVG/vector for simple geometric symbols |
-| 3D model or material | Use concepts as reference; author/clean in a DCC; validate topology, UVs, scale, pivots, and LODs |
+| 3D model or material | Sheet → Meshy or `trellis-2` draft → Blender (`mcp-for-blender` or `blender-cli.sh`); see `docs/art/model-creation-pipeline.md` |
 | No generation/edit tool is available | Build the brief and manifest; source licensed assets or keep explicit greybox placeholders |
 | Audio asset | Route sound implementation and mixing to `audio-design`; still track source/license in the manifest |
 

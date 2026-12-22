@@ -77,7 +77,7 @@
 ### Shapes, Proportions & Silhouettes
 
 - Characters: **squat, large-head, thick limbs**, strong readability at game distance
-- Environment: soft rolling hills, organic tree masses, big readable shapes over fine twig noise
+- Environment: soft rolling hills, organic tree masses, big readable shapes over fine twig noise. Ground reads as tactile autumn earth and grass ([ground-and-vegetation.md](./ground-and-vegetation.md)), not a bald fill.
 - Scale: player can feel small in the world; close-ups still use squat heroic proportions
 - Silhouette first: cloak/fur shoulder, sash, oseledets or hat, saber line — readable against fog or backlight; warm **orange** on horn, campfire, or key prop (not required as backpack)
 
@@ -85,7 +85,7 @@
 
 - **No hard black outlines** — form from value and color
 - Medium: **stylized 3D** with soft volumes and tactile materials (wool, leather, parchment, wood)
-- Grain / atmospheric haze allowed; avoid glossy chrome PBR and photoreal pore maps
+- Grain / atmospheric haze allowed; avoid glossy chrome PBR and photoreal pore maps. Ground grain is stylized paint + one detail tile, not a photoreal splat.
 - Detail hierarchy: face / key props densest; distant environment simplified by fog
 
 ### Composition & Camera
@@ -93,6 +93,14 @@
 - Exploration framing: third-person / over-shoulder with atmospheric depth (inspired by `world.jpeg`)
 - Depth cues: dark foreground frames → lit midground → faded amber distance
 - Visual hierarchy: glow / face / accent cloth → character silhouette → environment masses
+
+### Title / start still
+
+- **Brand:** Volya — Monomakh wordmark; Arsenal tagline on the shell (not baked into plates)
+- **Role:** DOM title full-bleed key art (`apps/game/public/ui/title/campfire-hetman.webp`) — quiet campfire rest before the road; OG crop `og-volya.webp` (1200×630, no text)
+- **Keep:** Solitary Hetman by fire; warm amber night (never cold blue default); squat heroic silhouette; authentic sash / cloak / shablya read; orange fire accent
+- **Ignore:** Photoreal pores; cartoon propaganda mascot kit; logos/text in the plate; third-party game names in prompts or UI copy
+- **Motion (DOM):** Still is source of truth — CSS only. ~80s drift toward campfire/Hetman (`transform-origin` ~50% 55%); embers rise from hearth hotspot (crimson/gold palette, not stock orange). Respect `prefers-reduced-motion` (no drift, no sparks).
 
 ---
 
@@ -107,20 +115,32 @@
 
 - Default every new UI string to Arsenal SC.
 - Reserve Monomakh for short accent text — not long paragraphs.
-- Stage fonts under `game/public/fonts/`; record both in `docs/art/asset-manifest.json`.
+- Stage fonts under `apps/game/public/fonts/`; record both in `docs/art/asset-manifest.json`.
 
 ---
+
+## Runtime lighting (engine)
+
+Implemented stack (tunables, tuning): [lighting-and-atmosphere.md](./lighting-and-atmosphere.md).
+
+## Runtime motion (engine)
+
+Quality lock (playback, timing, cheap-vs-directed): [animation-principles.md](../animation/animation-principles.md) — mapped from local play ref `animation principles.mp4`. Clip bindings stay in the KayKit matrices. Motion starts with ease, anticipation, and follow-through; light and sound stage the pose after the gait reads.
+
+- Silhouettes must stay readable from the high follow cam: strong coils, clear apex, settle after the stop.
+- Squash & stretch live on `visualRoot` from rest scale ([ADR-003](../decisions/ADR-003-visual-scale-juice.md)).
+- Hostiles telegraph longer than the main hero; allies keep legs live under upper-body combat.
 
 ## Technical Frame
 
 - **2D / 3D:** Stylized 3D
 - **Target Resolution / Aspect:** Browser desktop-first (exact res TBD at scaffold)
-- **Camera / View:** Third-person exploration baseline (high follow — see `docs/game-design-and-tech.md` §1.5)
+- **Camera / View:** Third-person exploration baseline (high follow — see `docs/design/game-design.md` §1.5)
 - **Filtering / Scale:** Soft stylized (not pixel-art nearest-neighbor)
 - **Engine / Import Notes:** Vite + TypeScript + three.js r187 + Rapier — `docs/decisions/ADR-001-tech-stack.md`
 
 ## Production Notes
 
 - Every shipped visual/audio asset must be listed in `docs/art/asset-manifest.json` (source, license, AI disclosure).
-- Inspiration files stay in `refs/` or `docs/references/`; never import them into `game/`.
+- Inspiration files stay in `refs/` or `docs/references/`; never import them into `apps/game/`.
 - Lore / world description arrives next — use this brief to fill visual gaps only; do not invent conflicting lore here.

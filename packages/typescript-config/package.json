@@ -1,0 +1,10 @@
+{
+  "name": "@peak/typescript-config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "exports": {
+    "./base.json": "./base.json",
+    "./vite.json": "./vite.json"
+  }
+}

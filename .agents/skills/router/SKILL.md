@@ -100,8 +100,8 @@ After the engine, read the request for task signals (three **additive** categori
   `tower-defense`, `card-game`, `visual-novel`, `survival-crafting`, `puzzle`. Triggered by genre
   words or a reference game ("make a roguelike", "Celeste-like", "deckbuilder").
 - **workflows** (process/shipping): `game-jam`, `prototype-fast`, `steam-publish`,
-  `itch-publish`, `game-docs`. Triggered by process words ("publish on Steam", "is this fun",
-  "48-hour jam", "draft a GDD"). Add `game-docs` only when the user asks for docs or the project
+  `itch-publish`, `game-docs`, `dream-loop`. Triggered by process words ("publish on Steam", "is this fun",
+  "48-hour jam", "draft a GDD", "dream loop", "match this screenshot", "graphics demo fidelity"). Add `game-docs` only when the user asks for docs or the project
   already has a GDD; a plain "make a game" or "add a feature" does not pull it in.
 
 File signals sharpen this: `*.yarn`/`*.ink` → `dialogue-systems`/`visual-novel`; `*.rpy` →
@@ -144,7 +144,7 @@ File signals sharpen this: `*.yarn`/`*.ink` → `dialogue-systems`/`visual-novel
 
 | Concept (`says:`) | Discipline skill | Pairs with (engine API) |
 |-------------------|------------------|-------------------------|
-| art direction, game assets, sprites, tilesets, textures, icons, AI-generated art | `create-game-assets` | engine importer/rendering skill; `imagegen` when available |
+| art direction, game assets, sprites, tilesets, textures, icons, AI-generated art | `create-game-assets` | engine importer/rendering skill; `imagegen` when available; `trellis-2` / `mcp-for-blender` for 3D draft + DCC |
 | enemy AI, FSM, patrol/chase, steering, A* pathfinding, perception | `game-ai` | `unity-navmesh` / `unreal-behavior-trees` / Godot nav |
 | behavior tree code, blackboard, decorator, selector/sequence, utility AI, response curve | `ai-behavior-trees-utility-ai` | `unreal-behavior-trees` for UE assets (BT, EQS, StateTree) |
 | procedural generation, seed, dungeon generator, WFC, noise terrain, loot tables | `procedural-gen` | engine tilemap/grid skill |
@@ -221,7 +221,8 @@ the engine skill together, then only the disciplines the request needs.
 `game-jam` (jam, 48-hour, Ludum Dare/GMTK, "what do we cut") · `prototype-fast` ("prototype
 this", "is this fun", greybox a mechanic) · `steam-publish` (SteamPipe uploads, depots, store
 review; `steam_appid.txt`) · `itch-publish` (itch.io, butler; `.itch.toml`) · `game-docs` (GDD,
-feature design note, sync the GDD; only when asked or an existing GDD). Steamworks SDK calls
+feature design note, sync the GDD; only when asked or an existing GDD) · `dream-loop` (target
+screenshot + critic loop on the live build; Peak overlay in skill). Steamworks SDK calls
 in game code (achievements, overlay, lobbies) have no skill: point to the engine binding
 (GodotSteam, Steamworks.NET or Facepunch.Steamworks, Online Subsystem Steam) and say so.
 
@@ -239,6 +240,7 @@ Some engine vendors ship their own agent skills or editor connections. When the 
 | Roblox Studio agent plugin or Studio MCP | a `roblox-get-started` skill, Studio tools such as `list_roblox_studios` or `execute_luau`, a Studio `skill` tool |
 | Epic's Unreal plugin | an `unreal-mcp` skill or Unreal editor tools |
 | OpenAI's `game-studio` plugin | skills such as `game-studio`, `phaser-2d-game`, `three-webgl-game`, `react-three-fiber-game` |
+| Blender MCP (`mcp-for-blender`) | MCP tools from namespace `blender` / `uvx mcp-for-blender`; read skill `mcp-for-blender` |
 
 - **Theirs:** live-editor actions — create or change scenes and assets, run, play-test,
   profile, capture — and topics we do not cover (for example Unity UI Toolkit, URP, IAP and

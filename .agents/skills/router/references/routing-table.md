@@ -106,7 +106,9 @@ When two skills both match, the router's ownership table (§3c) decides who lead
 
 | Concept skill | `says:` triggers | Pairs with (engine API skill) |
 |---------------|------------------|-------------------------------|
-| `create-game-assets` | art direction, style guide, sprite/sprite sheet, pixel art, tileset art, texture, icon, AI-generated art, fake transparency, Steam AI disclosure | engine importer/rendering skill; installed `imagegen` for raster generation when available |
+| `create-game-assets` | art direction, style guide, sprite/sprite sheet, pixel art, tileset art, texture, icon, AI-generated art, fake transparency, Steam AI disclosure | engine importer/rendering skill; installed `imagegen` for raster generation when available; `trellis-2` (image-to-3D draft) + `mcp-for-blender` (live DCC) before ship gates |
+| `trellis-2` | TRELLIS, image-to-3D, microsoft trellis, PBR GLB draft, GPU mesh generation | `create-game-assets` + `mcp-for-blender` or `blender-cli.sh` cleanup; `threejs-gltf-loading` |
+| `mcp-for-blender` | Blender MCP, prompt model in Blender, live scene edit, export from Blender | `create-game-assets`; Peak batch scripts for repeatable cleanup — [model-creation-pipeline.md](../../../../docs/art/model-creation-pipeline.md) |
 | `game-ai` | enemy/NPC AI, FSM/state machine, patrol and chase, steering, A* pathfinding, perception ("sees through walls"), stuck on corners, FSM vs BT vs utility vs GOAP choice | `unity-navmesh` / `unreal-behavior-trees` / Godot nav (`godot-nodes-scenes` + `godot-physics`) |
 | `ai-behavior-trees-utility-ai` | behavior tree code (engine-neutral), blackboard, reactive composites, selector/sequence/parallel, decorator, utility AI, response curve, consideration, AI restarts its action every frame or flip-flops | `game-ai` (model choice) / `unreal-behavior-trees` (UE BT, EQS, StateTree assets) |
 | `procedural-gen` | procedural generation, seeded RNG, dungeon generator, rooms and corridors, BSP, cellular caves, wave function collapse (WFC), Perlin/simplex noise terrain, loot tables, same seed gives different maps | engine tilemap/grid: `godot-tilemap` / `unity-tilemap-2d` / `godot-3d-essentials` |
@@ -149,6 +151,7 @@ gives no detail.
 | `steam-publish` | publish on Steam, SteamPipe, depots, `app_build` `.vdf`, `steamcmd` upload, ContentBuilder, beta branch, SetLive, store review, Coming Soon, Steam Deck Verified, "Failed to get application info"; `steam_appid.txt` |
 | `itch-publish` | upload to itch, `butler push`, channels, HTML5 game downloads instead of playing, blank or 403 web build, "invalid target", `--userversion`; `.itch.toml` |
 | `game-docs` | GDD, game design doc, spec out / write up a feature, update or sync the GDD or design docs, record a design decision, split a GDD into features; an existing GDD (`GDD.md`, `features/*/design.md`). Only when asked for docs or a GDD already exists, never for a plain "make a game" |
+| `dream-loop` | dream loop, match target screenshot, critic loop, graphics demo fidelity, impressive visuals autonomous iteration; `.dream-loop/` | `threejs-materials-lighting` + `threejs-scene-setup`; Peak `references/peak-volya.md`; optional `mcp-for-blender` / `trellis-2` for new meshes |
 
 ## Keyword traps with no owner
 

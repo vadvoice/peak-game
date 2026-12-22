@@ -1,0 +1,77 @@
+{
+  "id": "barrel",
+  "intactAsset": "/models/props/Barrel.gltf",
+  "chunksAsset": "/models/destruction/barrel_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.30007,
+        0.08082,
+        0.30007
+      ],
+      "localPosition": [
+        0.0,
+        0.82058,
+        -0.0
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.17451,
+        0.36816,
+        0.17451
+      ],
+      "localPosition": [
+        0.17451,
+        0.3716,
+        -0.17451
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.17451,
+        0.36816,
+        0.17451
+      ],
+      "localPosition": [
+        -0.17451,
+        0.3716,
+        -0.17451
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.17451,
+        0.36816,
+        0.17451
+      ],
+      "localPosition": [
+        -0.17451,
+        0.3716,
+        0.17451
+      ]
+    },
+    {
+      "id": "chunk_04",
+      "node": "chunk_04",
+      "halfExtents": [
+        0.17451,
+        0.36816,
+        0.17451
+      ],
+      "localPosition": [
+        0.17451,
+        0.3716,
+        0.17451
+      ]
+    }
+  ]
+}

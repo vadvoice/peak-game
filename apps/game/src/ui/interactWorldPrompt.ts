@@ -1,0 +1,87 @@
+import * as THREE from 'three';
+
+/** World-space Y offsets above interactable roots (m). */
+export const INTERACT_ANCHOR_PICKUP_Y = 0.35;
+export const INTERACT_ANCHOR_CHEST_Y = 0.85;
+export const INTERACT_ANCHOR_VILLAGER_Y = 1.65;
+
+const EDGE_PAD = 0.08;
+
+export type InteractWorldPrompt = {
+  setAnchor: (x: number, y: number, z: number) => void;
+  clearAnchor: () => void;
+  /** Project anchor to screen; call after camera move each frame. */
+  layout: (camera: THREE.Camera, canvas: HTMLCanvasElement) => void;
+  pulse: () => void;
+};
+
+export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPrompt {
+  const root = document.createElement('div');
+  root.id = 'interact-world-prompt';
+  root.className = 'interact-world-prompt';
+  root.setAttribute('role', 'img');
+  root.setAttribute('aria-label', 'Press E to interact');
+  root.hidden = true;
+
+  const key = document.createElement('span');
+  key.className = 'interact-world-prompt-key';
+  key.textContent = 'E';
+  root.append(key);
+  parent.appendChild(root);
+
+  const world = new THREE.Vector3();
+  const ndc = new THREE.Vector3();
+  let hasAnchor = false;
+
+  const setAnchor = (x: number, y: number, z: number): void => {
+    world.set(x, y, z);
+    hasAnchor = true;
+  };
+
+  const clearAnchor = (): void => {
+    hasAnchor = false;
+    root.hidden = true;
+  };
+
+  const layout = (camera: THREE.Camera, canvas: HTMLCanvasElement): void => {
+    if (!hasAnchor) {
+      root.hidden = true;
+      return;
+    }
+
+    camera.updateMatrixWorld();
+    ndc.copy(world).project(camera);
+    if (ndc.z > 1 || ndc.z < -1) {
+      root.hidden = true;
+      return;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const px = rect.left + ((ndc.x + 1) / 2) * rect.width;
+    const py = rect.top + ((1 - ndc.y) / 2) * rect.height;
+
+    const padX = rect.width * EDGE_PAD;
+    const padY = rect.height * EDGE_PAD;
+    if (
+      px < rect.left + padX ||
+      px > rect.right - padX ||
+      py < rect.top + padY ||
+      py > rect.bottom - padY
+    ) {
+      root.hidden = true;
+      return;
+    }
+
+    root.hidden = false;
+    root.style.left = `${px}px`;
+    root.style.top = `${py}px`;
+  };
+
+  const pulse = (): void => {
+    root.classList.remove('is-pulse');
+    void root.offsetWidth;
+    root.classList.add('is-pulse');
+  };
+
+  return { setAnchor, clearAnchor, layout, pulse };
+}

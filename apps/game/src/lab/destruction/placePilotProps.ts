@@ -1,0 +1,344 @@
+import * as THREE from 'three';
+import {
+  CONFIG,
+  SCALE_TABLE,
+  targetHeightFor,
+  type SupportGraphJson,
+} from '@peak/game-config';
+import {
+  cloneGltfScene,
+  enableShadows,
+  loadGltf,
+  placeProp,
+} from '../../assets/loadGltf';
+import {
+  NO_HIT,
+  type Damageable,
+  type HitResult,
+  type MeleeHit,
+  type SmashBounds,
+} from '../../combat/melee';
+import { PropRock } from '../../feel/propRock';
+import { groups, Layers } from '../../physics/layers';
+import type { PhysicsWorld } from '../../physics/world';
+import { shareTintedMaterial } from '../../units/weapon';
+import { blast, createChaosBudget } from '../../world/chaosBudget';
+import { createChipField, type ChipKind } from '../../world/chipField';
+import { createCollapseWall } from '../../world/collapseWall';
+import type { DebrisPool } from '../../world/debrisPool';
+import {
+  createFellTree,
+  updateFellTrees,
+  type FellTreeJuiceDeps,
+} from '../../world/fellTree';
+import { supportContact, worldVisibleBounds } from '../../world/seatBounds';
+import { addSeatedCollider, solidify } from '../../world/seatSolid';
+import {
+  createShatterProp,
+  loadBarrelShatterAssets,
+} from '../../world/shatterProp';
+import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
+import type { LabPoint, LabSceneConfig } from '../config';
+
+const FLAT = { sampleHeight: () => 0 };
+const _smashBox = new THREE.Box3();
+/** Fallen canopy centre, measured from the trunk. */
+const CANOPY_REACH_M = 3;
+
+export type ShatterBarrel = Damageable & {
+  readonly root: THREE.Object3D;
+  readonly maxHp: number;
+  update: (dt: number) => void;
+  reset: () => void;
+};
+
+export type DestructionPilotHandles = {
+  update: (dt: number, viewerX: number, viewerZ: number) => void;
+  /** Queue a killing blow on every prop through the shared budget. */
+  breakAll: () => void;
+  pushCombatTargets: (out: Damageable[]) => void;
+  reset: () => void;
+};
+
+export type PlacePilotPropsOptions = {
+  layout: Pick<LabSceneConfig, 'oaks' | 'barrels' | 'kegs' | 'walls'>;
+  debris: DebrisPool;
+  juice: FellTreeJuiceDeps;
+  onBlast: (x: number, z: number) => void;
+};
+
+/** Oaks, shatter barrels and collapse walls at the scene's layout points. */
+export async function placePilotProps(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  opts: PlacePilotPropsOptions,
+): Promise<DestructionPilotHandles> {
+  const { layout, debris, juice, onBlast } = opts;
+  const budget = createChaosBudget();
+  const chips = createChipField(scene);
+  const fuses: { x: number; z: number; sec: number }[] = [];
+
+  /** Every spawned chunk sheds chips; far ones shed only chips. */
+  const debrisWithChips = (kind: ChipKind, perChunk: number): DebrisPool => ({
+    ...debris,
+    spawnAuthoredChunks(chunks) {
+      for (const c of chunks) {
+        const len = Math.hypot(c.impulseX, c.impulseZ) || 1;
+        chips.emit(kind, c.x, c.y, c.z, c.impulseX / len, c.impulseZ / len, perChunk);
+      }
+      return debris.spawnAuthoredChunks(chunks.filter((c) => !budget.isFar(c.x, c.z)));
+    },
+  });
+  const woodDebris = debrisWithChips('wood', 6);
+  const stoneDebris = debrisWithChips('stone', 12);
+  const oakJuice: FellTreeJuiceDeps = {
+    ...juice,
+    onLand(info) {
+      juice.onLand?.(info);
+      const { x, z, dirX, dirZ } = info;
+      chips.emit('leaf', x + dirX * CANOPY_REACH_M, 0.8, z + dirZ * CANOPY_REACH_M, dirX, dirZ, 24);
+    },
+  };
+  const root = new THREE.Group();
+  root.name = 'destructionPilotProps';
+  scene.add(root);
+
+  const graph = await fetch('/data/destruction/wall.support.json').then((r) => {
+    if (!r.ok) throw new Error(`wall.support.json ${r.status}`);
+    return r.json() as Promise<SupportGraphJson>;
+  });
+  const [oaks, barrels, kegs, walls] = await Promise.all([
+    Promise.all(
+      layout.oaks.map(({ x, z }) =>
+        createFellTree({ physics, parent: root, x, z, debris, juice: oakJuice }),
+      ),
+    ),
+    Promise.all(
+      layout.barrels.map((at) => placeShatterBarrel(physics, root, woodDebris, at)),
+    ),
+    Promise.all(
+      layout.kegs.map((at) =>
+        placeShatterBarrel(physics, root, woodDebris, at, (x, z) => {
+          onBlast(x, z);
+          fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
+        }),
+      ),
+    ),
+    Promise.all(
+      layout.walls.map(({ x, z }) =>
+        createCollapseWall({
+          physics,
+          parent: root,
+          graph,
+          debris: stoneDebris,
+          origin: { x, y: 0, z },
+          takeSlot: budget.takeSlot,
+        }),
+      ),
+    ),
+  ]);
+
+  const pushCombatTargets = (out: Damageable[]): void => {
+    for (const oak of oaks) if (oak.alive) out.push(oak);
+    for (const barrel of barrels) if (barrel.alive) out.push(barrel);
+    for (const keg of kegs) if (keg.alive) out.push(keg);
+    for (const wall of walls) wall.pushCombatTargets(out);
+  };
+  const aliveTargets = (): Damageable[] => {
+    const out: Damageable[] = [];
+    pushCombatTargets(out);
+    return out;
+  };
+
+  return {
+    update(dt, viewerX, viewerZ) {
+      for (const fuse of fuses) fuse.sec -= dt;
+      while (fuses.length > 0 && fuses[0]!.sec <= 0) {
+        const { x, z } = fuses.shift()!;
+        blast(budget, aliveTargets(), x, z);
+      }
+      budget.update(dt, viewerX, viewerZ);
+      updateFellTrees(oaks, dt);
+      for (const barrel of barrels) barrel.update(dt);
+      for (const keg of kegs) keg.update(dt);
+      for (const wall of walls) wall.update(dt);
+      chips.update(dt);
+    },
+    breakAll() {
+      const hit = { damage: Infinity, dirX: 0, dirZ: -1, impulse: 6, stagger: false };
+      for (const t of aliveTargets()) {
+        const { x, z } = t.position();
+        budget.request(x, z, () => t.takeHit(hit), () => t.alive);
+      }
+    },
+    pushCombatTargets,
+    reset() {
+      // Caller clears debris first; then restore every prop.
+      budget.clear();
+      fuses.length = 0;
+      chips.clear();
+      for (const oak of oaks) oak.reset();
+      for (const barrel of barrels) barrel.reset();
+      for (const keg of kegs) keg.reset();
+      for (const wall of walls) wall.reset();
+    },
+  };
+}
+
+async function placeShatterBarrel(
+  physics: PhysicsWorld,
+  parent: THREE.Object3D,
+  debris: DebrisPool,
+  at: LabPoint,
+  /** Makes it an explosive keg (painted red). */
+  onBreak?: (x: number, z: number) => void,
+): Promise<ShatterBarrel> {
+  const entry = SCALE_TABLE.colliders['prop-destruction-barrel'];
+  if (!entry?.destructible || !(entry.hp! > 0)) {
+    throw new Error('prop-destruction-barrel missing or not destructible');
+  }
+
+  const [barrelGltf, assets] = await Promise.all([
+    loadGltf('/models/props/Barrel.gltf'),
+    loadBarrelShatterAssets(),
+  ]);
+
+  const intact = cloneGltfScene(barrelGltf.scene);
+  enableShadows(intact);
+  placeProp(intact, {
+    targetHeight: targetHeightFor('shipped-barrel', CONFIG.world),
+  });
+  intact.position.x += at.x;
+  intact.position.z += at.z;
+  parent.add(intact);
+
+  let tracked: TrackedCollider | null = solidify(
+    physics,
+    intact,
+    FLAT,
+    Layers.PROP,
+  );
+
+  const shatter = createShatterProp({
+    debris,
+    intact,
+    chunkSet: assets.chunkSet,
+    chunksRoot: assets.chunksRoot,
+  });
+
+  worldVisibleBounds(intact, _smashBox);
+  const smash: SmashBounds = _smashBox.isEmpty()
+    ? {
+        minX: intact.position.x - 0.3,
+        maxX: intact.position.x + 0.3,
+        minY: 0,
+        maxY: 1,
+        minZ: intact.position.z - 0.3,
+        maxZ: intact.position.z + 0.3,
+      }
+    : {
+        minX: _smashBox.min.x,
+        maxX: _smashBox.max.x,
+        minY: _smashBox.min.y,
+        maxY: _smashBox.max.y,
+        minZ: _smashBox.min.z,
+        maxZ: _smashBox.max.z,
+      };
+  const smashCenter = {
+    x: (smash.minX + smash.maxX) * 0.5,
+    y: (smash.minY + smash.maxY) * 0.5,
+    z: (smash.minZ + smash.maxZ) * 0.5,
+  };
+
+  const tune = CONFIG.destructionPilot.rock;
+  const rock = new PropRock(intact, tune.barrel, (supportContact(intact)?.span ?? 0) * 0.5);
+  /** Total shove since the last reset. */
+  let movedX = 0;
+  let movedZ = 0;
+
+  const moveBy = (dx: number, dz: number): void => {
+    movedX += dx;
+    movedZ += dz;
+    rock.shift(dx, dz);
+    smash.minX += dx;
+    smash.maxX += dx;
+    smash.minZ += dz;
+    smash.maxZ += dz;
+    smashCenter.x += dx;
+    smashCenter.z += dz;
+    if (!tracked) return;
+    const t = tracked.body.translation();
+    tracked.body.setTranslation({ x: t.x + dx, y: t.y, z: t.z + dz }, false);
+  };
+
+  /** Shove along the blow unless a prop or character already stands there. */
+  const shove = (dirX: number, dirZ: number): void => {
+    if (!tracked) return;
+    const { collider } = tracked;
+    const dx = dirX * tune.barrelSlideM;
+    const dz = dirZ * tune.barrelSlideM;
+    const c = collider.translation();
+    const blocked = physics.world.intersectionWithShape(
+      { x: c.x + dx, y: c.y, z: c.z + dz },
+      collider.rotation(),
+      collider.shape,
+      undefined,
+      groups(Layers.PROP, Layers.PROP | Layers.PLAYER),
+      collider,
+    );
+    if (!blocked) moveBy(dx, dz);
+  };
+
+  const maxHp = entry.hp!;
+  let hp = maxHp;
+  let alive = true;
+  const flashMaterials = shareTintedMaterial(intact, 0.1);
+  if (onBreak) for (const m of flashMaterials) m.color.set(0xd8301c);
+
+  const barrel: ShatterBarrel = {
+    team: 'neutral',
+    root: intact,
+    maxHp,
+    flashMaterials:
+      flashMaterials.length > 0
+        ? flashMaterials
+        : [new THREE.MeshStandardMaterial({ color: 0x8b6914 })],
+    get alive() {
+      return alive;
+    },
+    position: () => smashCenter,
+    smashBounds: () => (alive ? smash : null),
+    takeHit(hit: MeleeHit): HitResult {
+      if (hit.damage <= 0 || !alive) return NO_HIT;
+      hp = Math.max(0, hp - hit.damage);
+      if (hp > 0) {
+        rock.kick(hit.dirX, hit.dirZ);
+        shove(hit.dirX, hit.dirZ);
+        return { hit: true, killed: false };
+      }
+      alive = false;
+      hp = 0;
+      if (tracked) {
+        removePropBody(physics, tracked.body);
+        tracked = null;
+      }
+      shatter.shatter(hit.dirX, hit.dirZ, hit.impulse);
+      onBreak?.(smashCenter.x, smashCenter.z);
+      return { hit: true, killed: true, propBreak: true };
+    },
+    update: (dt) => rock.update(dt),
+    reset() {
+      shatter.reset();
+      moveBy(-movedX, -movedZ);
+      rock.settle();
+      hp = maxHp;
+      alive = true;
+      intact.visible = true;
+      if (!tracked) {
+        tracked = addSeatedCollider(physics, intact, Layers.PROP);
+      }
+    },
+  };
+
+  return barrel;
+}

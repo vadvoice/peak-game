@@ -14,6 +14,20 @@
     "notes": "Primary hero/squad bodies. Kit payload gitignored; restore via refs/assets/README.md."
   },
   {
+    "id": "quaternius-ultimate-animated-animals",
+    "path": "refs/assets/characters/Quaternius_Ultimate_Animated_Animals/",
+    "role": "fauna",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animal Pack",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest fauna source kit (Deer/Stag/Fox shipped). Payload gitignored; restore via refs/assets/README.md."
+  },
+  {
     "id": "kaykit-character-animations-1.1",
     "path": "refs/assets/animations/KayKit_Character_Animations_1.1/",
     "role": "animations",
@@ -25,7 +39,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Locomotion/melee/ranged for KayKit rigs. Kit payload gitignored."
+    "notes": "Locomotion/melee/ranged for KayKit rigs. Main-hero verb map: docs/animation/main-hero-animation-matrix.md. Kit payload gitignored."
   },
   {
     "id": "kaykit-medieval-builder-1.0",
@@ -124,7 +138,7 @@
     },
     "license": "OFL-1.1",
     "ai_generated": false,
-    "notes": "Primary HUD/menus. Shipped copy: game/public/fonts/ArsenalSC-Regular.ttf"
+    "notes": "Primary HUD/menus. Shipped copy: apps/game/public/fonts/ArsenalSC-Regular.ttf"
   },
   {
     "id": "font-arsenal-sc-bold",
@@ -142,7 +156,7 @@
   },
   {
     "id": "font-monomakh-regular",
-    "path": "game/public/fonts/Monomakh-Regular.ttf",
+    "path": "apps/game/public/fonts/Monomakh-Regular.ttf",
     "role": "ui-font-accent",
     "source": {
       "kind": "third_party",
@@ -152,6 +166,3380 @@
     },
     "license": "OFL-1.1",
     "ai_generated": false,
-    "notes": "Accent titles/toasts only — not body UI. License: game/public/fonts/OFL-Monomakh.txt"
+    "notes": "Accent titles/toasts only \u2014 not body UI. License: apps/game/public/fonts/OFL-Monomakh.txt"
+  },
+  {
+    "id": "shipped-main-character-barbarian",
+    "path": "apps/game/public/models/characters/Barbarian.glb",
+    "role": "character-main-hero",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Barbarian",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Main-hero Barbarian body. Warm-earth recolor at runtime; procedural sash/plume removed. Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-ally-knight",
+    "path": "apps/game/public/models/characters/Knight.glb",
+    "role": "character-ally",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Knight",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Stage 2b Follow squad bodies (SkeletonUtils clones). Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-rogue",
+    "path": "apps/game/public/models/characters/Rogue.glb",
+    "role": "character-villager",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Rogue",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hireable village NPC (unarmed); keeps mesh after hire. Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-rogue-hooded",
+    "path": "apps/game/public/models/characters/Rogue_Hooded.glb",
+    "role": "character-villager",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Rogue_Hooded",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hireable village NPC variety (unarmed). Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-ally-ranger",
+    "path": "apps/game/public/models/characters/Ranger.glb",
+    "role": "character-ally",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Ranger",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Starting-squad archer body. Mesh includes Ranger_Quiver. Kit: kaykit-adventurers-2.0-free. Scale: scale-table.json shipped-ally-ranger."
+  },
+  {
+    "id": "shipped-ally-mage",
+    "path": "apps/game/public/models/characters/Mage.glb",
+    "role": "character-ally",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 Mage",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Starting-squad mage body. Kit: kaykit-adventurers-2.0-free. Scale: scale-table.json shipped-ally-mage."
+  },
+  {
+    "id": "shipped-rig-medium-movement-basic",
+    "path": "apps/game/public/models/animations/Rig_Medium_MovementBasic.glb",
+    "role": "animation-locomotion",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium MovementBasic",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Walking_B / Running_B / Jump_* for Rig_Medium (main-hero defaults). Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-rig-medium-movement-advanced",
+    "path": "apps/game/public/models/animations/Rig_Medium_MovementAdvanced.glb",
+    "role": "animation-locomotion-advanced",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium MovementAdvanced",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Dodge_* / strafe / sneak for Phase A dash. Kit: kaykit-character-animations-1.1. Matrix: main-hero-animation-matrix.md."
+  },
+  {
+    "id": "shipped-rig-medium-general",
+    "path": "apps/game/public/models/animations/Rig_Medium_General.glb",
+    "role": "animation-idle",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium General",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Idle_A / PickUp / Interact / Hit_A|B / Death_A|B. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-rig-medium-tools",
+    "path": "apps/game/public/models/animations/Rig_Medium_Tools.glb",
+    "role": "animation-ambient-work",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium Tools",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hammering for hub blacksmith ambient NPCs. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-rig-medium-simulation",
+    "path": "apps/game/public/models/animations/Rig_Medium_Simulation.glb",
+    "role": "animation-ambient-sit",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium Simulation",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Sit_Chair_* / Lie_* for hub bench + main-hero rest. Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-rig-medium-combat-ranged",
+    "path": "apps/game/public/models/animations/Rig_Medium_CombatRanged.glb",
+    "role": "animation-ranged-squad",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium CombatRanged",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Squad archer bow Draw/Release and mage Raise/Spellcasting/Shoot. Hero Phase B ranged stays later. Matrix: ally-animation-matrix.md."
+  },
+  {
+    "id": "shipped-bench",
+    "path": "apps/game/public/models/props/Bench.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Bench",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub relax POI. With Bench.bin + shared T_Trim_Furniture_* / T_Trim_Metal_*."
+  },
+  {
+    "id": "shipped-anvil",
+    "path": "apps/game/public/models/props/Anvil.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Anvil",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub blacksmith POI. With Anvil.bin + shared T_Trim_Metal_*."
+  },
+  {
+    "id": "shipped-market",
+    "path": "apps/game/public/models/environment/market.glb",
+    "role": "environment-building-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 market",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub maidan market. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-farm-plot",
+    "path": "apps/game/public/models/environment/farm_plot.glb",
+    "role": "environment-building-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 farm_plot",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft bed. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-lumbermill",
+    "path": "apps/game/public/models/environment/lumbermill.glb",
+    "role": "environment-building-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 lumbermill",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub west-edge shed/workshop. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-fence-planks",
+    "path": "apps/game/public/models/nature/fence_planks.glb",
+    "role": "environment-fence-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 fence_planks",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Domestic yard rail (not fort palisade)."
+  },
+  {
+    "id": "shipped-campfire-stones",
+    "path": "apps/game/public/models/nature/campfire_stones.glb",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 campfire_stones",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "South-hub camp stone ring. Solid mountSolid. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-campfire-logs",
+    "path": "apps/game/public/models/nature/campfire_logs.glb",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 campfire_logs",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "South-hub camp log pile inside the stone ring. Visual seat with the stones. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-crops-wheat-b",
+    "path": "apps/game/public/models/nature/crops_wheatStageB.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_wheatStageB",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft wheat (visual-only)."
+  },
+  {
+    "id": "shipped-crops-dirt-row",
+    "path": "apps/game/public/models/nature/crops_dirtRow.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_dirtRow",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft dirt bed (visual-only)."
+  },
+  {
+    "id": "shipped-crop-carrot",
+    "path": "apps/game/public/models/nature/crop_carrot.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crop_carrot",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub garden carrot (visual-only)."
+  },
+  {
+    "id": "shipped-crop-pumpkin",
+    "path": "apps/game/public/models/nature/crop_pumpkin.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crop_pumpkin",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub garden pumpkin (visual-only)."
+  },
+  {
+    "id": "shipped-crops-wheat-a",
+    "path": "apps/game/public/models/nature/crops_wheatStageA.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_wheatStageA",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft young wheat (visual-only)."
+  },
+  {
+    "id": "shipped-crops-corn-c",
+    "path": "apps/game/public/models/nature/crops_cornStageC.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_cornStageC",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft corn rows (visual-only)."
+  },
+  {
+    "id": "shipped-crop-turnip",
+    "path": "apps/game/public/models/nature/crop_turnip.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crop_turnip",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub garden turnip (visual-only)."
+  },
+  {
+    "id": "shipped-crop-melon",
+    "path": "apps/game/public/models/nature/crop_melon.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crop_melon",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub garden melon (visual-only)."
+  },
+  {
+    "id": "shipped-crops-leafs-b",
+    "path": "apps/game/public/models/nature/crops_leafsStageB.glb",
+    "role": "environment-crop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 crops_leafsStageB",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub leafy crop row (visual-only)."
+  },
+  {
+    "id": "shipped-animal-deer",
+    "path": "apps/game/public/models/animals/Deer.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Deer",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest deer; Idle/Walk/Eating/Gallop. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-stag",
+    "path": "apps/game/public/models/animals/Stag.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Stag",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest stag; Idle/Walk/Eating/Gallop. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-fox",
+    "path": "apps/game/public/models/animals/Fox.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Fox",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest fox; Idle/Walk/Eating/Gallop. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-wolf",
+    "path": "apps/game/public/models/animals/Wolf.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Wolf",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest wolf; alert + flee. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-husky",
+    "path": "apps/game/public/models/animals/Husky.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Husky",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest husky; atmosphere only."
+  },
+  {
+    "id": "shipped-animal-shiba",
+    "path": "apps/game/public/models/animals/ShibaInu.gltf",
+    "role": "fauna-forest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Shiba Inu",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Forest shiba; atmosphere only."
+  },
+  {
+    "id": "shipped-animal-cow",
+    "path": "apps/game/public/models/animals/Cow.gltf",
+    "role": "fauna-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Cow",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub livestock; graze + short flee. Atmosphere only."
+  },
+  {
+    "id": "shipped-animal-horse",
+    "path": "apps/game/public/models/animals/Horse.gltf",
+    "role": "fauna-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Horse",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub livestock near wagon lane; atmosphere only."
+  },
+  {
+    "id": "shipped-animal-alpaca",
+    "path": "apps/game/public/models/animals/Alpaca.gltf",
+    "role": "fauna-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Alpaca",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub east croft alpaca; atmosphere only."
+  },
+  {
+    "id": "shipped-animal-donkey",
+    "path": "apps/game/public/models/animals/Donkey.gltf",
+    "role": "fauna-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Ultimate Animated Animals \u2014 Donkey",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub croft donkey; atmosphere only."
+  },
+  {
+    "id": "shipped-stall-empty",
+    "path": "apps/game/public/models/props/Stall_Empty.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Stall_Empty",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub maidan stall. With Stall_Empty.bin + T_Trim_* / T_Trim_Cloth_*."
+  },
+  {
+    "id": "shipped-stall-cart-empty",
+    "path": "apps/game/public/models/props/Stall_Cart_Empty.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Stall_Cart_Empty",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub maidan cart. With Stall_Cart_Empty.bin + shared trim atlases."
+  },
+  {
+    "id": "shipped-bucket-wooden",
+    "path": "apps/game/public/models/props/Bucket_Wooden_1.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Bucket_Wooden_1",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Well-side clutter. With Bucket_Wooden_1.bin + shared T_Trim_*."
+  },
+  {
+    "id": "shipped-farm-crate-apple",
+    "path": "apps/game/public/models/props/FarmCrate_Apple.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 FarmCrate_Apple",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub porch crate. With FarmCrate_Apple.bin + T_Trim_Props_*."
+  },
+  {
+    "id": "shipped-farm-crate-empty",
+    "path": "apps/game/public/models/props/FarmCrate_Empty.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 FarmCrate_Empty",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub porch crate. With FarmCrate_Empty.bin + shared T_Trim_*."
+  },
+  {
+    "id": "shipped-barrel-apples",
+    "path": "apps/game/public/models/props/Barrel_Apples.gltf",
+    "role": "environment-prop-hub",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Barrel_Apples",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub porch barrel. With Barrel_Apples.bin + T_Trim_Props_*."
+  },
+  {
+    "id": "shipped-props-trim-cloth-atlas",
+    "path": "apps/game/public/models/props/T_Trim_Cloth_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 cloth trim atlas",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for Stall_*."
+  },
+  {
+    "id": "shipped-props-trim-props-atlas",
+    "path": "apps/game/public/models/props/T_Trim_Props_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 props trim atlas",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for FarmCrate_Apple / Barrel_Apples."
+  },
+  {
+    "id": "shipped-fence-wood-straight",
+    "path": "apps/game/public/models/environment/fence_wood_straight.gltf",
+    "role": "environment-palisade",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack \u2014 fence_wood_straight",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With fence_wood_straight.bin + hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-fence-wood-straight-gate",
+    "path": "apps/game/public/models/environment/fence_wood_straight_gate.gltf",
+    "role": "environment-palisade-gate",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack \u2014 fence_wood_straight_gate",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With fence_wood_straight_gate.bin + shared hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-hexagons-medieval-atlas",
+    "path": "apps/game/public/models/environment/hexagons_medieval.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack \u2014 atlas",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared texture for wood fence/gate glTFs."
+  },
+  {
+    "id": "shipped-tree-oak-fall",
+    "path": "apps/game/public/models/nature/tree_oak_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_oak_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Amber-tintable fall tree. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-tree-thin-fall",
+    "path": "apps/game/public/models/nature/tree_thin_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_thin_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Amber-tintable fall tree. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-rock-small-a",
+    "path": "apps/game/public/models/nature/rock_smallA.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 rock_smallA",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Path-verge rock. Kit: kenney-nature-kit. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
+    "id": "shipped-house",
+    "path": "apps/game/public/models/environment/house.glb",
+    "role": "environment-building",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 house",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hero architecture cabin silhouette behind gate. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-watchtower",
+    "path": "apps/game/public/models/environment/watchtower.glb",
+    "role": "environment-building",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 watchtower",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Fort tower silhouette. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-well",
+    "path": "apps/game/public/models/environment/well.glb",
+    "role": "environment-prop",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack \u2014 well",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Sich yard accent. Kit: kaykit-medieval-builder-1.0."
+  },
+  {
+    "id": "shipped-grass",
+    "path": "apps/game/public/models/nature/grass.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 grass",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Instanced verge grass (replaces cone placeholders). Also grass_large, grass_leafs, plant_bush*."
+  },
+  {
+    "id": "shipped-grass-large",
+    "path": "apps/game/public/models/nature/grass_large.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 grass_large",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Larger grass clump for verge density."
+  },
+  {
+    "id": "shipped-grass-leafs",
+    "path": "apps/game/public/models/nature/grass_leafs.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 grass_leafs",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Leafy grass variant for amber tint pass."
+  },
+  {
+    "id": "shipped-plant-bush",
+    "path": "apps/game/public/models/nature/plant_bush.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 plant_bush",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bush masses; also plant_bushLarge.glb."
+  },
+  {
+    "id": "shipped-plant-bush-large",
+    "path": "apps/game/public/models/nature/plant_bushLarge.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 plant_bushLarge",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Larger bush for path verge / FG fill."
+  },
+  {
+    "id": "shipped-fence-simple",
+    "path": "apps/game/public/models/nature/fence_simple.glb",
+    "role": "environment-verge",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 fence_simple",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Path-verge posts (not fort palisade). Also fence_simpleLow.glb."
+  },
+  {
+    "id": "shipped-fence-simple-low",
+    "path": "apps/game/public/models/nature/fence_simpleLow.glb",
+    "role": "environment-verge",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 fence_simpleLow",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Low verge fence variant."
+  },
+  {
+    "id": "shipped-tree-cone-fall",
+    "path": "apps/game/public/models/nature/tree_cone_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_cone_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass variant."
+  },
+  {
+    "id": "shipped-tree-fat-fall",
+    "path": "apps/game/public/models/nature/tree_fat_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_fat_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass variant."
+  },
+  {
+    "id": "shipped-tree-tall-fall",
+    "path": "apps/game/public/models/nature/tree_tall_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_tall_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass / FG frame."
+  },
+  {
+    "id": "shipped-tree-simple-fall",
+    "path": "apps/game/public/models/nature/tree_simple_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_simple_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass variant."
+  },
+  {
+    "id": "shipped-tree-detailed-fall",
+    "path": "apps/game/public/models/nature/tree_detailed_fall.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_detailed_fall",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P1 tree mass variant."
+  },
+  {
+    "id": "shipped-rock-large-a",
+    "path": "apps/game/public/models/nature/rock_largeA.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 rock_largeA",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Dark FG frame rock."
+  },
+  {
+    "id": "shipped-rock-small-b",
+    "path": "apps/game/public/models/nature/rock_smallB.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 rock_smallB",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Extra verge rock."
+  },
+  {
+    "id": "shipped-cliff-large-rock",
+    "path": "apps/game/public/models/nature/cliff_large_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 cliff_large_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge mountain wall mass."
+  },
+  {
+    "id": "shipped-cliff-block-rock",
+    "path": "apps/game/public/models/nature/cliff_block_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 cliff_block_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge cliff block."
+  },
+  {
+    "id": "shipped-cliff-half-rock",
+    "path": "apps/game/public/models/nature/cliff_half_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 cliff_half_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge cliff half."
+  },
+  {
+    "id": "shipped-cliff-block-slope-rock",
+    "path": "apps/game/public/models/nature/cliff_blockSlope_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 cliff_blockSlope_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge cliff slope."
+  },
+  {
+    "id": "shipped-cliff-top-rock",
+    "path": "apps/game/public/models/nature/cliff_top_rock.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 cliff_top_rock",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge cliff top."
+  },
+  {
+    "id": "shipped-rock-tall-a",
+    "path": "apps/game/public/models/nature/rock_tallA.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 rock_tallA",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge tall rock filler."
+  },
+  {
+    "id": "shipped-rock-tall-c",
+    "path": "apps/game/public/models/nature/rock_tallC.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 rock_tallC",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge tall rock filler."
+  },
+  {
+    "id": "shipped-rock-tall-e",
+    "path": "apps/game/public/models/nature/rock_tallE.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 rock_tallE",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge tall rock filler."
+  },
+  {
+    "id": "shipped-rock-tall-g",
+    "path": "apps/game/public/models/nature/rock_tallG.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 rock_tallG",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Strip-edge tall rock filler."
+  },
+  {
+    "id": "shipped-barrel",
+    "path": "apps/game/public/models/props/Barrel.gltf",
+    "role": "environment-prop",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Barrel",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With Barrel.bin + T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-crate-wooden",
+    "path": "apps/game/public/models/props/Crate_Wooden.gltf",
+    "role": "environment-prop",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Crate_Wooden",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With Crate_Wooden.bin + shared T_Trim_* textures."
+  },
+  {
+    "id": "shipped-prop-wagon",
+    "path": "apps/game/public/models/props/Prop_Wagon.gltf",
+    "role": "environment-prop",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Prop_Wagon",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Missing-piece wagon (not hero architecture). With Prop_Wagon.bin + T_WoodTrim_*."
+  },
+  {
+    "id": "shipped-props-trim-furniture-atlas",
+    "path": "apps/game/public/models/props/T_Trim_Furniture_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 furniture trim atlas",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM + metal trim set for Barrel/Crate."
+  },
+  {
+    "id": "shipped-props-wood-trim-atlas",
+    "path": "apps/game/public/models/props/T_WoodTrim_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 wood trim atlas",
+      "url": "https://quaternius.com/",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/Roughness for Prop_Wagon."
+  },
+  {
+    "id": "shipped-sfx-whoosh_a",
+    "path": "apps/game/public/audio/sfx/whoosh_a.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #485277 \u2014 Wooden Stick Swing 1_2",
+      "url": "https://freesound.org/s/485277/",
+      "author": "Joao_Janz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P3 one-shot; also order-bark stand-in until VO."
+  },
+  {
+    "id": "shipped-sfx-whoosh_b",
+    "path": "apps/game/public/audio/sfx/whoosh_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #683101 \u2014 quick woosh",
+      "url": "https://freesound.org/s/683101/",
+      "author": "florianreichelt"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P3 one-shot; order-bark / miss pool."
+  },
+  {
+    "id": "shipped-sfx-impact_a",
+    "path": "apps/game/public/audio/sfx/impact_a.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326862 \u2014 Sword_Clash (57).wav",
+      "url": "https://freesound.org/s/326862/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-impact_b",
+    "path": "apps/game/public/audio/sfx/impact_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #616492 \u2014 clank.wav",
+      "url": "https://freesound.org/s/616492/",
+      "author": "Empiremonkey"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-hurt",
+    "path": "apps/game/public/audio/sfx/hurt.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #321810 \u2014 Blocking Arm With Hand",
+      "url": "https://freesound.org/s/321810/",
+      "author": "mmasonghi"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-windup",
+    "path": "apps/game/public/audio/sfx/windup.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #529019 \u2014 Anime_drama_shing_sword_2.wav",
+      "url": "https://freesound.org/s/529019/",
+      "author": "Euphrosyyn"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-death",
+    "path": "apps/game/public/audio/sfx/death.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #502553 \u2014 goblin-fall.mp3",
+      "url": "https://freesound.org/s/502553/",
+      "author": "Kneeling"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-sfx-victory",
+    "path": "apps/game/public/audio/sfx/victory.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #675698 \u2014 S32-03 Two tone foghorn.wav",
+      "url": "https://freesound.org/s/675698/",
+      "author": "craigsmith"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
+  },
+  {
+    "id": "shipped-rig-medium-combat-melee",
+    "path": "apps/game/public/models/animations/Rig_Medium_CombatMelee.glb",
+    "role": "animation-melee",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Character Animations 1.1 \u2014 Rig_Medium CombatMelee",
+      "url": "https://kaylousberg.itch.io/kaykit-animations",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "1H slash/chop/block + hero 1H light chain (sliceH, 2H spinning, jump chop, stab). Kit: kaykit-character-animations-1.1."
+  },
+  {
+    "id": "shipped-shield-round",
+    "path": "apps/game/public/models/weapons/shield_round.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 shield_round",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hostile shield guard left-hand socket. Scale: scale-table.json shipped-shield-round."
+  },
+  {
+    "id": "shipped-shield-square",
+    "path": "apps/game/public/models/weapons/shield_square.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 shield_square",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hostile guard_square loadout. Scale: shipped-shield-square."
+  },
+  {
+    "id": "shipped-shield-spikes",
+    "path": "apps/game/public/models/weapons/shield_spikes.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 shield_spikes",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hostile guard_spikes loadout. Scale: shipped-shield-spikes."
+  },
+  {
+    "id": "shipped-shield-badge",
+    "path": "apps/game/public/models/weapons/shield_badge.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 shield_badge",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hostile guard_badge loadout. Scale: shipped-shield-badge."
+  },
+  {
+    "id": "shipped-sword-2handed",
+    "path": "apps/game/public/models/weapons/sword_2handed.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 sword_2handed",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "brute_sword2h hostile loadout. With sword_2handed.bin. Scale: shipped-sword-2handed."
+  },
+  {
+    "id": "shipped-sword-1handed",
+    "path": "apps/game/public/models/weapons/sword_1handed.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 sword_1handed",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "P3 accepted KayKit straight blade on handslotr until curved-saber pipeline. Scale: scale-table.json."
+  },
+  {
+    "id": "shipped-bow-with-string",
+    "path": "apps/game/public/models/weapons/bow_withString.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 bow_withString",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Archer left-hand bow. With bow_withString.bin + ranger_texture.png. Scale: shipped-bow-with-string."
+  },
+  {
+    "id": "shipped-arrow-bow",
+    "path": "apps/game/public/models/weapons/arrow_bow.gltf",
+    "role": "weapon-projectile",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 arrow_bow",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pooled archer projectile. With arrow_bow.bin + ranger_texture.png."
+  },
+  {
+    "id": "shipped-staff",
+    "path": "apps/game/public/models/weapons/staff.gltf",
+    "role": "weapon",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Adventurers 2.0 FREE \u2014 staff",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mage right-hand staff. With staff.bin + mage_texture.png. Scale: shipped-staff."
+  },
+  {
+    "id": "shipped-flag-blue",
+    "path": "apps/game/public/models/environment/flag_blue.gltf",
+    "role": "environment-objective",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack \u2014 flag_blue",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Gate objective banner (pre-capture). Shares hexagons_medieval.png."
+  },
+  {
+    "id": "shipped-flag-red",
+    "path": "apps/game/public/models/environment/flag_red.gltf",
+    "role": "environment-objective",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack \u2014 flag_red",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Gate objective banner (captured). Shares hexagons_medieval.png."
+  },
+  {
+    "id": "shipped-fx-splat-0",
+    "path": "apps/game/public/textures/fx/splat_0.png",
+    "role": "vfx-splat",
+    "source": {
+      "kind": "procedural",
+      "name": "Stage 2c splat alpha map 0",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
+  },
+  {
+    "id": "shipped-fx-splat-1",
+    "path": "apps/game/public/textures/fx/splat_1.png",
+    "role": "vfx-splat",
+    "source": {
+      "kind": "procedural",
+      "name": "Stage 2c splat alpha map 1",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
+  },
+  {
+    "id": "shipped-fx-splat-2",
+    "path": "apps/game/public/textures/fx/splat_2.png",
+    "role": "vfx-splat",
+    "source": {
+      "kind": "procedural",
+      "name": "Stage 2c splat alpha map 2",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
+  },
+  {
+    "id": "shipped-fx-splat-3",
+    "path": "apps/game/public/textures/fx/splat_3.png",
+    "role": "vfx-splat",
+    "source": {
+      "kind": "procedural",
+      "name": "Stage 2c splat alpha map 3",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "256px white-on-black luminance alpha; generated for juice splats (Gemini deferred \u2014 procedural seed)."
+  },
+  {
+    "id": "shipped-fx-blade-smear",
+    "path": "apps/game/src/feel/bladeSmear.ts",
+    "role": "vfx-melee",
+    "source": {
+      "kind": "procedural",
+      "name": "Hero blade-tip smear ribbon",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pooled warm-cream MeshBasic ribbon from recent hero blade grip/tip samples during the strike window. No texture file; fade follows juice.trailFadeMs. prefers-reduced-motion skips it."
+  },
+  {
+    "id": "shipped-loot-chest-iron",
+    "path": "apps/game/public/models/props/Chest_Iron.gltf",
+    "role": "loot-chest",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Chest_Wood (shipped as Chest_Iron)",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Iron-banded loot interact prop; clips Chest_Open/Opened/Close/Closed. Chest_Legendary glTF missing in local kit \u2014 furniture mats cooled toward iron at runtime. Shares T_Trim_Furniture_* + T_Trim_Metal_*."
+  },
+  {
+    "id": "shipped-coin-pile",
+    "path": "apps/game/public/models/props/Coin_Pile.gltf",
+    "role": "loot-gold",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Coin_Pile",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Gold floor pickup after loot reveal. Shares T_Trim_Metal_* with props."
+  },
+  {
+    "id": "shipped-sword-bronze",
+    "path": "apps/game/public/models/weapons/Sword_Bronze.gltf",
+    "role": "weapon-light",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Sword_Bronze",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Light loot / equip weapon. With Sword_Bronze.bin + T_Trim_Props_*."
+  },
+  {
+    "id": "shipped-axe-bronze",
+    "path": "apps/game/public/models/weapons/Axe_Bronze.gltf",
+    "role": "weapon-heavy",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Axe_Bronze",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Heavy loot / equip weapon. With Axe_Bronze.bin + T_Trim_Props_*."
+  },
+  {
+    "id": "shipped-trim-props-atlas",
+    "path": "apps/game/public/models/weapons/T_Trim_Props_BaseColor.png",
+    "role": "weapon-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 props trim atlas",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for Sword_Bronze / Axe_Bronze."
+  },
+  {
+    "id": "shipped-sfx-whoosh_c",
+    "path": "apps/game/public/audio/sfx/whoosh_c.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #485278 \u2014 Wooden Stick Swing 1_5",
+      "url": "https://freesound.org/s/485278/",
+      "author": "Joao_Janz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase A variant c \u2014 Wooden Stick Swing 1_5 (sibling to shipped whoosh_a #485277)"
+  },
+  {
+    "id": "shipped-sfx-impact_c",
+    "path": "apps/game/public/audio/sfx/impact_c.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326850 \u2014 Sword_Clash (39).wav",
+      "url": "https://freesound.org/s/326850/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase A variant c \u2014 Sword_Clash (39), shorter lighter clash vs shipped impact_a #326862"
+  },
+  {
+    "id": "shipped-sfx-hurt_b",
+    "path": "apps/game/public/audio/sfx/hurt_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #484001 \u2014 Body Slap 1_11",
+      "url": "https://freesound.org/s/484001/",
+      "author": "Joao_Janz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase A variant b \u2014 Body Slap 1_11, cloth/body thump no vocal"
+  },
+  {
+    "id": "shipped-sfx-windup_b",
+    "path": "apps/game/public/audio/sfx/windup_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #545695 \u2014 Sword drawn",
+      "url": "https://freesound.org/s/545695/",
+      "author": "colorsCrimsonTears"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Phase A variant b \u2014 Sword drawn, dry short unsheath vs shipped windup #529019"
+  },
+  {
+    "id": "shipped-sfx-horn_a",
+    "path": "apps/game/public/audio/sfx/horn_a.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #392180 \u2014 Battle_horn_1",
+      "url": "https://freesound.org/s/392180/",
+      "author": "kirmm"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "War-horn variant a \u2014 Battle_horn_1 (~4.8s field call)"
+  },
+  {
+    "id": "shipped-sfx-horn_b",
+    "path": "apps/game/public/audio/sfx/horn_b.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #175946 \u2014 Horn002",
+      "url": "https://freesound.org/s/175946/",
+      "author": "freefire66"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "War-horn variant b \u2014 Horn002 (~4.5s alternate call tone)"
+  },
+  {
+    "id": "shipped-sfx-foot_dirt_walk_01",
+    "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #166511 \u2014 dirt/gravel footstep",
+      "url": "https://freesound.org/people/Yoyodaman234/sounds/166511/",
+      "author": "Yoyodaman234"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Soft outdoor dirt/gravel single step (~0.68s); warm path vibe; HQ preview."
+  },
+  {
+    "id": "shipped-sfx-foot_dirt_walk_02",
+    "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #166510 \u2014 dirt/gravel footstep 2",
+      "url": "https://freesound.org/people/Yoyodaman234/sounds/166510/",
+      "author": "Yoyodaman234"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Sibling step 2 (~0.52s); distinct crunch from 01/03 for walk variation."
+  },
+  {
+    "id": "shipped-sfx-foot_dirt_walk_03",
+    "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #223153 \u2014 dirt/gravel footstep 4",
+      "url": "https://freesound.org/people/Yoyodaman234/sounds/223153/",
+      "author": "Yoyodaman234"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "dirt/gravel footstep 4 (~0.60s); third ID in rotation; rejected Joao_Janz slide/scrape clips (>1s)."
+  },
+  {
+    "id": "shipped-sfx-prop_break_01",
+    "path": "apps/game/public/audio/sfx/sfx_prop_break_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #443293 \u2014 Wood Break",
+      "url": "https://freesound.org/people/Deathscyp/sounds/443293/",
+      "author": "Deathscyp"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Short wood snap/crack (~0.86s); barrel/crate destructible primary."
+  },
+  {
+    "id": "shipped-sfx-prop_break_02",
+    "path": "apps/game/public/audio/sfx/sfx_prop_break_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #66780 \u2014 Crate Break 4",
+      "url": "https://freesound.org/people/kevinkace/sounds/66780/",
+      "author": "kevinkace"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Crate Break 4 (~1.2s); fuller wooden smash; alternate prop break. Also reused at higher pitch as prop-chip SFX."
+  },
+  {
+    "id": "shipped-sfx-bow_draw_01",
+    "path": "apps/game/public/audio/sfx/sfx_bow_draw_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #536067 \u2014 Bow Loading",
+      "url": "https://freesound.org/s/536067/",
+      "author": "EminYILDIRIM"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bow draw variant 01 \u2014 string pull/stretch (~0.28s); HQ preview, silence trimmed, peak-normalized."
+  },
+  {
+    "id": "shipped-sfx-bow_draw_02",
+    "path": "apps/game/public/audio/sfx/sfx_bow_draw_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #490556 \u2014 Bow Drawn",
+      "url": "https://freesound.org/s/490556/",
+      "author": "Paveroux"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bow draw variant 02 \u2014 slower draw tension (~0.90s); HQ preview, trimmed to draw body."
+  },
+  {
+    "id": "shipped-sfx-bow_string_01",
+    "path": "apps/game/public/audio/sfx/sfx_bow_string_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #394179 \u2014 Longbow Release 2",
+      "url": "https://freesound.org/s/394179/",
+      "author": "saturdaysoundguy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bow string snap variant 01 \u2014 dry longbow twang on release (~0.13s)."
+  },
+  {
+    "id": "shipped-sfx-bow_string_02",
+    "path": "apps/game/public/audio/sfx/sfx_bow_string_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #394178 \u2014 Longbow Release 1",
+      "url": "https://freesound.org/s/394178/",
+      "author": "saturdaysoundguy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bow string snap variant 02 \u2014 alternate longbow twang (~0.23s)."
+  },
+  {
+    "id": "shipped-sfx-arrow_whoosh_01",
+    "path": "apps/game/public/audio/sfx/sfx_arrow_whoosh_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #394181 \u2014 ARCHERY flyby 2",
+      "url": "https://freesound.org/s/394181/",
+      "author": "saturdaysoundguy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Arrow flight start variant 01 \u2014 archery flyby (~0.26s); HQ preview, trimmed."
+  },
+  {
+    "id": "shipped-sfx-arrow_whoosh_02",
+    "path": "apps/game/public/audio/sfx/sfx_arrow_whoosh_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #789389 \u2014 Arrow Flyby",
+      "url": "https://freesound.org/s/789389/",
+      "author": "modusmogulus"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Arrow flight start variant 02 \u2014 designed arrow flyby (~0.52s); silence tail trimmed."
+  },
+  {
+    "id": "shipped-sfx-arrow_hit_01",
+    "path": "apps/game/public/audio/sfx/sfx_arrow_hit_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #384914 \u2014 Arrow Impact 1",
+      "url": "https://freesound.org/s/384914/",
+      "author": "Ali_6868"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Arrow connect variant 01 \u2014 short punchy impact (~0.17s)."
+  },
+  {
+    "id": "shipped-sfx-arrow_hit_02",
+    "path": "apps/game/public/audio/sfx/sfx_arrow_hit_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #384913 \u2014 Arrow Impact 2",
+      "url": "https://freesound.org/s/384913/",
+      "author": "Ali_6868"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Arrow connect variant 02 \u2014 sibling impact thud (~0.09s); leading silence trimmed."
+  },
+  {
+    "id": "shipped-sfx-staff_raise_01",
+    "path": "apps/game/public/audio/sfx/sfx_staff_raise_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #422495 \u2014 Swinging staff whoosh (low) 03",
+      "url": "https://freesound.org/s/422495/",
+      "author": "Nightflame"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Staff raise variant 01 \u2014 low bamboo/staff air whoosh (~0.21s)."
+  },
+  {
+    "id": "shipped-sfx-staff_raise_02",
+    "path": "apps/game/public/audio/sfx/sfx_staff_raise_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #422501 \u2014 Swinging staff whoosh (low) 05",
+      "url": "https://freesound.org/s/422501/",
+      "author": "Nightflame"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Staff raise variant 02 \u2014 sibling low staff whoosh (~0.28s)."
+  },
+  {
+    "id": "shipped-sfx-cast_01",
+    "path": "apps/game/public/audio/sfx/sfx_cast_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #442871 \u2014 Fire Spell",
+      "url": "https://freesound.org/s/442871/",
+      "author": "qubodup"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mage cast variant 01 \u2014 short warm fire-spell burst (~0.40s)."
+  },
+  {
+    "id": "shipped-sfx-cast_02",
+    "path": "apps/game/public/audio/sfx/sfx_cast_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #442872 \u2014 Fire Magic",
+      "url": "https://freesound.org/s/442872/",
+      "author": "qubodup"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mage cast variant 02 \u2014 fuller fire-magic body (~0.72s)."
+  },
+  {
+    "id": "shipped-sfx-bolt_travel_01",
+    "path": "apps/game/public/audio/sfx/sfx_bolt_travel_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #267887 \u2014 Short-Fireball-Woosh",
+      "url": "https://freesound.org/s/267887/",
+      "author": "wjl"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bolt travel variant 01 \u2014 warm fireball whoosh (~0.98s); not a laser."
+  },
+  {
+    "id": "shipped-sfx-bolt_travel_02",
+    "path": "apps/game/public/audio/sfx/sfx_bolt_travel_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #346916 \u2014 JM_FX_Fireball 03",
+      "url": "https://freesound.org/s/346916/",
+      "author": "Julien_Matthey"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Bolt travel variant 02 \u2014 fireball passby (~0.88s); leading silence trimmed."
+  },
+  {
+    "id": "shipped-sfx-bolt_hit_01",
+    "path": "apps/game/public/audio/sfx/sfx_bolt_hit_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #539972 \u2014 Fire Burst Flash",
+      "url": "https://freesound.org/s/539972/",
+      "author": "Za-Games"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Spell connect variant 01 \u2014 warm fire burst (~0.66s)."
+  },
+  {
+    "id": "shipped-sfx-bolt_hit_02",
+    "path": "apps/game/public/audio/sfx/sfx_bolt_hit_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #431174 \u2014 Fireball Explosion",
+      "url": "https://freesound.org/s/431174/",
+      "author": "Blankened"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Spell connect variant 02 \u2014 short fireball impact (~0.78s); tail trimmed."
+  },
+  {
+    "id": "shipped-amb-forest_steppe_a",
+    "path": "apps/game/public/audio/ambience/amb_forest_steppe_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #487183 \u2014 ATM_EXT OpenFarmlandDayGrassBirdsMoreWind",
+      "url": "https://freesound.org/people/tbsound101/sounds/487183/",
+      "author": "tbsound101"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "ATM_EXT open farmland day \u2014 grass, distant birds, moderate wind (~68s HQ preview). Warm daytime steppe/clearing; no traffic. Loopable: good length for crossfade; steady bed, possible light level drift at seam \u2014 host playtest loop."
+  },
+  {
+    "id": "shipped-amb-fort_approach_a",
+    "path": "apps/game/public/audio/ambience/amb_fort_approach_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #624737 \u2014 young trees creaking in the wind",
+      "url": "https://freesound.org/s/624737/",
+      "author": "CC0"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Replaced cowboy wind; wood creak + wind."
+  },
+  {
+    "id": "shipped-mus-hub_a",
+    "path": "apps/game/public/audio/music/mus_hub_a.mp3",
+    "role": "music",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #449812 \u2014 Acoustic Guitar and Keys - Plains Soundtrack",
+      "url": "https://freesound.org/people/TheWandermiles/sounds/449812/",
+      "author": "TheWandermiles"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Acoustic Guitar and Keys - Plains Soundtrack (~60s HQ preview). Warm open-plains folk instrumental; no vocals. Passes hub calm / autumn village vibe gate vs toy-guitar field recordings."
+  },
+  {
+    "id": "shipped-mus-skirmish_a",
+    "path": "apps/game/public/audio/music/mus_skirmish_a.mp3",
+    "role": "music",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #534623 \u2014 Forever No More Loop 84 bpm",
+      "url": "https://freesound.org/s/534623/",
+      "author": "CC0"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Folk percussion skirmish bed."
+  },
+  {
+    "id": "shipped-ui-icon-follow",
+    "path": "apps/game/public/ui/icons/follow.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 follow",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Follow order \u2014 figure + trail arrow. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-hold",
+    "path": "apps/game/public/ui/icons/hold.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 hold",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hold order \u2014 shield / stance block. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-charge",
+    "path": "apps/game/public/ui/icons/charge.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 charge",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Charge order \u2014 rush chevron. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-saber",
+    "path": "apps/game/public/ui/icons/saber.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 saber",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Saber / primary melee. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-dash",
+    "path": "apps/game/public/ui/icons/dash.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 dash",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Dash burst \u2014 speed streaks. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-horn",
+    "path": "apps/game/public/ui/icons/horn.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 horn",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Horn ability. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-interact",
+    "path": "apps/game/public/ui/icons/interact.svg",
+    "role": "ui-icon",
+    "source": {
+      "kind": "original",
+      "name": "Peak action-bar icon \u2014 interact",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Interact \u2014 chest / hire / pickup. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-title-campfire-hetman",
+    "path": "apps/game/public/ui/title/campfire-hetman.webp",
+    "role": "ui-title-key-art",
+    "source": {
+      "kind": "ai",
+      "name": "Title campfire rest tableau (Hetman)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "DOM title full-bleed still. Prompted from art brief + refs/inspiration/art/getman.jpeg, forest-golden-hour.jpg, world.jpeg (squat heroic Kozak by night campfire, warm amber). Intended pipeline NANO_BANANA_API_KEY / Gemini image; ship seed via Cursor image gen after Gemini 429. Re-bake with Nano Banana when quota allows. No third-party game names in prompt or UI."
+  },
+  {
+    "id": "shipped-ui-favicon-volya",
+    "path": "apps/game/public/favicon.svg",
+    "role": "ui-favicon",
+    "source": {
+      "kind": "original",
+      "name": "Volya favicon mark (campfire spark + saber)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hand SVG 32 viewBox; #3d2a1a ground, #d4a017 spark, #c45c3a saber. No lettering."
+  },
+  {
+    "id": "shipped-ui-apple-touch-volya",
+    "path": "apps/game/public/apple-touch-icon.png",
+    "role": "ui-favicon",
+    "source": {
+      "kind": "original",
+      "name": "Volya apple-touch icon",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "180x180 PNG derived from favicon mark."
+  },
+  {
+    "id": "shipped-ui-og-volya",
+    "path": "apps/game/public/ui/title/og-volya.webp",
+    "role": "ui-og-preview",
+    "source": {
+      "kind": "ai",
+      "name": "Volya Open Graph preview (campfire Hetman)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": true,
+    "notes": "1200x630 social preview. Nano Banana (gemini-2.5-flash-image) 429 free-tier; Cursor image gen + campfire-hetman.webp ref; cover-cropped to OG size. No baked text/logo. Re-bake with NANO_BANANA_API_KEY when quota allows."
+  },
+  {
+    "id": "shipped-sfx-order_follow_01",
+    "path": "apps/game/public/audio/sfx/order_follow_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 hurry_up.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Follow stub."
+  },
+  {
+    "id": "shipped-sfx-order_follow_02",
+    "path": "apps/game/public/audio/sfx/order_follow_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 ready.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Follow variant."
+  },
+  {
+    "id": "shipped-sfx-order_hold_01",
+    "path": "apps/game/public/audio/sfx/order_hold_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 hold.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Hold stub."
+  },
+  {
+    "id": "shipped-sfx-order_hold_02",
+    "path": "apps/game/public/audio/sfx/order_hold_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_get_down.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Hold variant."
+  },
+  {
+    "id": "shipped-sfx-order_charge_01",
+    "path": "apps/game/public/audio/sfx/order_charge_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_go_go_go.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Charge stub."
+  },
+  {
+    "id": "shipped-sfx-order_charge_02",
+    "path": "apps/game/public/audio/sfx/order_charge_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Fighter \u2014 fight.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack-fighter",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Order bark Charge variant."
+  },
+  {
+    "id": "shipped-amb-hub_village_a",
+    "path": "apps/game/public/audio/ambience/amb_hub_village_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #729235 \u2014 Meadow in summer 2",
+      "url": "https://freesound.org/s/729235/",
+      "author": "CC0"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "amb.hub_village overlay."
+  },
+  {
+    "id": "shipped-amb-camp_a",
+    "path": "apps/game/public/audio/ambience/amb_camp_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #809834 \u2014 Camp fire #2",
+      "url": "https://freesound.org/s/809834/",
+      "author": "CC0"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "amb.camp overlay at fire POI."
+  },
+  {
+    "id": "shipped-sfx-poi_blacksmith_01",
+    "path": "apps/game/public/audio/sfx/poi_blacksmith_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 metalPot3.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub blacksmith act phase; voice bus POI one-shot."
+  },
+  {
+    "id": "shipped-sfx-poi_horse_01",
+    "path": "apps/game/public/audio/sfx/poi_horse_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 creak2.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hub horseCare / wagon act phase; voice bus."
+  },
+  {
+    "id": "shipped-sfx-poi_village_murmur_01",
+    "path": "apps/game/public/audio/sfx/poi_village_murmur_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 cloth3.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Low-gain hub/camp murmur tint; voice bus."
+  },
+  {
+    "id": "shipped-sfx-vo_hire_01",
+    "path": "apps/game/public/audio/sfx/vo_hire_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_look_out.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Rare hire proximity chatter when E-chip shows villager."
+  },
+  {
+    "id": "shipped-sfx-vo_hire_02",
+    "path": "apps/game/public/audio/sfx/vo_hire_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Fighter \u2014 prepare_yourself.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack-fighter",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hire proximity VO variant."
+  },
+  {
+    "id": "shipped-sfx-ui_click_01",
+    "path": "apps/game/public/audio/sfx/ui_click_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Interface Sounds \u2014 click_003.ogg",
+      "url": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "UI bus click stub."
+  },
+  {
+    "id": "shipped-sfx-ui_confirm_01",
+    "path": "apps/game/public/audio/sfx/ui_confirm_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Interface Sounds \u2014 confirmation_002.ogg",
+      "url": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "UI bus confirm stub."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_light_01",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_light_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475132 \u2014 FX - Swoosh - Light",
+      "url": "https://freesound.org/s/475132/",
+      "author": "bolkmar"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_light \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_light_02",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_light_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #733888 \u2014 Whoosh 01",
+      "url": "https://freesound.org/s/733888/",
+      "author": "velcronator"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_light \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_light_03",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_light_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #614084 \u2014 Woosh 1",
+      "url": "https://freesound.org/s/614084/",
+      "author": "mateusboga"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_light \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_heavy_01",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_heavy_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #485277 \u2014 Wooden Stick Swing 1_2",
+      "url": "https://freesound.org/s/485277/",
+      "author": "Joao_Janz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_heavy \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_heavy_02",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_heavy_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475133 \u2014 FX - Swoosh - Slow",
+      "url": "https://freesound.org/s/475133/",
+      "author": "bolkmar"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_heavy \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-whoosh_heavy_03",
+    "path": "apps/game/public/audio/sfx/hostile/whoosh_heavy_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #59992 \u2014 Swosh Sword Swing",
+      "url": "https://freesound.org/s/59992/",
+      "author": "qubodup"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.whoosh_heavy \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_shield_01",
+    "path": "apps/game/public/audio/sfx/hostile/impact_shield_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #641896 \u2014 Block - [Rpg] 1",
+      "url": "https://freesound.org/s/641896/",
+      "author": "colorsCrimsonTears"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_shield \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_shield_02",
+    "path": "apps/game/public/audio/sfx/hostile/impact_shield_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #641895 \u2014 Block - [Rpg] 2",
+      "url": "https://freesound.org/s/641895/",
+      "author": "colorsCrimsonTears"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_shield \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_armor_01",
+    "path": "apps/game/public/audio/sfx/hostile/impact_armor_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326841 \u2014 Sword_Clash (2).wav",
+      "url": "https://freesound.org/s/326841/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_armor \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_armor_02",
+    "path": "apps/game/public/audio/sfx/hostile/impact_armor_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326787 \u2014 Sword_Clash (15).wav",
+      "url": "https://freesound.org/s/326787/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_armor \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-impact_armor_03",
+    "path": "apps/game/public/audio/sfx/hostile/impact_armor_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #326850 \u2014 Sword_Clash (39).wav",
+      "url": "https://freesound.org/s/326850/",
+      "author": "JohnBuhr"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.impact_armor \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-block_01",
+    "path": "apps/game/public/audio/sfx/hostile/block_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #873756 \u2014 Knife Block Place Hard",
+      "url": "https://freesound.org/s/873756/",
+      "author": "loganzsound"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.block \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-block_02",
+    "path": "apps/game/public/audio/sfx/hostile/block_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #641895 \u2014 Block - [Rpg] 2",
+      "url": "https://freesound.org/s/641895/",
+      "author": "colorsCrimsonTears"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.block \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-windup_telegraph_01",
+    "path": "apps/game/public/audio/sfx/hostile/windup_telegraph_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #577620 \u2014 Sword Drawing 2.wav",
+      "url": "https://freesound.org/s/577620/",
+      "author": "paulfabb"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.windup_telegraph \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-windup_telegraph_02",
+    "path": "apps/game/public/audio/sfx/hostile/windup_telegraph_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #107590 \u2014 sheath_sword.wav",
+      "url": "https://freesound.org/s/107590/",
+      "author": "Qat"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.windup_telegraph \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-hurt_grunt_01",
+    "path": "apps/game/public/audio/sfx/hostile/hurt_grunt_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #547201 \u2014 Voice_AdultMale_PainGrunts_03.wav",
+      "url": "https://freesound.org/s/547201/",
+      "author": "MrFossy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.hurt_grunt \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-hurt_grunt_02",
+    "path": "apps/game/public/audio/sfx/hostile/hurt_grunt_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #547205 \u2014 Voice_AdultMale_PainGrunts_07.wav",
+      "url": "https://freesound.org/s/547205/",
+      "author": "MrFossy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.hurt_grunt \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-hurt_grunt_03",
+    "path": "apps/game/public/audio/sfx/hostile/hurt_grunt_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #547206 \u2014 Voice_AdultMale_PainGrunts_06.wav",
+      "url": "https://freesound.org/s/547206/",
+      "author": "MrFossy"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.hurt_grunt \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-death_fall_01",
+    "path": "apps/game/public/audio/sfx/hostile/death_fall_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #614064 \u2014 Bodyfall",
+      "url": "https://freesound.org/s/614064/",
+      "author": "magnuswaker"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.death_fall \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-death_fall_02",
+    "path": "apps/game/public/audio/sfx/hostile/death_fall_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #346694 \u2014 Body fall_02.wav",
+      "url": "https://freesound.org/s/346694/",
+      "author": "deleted_user_2104797"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.death_fall \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-hostile-alert_stub_01",
+    "path": "apps/game/public/audio/sfx/hostile/alert_stub_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #57204 \u2014 Men Shouting Hey.wav",
+      "url": "https://freesound.org/s/57204/",
+      "author": "Jace"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.alert_stub \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_deer_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_deer_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #690392 \u2014 roe deer.wav",
+      "url": "https://freesound.org/s/690392/",
+      "author": "bruno.auzet"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.deer \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_bird_startle_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_bird_startle_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #872635 \u2014 bird scare fly away",
+      "url": "https://freesound.org/s/872635/",
+      "author": "supaluci"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.bird_startle \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_bird_startle_02",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_bird_startle_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #499679 \u2014 Birds taking off fly.mp3",
+      "url": "https://freesound.org/s/499679/",
+      "author": "Hope-Sounds"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.bird_startle \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_cow_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_cow_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #847404 \u2014 Bovines - Cattle; Cow Mooing, Take 3",
+      "url": "https://freesound.org/s/847404/",
+      "author": "TheKingOfGeeks360"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.cow \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_cow_02",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_cow_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #513557 \u2014 Cow moo #3",
+      "url": "https://freesound.org/s/513557/",
+      "author": "spurioustransients"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.cow \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_horse_snort_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_horse_snort_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475480 \u2014 Horse(snort)_1.wav",
+      "url": "https://freesound.org/s/475480/",
+      "author": "o_ciz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.horse_snort \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_horse_snort_02",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_horse_snort_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475479 \u2014 Horse(snort)_2.wav",
+      "url": "https://freesound.org/s/475479/",
+      "author": "o_ciz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.horse_snort \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-fauna-fauna_wolf_distant_01",
+    "path": "apps/game/public/audio/sfx/fauna/fauna_wolf_distant_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #503516 \u2014 Distant howling pupper",
+      "url": "https://freesound.org/s/503516/",
+      "author": "sandboks"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.wolf_distant \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_village_murmur_02",
+    "path": "apps/game/public/audio/sfx/npc/poi_village_murmur_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #466767 \u2014 Murmur.wav",
+      "url": "https://freesound.org/s/466767/",
+      "author": "stewadosan"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.village_murmur \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_village_murmur_03",
+    "path": "apps/game/public/audio/sfx/npc/poi_village_murmur_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #480808 \u2014 R16-17-Men Murmuring.wav",
+      "url": "https://freesound.org/s/480808/",
+      "author": "craigsmith"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.village_murmur \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-ambience-amb_dnipro_a",
+    "path": "apps/game/public/audio/ambience/amb_dnipro_a.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #728092 \u2014 Creek_loop_02",
+      "url": "https://freesound.org/s/728092/",
+      "author": "andrew1280"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "amb.dnipro \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-ambience-amb_forest_steppe_b",
+    "path": "apps/game/public/audio/ambience/amb_forest_steppe_b.mp3",
+    "role": "ambience",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #274498 \u2014 nature.wav",
+      "url": "https://freesound.org/s/274498/",
+      "author": "llexi"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "amb.forest_steppe \u2014 normalized preview; passes vibe gate \u00a76."
+  },
+  {
+    "id": "shipped-sfx-npc-vo_hire_03",
+    "path": "apps/game/public/audio/sfx/npc/vo_hire_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 ready.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.vo_hire \u2014 Rare hire proximity VO variant."
+  },
+  {
+    "id": "shipped-sfx-npc-vo_hire_04",
+    "path": "apps/game/public/audio/sfx/npc/vo_hire_04.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_watch_my_back.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.vo_hire \u2014 Hire proximity VO variant."
+  },
+  {
+    "id": "shipped-sfx-npc-vo_hire_05",
+    "path": "apps/game/public/audio/sfx/npc/vo_hire_05.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Voiceover Pack \u2014 war_cover_me.ogg",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.vo_hire \u2014 Hire proximity VO variant."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_blacksmith_02",
+    "path": "apps/game/public/audio/sfx/npc/poi_blacksmith_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 metalPot1.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.poi_blacksmith \u2014 Hub blacksmith act phase variant."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_horse_02",
+    "path": "apps/game/public/audio/sfx/npc/poi_horse_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 creak3.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.poi_horse \u2014 Hub horseCare variant."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_wagon_01",
+    "path": "apps/game/public/audio/sfx/npc/poi_wagon_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 creak1.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.poi_wagon \u2014 Hub wagon / wood creak POI."
+  },
+  {
+    "id": "shipped-sfx-npc-poi_bench_01",
+    "path": "apps/game/public/audio/sfx/npc/poi_bench_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio \u2014 bookClose.ogg",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.npc.poi_bench \u2014 Hub bench relax POI tint."
+  },
+  {
+    "id": "shipped-sfx-fauna-forest-alert-01",
+    "path": "apps/game/public/audio/sfx/fauna/forest_alert_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #690392 \u2014 roe deer.wav",
+      "url": "https://freesound.org/s/690392/",
+      "author": "bruno.auzet"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.forest_alert"
+  },
+  {
+    "id": "shipped-sfx-fauna-forest-alert-02",
+    "path": "apps/game/public/audio/sfx/fauna/forest_alert_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #872635 \u2014 bird scare fly away",
+      "url": "https://freesound.org/s/872635/",
+      "author": "supaluci"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.forest_alert"
+  },
+  {
+    "id": "shipped-sfx-fauna-forest-return-01",
+    "path": "apps/game/public/audio/sfx/fauna/forest_return_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #499679 \u2014 Birds taking off fly.mp3",
+      "url": "https://freesound.org/s/499679/",
+      "author": "Hope-Sounds"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.forest_return"
+  },
+  {
+    "id": "shipped-sfx-fauna-forest-return-02",
+    "path": "apps/game/public/audio/sfx/fauna/forest_return_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #503516 \u2014 Distant howling pupper",
+      "url": "https://freesound.org/s/503516/",
+      "author": "sandboks"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.forest_return"
+  },
+  {
+    "id": "shipped-sfx-fauna-hub-alert-01",
+    "path": "apps/game/public/audio/sfx/fauna/hub_alert_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #847404 \u2014 Bovines - Cattle; Cow Mooing, Take 3",
+      "url": "https://freesound.org/s/847404/",
+      "author": "TheKingOfGeeks360"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.hub_alert"
+  },
+  {
+    "id": "shipped-sfx-fauna-hub-alert-02",
+    "path": "apps/game/public/audio/sfx/fauna/hub_alert_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475480 \u2014 Horse(snort)_1.wav",
+      "url": "https://freesound.org/s/475480/",
+      "author": "o_ciz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.hub_alert"
+  },
+  {
+    "id": "shipped-sfx-fauna-hub-return-01",
+    "path": "apps/game/public/audio/sfx/fauna/hub_return_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #513557 \u2014 Cow moo #3",
+      "url": "https://freesound.org/s/513557/",
+      "author": "spurioustransients"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.hub_return"
+  },
+  {
+    "id": "shipped-sfx-fauna-hub-return-02",
+    "path": "apps/game/public/audio/sfx/fauna/hub_return_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #475479 \u2014 Horse(snort)_2.wav",
+      "url": "https://freesound.org/s/475479/",
+      "author": "o_ciz"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.fauna.hub_return"
+  },
+  {
+    "id": "shipped-oak-fell",
+    "path": "apps/game/public/models/destruction/oak_fell.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tree_oak_fall (derived fell set)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot. Offline cut of shipped-tree-oak-fall into stump/log/canopy (blender-peak-fell-tree.py). Scale: scale-table.json shipped-oak-fell."
+  },
+  {
+    "id": "shipped-barrel-chunks",
+    "path": "apps/game/public/models/destruction/barrel_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Barrel (derived chunks)",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot. Offline bisect of shipped-barrel into 5 chunks (blender-peak-chunk-prop.py). Companion: public/data/destruction/barrel.chunks.json. Scale: scale-table.json shipped-barrel-chunks."
+  },
+  {
+    "id": "shipped-wall-corner-exterior-brick",
+    "path": "apps/game/public/models/destruction/wall/Corner_Exterior_Brick.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Corner_Exterior_Brick",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall piece. With Corner_Exterior_Brick.bin + shared wall atlases. Kit: quaternius-medieval-village-megakit-gltf."
+  },
+  {
+    "id": "shipped-wall-door-1-flat",
+    "path": "apps/game/public/models/destruction/wall/Door_1_Flat.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Door_1_Flat",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall door leaf. With Door_1_Flat.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-floor-wood-dark",
+    "path": "apps/game/public/models/destruction/wall/Floor_WoodDark.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Floor_WoodDark",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall floor slab. With Floor_WoodDark.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-bottom-cover",
+    "path": "apps/game/public/models/destruction/wall/Wall_BottomCover.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_BottomCover",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall skirt. With Wall_BottomCover.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-uneven-brick-door-flat",
+    "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Door_Flat.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_UnevenBrick_Door_Flat",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall door frame. With Wall_UnevenBrick_Door_Flat.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-uneven-brick-straight",
+    "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Straight.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_UnevenBrick_Straight",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall straight. With Wall_UnevenBrick_Straight.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-uneven-brick-window-thin-round",
+    "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Window_Thin_Round.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_UnevenBrick_Window_Thin_Round",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall thin window. With Wall_UnevenBrick_Window_Thin_Round.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-uneven-brick-window-wide-flat",
+    "path": "apps/game/public/models/destruction/wall/Wall_UnevenBrick_Window_Wide_Flat.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 Wall_UnevenBrick_Window_Wide_Flat",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction pilot wall wide window. With Wall_UnevenBrick_Window_Wide_Flat.bin + shared wall atlases."
+  },
+  {
+    "id": "shipped-wall-atlas-plaster-basecolor",
+    "path": "apps/game/public/models/destruction/wall/T_Plaster_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_Plaster_BaseColor",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-plaster-normal",
+    "path": "apps/game/public/models/destruction/wall/T_Plaster_Normal.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_Plaster_Normal",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/ORM for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-plaster-orm",
+    "path": "apps/game/public/models/destruction/wall/T_Plaster_ORM.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_Plaster_ORM",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-rocktrim-basecolor",
+    "path": "apps/game/public/models/destruction/wall/T_RockTrim_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_RockTrim_BaseColor",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/ORM for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-rocktrim-normal",
+    "path": "apps/game/public/models/destruction/wall/T_RockTrim_Normal.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_RockTrim_Normal",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/ORM for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-rocktrim-orm",
+    "path": "apps/game/public/models/destruction/wall/T_RockTrim_ORM.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_RockTrim_ORM",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-unevenbrick-basecolor",
+    "path": "apps/game/public/models/destruction/wall/T_UnevenBrick_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_UnevenBrick_BaseColor",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/Roughness for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-unevenbrick-normal",
+    "path": "apps/game/public/models/destruction/wall/T_UnevenBrick_Normal.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_UnevenBrick_Normal",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Roughness for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-unevenbrick-roughness",
+    "path": "apps/game/public/models/destruction/wall/T_UnevenBrick_Roughness.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_UnevenBrick_Roughness",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-woodtrim-basecolor",
+    "path": "apps/game/public/models/destruction/wall/T_WoodTrim_BaseColor.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_WoodTrim_BaseColor",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with Normal/Roughness for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-woodtrim-normal",
+    "path": "apps/game/public/models/destruction/wall/T_WoodTrim_Normal.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_WoodTrim_Normal",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Roughness for destruction wall pieces."
+  },
+  {
+    "id": "shipped-wall-atlas-woodtrim-roughness",
+    "path": "apps/game/public/models/destruction/wall/T_WoodTrim_Roughness.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Medieval Village \u2014 T_WoodTrim_Roughness",
+      "url": "https://quaternius.itch.io/medieval-village-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
   }
 ]

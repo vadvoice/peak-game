@@ -1,0 +1,157 @@
+# Destruction pilot: orchestrator prompt
+
+> **Status:** Draft 2026-12-22. Arena experiment only. Nothing here ships to the strip until the final gate passes.
+> **Use:** paste everything under "Prompt" into a new agent chat.
+> **Checked against:** three.js 0.187.0, `@dimforge/rapier3d-compat` 0.21.0, Blender 5.3.1.
+
+## Prompt
+
+You are the orchestrator of a destruction pilot for `@peak/game`. Prove that breaking things feels good and stays cheap, on three models in the arena page. Delegate the work, own the contracts and gates, and stop at each user gate.
+
+### Pilot models
+
+| # | Model | Archetype | Proves |
+| --- | --- | --- | --- |
+| A | `apps/game/public/models/nature/tree_oak_fall.glb` | **Fell**: chop, topple, stump + log | Feel of a scripted fall |
+| B | `apps/game/public/models/props/Barrel.gltf` | **Shatter**: intact, then 4 to 6 authored chunks | Offline chunk pipeline |
+| C | One small wall section, 8 to 12 pieces, from `refs/assets/environment/Quaternius_Medieval_Village_MegaKit_glTF/` | **Collapse**: support graph | Structural collapse |
+
+Do not use `house.glb` for C. It is one merged mesh, so it has no pieces to put in a graph.
+
+### Locked decisions
+
+1. **No runtime slicing.** Cut offline with checked-in Blender scripts run through `apps/game/scripts/blender-cli.sh`. The Cell Fracture add-on is not installed; use plane bisects with capped faces.
+2. **Colliders for debris are cuboids.** Use a convex hull only if a cuboid looks wrong in the arena. No trimesh debris and no CoACD.
+3. **Trees fall by script**, hinged at the cut. They are not dynamic bodies. Trunk collider goes off at the break; a small stump collider stays.
+4. **Support rule v1 is reachability.** A piece stands if a BFS from grounded pieces reaches it. No material attenuation. Adjacency is authored in JSON for the pilot; no spatial hash.
+5. **Collapse is staggered by distance from the break** over about 0.3 to 0.8 s, with a per-frame cap.
+6. **One debris pool.** Extend `apps/game/src/world/debrisPool.ts`. Start at 48 bodies, not 200. Recycle the oldest.
+7. **Debris collides with `GROUND` only** for new chunks. Never with characters. Falling damage, if added, is an overlap query, not debris contacts.
+8. **Settled debris is stopped by timer** with `body.sleep()` or by disabling it. Rapier's JS typings show no rigid-body sleep threshold setter.
+9. **Hit lookup:** use `RigidBody.userData` or a `Map` keyed by collider handle. `Collider` has no `userData`. Melee already uses cone queries, so most hits need neither.
+10. **Rendering starts with plain meshes.** `BatchedMesh` is a separate, measured stage. Hide with `setVisibleAt(id, false)` only; no zero-scale matrices.
+11. **Break logic is separate from presentation.** State is `id, hp, state, fallDir, seed`, so a server could own it later.
+12. **Tunables** live in `packages/game-config/src/config.ts`. HP lives in `scale-table.json`. Every new shipped file gets an `asset-manifest.json` row.
+
+### Known traps in the current code
+
+- `createDestructibleProp` builds its smash box from the whole visible mesh. On a tree that includes the canopy. A needs a trunk-only box.
+- `shareTintedMaterial` collapses a model to one material. On a tree it merges leaves and wood. Flash must keep both.
+- `finishBreak` hides the root. A and B need a swap to stump or chunks.
+- Fight practice lives on `/arena.html`. Destruction / env pilots live on `/lab.html` (`bootDestructionLab`).
+
+### Skills
+
+Read a skill only in the stage that uses it.
+
+| Skill | Stage |
+| --- | --- |
+| `router` | 0, orchestrator only |
+| `threejs-gltf-loading`, `create-game-assets` | 1 |
+| `prototype-fast` | 2 and 3 |
+| `threejs-materials-lighting` | 4 |
+| `audio-design` | 2, only if existing wood SFX do not fit |
+| `systematic-debugging` | Any gate that fails twice |
+| `verify-and-stop` | Every gate |
+
+Not used: `trellis-2` (kits already cover these models), `mcp-for-blender` (scripts are repeatable), `dream-loop` (optional after gate 3, on the user's request).
+
+### Orchestration rules
+
+- At most 3 subagents at once. Parallel agents must own different files.
+- Each brief contains: goal, files owned, files read-only, contract types, checks to run, and a report limit of 15 lines.
+- Only the orchestrator edits shared files: `config.ts`, `types.ts`, `validate.ts`, `scale-table.json`, `asset-manifest.json`, `lab/config.ts`, `lab/destruction/boot.ts`.
+- Builders do not approve their own work. A fresh read-only reviewer checks each stage's diff.
+- After two failed attempts at one gate, stop and report the evidence.
+- Do not commit, push or touch the main strip unless the user says so.
+
+### Stages
+
+**Stage 0: contracts and baseline (orchestrator, no subagents)**
+- Read `AGENTS.md`, `docs/stages.md` §4.8c, `docs/systems/physics-and-navigation-rules.md`, `destructibles.ts`, `debrisPool.ts`, `seatSolid.ts`, `heroMelee/boot.ts`.
+- Write the shared types: break state, chunk set, support graph JSON.
+- Add the `destruction` lab scene and a small stats readout: draw calls, triangles, active bodies, frame time p50/p95.
+- Gate 0: types pass, arena `heroMelee` still works, baseline numbers recorded.
+
+**Stage 1: assets (2 agents in parallel)**
+- *Agent 1A, tree:* prepare stump, log and canopy from the oak, or use the Kenney `stump_*` / `log*` models from `refs/`. Keep the leaf and wood materials.
+- *Agent 1B, barrel and wall:* bisect script for the barrel, with capped inner faces that reuse existing materials; pick wall pieces and write the adjacency JSON.
+- Checks per model: chunks together match the intact bounds within 2%, no open faces, chunk triangles at most 1.5x intact, script reruns to the same result.
+- Gate 1: orchestrator views a rendered contact sheet of each set.
+
+**Stage 2: tree and barrel (2 agents in parallel)**
+- *Agent 2A:* new `world/fellTree.ts`. Chop wobble, chips, hinge fall away from the hitter, landing dust and shake, stump.
+- *Agent 2B:* chunk support in the debris pool and the barrel swap.
+- The orchestrator wires both into the lab.
+- **User gate 2: stop and ask for a playtest.** Does felling feel good? If not, tune here. Do not start stage 3.
+
+**Stage 3: collapse (1 agent for graph, then wire + reviewer)**
+- Paste-ready brief: [destruction-pilot-stage3-prompt.md](./pilot-stage3.md).
+- New `world/supportGraph.ts` as pure TypeScript with no three.js or Rapier imports, plus a script check for: remove a top piece, remove a base piece, split into two islands, remove the last grounded piece.
+- Then wire the wall in the lab (per-piece Damageable + staggered release into the debris pool).
+- **User gate 3: stop and ask for a playtest.** Does collapse read as structural?
+
+**Stage 4: measure, then batch (1 agent)**
+- Stress layout: 100 trees, 30 barrels, 4 walls. Record the stats readout.
+- Try `InstancedMesh` for trees and `BatchedMesh` for mixed chunks, one batch per material. Include the shadow pass in the numbers.
+- Keep a change only if draw calls or p95 frame time improve clearly. Otherwise revert it and record why.
+
+**Stage 4 result (2026-12-22): batching reverted, plain meshes stay**
+
+Scene `/lab.html?scene=stress`, all props in view, shadow pass included. Apple M5 Pro, headless Chromium, 1440x900, vsync off. `B` breaks everything at once.
+
+| Variant | Draws idle | Frame p50 / p95 idle | Draws after break | Worst frame, repeat breaks |
+| --- | --- | --- | --- | --- |
+| Plain meshes | 719 | 1.7-1.9 / 2.5-2.9 ms | 629 | 3-4 ms |
+| `InstancedMesh` trees | 323 | 1.6-1.7 / 2.8 ms | 633 | 4 ms |
+| `BatchedMesh` barrels + walls | 480 | 1.6-1.8 / 3.1-3.2 ms | 537 | 4 ms |
+| Both | 84 | 1.5-1.8 / 3.1-3.2 ms | 541 | 10-11 ms |
+
+- Why reverted: draws fall while idle, but p95 does not improve, and broken props need their own meshes, so the saving mostly disappears during destruction.
+- p95 here is mostly the fixed 60 Hz physics step: the 3-prop pad also reads 2.6 ms.
+- With vsync on, plain meshes use 3.2-3.7 ms CPU p95 of the 16.7 ms budget. The first break-all costs one 62 ms frame.
+- Debris chunks (max 48) were not batched. Retry batching if a weaker target machine misses budget.
+
+**Stage 4b result (2026-12-22): built for chaos (lab only)**
+
+Replaces the "48 bodies" and "plain meshes for debris" limits above; intact props stay plain meshes.
+
+- **Rubble:** `world/rubble.ts` + `debrisPool.ts` (`rubbleCap`). Up to 240 moving pieces; landed ones drop their body and stay as `BatchedMesh` rubble (cap 400, oldest recycled, no collision).
+- **Chips:** `world/chipField.ts`. Up to 800 instanced splinters / stones / leaves, no physics. Flat ground only. Off with reduced motion.
+- **Chaos budget:** `world/chaosBudget.ts`. Blast hits, `B`, and wall releases share `collapseReleasesPerFrame` (6). Saber breaks stay immediate. Breaks past `chaos.farM` shed chips only.
+- **Kegs:** red barrels explode and chain (`destructionPilot.keg`). They do not hurt the hero yet.
+- **Hitch cause:** 45.7 ms of the old 53.5 ms break frame was first-use texture upload, not mesh cloning. Rubble batches now load those at boot.
+- **Break-all, 225 pieces moving, vsync off:** frame p95 3.2-3.4 ms, draws peak 1287, then 507 once settled.
+- **Known limits:** at most 3 trees fall at once, so felling 100 takes about 45 s. Strip `spawnBurst` planks still ignore their impulse (zero mass until the next step); fixed only in rubble mode.
+- Checks: `pnpm --filter @peak/game check-rubble | check-chips | check-chaos`.
+
+**Stage 4c (2026-12-22): hit weight (lab only)**
+
+- Non-breaking hits rock the prop through `feel/propRock.ts` (scripted springs, no dynamic bodies). Tune in `CONFIG.destructionPilot.rock`.
+- Barrels and kegs also move along the blow; mesh, collider and hit box move together. Walls and oaks never shift.
+- Cost: all 170 stress-size props rocking at once adds about 0.02-0.04 ms per frame (Apple M5 Pro).
+- Check: `pnpm --filter @peak/game check-rock`.
+
+**Stage 5: decide**
+- Report: what felt good, before/after numbers, cost to add one more model, and a recommendation to ship, change or drop each archetype.
+- If shipping, draft `destructible-world rules doc (planned, not written yet)` and a GDD section. Ask before any strip work.
+
+### Budgets to test (starting guesses, not measurements)
+
+| Item | Limit |
+| --- | --- |
+| Active debris bodies | 48 |
+| Trees falling at once | 3 |
+| Collapse releases per frame | 6 |
+| p95 frame time during a collapse | 16.7 ms on the user's Mac |
+| Sword hits to fell the oak | 4 to 6 |
+
+### Checks at every gate
+
+- `pnpm check-types` and `pnpm build` pass.
+- `/lab.html` (destruction default) runs with no console errors.
+- `/arena.html` fight pad is unchanged.
+- Break everything, reset, and repeat 5 times: body count returns to baseline.
+- Shut down the dev server and any automation browser you started.
+
+Start with stage 0. Report the gate 0 numbers before launching any subagent.

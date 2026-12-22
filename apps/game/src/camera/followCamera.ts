@@ -1,0 +1,225 @@
+import * as THREE from 'three';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
+import { Spring1D } from '../feel/springUtils';
+import type { InputActions } from '../input/actions';
+
+export type FollowCameraUpdateOpts = {
+  /** Character facing yaw — camera soft-recenters behind when moving without orbit. */
+  characterYaw: number;
+  /** True when player has a non-zero move intent this frame. */
+  moving: boolean;
+  /** Soft-fail death beat: tip down onto the body and tighten framing. */
+  death?: boolean;
+  /** MainCharacter dash look-ahead (world XZ, 0–1 strength). */
+  dashLead?: { dirX: number; dirZ: number; strength: number };
+};
+
+export type FollowCamera = {
+  yaw: () => number;
+  addTrauma: (amount: number, dirX?: number, dirZ?: number) => void;
+  /** Widen the lens by `deg`, then spring back. */
+  punchFov: (deg: number) => void;
+  /**
+   * 0 = combat follow, 1 = full overlook framing bias.
+   * Orbit/zoom/death/trauma stay owned by update(); bias is additive on framing.
+   */
+  setOverlookWeight: (weight: number) => void;
+  update: (
+    dt: number,
+    input: InputActions,
+    target: THREE.Vector3,
+    scene: THREE.Scene,
+    opts: FollowCameraUpdateOpts,
+  ) => void;
+};
+
+function shortestAngleDelta(from: number, to: number): number {
+  let delta = to - from;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  return delta;
+}
+
+export function createFollowCamera(
+  camera: THREE.PerspectiveCamera,
+): FollowCamera {
+  const cfg = CONFIG.camera;
+  const overlookCfg = CONFIG.overlook;
+  camera.fov = cfg.fov;
+  camera.updateProjectionMatrix();
+
+  let yaw = 0;
+  let pitch: number = cfg.pitchDefault;
+  let distance: number = cfg.distance;
+  /** Director-driven mix into overlook pitch/distance/height/FOV (0..1). */
+  let overlookWeight = 0;
+
+  const desiredPos = new THREE.Vector3();
+  const lookAt = new THREE.Vector3();
+  const currentPos = new THREE.Vector3();
+  const down = new THREE.Vector3();
+  const shakeOffset = new THREE.Vector3();
+  const raycaster = new THREE.Raycaster();
+  const dashLeadOffset = new THREE.Vector3();
+  const fovPunch = new Spring1D(0, COMBAT_TUNING.juice.fovSpringHz * Math.PI * 2);
+  let trauma = 0;
+  let traumaDirX = 0;
+  let traumaDirZ = 1;
+  const reduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const addTrauma = (amount: number, dirX = 0, dirZ = 1): void => {
+    if (reduced || amount <= 0) return;
+    trauma = Math.min(1, trauma + amount);
+    const len = Math.hypot(dirX, dirZ);
+    if (len > 1e-4) {
+      traumaDirX = dirX / len;
+      traumaDirZ = dirZ / len;
+    }
+  };
+
+  const punchFov = (deg: number): void => {
+    if (reduced || deg <= fovPunch.value) return;
+    fovPunch.snap(deg);
+    fovPunch.setTarget(0);
+  };
+
+  const setOverlookWeight = (weight: number): void => {
+    overlookWeight = THREE.MathUtils.clamp(weight, 0, 1);
+  };
+
+  const update = (
+    dt: number,
+    input: InputActions,
+    target: THREE.Vector3,
+    scene: THREE.Scene,
+    opts: FollowCameraUpdateOpts = { characterYaw: yaw + Math.PI, moving: false },
+  ): void => {
+    const death = opts.death === true;
+    const orbiting =
+      !death &&
+      (Math.abs(input.lookDeltaX) > 1e-4 || Math.abs(input.lookDeltaY) > 1e-4);
+
+    if (!death) {
+      yaw -= input.lookDeltaX * cfg.orbitSensitivity;
+      pitch += input.lookDeltaY * cfg.orbitSensitivity;
+      pitch = THREE.MathUtils.clamp(pitch, cfg.pitchMin, cfg.pitchMax);
+
+      distance += input.zoomDelta * cfg.zoomSensitivity;
+      distance = THREE.MathUtils.clamp(distance, cfg.zoomMin, cfg.zoomMax);
+    } else {
+      // Tip down + pull in toward the fallen body (§1.5 death beat lite).
+      const alpha = 1 - Math.exp(-4 * dt);
+      pitch += (cfg.pitchMax - pitch) * alpha;
+      distance += (cfg.zoomMin + 0.8 - distance) * alpha;
+    }
+
+    // §1.5: soft recenter behind facing when moving without mouse orbit.
+    // Camera offset uses the same yaw basis as character forward, so "behind"
+    // is characterYaw + π.
+    if (opts.moving && !orbiting && !death) {
+      const behindYaw = opts.characterYaw + Math.PI;
+      const alpha = 1 - Math.exp(-cfg.recenterLerp * dt);
+      yaw += shortestAngleDelta(yaw, behindYaw) * alpha;
+    }
+
+    // Overlook bias: additive delta from combat defaults so orbit/zoom stay intact.
+    // Death cam ignores overlook so tip-down stays readable.
+    const w = death ? 0 : overlookWeight;
+    let usePitch = pitch;
+    let useDistance = distance;
+    let useHeight: number = cfg.height;
+    let useFov: number = cfg.fov;
+    if (w > 1e-4) {
+      usePitch =
+        pitch + (overlookCfg.pitch - cfg.pitchDefault) * w;
+      useDistance =
+        distance + (overlookCfg.distance - cfg.distance) * w;
+      useHeight = THREE.MathUtils.lerp(cfg.height, overlookCfg.height, w);
+      useFov = THREE.MathUtils.lerp(cfg.fov, overlookCfg.fov, w);
+      const pitchHi = Math.max(cfg.pitchMax, overlookCfg.pitch);
+      const distHi = Math.max(cfg.zoomMax, overlookCfg.distance);
+      usePitch = THREE.MathUtils.clamp(usePitch, cfg.pitchMin, pitchHi);
+      useDistance = THREE.MathUtils.clamp(useDistance, cfg.zoomMin, distHi);
+    }
+
+    useFov += fovPunch.updateUnderdamped(
+      Math.min(dt, 1 / 30),
+      COMBAT_TUNING.juice.fovDamping,
+    );
+    if (Math.abs(camera.fov - useFov) > 1e-4) {
+      camera.fov = useFov;
+      camera.updateProjectionMatrix();
+    }
+
+    const cosPitch = Math.cos(usePitch);
+    const offsetX = Math.sin(yaw) * cosPitch * useDistance;
+    const offsetY = Math.sin(usePitch) * useDistance + useHeight * 0.15;
+    const offsetZ = Math.cos(yaw) * cosPitch * useDistance;
+
+    lookAt.set(target.x, target.y + cfg.lookAtHeight, target.z);
+    const lead = opts.dashLead;
+    if (
+      !death &&
+      lead &&
+      lead.strength > 1e-3 &&
+      cfg.dashLookLeadM > 0 &&
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      dashLeadOffset.set(lead.dirX, 0, lead.dirZ);
+      if (dashLeadOffset.lengthSq() > 1e-6) {
+        dashLeadOffset.normalize().multiplyScalar(
+          cfg.dashLookLeadM * lead.strength,
+        );
+        lookAt.add(dashLeadOffset);
+      }
+    }
+    desiredPos.set(
+      lookAt.x + offsetX,
+      lookAt.y + offsetY,
+      lookAt.z + offsetZ,
+    );
+
+    // Collision pull-in: ray from lookAt toward desired camera
+    down.copy(desiredPos).sub(lookAt);
+    const maxDist = down.length();
+    if (maxDist > 1e-4) {
+      down.normalize();
+      raycaster.set(lookAt, down);
+      raycaster.far = maxDist;
+      const hits = raycaster.intersectObjects(scene.children, true);
+      let blocked = maxDist;
+      for (const hit of hits) {
+        if (hit.distance < 0.4) continue;
+        if (hit.object.userData?.skipCameraCollision) continue;
+        blocked = Math.min(blocked, hit.distance - cfg.collisionPadding);
+        break;
+      }
+      blocked = Math.max(cfg.collisionRadius, blocked);
+      desiredPos.copy(lookAt).addScaledVector(down, blocked);
+    }
+
+    const followAlpha = 1 - Math.exp(-cfg.followLerp * dt);
+    currentPos.lerp(desiredPos, followAlpha);
+    trauma *= Math.exp(-CONFIG.juice.traumaDecay * dt);
+    if (trauma < 1e-4) trauma = 0;
+    if (trauma > 0) {
+      const amp = trauma * trauma * CONFIG.juice.shakeMaxM;
+      const n = Math.sin(performance.now() * 0.09) * amp;
+      shakeOffset.set(traumaDirX * n, n * 0.35, traumaDirZ * n);
+      currentPos.add(shakeOffset);
+    }
+    camera.position.copy(currentPos);
+    camera.lookAt(lookAt);
+  };
+
+  return {
+    yaw: () => yaw,
+    addTrauma,
+    punchFov,
+    setOverlookWeight,
+    update,
+  };
+}

@@ -1,0 +1,285 @@
+# World generation contract
+
+> **Status:** Designed — rules for later location generators; **not implemented** as `generateChunk` yet.  
+> **Owns:** How height, masks, action points (APs), and paths are **decided** (layered fields + playability stamps).  
+> **Does not own:** Settlement lots / entry / river-in-village dress → [settlement-build-rules.md](./settlement-build-rules.md); streaming / depth stack A–F → [open-world-regions.md](./open-world-regions.md); ground paint / plant LOD → [ground-and-vegetation.md](../art/ground-and-vegetation.md); browser presentation look → [§3.5](../design/game-design.md); art mood → [art-direction-brief.md](../art/art-direction-brief.md); seat / collide → [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2.  
+> **Runtime sink (locked):** bake → THREE height mesh + Rapier `HeightfieldCollider` + bilinear `HeightSampler` ([`apps/game/src/world/landform.ts`](../../apps/game/src/world/landform.ts)). One authoritative height. P0 scale: **1 unit = 1 m**. Live play chunk: **~80×160 m**.
+
+## 1. Purpose
+
+Peak needs a **generative organic world** that still serves the Hetman loop (hire → path → fort skirmish → overlook) inside a compact ~2–4 km stylized map. This doc is the **contract** an implementer uses to write:
+
+```text
+generateChunk(seed, regionId, overrides?) → { heights, masks, aps, paths, dressHints }
+```
+
+without inventing layer order or playability rules. The live hub→fort strip is treated as **one seeded instance + forced AP overrides** that must satisfy the same contract.
+
+Industry stance (indie-scaled): **gameplay constraints first**, then layered dependent fields, then validate the seed. Noise fills variety that constraints leave free — not the other way around.
+
+## 2. Ownership
+
+| Concern | Doc / module |
+| --- | --- |
+| Chunk load/unload, proxy ring, Streams A–F APIs | [open-world-regions.md](./open-world-regions.md) |
+| Height / masks / AP placement / path / ecology hints | **This contract** |
+| Road-first lots, entry, lanes, river-in-settlement | [settlement-build-rules.md](./settlement-build-rules.md) |
+| Fog, sky, distance proxies, overlook camera framing | Streams A / C / E (presentation) |
+| Kit scale, meters | `CONFIG.world`, `scale-table.json` |
+| Which shipped mesh | [region-palettes.md](../art/region-palettes.md) |
+| Ground paint, plant LOD, nature-picture budget | [ground-and-vegetation.md](../art/ground-and-vegetation.md) |
+
+## 3. Game needs → space types
+
+Derived from [vision](../vision.md) and the live strip loop (party ≤10, hire hub, fort gate, choke Follow, overlook).
+
+| Space type | Hard requirements |
+| --- | --- |
+| `hire_hub` | Flat pad; kit clearance; on/near path; prefer water access |
+| `fort_yard` | Flat combat pad; gate approach; party-of-10 readable |
+| `path_corridor` | Playable width ≈ `CONFIG.landform.pathHalfWidthM` × 2 (~4.5 m); slope within KCC comfort; connects required APs |
+| `choke` | Lateral narrow for Follow compress; optional gate |
+| `overlook` | Local height max; sample LOS toward a landmark AP (fort / tower) |
+| `ford` | Continuous drainage channel; bed below banks; crossable stamp |
+| `wild_fill` | Organic relief + ecology; **no** interesting unreachable POIs past play / proxy ring |
+
+Region IDs (`forest_steppe`, `dnipro`, `steppe`, `polissia`, `carpathians`, `pontic`) are **numeric profiles** (§7), not lore essays.
+
+## 4. Invariants
+
+1. **Determinism** — same `(worldSeed, regionId, chunkId, overrides)` → same outputs on every machine.
+2. **One height authority** — all feet, water, physics, and proxies sample the baked grid (or bilinear sampler from it). No second competing ground mesh as truth.
+3. **Nature before play stamps** — drainage and organic height run **before** hub / fort / path / ford stamps. Settlement dress **reads** the finished road; it does not invent a second road ([settlement-build-rules](./settlement-build-rules.md)).
+4. **Layer dependency** — layer *N* reads only earlier layers; never rewrite an earlier field except L7 stamps on height.
+5. **Props on sampler** — dressing / foliage / kits seat the **base** on `sampleHeight`. Seat modes, rock `embed`, and collider bounds: [physics §2](../systems/physics-and-navigation-rules.md) · [prop-seating.mdc](../../.cursor/rules/prop-seating.mdc). Grass clumps and distance proxies stay non-solid.
+6. **Scale** — `CONFIG.world.metersPerUnit === 1`.
+7. **Border honesty** — proxy ring may show ridges/trees; it must not advertise fake quest POIs the player cannot reach.
+8. **Hybrid control** — forced AP overrides always win placement; generator fills land/river/path/ecology between them.
+
+## 5. Hard vs soft constraints
+
+| Kind | Rule | On failure |
+| --- | --- | --- |
+| **Hard** | Required APs connected by path corridor | Reject seed or widen corridor / re-route (log failing layer) |
+| **Hard** | Hub + fort yard max slope after stamps ≤ playable threshold (§8) | Reject or enlarge stamp |
+| **Hard** | River channel continuous through chunk; bed below banks | Reject / re-carve |
+| **Hard** | Path corridor width ≥ ~4.5 m on play route | Reject / re-stamp |
+| **Hard** | Party combat yards clear of tree instances / blocking kits | Clear mask in yard |
+| **Hard** | Instance / draw budgets stay within §3.4 spirit (busy village + party-10 @ ~60 FPS) | Cap scatter |
+| **Soft** | Tree clustering, knoll beauty, overlook drama | Weight / density; do not reject solely for aesthetics |
+| **Soft** | Exact river meander shape | Prefer flow-accumulation; visual polish secondary |
+| **Soft** | Landmark composition (painterly frame) | Prefer when overlook AP exists; Stream E can refine camera |
+
+## 6. Layer pipeline
+
+```text
+overrides + game needs
+  → L0 seed + region profile
+    → L1 macro fields (ridge, roll, ruggedness)
+      → L2 height detail (eroded fBm)
+        → L3 drainage (flow, accumulation, river carve)
+          → L4 derived masks (slope, moisture, distPath*, distPOI*)
+            → L5 suitability → place or validate APs
+              → L6 path graph + corridor mask
+                → L7 play stamps (flatten last)
+                  → settlement dress (entry → lanes → lots → river treatment)
+                    → L8 ecology scatter hints
+                      → bake heights + masks (+ ground paint inputs) → HeightSampler
+                        → validate hard checks
+```
+
+Settlement dress runs **after** the road and stamps exist. Grammar: [settlement-build-rules.md](./settlement-build-rules.md).
+
+`distPath` / `distPOI` in L4 use **provisional** path/AP positions from overrides or a coarse prior; after L5–L6, masks that depend on final APs/paths are **refreshed once** before L8 (still no rewrite of L1–L3).
+
+### L0 — Seed and region profile
+
+| | |
+| --- | --- |
+| **In** | `worldSeed`, `regionId`, optional `chunkId`, AP `overrides[]` |
+| **Out** | Profile knobs (§7); RNG streams derived from seed |
+| **Peak** | W0 world-graph later; today = strip as one chunk + hard-coded overrides that mirror current hub/fort/overlook |
+
+### L1 — Macro fields
+
+| | |
+| --- | --- |
+| **In** | L0 |
+| **Out** | `ridge(x,z)`, `roll(x,z)`, `ruggedness(x,z)` ∈ roughly [0,1] or signed rolls in meters |
+| **Peak** | Named fields replace ad-hoc overlook Gaussians + sine rolls as the *contract*; amplitudes from profile / `CONFIG.landform` |
+
+### L2 — Height detail
+
+| | |
+| --- | --- |
+| **In** | L1 |
+| **Out** | `height0` before river carve |
+| **Rule** | `height0 = macroRoll + ridgeContribution + detailFbm` where detail uses **slope-damped (“eroded”) fBm** (octave amplitude reduced where local slope is already high) — pure TS, no new engine |
+| **Peak** | Keep value-noise FBM family already in `landform.ts`; do not add a terrain npm dep unless value-noise fails acceptance |
+
+### L3 — Drainage (bounded map)
+
+| | |
+| --- | --- |
+| **In** | `height0` grid |
+| **Out** | flow direction, accumulation, `riverMask`, carved `height1` |
+| **Rule** | Steepest-descent (or D8) + flow accumulation on the chunk/strip grid; carve cells above an accumulation threshold; bed depth from profile / `riverDepthM` |
+| **Peak** | Compact world → **bounded hydrology**, not infinite-world “river noise.” Dual-sine meander in current code is **interim debt**, not the long-term rule |
+
+### L4 — Derived masks
+
+| | |
+| --- | --- |
+| **In** | `height1`, river mask, provisional APs/path |
+| **Out** | `slope`, `moisture` (↑ near fresh water), `distPath`, `distPOI` |
+| **Peak** | Enough for suitability + ecology; no full climate simulation |
+
+### L5 — Suitability and APs
+
+| | |
+| --- | --- |
+| **In** | L4 masks + overrides |
+| **Out** | Final `aps[]` with types + reason tags (`water` \| `road` \| `ridge` \| `resource`) |
+| **Rule** | Forced overrides win (still **validated** against hard slope/water rules). Else pick local maxima of suitability with **min spacing**. Every AP must carry ≥1 reason tag |
+
+### L6 — Path graph
+
+| | |
+| --- | --- |
+| **In** | Final APs, slope, river mask |
+| **Out** | Path polylines + `corridorMask` |
+| **Rule** | Connect required APs; path cost favors gentle slope, avoids deep channel / cliffs; deliberate ford where crossing is required |
+
+### L7 — Play stamps (last height write)
+
+| | |
+| --- | --- |
+| **In** | `height1`, corridor + AP footprints |
+| **Out** | Final `height` grid |
+| **Rule** | Flatten hub / fort / path / ford **after** nature. Feather edges (`pathFeatherM`). Combat flats near playable Y — do not stamp the entire chunk flat |
+
+### L8 — Ecology hints
+
+| | |
+| --- | --- |
+| **In** | Final height + masks + APs |
+| **Out** | `dressHints`: grass / tree / rock density fields or count caps |
+| **Rule** | Rule-place grass; sparse trees/rocks. **Kits are not L8** — lots live in [settlement-build-rules](./settlement-build-rules.md) after the path exists. Density rises with wildness (`distPOI`) and falls in corridors/yards (man→wild gradient). Respect `CONFIG.landform.slopeGrassCount` / `slopeTreeCount` / `slopeRockCount` as strip-scale budgets until per-region caps land in config. Ground **paint** and near-cover LOD live in [ground-and-vegetation.md](../art/ground-and-vegetation.md) — L8 scatter is not the carpet. |
+
+### Bake
+
+Sample final height onto `cellsX` × `cellsZ` (strip today: **48 × 96** on ~80×160 m ≈ 1.67 m/cell). Publish `HeightSampler`; build Rapier heightfield from the **same** `Float32Array`. Attach mask buffers for dress/debug as needed. Ground paint consumes those masks on the **same** mesh ([ground-and-vegetation.md](../art/ground-and-vegetation.md)); it does not add a second terrain.
+
+### Validate
+
+Run §9 checks; on hard fail, record **seed + failing layer** (do not silent-reroll without a log).
+
+## 7. Region profiles
+
+Starting knobs `[ASSUMPTION]` — tune in `@peak/game-config` when W0/W2 land. Relative to strip defaults in `CONFIG.landform` (`noiseAmpM` 2.8, `rollAmpM` 2.2, `riverDepthM` 2.0).
+
+| Region ID | Height amp | Ruggedness | River weight | Tree density | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `forest_steppe` | 1.0× | mid | mid | mid | MVP heartland / `world.jpeg` |
+| `dnipro` | 0.9× | low–mid | **high** | mid banks | River spine; fords |
+| `steppe` | 0.85× | mid ravines | low | **low** | Open grass, wagons |
+| `polissia` | 0.9× | low | mid bog | **high** | Dense woods, mist |
+| `carpathians` | **1.4×** | **high** | mid | high spruce | Overlooks, steeper |
+| `pontic` | 0.7× | low | coastal later | low scrub | Silhouette edge later |
+
+Blend bands between adjacent regions: ~20–40 m (OPEN-WORLD) so materials/density never pop in one frame.
+
+## 8. Suitability formulas
+
+Scores ∈ [0, 1] after clamp. Thresholds `[ASSUMPTION]` — first numbers for implementation.
+
+**Shared helpers**
+
+- `flat = 1 - saturate(slope / slopeRef)` with `slopeRef ≈ 0.35` (rise/run)
+- `nearWater = saturate(1 - distWater / 25)` (meters)
+- `notFlood = 1` if accumulation below ford threshold else `0` (hubs/forts avoid channel bed)
+- Yard max slope after L7: **≤ 0.08** rise/run inside stamp core; path cells favor slope compatible with `CONFIG.physics.autostepMaxHeight` (**0.85 m**) over cell size
+
+| AP type | Score (sketch) | Min spacing |
+| --- | --- | --- |
+| `hire_hub` | `0.45*flat + 0.25*nearWater + 0.20*nearPathPrior + 0.10*notFlood` | ≥ 60 m from other hubs |
+| `fort_yard` | `0.50*flat + 0.20*approachFlat + 0.20*notFlood + 0.10*ridgeOwnability` | ≥ 80 m from hub |
+| `overlook` | `0.55*localMaxHeight + 0.25*losToLandmark + 0.20*(1-nearPath)` | ≥ 40 m |
+| `ford` | `0.50*onRiverMask + 0.30*lowBankSlope + 0.20*pathNeed` | as path requires |
+
+Forced overrides: skip competition, still fail validation if yard slope or water rules break.
+
+## 9. Acceptance / seed validation
+
+Checkable seeds for generators and playtests:
+
+1. All **required** APs reachable via corridor mask (4-connected / path graph).
+2. Hub and fort stamp cores: max slope ≤ §8 yard threshold.
+3. River: one continuous channel (or documented distributary) across the play span; no dry “dead end into a cliff” without a lake/sink rule.
+4. Path corridor width ≥ ~4.5 m on the hire→fort route.
+5. Overlook (if present): ≥1 path sample has clear height LOS toward fort landmark.
+6. No tree/kit instances inside combat yard clear masks.
+7. Dress budgets ≤ configured caps; strip still targets ~60 FPS desktop Chrome with party-of-10 (§3.4).
+8. Outside stamps, relief reads multi-meter (order of `noiseAmpM` + `rollAmpM`), not a flat plate.
+
+## 10. Mapping to current code
+
+| Contract piece | Live strip today | Debt |
+| --- | --- | --- |
+| L1–L2 height | `authorHeight` rolls → fBm + knolls + overlook (`CONFIG.landform.aps.overlook`) | Fields not named/seeded per region; knoll XYZ still in `landform.ts` |
+| L3 river | Dual-sine `riverCarve` + `riverWater` ribbon | Not flow-accumulation; replace under this contract |
+| L5 APs | Forced overrides in `CONFIG.landform.aps` (hub / fort / overlook) | Add slope/water validation |
+| L6 path | Authored corridor stamp `pathMinZ`…`pathMaxZ` (~4.5 m play width) | Not graph-routed between APs |
+| L7 stamps | `stampCorridor` / `stampFlat` after carve from `aps` + stamp radii | **Order already correct** — keep |
+| Settlement lots | Authored `CONFIG.hub.*` + `CONFIG.fort` kits in `hireHub.ts` / `fortYard.ts` | Seed lots on lanes / maidan per settlement rules |
+| L8 ecology | `foliage.ts` + `settlement.ts` `distPOI` / `wildness`; verge fences settlement-scoped in `dressing.ts` | Full L4 mask buffers still debt; moisture weak; strip dress already uses live `distPOI` |
+| Bake | Shared grid → mesh + Rapier + `HeightSampler` | **Keep as sink** — no ramp/bank/gate-floor ground boxes |
+| Seed / L0 | None | Add with W0 / generator |
+
+Target API shape (future):
+
+```text
+generateChunk(input) → {
+  heights: Float32Array,  // (cellsX+1)*(cellsZ+1)
+  masks: { slope, moisture, river, corridor, yardClear, ... },
+  aps: ActionPoint[],
+  paths: PathPoly[],
+  dressHints: { grass, tree, rock, ... }
+}
+→ buildLandformChunk / settlement dress / dressChunk consume outputs
+```
+
+## 11. Non-goals
+
+- REDengine / ZBrush / SpeedTree as Peak toolchain.
+- Oxenfurt-style city BSP metrics as terrain generation rules.
+- Second height source of truth (e.g. Blender mesh fighting the heightfield).
+- Photoreal terrain splat AAA density in browser. Stylized mask paint on the heightfield is in scope — [ground-and-vegetation.md](../art/ground-and-vegetation.md).
+- Infinite voxel / No Man’s Sky-scale streaming math.
+- Full Whittaker 20-biome tables, Zipf megacities, H3 population models.
+- Runtime village generator this milestone (lot **rules** live in [settlement-build-rules.md](./settlement-build-rules.md); live kits stay authored).
+
+Hand-touched AAA quality remains a **bar** (“every play cell intentional via stamps + validation”), not a mandate to sculpt offline.
+
+## 12. References (industry patterns)
+
+| Pattern | Use in Peak |
+| --- | --- |
+| Gameplay constraints before noise ([Amit Patel — polygonal map generation](http://www-cs-students.stanford.edu/~amitp/game-programming/polygon-map-generation/)) | Space types + hard AP/path rules |
+| Multi-noise / layered fields (Minecraft 1.18-style climate fields; see also layered three.js worldgen writeups) | L1 fields → L2 height → masks; Peak-scaled, few biomes |
+| Slope-damped / “eroded” fBm (Iñigo Quílez; analytic-derivative terrain talks) | L2 detail without full hydraulic sim |
+| Bounded flow-accumulation rivers | L3 on 80 m grids / strip |
+| Habitability + spacing for settlements | L5 suitability |
+| Hard vs soft PCG constraints ([Game AI Pro 2 ch.40 overview](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter40_Procedural_Content_Generation_An_Overview.pdf)) | §5 |
+| Validate topology; log failing layer | §9 |
+
+## Related
+
+- [settlement-build-rules.md](./settlement-build-rules.md) — road-first khutir lots, entry, river treatment, seed rebuild
+- [open-world-regions.md](./open-world-regions.md) — depth stack, streaming, region catalog names
+- [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (which asset)
+- [ground-and-vegetation.md](../art/ground-and-vegetation.md) — heightfield paint, plant LOD, nature-picture budget
+- [physics-and-navigation-rules.md](../systems/physics-and-navigation-rules.md) §2 — seat / collide
+- [docs/tech/stack-and-budgets.md](../tech/stack-and-budgets.md) §3.4–3.5 — perf + presentation
+- [ADR-001-tech-stack.md](../decisions/ADR-001-tech-stack.md) — three.js r187 + Rapier
+- [vision.md](../vision.md) — fantasy + loop

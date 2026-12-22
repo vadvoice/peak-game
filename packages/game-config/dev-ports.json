@@ -1,0 +1,8 @@
+{
+  "game": 3500,
+  "api": 3501,
+  "admin": 3502,
+  "reserved3": 3503,
+  "reserved4": 3504,
+  "reserved5": 3505
+}

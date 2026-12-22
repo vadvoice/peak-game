@@ -1,9 +1,9 @@
 # Play references (local only)
 
-Gameplay captures of third-party titles stay **off git** — copyright.
+Third-party play-feel reference material stays **off git** — copyright.
 
-Expected local file (gitignored):
+Drop local study assets in this directory (all contents under `refs/inspiration/play/` are gitignored except this README and `.gitkeep`). Use them only on your machine for tuning camera, squad follow, HUD cadence, melee juice, and related feel — then encode conclusions in repo docs, not the raw files.
 
-- `play-ref-final-battle.mp4` — camera / Follow density / HUD / bark cadence study
+Internal mapping for implementers: `docs/decisions/ADR-002-play-feel-reference.md` · action juice `docs/design/feel.md` §1.6.
 
-Do not commit or publish these files. Internal mapping for implementers: `docs/decisions/ADR-002-play-feel-reference.md`.
+Do not commit or publish reference payloads from this folder.
