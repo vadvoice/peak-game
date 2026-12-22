@@ -182,6 +182,50 @@ function approach(current: number, target: number, maxDelta: number): number {
   return Math.max(target, current - maxDelta);
 }
 
+export type BodyDustState = {
+  airborne: boolean;
+  /** Fastest fall of this flight (m/s). */
+  fall: number;
+  /** Metres slid since the last puff. */
+  slid: number;
+};
+
+/** Dust from a launched body: 'drag' along a slide, one 'thud' per landing. */
+export function stepBodyDust(
+  s: BodyDustState,
+  grounded: boolean,
+  speed: number,
+  vy: number,
+  dt: number,
+): { force: 'drag' | 'thud'; power: number } | null {
+  const cfg = COMBAT_TUNING.juice.body;
+  const power = (v: number): number =>
+    Math.min(1, Math.max(cfg.minPower, v));
+  if (!grounded) {
+    s.airborne = true;
+    s.fall = Math.max(s.fall, -vy);
+    return null;
+  }
+  if (s.airborne) {
+    const fall = s.fall;
+    resetBodyDust(s);
+    return fall >= cfg.thudMinSpeed
+      ? { force: 'thud', power: power(fall / cfg.thudFullSpeed) }
+      : null;
+  }
+  if (speed < cfg.dragMinSpeed) return null;
+  s.slid += speed * dt;
+  if (s.slid < cfg.dragStepM) return null;
+  s.slid = 0;
+  return { force: 'drag', power: power(speed / cfg.dragFullSpeed) };
+}
+
+function resetBodyDust(s: BodyDustState): void {
+  s.airborne = false;
+  s.fall = 0;
+  s.slid = 0;
+}
+
 export async function createEnemy(
   physics: PhysicsWorld,
   scene: THREE.Scene,
@@ -303,6 +347,8 @@ export async function createEnemy(
   const launchVel = { x: 0, y: 0, z: 0 };
   const downRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
 
+  const bodyDust: BodyDustState = { airborne: false, fall: 0, slid: 0 };
+
   const queueLaunch = (vx: number, vy: number, vz: number): void => {
     launchVel.x = vx;
     launchVel.y = vy;
@@ -315,12 +361,15 @@ export async function createEnemy(
     if (!launchPending) return;
     launchPending = false;
     body.setLinvel(launchVel, true);
+    // A juggle starts a new fall.
+    bodyDust.fall = 0;
   };
 
   const clearLaunch = (): void => {
     launchPending = false;
     launched = false;
     stallLeft = 0;
+    resetBodyDust(bodyDust);
     body.setGravityScale(1, true);
   };
 
@@ -340,6 +389,28 @@ export async function createEnemy(
         body,
       ) !== null
     );
+  };
+
+  const kickUpDust = (dt: number, events: CombatEvents): void => {
+    if (!launched) return;
+    const v = body.linvel();
+    // A settled corpse stays `launched`; skip its ray.
+    if (Math.hypot(v.x, v.y, v.z) < 0.08) return;
+    const speed = Math.hypot(v.x, v.z);
+    const cue = stepBodyDust(bodyDust, onGround(), speed, v.y, dt);
+    if (!cue) return;
+    const t = body.translation();
+    const inv = speed > 1e-4 ? 1 / speed : 0;
+    events.push({
+      kind: 'groundBurst',
+      force: cue.force,
+      x: t.x,
+      y: t.y - capsuleHeight / 2,
+      z: t.z,
+      dirX: -v.x * inv,
+      dirZ: -v.z * inv,
+      power: cue.power,
+    });
   };
 
   const meleeHost: HostileMeleeHost = {
@@ -715,6 +786,7 @@ export async function createEnemy(
         horizontalSpeed = 0;
         if (recycled) return;
         flushLaunch();
+        kickUpDust(dt, events);
         corpseTimer -= dt;
         const t = body.translation();
         const sinkStart = cfg.corpseDespawnSec - cfg.corpseSinkStartSec;
@@ -751,6 +823,7 @@ export async function createEnemy(
       if (brain.phase === 'stagger') {
         setBlocking(false);
         flushLaunch();
+        kickUpDust(dt, events);
         if (!launched) setLinvelXZ(0, 0);
         body.setGravityScale(
           stallLeft > 0 ? COMBAT_TUNING.hoverGravityMul : 1,

@@ -31,10 +31,8 @@ export type HeroDash = {
   tick: (
     dt: number,
     pos: { x: number; y: number; z: number },
-    yaw: number,
     events: CombatEvents,
-    reducedMotion: boolean,
-  ) => { segment: number };
+  ) => { segment: number; wake: boolean };
   /** After KCC: cut burst short when PROP/GROUND eat the step. */
   noteTravel: (
     movedX: number,
@@ -95,8 +93,8 @@ export function createHeroDash(): HeroDash {
   let cooldownRem = 0;
   let dirX = 0;
   let dirZ = 0;
-  let ghostTimer = 0;
-  let ghostsSpawned = 0;
+  let wakeTimer = 0;
+  let wakesSpawned = 0;
   let leadStrength = 0;
   let lastBurstSeg = 0;
 
@@ -149,8 +147,8 @@ export function createHeroDash(): HeroDash {
       phase = 'windup';
       phaseElapsed = 0;
       burstElapsed = 0;
-      ghostTimer = 0;
-      ghostsSpawned = 0;
+      wakeTimer = 0;
+      wakesSpawned = 0;
       lastBurstSeg = 0;
       cooldownRem = d.cooldownSec;
       leadStrength = 1;
@@ -161,8 +159,8 @@ export function createHeroDash(): HeroDash {
         iFrameSec: (d.windupMs + d.burstMs) / 1000,
       };
     },
-    tick(dt, pos, yaw, events, reducedMotion) {
-      if (phase === 'idle') return { segment: 0 };
+    tick(dt, pos, events) {
+      if (phase === 'idle') return { segment: 0, wake: false };
       const d = CONFIG.player.dash;
       phaseElapsed += dt;
 
@@ -180,7 +178,7 @@ export function createHeroDash(): HeroDash {
             dirZ,
           });
         }
-        return { segment: 0 };
+        return { segment: 0, wake: false };
       }
 
       if (phase === 'burst') {
@@ -194,34 +192,25 @@ export function createHeroDash(): HeroDash {
         );
         burstElapsed += dt;
         lastBurstSeg = segment;
-        ghostTimer += dt;
-        const ghostInterval = CONFIG.juice.dashGhostIntervalMs / 1000;
-        if (
-          !reducedMotion &&
-          ghostsSpawned < d.ghostCount &&
-          ghostTimer >= ghostInterval
-        ) {
-          ghostTimer = 0;
-          ghostsSpawned += 1;
-          events.push({
-            kind: 'dashGhost',
-            x: pos.x,
-            y: pos.y,
-            z: pos.z,
-            yaw,
-          });
+        wakeTimer += dt;
+        const wake =
+          wakesSpawned < d.wakeCount &&
+          wakeTimer >= CONFIG.juice.dashWakeIntervalMs / 1000;
+        if (wake) {
+          wakeTimer = 0;
+          wakesSpawned += 1;
         }
         if (burstElapsed >= burstSec) {
           enterRecover(pos, events);
         }
-        return { segment };
+        return { segment, wake };
       }
 
       if (phaseElapsed >= d.recoverMs / 1000) {
         phase = 'idle';
         phaseElapsed = 0;
       }
-      return { segment: 0 };
+      return { segment: 0, wake: false };
     },
     noteTravel(movedX, movedZ, pos, events) {
       if (phase !== 'burst' || lastBurstSeg <= 1e-5) return;
@@ -250,8 +239,8 @@ export function createHeroDash(): HeroDash {
       cooldownRem = 0;
       dirX = 0;
       dirZ = 0;
-      ghostTimer = 0;
-      ghostsSpawned = 0;
+      wakeTimer = 0;
+      wakesSpawned = 0;
       leadStrength = 0;
       lastBurstSeg = 0;
     },

@@ -1,146 +1,184 @@
 import * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, type GroundBurstTuning } from '@peak/game-config';
+import type { CombatEvent } from '../combat/events';
+import { createParticlePool } from './CombatJuice';
+
+/** What the ground under a burst is made of. Filled in place per burst. */
+export type DustGround = {
+  /** Painted colour, linear. */
+  color: THREE.Color;
+  kind: 'dry' | 'grass' | 'wet';
+  /** Water surface; puffs never start below it. -Infinity on land. */
+  surfaceY: number;
+};
 
 export type DustPool = {
+  /** Small puffs: footsteps, hops, falling debris. */
   emit: (x: number, y: number, z: number, count: 1 | 2) => void;
+  burst: (ev: Omit<Extract<CombatEvent, { kind: 'groundBurst' }>, 'kind'>) => void;
   update: (dt: number) => void;
+  clear: () => void;
 };
 
-type Slot = {
-  index: number;
-  active: boolean;
-  life: number;
-  maxLife: number;
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-  startScale: number;
-};
-
-const DUST = new THREE.Color(0xc4a574);
-const _pos = new THREE.Vector3();
-const _quat = new THREE.Quaternion();
-const _scale = new THREE.Vector3();
-const _euler = new THREE.Euler();
-const _mat = new THREE.Matrix4();
+const PUFF_DRAG = 6;
+const BIT_DRAG = 1.5;
+const BIT_GRAVITY = 9;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export function createDustPool(scene: THREE.Scene): DustPool {
-  const poolSize = CONFIG.juice.motion.dustPool;
+/**
+ * Every ground puff in the game: jump rings, sprint fans, skids, footsteps.
+ * `sampleGround` colours them by the terrain; without it the pad is bare earth.
+ */
+export function createDustPool(
+  scene: THREE.Scene,
+  sampleGround?: (x: number, z: number, out: DustGround) => void,
+): DustPool {
+  const { dust: cfg, ground: bursts } = COMBAT_TUNING.juice;
   const reduced = prefersReducedMotion();
-  const geo = new THREE.PlaneGeometry(1, 1);
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.55,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.InstancedMesh(geo, mat, poolSize);
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.frustumCulled = false;
-  mesh.raycast = () => {};
-  mesh.userData.skipCameraCollision = true;
-  mesh.count = poolSize;
-  scene.add(mesh);
-
-  const color = new THREE.Color();
-  mesh.instanceColor = new THREE.InstancedBufferAttribute(
-    new Float32Array(poolSize * 3),
-    3,
+  const puffs = createParticlePool(
+    new THREE.IcosahedronGeometry(1, 1),
+    new THREE.MeshLambertMaterial({ flatShading: true }),
+    cfg.puffPool,
+    true,
   );
+  const bits = createParticlePool(
+    new THREE.OctahedronGeometry(1).scale(1, 0.35, 0.6),
+    new THREE.MeshLambertMaterial({ flatShading: true }),
+    cfg.bitPool,
+    true,
+  );
+  scene.add(puffs.mesh, bits.mesh);
 
-  const slots: Slot[] = [];
-  for (let i = 0; i < poolSize; i++) {
-    slots.push({
-      index: i,
-      active: false,
-      life: 0,
-      maxLife: 1,
-      x: 0,
-      y: 0,
-      z: 0,
-      yaw: 0,
-      startScale: 0.35,
-    });
-    mesh.setMatrixAt(i, _mat.makeScale(0, 0, 0));
-    mesh.setColorAt(i, DUST);
-  }
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.instanceColor!.needsUpdate = true;
-
-  let cursor = 0;
-
-  const takeSlot = (): Slot => {
-    for (let i = 0; i < poolSize; i++) {
-      const candidate = slots[(cursor + i) % poolSize]!;
-      if (!candidate.active) {
-        cursor = (cursor + i + 1) % poolSize;
-        return candidate;
-      }
-    }
-    const slot = slots[cursor]!;
-    cursor = (cursor + 1) % poolSize;
-    return slot;
+  const base = new THREE.Color(cfg.color);
+  const air = new THREE.Color(cfg.airColor);
+  const wet = new THREE.Color(cfg.wetPuffColor);
+  const drop = new THREE.Color(cfg.dropColor);
+  const leaves = cfg.leafColors.map((hex) => new THREE.Color(hex));
+  const accent = new THREE.Color();
+  const dustColor = new THREE.Color();
+  const ground: DustGround = {
+    color: new THREE.Color(),
+    kind: 'dry',
+    surfaceY: -Infinity,
   };
 
-  const writeSlot = (index: number, slot: Slot, opacity: number, scale: number): void => {
-    _pos.set(slot.x, slot.y, slot.z);
-    _euler.set(-Math.PI / 2, slot.yaw, 0);
-    _quat.setFromEuler(_euler);
-    _scale.set(scale, scale, 1);
-    _mat.compose(_pos, _quat, _scale);
-    mesh.setMatrixAt(index, _mat);
-    color.copy(DUST);
-    color.multiplyScalar(0.65 + opacity * 0.35);
-    mesh.setColorAt(index, color);
+  /** Read the ground at a point into `ground` and `dustColor`. */
+  const readGround = (x: number, z: number): void => {
+    ground.color.copy(base);
+    ground.kind = 'dry' as DustGround['kind'];
+    ground.surfaceY = -Infinity;
+    sampleGround?.(x, z, ground);
+    if (ground.kind === 'wet') dustColor.copy(wet);
+    else dustColor.copy(ground.color).lerp(base, cfg.lighten);
+  };
+
+  const spawnPuff = (
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    reachM: number,
+    size: number,
+    color: THREE.Color,
+  ): void => {
+    // Drag eats the speed, so v/drag is the distance covered.
+    const speed = reachM * PUFF_DRAG * (0.85 + Math.random() * 0.3);
+    const p = puffs.take();
+    p.x = x;
+    p.y = y + 0.08;
+    p.z = z;
+    p.vx = Math.cos(angle) * speed;
+    p.vy = 0.5 + Math.random() * 0.8;
+    p.vz = Math.sin(angle) * speed;
+    p.size = cfg.puffM * size * (0.7 + Math.random() * 0.6);
+    p.spin = Math.random() * Math.PI;
+    p.spinRate = 0;
+    p.age = 0;
+    p.life = cfg.puffSec * (0.8 + Math.random() * 0.4);
+    p.color.copy(color).multiplyScalar(0.88 + Math.random() * 0.24);
+  };
+
+  const spawnBit = (
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    reachM: number,
+  ): void => {
+    const speed = reachM * (1.5 + Math.random() * 1.5);
+    const p = bits.take();
+    p.x = x;
+    p.y = y + 0.08;
+    p.z = z;
+    p.vx = Math.cos(angle) * speed;
+    p.vy = 2 + Math.random() * 1.5;
+    p.vz = Math.sin(angle) * speed;
+    p.size = cfg.bitM * (0.7 + Math.random() * 0.6);
+    p.spin = Math.random() * Math.PI;
+    p.spinRate = (Math.random() - 0.5) * 16;
+    p.age = 0;
+    p.life = cfg.bitSec * (0.8 + Math.random() * 0.4);
+    p.color.copy(
+      ground.kind === 'wet'
+        ? drop
+        : leaves[Math.floor(Math.random() * leaves.length)]!,
+    );
   };
 
   return {
     emit(x, y, z, count) {
       if (reduced) return;
-      const life = CONFIG.juice.motion.dustLifeMs / 1000;
-      const n = count;
-      for (let i = 0; i < n; i++) {
-        const slot = takeSlot();
-        slot.active = true;
-        slot.maxLife = life * (0.85 + Math.random() * 0.3);
-        slot.life = slot.maxLife;
-        slot.x = x + (Math.random() - 0.5) * 0.28;
-        slot.y = y + 0.04;
-        slot.z = z + (Math.random() - 0.5) * 0.28;
-        slot.yaw = Math.random() * Math.PI * 2;
-        slot.startScale = 0.28 + Math.random() * 0.18;
-        writeSlot(slot.index, slot, 0.7, slot.startScale);
+      readGround(x, z);
+      const y0 = Math.max(y, ground.surfaceY);
+      for (let i = 0; i < count; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        spawnPuff(x, y0, z, angle, 0.18, cfg.stepSize, dustColor);
       }
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor!.needsUpdate = true;
+    },
+    burst(ev) {
+      if (reduced) return;
+      const g: GroundBurstTuning = bursts[ev.force];
+      const power = ev.power ?? 1;
+      readGround(ev.x, ev.z);
+      if (g.air) dustColor.copy(air);
+      const y = g.air ? ev.y : Math.max(ev.y, ground.surfaceY);
+      if (g.tint !== undefined) accent.set(g.tint);
+      const heading = Math.atan2(ev.dirZ ?? 0, ev.dirX ?? 1);
+      const arc = THREE.MathUtils.degToRad(g.arcDeg);
+      const reach = g.reachM * power;
+      const count = Math.max(1, Math.round(g.puffs * power));
+      for (let i = 0; i < count; i += 1) {
+        // Even slots across the arc, each jittered inside its own slot.
+        const u = (i + 0.3 + Math.random() * 0.4) / count - 0.5;
+        const a = heading + u * arc;
+        spawnPuff(
+          ev.x + Math.cos(a) * 0.2,
+          y,
+          ev.z + Math.sin(a) * 0.2,
+          a,
+          reach,
+          g.size * power,
+          g.tint !== undefined && i % 2 === 1 ? accent : dustColor,
+        );
+      }
+      if (g.air || ground.kind === 'dry') return;
+      const chips = Math.round(g.bits * power);
+      for (let i = 0; i < chips; i += 1) {
+        const a = heading + (Math.random() - 0.5) * arc;
+        spawnBit(ev.x, y, ev.z, a, reach);
+      }
     },
     update(dt) {
-      let dirty = false;
-      for (let i = 0; i < poolSize; i++) {
-        const slot = slots[i]!;
-        if (!slot.active) continue;
-        slot.life -= dt;
-        dirty = true;
-        if (slot.life <= 0) {
-          slot.active = false;
-          mesh.setMatrixAt(i, _mat.makeScale(0, 0, 0));
-          continue;
-        }
-        const u = 1 - slot.life / slot.maxLife;
-        const scale = slot.startScale * (1 + u * 1.8);
-        writeSlot(i, slot, 1 - u, scale);
-      }
-      if (dirty) {
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.instanceColor!.needsUpdate = true;
-      }
+      puffs.update(dt, PUFF_DRAG, 0, null);
+      bits.update(dt, BIT_DRAG, BIT_GRAVITY, null);
+    },
+    clear() {
+      puffs.clear();
+      bits.clear();
     },
   };
 }

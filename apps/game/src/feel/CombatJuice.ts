@@ -9,16 +9,20 @@ import { createBladeSmear } from './bladeSmear';
 import type { ImpactEvent, JuiceSystem } from './juice';
 
 /**
- * Hopak kick feedback: hit-stop, shake and lens punch scaled by the move's
- * force, plus cartoon stars, dust rings and a limb trail. Every mesh and
- * buffer is allocated at boot. Hit-stop itself lives in `JuiceSystem`.
+ * Hero blow feedback (saber and kicks): hit-stop, shake and lens punch scaled by the move's
+ * force, plus cartoon stars and a limb trail. Every mesh and
+ * buffer is allocated at boot. Hit-stop itself lives in `JuiceSystem`, dust in `DustPool`.
  */
 export type CombatJuice = {
   strike: (
     ev: Extract<CombatEvent, { kind: 'hit' | 'kill' }>,
     hero: Damageable,
   ) => void;
-  groundBurst: (ev: Extract<CombatEvent, { kind: 'groundBurst' }>) => void;
+  /** Shake and lens punch only. `nearness` (0..1) fades far-off bodies. */
+  groundBurst: (
+    ev: Extract<CombatEvent, { kind: 'groundBurst' }>,
+    nearness: number,
+  ) => void;
   /** Call after every `syncMesh`: trail and glints follow this frame's pose. */
   update: (
     dt: number,
@@ -34,9 +38,7 @@ const STAR_TIP = new THREE.Color(0xff9a2e);
 const GLINT_CORE = new THREE.Color(3, 3, 3);
 const GLINT_TIP = new THREE.Color(1, 1, 1);
 const GLINT_SPIN = 5;
-const DUST_COLOR = 0xcdc3b2;
 const KICK_TRAIL_COLOR = 0xffd9a0;
-const PUFF_DRAG = 6;
 const STAR_DRAG = 5;
 const STAR_GRAVITY = 9;
 /** Seconds a particle takes to pop to full size. */
@@ -54,6 +56,8 @@ type Particle = {
   spinRate: number;
   age: number;
   life: number;
+  /** Drawn only by pools created with `colored`. */
+  color: THREE.Color;
 };
 
 const _matrix = new THREE.Matrix4();
@@ -70,6 +74,7 @@ export function createParticlePool(
   geometry: THREE.BufferGeometry,
   material: THREE.Material,
   capacity: number,
+  colored = false,
 ) {
   const mesh = new THREE.InstancedMesh(geometry, material, capacity);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -90,7 +95,10 @@ export function createParticlePool(
     spinRate: 0,
     age: 0,
     life: 1,
+    color: new THREE.Color(),
   }));
+  // Allocated at boot so the first burst does not recompile the shader.
+  if (colored) mesh.setColorAt(0, slots[0]!.color);
   let live = 0;
   let recycle = 0;
 
@@ -140,10 +148,12 @@ export function createParticlePool(
             _scale.setScalar(size),
           ),
         );
+        if (colored) mesh.setColorAt(i, p.color);
         i += 1;
       }
       mesh.count = live;
       mesh.instanceMatrix.needsUpdate = true;
+      if (colored) mesh.instanceColor!.needsUpdate = true;
     },
     clear() {
       live = 0;
@@ -200,11 +210,6 @@ export function createCombatJuice(
     cfg.starPool,
   );
   stars.mesh.renderOrder = 14;
-  const puffs = createParticlePool(
-    new THREE.IcosahedronGeometry(1, 1),
-    new THREE.MeshLambertMaterial({ color: DUST_COLOR, flatShading: true }),
-    cfg.puffPool,
-  );
   const glints = new THREE.InstancedMesh(
     starGeometry(4, 0.16, GLINT_CORE, GLINT_TIP),
     new THREE.MeshBasicMaterial({
@@ -225,7 +230,7 @@ export function createCombatJuice(
   glints.userData.skipCameraCollision = true;
   glints.renderOrder = 14;
   glints.count = 0;
-  scene.add(stars.mesh, puffs.mesh, glints);
+  scene.add(stars.mesh, glints);
   let glintSpin = 0;
 
   const impact: ImpactEvent = {
@@ -286,35 +291,17 @@ export function createCombatJuice(
       follow.addTrauma(w.trauma, ev.dirX, ev.dirZ);
       spawnStars(ev, reduced ? 1 : w.stars, w.starM);
     },
-    groundBurst(ev) {
+    groundBurst(ev, nearness) {
       const g = cfg.ground[ev.force];
-      follow.addTrauma(g.trauma, 0, 1);
-      if (g.fovDeg > 0) follow.punchFov(g.fovDeg);
-      if (reduced) return;
-      for (let i = 0; i < g.puffs; i += 1) {
-        const a = ((i + Math.random() * 0.5) / g.puffs) * Math.PI * 2;
-        // Drag eats the speed, so v/drag is the distance covered.
-        const speed = g.radiusM * PUFF_DRAG * (0.85 + Math.random() * 0.3);
-        const p = puffs.take();
-        p.x = ev.x + Math.cos(a) * 0.2;
-        p.y = ev.y + 0.08;
-        p.z = ev.z + Math.sin(a) * 0.2;
-        p.vx = Math.cos(a) * speed;
-        p.vy = 0.5 + Math.random() * 0.8;
-        p.vz = Math.sin(a) * speed;
-        p.size = cfg.puffM * (0.7 + Math.random() * 0.6);
-        p.spin = Math.random() * Math.PI;
-        p.spinRate = 0;
-        p.age = 0;
-        p.life = cfg.puffSec * (0.8 + Math.random() * 0.4);
-      }
+      const strength = (ev.power ?? 1) * nearness;
+      if (g.trauma * strength > 0) follow.addTrauma(g.trauma * strength, 0, 1);
+      if (g.fovDeg * strength > 0) follow.punchFov(g.fovDeg * strength);
     },
     update(dt, blade, hostiles) {
       trail.setActive(blade !== null);
       trail.sample(blade);
       trail.update(dt);
       stars.update(dt, STAR_DRAG, STAR_GRAVITY, camera.quaternion);
-      puffs.update(dt, PUFF_DRAG, 0, null);
 
       const tell = COMBAT_TUNING.telegraph;
       glintSpin += GLINT_SPIN * dt;
@@ -338,7 +325,6 @@ export function createCombatJuice(
     clear() {
       trail.clear();
       stars.clear();
-      puffs.clear();
       glints.count = 0;
     },
   };

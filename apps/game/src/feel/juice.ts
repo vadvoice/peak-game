@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMBAT_TUNING, CONFIG, type HitWeight } from '@peak/game-config';
+import { createParticlePool } from './CombatJuice';
 import type { Damageable } from '../combat/melee';
 
 /**
@@ -27,7 +28,7 @@ export type ImpactEvent = {
    * a ten-body scrum would otherwise stutter constantly.
    */
   playerInvolved: boolean;
-  /** Kick force: sets the hit-stop. `CombatJuice` draws the burst instead. */
+  /** Hero blow force: sets the hit-stop. `CombatJuice` draws the burst for units. */
   weight?: HitWeight;
 };
 
@@ -35,10 +36,8 @@ export type OrderPulseKind = 'follow' | 'hold' | 'charge' | 'horn';
 
 export type JuiceSystem = {
   emitImpact: (ev: ImpactEvent) => void;
-  /** Pooled musket/pistol smoke puff (no alloc; for future RangedHit). */
+  /** Small rising cluster of smoke: muzzles, chests, breaks. */
   emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void;
-  /** MainCharacter dash afterimage (pooled silhouette). */
-  emitDashGhost: (x: number, y: number, z: number, yaw: number) => void;
   /** Flat ground ring from the MainCharacter's feet (Follow / Hold / Charge / Horn). */
   emitOrderPulse: (
     x: number,
@@ -122,28 +121,12 @@ type OrderPulse = {
   active: boolean;
 };
 
-type SmokePuff = {
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  vy: number;
-  life: number;
-  maxLife: number;
-  active: boolean;
-};
-
-type DashGhost = {
-  mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
-  life: number;
-  maxLife: number;
-  active: boolean;
-};
-
 const SPLAT_POOL = 20;
 const SPARK_POOL = 48;
 const RING_POOL = 6;
-const SMOKE_POOL = 12;
-const DASH_GHOST_POOL = 16;
-const SMOKE_GREY = new THREE.Color(0x8a8578);
-const DASH_GHOST = new THREE.Color(0x8b3a52);
+const SMOKE_POOL = 48;
+const SMOKE_PUFFS = 5;
+const SMOKE_GREY = 0xb9b2a4;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -280,49 +263,17 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     );
   }
 
-  const smokeGeo = new THREE.PlaneGeometry(0.55, 0.55);
-  const smokes: SmokePuff[] = [];
-  for (let i = 0; i < SMOKE_POOL; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: SMOKE_GREY,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(smokeGeo, mat);
-    mesh.visible = false;
-    mesh.renderOrder = 9;
-    mesh.raycast = () => {};
-    mesh.userData.skipCameraCollision = true;
-    scene.add(mesh);
-    smokes.push({ mesh, vy: 0.35, life: 0, maxLife: 0, active: false });
-  }
+  const smoke = createParticlePool(
+    new THREE.IcosahedronGeometry(1, 1),
+    new THREE.MeshLambertMaterial({ color: SMOKE_GREY, flatShading: true }),
+    SMOKE_POOL,
+  );
+  scene.add(smoke.mesh);
 
   let splatCursor = 0;
   let sparkCursor = 0;
   let ringCursor = 0;
   let pulseCursor = 0;
-  let smokeCursor = 0;
-
-  const ghostGeo = new THREE.BoxGeometry(0.55, 1.05, 0.45);
-  const ghosts: DashGhost[] = [];
-  for (let i = 0; i < DASH_GHOST_POOL; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: DASH_GHOST,
-      transparent: true,
-      opacity: 0.38,
-      depthWrite: false,
-    });
-    const mesh = new THREE.Mesh(ghostGeo, mat);
-    mesh.visible = false;
-    mesh.renderOrder = 8;
-    mesh.raycast = () => {};
-    mesh.userData.skipCameraCollision = true;
-    scene.add(mesh);
-    ghosts.push({ mesh, life: 0, maxLife: 0, active: false });
-  }
-  let ghostCursor = 0;
 
   const spawnSplat = (
     x: number,
@@ -490,62 +441,28 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     );
   };
 
-  const emitDashGhost = (
-    x: number,
-    y: number,
-    z: number,
-    yaw: number,
-  ): void => {
-    if (reduced) return;
-    let slot: DashGhost | undefined;
-    for (let i = 0; i < DASH_GHOST_POOL; i++) {
-      const candidate = ghosts[(ghostCursor + i) % DASH_GHOST_POOL]!;
-      if (!candidate.active) {
-        slot = candidate;
-        break;
-      }
-    }
-    slot ??= ghosts[ghostCursor]!;
-    ghostCursor = (ghostCursor + 1) % DASH_GHOST_POOL;
-    slot.active = true;
-    slot.maxLife = CONFIG.juice.dashGhostLifeMs / 1000;
-    slot.life = slot.maxLife;
-    slot.mesh.visible = true;
-    slot.mesh.position.set(x, y, z);
-    slot.mesh.rotation.set(0, yaw, 0);
-    slot.mesh.scale.set(1, 1, 1);
-    slot.mesh.material.opacity = 0.38;
-  };
-
   const emitSmokePuff = (
     x: number,
     y: number,
     z: number,
     scale = 1,
   ): void => {
-    let slot: SmokePuff | undefined;
-    for (let i = 0; i < SMOKE_POOL; i++) {
-      const candidate = smokes[(smokeCursor + i) % SMOKE_POOL]!;
-      if (!candidate.active) {
-        slot = candidate;
-        break;
-      }
+    const count = reduced ? 1 : SMOKE_PUFFS;
+    for (let i = 0; i < count; i += 1) {
+      const a = ((i + Math.random()) / count) * Math.PI * 2;
+      const p = smoke.take();
+      p.x = x;
+      p.y = y + 0.4;
+      p.z = z;
+      p.vx = Math.cos(a) * scale;
+      p.vy = 0.6 + Math.random() * 0.7;
+      p.vz = Math.sin(a) * scale;
+      p.size = scale * (0.16 + Math.random() * 0.12);
+      p.spin = a;
+      p.spinRate = 0;
+      p.age = 0;
+      p.life = 0.55 + Math.random() * 0.25;
     }
-    slot ??= smokes[smokeCursor]!;
-    smokeCursor = (smokeCursor + 1) % SMOKE_POOL;
-    slot.active = true;
-    slot.maxLife = 0.55 + Math.random() * 0.25;
-    slot.life = slot.maxLife;
-    slot.vy = 0.25 + Math.random() * 0.35;
-    slot.mesh.visible = true;
-    slot.mesh.position.set(x, y + 0.5, z);
-    slot.mesh.scale.setScalar(scale * (0.8 + Math.random() * 0.5));
-    slot.mesh.rotation.set(
-      -Math.PI / 2 + (Math.random() - 0.5) * 0.2,
-      Math.random() * Math.PI * 2,
-      0,
-    );
-    slot.mesh.material.opacity = 0.55;
   };
 
   const flashTarget = (target: Damageable, color: THREE.Color): void => {
@@ -621,7 +538,8 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     // Frame-0 core: hitstop + flash only (shake/SFX stay in main drain).
     if (ev.playerInvolved) {
       const stopMs = ev.weight
-        ? COMBAT_TUNING.juice.weights[ev.weight].hitstopMs
+        ? COMBAT_TUNING.juice.weights[ev.weight].hitstopMs *
+          (ev.tier === 'propHit' ? COMBAT_TUNING.juice.propScale : 1)
         : ev.tier === 'kill'
           ? j.hitstopKillMs
           : hurt
@@ -641,7 +559,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       flashTarget(ev.target, FLASH_HIT);
     }
 
-    if (ev.weight) return;
+    if (ev.weight && ev.tier !== 'propHit') return;
 
     const delaySec = (reduced ? 0 : j.postCoreVfxDelayMs) / 1000;
     pendingAftermath.push({
@@ -730,36 +648,13 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       }
     }
 
-    for (const sm of smokes) {
-      if (!sm.active) continue;
-      sm.life -= dt;
-      sm.mesh.position.y += sm.vy * dt;
-      sm.vy += dt * 0.15;
-      sm.mesh.scale.multiplyScalar(1 + dt * 0.9);
-      const t = Math.max(0, sm.life / sm.maxLife);
-      sm.mesh.material.opacity = t * 0.5;
-      if (sm.life <= 0) {
-        sm.active = false;
-        sm.mesh.visible = false;
-      }
-    }
-
-    for (const g of ghosts) {
-      if (!g.active) continue;
-      g.life -= dt;
-      const t = Math.max(0, g.life / g.maxLife);
-      g.mesh.material.opacity = t * 0.38;
-      if (g.life <= 0) {
-        g.active = false;
-        g.mesh.visible = false;
-      }
-    }
+    // Negative gravity: smoke rises.
+    smoke.update(dt, 3, -1.2, null);
   };
 
   return {
     emitImpact,
     emitSmokePuff,
-    emitDashGhost,
     emitOrderPulse,
     emitBuffBurst,
     tickHitstop(dt) {
@@ -775,6 +670,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     update,
     clear() {
       hitstopLeft.clear();
+      smoke.clear();
       pendingAftermath.length = 0;
       for (const p of orderPulses) {
         p.active = false;

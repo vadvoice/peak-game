@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
+import type { DustGround } from '../feel/dustPool';
 import { riverCenterX } from './landform';
 import { blocksPlayCorridor, wildness } from './playCorridor';
 import type { HeightSampler } from './types';
@@ -440,4 +441,25 @@ export function nearCoverDensity(x: number, z: number): number {
   let dens = 0.32 + 0.68 * wild + (bank ? 0.14 : 0);
   if (maidanD < 16) dens = Math.min(dens, 0.22);
   return clamp01(dens);
+}
+
+/** Colour and kind of dust the strip gives off at a point. */
+export function sampleDustGround(
+  x: number,
+  z: number,
+  sampler: HeightSampler,
+  out: DustGround,
+): void {
+  out.color.copy(paintAt(x, z, 0));
+  const { riverHalfWidthM, waterSurfaceOffsetM } = CONFIG.landform;
+  const center = riverCenterX(z);
+  // Same reach as the water ribbon, plus the damp edge of its bank.
+  if (Math.abs(x - center) < riverHalfWidthM * 1.1 && z > -50 && z < 58) {
+    out.kind = 'wet';
+    out.surfaceY = sampler.sampleHeight(center, z) + waterSurfaceOffsetM;
+    return;
+  }
+  if (nearCoverDensity(x, z) > COMBAT_TUNING.juice.dust.leafCover) {
+    out.kind = 'grass';
+  }
 }

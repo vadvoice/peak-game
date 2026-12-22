@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import type { ProceduralMotion } from '../feel/proceduralMotion';
 
@@ -30,15 +30,49 @@ export type PlanarTickIn = {
   desiredX: number;
   desiredZ: number;
   maxSpeed: number;
+  sprint: boolean;
   grounded: boolean;
   locked: boolean;
 };
+
+export type SprintState = { armed: boolean; sprinting: boolean };
+
+/**
+ * One 'sprint' as the hero breaks into a sprint, one 'skid' as they stop from
+ * it. `ratio` is speed inside walk..sprint. The skid waits for the speed to
+ * drop, so swapping keys (one tick with no stick) does not count as a stop.
+ */
+export function stepSprintCue(
+  s: SprintState,
+  ratio: number,
+  stick: boolean,
+  sprint: boolean,
+  grounded: boolean,
+): 'sprint' | 'skid' | null {
+  const { startAt, resetAt } = COMBAT_TUNING.juice.sprintCue;
+  let cue: 'sprint' | 'skid' | null = null;
+  if (s.sprinting && !stick && ratio < startAt) {
+    s.sprinting = false;
+    if (grounded) cue = 'skid';
+  } else if (!s.sprinting && stick && ratio >= startAt && grounded) {
+    s.sprinting = true;
+    if (s.armed) cue = 'sprint';
+    s.armed = false;
+  }
+  if (ratio <= resetAt && !(stick && sprint)) {
+    s.armed = true;
+    s.sprinting = false;
+  }
+  return cue;
+}
 
 export type PlanarTickOut = {
   vx: number;
   vz: number;
   speed: number;
   pivoted: boolean;
+  /** Dust to kick up this tick. */
+  cue: 'sprint' | 'skid' | null;
   accel: number;
 };
 
@@ -68,6 +102,8 @@ export type StylizedLocomotionController = {
   noteLanded: () => void;
   markJumped: () => void;
   tickPlanar: (input: PlanarTickIn) => PlanarTickOut;
+  /** A dash, swing or gesture took over, so its own dust replaces the sprint's. */
+  breakSprint: () => void;
   tryBeginAirDash: (
     axes: { x: number; z: number },
     cameraYaw: number,
@@ -81,11 +117,7 @@ export type StylizedLocomotionController = {
     pos: { x: number; y: number; z: number },
     events: CombatEvents,
   ) => void;
-  emitJump: (
-    isDoubleJump: boolean,
-    pos: { x: number; y: number; z: number },
-    events: CombatEvents,
-  ) => void;
+  emitJump: (isDoubleJump: boolean, events: CombatEvents) => void;
   emitLand: (
     impactSpeed: number,
     events: CombatEvents,
@@ -119,6 +151,7 @@ const _planarOut: PlanarTickOut = {
   vz: 0,
   speed: 0,
   pivoted: false,
+  cue: null,
   accel: 0,
 };
 const _airOut: AirDashTick = {
@@ -148,6 +181,7 @@ export function createStylizedLocomotionController(
   let strideAcc = 0;
   let nextFoot: 'L' | 'R' = 'L';
   let prevSpeed = 0;
+  const sprintState: SprintState = { armed: true, sprinting: false };
   const feel: LocoFeelSample = {
     vx: 0,
     vz: 0,
@@ -165,6 +199,7 @@ export function createStylizedLocomotionController(
   const tickPlanar = (input: PlanarTickIn): PlanarTickOut => {
     const { dt, desiredX, desiredZ, maxSpeed, locked } = input;
     _planarOut.pivoted = false;
+    _planarOut.cue = null;
     if (locked || dt <= 0) {
       if (locked) {
         vx = 0;
@@ -216,6 +251,21 @@ export function createStylizedLocomotionController(
     const speed = Math.hypot(vx, vz);
     const accel = (speed - prevSpeed) / Math.max(dt, 1e-5);
     prevSpeed = speed;
+    if (_planarOut.pivoted) {
+      // The skid already marks the turn; no second burst speeding up again.
+      sprintState.armed = false;
+      sprintState.sprinting = false;
+      if (input.grounded) _planarOut.cue = 'skid';
+    } else {
+      const { walkSpeed, sprintSpeed } = CONFIG.player;
+      _planarOut.cue = stepSprintCue(
+        sprintState,
+        (speed - walkSpeed) / (sprintSpeed - walkSpeed),
+        want,
+        input.sprint,
+        input.grounded,
+      );
+    }
     _planarOut.vx = vx;
     _planarOut.vz = vz;
     _planarOut.speed = speed;
@@ -263,6 +313,10 @@ export function createStylizedLocomotionController(
       coyote = 0;
     },
     tickPlanar,
+    breakSprint() {
+      sprintState.armed = false;
+      sprintState.sprinting = false;
+    },
     tryBeginAirDash(axes, cameraYaw, pos, events) {
       if (!airDashLeft || airDashT > 0 || airBrakeT > 0) return false;
       const fx = -Math.sin(cameraYaw);
@@ -351,13 +405,10 @@ export function createStylizedLocomotionController(
         count: 1,
       });
     },
-    emitJump(isDoubleJump, pos, events) {
+    emitJump(isDoubleJump, events) {
       feedback.onJump?.(isDoubleJump);
       events.push({ kind: 'jump', isDoubleJump });
-      if (isDoubleJump) {
-        events.push({ kind: 'airPuff', x: pos.x, y: pos.y, z: pos.z });
-        motion.impulseDoubleJump();
-      }
+      if (isDoubleJump) motion.impulseDoubleJump();
     },
     emitLand(impactSpeed, events) {
       feedback.onLand?.(impactSpeed);
@@ -399,6 +450,8 @@ export function createStylizedLocomotionController(
       strideAcc = 0;
       nextFoot = 'L';
       prevSpeed = 0;
+      sprintState.armed = true;
+      sprintState.sprinting = false;
       feel.vx = 0;
       feel.vz = 0;
       feel.vy = 0;
