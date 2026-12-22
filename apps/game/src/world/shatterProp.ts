@@ -77,7 +77,6 @@ function cloneChunkNode(
   chunksRoot: THREE.Object3D,
   def: DestructionChunkDef,
   intactMats: Map<string, THREE.Material>,
-  uniformScale: number,
 ): THREE.Object3D {
   const src = findNamedNode(chunksRoot, def.node);
   if (!src) throw new Error(`chunk node missing: ${def.node}`);
@@ -86,7 +85,6 @@ function cloneChunkNode(
   clone.position.set(0, 0, 0);
   clone.rotation.set(0, 0, 0);
   clone.quaternion.identity();
-  clone.scale.setScalar(uniformScale);
   applyIntactMaterials(clone, intactMats);
   enableShadows(clone);
   return clone;
@@ -131,6 +129,12 @@ export function createShatterProp(opts: CreateShatterPropOptions): ShatterProp {
   const { debris, intact, chunkSet, chunksRoot } = opts;
   const intactMats = collectNamedMaterials(intact);
   const cfg = CONFIG.destructibles;
+  // Built once and reused by every break: cloning mid-fight costs a frame.
+  const meshes = chunkSet.chunks.map((def) => {
+    const mesh = cloneChunkNode(chunksRoot, def, intactMats);
+    debris.prepareChunk(mesh);
+    return mesh;
+  });
   let isBroken = false;
 
   const shatter: ShatterProp['shatter'] = (dirX, dirZ, impulseBase) => {
@@ -151,8 +155,9 @@ export function createShatterProp(opts: CreateShatterPropOptions): ShatterProp {
     const baseBoost = impulseBase * cfg.shardImpulseScale;
 
     const spawns: AuthoredChunkSpawn[] = [];
-    for (const def of chunkSet.chunks) {
-      const mesh = cloneChunkNode(chunksRoot, def, intactMats, uniform);
+    for (const [i, def] of chunkSet.chunks.entries()) {
+      const mesh = meshes[i]!;
+      mesh.scale.setScalar(uniform);
 
       _local.set(def.localPosition[0], def.localPosition[1], def.localPosition[2]);
       _local.applyMatrix4(intact.matrixWorld);

@@ -10,6 +10,9 @@
     "build": "vite build",
     "check-types": "tsc --noEmit",
     "check-hopak": "node scripts/check-hopak.mjs",
+    "check-chaos": "node scripts/check-chaos.mjs",
+    "check-chips": "node scripts/check-chips.mjs",
+    "check-rubble": "node scripts/check-rubble.mjs",
     "check-support-graph": "node scripts/check-support-graph.mjs",
     "preview": "vite preview"
   },

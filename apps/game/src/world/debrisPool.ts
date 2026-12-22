@@ -3,9 +3,16 @@ import * as THREE from 'three';
 import { CONFIG, Layers } from '@peak/game-config';
 import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
+import { createRubble } from './rubble';
 
 /** Debris hits ground (+ other debris). Never characters. */
 const DEBRIS_FILTER = Layers.GROUND | Layers.DEBRIS;
+
+/** Rubble freeze: at rest this long, or this old regardless. */
+const REST_LINVEL = 0.08;
+const REST_ANGVEL = 0.25;
+const REST_SEC = 0.3;
+const MAX_LIVE_SEC = 8;
 
 export type AuthoredChunkSpawn = {
   /** Scene-ready mesh (caller owns materials). Pool parents it while active. */
@@ -41,10 +48,14 @@ export type DebrisPool = {
   ) => number;
   /** Spawn authored meshes with cuboid colliders. Recycles oldest when full. */
   spawnAuthoredChunks: (chunks: readonly AuthoredChunkSpawn[]) => number;
+  /** Call at load with each authored mesh so its first freeze does not hitch. */
+  prepareChunk: (mesh: THREE.Object3D) => void;
   /** Currently spawned (not despawned) shards — for arena stats. */
   activeCount: () => number;
   /** Pool capacity (fixed at create). */
   capacity: () => number;
+  /** Settled pieces drawn without a physics slot (0 without `rubbleCap`). */
+  rubbleCount: () => number;
   update: (dt: number) => void;
   sync: () => void;
   clear: () => void;
@@ -58,6 +69,8 @@ type ShardSlot = {
   age: number;
   sinking: boolean;
   settled: boolean;
+  /** Seconds at rest without a break (rubble mode). */
+  restSec: number;
   sinkY0: number;
   /** Procedural plank visual (always present). */
   plank: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>;
@@ -82,6 +95,8 @@ function halfExtentsOf(
 export type CreateDebrisPoolOptions = {
   /** Override pool size (destruction pilot uses destructionPilot.maxActiveDebris). */
   poolSize?: number;
+  /** Freeze settled authored chunks into batched rubble, keeping at most this many. */
+  rubbleCap?: number;
 };
 
 export function createDebrisPool(
@@ -93,6 +108,8 @@ export function createDebrisPool(
   const poolSize = opts?.poolSize ?? cfg.maxActiveShards;
   const { rapier: RAPIER, world } = physics;
 
+  const rubble =
+    opts?.rubbleCap === undefined ? null : createRubble(scene, opts.rubbleCap);
   const slots: ShardSlot[] = [];
   let orderSeq = 0;
   let fifoCursor = 0;
@@ -136,6 +153,7 @@ export function createDebrisPool(
       body,
     );
     collider.setEnabled(false);
+    if (rubble) body.setEnabled(false);
 
     slots.push({
       active: false,
@@ -143,6 +161,7 @@ export function createDebrisPool(
       age: 0,
       sinking: false,
       settled: false,
+      restSec: 0,
       sinkY0: 0,
       plank,
       chunk: null,
@@ -162,6 +181,7 @@ export function createDebrisPool(
     slot.active = false;
     slot.sinking = false;
     slot.settled = false;
+    slot.restSec = 0;
     slot.age = 0;
     slot.kind = 'plank';
     slot.plank.visible = false;
@@ -172,6 +192,7 @@ export function createDebrisPool(
     slot.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     slot.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     slot.body.sleep();
+    if (rubble) slot.body.setEnabled(false);
   };
 
   const findOldestActive = (): ShardSlot | null => {
@@ -183,16 +204,67 @@ export function createDebrisPool(
     return oldest;
   };
 
+  const visualOf = (slot: ShardSlot): THREE.Object3D => slot.chunk ?? slot.plank;
+
+  const placeVisual = (slot: ShardSlot): void => {
+    const t = slot.body.translation();
+    const r = slot.body.rotation();
+    const v = visualOf(slot);
+    v.position.set(t.x, t.y, t.z);
+    v.quaternion.set(r.x, r.y, r.z, r.w);
+  };
+
+  const freeze = (slot: ShardSlot): void => {
+    placeVisual(slot);
+    rubble!.add(slot.chunk!);
+    despawnSlot(slot);
+  };
+
+  /** Freeze resting chunks, but never one that still carries a moving piece. */
+  const freezeRested = (): void => {
+    const ready = new Set<ShardSlot>();
+    for (const s of slots) {
+      if (s.active && s.kind === 'chunk' && s.restSec >= REST_SEC) ready.add(s);
+    }
+    if (ready.size > 0) {
+      const byCollider = new Map(
+        slots.filter((s) => s.active).map((s) => [s.collider.handle, s]),
+      );
+      for (let changed = true; changed; ) {
+        changed = false;
+        for (const s of ready) {
+          let touching = false;
+          let blocked = false;
+          world.contactPairsWith(s.collider, (other) => {
+            touching = true;
+            const o = byCollider.get(other.handle);
+            if (o && !ready.has(o)) blocked = true;
+          });
+          if (touching && !blocked) continue;
+          ready.delete(s);
+          changed = true;
+        }
+      }
+    }
+    for (const s of slots) {
+      if (s.active && s.kind === 'chunk' && s.age >= MAX_LIVE_SEC) ready.add(s);
+    }
+    for (const s of ready) freeze(s);
+  };
+
   const claimSlot = (): ShardSlot => {
     for (const s of slots) {
       if (!s.active) return s;
     }
     const oldest = findOldestActive();
+    if (rubble && oldest) {
+      if (oldest.kind === 'chunk' && oldest.restSec >= REST_SEC) freeze(oldest);
+      else despawnSlot(oldest);
+      return oldest;
+    }
     if (oldest) despawnSlot(oldest);
     return slots[fifoCursor]!;
   };
-
-  const visualOf = (slot: ShardSlot): THREE.Object3D => slot.chunk ?? slot.plank;
 
   const spawnBurst: DebrisPool['spawnBurst'] = (
     x,
@@ -240,12 +312,15 @@ export function createDebrisPool(
         Math.random() * Math.PI,
       );
 
+      if (rubble) slot.body.setEnabled(true);
       slot.body.setTranslation({ x: px, y: py, z: pz }, true);
       slot.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
       slot.body.wakeUp();
       // Procedural planks keep a small cuboid; visual scale carries the read.
       slot.collider.setHalfExtents({ x: 0.05, y: 0.05, z: 0.05 });
       slot.collider.setEnabled(true);
+      // Same zero-mass fix as authored chunks; the strip keeps its current feel until playtested.
+      if (rubble) slot.body.recomputeMassPropertiesFromColliders();
 
       const theta = Math.random() * Math.PI * 2;
       const radialWeight = 0.25 + Math.random() * 0.75;
@@ -289,6 +364,8 @@ export function createDebrisPool(
   const spawnAuthoredChunks: DebrisPool['spawnAuthoredChunks'] = (chunks) => {
     let spawned = 0;
     for (const c of chunks) {
+      // Callers reuse their meshes: a rebreak must not leave two slots driving one.
+      for (const s of slots) if (s.chunk === c.mesh) despawnSlot(s);
       const slot = claimSlot();
       if (slot.active) despawnSlot(slot);
 
@@ -313,11 +390,14 @@ export function createDebrisPool(
       scene.add(c.mesh);
       slot.chunk = c.mesh;
 
+      if (rubble) slot.body.setEnabled(true);
       slot.body.setTranslation({ x: c.x, y: c.y, z: c.z }, true);
       slot.body.setRotation({ x: qx, y: qy, z: qz, w: qw }, true);
       slot.body.wakeUp();
       slot.collider.setHalfExtents(he);
       slot.collider.setEnabled(true);
+      // An idle slot has zero mass until the next step, which would swallow the impulse.
+      slot.body.recomputeMassPropertiesFromColliders();
 
       slot.body.applyImpulse(
         { x: c.impulseX, y: c.impulseY, z: c.impulseZ },
@@ -348,6 +428,14 @@ export function createDebrisPool(
       slot.age += dt;
 
       if (slot.kind === 'chunk') {
+        if (rubble) {
+          const v = slot.body.linvel();
+          const w = slot.body.angvel();
+          const resting =
+            Math.hypot(v.x, v.y, v.z) < REST_LINVEL && Math.hypot(w.x, w.y, w.z) < REST_ANGVEL;
+          slot.restSec = resting ? slot.restSec + dt : 0;
+          continue;
+        }
         // Authored debris: settle then sleep (no sink). Stays until clear / recycle.
         if (!slot.settled && slot.age >= sinkStart) {
           slot.settled = true;
@@ -380,21 +468,19 @@ export function createDebrisPool(
         );
       }
     }
+    if (rubble) freezeRested();
   };
 
   const sync: DebrisPool['sync'] = () => {
     for (const slot of slots) {
       if (!slot.active || slot.sinking) continue;
-      const t = slot.body.translation();
-      const r = slot.body.rotation();
-      const v = visualOf(slot);
-      v.position.set(t.x, t.y, t.z);
-      v.quaternion.set(r.x, r.y, r.z, r.w);
+      placeVisual(slot);
     }
   };
 
   const clear: DebrisPool['clear'] = () => {
     for (const slot of slots) despawnSlot(slot);
+    rubble?.clear();
   };
 
   const activeCount: DebrisPool['activeCount'] = () => {
@@ -408,8 +494,10 @@ export function createDebrisPool(
   return {
     spawnBurst,
     spawnAuthoredChunks,
+    prepareChunk: (mesh) => rubble?.prepare(mesh),
     activeCount,
     capacity,
+    rubbleCount: () => rubble?.count() ?? 0,
     update,
     sync,
     clear,

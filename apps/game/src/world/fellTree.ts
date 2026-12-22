@@ -201,10 +201,23 @@ function restQuaternion(obj: THREE.Object3D): THREE.Quaternion {
   return q;
 }
 
+/** Remint edits the cached GLTF's shared materials, so it must run once per URL. */
+const templates = new Map<string, Promise<THREE.Object3D>>();
+function loadTemplate(url: string): Promise<THREE.Object3D> {
+  let pending = templates.get(url);
+  if (!pending) {
+    pending = loadGltf(url).then(({ scene }) => {
+      temperNatureMaterials(scene);
+      return scene;
+    });
+    pending.catch(() => templates.delete(url));
+    templates.set(url, pending);
+  }
+  return pending;
+}
+
 async function loadIntactRoot(): Promise<THREE.Object3D> {
-  const gltf = await loadGltf(INTACT_URL);
-  const root = cloneGltfScene(gltf.scene);
-  temperNatureMaterials(root);
+  const root = cloneGltfScene(await loadTemplate(INTACT_URL));
   enableShadows(root);
   placeProp(root, {
     targetHeight: targetHeightFor('shipped-tree-oak-fall', CONFIG.world),
@@ -217,9 +230,7 @@ async function loadFellRoot(): Promise<{
   stump: THREE.Object3D;
   hinge: THREE.Group;
 }> {
-  const gltf = await loadGltf(FELL_URL);
-  const root = cloneGltfScene(gltf.scene);
-  temperNatureMaterials(root);
+  const root = cloneGltfScene(await loadTemplate(FELL_URL));
   enableShadows(root);
   placeProp(root, {
     targetHeight: targetHeightFor('shipped-oak-fell', CONFIG.world),

@@ -53,6 +53,10 @@ type ReleaseJob = {
 type PieceRuntime = {
   id: string;
   mesh: THREE.Object3D;
+  /** Falling copy on the shared source materials, so rubble can batch it. */
+  debrisMesh: THREE.Object3D;
+  /** Piece-local bounds centre: kit origins sit at the foot, debris cuboids at the middle. */
+  center: THREE.Vector3;
   halfExtents: readonly [number, number, number];
   maxHp: number;
   /** BreakPiece-shaped fields (decision 11). */
@@ -82,6 +86,8 @@ export type CreateCollapseWallOptions = {
   debris: DebrisPool;
   /** World pose of the assembled wall frame. */
   origin?: { x: number; y: number; z: number };
+  /** Shared per-frame release budget; replaces `collapseReleasesPerFrame` when given. */
+  takeSlot?: () => boolean;
 };
 
 function colliderIdForAsset(asset: string): string {
@@ -125,7 +131,7 @@ function collectDistinctFlashMaterials(
 export async function createCollapseWall(
   opts: CreateCollapseWallOptions,
 ): Promise<CollapseWall> {
-  const { physics, parent, graph: graphJson, debris } = opts;
+  const { physics, parent, graph: graphJson, debris, takeSlot } = opts;
   const origin = opts.origin ?? { x: 0, y: 0, z: 12 };
   const pilot = CONFIG.destructionPilot;
   const dest = CONFIG.destructibles;
@@ -164,11 +170,6 @@ export async function createCollapseWall(
     piece.state = 'broken';
     piece.fallDir[0] = dirX;
     piece.fallDir[1] = dirZ;
-    piece.mesh.visible = false;
-    if (piece.tracked) {
-      removePropBody(physics, piece.tracked.body);
-      piece.tracked = null;
-    }
 
     const unsupported = support.removePiece(id);
     enqueueRelease(id, dirX, dirZ, impulse, 0);
@@ -201,11 +202,6 @@ export async function createCollapseWall(
       piece.state = 'falling';
       piece.fallDir[0] = dirX;
       piece.fallDir[1] = dirZ;
-      piece.mesh.visible = false;
-      if (piece.tracked) {
-        removePropBody(physics, piece.tracked.body);
-        piece.tracked = null;
-      }
       if (!support.isBroken(id)) support.removePiece(id);
     }
     queue.push({ id, remainingSec: delaySec, dirX, dirZ, impulse });
@@ -215,8 +211,14 @@ export async function createCollapseWall(
     const piece = pieces.get(job.id);
     if (!piece) return;
     piece.mesh.visible = false;
+    // Solid until it drops: a queued piece still looks like standing wall.
+    if (piece.tracked) {
+      removePropBody(physics, piece.tracked.body);
+      piece.tracked = null;
+    }
     piece.mesh.updateMatrixWorld(true);
     piece.mesh.matrixWorld.decompose(_worldPos, _worldQuat, _worldScale);
+    _worldPos.copy(piece.center).applyMatrix4(piece.mesh.matrixWorld);
 
     const dLen = Math.hypot(job.dirX, job.dirZ) || 1;
     const fx = job.dirX / dLen;
@@ -230,16 +232,8 @@ export async function createCollapseWall(
       dest.burstUpImpulseMin +
       Math.random() * (dest.burstUpImpulseMax - dest.burstUpImpulseMin);
 
-    // Pool places at world pose; clone must be local-identity (mesh still has wall-local transform).
-    const debrisMesh = cloneGltfScene(piece.mesh);
-    debrisMesh.visible = true;
-    debrisMesh.position.set(0, 0, 0);
-    debrisMesh.rotation.set(0, 0, 0);
-    debrisMesh.quaternion.identity();
-    enableShadows(debrisMesh);
-
     const spawn: AuthoredChunkSpawn = {
-      mesh: debrisMesh,
+      mesh: piece.debrisMesh,
       halfExtents: piece.halfExtents,
       x: _worldPos.x,
       y: _worldPos.y,
@@ -289,6 +283,15 @@ export async function createCollapseWall(
     }
     root.add(mesh);
 
+    // Pool drives the group at the cuboid centre, so the kit mesh hangs off it.
+    const debrisMesh = new THREE.Group();
+    const kit = cloneGltfScene(src);
+    const center = new THREE.Box3().setFromObject(kit).getCenter(new THREE.Vector3());
+    kit.position.sub(center);
+    debrisMesh.add(kit);
+    enableShadows(debrisMesh);
+    debris.prepareChunk(debrisMesh);
+
     const flashMaterials = collectDistinctFlashMaterials(mesh);
     const maxHp = entry.hp!;
     const smash: SmashBounds = {
@@ -308,6 +311,8 @@ export async function createCollapseWall(
     const runtime: PieceRuntime = {
       id: def.id,
       mesh,
+      debrisMesh,
+      center,
       halfExtents: he,
       maxHp,
       hp: maxHp,
@@ -370,9 +375,10 @@ export async function createCollapseWall(
       let releasedThisFrame = 0;
       const cap = pilot.collapseReleasesPerFrame;
       queue.sort((a, b) => a.remainingSec - b.remainingSec);
-      while (queue.length > 0 && releasedThisFrame < cap) {
+      while (queue.length > 0 && (takeSlot || releasedThisFrame < cap)) {
         const job = queue[0]!;
         if (job.remainingSec > 0) break;
+        if (takeSlot && !takeSlot()) break;
         queue.shift();
         spawnDebris(job);
         releasedThisFrame += 1;
