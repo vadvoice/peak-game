@@ -47,7 +47,17 @@ export interface HitReaction {
   stall?: boolean;
 }
 
+/** Force class of a kick: picks its hit-stop, shake and star count. */
+export type HitWeight = 'light' | 'medium' | 'heavy';
+
+/** Floating number style: plain, boosted, resisted, healing. */
+export type CombatTextType = 'normal' | 'weak' | 'resist' | 'heal';
+
+/** Moments that throw a ring of dust off the ground. */
+export type GroundForce = 'jump' | 'launch' | 'slam';
+
 export interface ComboHit extends HitReaction {
+  weight: HitWeight;
   /** Progress range in which the overlap check runs. */
   activeWindow: readonly [startNorm: number, endNorm: number];
   damage: number;
@@ -139,20 +149,95 @@ export const COMBAT_TUNING = {
   /** Stagger from saber / charge blows, which carry no `HitReaction`. */
   enemyStaggerMs: 350,
   enemyRespawnInvulnSec: 0.5,
+  /** Struck props blink this long. Characters recoil instead. */
   hitFlashMs: 80,
+  /** Struck characters jolt along the blow, then spring back. */
+  recoil: { distanceM: 0.16, settleSec: 0.1 },
   /** Air kick connects: hero and target both float this long. */
   hoverStallSec: 0.28,
   death: { knockback: 7, launchVy: 5 },
-  /** Hostile tell: body colour builds through windup, opener freezes at its peak. */
+  /** Hostile tell: a glint swells on the weapon tip; the opener freezes at its peak. */
   telegraph: {
     /** Windup fraction where the opener freezes. */
     pauseAt: 0.7,
-    flashIntensity: 1.1,
+    /** Windup fraction where the glint appears; full size at `pauseAt`. */
+    glintFrom: 0.3,
+    glintM: 0.55,
+    /** Hostiles that can glint at once. */
+    glintPool: 16,
     archetypes: {
       shieldGuard: { color: 0xffb020, pauseMs: 110 },
       twoHandBrute: { color: 0xff2a10, pauseMs: 170 },
       lightRaider: { color: 0x2fc4ff, pauseMs: 80 },
     } satisfies Record<HostileArchetype, { color: number; pauseMs: number }>,
+  },
+  juice: {
+    /** `visualRoot` height factors; width follows as 1/sqrt(y) so volume holds. */
+    squash: {
+      stretchY: 1.22,
+      slamY: 0.78,
+      softLandY: 0.9,
+      /** Hold at full impact; lighter landings hold proportionally less. */
+      holdSec: 0.09,
+    },
+    /** Torso trails a flip or spin, then swings past it when the spin stops. */
+    followThrough: {
+      maxRad: 0.45,
+      /** Spin rate (rad/s) that reaches `maxRad`. */
+      fullSpinRate: 28,
+      springHz: 4.5,
+      damping: 0.4,
+      /** Head swing on top of the chest. */
+      headMul: 0.5,
+    },
+    /** Trauma is 0..1 and shakes by its square. */
+    weights: {
+      light: { hitstopMs: 40, trauma: 0.4, stars: 5, starM: 0.5 },
+      medium: { hitstopMs: 47, trauma: 0.55, stars: 7, starM: 0.68 },
+      heavy: { hitstopMs: 55, trauma: 0.8, stars: 10, starM: 0.95 },
+    } satisfies Record<
+      HitWeight,
+      { hitstopMs: number; trauma: number; stars: number; starM: number }
+    >,
+    ground: {
+      jump: { puffs: 8, radiusM: 0.7, trauma: 0, fovDeg: 0 },
+      launch: { puffs: 12, radiusM: 1.1, trauma: 0.25, fovDeg: 4 },
+      slam: { puffs: 18, radiusM: 2, trauma: 0.7, fovDeg: 4 },
+    } satisfies Record<
+      GroundForce,
+      { puffs: number; radiusM: number; trauma: number; fovDeg: number }
+    >,
+    fovSpringHz: 3,
+    fovDamping: 0.6,
+    starSec: 0.32,
+    puffSec: 0.45,
+    puffM: 0.27,
+    /** Slots allocated at boot; a full pool reuses its slots. */
+    starPool: 64,
+    puffPool: 56,
+  },
+  /** Floating damage / heal numbers. */
+  text: {
+    pool: 48,
+    lifeSec: 0.9,
+    popSec: 0.12,
+    popPeak: 1.35,
+    fadeSec: 0.3,
+    driftM: 0.9,
+    /** Random sideways offset (± screen px), so combos fan out. */
+    jitterPx: 18,
+    /** Camera distance drawn at scale 1; nearer / farther is clamped. */
+    refDistanceM: 10,
+    minDistanceScale: 0.75,
+    maxDistanceScale: 1.15,
+    /** Regen shows one number per this many HP. */
+    healChunk: 6,
+    types: {
+      normal: { color: '#FFFFFF', scale: 1 },
+      weak: { color: '#FFD84D', scale: 1.3 },
+      resist: { color: '#9AA0A6', scale: 0.85 },
+      heal: { color: '#5CE65C', scale: 1 },
+    } satisfies Record<CombatTextType, { color: string; scale: number }>,
   },
   hud: {
     /** Fighting hostiles inside this range can own the target bar. */
@@ -176,6 +261,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 0.7,
     next: 'hopakSweep',
     hit: {
+      weight: 'light',
       activeWindow: [0.38, 0.54],
       damage: 10,
       hitstunSec: 0.4,
@@ -197,6 +283,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 1,
     next: 'spinKick',
     hit: {
+      weight: 'light',
       activeWindow: [0.12, 0.54],
       damage: 8,
       hitstunSec: 0.55,
@@ -218,6 +305,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 1.3,
     next: 'butterflyKick',
     hit: {
+      weight: 'medium',
       activeWindow: [0.36, 0.54],
       damage: 12,
       hitstunSec: 0.45,
@@ -239,6 +327,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     timeScale: { windup: 1.7, strike: 1.9, recovery: 1.5 },
     lungeM: 1.7,
     hit: {
+      weight: 'heavy',
       activeWindow: [0.34, 0.54],
       damage: 18,
       hitstunSec: 0.6,
@@ -262,6 +351,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     launchesAirborne: true,
     next: 'airKick',
     hit: {
+      weight: 'medium',
       activeWindow: [0.34, 0.54],
       damage: 10,
       hitstunSec: 0.7,
@@ -284,6 +374,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 0.7,
     next: 'airSpinKick',
     hit: {
+      weight: 'light',
       activeWindow: [0.36, 0.54],
       damage: 9,
       hitstunSec: 0.6,
@@ -306,6 +397,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 0.9,
     next: 'airSlam',
     hit: {
+      weight: 'medium',
       activeWindow: [0.34, 0.54],
       damage: 11,
       hitstunSec: 0.6,
@@ -329,6 +421,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 0.5,
     slam: true,
     hit: {
+      weight: 'heavy',
       activeWindow: [0.38, 0.62],
       damage: 22,
       hitstunSec: 0.7,
@@ -357,6 +450,22 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
 
 /** Fails at boot on tuning that would pop a flip or skip a phase. */
 export function assertComboMoves(): void {
+  const { text, telegraph } = COMBAT_TUNING;
+  if (!(text.pool > 0 && text.popSec > 0 && text.fadeSec > 0 && text.popSec + text.fadeSec <= text.lifeSec)) {
+    throw new Error('COMBAT_TUNING.text: pop and fade must fit inside lifeSec');
+  }
+  if (!(telegraph.glintFrom >= 0 && telegraph.glintFrom < telegraph.pauseAt && telegraph.pauseAt < 1)) {
+    throw new Error('COMBAT_TUNING.telegraph: glintFrom < pauseAt < 1');
+  }
+  const { squash, weights } = COMBAT_TUNING.juice;
+  if (!(squash.stretchY >= 1 && squash.slamY > 0 && squash.slamY <= squash.softLandY && squash.softLandY <= 1)) {
+    throw new Error('COMBAT_TUNING.juice.squash must stretch above 1 and squash below it');
+  }
+  for (const [id, w] of Object.entries(weights)) {
+    if (!(w.hitstopMs >= 0 && w.hitstopMs <= 134 && w.trauma >= 0 && w.trauma <= 1)) {
+      throw new Error(`COMBAT_TUNING.juice.weights.${id}: hitstop 0..134 ms, trauma 0..1`);
+    }
+  }
   const { from, to } = COMBAT_TUNING.cancelWindow;
   if (!(from > 0 && from < to && to <= 1)) {
     throw new Error('COMBAT_TUNING.cancelWindow must be ordered inside 0..1');

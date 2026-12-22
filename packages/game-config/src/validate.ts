@@ -243,10 +243,7 @@ export function assertGameConfig(config: GameConfig): void {
     v.x > 0.5 && v.x < 1.5 && v.y > 0.5 && v.y < 1.5 && v.z > 0.5 && v.z < 1.5;
   if (
     !tactileScaleOk(tactile.pivotSquash) ||
-    !tactileScaleOk(tactile.jumpLaunchStretch) ||
     !tactileScaleOk(tactile.apexStretch) ||
-    !tactileScaleOk(tactile.landSquashMin) ||
-    !tactileScaleOk(tactile.landSquashMax) ||
     !tactileScaleOk(tactile.airDashStretch)
   ) {
     fail('player.tactile squash/stretch vectors out of range');
@@ -1227,21 +1224,6 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(juice.ringExpandMs > 0 && juice.ringRadius > 0)) {
     fail('juice ringExpandMs/ringRadius must be > 0');
-  }
-  if (!(juice.windupGlintMs >= 0)) {
-    fail('juice.windupGlintMs must be >= 0');
-  }
-  if (juice.windupGlintMs > enemy.windupMs) {
-    fail('juice.windupGlintMs must be <= enemy.windupMs (glint only in windup tail)');
-  }
-  for (const kind of ['shieldGuard', 'twoHandBrute', 'lightRaider'] as const) {
-    for (const step of enemy.archetypes[kind].meleeSteps) {
-      if (juice.windupGlintMs > step.windupMs) {
-        fail(
-          `juice.windupGlintMs must be <= enemy.archetypes.${kind} step ${step.id} windupMs`,
-        );
-      }
-    }
   }
   if (!(juice.postCoreVfxDelayMs >= 0 && juice.postCoreVfxDelayMs <= 80)) {
     fail('juice.postCoreVfxDelayMs must be in 0..80');

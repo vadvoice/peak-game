@@ -67,12 +67,9 @@ export type PlayerTactileConfig = {
   airDashStretch: Vec3;
   /** Jump plant visualRoot dip (m). */
   jumpAnticipationY: number;
-  jumpLaunchStretch: Vec3;
   /** |vy| below this eases apex hang. */
   apexVy: number;
   apexStretch: Vec3;
-  landSquashMin: Vec3;
-  landSquashMax: Vec3;
   landImpactMin: number;
   landImpactMax: number;
   landSpringHz: number;
@@ -733,8 +730,6 @@ export type JuiceConfig = {
   ringExpandMs: number;
   /** Peak ring radius (m). */
   ringRadius: number;
-  /** Windup blade glint starts this many ms before strike. */
-  windupGlintMs: number;
   /**
    * Delay before sparks / ring / splat after impact core (hitstop + flash).
    * Fight-tips hierarchy: aftermath trails the frozen connect frame.
