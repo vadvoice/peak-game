@@ -81,6 +81,7 @@ import { InputActions } from './input/actions';
 import { createPhysicsDebugRenderer } from './physics/debugRenderer';
 import { createPhysicsWorld, stepPhysics } from './physics/world';
 import { createMainCharacter } from './player/mainCharacterController';
+import { resolveHeroBodyOptions } from './player/resolveBodyGlb';
 import { createAtmosphere } from './rendering/atmosphere';
 import { createComposer } from './rendering/createComposer';
 import { createForestAir } from './rendering/forestAir';
@@ -256,6 +257,7 @@ async function boot(): Promise<void> {
         scene,
         new THREE.Vector3(openSpawn.x, openSpawn.y, openSpawn.z),
         clips,
+        resolveHeroBodyOptions(),
       ),
       createSquad(physics, scene, openSpawn, clips, projectiles, rangedJuice),
       createEnemies(physics, scene, clips),

@@ -174,7 +174,7 @@ export type MainCharacter = Damageable & {
   syncMesh: () => void;
 };
 
-/** Lab / experimental body swap — omit on strip and melee arena. */
+/** Optional body swap via `?body=` (see `resolveBodyGlb.ts`). */
 export type MainCharacterOptions = {
   bodyGlb?: string;
   weaponSocket?: WeaponSocketTune;

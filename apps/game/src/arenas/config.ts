@@ -7,7 +7,7 @@ export type ArenaDummyLayout = {
   z: number;
 };
 
-/** Single tunable arena pad — edit here or add another entry to `ARENA_LAYOUTS`. */
+/** Fight-practice pad — edit here or add another entry to `ARENA_LAYOUTS`. */
 export type ArenaLayout = {
   /** Short label in the on-screen arena chrome. */
   chromeTitle: string;
@@ -41,14 +41,18 @@ export type ArenaLayoutId = keyof typeof ARENA_LAYOUTS;
 
 const DEFAULT_ARENA_ID: ArenaLayoutId = 'heroMelee';
 
-/** `?layout=heroMelee` on `/arena.html`; unknown ids fall back to default. */
-export function resolveArenaLayout(): ArenaLayout {
+/** Default is heroMelee. Optional `?layout=` for future fight pads. */
+export function resolveArenaLayoutId(): ArenaLayoutId {
   if (typeof window === 'undefined') {
-    return ARENA_LAYOUTS[DEFAULT_ARENA_ID];
+    return DEFAULT_ARENA_ID;
   }
   const raw = new URLSearchParams(window.location.search).get('layout');
   if (raw && raw in ARENA_LAYOUTS) {
-    return ARENA_LAYOUTS[raw as ArenaLayoutId];
+    return raw as ArenaLayoutId;
   }
-  return ARENA_LAYOUTS[DEFAULT_ARENA_ID];
+  return DEFAULT_ARENA_ID;
+}
+
+export function resolveArenaLayout(): ArenaLayout {
+  return ARENA_LAYOUTS[resolveArenaLayoutId()];
 }

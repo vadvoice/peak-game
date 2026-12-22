@@ -34,6 +34,7 @@ import { InputActions } from '../../input/actions';
 import { createPhysicsDebugRenderer } from '../../physics/debugRenderer';
 import { createPhysicsWorld, stepPhysics } from '../../physics/world';
 import { createMainCharacter } from '../../player/mainCharacterController';
+import { resolveHeroBodyOptions } from '../../player/resolveBodyGlb';
 import { createAtmosphere } from '../../rendering/atmosphere';
 import { createComposer } from '../../rendering/createComposer';
 import { createRenderer } from '../../rendering/createRenderer';
@@ -97,6 +98,7 @@ export async function bootHeroMeleeArena(
       scene,
       new THREE.Vector3(heroSpawn.x, heroSpawn.y, heroSpawn.z),
       clips,
+      resolveHeroBodyOptions(),
     ),
     createEnemiesAt(physics, scene, clips, layout.hostiles),
     createDummiesAt(physics, scene, layout.dummies),

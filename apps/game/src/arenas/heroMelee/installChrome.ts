@@ -7,6 +7,11 @@ export function installArenaChrome(app: HTMLElement, title: string): void {
   home.href = '/';
   home.textContent = 'Main strip';
   bar.append(home);
-  bar.append(' · Shift+` debug anim · Enter respawn');
+  bar.append(' · ');
+  const lab = document.createElement('a');
+  lab.href = '/lab.html';
+  lab.textContent = 'Lab';
+  bar.append(lab);
+  bar.append(' · Shift+` debug anim · Enter respawn · ?body=kozak');
   app.appendChild(bar);
 }
