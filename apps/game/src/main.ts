@@ -68,10 +68,11 @@ import {
 import { createFollowCamera } from './camera/followCamera';
 import { createOverlookDirector } from './camera/overlookDirector';
 import type { Damageable } from './combat/melee';
-import { createCombatEvents } from './combat/events';
+import { createCombatEvents, type CombatEvent } from './combat/events';
 import { createProjectilePool } from './combat/projectilePool';
 import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
+import { createCombatJuice } from './feel/CombatJuice';
 import { createBladeSmear } from './feel/bladeSmear';
 import { createDustPool } from './feel/dustPool';
 import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
@@ -101,6 +102,7 @@ import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
 import { createGameShell } from './ui/gameShell';
 import { createCombatHud } from './ui/CombatHud';
+import { CombatTextSystem } from './ui/CombatTextSystem';
 import { createHurtVignette } from './ui/hurtVignette';
 import { createObjectiveHud } from './ui/objectiveHud';
 import { createOrderToast } from './ui/orderToast';
@@ -309,6 +311,7 @@ async function boot(): Promise<void> {
   juiceForRanged = juice;
   const dust = createDustPool(scene);
   const bladeSmear = createBladeSmear(scene);
+  const combatJuice = createCombatJuice(scene, camera, juice, follow);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   const commandFeel = createCommandFeel(events);
@@ -334,10 +337,21 @@ async function boot(): Promise<void> {
     return Math.sqrt(Math.min(1, amp / max));
   };
 
+  const combatText = new CombatTextSystem(app);
   const hpHud = createCombatHud(app);
   hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const objective = createObjectiveHud(app);
   const deathOverlay = createDeathOverlay(app);
+  const spawnHitText = (
+    ev: Extract<CombatEvent, { kind: 'hit' | 'kill' }>,
+  ): void => {
+    if (!ev.amount) return;
+    combatText.spawn({
+      position: ev,
+      amount: ev.amount,
+      type: ev.blocked ? 'resist' : ev.boosted ? 'weak' : 'normal',
+    });
+  };
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
   const interactPrompt = createInteractWorldPrompt(app);
@@ -434,6 +448,7 @@ async function boot(): Promise<void> {
   const doRespawn = (): void => {
     deathOverlay.hide();
     juice.clear();
+    combatJuice.clear();
     rangedJuice.clear();
     commandFeel.clear();
     projectiles.clear();
@@ -460,6 +475,7 @@ async function boot(): Promise<void> {
   const doRestart = (): void => {
     deathOverlay.hide();
     juice.clear();
+    combatJuice.clear();
     rangedJuice.clear();
     commandFeel.clear();
     projectiles.clear();
@@ -1022,20 +1038,24 @@ async function boot(): Promise<void> {
           break;
         case 'hit': {
           if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
+          spawnHitText(ev);
           const fromMainCharacter = ev.source === 'mainCharacter';
           const propHit = ev.target.team === 'neutral';
-          juice.emitImpact({
-            x: ev.x,
-            y: ev.y,
-            z: ev.z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier: propHit ? 'propHit' : fromMainCharacter ? 'medium' : 'light',
-            target: ev.target,
-            attacker: fromMainCharacter ? mainCharacter : undefined,
-            playerInvolved: fromMainCharacter,
-          });
-          if (fromMainCharacter) {
+          if (ev.weight) combatJuice.strike(ev, mainCharacter);
+          else {
+            juice.emitImpact({
+              x: ev.x,
+              y: ev.y,
+              z: ev.z,
+              dirX: ev.dirX,
+              dirZ: ev.dirZ,
+              tier: propHit ? 'propHit' : fromMainCharacter ? 'medium' : 'light',
+              target: ev.target,
+              attacker: fromMainCharacter ? mainCharacter : undefined,
+              playerInvolved: fromMainCharacter,
+            });
+          }
+          if (!ev.weight && fromMainCharacter) {
             follow.addTrauma(
               traumaFromAmp(
                 propHit
@@ -1072,27 +1092,31 @@ async function boot(): Promise<void> {
         }
         case 'kill': {
           if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
+          spawnHitText(ev);
           const allyDowned =
             ev.target.team === 'party' &&
             ev.target !== mainCharacter;
-          juice.emitImpact({
-            x: ev.x,
-            y: ev.y,
-            z: ev.z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier:
-              ev.source === 'mainCharacter'
-                ? 'kill'
-                : allyDowned
-                  ? 'medium'
-                  : 'light',
-            target: ev.target,
-            attacker: ev.source === 'mainCharacter' ? mainCharacter : undefined,
-            playerInvolved:
-              ev.source === 'mainCharacter' || allyDowned,
-          });
-          if (ev.source === 'mainCharacter') {
+          if (ev.weight) combatJuice.strike(ev, mainCharacter);
+          else {
+            juice.emitImpact({
+              x: ev.x,
+              y: ev.y,
+              z: ev.z,
+              dirX: ev.dirX,
+              dirZ: ev.dirZ,
+              tier:
+                ev.source === 'mainCharacter'
+                  ? 'kill'
+                  : allyDowned
+                    ? 'medium'
+                    : 'light',
+              target: ev.target,
+              attacker: ev.source === 'mainCharacter' ? mainCharacter : undefined,
+              playerInvolved:
+                ev.source === 'mainCharacter' || allyDowned,
+            });
+          }
+          if (!ev.weight && ev.source === 'mainCharacter') {
             follow.addTrauma(
               traumaFromAmp(CONFIG.juice.shakeKillAmp),
               ev.dirX,
@@ -1127,9 +1151,9 @@ async function boot(): Promise<void> {
           vignette.pulse();
           playHurt();
           juice.emitImpact({
-            x: mainCharacter.position().x,
-            y: mainCharacter.position().y,
-            z: mainCharacter.position().z,
+            x: ev.x,
+            y: ev.y,
+            z: ev.z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
             tier: 'hurt',
@@ -1141,6 +1165,12 @@ async function boot(): Promise<void> {
             ev.dirX,
             ev.dirZ,
           );
+          break;
+        case 'heal':
+          combatText.spawn({ position: ev, amount: ev.amount, type: 'heal' });
+          break;
+        case 'groundBurst':
+          combatJuice.groundBurst(ev);
           break;
         case 'mainCharacterDown':
           hpHud.setHp(0, mainCharacter.maxHp);
@@ -1231,6 +1261,7 @@ async function boot(): Promise<void> {
     syncDummies(dummies);
     debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();
+    combatJuice.update(dt, mainCharacter.strikeBlade(), hostiles);
     physicsDebug.sync();
 
     const t = mainCharacter.body.translation();
@@ -1278,6 +1309,7 @@ async function boot(): Promise<void> {
       death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
+    combatText.update(dt, camera);
     // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.
     syncSun(sun, target);
     atmosphere.update(dt);

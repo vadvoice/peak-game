@@ -26,8 +26,9 @@ import {
 } from '../../audio/sfx';
 import { createFollowCamera } from '../../camera/followCamera';
 import type { Damageable } from '../../combat/melee';
-import { createCombatEvents } from '../../combat/events';
+import { createCombatEvents, type CombatEvent } from '../../combat/events';
 import { createJuiceSystem } from '../../feel/juice';
+import { createCombatJuice } from '../../feel/CombatJuice';
 import { createBladeSmear } from '../../feel/bladeSmear';
 import { createDustPool } from '../../feel/dustPool';
 import { InputActions } from '../../input/actions';
@@ -44,6 +45,7 @@ import { createActionBar } from '../../ui/actionBar';
 import { createDeathOverlay } from '../../ui/deathOverlay';
 import { createHeroAnimDebug } from '../../ui/heroAnimDebug';
 import { createCombatHud } from '../../ui/CombatHud';
+import { CombatTextSystem } from '../../ui/CombatTextSystem';
 import { createHurtVignette } from '../../ui/hurtVignette';
 import { createOrderToast } from '../../ui/orderToast';
 import { loadCharacterClips } from '../../units/characterAnimator';
@@ -121,13 +123,25 @@ export async function bootHeroMeleeArena(
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
   const bladeSmear = createBladeSmear(scene);
+  const combatJuice = createCombatJuice(scene, camera, juice, follow);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   const tokens = createAttackTokens();
 
+  const combatText = new CombatTextSystem(app);
   const hpHud = createCombatHud(app);
   hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const deathOverlay = createDeathOverlay(app);
+  const spawnHitText = (
+    ev: Extract<CombatEvent, { kind: 'hit' | 'kill' }>,
+  ): void => {
+    if (!ev.amount) return;
+    combatText.spawn({
+      position: ev,
+      amount: ev.amount,
+      type: ev.blocked ? 'resist' : ev.boosted ? 'weak' : 'normal',
+    });
+  };
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
   const heroAnimDebug = createHeroAnimDebug(app);
@@ -160,6 +174,7 @@ export async function bootHeroMeleeArena(
   const resetArena = (): void => {
     deathOverlay.hide();
     juice.clear();
+    combatJuice.clear();
     tokens.clear();
     mainCharacter.respawn(heroSpawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
@@ -242,24 +257,30 @@ export async function bootHeroMeleeArena(
           break;
         case 'hit': {
           if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
+          spawnHitText(ev);
           const fromHero = ev.source === 'mainCharacter';
-          juice.emitImpact({
-            x: ev.x,
-            y: ev.y,
-            z: ev.z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier: fromHero ? 'medium' : 'light',
-            target: ev.target,
-            attacker: fromHero ? mainCharacter : undefined,
-            playerInvolved: fromHero,
-          });
+          if (ev.weight) combatJuice.strike(ev, mainCharacter);
+          else {
+            juice.emitImpact({
+              x: ev.x,
+              y: ev.y,
+              z: ev.z,
+              dirX: ev.dirX,
+              dirZ: ev.dirZ,
+              tier: fromHero ? 'medium' : 'light',
+              target: ev.target,
+              attacker: fromHero ? mainCharacter : undefined,
+              playerInvolved: fromHero,
+            });
+          }
           if (fromHero) {
-            follow.addTrauma(
-              traumaFromAmp(CONFIG.juice.shakeMeleeAmp),
-              ev.dirX,
-              ev.dirZ,
-            );
+            if (!ev.weight) {
+              follow.addTrauma(
+                traumaFromAmp(CONFIG.juice.shakeMeleeAmp),
+                ev.dirX,
+                ev.dirZ,
+              );
+            }
             playMeleeImpact();
             playClash();
           }
@@ -274,24 +295,30 @@ export async function bootHeroMeleeArena(
         }
         case 'kill': {
           if (ev.source === 'mainCharacter') hpHud.noteHeroHit(ev.target);
-          juice.emitImpact({
-            x: ev.x,
-            y: ev.y,
-            z: ev.z,
-            dirX: ev.dirX,
-            dirZ: ev.dirZ,
-            tier: 'kill',
-            target: ev.target,
-            attacker:
-              ev.source === 'mainCharacter' ? mainCharacter : undefined,
-            playerInvolved: ev.source === 'mainCharacter',
-          });
+          spawnHitText(ev);
+          if (ev.weight) combatJuice.strike(ev, mainCharacter);
+          else {
+            juice.emitImpact({
+              x: ev.x,
+              y: ev.y,
+              z: ev.z,
+              dirX: ev.dirX,
+              dirZ: ev.dirZ,
+              tier: 'kill',
+              target: ev.target,
+              attacker:
+                ev.source === 'mainCharacter' ? mainCharacter : undefined,
+              playerInvolved: ev.source === 'mainCharacter',
+            });
+          }
           if (ev.source === 'mainCharacter') {
-            follow.addTrauma(
-              traumaFromAmp(CONFIG.juice.shakeKillAmp),
-              ev.dirX,
-              ev.dirZ,
-            );
+            if (!ev.weight) {
+              follow.addTrauma(
+                traumaFromAmp(CONFIG.juice.shakeKillAmp),
+                ev.dirX,
+                ev.dirZ,
+              );
+            }
             playMeleeImpact();
             playClash();
           }
@@ -315,9 +342,9 @@ export async function bootHeroMeleeArena(
           vignette.pulse();
           playHurt();
           juice.emitImpact({
-            x: mainCharacter.position().x,
-            y: mainCharacter.position().y,
-            z: mainCharacter.position().z,
+            x: ev.x,
+            y: ev.y,
+            z: ev.z,
             dirX: ev.dirX,
             dirZ: ev.dirZ,
             tier: 'hurt',
@@ -329,6 +356,12 @@ export async function bootHeroMeleeArena(
             ev.dirX,
             ev.dirZ,
           );
+          break;
+        case 'heal':
+          combatText.spawn({ position: ev, amount: ev.amount, type: 'heal' });
+          break;
+        case 'groundBurst':
+          combatJuice.groundBurst(ev);
           break;
         case 'mainCharacterDown':
           hpHud.setHp(0, mainCharacter.maxHp);
@@ -406,6 +439,7 @@ export async function bootHeroMeleeArena(
     mainCharacter.syncMesh();
     syncDummies(dummies);
     for (const enemy of hostiles) enemy.syncMesh();
+    combatJuice.update(dt, mainCharacter.strikeBlade(), hostiles);
     physicsDebug.sync();
 
     const t = mainCharacter.body.translation();
@@ -417,6 +451,7 @@ export async function bootHeroMeleeArena(
       death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
+    combatText.update(dt, camera);
     syncSun(sun, target);
     atmosphere.update(dt);
     composer.setSunScreenRays(
