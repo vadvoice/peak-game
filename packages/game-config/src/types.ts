@@ -1672,6 +1672,14 @@ export type WorldScaleConfig = {
   campfireHeight: number;
   /** Loot gold pile target height. */
   coinPileHeight: number;
+  /** House lab interior furniture (m, real-world height). */
+  bedHeight: number;
+  tableHeight: number;
+  chairHeight: number;
+  bookcaseHeight: number;
+  cabinetHeight: number;
+  stoolHeight: number;
+  candleHeight: number;
   /** Kenney grass / bush clump height. */
   grassHeight: number;
   /** Path-verge garden fence post height (not fort palisade). */
@@ -1708,6 +1716,13 @@ export type WorldHeightKey =
   | 'propHeight'
   | 'campfireHeight'
   | 'coinPileHeight'
+  | 'bedHeight'
+  | 'tableHeight'
+  | 'chairHeight'
+  | 'bookcaseHeight'
+  | 'cabinetHeight'
+  | 'stoolHeight'
+  | 'candleHeight'
   | 'grassHeight'
   | 'vergeFenceHeight'
   | 'swordLength'

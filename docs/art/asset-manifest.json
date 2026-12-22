@@ -3597,5 +3597,103 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Roof tile textures (BaseColor, Normal, Roughness), downscaled to 1024 px by blender-peak-chunk-roof.py."
+  },
+  {
+    "id": "shipped-bed-twin2",
+    "path": "apps/game/public/models/props/Bed_Twin2.gltf",
+    "role": "environment-prop-interior",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — Bed_Twin2",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "House lab interior (Bed). With Bed_Twin2.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-table-large",
+    "path": "apps/game/public/models/props/Table_Large.gltf",
+    "role": "environment-prop-interior",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — Table_Large",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "House lab interior (Table). With Table_Large.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-chair-1",
+    "path": "apps/game/public/models/props/Chair_1.gltf",
+    "role": "environment-prop-interior",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — Chair_1",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "House lab interior (Chair). With Chair_1.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-bookcase-2",
+    "path": "apps/game/public/models/props/Bookcase_2.gltf",
+    "role": "environment-prop-interior",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — Bookcase_2",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "House lab interior (Bookcase). With Bookcase_2.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-cabinet",
+    "path": "apps/game/public/models/props/Cabinet.gltf",
+    "role": "environment-prop-interior",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — Cabinet",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "House lab interior (Cabinet). With Cabinet.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-stool",
+    "path": "apps/game/public/models/props/Stool.gltf",
+    "role": "environment-prop-interior",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — Stool",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "House lab interior (Stool). With Stool.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-candlestick-triple",
+    "path": "apps/game/public/models/props/CandleStick_Triple.gltf",
+    "role": "environment-prop-interior",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props — CandleStick_Triple",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "House lab interior (Triple candle stick). With CandleStick_Triple.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
   }
 ]

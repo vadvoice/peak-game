@@ -2086,6 +2086,13 @@ export const CONFIG = {
     campfireHeight: 0.55,
     /** Floor gold pile visual height (Coin_Pile is tiny native). */
     coinPileHeight: 0.35,
+    bedHeight: 0.7,
+    tableHeight: 0.75,
+    chairHeight: 0.9,
+    bookcaseHeight: 2.1,
+    cabinetHeight: 1.0,
+    stoolHeight: 0.45,
+    candleHeight: 0.25,
     grassHeight: 0.45,
     vergeFenceHeight: 1.2,
     swordLength: 0.95,
