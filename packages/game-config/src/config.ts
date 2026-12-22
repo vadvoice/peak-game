@@ -1163,7 +1163,8 @@ export const CONFIG = {
   },
   /** Arena destruction pilot — docs/art/destruction-pilot-prompt.md budgets. */
   destructionPilot: {
-    maxActiveDebris: 48,
+    maxActiveDebris: 240,
+    rubbleCap: 400,
     maxTreesFalling: 3,
     collapseReleasesPerFrame: 6,
     collapseStaggerSecMin: 0.3,
@@ -1171,6 +1172,10 @@ export const CONFIG = {
     oakHitsToFellMin: 4,
     oakHitsToFellMax: 6,
     p95FrameMsBudget: 16.7,
+    chips: { capacity: 800, lifeSec: 1.6 },
+    /** Breaks farther than `farM` from the hero get chips only, no debris bodies. */
+    chaos: { farM: 45, maxDelaySec: 0.3 },
+    keg: { radiusM: 5, damage: 200, impulse: 12, fuseSec: 0.12 },
   },
   juice: {
     hitstopMediumMs: 50,

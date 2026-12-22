@@ -692,6 +692,8 @@ export type SupportGraphJson = {
 export type DestructionPilotConfig = {
   /** Debris pool size for the destruction arena (strip stays on destructibles.maxActiveShards). */
   maxActiveDebris: number;
+  /** Landed pieces kept as frozen, batched visuals (no physics body). */
+  rubbleCap: number;
   maxTreesFalling: number;
   collapseReleasesPerFrame: number;
   collapseStaggerSecMin: number;
@@ -700,6 +702,12 @@ export type DestructionPilotConfig = {
   oakHitsToFellMax: number;
   /** Soft p95 frame budget during collapse (ms). */
   p95FrameMsBudget: number;
+  /** Cosmetic splinters: instanced, no physics. */
+  chips: { capacity: number; lifeSec: number };
+  /** Shared break queue (cap = collapseReleasesPerFrame). */
+  chaos: { farM: number; maxDelaySec: number };
+  /** Explosive barrel; `fuseSec` delays the damage so chains ripple. */
+  keg: { radiusM: number; damage: number; impulse: number; fuseSec: number };
 };
 
 export type JuiceConfig = {

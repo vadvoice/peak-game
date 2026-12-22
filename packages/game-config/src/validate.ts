@@ -1420,8 +1420,8 @@ export function assertGameConfig(config: GameConfig): void {
     fail('destructibles break squash scale invalid');
   }
 
-  if (!(destructionPilot.maxActiveDebris >= 1 && destructionPilot.maxActiveDebris <= 128)) {
-    fail('destructionPilot.maxActiveDebris must be in 1..128');
+  if (!(destructionPilot.maxActiveDebris >= 1 && destructionPilot.maxActiveDebris <= 400)) {
+    fail('destructionPilot.maxActiveDebris must be in 1..400');
   }
   if (!(destructionPilot.maxTreesFalling >= 1 && destructionPilot.maxTreesFalling <= 16)) {
     fail('destructionPilot.maxTreesFalling must be in 1..16');
@@ -1453,6 +1453,19 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(destructionPilot.p95FrameMsBudget > 0 && destructionPilot.p95FrameMsBudget <= 50)) {
     fail('destructionPilot.p95FrameMsBudget must be in (0, 50]');
+  }
+  if (!(destructionPilot.rubbleCap >= 1 && destructionPilot.rubbleCap <= 2000)) {
+    fail('destructionPilot.rubbleCap must be in 1..2000');
+  }
+  const { chips, chaos, keg } = destructionPilot;
+  if (!(chips.capacity >= 1 && chips.capacity <= 5000 && chips.lifeSec > 0)) {
+    fail('destructionPilot.chips invalid');
+  }
+  if (!(chaos.farM > 0 && chaos.maxDelaySec > 0 && chaos.maxDelaySec <= 2)) {
+    fail('destructionPilot.chaos invalid');
+  }
+  if (!(keg.radiusM > 0 && keg.damage > 0 && keg.impulse >= 0 && keg.fuseSec >= 0)) {
+    fail('destructionPilot.keg invalid');
   }
 
   if (!(loot.interactRadius > 0.5 && loot.interactRadius <= 6)) {
