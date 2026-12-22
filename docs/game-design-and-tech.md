@@ -192,7 +192,7 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 
 | Phase | Animation | VFX | Camera | Audio | Physics |
 | --- | --- | --- | --- | --- | --- |
-| Anticipation | Plant WASD (`plantMs` **80**) and `playFull` / combo `playBeat` the KayKit coil from `t=0`; Hetman 1H envelope wind-up; enemies plant and `playFull` each string opener (`meleeSteps` wind-up ≥ **250 ms**) | No slash ribbon or ground sector. Hostile tell is coil + blade glint | — | Soft whoosh on each coil | Ease ground speed to 0; no WASD skate |
+| Anticipation | Plant WASD (`plantMs` **80**) and `playFull` / combo `playBeat` the KayKit coil from `t=0`; Hetman 1H envelope wind-up; enemies plant and `playFull` each string opener (`meleeSteps` wind-up ≥ **250 ms**) | No slash ribbon or ground sector. Hostile tell is coil + weapon-tip glint | — | Soft whoosh on each coil | Ease ground speed to 0; no WASD skate |
 | Strike | Body follows the authored arc; ease-out `stepDistanceM` along facing (must not extend hitbox beyond tuned range) | Hero strike window: blade-tip smear only. No gold ground sector | — | Swing layer | Active hit frames only; cone sweep, hit-once |
 | Impact | Attacker follow-through 3–6 frames | Team-tint splat + sparks (§1.5) | Shake **inside** hitstop; decay ≤60 ms after | Impact + bark stub optional | Knockback impulse (existing shove pattern); target flash emissive |
 | Recover | Return to guard (overshoot then damp) | Trail off | — | — | Friction on dummy |
@@ -201,7 +201,7 @@ Each recipe lists **phases** and **channels**. Target **60 Hz** runtime; ref cli
 
 Minimum Stage 2 acceptance for shove/saber stub: **impact core** row (knockback already exists + hitstop + flash + directional shake + one splat).
 
-MeleeHit juice add-ons (fight-tips.mp4 clash study): **sparks + expanding ring** on Hetman connect; enemy windup **blade glint** (`juice.windupGlintMs`); layered ting/clang SFX over impact.
+MeleeHit juice add-ons (fight-tips.mp4 clash study): **sparks + expanding ring** on Hetman connect; enemy windup **weapon-tip glint** (`COMBAT_TUNING.telegraph`); layered ting/clang SFX over impact.
 
 #### fight-tips reference — measured melee rhythm
 
@@ -211,18 +211,18 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 
 | Phase | Player read | Ref technique | Peak implementation |
 | --- | --- | --- | --- |
-| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside the active pool step `windupMs`; enemies: planted string coil + blade glint |
+| Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside the active pool step `windupMs`; enemies: planted string coil + weapon-tip glint |
 | Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + `stepDistanceM` ease-out; hero strike smear only, no ground sector |
 | Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Impact core: `juice.hitstop*Ms`, flash, shake, knockback, ting/clang; combo local mixer freeze **40 / 65 ms**; sparks/ring **after** core frame |
 | Recovery | “Committed” | Overshoot, slow return to guard | Step `recoverMs` if no buffer; a buffered 1H press after active enters the edge link, then the next spine coil; finisher waits recover then stab settle; idle `resetSec` (1 s) resets the chain |
 
 Hetman 1H timings live in `CONFIG.combat.meleeCycle.hero1hSteps[]` (spine rows also named by `lightChain[]`); 2H timings live in `twoHandSteps[]` (windup **220–280 ms**, except 2H `spin2h` **390 ms** so the long clip stays ≤ 3×; recover follows each clip’s `clipRecoverAt`). No short global `saberCooldown` — animation lock is the gate. Mash cannot overlap windup / active. After active, a buffered 1H press enters the link (`cancelAt` marks link entry); 1 s idle resets the 1H graph and the 2H last-clip lock.
 
-**Enemy tell:** each string beat coils from `t=0`; blade glint runs only in the last `windupGlintMs` (**160**) of that step’s `windupMs` (opener **260–400 ms**). Reaction window is the full wind-up.
+**Enemy tell:** each string beat coils from `t=0`; a weapon-tip glint swells from 30% to 70% of that step’s `windupMs` (opener **260–400 ms**) and holds until the strike. Reaction window is the full wind-up.
 
 **Swipe VFX (runtime)**
 
-Hero strike window draws a warm blade-tip smear from grip/tip samples. No gold ground sector. Whoosh on `swing` and hit juice/SFX stay. Hostile tell is the coil + last-**160 ms** blade glint. The ground life ring stays HP.
+Hero strike window draws a warm blade-tip smear from grip/tip samples. No gold ground sector. Whoosh on `swing` and hit juice/SFX stay. Hostile tell is the coil + weapon-tip glint. The ground life ring stays HP.
 
 **Impact hierarchy (do not start every channel on frame 0):** frame 0 — knockback, hitstop, hit flash, impact SFX, shake peak; following frames — sparks, expanding ring, splat.
 
@@ -985,7 +985,7 @@ The live strip no longer spawns the gray practice capsules (`encounter.dummies` 
 | S2c-01 | Hostile melee strings (each beat windup ≥250 ms, coil + glint tell), attack tokens (≤2 on Hetman), stagger that cancels the string; Hetman HP → `hpHud.setHp`; i-frames + knockback; soft-fail death overlay + Space respawn; out-of-combat regen |
 | S2c-02 | Allies fight by role on Follow / Hold (in range only) / Charge (per-ally nearest): fighters melee, archer/mage shoot then point-blank punch; KayKit hit/death parity + `squadRoles.*.maxHp`; corpse despawn frees hire slot |
 | S2c-03 | KayKit weapon-class pool clip (`playFull` on the hero) + sword on `handslotr`; attack buffer; whoosh on swing vs impact on connect |
-| S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; wind-up tell is coil + blade glint. Practice dummy capsules are not spawned |
+| S2c-04 | Hostile mix: shield guards / 2H brutes / rogue raiders; one ground life ring = HP; wind-up tell is coil + weapon-tip glint. Practice dummy capsules are not spawned |
 | S2c-04a | **Fort duty (2026-12-20):** Before aggro, guards run `CONFIG.enemy.duty` travel/act (post, patrol, pace, skirmish, lookout, drill) with per-spawn loadouts; `alert` faces/braces (`alertLingerSec`) before chase; neighbour wake → alert; leash/disengage resumes **home post** not spawn freeze. Duty/alert unchanged; combat is melee strings + tokens — [hostile-duty-rules.md](./hostile-duty-rules.md). |
 | S2c-05 | One objective: clear 6 gate guards; banner flips blue→red; objective HUD + win toast; Enter restarts |
 

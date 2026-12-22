@@ -79,6 +79,16 @@ Moves live in `COMBO_MOVES`, shared numbers in `COMBAT_TUNING` (`packages/game-c
 
 KayKit Medium ships one kick clip, so kick variety comes from the stunts. `kickAlt` is the same clip on a second action so kick → kick can blend.
 
+Feedback scales with `hit.weight` (`COMBAT_TUNING.juice.weights`):
+
+| Weight | Moves | Hit-stop | Trauma |
+| --- | --- | --- | --- |
+| light | `hopakKick`, `hopakSweep`, `airKick` | 40 ms | 0.4 |
+| medium | `spinKick`, `launcher`, `airSpinKick` | 47 ms | 0.55 |
+| heavy | `butterflyKick`, `airSlam` | 55 ms | 0.8 |
+
+The trail follows whatever the clip swings: the right foot on kick clips, the weapon on `hopakSweep` and `airSlam`.
+
 ---
 
 ## Squad orders (Hetman)

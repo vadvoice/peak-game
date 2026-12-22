@@ -1,6 +1,6 @@
 # Hostile archetypes — KayKit verb map
 
-Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCharacterClips`](../../apps/game/src/units/characterAnimator.ts). Profiles: [`hostileArchetype.ts`](../../apps/game/src/units/hostileArchetype.ts) + [`hostileLoadout.ts`](../../apps/game/src/units/hostileLoadout.ts) + `CONFIG.enemy.archetypes`. Combat strings: [`hostileMelee.ts`](../../apps/game/src/units/hostileMelee.ts) + `CONFIG.enemy.archetypes.*.meleeSteps`. Peace duty: [hostile-duty-rules.md](../hostile-duty-rules.md). Hostile anticipation stays longer than the hero coil — [animation-principles.md](animation-principles.md). Each string plants, plays `playFull` from `t=0` on the opener, then `crossFadeFull` **0.10 s** on follow-ups. Tell is the coil + last-**160 ms** blade glint.
+Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCharacterClips`](../../apps/game/src/units/characterAnimator.ts). Profiles: [`hostileArchetype.ts`](../../apps/game/src/units/hostileArchetype.ts) + [`hostileLoadout.ts`](../../apps/game/src/units/hostileLoadout.ts) + `CONFIG.enemy.archetypes`. Combat strings: [`hostileMelee.ts`](../../apps/game/src/units/hostileMelee.ts) + `CONFIG.enemy.archetypes.*.meleeSteps`. Peace duty: [hostile-duty-rules.md](../hostile-duty-rules.md). Hostile anticipation stays longer than the hero coil — [animation-principles.md](animation-principles.md). Each string plants, plays `playFull` from `t=0` on the opener, then `crossFadeFull` **0.10 s** on follow-ups. Tell is the coil + weapon-tip glint.
 
 **Loco quality:** Chase / ring / leash / **duty patrol** use the shared **locomotion sequence lock** — finish the outgoing run/walk stride (or phase-sync) before flipping gait so guards do not ice-skate; ramp speed to match mixer `timeScale` ([animation-principles.md](animation-principles.md)). Combat chase uses `CONFIG.enemy.accel` / `brake` and runs above `locoRunSpeed`.
 
@@ -12,7 +12,7 @@ Gate skirmish hostiles (Knight / Rogue on Rig_Medium). Shared clips via [`loadCh
 | --- | --- | --- |
 | **`lifeRing`** | Hostile identity + **HP** as one arc | Alive; full circle at 100% HP (softer opacity), arc shrinks when hurt |
 
-Wind-up tell is the KayKit coil plus blade glint. There is no ground attack pie.
+Wind-up tell is the KayKit coil plus weapon-tip glint. There is no ground attack pie.
 
 ---
 
@@ -56,9 +56,9 @@ Approach read: **three silhouettes** — shield Knight (round/square/spikes), 2H
 
 ## Windup tell
 
-Body emissive builds in the archetype colour through every windup; the string opener also freezes at 70% of its coil with aim locked. Values: `COMBAT_TUNING.telegraph`.
+A star glint swells on the weapon tip from 30% of every windup and is full size at 70%, where the string opener also freezes with aim locked. The body is never tinted. A hit during the windup is a counter-hit (gold number). Values: `COMBAT_TUNING.telegraph`.
 
-| Archetype | Colour | Freeze |
+| Archetype | Glint colour | Freeze |
 | --- | --- | --- |
 | shieldGuard | amber | 110 ms |
 | twoHandBrute | red | 170 ms |
@@ -69,7 +69,7 @@ Body emissive builds in the archetype colour through every windup; the string op
 ## Block rules (shield guard)
 
 - Brace while circling `ringRadius` without an attack token (`Melee_Blocking` upper, legs live).
-- `takeHit`: block when bracing, not in windup/stagger, and `facing·hitDir ≥ guardBlockDot`.
+- `takeHit`: block when bracing, not in windup/stagger, and `−facing·hitDir ≥ guardBlockDot` (blows from the front). Blocked damage shows as a grey number.
 - Windup / stagger / heavy hero hit clears brace.
 - **Alert** phase may brace before chase (`alertLingerSec`).
 

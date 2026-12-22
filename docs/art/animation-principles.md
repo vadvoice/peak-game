@@ -84,9 +84,9 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 | Stride vs ground | `timeScale = speed / authored` with hand values walk **2.2**, run **5.5**, strafe **5.0**. Run clamp **0.75–1.45**; walk/strafe keep party **0.65–1.55** | Measure planted-foot speed per clip once; keep the clamp |
 | Anticipation | Hero melee plants (`meleeCycle.plantMs` **80**) and plays the KayKit coil from `t=0`. Hero 1H mixer rate follows `meleeCycle.combo` (anticipation **1.6** / strike **2.6** / recover **1.4**). Ally melee plants (`allyPlantMs` **90**) when nearly stopped in range, then `playFull` from `t=0`. Moving allies keep `playUpper`. Hostiles plant (`enemy.plantMs` **80**) then `playFull` the opener from `t=0`; chain beats `crossFadeFull` **0.10 s**. Step `clipTimeScale` lands `clipStrikeAt` at the end of that step’s `windupMs`. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up. Hostile step wind-up stays ≥ **250 ms** |
 | Follow-through | Hero recover plays through `clipRecoverAt`. Land uses `Jump_Land` + mesh squash (`impulseLand`). Dash recover **90 ms** lets `Dodge_*` settle. Jump land recover **180 ms** then loco | Let recover play; unlock next input at recover. Jump suite is shipped |
-| Overlap | Upper/lower split exists. Hero `ClaySpringRig` leads chest/head and lags the head after `mixer.update`. Cape/sash are mesh, not sim | Legs lead on loco; torso/weapon settle later. Secondary sash/cloak is later, after gait is clean |
-| Squash & stretch | Jump stretch / land squash on `visualRoot` (ADR-003 rest ×) | Keep. Never scale the mixer root to `(1,1,1)` |
-| Staging / silhouette | High follow cam; squash proportions | Strong poses must read from above-behind. Hit flash + wind-up glint are the focal brights |
+| Overlap | Upper/lower split exists. Hero `ClaySpringRig` leads chest/head and lags the head after `mixer.update`; on hopak spins the torso trails the turn and swings past it. Cape/sash are mesh, not sim | Legs lead on loco; torso/weapon settle later. Secondary sash/cloak is later, after gait is clean |
+| Squash & stretch | Jump stretch / land squash on `visualRoot` (ADR-003 rest ×). Hero keeps volume (`xz = 1/√y`) and pins the soles while grounded | Keep. Never scale the mixer root to `(1,1,1)` |
+| Staging / silhouette | High follow cam; squash proportions | Strong poses must read from above-behind. Impact stars + weapon-tip glint are the focal brights |
 | Variety | Hero stays `Idle_A`. Allies, hire NPCs, ambient, and hostiles seed `Idle_A` / `Idle_B` | Keep the seed; do not clone one idle across the party |
 
 ### Locomotion sequence lock (anti-ice)
@@ -119,11 +119,17 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 
 | Track | Rule | Peak home |
 | --- | --- | --- |
-| **Light** | Eye goes to the brightest spot. Even light gives nowhere to look | [lighting-and-atmosphere.md](./lighting-and-atmosphere.md): one sun, haze, pinpricks. Combat: hit flash + hostile wind-up glint (`juice.windupGlintMs` **160**) |
+| **Light** | Eye goes to the brightest spot. Even light gives nowhere to look | [lighting-and-atmosphere.md](./lighting-and-atmosphere.md): one sun, haze, pinpricks. Combat: impact stars + hostile weapon-tip glint. Never tint a whole character |
 | **Camera** | High follow, look-down, dash lead | §1.5 / §1.7. Loco itself does not shake the camera |
 | **Sound** | No contact sound → no weight | Hetman swing whoosh + melee impact/clash. Ally fighter/rogue whoosh. Archer draw / string+whoosh / arrow hit. Mage staff raise / cast+bolt travel / bolt hit. Dash whoosh + skid, dirt steps on main-hero `footDust`. Step SFX should follow **gait contact**, not a flat **0.28 s** cooldown alone |
 
 Impact hierarchy stays §1.6: same-frame core, then sparks / ring / splat.
+
+### Impact rules
+
+1. **The contact point does not move.** Squash toward whatever the body touches. A grounded squash keeps the soles planted; scaling about the body centre floats the feet.
+2. **Force sets the size of the effect.** Hit-stop, shake, stars and dust all read one weight per move. A jab that shakes like a slam makes the slam feel small.
+3. **Judge the still frame.** Pause on the contact frame. If the pose, contact point and direction do not read there, more particles will not fix it.
 
 ## Adopt vs adapt
 
@@ -172,6 +178,7 @@ If a field is blank, the runtime will pick the safest default — that is the ch
 apps/game/src/units/characterAnimator.ts   mixer, loco weights, playFull / playUpper, brace
 apps/game/src/feel/proceduralMotion.ts     lean, bob, jump/land squash, dash overlay
 apps/game/src/player/StylizedLocomotionController.ts  hero ramp / pivot / coyote / air-dodge
+apps/game/src/feel/CombatJuice.ts          kick stars, dust rings, limb trail, shake / FOV per weight
 apps/game/src/player/ClaySpringRig.ts      post-mixer chest / head / arm springs
 apps/game/src/combat/strikeClock.ts        shared melee phase clock (windup / active / recover)
 apps/game/src/player/dash.ts               Hetman dash FSM (wind-up / burst / recover)
@@ -233,7 +240,7 @@ Play the hub→fort strip at the high follow cam. Compare with local `animation 
 2. Walk → sprint → stop: gait change keeps stride; **no ice** — feet plant while speed changes; a new run/walk/strafe clip does not restart at frame 0 on every tap. Stop shows a brake, then idle; torso/weapon settles after the capsule.
 3. F / LMB pool: each swing plants, shows a readable coil, a fast apex, and a recover. The capsule does not skate under the swing. Mash cannot overlap. Snappiness stays in the current `windupMs` band. 1H kicks/punches/sword swings/jump chop and 2H axe swings stay readable from the follow cam. Jump chop hops the mesh; the capsule stays grounded.
 4. Jump: takeoff, air, land squash. `Jump_Land` or equivalent recover is visible.
-5. Hostile wind-up stays longer than the hero coil; the tell is the planted `playFull` coil plus last-**160 ms** blade glint.
+5. Hostile wind-up stays longer than the hero coil; the tell is the planted `playFull` coil plus weapon-tip glint.
 6. A silent swing or a silent land is a fail. Whoosh / contact / land dust+SFX still fire.
 7. Reduced motion: no squash / shake / ghosts; verbs still complete.
 
