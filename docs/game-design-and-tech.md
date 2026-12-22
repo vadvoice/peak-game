@@ -529,7 +529,6 @@ Tunable numbers live in `@peak/game-config` (`CONFIG.juice` / `CONFIG.combat` â€
 juice: {
   hitstopMediumMs: 50,
   shakeMeleeAmp: 0.12,
-  flashFrames: 2,
   splatLifeMs: 220,
   postCoreVfxDelayMs: 34,
 }

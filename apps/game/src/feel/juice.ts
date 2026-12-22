@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 
 /**
@@ -552,7 +552,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       mat.emissive.copy(color);
       mat.emissiveIntensity = 1.4;
     }
-    const duration = CONFIG.juice.flashFrames / 60;
+    const duration = COMBAT_TUNING.hitFlashMs / 1000;
     for (const f of flashes) {
       if (f.target === target) {
         f.remaining = duration;

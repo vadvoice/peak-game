@@ -720,7 +720,6 @@ export type JuiceConfig = {
   traumaDecay: number;
   /** World-space shake amplitude at trauma = 1 (m). */
   shakeMaxM: number;
-  flashFrames: number;
   splatLifeMs: number;
   /** Fade time of the ground swing tell. */
   trailFadeMs: number;

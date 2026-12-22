@@ -1216,8 +1216,8 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('juice traumaLand/traumaDecay/shakeMaxM invalid');
   }
-  if (!(juice.flashFrames >= 0 && juice.splatLifeMs > 0)) {
-    fail('juice flashFrames/splatLifeMs invalid');
+  if (!(juice.splatLifeMs > 0)) {
+    fail('juice splatLifeMs invalid');
   }
   if (!(juice.trailFadeMs > 0 && juice.vignetteMs > 0)) {
     fail('juice trailFadeMs/vignetteMs must be > 0');
