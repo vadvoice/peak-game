@@ -85,10 +85,11 @@ Not used: `trellis-2` (kits already cover these models), `mcp-for-blender` (scri
 - The orchestrator wires both into the lab.
 - **User gate 2: stop and ask for a playtest.** Does felling feel good? If not, tune here. Do not start stage 3.
 
-**Stage 3: collapse (1 agent, then reviewer)**
+**Stage 3: collapse (1 agent for graph, then wire + reviewer)**
+- Paste-ready brief: [destruction-pilot-stage3-prompt.md](./destruction-pilot-stage3-prompt.md).
 - New `world/supportGraph.ts` as pure TypeScript with no three.js or Rapier imports, plus a script check for: remove a top piece, remove a base piece, split into two islands, remove the last grounded piece.
-- Then wire it to the wall in the lab.
-- **User gate 3: stop and ask for a playtest.**
+- Then wire the wall in the lab (per-piece Damageable + staggered release into the debris pool).
+- **User gate 3: stop and ask for a playtest.** Does collapse read as structural?
 
 **Stage 4: measure, then batch (1 agent)**
 - Stress layout: 100 trees, 30 barrels, 4 walls. Record the stats readout.
