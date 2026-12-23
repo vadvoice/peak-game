@@ -40,7 +40,7 @@ import type { PhysicsWorld } from '../physics/world';
 import { createCombatAnimator } from './CombatAnimator';
 import { createCombatPhysics } from './CombatPhysics';
 import { pickHeroSpeed } from './heroSpeed';
-import { createHeavyPose } from './heavyPose';
+import { CANNON_BLEND_SEC, CANNON_LEAD_IN_SEC, cannonGait, createHeavyPose } from './heavyPose';
 import type { CannonPose, HeroDrive } from '../lab/destruction/cannonContract';
 import {
   createHeroDash,
@@ -198,7 +198,7 @@ export type MainCharacter = Damageable & CombatHealth & {
   /** Lab cannon: hide the sword while both hands carry a ball. */
   setWeaponVisible: (on: boolean) => void;
   /** Lab cannon: stoop, carry, load, push, pull, grip or pickup pose for the hero this step. */
-  setCarryPose: (pose: CannonPose, progress: number) => void;
+  setCarryPose: (pose: CannonPose, progress: number, dir?: number) => void;
   /** Lab cannon: world point midway between both hands (valid until the next call), or null. */
   handsPoint: () => THREE.Vector3 | null;
   /** True while floor-sitting or standing up from the opening camp. */
@@ -308,11 +308,17 @@ export async function createMainCharacter(
       heavy.undo();
       rawAnimator.update(dt, horizontalSpeed, relative);
       heavy.lateUpdate(dt);
+      weaponHoldSec = Math.max(0, weaponHoldSec - dt);
+      leadInSec = Math.max(0, leadInSec - dt);
     },
   };
   const handL = barbarian.getObjectByName('handslotl') ?? null;
   const handR = barbarian.getObjectByName('handslotr') ?? null;
   let carryPose: CannonPose = 'none';
+  /** Seconds the sword stays hidden after load (crossfade window); cannon.ts asks for it back at once. */
+  let weaponHoldSec = 0;
+  /** Seconds of grip hold left before the aim pose (lead-in after load). */
+  let leadInSec = 0;
   const combo = createComboAnimator({
     animator,
     visualRoot,
@@ -1593,9 +1599,10 @@ export async function createMainCharacter(
       drive = next;
     },
     setWeaponVisible(on) {
-      if (weaponBlade) weaponBlade.weapon.visible = on;
+      // Hidden through the load → grip crossfade even if cannon.ts asks for it back earlier.
+      if (weaponBlade) weaponBlade.weapon.visible = on && weaponHoldSec <= 0;
     },
-    setCarryPose(pose, progress) {
+    setCarryPose(pose, progress, dir = 0) {
       if (pose !== carryPose) {
         const wasOneShot = carryPose === 'pickup' || carryPose === 'load';
         if (pose === 'pickup' || pose === 'load') {
@@ -1603,19 +1610,23 @@ export async function createMainCharacter(
           const sec = pose === 'pickup' ? CONFIG.cannon.pickupSec : CONFIG.cannon.loadSec;
           animator.playFull('pickup', {
             fadeIn: 0.05,
-            fadeOut: 0.12,
+            fadeOut: CANNON_BLEND_SEC,
             timeScale: clips.pickup.duration / sec,
           });
         } else if (wasOneShot) {
-          animator.releaseFullBodyOneShot(0.12);
+          animator.releaseFullBodyOneShot(CANNON_BLEND_SEC);
+          if (carryPose === 'load') weaponHoldSec = CANNON_BLEND_SEC;
         }
+        // Aim lead-in: after load the grip holds briefly before the aim (no-pose) state.
+        leadInSec = carryPose === 'load' && pose === 'none' ? CANNON_LEAD_IN_SEC : 0;
         carryPose = pose;
       }
-      animator.setGait(pose === 'none' || pose === 'pickup' ? null : 'heavy');
-      if (pose === 'carry') animator.setBrace(true, 'holdingC');
-      else if (pose === 'push' || pose === 'pull' || pose === 'grip') animator.setBrace(true, 'holding');
+      const shown: CannonPose = leadInSec > 0 && pose === 'none' ? 'grip' : pose;
+      animator.setGait(cannonGait(shown));
+      if (shown === 'carry') animator.setBrace(true, 'holdingC');
+      else if (shown === 'push' || shown === 'pull' || shown === 'grip') animator.setBrace(true, 'holding');
       else animator.setBrace(false);
-      heavy.set(pose, progress);
+      heavy.set(shown, progress, dir);
     },
     handsPoint() {
       if (!handL || !handR) return null;

@@ -697,6 +697,13 @@ export function createCharacterAnimator(
   const clearBraceLoop = (): void => {
     if (!bracing) return;
     bracing = false;
+    // Fade the brace out instead of cutting it (the step loop stops the action at zero weight).
+    if (upperChannel.action) {
+      upperChannel.hold = false;
+      upperChannel.target = 0;
+      upperChannel.fadeOut = 0.15;
+      return;
+    }
     cut(upperChannel);
   };
 
@@ -751,22 +758,25 @@ export function createCharacterAnimator(
       }
       dominantLoco = best;
 
-      if (!bracing) stepChannel(upperChannel, dt);
-      else if (upperChannel.action) {
-        upperChannel.weight = 1;
-        upperChannel.target = 1;
-      }
+      // A brace eases in from its current weight (fadeIn), like any channel.
+      if (bracing && upperChannel.action) upperChannel.target = 1;
+      stepChannel(upperChannel, dt);
       if (!activityName && !bowHold) {
         stepChannel(fullChannel, dt);
         if (!fullChannel.action) stopFullFadeOut();
         else stepFullCrossfade(dt);
       } else if (fullChannel.action) {
-        fullChannel.weight = 1;
-        fullChannel.target = 1;
+        // A one-shot released under a brace (target 0) fades out; the brace does not hold it up.
+        if (fullChannel.target !== 0) {
+          fullChannel.weight = 1;
+          fullChannel.target = 1;
+        } else {
+          stepChannel(fullChannel, dt);
+        }
         stepFullCrossfade(dt);
       }
-      // legsLive activity uses upper-only block via setBrace; full channel off.
-      const full = activityLegsLive ? 0 : fullChannel.weight;
+      // legsLive activity uses upper-only block via setBrace; a releasing one-shot still blends out.
+      const full = activityLegsLive && fullChannel.target !== 0 ? 0 : fullChannel.weight;
       const up = upperChannel.weight;
       const legs = 1 - full;
       const torso = (1 - up) * legs;
@@ -976,8 +986,10 @@ export function createCharacterAnimator(
         activityName = clip;
         activityLegsLive = true;
         bracing = true;
-        cutFull();
+        // Keep a one-shot already fading out (pickup → carry) so it blends, not pops.
+        if (!fullChannel.action || fullChannel.target !== 0) cutFull();
         const action = mixer.clipAction(splitClip(clips[clip]).upper);
+        if (upperChannel.action && upperChannel.action !== action) upperChannel.action.stop();
         action.reset();
         action.setLoop(THREE.LoopRepeat, Infinity);
         action.clampWhenFinished = false;
@@ -985,7 +997,6 @@ export function createCharacterAnimator(
         action.setEffectiveWeight(1);
         action.play();
         upperChannel.action = action;
-        upperChannel.weight = 1;
         upperChannel.target = 1;
         upperChannel.hold = true;
         upperChannel.fadeIn = 0.1;
