@@ -22,7 +22,7 @@ import { PropRock } from '../../feel/propRock';
 import { groups, Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
 import { shareTintedMaterial } from '../../units/weapon';
-import { blast, createChaosBudget } from '../../world/chaosBudget';
+import { blast, createChaosBudget, type ChaosBudget } from '../../world/chaosBudget';
 import { createChipField, type ChipKind } from '../../world/chipField';
 import { createCollapseWall } from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
@@ -58,6 +58,8 @@ export type DestructionPilotHandles = {
   /** Queue a killing blow on every prop through the shared budget. */
   breakAll: () => void;
   pushCombatTargets: (out: Damageable[]) => void;
+  /** Shared break queue; cannon impacts go through it too. */
+  budget: ChaosBudget;
   reset: () => void;
 };
 
@@ -176,6 +178,7 @@ export async function placePilotProps(
       }
     },
     pushCombatTargets,
+    budget,
     reset() {
       // Caller clears debris first; then restore every prop.
       budget.clear();

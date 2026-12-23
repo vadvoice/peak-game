@@ -734,6 +734,61 @@ export type DestructionPilotConfig = {
   };
 };
 
+/** Lab greybox cannon (destruction lab only). */
+export type CannonConfig = {
+  /** Seconds of E-loading at the cannon before the ball is seated. */
+  loadSec: number;
+  /** Hero must be this close (m) to pick up, load, push or aim. */
+  reachM: number;
+  /** Hero speed multiplier while carrying a ball in both hands. */
+  carrySpeedMul: number;
+  /** Cannon slide speed while pushing (W) along the barrel (m/s). */
+  pushSpeedMps: number;
+  /** Barrel yaw chase rate while steered by the mouse on the push (deg/s). */
+  turnRateDegPerSec: number;
+  /** Barrel traverse top speed while aiming (deg/s). */
+  aimTurnRateDegPerSec: number;
+  /** Barrel acceleration and braking while aiming (deg/s^2). */
+  aimAccelDegPerSec2: number;
+  /** One ratchet click per this many degrees of elevation or traverse. */
+  detentDeg: number;
+  elevationDefaultDeg: number;
+  elevationMinDeg: number;
+  elevationMaxDeg: number;
+  /** Barrel elevation change while aiming (W/S), deg per second. */
+  elevationRateDegPerSec: number;
+  /** Cannon pull speed (S) along the barrel, m/s. */
+  pullSpeedMps: number;
+  /** Seconds of the pickup bend from the pile. */
+  pickupSec: number;
+  /** Stoop strength 0..1 applied while carrying, pushing or pulling. */
+  stoop: number;
+  /** Camera yaw offset from behind the barrel when aiming (deg, positive = right). */
+  aimCamSideDeg: number;
+  /** Seconds of holding E while aiming before the fuse lights. Releasing early resets. */
+  fireHoldSec: number;
+  /** Seconds from the linstock touch to the shot (fuse burns; a lit fuse cannot be cancelled). */
+  fuseSec: number;
+  /** Barrel kick: carriage rolls back this far on fire (m). */
+  recoilM: number;
+  /** Recoil roll time (s) before the carriage stays put. */
+  recoilSec: number;
+  /** Camera trauma on fire, 0..1. */
+  fireTrauma: number;
+  muzzleSpeed: number;
+  previewSteps: number;
+  previewDt: number;
+  maxAirSec: number;
+  /** Props the ball ploughs through before it bursts. */
+  pierceMax: number;
+  /** Speed kept after each pierced prop (0..1). */
+  pierceKeep: number;
+  /** Burst at the end of the flight: radius (m), damage and impulse at the centre. */
+  impactRadiusM: number;
+  impactDamage: number;
+  impactImpulse: number;
+};
+
 export type JuiceConfig = {
   hitstopMediumMs: number;
   /** Hitstop when the MainCharacter is struck. */
@@ -1853,6 +1908,7 @@ export type GameConfig = {
   destructibles: DestructiblesConfig;
   /** Arena-only destruction pilot budgets — not strip gameplay. */
   destructionPilot: DestructionPilotConfig;
+  cannon: CannonConfig;
   loot: LootConfig;
   hp: HpConfig;
   fog: FogConfig;

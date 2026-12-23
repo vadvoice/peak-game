@@ -16,6 +16,8 @@ export type FollowCameraUpdateOpts = {
 
 export type FollowCamera = {
   yaw: () => number;
+  /** Snap the orbit yaw (lab cannon: start behind the barrel). */
+  setYaw: (yaw: number) => void;
   addTrauma: (amount: number, dirX?: number, dirZ?: number) => void;
   /** Widen the lens by `deg`, then spring back. */
   punchFov: (deg: number) => void;
@@ -217,6 +219,9 @@ export function createFollowCamera(
 
   return {
     yaw: () => yaw,
+    setYaw: (next: number) => {
+      yaw = next;
+    },
     addTrauma,
     punchFov,
     setOverlookWeight,

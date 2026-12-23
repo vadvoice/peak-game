@@ -179,6 +179,21 @@ export class InputActions {
     );
   }
 
+  /** Non-consuming peek: jump, attack (LMB/F), kick, dash, horn, orders. Lab cannon interrupts. */
+  hasActionPress(): boolean {
+    return (
+      this.jumpPressed ||
+      this.shovePressed ||
+      this.kickPressed ||
+      this.hornPressed ||
+      this.orderFollowPressed ||
+      this.orderHoldPressed ||
+      this.orderChargePressed ||
+      this.orderClearPressed ||
+      this.dashQueued
+    );
+  }
+
   /** Edge-triggered interact (E) — loot / hire villager, etc. */
   consumeInteract(): boolean {
     if (this.interactPressed) {
@@ -186,6 +201,11 @@ export class InputActions {
       return true;
     }
     return false;
+  }
+
+  /** E is held down (lab cannon load hold). */
+  interactHeld(): boolean {
+    return this.keys.has('KeyE');
   }
 
   /** Edge-triggered debug scale ruler toggle (Backquote / `). */

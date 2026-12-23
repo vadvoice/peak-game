@@ -3695,5 +3695,117 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "House lab interior (Triple candle stick). With CandleStick_Triple.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-lab-cannon-greybox",
+    "path": "apps/game/src/lab/destruction/cannonModel.ts",
+    "role": "greybox-prop",
+    "source": {
+      "kind": "procedural",
+      "name": "Lab cannon model (Three.js primitives + canvas wood/iron textures)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction-lab cannon: wooden carriage with cheeks, spoked wheels, banded bronze barrel, all built in code with procedural canvas textures. No model file; closest-fitting procedural row."
+  },
+  {
+    "id": "shipped-lab-cannon-pile-greybox",
+    "path": "apps/game/src/lab/destruction/cannon.ts",
+    "role": "greybox-prop",
+    "source": {
+      "kind": "procedural",
+      "name": "Lab cannon ball pile and gun post (Three.js primitives, canvas wicker texture)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction-lab ball pile, carried ball and gun post (wattle gabions, keg, bucket, rammer): primitives built in code in cannonModel.ts and gunPost.ts. No model file."
+  },
+  {
+    "id": "shipped-sfx-cannon_boom_01",
+    "path": "apps/game/public/audio/sfx/cannon_boom_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds 1.0",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Cannon boom: pitched x0.6 at play. Source file: impactPlate_heavy_000.ogg."
+  },
+  {
+    "id": "shipped-sfx-cannon_boom_02",
+    "path": "apps/game/public/audio/sfx/cannon_boom_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds 1.0",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Cannon boom: pitched x0.6 at play. Source file: impactPlate_heavy_001.ogg."
+  },
+  {
+    "id": "shipped-sfx-cannon_load_thud_01",
+    "path": "apps/game/public/audio/sfx/cannon_load_thud_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds 1.0",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Ball seated thud. Source file: impactSoft_heavy_000.ogg."
+  },
+  {
+    "id": "shipped-sfx-cannon_ram_01",
+    "path": "apps/game/public/audio/sfx/cannon_ram_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds 1.0",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Ramrod wood knock. Source file: impactPlank_medium_000.ogg."
+  },
+  {
+    "id": "shipped-sfx-cannon_pickup_clack_01",
+    "path": "apps/game/public/audio/sfx/cannon_pickup_clack_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds 1.0",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Ball pickup clack; putBack uses it at x0.8. Source file: impactWood_light_000.ogg."
+  },
+  {
+    "id": "shipped-sfx-cannon_impact_thud_01",
+    "path": "apps/game/public/audio/sfx/cannon_impact_thud_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds 1.0",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Ball impact on break. Source file: impactWood_heavy_000.ogg."
   }
 ]

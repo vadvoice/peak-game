@@ -33,6 +33,10 @@ import { capsuleCenterYFromHeightfield } from '../../world/landform';
 import { createFlatArenaGround } from '../../arenas/shared/flatGround';
 import type { LabSceneConfig } from '../config';
 import { installLabChrome } from '../installChrome';
+import { createCannonRig } from './cannon';
+import { createCannonFx } from './cannonFx';
+import { playCannonEvent, preloadCannonAudio } from '../../audio/cannonAudio';
+import { createInteractWorldPrompt } from '../../ui/interactWorldPrompt';
 import { placePilotProps } from './placePilotProps';
 import { createArenaStatsHud } from './statsHud';
 
@@ -55,6 +59,7 @@ export async function bootDestructionLab(
 ): Promise<void> {
   installLabChrome(app, layout.chromeTitle);
   preloadSfx();
+  preloadCannonAudio();
 
   const { renderer, scene, camera } = createRenderer(app);
   const { sun } = addLights(scene);
@@ -119,6 +124,17 @@ export async function bootDestructionLab(
     },
   });
 
+  const cannonFx = createCannonFx(
+    scene,
+    { dust, juice, addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ) },
+    CONFIG.cannon,
+  );
+  const cannons = createCannonRig(scene, physics, layout.cannons ?? [], (ev) => {
+    cannonFx.handle(ev);
+    playCannonEvent(ev);
+  });
+  const cannonPrompt = createInteractWorldPrompt(app);
+
   resumeAudio();
 
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
@@ -156,6 +172,7 @@ export async function bootDestructionLab(
   const target = new THREE.Vector3();
   const sunScreenUv = new THREE.Vector2(0.5, 0.7);
   let accumulator = 0;
+  let aimingCamera = false;
   const step = CONFIG.physics.timestep;
   const combatScratch: Damageable[] = [];
   const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
@@ -169,6 +186,8 @@ export async function bootDestructionLab(
     dust.clear();
     debris.clear();
     pilot.reset();
+    cannons.reset();
+    cannonFx.clear();
     mainCharacter.respawn(heroSpawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
     hornCooldown = 0;
@@ -192,6 +211,14 @@ export async function bootDestructionLab(
 
   actionBar.setOrder('none');
 
+  if (import.meta.env.DEV) {
+    // Dev-only read-out for the play gate: hero position and cannon state.
+    (window as unknown as { __labCannon?: () => unknown }).__labCannon = () => {
+      const h = mainCharacter.body.translation();
+      return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
+    };
+  }
+
   const loop = (): void => {
     requestAnimationFrame(loop);
     const now = performance.now();
@@ -212,9 +239,10 @@ export async function bootDestructionLab(
 
     juice.tickHitstop(dt);
     hornCooldown = Math.max(0, hornCooldown - dt);
+    const hornPressed = input.consumeHorn();
     if (
       !mainCharacter.downed &&
-      input.consumeHorn() &&
+      hornPressed &&
       hornCooldown <= 0 &&
       !mainCharacter.commandGestureActive()
     ) {
@@ -227,11 +255,25 @@ export async function bootDestructionLab(
         follow.addTrauma(CONFIG.juice.command.hornTrauma, 0, 1);
       });
     }
+    if (mainCharacter.downed) cannons.dropHand();
     if (!mainCharacter.downed) {
       accumulator += dt;
       while (accumulator >= step) {
         combatScratch.length = 0;
         pilot.pushCombatTargets(combatScratch);
+        cannons.update(
+          step,
+          mainCharacter,
+          input,
+          hornPressed,
+          pilot.pushCombatTargets,
+          physics,
+          pilot.budget,
+        );
+        // Aim starts with the camera swung behind the barrel; after that the mouse orbits freely.
+        const aimYaw = cannons.aimCamYaw();
+        if (aimYaw !== null && !aimingCamera) follow.setYaw(aimYaw);
+        aimingCamera = aimYaw !== null;
         mainCharacter.update(
           step,
           input,
@@ -247,6 +289,7 @@ export async function bootDestructionLab(
 
     juice.update(dt);
     dust.update(dt);
+    cannonFx.update(dt);
     debris.update(dt);
     const viewer = mainCharacter.body.translation();
     pilot.update(dt, viewer.x, viewer.z);
@@ -264,7 +307,15 @@ export async function bootDestructionLab(
     actionBar.setCooldown('dash', dashCd, dashCdMax);
     actionBar.setCooldown('horn', hornCooldown, hornCdMax);
     actionBar.setPointerLockHint(!input.pointerLockedActive);
-    actionBar.setInteractAvailable(false);
+    const cannonHint = cannons.hint();
+    actionBar.setInteractAvailable(cannonHint !== null);
+    if (cannonHint) {
+      cannonPrompt.setAnchor(cannonHint.x, cannonHint.y, cannonHint.z);
+      cannonPrompt.setText(cannonHint.text);
+    } else {
+      cannonPrompt.clearAnchor();
+    }
+    cannonPrompt.setProgress(cannons.holdProgress());
 
     {
       const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
@@ -300,7 +351,7 @@ export async function bootDestructionLab(
     const dashLead = mainCharacter.dashCameraLead();
     follow.update(dt, input, target, scene, {
       characterYaw: mainCharacter.yaw(),
-      moving,
+      moving: moving && !cannons.driving(),
       death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
@@ -327,6 +378,7 @@ export async function bootDestructionLab(
       toast.show('TOD only on main strip');
     }
 
+    cannonPrompt.layout(camera, renderer.domElement);
     input.endFrame();
     // Composer last pass is a fullscreen quad — accumulate all passes for readout.
     renderer.info.autoReset = false;

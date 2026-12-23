@@ -1199,6 +1199,60 @@ export const CONFIG = {
       barrelSlideM: 0.13,
     },
   },
+  /** Lab-only greybox cannon: carry, load, push, aim, fire. E is the only action key. */
+  cannon: {
+    /** Seconds of E-loading at the cannon before the ball is seated. */
+    loadSec: 1.2,
+    reachM: 3.0,
+    /** Hero speed multiplier while carrying a ball in both hands. */
+    carrySpeedMul: 0.35,
+    /** Cannon slide speed while pushing (W) along the barrel (m/s). */
+    pushSpeedMps: 0.8,
+    /** Barrel yaw chase rate while steered by the mouse on the push (deg/s). */
+    turnRateDegPerSec: 40,
+    /** Barrel traverse top speed while aiming (deg/s). Heavy: ramps up and brakes, see aimAccelDegPerSec2. */
+    aimTurnRateDegPerSec: 25,
+    /** Barrel acceleration and braking while aiming (deg/s^2). */
+    aimAccelDegPerSec2: 60,
+    /** One ratchet click per this many degrees of elevation or traverse. */
+    detentDeg: 5,
+    elevationDefaultDeg: 30,
+    elevationMinDeg: 5,
+    elevationMaxDeg: 70,
+    /** Barrel elevation change while aiming (W/S), deg per second. */
+    elevationRateDegPerSec: 14,
+    /** Cannon pull speed (S) along the barrel, m/s. */
+    pullSpeedMps: 0.8,
+    /** Seconds of the pickup bend from the pile. */
+    pickupSec: 1.3,
+    /** Stoop strength 0..1 applied while carrying, pushing or pulling. */
+    stoop: 1,
+    /** Camera yaw offset from behind the barrel when aiming (deg, positive = right). */
+    aimCamSideDeg: 35,
+    /** Seconds of holding E while aiming before the fuse lights. Releasing early resets. */
+    fireHoldSec: 0.8,
+    /** Seconds from the linstock touch to the shot (fuse burns; a lit fuse cannot be cancelled). */
+    fuseSec: 0.5,
+    /** Barrel kick: carriage rolls back this far on fire (m). */
+    recoilM: 0.35,
+    /** Recoil roll time (s) before the carriage stays put. */
+    recoilSec: 0.25,
+    /** Camera trauma on fire, 0..1. */
+    fireTrauma: 0.5,
+    muzzleSpeed: 34,
+    /** Preview samples and the spacing between them (s). */
+    previewSteps: 40,
+    previewDt: 0.05,
+    maxAirSec: 4,
+    /** Props the ball ploughs through before it bursts. */
+    pierceMax: 4,
+    /** Speed kept after each pierced prop (0..1). */
+    pierceKeep: 0.6,
+    /** Burst at the end of the flight: radius (m), damage and impulse at the centre. */
+    impactRadiusM: 4.5,
+    impactDamage: 300,
+    impactImpulse: 14,
+  },
   juice: {
     hitstopMediumMs: 50,
     hitstopHurtMs: 50,

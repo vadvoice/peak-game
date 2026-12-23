@@ -1414,6 +1414,51 @@ export function assertGameConfig(config: GameConfig): void {
     fail('destructibles break squash scale invalid');
   }
 
+  const c = config.cannon;
+  if (
+    !(
+      c.loadSec > 0 &&
+      c.reachM > 0 &&
+      c.carrySpeedMul > 0 &&
+      c.carrySpeedMul <= 1 &&
+      c.pushSpeedMps > 0 &&
+      c.turnRateDegPerSec > 0 &&
+      c.aimTurnRateDegPerSec > 0 &&
+      c.elevationMinDeg >= 0 &&
+      c.elevationMinDeg < c.elevationDefaultDeg &&
+      c.elevationDefaultDeg < c.elevationMaxDeg &&
+      c.elevationMaxDeg <= 89 &&
+      c.elevationRateDegPerSec > 0 &&
+      c.pullSpeedMps > 0 &&
+      c.pickupSec > 0 &&
+      c.stoop >= 0 &&
+      c.stoop <= 1 &&
+      Math.abs(c.aimCamSideDeg) <= 90 &&
+      c.muzzleSpeed > 0 &&
+      c.fuseSec > 0 &&
+      c.fireHoldSec > 0 &&
+      c.aimAccelDegPerSec2 > 0 &&
+      c.detentDeg > 0 &&
+      Number.isInteger(c.pierceMax) &&
+      c.pierceMax >= 0 &&
+      c.pierceKeep >= 0 &&
+      c.pierceKeep <= 1 &&
+      c.recoilM >= 0 &&
+      c.recoilSec > 0 &&
+      c.fireTrauma >= 0 &&
+      c.fireTrauma <= 1 &&
+      Number.isInteger(c.previewSteps) &&
+      c.previewSteps >= 1 &&
+      c.previewSteps <= 200 &&
+      c.previewDt > 0 &&
+      c.maxAirSec > 0 &&
+      c.impactRadiusM > 0 &&
+      c.impactDamage >= 0 &&
+      c.impactImpulse >= 0
+    )
+  ) {
+    fail('cannon tunables out of range');
+  }
   if (!(destructionPilot.maxActiveDebris >= 1 && destructionPilot.maxActiveDebris <= 400)) {
     fail('destructionPilot.maxActiveDebris must be in 1..400');
   }

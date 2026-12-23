@@ -2,6 +2,8 @@ export type LabSceneId = 'destruction' | 'stress';
 
 export type LabPoint = { x: number; z: number };
 
+export type LabCannonPoint = LabPoint & { pile: LabPoint };
+
 export type LabSceneConfig = {
   chromeTitle: string;
   groundHalfExtentM: number;
@@ -12,6 +14,8 @@ export type LabSceneConfig = {
   kegs: readonly LabPoint[];
   walls: readonly LabPoint[];
   houses: readonly LabPoint[];
+  /** Greybox cannons with their ball pile (optional; destruction scene only). */
+  cannons?: readonly LabCannonPoint[];
 };
 
 /** Evenly spaced grid centred on x, growing toward -z (the spawn camera's view). */
@@ -33,6 +37,7 @@ export const LAB_SCENES = {
     walls: [{ x: 0, z: 12 }],
     /** Walk-in cottage, always present. */
     houses: [{ x: 0, z: 0 }],
+    cannons: [{ x: -2.5, z: -7.5, pile: { x: 1.5, z: -7.5 } }],
   },
   /** Stage 4: everything sits in front of the spawn camera, inside the shadow frustum. */
   stress: {

@@ -13,6 +13,10 @@ export type InteractWorldPrompt = {
   /** Project anchor to screen; call after camera move each frame. */
   layout: (camera: THREE.Camera, canvas: HTMLCanvasElement) => void;
   pulse: () => void;
+  /** Replace the chip text (default 'E'). */
+  setText: (text: string) => void;
+  /** Hold bar 0..1 under the chip; null hides it. */
+  setProgress: (v: number | null) => void;
 };
 
 export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPrompt {
@@ -26,7 +30,13 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   const key = document.createElement('span');
   key.className = 'interact-world-prompt-key';
   key.textContent = 'E';
-  root.append(key);
+  const bar = document.createElement('span');
+  bar.className = 'interact-world-prompt-bar';
+  bar.hidden = true;
+  const fill = document.createElement('span');
+  fill.className = 'interact-world-prompt-bar-fill';
+  bar.append(fill);
+  root.append(key, bar);
   parent.appendChild(root);
 
   const world = new THREE.Vector3();
@@ -83,5 +93,17 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
     root.classList.add('is-pulse');
   };
 
-  return { setAnchor, clearAnchor, layout, pulse };
+  const setText = (text: string): void => {
+    key.textContent = text;
+  };
+
+  let progress: number | null = null;
+  const setProgress = (v: number | null): void => {
+    if (v === progress) return;
+    progress = v;
+    bar.hidden = v === null;
+    if (v !== null) fill.style.transform = `scaleX(${v})`;
+  };
+
+  return { setAnchor, clearAnchor, layout, pulse, setText, setProgress };
 }

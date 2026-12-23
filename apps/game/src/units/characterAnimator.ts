@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import { loadGltf } from '../assets/loadGltf';
+import { heavyGaitRate } from '../player/heroSpeed';
 
 /**
  * Shared Rig_Medium clip pack. Main-hero defaults + Phase A extras:
@@ -66,6 +67,10 @@ export type CharacterClips = {
   sitFloorStandUp: THREE.AnimationClip;
   /** Hub ambient — Hammering (blacksmith). */
   hammering: THREE.AnimationClip;
+  /** Lab cannon grip on the breech — Holding_A. */
+  holding: THREE.AnimationClip;
+  /** Lab cannon ball carry — Holding_C (ball held low in both hands). */
+  holdingC: THREE.AnimationClip;
   /** Hub ambient / chest — Interact. */
   interact: THREE.AnimationClip;
   jumpStart: THREE.AnimationClip;
@@ -103,6 +108,9 @@ export type CharacterClips = {
   magicCastLong: THREE.AnimationClip;
   magicShoot: THREE.AnimationClip;
 };
+
+/** Upper-body brace loops (legs stay on locomotion). */
+export type BraceClip = 'blocking' | 'holding' | 'holdingC';
 
 export type OneShotName =
   | 'chop'
@@ -163,6 +171,7 @@ export type ActivityAnimName =
   | 'lieIdle'
   | 'jumpIdle'
   | 'blocking'
+  | 'holding'
   | 'crouching'
   | 'sneaking'
   | 'crawling';
@@ -254,7 +263,9 @@ export type CharacterAnimator = {
    * Upper-body Melee_Blocking loop (legs stay on loco). Preferred Hold brace
    * while the line may still micro-adjust.
    */
-  setBrace: (on: boolean) => void;
+  setBrace: (on: boolean, clip?: BraceClip) => void;
+  /** Heavy gait: Crouching loco for standing and moving; `null` returns to normal loco. */
+  setGait: (gait: 'heavy' | null) => void;
   /** Archer run uses `Running_HoldingBow` instead of `Running_B`. */
   setBowGait: (on: boolean) => void;
   /**
@@ -287,7 +298,8 @@ type LocoState =
   | 'runBow'
   | 'walkBack'
   | 'strafeLeft'
-  | 'strafeRight';
+  | 'strafeRight'
+  | 'heavy';
 const LOCO_STATES: readonly LocoState[] = [
   'idle',
   'walk',
@@ -296,6 +308,7 @@ const LOCO_STATES: readonly LocoState[] = [
   'walkBack',
   'strafeLeft',
   'strafeRight',
+  'heavy',
 ];
 
 function smoothstep(t: number): number {
@@ -384,6 +397,8 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     sitFloorIdle: find(simulation.animations, 'Sit_Floor_Idle'),
     sitFloorStandUp: find(simulation.animations, 'Sit_Floor_StandUp'),
     hammering: find(tools.animations, 'Hammering'),
+    holding: find(tools.animations, 'Holding_A'),
+    holdingC: find(tools.animations, 'Holding_C'),
     interact: find(general.animations, 'Interact'),
     jumpStart: find(movement.animations, 'Jump_Start'),
     jumpIdle: find(movement.animations, 'Jump_Idle'),
@@ -492,7 +507,11 @@ export function createCharacterAnimator(
   let idleB = opts.idleB === true;
 
   const locoClip = (state: LocoState): THREE.AnimationClip =>
-    state === 'idle' && idleB ? clips.idleB : clips[state];
+    state === 'idle' && idleB
+      ? clips.idleB
+      : state === 'heavy'
+        ? clips.crouching
+        : clips[state];
 
   const bindLoco = (state: LocoState): void => {
     const split = splitClip(locoClip(state));
@@ -513,11 +532,12 @@ export function createCharacterAnimator(
   let fullFadeIncoming: THREE.AnimationAction | null = null;
   let fullFadeT = 1;
   let fullFadeSec = 0.1;
-  let activityName: ActivityAnimName | null = null;
+  let activityName: ActivityAnimName | BraceClip | null = null;
   /** When true, activity/brace does not force idle loco. */
   let activityLegsLive = false;
   let bracing = false;
   let bowGait = false;
+  let heavyGait = false;
   let bowHold = false;
   let dominantLoco: LocoState = 'idle';
   let fadeFrom: LocoState = 'idle';
@@ -527,6 +547,7 @@ export function createCharacterAnimator(
 
   /** Speed-only (NPCs / hostiles, or allies with no relative). */
   const pickStateSpeed = (speed: number): LocoState => {
+    if (heavyGait) return 'heavy';
     if (speed < party.locoWalkSpeed) return 'idle';
     if (speed < party.locoRunSpeed) return 'walk';
     return bowGait ? 'runBow' : 'run';
@@ -538,6 +559,7 @@ export function createCharacterAnimator(
     localX: number,
     localZ: number,
   ): LocoState => {
+    if (heavyGait) return 'heavy';
     if (speed < party.locoWalkSpeed) return 'idle';
     const ax = Math.abs(localX);
     const az = Math.abs(localZ);
@@ -550,9 +572,11 @@ export function createCharacterAnimator(
   };
 
   /** Foot-slide mitigation: scale clip rate vs authored paces. */
-  const tuneTimeScale = (speed: number, state: LocoState): void => {
+  const tuneTimeScale = (speed: number, state: LocoState, backwards: boolean): void => {
     let scale = 1;
-    if (state !== 'idle') {
+    if (state === 'heavy') {
+      scale = heavyGaitRate(speed, backwards);
+    } else if (state !== 'idle') {
       let authored = party.locoAuthoredRun;
       if (state === 'walk' || state === 'walkBack') {
         authored = party.locoAuthoredWalk;
@@ -673,6 +697,13 @@ export function createCharacterAnimator(
   const clearBraceLoop = (): void => {
     if (!bracing) return;
     bracing = false;
+    // Fade the brace out instead of cutting it (the step loop stops the action at zero weight).
+    if (upperChannel.action) {
+      upperChannel.hold = false;
+      upperChannel.target = 0;
+      upperChannel.fadeOut = 0.15;
+      return;
+    }
     cut(upperChannel);
   };
 
@@ -714,7 +745,8 @@ export function createCharacterAnimator(
         const target = state === fadeTo ? 1 : 0;
         locoWeight[state] = fadeStart[state]! + (target - fadeStart[state]!) * u;
         sum += locoWeight[state]!;
-        if (locoWeight[state]! > 0.001) tuneTimeScale(locoSpeed, state);
+        if (locoWeight[state]! > 0.001)
+          tuneTimeScale(locoSpeed, state, !!relative && relative.localZ < 0);
       }
       let best = fadeTo;
       let bestW = locoWeight[fadeTo]!;
@@ -726,22 +758,25 @@ export function createCharacterAnimator(
       }
       dominantLoco = best;
 
-      if (!bracing) stepChannel(upperChannel, dt);
-      else if (upperChannel.action) {
-        upperChannel.weight = 1;
-        upperChannel.target = 1;
-      }
+      // A brace eases in from its current weight (fadeIn), like any channel.
+      if (bracing && upperChannel.action) upperChannel.target = 1;
+      stepChannel(upperChannel, dt);
       if (!activityName && !bowHold) {
         stepChannel(fullChannel, dt);
         if (!fullChannel.action) stopFullFadeOut();
         else stepFullCrossfade(dt);
       } else if (fullChannel.action) {
-        fullChannel.weight = 1;
-        fullChannel.target = 1;
+        // A one-shot released under a brace (target 0) fades out; the brace does not hold it up.
+        if (fullChannel.target !== 0) {
+          fullChannel.weight = 1;
+          fullChannel.target = 1;
+        } else {
+          stepChannel(fullChannel, dt);
+        }
         stepFullCrossfade(dt);
       }
-      // legsLive activity uses upper-only block via setBrace; full channel off.
-      const full = activityLegsLive ? 0 : fullChannel.weight;
+      // legsLive activity uses upper-only block via setBrace; a releasing one-shot still blends out.
+      const full = activityLegsLive && fullChannel.target !== 0 ? 0 : fullChannel.weight;
       const up = upperChannel.weight;
       const legs = 1 - full;
       const torso = (1 - up) * legs;
@@ -902,6 +937,9 @@ export function createCharacterAnimator(
     setBowGait(on) {
       bowGait = on;
     },
+    setGait(gait) {
+      heavyGait = gait === 'heavy';
+    },
     setBowHold(on) {
       if (on) {
         if (bowHold) return;
@@ -939,17 +977,19 @@ export function createCharacterAnimator(
       upper.idle.stop();
       bindLoco('idle');
     },
-    setBrace(on) {
+    setBrace(on, clip = 'blocking') {
       if (on) {
-        if (bracing && activityName === 'blocking' && activityLegsLive) return;
+        if (bracing && activityName === clip && activityLegsLive) return;
         // Hold re-applies brace every settled tick; do not stomp a live swing.
         const shot = upperChannel.action;
         if (shot && !upperChannel.hold && upperChannel.weight > 0) return;
-        activityName = 'blocking';
+        activityName = clip;
         activityLegsLive = true;
         bracing = true;
-        cutFull();
-        const action = mixer.clipAction(splitClip(clips.blocking).upper);
+        // Keep a one-shot already fading out (pickup → carry) so it blends, not pops.
+        if (!fullChannel.action || fullChannel.target !== 0) cutFull();
+        const action = mixer.clipAction(splitClip(clips[clip]).upper);
+        if (upperChannel.action && upperChannel.action !== action) upperChannel.action.stop();
         action.reset();
         action.setLoop(THREE.LoopRepeat, Infinity);
         action.clampWhenFinished = false;
@@ -957,7 +997,6 @@ export function createCharacterAnimator(
         action.setEffectiveWeight(1);
         action.play();
         upperChannel.action = action;
-        upperChannel.weight = 1;
         upperChannel.target = 1;
         upperChannel.hold = true;
         upperChannel.fadeIn = 0.1;
@@ -965,7 +1004,14 @@ export function createCharacterAnimator(
         upperChannel.endAt = Number.POSITIVE_INFINITY;
         return;
       }
-      if (!bracing && activityName !== 'blocking') return;
+      if (
+        !bracing &&
+        activityName !== 'blocking' &&
+        activityName !== 'holding' &&
+        activityName !== 'holdingC'
+      ) {
+        return;
+      }
       activityName = null;
       activityLegsLive = false;
       clearBraceLoop();
