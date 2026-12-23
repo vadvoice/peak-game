@@ -1,4 +1,4 @@
-// Self-check for the cannon ballistic step, barrel direction and impact pick: `node scripts/check-cannon.mjs`.
+// Self-check for the cannon rules (hand state, push/pull, turn, elevation, drive), ballistics and input: `node scripts/check-cannon.mjs`.
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
@@ -9,13 +9,25 @@ const vite = await createServer({
 });
 
 try {
-  const { stepBall, barrelDir, pickImpactTargets, stepHand, createHandState, stepElevation, stepTurn, pushStep, rearPoint } =
-    await vite.ssrLoadModule('/src/lab/destruction/cannon.ts');
+  const { stepBall, barrelDir, pickImpactTargets } = await vite.ssrLoadModule('/src/lab/destruction/cannon.ts');
+  const {
+    stepHand,
+    createHandState,
+    stepElevation,
+    stepTurn,
+    stepPush,
+    rearPoint,
+    driveFor,
+    aimCamYaw,
+  } = await vite.ssrLoadModule('/src/lab/destruction/cannonRules.ts');
   const { CONFIG } = await vite.ssrLoadModule('@peak/game-config');
   const { pickHeroSpeed } = await vite.ssrLoadModule('/src/player/heroSpeed.ts');
   const { InputActions } = await vite.ssrLoadModule('/src/input/actions.ts');
   const DT = CONFIG.physics.timestep;
   const g = CONFIG.physics.gravity;
+  const C = CONFIG.cannon;
+  const REAR = 1.5;
+  const DEG = Math.PI / 180;
 
   // Flat-ground range at 45 degrees matches v^2 / |g| within the Euler error.
   {
@@ -29,7 +41,6 @@ try {
     }
     const analytic = (v * v) / -g;
     const range = prev.x + (b.x - prev.x) * (prev.y / (prev.y - b.y));
-    // Semi-implicit Euler at the fixed step lands ~1% short of the closed form.
     assert.ok(Math.abs(range - analytic) < analytic * 0.02, `range ${range} vs ${analytic}`);
   }
 
@@ -70,194 +81,315 @@ try {
     assert.ok(Math.abs(edge[0].x - 2.5) < 1e-9, 'impact point is the nearest box point');
   }
 
-  // Hand state table. One assert per row of the plan table, then one per interrupt.
-  const LOAD = 1.2;
+  // Hand state. Every input is a per-step event; `ev` defaults to nothing happening.
   const ev = (over = {}) => ({
     dt: 1 / 60,
-    loadSec: LOAD,
+    pickupSec: C.pickupSec,
+    loadSec: C.loadSec,
     tap: false,
-    fire: false,
+    held: false,
     interrupt: false,
-    anyMove: false,
-    sideMove: false,
+    moving: false,
+    fwd: 0,
     nearPile: false,
     nearCannon: false,
     nearRear: false,
-    cannonLoaded: false,
+    loaded: false,
+    downed: false,
     ...over,
   });
-  const hand = (over = {}) => Object.assign(createHandState(), { cannon: 0 }, over);
+  const hand = (over = {}) => Object.assign(createHandState(), over);
+  const steps = (s, n, over) => {
+    let last = null;
+    for (let i = 0; i < n; i += 1) last = stepHand(s, ev(over));
+    return last;
+  };
+  const pickupSteps = Math.ceil(C.pickupSec * 60) + 2;
+  const loadSteps = Math.ceil(C.loadSec * 60) + 2;
 
-  // Row: free, at pile, cannon empty, E -> pick up a ball.
+  // Row: free, at pile, cannon empty, tap E -> heavy pickup (locked), then carrying.
   {
     const s = hand();
-    stepHand(s, ev({ tap: true, nearPile: true }));
-    assert.equal(s.ball, true, 'row: free at pile, E picks up a ball');
+    const out = stepHand(s, ev({ tap: true, nearPile: true, nearCannon: true }));
+    assert.equal(s.mode, 'picking', 'row: tap E at pile starts the pickup');
+    assert.equal(out.pose, 'pickup', 'row: pickup pose');
+    assert.equal(s.ball, false, 'row: no ball until the pickup ends');
+    steps(s, pickupSteps, { nearPile: true, nearCannon: true });
+    assert.equal(s.ball, true, 'row: pickup ends with the ball in hand');
+    assert.equal(s.mode, 'free', 'row: carrying after pickup');
   }
-  // Row: carrying, at empty cannon, E -> load (timed action starts).
+  // Pickup is input-locked: a tap, a jump and a move during the bend change nothing.
+  {
+    const s = hand({ mode: 'picking' });
+    stepHand(s, ev({ tap: true, interrupt: true, moving: true, nearCannon: true }));
+    assert.equal(s.mode, 'picking', 'pickup ignores E, jump and movement');
+  }
+  // Row: carrying, WASD keeps the ball (walk only).
   {
     const s = hand({ ball: true });
-    stepHand(s, ev({ tap: true, nearCannon: true }));
-    assert.equal(s.mode, 'loading', 'row: carrying at cannon, E starts loading');
+    stepHand(s, ev({ moving: true, fwd: 1, nearCannon: true }));
+    assert.equal(s.ball, true, 'row: carrying + WASD keeps the ball');
+    assert.equal(stepHand(s, ev({ nearCannon: true })).pose, 'carry', 'row: carry pose');
   }
-  // Row: loading completes after loadSec in reach -> ball seated, cannon loaded.
+  // Row: carrying, E away from the cannon puts the ball back.
   {
-    const s = hand({ ball: true, mode: 'loading' });
-    let loaded = false;
-    for (let i = 0; i < Math.ceil(LOAD * 60) + 2; i += 1) {
-      if (stepHand(s, ev({ dt: 1 / 60, nearCannon: true })).loaded) loaded = true;
-    }
-    assert.equal(loaded, true, 'row: load completes after loadSec');
-    assert.equal(s.ball, false, 'row: loaded ball leaves the hands');
+    const s = hand({ ball: true });
+    stepHand(s, ev({ tap: true, nearPile: true }));
+    assert.equal(s.ball, false, 'row: E away from cannon puts the ball back');
   }
-  // Row: free, at empty cannon rear, E -> attach and push.
+  // Row: carrying at empty cannon, hold E -> loading with progress; loadSec completes the load.
+  {
+    const s = hand({ ball: true });
+    stepHand(s, ev({ tap: true, held: true, nearCannon: true }));
+    assert.equal(s.mode, 'loading', 'row: tap E at empty cannon starts the hold');
+    let out = null;
+    let loaded = false;
+    for (let i = 0; i < loadSteps; i += 1) {
+      out = stepHand(s, ev({ held: true, nearCannon: true }));
+      if (out.loaded) loaded = true;
+    }
+    assert.equal(loaded, true, 'row: holding E for loadSec loads the cannon');
+    assert.equal(s.ball, false, 'row: loaded ball leaves the hands');
+    assert.equal(s.mode, 'free', 'row: free after loading');
+  }
+  // Row: load progress rises and the pose is load.
+  {
+    const s = hand({ ball: true });
+    stepHand(s, ev({ tap: true, held: true, nearCannon: true }));
+    const out = stepHand(s, ev({ held: true, nearCannon: true }));
+    assert.equal(out.pose, 'load', 'row: loading pose');
+    assert.ok(out.progress > 0 && out.progress < 1, 'row: load progress is between 0 and 1');
+  }
+  // Row: free at rear of empty cannon, tap E -> grip.
   {
     const s = hand();
     stepHand(s, ev({ tap: true, nearCannon: true, nearRear: true }));
-    assert.equal(s.mode, 'pushing', 'row: E at rear of empty cannon attaches');
+    assert.equal(s.mode, 'grip', 'row: tap E at rear of empty cannon grips');
   }
-  // Row: loaded cannon cannot be pushed.
+  // Row: free at loaded cannon, tap E -> aim (not grip).
   {
     const s = hand();
-    stepHand(s, ev({ tap: true, nearCannon: true, nearRear: true, cannonLoaded: true }));
-    assert.equal(s.mode, 'aiming', 'row: loaded cannon is not pushable (E at rear takes aim instead)');
+    stepHand(s, ev({ tap: true, nearCannon: true, nearRear: true, loaded: true }));
+    assert.equal(s.mode, 'aim', 'row: loaded cannon is not pushable');
   }
-  // Row: free, at loaded cannon, E -> aiming.
   {
     const s = hand();
-    stepHand(s, ev({ tap: true, nearCannon: true, cannonLoaded: true }));
-    assert.equal(s.mode, 'aiming', 'row: E at loaded cannon takes aim');
+    stepHand(s, ev({ tap: true, nearCannon: true, loaded: true }));
+    assert.equal(s.mode, 'aim', 'row: tap E at loaded cannon takes aim');
   }
-  // Row: aiming, LMB -> fire, back to free.
+  // Row: gripping, W pushes, S pulls, A/D turn: none of them leave the grip.
   {
-    const s = hand({ mode: 'aiming' });
-    const out = stepHand(s, ev({ fire: true, nearCannon: true, cannonLoaded: true }));
-    assert.equal(out.fired, true, 'row: LMB fires while aiming');
-    assert.equal(s.mode, 'free', 'row: fire releases the aim');
+    const s = hand({ mode: 'grip' });
+    assert.equal(stepHand(s, ev({ fwd: 1, nearCannon: true })).pose, 'push', 'row: W is push pose');
+    assert.equal(stepHand(s, ev({ fwd: -1, nearCannon: true })).pose, 'pull', 'row: S is pull pose');
+    assert.equal(stepHand(s, ev({ nearCannon: true })).pose, 'grip', 'row: idle grip pose');
+    assert.equal(s.mode, 'grip', 'row: W/S/idle keep the grip');
   }
-  // Row: pushing with W only keeps pushing (W is not an interrupt).
+  // Row: gripping, E releases.
   {
-    const s = hand({ mode: 'pushing' });
-    stepHand(s, ev({ nearCannon: true, anyMove: true }));
-    assert.equal(s.mode, 'pushing', 'row: W alone keeps the push');
-  }
-  // Row: fire outside aim does nothing.
-  {
-    const s = hand();
-    const out = stepHand(s, ev({ fire: true, nearCannon: true, cannonLoaded: true }));
-    assert.equal(out.fired, false, 'row: LMB outside aim does not fire');
-  }
-
-  // Interrupts.
-  {
-    const s = hand({ ball: true });
-    stepHand(s, ev({ interrupt: true, nearCannon: true }));
-    assert.equal(s.ball, false, 'interrupt: carrying + jump/attack/dash/horn/order returns ball to pile');
-  }
-  {
-    const s = hand({ ball: true, mode: 'loading' });
-    stepHand(s, ev({ interrupt: true, nearCannon: true }));
-    assert.equal(s.mode, 'free', 'interrupt: loading + action cancels the load');
-    assert.equal(s.ball, false, 'interrupt: loading + action returns the ball');
-  }
-  {
-    const s = hand({ ball: true, mode: 'loading' });
-    stepHand(s, ev({ anyMove: true, nearCannon: true }));
-    assert.equal(s.mode, 'free', 'interrupt: loading + movement cancels the load');
-    assert.equal(s.ball, true, 'interrupt: loading + movement keeps the ball in hand');
-  }
-  {
-    const s = hand({ ball: true, mode: 'loading' });
-    stepHand(s, ev({ nearCannon: false }));
-    assert.equal(s.mode, 'free', 'interrupt: stepping away cancels the load');
-    assert.equal(s.ball, true, 'interrupt: stepping away keeps the ball');
-  }
-  {
-    const s = hand({ mode: 'pushing' });
-    stepHand(s, ev({ sideMove: true, nearCannon: true }));
-    assert.equal(s.mode, 'free', 'interrupt: pushing + A/S/D releases the cannon');
-  }
-  {
-    const s = hand({ mode: 'pushing' });
-    stepHand(s, ev({ interrupt: true, nearCannon: true }));
-    assert.equal(s.mode, 'free', 'interrupt: pushing + jump/attack/dash/horn/order releases');
-  }
-  {
-    const s = hand({ mode: 'pushing' });
+    const s = hand({ mode: 'grip' });
     stepHand(s, ev({ tap: true, nearCannon: true }));
-    assert.equal(s.mode, 'free', 'interrupt: pushing + E releases');
+    assert.equal(s.mode, 'free', 'row: E releases the grip');
+  }
+  // Row: aiming, W raise / S lower / A-D turn keep the aim.
+  {
+    const s = hand({ mode: 'aim' });
+    stepHand(s, ev({ fwd: 1, moving: true, nearCannon: true, loaded: true }));
+    stepHand(s, ev({ fwd: -1, moving: true, nearCannon: true, loaded: true }));
+    assert.equal(s.mode, 'aim', 'row: WASD keeps the aim');
+  }
+  // Row: aiming, E fires and releases.
+  {
+    const s = hand({ mode: 'aim' });
+    const out = stepHand(s, ev({ tap: true, nearCannon: true, loaded: true }));
+    assert.equal(out.fired, true, 'row: E fires while aiming');
+    assert.equal(s.mode, 'free', 'row: fire leaves aim');
+  }
+
+  // Interrupts: jump/attack/dash/horn/order (interrupt) and out of reach.
+  {
+    const s = hand({ ball: true });
+    stepHand(s, ev({ interrupt: true, nearCannon: true }));
+    assert.equal(s.ball, false, 'interrupt: carrying returns the ball to the pile');
   }
   {
-    const s = hand({ mode: 'aiming' });
-    stepHand(s, ev({ anyMove: true, nearCannon: true, cannonLoaded: true }));
-    assert.equal(s.mode, 'free', 'interrupt: aiming + WASD leaves aim');
+    const s = hand({ ball: true, mode: 'loading', t: 0.4 });
+    stepHand(s, ev({ interrupt: true, held: true, nearCannon: true }));
+    assert.equal(s.mode, 'free', 'interrupt: loading is cancelled');
+    assert.equal(s.ball, false, 'interrupt: loading returns the ball to the pile');
   }
   {
-    const s = hand({ mode: 'aiming' });
-    const out = stepHand(s, ev({ interrupt: true, nearCannon: true, cannonLoaded: true }));
-    assert.equal(s.mode, 'free', 'interrupt: aiming + jump/attack/dash/horn/order leaves aim');
-    assert.equal(out.fired, false, 'interrupt: aiming interrupt does not fire');
+    const s = hand({ ball: true, mode: 'loading', t: 0.4 });
+    const out = stepHand(s, ev({ moving: true, held: true, nearCannon: true }));
+    assert.equal(s.mode, 'free', 'load: movement resets progress');
+    assert.equal(s.t, 0, 'load: progress is zero after movement');
+    assert.equal(s.ball, true, 'load: movement keeps the ball in hand');
+    assert.equal(out.progress, 0, 'load: progress output is zero after movement');
   }
   {
-    const s = hand({ mode: 'aiming' });
-    stepHand(s, ev({ tap: true, nearCannon: true, cannonLoaded: true }));
-    assert.equal(s.mode, 'free', 'interrupt: aiming + E leaves aim');
+    const s = hand({ ball: true, mode: 'loading', t: 0.4 });
+    stepHand(s, ev({ held: false, nearCannon: true }));
+    assert.equal(s.mode, 'free', 'load: releasing E resets progress');
+    assert.equal(s.ball, true, 'load: releasing E keeps the ball in hand');
+  }
+  {
+    const s = hand({ ball: true, mode: 'loading', t: 0.4 });
+    stepHand(s, ev({ held: true, nearCannon: false }));
+    assert.equal(s.mode, 'free', 'load: stepping away cancels the load');
+    assert.equal(s.ball, true, 'load: stepping away keeps the ball');
+  }
+  {
+    const s = hand({ mode: 'grip' });
+    stepHand(s, ev({ interrupt: true, nearCannon: true }));
+    assert.equal(s.mode, 'free', 'interrupt: grip releases on jump/attack/dash/horn/order');
+  }
+  {
+    const s = hand({ mode: 'grip' });
+    stepHand(s, ev({ nearCannon: false }));
+    assert.equal(s.mode, 'free', 'grip releases when out of reach');
+  }
+  {
+    const s = hand({ mode: 'aim' });
+    const out = stepHand(s, ev({ interrupt: true, nearCannon: true, loaded: true }));
+    assert.equal(s.mode, 'free', 'interrupt: aim is left on jump/attack/dash/horn/order');
+    assert.equal(out.fired, false, 'interrupt: aim interrupt does not fire');
+  }
+  {
+    const s = hand({ mode: 'aim' });
+    stepHand(s, ev({ nearCannon: false, loaded: true }));
+    assert.equal(s.mode, 'free', 'aim is left when out of reach');
   }
   {
     const s = hand({ ball: true });
-    stepHand(s, ev({ tap: true, nearCannon: false }));
-    assert.equal(s.ball, false, 'interrupt: E away from cannon puts the ball back');
+    stepHand(s, ev({ downed: true }));
+    assert.equal(s.ball, false, 'downed releases the ball');
   }
   {
-    const s = hand({ mode: 'aiming' });
-    stepHand(s, ev({ nearCannon: true, cannonLoaded: true }));
-    assert.equal(s.mode, 'aiming', 'aiming holds with no input');
+    for (const mode of ['picking', 'loading', 'grip', 'aim']) {
+      const s = hand({ mode, ball: true, t: 0.3 });
+      const out = stepHand(s, ev({ downed: true, nearCannon: true, loaded: true }));
+      assert.equal(s.mode, 'free', `downed releases ${mode}`);
+      assert.equal(out.pose, 'none', `downed ${mode} has no pose`);
+      assert.equal(out.fired, false, `downed ${mode} does not fire`);
+    }
   }
 
-  // Elevation: mouse up raises, clamped to the configured band.
+  // Fresh-press rule: a held E from loading does not fire, aim or grip after the load.
   {
-    assert.ok(stepElevation(30, -10, 0.5, 5, 70) > 30, 'mouse up raises barrel');
-    assert.equal(stepElevation(30, 1e6, 0.5, 5, 70), 5, 'elevation clamps at min');
-    assert.equal(stepElevation(30, -1e6, 0.5, 5, 70), 70, 'elevation clamps at max');
+    const s = hand({ ball: true });
+    stepHand(s, ev({ tap: true, held: true, nearCannon: true }));
+    let fired = false;
+    let loaded = false;
+    for (let i = 0; i < loadSteps; i += 1) {
+      const out = stepHand(s, ev({ held: true, nearCannon: true }));
+      fired = fired || out.fired;
+      loaded = loaded || out.loaded;
+    }
+    assert.equal(loaded, true, 'fresh press: load completed');
+    assert.equal(fired, false, 'fresh press: held E from loading does not fire');
+    assert.equal(s.mode, 'free', 'fresh press: held E from loading does not aim');
+    // Still holding E: no edge, so nothing happens.
+    for (let i = 0; i < 30; i += 1) stepHand(s, ev({ held: true, nearCannon: true, loaded: true }));
+    assert.equal(s.mode, 'free', 'fresh press: holding E with no new tap does not aim');
+    // A fresh tap then aims, and the next fresh tap fires.
+    stepHand(s, ev({ tap: true, nearCannon: true, loaded: true }));
+    assert.equal(s.mode, 'aim', 'fresh press: a new tap takes aim');
+    assert.equal(stepHand(s, ev({ nearCannon: true, loaded: true })).fired, false, 'fresh press: no fire without a tap');
   }
-  // Turn: capped per step, shortest arc.
+  // Entering aim on a tap does not fire on the same step.
   {
-    const rate = Math.PI / 2;
-    const next = stepTurn(0, 3, rate, DT);
-    assert.ok(Math.abs(next - rate * DT) < 1e-12, 'turn capped at rate*dt');
-    assert.equal(stepTurn(0, 0.001, rate, DT), 0.001, 'turn reaches a near target');
-    const wrap = stepTurn(Math.PI - 0.01, -Math.PI + 0.01, rate, DT);
-    assert.ok(wrap > Math.PI - 0.01, 'turn goes the short way across pi');
+    const s = hand();
+    const out = stepHand(s, ev({ tap: true, nearCannon: true, loaded: true }));
+    assert.equal(out.fired, false, 'entering aim does not fire on the same step');
   }
-  // Push: along the barrel flat direction, clamped to speed*dt, refused when blocked.
+
+  // Loaded cannon cannot be pushed until fired: the grip branch never starts when loaded.
   {
-    const SPEED = 1.2;
-    const fwd = pushStep(0, SPEED, DT, false);
-    assert.ok(Math.abs(fwd.z - SPEED * DT) < 1e-12 && Math.abs(fwd.x) < 1e-12, 'push moves along barrel');
-    const side = pushStep(Math.PI / 2, SPEED, DT, false);
-    assert.ok(Math.abs(side.x - SPEED * DT) < 1e-12 && Math.abs(side.z) < 1e-12, 'push follows yaw');
-    assert.deepEqual(pushStep(0, SPEED, DT, true), { x: 0, z: 0 }, 'push refused when blocked');
+    const s = hand();
+    stepHand(s, ev({ tap: true, nearCannon: true, nearRear: true, loaded: true }));
+    assert.notEqual(s.mode, 'grip', 'loaded cannon never gripped');
   }
-  // Rear stand point sits behind the cannon on the barrel axis.
+
+  // Elevation: W raises, S lowers, clamped to the band, rate-limited.
   {
-    const r = rearPoint(0, 0, 0);
+    const rate = C.elevationRateDegPerSec;
+    const up = stepElevation(30, 1, rate, DT, C.elevationMinDeg, C.elevationMaxDeg);
+    const down = stepElevation(30, -1, rate, DT, C.elevationMinDeg, C.elevationMaxDeg);
+    assert.ok(Math.abs(up - (30 + rate * DT)) < 1e-9, 'W raises at the rate');
+    assert.ok(Math.abs(down - (30 - rate * DT)) < 1e-9, 'S lowers at the rate');
+    assert.equal(stepElevation(30, 0, rate, DT, 5, 70), 30, 'no key holds elevation');
+    assert.equal(stepElevation(69.99, 1, 1e6, 1, 5, 70), 70, 'elevation clamps at max');
+    assert.equal(stepElevation(5.01, -1, 1e6, 1, 5, 70), 5, 'elevation clamps at min');
+  }
+  // Turn: rate-limited, signed, zero when idle.
+  {
+    const rate = C.turnRateDegPerSec * DEG;
+    assert.ok(Math.abs(stepTurn(0, 1, rate, DT) - rate * DT) < 1e-12, 'turn capped at rate*dt');
+    assert.ok(Math.abs(stepTurn(0, -1, rate, DT) + rate * DT) < 1e-12, 'turn is signed');
+    assert.equal(stepTurn(0.5, 0, rate, DT), 0.5, 'no turn key holds yaw');
+  }
+  // Push and pull: along the barrel, opposite signs, zero when blocked or idle.
+  {
+    const SP = C.pushSpeedMps;
+    const PL = C.pullSpeedMps;
+    const fwd = stepPush(0, 1, SP, PL, DT, false);
+    assert.ok(Math.abs(fwd.z - SP * DT) < 1e-12 && Math.abs(fwd.x) < 1e-12, 'push moves along barrel');
+    const back = stepPush(0, -1, SP, PL, DT, false);
+    assert.ok(Math.abs(back.z + PL * DT) < 1e-12, 'pull moves against barrel');
+    const side = stepPush(Math.PI / 2, 1, SP, PL, DT, false);
+    assert.ok(Math.abs(side.x - SP * DT) < 1e-12 && Math.abs(side.z) < 1e-12, 'push follows yaw');
+    assert.deepEqual(stepPush(0, 1, SP, PL, DT, true), { x: 0, z: 0 }, 'push refused when blocked');
+    assert.deepEqual(stepPush(0, -1, SP, PL, DT, true), { x: 0, z: 0 }, 'pull refused when blocked');
+    assert.deepEqual(stepPush(0, 0, SP, PL, DT, false), { x: 0, z: 0 }, 'idle does not move the cannon');
+  }
+  // Push and pull move the cannon and the hero together: the rear point shifts by the same step.
+  {
+    const cx = 2;
+    const cz = -3;
+    const yaw = 0.7;
+    for (const fwd of [1, -1]) {
+      const d = stepPush(yaw, fwd, C.pushSpeedMps, C.pullSpeedMps, DT, false);
+      const r0 = rearPoint(cx, cz, yaw, REAR);
+      const r1 = rearPoint(cx + d.x, cz + d.z, yaw, REAR);
+      assert.ok(Math.abs(r1.x - r0.x - d.x) < 1e-12 && Math.abs(r1.z - r0.z - d.z) < 1e-12, 'hero follows the cannon');
+    }
+  }
+  // Drive: grip sets push/pull speed and backwards; aim is a stand at speed 0; other states null.
+  {
+    const cannon = { x: 0, z: 0, yaw: 0 };
+    const push = driveFor('grip', 1, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps);
+    assert.equal(push.speedMps, C.pushSpeedMps, 'drive: push speed');
+    assert.equal(push.backwards, false, 'drive: push walks forwards');
+    const pull = driveFor('grip', -1, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps);
+    assert.equal(pull.speedMps, C.pullSpeedMps, 'drive: pull speed');
+    assert.equal(pull.backwards, true, 'drive: pull plays backwards');
+    assert.equal(driveFor('grip', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps).speedMps, 0, 'drive: idle grip is still');
+    assert.equal(driveFor('aim', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps).speedMps, 0, 'drive: aim stands');
+    assert.equal(driveFor('free', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps), null, 'drive: free is null');
+    assert.equal(driveFor('loading', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps), null, 'drive: loading is null');
+    const r = rearPoint(0, 0, 0, REAR);
     assert.ok(r.z < 0 && Math.abs(r.x) < 1e-12, 'rear point is behind the barrel');
   }
+  // Aim camera: behind the barrel plus the side offset.
+  {
+    assert.ok(Math.abs(aimCamYaw(0, C.aimCamSideDeg) - (Math.PI + C.aimCamSideDeg * DEG)) < 1e-12, 'aim camera yaw');
+  }
 
-  // Carrying a ball: sprint does not raise speed; speed 1 keeps the normal pick.
+  // Carrying a ball: the carry speed is far below the walk speed; sprint does not raise it.
   {
     const SP = CONFIG.player.sprintSpeed;
     const WK = CONFIG.player.walkSpeed;
     assert.equal(pickHeroSpeed(true, 1, SP, WK), SP, 'free sprint uses sprint speed');
     assert.equal(pickHeroSpeed(false, 1, SP, WK), WK, 'free walk uses walk speed');
     assert.equal(
-      pickHeroSpeed(true, CONFIG.cannon.carrySpeedMul, SP, WK),
-      WK * CONFIG.cannon.carrySpeedMul,
+      pickHeroSpeed(true, C.carrySpeedMul, SP, WK),
+      WK * C.carrySpeedMul,
       'carry sprint is walk speed scaled',
     );
+    assert.ok(C.carrySpeedMul < 0.5, 'carry is much slower than walking');
   }
 
-  // F is an interrupt, not a fire: only LMB (locked) feeds consumeLmb.
+  // Input: E edge and held state; LMB is a melee press only (no fire); mouse look is not consumed.
   {
     const canvas = { addEventListener() {}, removeEventListener() {} };
     globalThis.window = { addEventListener() {}, removeEventListener() {} };
@@ -268,29 +400,26 @@ try {
     };
     const input = new InputActions(canvas);
     input.onPointerLockChange();
+    assert.equal(input.interactHeld(), false, 'E is not held before a key down');
+    input.onKeyDown({ code: 'KeyE', repeat: false });
+    assert.equal(input.interactHeld(), true, 'E held while down');
+    assert.equal(input.consumeInteract(), true, 'E press edge once');
+    assert.equal(input.consumeInteract(), false, 'E press edge is consumed');
+    input.onKeyUp({ code: 'KeyE' });
+    assert.equal(input.interactHeld(), false, 'E not held after key up');
+
     input.onKeyDown({ code: 'KeyF', repeat: false });
     assert.equal(input.hasActionPress(), true, 'F counts as an interrupt');
-    assert.equal(input.consumeLmb(), false, 'F does not fire');
-    // Same expression as cannon.ts update(): fire only while aiming.
-    const aimingFire = (mode) => mode === 'aiming' && input.consumeLmb();
-    const s = hand({ mode: 'aiming' });
-    const outF = stepHand(s, ev({ interrupt: true, fire: aimingFire('aiming'), nearCannon: true, cannonLoaded: true }));
-    assert.equal(outF.fired, false, 'F while aiming does not fire');
-    assert.equal(s.mode, 'free', 'F while aiming leaves aim');
-    input.endFrame();
+    assert.equal(input.consumeShove(), true, 'F is melee');
+    input.onKeyUp({ code: 'KeyF' });
 
     input.onMouseDown({ button: 0 });
-    assert.equal(input.consumeLmb(), true, 'LMB fires');
+    assert.equal(input.hasActionPress(), true, 'LMB counts as an attack interrupt');
+    assert.equal(input.consumeShove(), true, 'LMB is melee again');
+    assert.equal(input.consumeShove(), false, 'LMB melee is consumed once');
     input.onMouseDown({ button: 0 });
-    assert.equal(input.consumeShove(), true, 'LMB is still a melee press for the hero');
-    assert.equal(input.consumeLmb(), false, 'a consumed shove does not also fire');
-    input.onMouseDown({ button: 0 });
-    assert.equal(input.consumeLmb(), true);
-    assert.equal(input.consumeShove(), false, 'a consumed LMB does not also melee');
-    input.onMouseDown({ button: 0 });
-    const s2 = hand({ mode: 'aiming' });
-    const outL = stepHand(s2, ev({ fire: aimingFire('aiming'), nearCannon: true, cannonLoaded: true }));
-    assert.equal(outL.fired, true, 'LMB fires while aiming');
+    assert.equal(input.consumeInteract(), false, 'LMB does not press E');
+    input.endFrame();
   }
 
   console.log('check-cannon: ok');

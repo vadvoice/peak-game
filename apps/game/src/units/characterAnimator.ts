@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import { loadGltf } from '../assets/loadGltf';
+import { heavyGaitRate } from '../player/heroSpeed';
 
 /**
  * Shared Rig_Medium clip pack. Main-hero defaults + Phase A extras:
@@ -66,8 +67,10 @@ export type CharacterClips = {
   sitFloorStandUp: THREE.AnimationClip;
   /** Hub ambient — Hammering (blacksmith). */
   hammering: THREE.AnimationClip;
-  /** Lab cannon carry — Holding_A (two hands in front). */
+  /** Lab cannon grip on the breech — Holding_A. */
   holding: THREE.AnimationClip;
+  /** Lab cannon ball carry — Holding_C (ball held low in both hands). */
+  holdingC: THREE.AnimationClip;
   /** Hub ambient / chest — Interact. */
   interact: THREE.AnimationClip;
   jumpStart: THREE.AnimationClip;
@@ -105,6 +108,9 @@ export type CharacterClips = {
   magicCastLong: THREE.AnimationClip;
   magicShoot: THREE.AnimationClip;
 };
+
+/** Upper-body brace loops (legs stay on locomotion). */
+export type BraceClip = 'blocking' | 'holding' | 'holdingC';
 
 export type OneShotName =
   | 'chop'
@@ -257,7 +263,9 @@ export type CharacterAnimator = {
    * Upper-body Melee_Blocking loop (legs stay on loco). Preferred Hold brace
    * while the line may still micro-adjust.
    */
-  setBrace: (on: boolean, clip?: 'blocking' | 'holding') => void;
+  setBrace: (on: boolean, clip?: BraceClip) => void;
+  /** Heavy gait: Crouching loco for standing and moving; `null` returns to normal loco. */
+  setGait: (gait: 'heavy' | null) => void;
   /** Archer run uses `Running_HoldingBow` instead of `Running_B`. */
   setBowGait: (on: boolean) => void;
   /**
@@ -290,7 +298,8 @@ type LocoState =
   | 'runBow'
   | 'walkBack'
   | 'strafeLeft'
-  | 'strafeRight';
+  | 'strafeRight'
+  | 'heavy';
 const LOCO_STATES: readonly LocoState[] = [
   'idle',
   'walk',
@@ -299,6 +308,7 @@ const LOCO_STATES: readonly LocoState[] = [
   'walkBack',
   'strafeLeft',
   'strafeRight',
+  'heavy',
 ];
 
 function smoothstep(t: number): number {
@@ -388,6 +398,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     sitFloorStandUp: find(simulation.animations, 'Sit_Floor_StandUp'),
     hammering: find(tools.animations, 'Hammering'),
     holding: find(tools.animations, 'Holding_A'),
+    holdingC: find(tools.animations, 'Holding_C'),
     interact: find(general.animations, 'Interact'),
     jumpStart: find(movement.animations, 'Jump_Start'),
     jumpIdle: find(movement.animations, 'Jump_Idle'),
@@ -496,7 +507,11 @@ export function createCharacterAnimator(
   let idleB = opts.idleB === true;
 
   const locoClip = (state: LocoState): THREE.AnimationClip =>
-    state === 'idle' && idleB ? clips.idleB : clips[state];
+    state === 'idle' && idleB
+      ? clips.idleB
+      : state === 'heavy'
+        ? clips.crouching
+        : clips[state];
 
   const bindLoco = (state: LocoState): void => {
     const split = splitClip(locoClip(state));
@@ -517,11 +532,12 @@ export function createCharacterAnimator(
   let fullFadeIncoming: THREE.AnimationAction | null = null;
   let fullFadeT = 1;
   let fullFadeSec = 0.1;
-  let activityName: ActivityAnimName | null = null;
+  let activityName: ActivityAnimName | BraceClip | null = null;
   /** When true, activity/brace does not force idle loco. */
   let activityLegsLive = false;
   let bracing = false;
   let bowGait = false;
+  let heavyGait = false;
   let bowHold = false;
   let dominantLoco: LocoState = 'idle';
   let fadeFrom: LocoState = 'idle';
@@ -531,6 +547,7 @@ export function createCharacterAnimator(
 
   /** Speed-only (NPCs / hostiles, or allies with no relative). */
   const pickStateSpeed = (speed: number): LocoState => {
+    if (heavyGait) return 'heavy';
     if (speed < party.locoWalkSpeed) return 'idle';
     if (speed < party.locoRunSpeed) return 'walk';
     return bowGait ? 'runBow' : 'run';
@@ -542,6 +559,7 @@ export function createCharacterAnimator(
     localX: number,
     localZ: number,
   ): LocoState => {
+    if (heavyGait) return 'heavy';
     if (speed < party.locoWalkSpeed) return 'idle';
     const ax = Math.abs(localX);
     const az = Math.abs(localZ);
@@ -554,9 +572,11 @@ export function createCharacterAnimator(
   };
 
   /** Foot-slide mitigation: scale clip rate vs authored paces. */
-  const tuneTimeScale = (speed: number, state: LocoState): void => {
+  const tuneTimeScale = (speed: number, state: LocoState, backwards: boolean): void => {
     let scale = 1;
-    if (state !== 'idle') {
+    if (state === 'heavy') {
+      scale = heavyGaitRate(speed, backwards);
+    } else if (state !== 'idle') {
       let authored = party.locoAuthoredRun;
       if (state === 'walk' || state === 'walkBack') {
         authored = party.locoAuthoredWalk;
@@ -718,7 +738,8 @@ export function createCharacterAnimator(
         const target = state === fadeTo ? 1 : 0;
         locoWeight[state] = fadeStart[state]! + (target - fadeStart[state]!) * u;
         sum += locoWeight[state]!;
-        if (locoWeight[state]! > 0.001) tuneTimeScale(locoSpeed, state);
+        if (locoWeight[state]! > 0.001)
+          tuneTimeScale(locoSpeed, state, !!relative && relative.localZ < 0);
       }
       let best = fadeTo;
       let bestW = locoWeight[fadeTo]!;
@@ -906,6 +927,9 @@ export function createCharacterAnimator(
     setBowGait(on) {
       bowGait = on;
     },
+    setGait(gait) {
+      heavyGait = gait === 'heavy';
+    },
     setBowHold(on) {
       if (on) {
         if (bowHold) return;
@@ -969,7 +993,14 @@ export function createCharacterAnimator(
         upperChannel.endAt = Number.POSITIVE_INFINITY;
         return;
       }
-      if (!bracing && activityName !== 'blocking' && activityName !== 'holding') return;
+      if (
+        !bracing &&
+        activityName !== 'blocking' &&
+        activityName !== 'holding' &&
+        activityName !== 'holdingC'
+      ) {
+        return;
+      }
       activityName = null;
       activityLegsLive = false;
       clearBraceLoop();

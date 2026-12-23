@@ -40,6 +40,8 @@ import type { PhysicsWorld } from '../physics/world';
 import { createCombatAnimator } from './CombatAnimator';
 import { createCombatPhysics } from './CombatPhysics';
 import { pickHeroSpeed } from './heroSpeed';
+import { createHeavyPose } from './heavyPose';
+import type { CannonPose, HeroDrive } from '../lab/destruction/cannonContract';
 import {
   createHeroDash,
   dodgeClipForDash,
@@ -101,8 +103,12 @@ function shortestYawDelta(from: number, to: number): number {
   return delta;
 }
 
-/** Lab cannon drive: ground target (xz) and facing (yaw). */
-export type HeroDrive = { x: number; z: number; yaw: number };
+export type { HeroDrive };
+
+/** Scratch for `handsPoint`: no per-frame allocation. */
+const _handA = new THREE.Vector3();
+const _handB = new THREE.Vector3();
+const _handMid = new THREE.Vector3();
 
 export type MainCharacter = Damageable & CombatHealth & {
   mesh: THREE.Group;
@@ -191,6 +197,10 @@ export type MainCharacter = Damageable & CombatHealth & {
   setDrive: (drive: HeroDrive | null) => void;
   /** Lab cannon: hide the sword while both hands carry a ball. */
   setWeaponVisible: (on: boolean) => void;
+  /** Lab cannon: stoop, carry, load, push, pull, grip or pickup pose for the hero this step. */
+  setCarryPose: (pose: CannonPose, progress: number) => void;
+  /** Lab cannon: world point midway between both hands (valid until the next call), or null. */
+  handsPoint: () => THREE.Vector3 | null;
   /** True while floor-sitting or standing up from the opening camp. */
   campSitLocked: () => boolean;
   /** Begin Sit_Floor_StandUp and plant until the clip finishes. */
@@ -289,7 +299,20 @@ export async function createMainCharacter(
       }
     : null;
 
-  const animator = createCharacterAnimator(barbarian, clips);
+  const rawAnimator = createCharacterAnimator(barbarian, clips);
+  const heavy = createHeavyPose(barbarian);
+  // Torso layer runs after the mixer and is undone before the next one (see heavyPose.ts).
+  const animator: CharacterAnimator = {
+    ...rawAnimator,
+    update(dt, horizontalSpeed, relative) {
+      heavy.undo();
+      rawAnimator.update(dt, horizontalSpeed, relative);
+      heavy.lateUpdate(dt);
+    },
+  };
+  const handL = barbarian.getObjectByName('handslotl') ?? null;
+  const handR = barbarian.getObjectByName('handslotr') ?? null;
+  let carryPose: CannonPose = 'none';
   const combo = createComboAnimator({
     animator,
     visualRoot,
@@ -1331,12 +1354,19 @@ export async function createMainCharacter(
         const dx = drive.x - p.x;
         const dz = drive.z - p.z;
         const d = Math.hypot(dx, dz);
-        const k = d > CONFIG.player.walkSpeed * dt ? (CONFIG.player.walkSpeed * dt) / d : 1;
+        const step = drive.speedMps * dt;
+        const k = d > step ? step / d : 1;
         desired.x = dx * k + knockVx * dt;
         desired.z = dz * k + knockVz * dt;
       }
       controller.computeColliderMovement(collider, desired);
       const mv = controller.computedMovement();
+      if (drive) {
+        // Legs follow the measured drive, so a blocked hero stops stepping.
+        horizontalSpeed = dt > 0 ? Math.hypot(mv.x, mv.z) / dt : 0;
+        locoLocalX = 0;
+        locoLocalZ = drive.backwards ? -1 : 1;
+      }
       const pos = body.translation();
       body.setNextKinematicTranslation({
         x: pos.x + mv.x,
@@ -1564,6 +1594,34 @@ export async function createMainCharacter(
     },
     setWeaponVisible(on) {
       if (weaponBlade) weaponBlade.weapon.visible = on;
+    },
+    setCarryPose(pose, progress) {
+      if (pose !== carryPose) {
+        const wasOneShot = carryPose === 'pickup' || carryPose === 'load';
+        if (pose === 'pickup' || pose === 'load') {
+          // Stretch the PickUp clip over the phase: pickupSec for the pile, loadSec for seating.
+          const sec = pose === 'pickup' ? CONFIG.cannon.pickupSec : CONFIG.cannon.loadSec;
+          animator.playFull('pickup', {
+            fadeIn: 0.05,
+            fadeOut: 0.12,
+            timeScale: clips.pickup.duration / sec,
+          });
+        } else if (wasOneShot) {
+          animator.releaseFullBodyOneShot(0.12);
+        }
+        carryPose = pose;
+      }
+      animator.setGait(pose === 'none' || pose === 'pickup' ? null : 'heavy');
+      if (pose === 'carry') animator.setBrace(true, 'holdingC');
+      else if (pose === 'push' || pose === 'pull' || pose === 'grip') animator.setBrace(true, 'holding');
+      else animator.setBrace(false);
+      heavy.set(pose, progress);
+    },
+    handsPoint() {
+      if (!handL || !handR) return null;
+      handL.getWorldPosition(_handA);
+      handR.getWorldPosition(_handB);
+      return _handMid.addVectors(_handA, _handB).multiplyScalar(0.5);
     },
     setSpeedScale(next) {
       speedScale = next;

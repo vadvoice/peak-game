@@ -1205,9 +1205,9 @@ export const CONFIG = {
     loadSec: 1.2,
     reachM: 3.0,
     /** Hero speed multiplier while carrying a ball in both hands. */
-    carrySpeedMul: 0.45,
+    carrySpeedMul: 0.13,
     /** Cannon slide speed while pushing (W) along the barrel (m/s). */
-    pushSpeedMps: 1.2,
+    pushSpeedMps: 0.8,
     /** Barrel yaw chase rate while steered by the mouse on the push (deg/s). */
     turnRateDegPerSec: 40,
     /** Barrel yaw chase rate while aiming (deg/s). */
@@ -1215,8 +1215,16 @@ export const CONFIG = {
     elevationDefaultDeg: 30,
     elevationMinDeg: 5,
     elevationMaxDeg: 70,
-    /** Barrel elevation change per mouse pixel while aiming (deg). */
-    elevationSensitivity: 0.12,
+    /** Barrel elevation change while aiming (W/S), deg per second. */
+    elevationRateDegPerSec: 40,
+    /** Cannon pull speed (S) along the barrel, m/s. */
+    pullSpeedMps: 0.8,
+    /** Seconds of the pickup bend from the pile. */
+    pickupSec: 1.3,
+    /** Stoop strength 0..1 applied while carrying, pushing or pulling. */
+    stoop: 1,
+    /** Camera yaw offset from behind the barrel when aiming (deg, positive = right). */
+    aimCamSideDeg: 35,
     muzzleSpeed: 24,
     /** Preview samples and the spacing between them (s). */
     previewSteps: 40,

@@ -751,8 +751,16 @@ export type CannonConfig = {
   elevationDefaultDeg: number;
   elevationMinDeg: number;
   elevationMaxDeg: number;
-  /** Barrel elevation change per mouse pixel while aiming (deg). */
-  elevationSensitivity: number;
+  /** Barrel elevation change while aiming (W/S), deg per second. */
+  elevationRateDegPerSec: number;
+  /** Cannon pull speed (S) along the barrel, m/s. */
+  pullSpeedMps: number;
+  /** Seconds of the pickup bend from the pile. */
+  pickupSec: number;
+  /** Stoop strength 0..1 applied while carrying, pushing or pulling. */
+  stoop: number;
+  /** Camera yaw offset from behind the barrel when aiming (deg, positive = right). */
+  aimCamSideDeg: number;
   muzzleSpeed: number;
   previewSteps: number;
   previewDt: number;

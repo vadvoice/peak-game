@@ -15,7 +15,6 @@ export class InputActions {
   zoomDelta = 0;
   private pointerLocked = false;
   private shovePressed = false;
-  private lmbPressed = false;
   private kickPressed = false;
   private jumpPressed = false;
   private orderFollowPressed = false;
@@ -104,17 +103,6 @@ export class InputActions {
   /** Consumed once when LMB / F pressed this frame while locked (or F anytime). */
   consumeShove(): boolean {
     if (this.shovePressed) {
-      this.shovePressed = false;
-      this.lmbPressed = false;
-      return true;
-    }
-    return false;
-  }
-
-  /** LMB only (locked), not F. Also drains the shove so the same press is not a melee too. */
-  consumeLmb(): boolean {
-    if (this.lmbPressed) {
-      this.lmbPressed = false;
       this.shovePressed = false;
       return true;
     }
@@ -206,13 +194,6 @@ export class InputActions {
     );
   }
 
-  /** Returns and zeroes this frame's mouse Y so the camera does not also pitch (cannon aim). */
-  takeLookY(): number {
-    const v = this.lookDeltaY;
-    this.lookDeltaY = 0;
-    return v;
-  }
-
   /** Edge-triggered interact (E) — loot / hire villager, etc. */
   consumeInteract(): boolean {
     if (this.interactPressed) {
@@ -220,6 +201,11 @@ export class InputActions {
       return true;
     }
     return false;
+  }
+
+  /** E is held down (lab cannon load hold). */
+  interactHeld(): boolean {
+    return this.keys.has('KeyE');
   }
 
   /** Edge-triggered debug scale ruler toggle (Backquote / `). */
@@ -338,10 +324,7 @@ export class InputActions {
 
   private readonly onMouseDown = (e: MouseEvent): void => {
     if (!this.pointerLocked) return;
-    if (e.button === 0) {
-      this.shovePressed = true;
-      this.lmbPressed = true;
-    }
+    if (e.button === 0) this.shovePressed = true;
     if (e.button === 2) this.kickPressed = true;
   };
 

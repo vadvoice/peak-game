@@ -161,6 +161,7 @@ export async function bootDestructionLab(
   const target = new THREE.Vector3();
   const sunScreenUv = new THREE.Vector2(0.5, 0.7);
   let accumulator = 0;
+  let aimingCamera = false;
   const step = CONFIG.physics.timestep;
   const combatScratch: Damageable[] = [];
   const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
@@ -219,7 +220,6 @@ export async function bootDestructionLab(
     juice.tickHitstop(dt);
     hornCooldown = Math.max(0, hornCooldown - dt);
     const hornPressed = input.consumeHorn();
-    cannons.beginFrame(input);
     if (
       !mainCharacter.downed &&
       hornPressed &&
@@ -244,12 +244,15 @@ export async function bootDestructionLab(
           step,
           mainCharacter,
           input,
-          follow,
           hornPressed,
           pilot.pushCombatTargets,
           physics,
           pilot.budget,
         );
+        // Aim starts with the camera swung behind the barrel; after that the mouse orbits freely.
+        const aimYaw = cannons.aimCamYaw();
+        if (aimYaw !== null && !aimingCamera) follow.setYaw(aimYaw);
+        aimingCamera = aimYaw !== null;
         mainCharacter.update(
           step,
           input,

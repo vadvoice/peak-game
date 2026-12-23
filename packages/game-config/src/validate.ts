@@ -1428,7 +1428,12 @@ export function assertGameConfig(config: GameConfig): void {
       c.elevationMinDeg < c.elevationDefaultDeg &&
       c.elevationDefaultDeg < c.elevationMaxDeg &&
       c.elevationMaxDeg <= 89 &&
-      c.elevationSensitivity > 0 &&
+      c.elevationRateDegPerSec > 0 &&
+      c.pullSpeedMps > 0 &&
+      c.pickupSec > 0 &&
+      c.stoop >= 0 &&
+      c.stoop <= 1 &&
+      Math.abs(c.aimCamSideDeg) <= 90 &&
       c.muzzleSpeed > 0 &&
       Number.isInteger(c.previewSteps) &&
       c.previewSteps >= 1 &&
