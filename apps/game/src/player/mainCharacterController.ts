@@ -39,6 +39,7 @@ import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createCombatAnimator } from './CombatAnimator';
 import { createCombatPhysics } from './CombatPhysics';
+import { pickHeroSpeed } from './heroSpeed';
 import {
   createHeroDash,
   dodgeClipForDash,
@@ -99,6 +100,9 @@ function shortestYawDelta(from: number, to: number): number {
   while (delta < -Math.PI) delta += Math.PI * 2;
   return delta;
 }
+
+/** Lab cannon drive: ground target (xz) and facing (yaw). */
+export type HeroDrive = { x: number; z: number; yaw: number };
 
 export type MainCharacter = Damageable & CombatHealth & {
   mesh: THREE.Group;
@@ -181,6 +185,12 @@ export type MainCharacter = Damageable & CombatHealth & {
   setRestActivity: (name: RestActivity | null) => void;
   /** Lock facing (camp sit toward the fire). */
   setYaw: (yaw: number) => void;
+  /** Scales locomotion speed (1 = normal). Lab cannon carry uses it. */
+  setSpeedScale: (scale: number) => void;
+  /** Lab cannon: walk to `drive` and face `drive.yaw`, ignoring the stick. null releases. */
+  setDrive: (drive: HeroDrive | null) => void;
+  /** Lab cannon: hide the sword while both hands carry a ball. */
+  setWeaponVisible: (on: boolean) => void;
   /** True while floor-sitting or standing up from the opening camp. */
   campSitLocked: () => boolean;
   /** Begin Sit_Floor_StandUp and plant until the clip finishes. */
@@ -299,6 +309,8 @@ export async function createMainCharacter(
   let wasGrounded = true;
   let verticalVelocity = 0;
   let jumpCutArmed = false;
+  let speedScale = 1;
+  let drive: HeroDrive | null = null;
   let horizontalSpeed = 0;
   let forwardAccel = 0;
   let locoLocalX = 0;
@@ -1001,12 +1013,15 @@ export async function createMainCharacter(
         meleePlanted ||
         commandPlanted ||
         hitstun > 0 ||
-        hopak
+        hopak || drive
           ? { x: 0, z: 0 }
           : input.getMove();
-      const speed = input.sprint
-        ? CONFIG.player.sprintSpeed
-        : CONFIG.player.walkSpeed;
+      const speed = pickHeroSpeed(
+        input.sprint,
+        speedScale,
+        CONFIG.player.sprintSpeed,
+        CONFIG.player.walkSpeed,
+      );
 
       forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
@@ -1040,6 +1055,7 @@ export async function createMainCharacter(
         );
       }
 
+      if (drive) yaw = drive.yaw;
       let hopakX = 0;
       let hopakZ = 0;
       if (hopak || airDashing || dashing || meleePlanted || commandPlanted) {
@@ -1310,6 +1326,15 @@ export async function createMainCharacter(
         desired.z = lastMoveZ * dt + knockVz * dt;
       }
 
+      if (drive) {
+        const p = body.translation();
+        const dx = drive.x - p.x;
+        const dz = drive.z - p.z;
+        const d = Math.hypot(dx, dz);
+        const k = d > CONFIG.player.walkSpeed * dt ? (CONFIG.player.walkSpeed * dt) / d : 1;
+        desired.x = dx * k + knockVx * dt;
+        desired.z = dz * k + knockVz * dt;
+      }
       controller.computeColliderMovement(collider, desired);
       const mv = controller.computedMovement();
       const pos = body.translation();
@@ -1533,6 +1558,15 @@ export async function createMainCharacter(
       yaw = next;
       prevYaw = next;
       mesh.rotation.y = next;
+    },
+    setDrive(next) {
+      drive = next;
+    },
+    setWeaponVisible(on) {
+      if (weaponBlade) weaponBlade.weapon.visible = on;
+    },
+    setSpeedScale(next) {
+      speedScale = next;
     },
     campSitLocked: () => restActivity === 'sitFloorIdle' || campStandUpLeft > 0,
     beginCampStandUp() {

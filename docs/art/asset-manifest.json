@@ -3695,5 +3695,33 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "House lab interior (Triple candle stick). With CandleStick_Triple.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
+    "id": "shipped-lab-cannon-greybox",
+    "path": "apps/game/src/lab/destruction/cannon.ts",
+    "role": "greybox-prop",
+    "source": {
+      "kind": "procedural",
+      "name": "Lab cannon greybox (Three.js primitives)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction-lab cannon: box carriage, cylinder wheels and barrel, sphere ball, all built in code. No model file; closest-fitting procedural row."
+  },
+  {
+    "id": "shipped-lab-cannon-pile-greybox",
+    "path": "apps/game/src/lab/destruction/cannon.ts",
+    "role": "greybox-prop",
+    "source": {
+      "kind": "procedural",
+      "name": "Lab cannon ball pile (Three.js spheres)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction-lab ball pile and carried ball: sphere primitives built in code beside the cannon. No model file."
   }
 ]

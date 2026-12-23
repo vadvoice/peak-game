@@ -66,6 +66,8 @@ export type CharacterClips = {
   sitFloorStandUp: THREE.AnimationClip;
   /** Hub ambient — Hammering (blacksmith). */
   hammering: THREE.AnimationClip;
+  /** Lab cannon carry — Holding_A (two hands in front). */
+  holding: THREE.AnimationClip;
   /** Hub ambient / chest — Interact. */
   interact: THREE.AnimationClip;
   jumpStart: THREE.AnimationClip;
@@ -163,6 +165,7 @@ export type ActivityAnimName =
   | 'lieIdle'
   | 'jumpIdle'
   | 'blocking'
+  | 'holding'
   | 'crouching'
   | 'sneaking'
   | 'crawling';
@@ -254,7 +257,7 @@ export type CharacterAnimator = {
    * Upper-body Melee_Blocking loop (legs stay on loco). Preferred Hold brace
    * while the line may still micro-adjust.
    */
-  setBrace: (on: boolean) => void;
+  setBrace: (on: boolean, clip?: 'blocking' | 'holding') => void;
   /** Archer run uses `Running_HoldingBow` instead of `Running_B`. */
   setBowGait: (on: boolean) => void;
   /**
@@ -384,6 +387,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     sitFloorIdle: find(simulation.animations, 'Sit_Floor_Idle'),
     sitFloorStandUp: find(simulation.animations, 'Sit_Floor_StandUp'),
     hammering: find(tools.animations, 'Hammering'),
+    holding: find(tools.animations, 'Holding_A'),
     interact: find(general.animations, 'Interact'),
     jumpStart: find(movement.animations, 'Jump_Start'),
     jumpIdle: find(movement.animations, 'Jump_Idle'),
@@ -939,17 +943,17 @@ export function createCharacterAnimator(
       upper.idle.stop();
       bindLoco('idle');
     },
-    setBrace(on) {
+    setBrace(on, clip = 'blocking') {
       if (on) {
-        if (bracing && activityName === 'blocking' && activityLegsLive) return;
+        if (bracing && activityName === clip && activityLegsLive) return;
         // Hold re-applies brace every settled tick; do not stomp a live swing.
         const shot = upperChannel.action;
         if (shot && !upperChannel.hold && upperChannel.weight > 0) return;
-        activityName = 'blocking';
+        activityName = clip;
         activityLegsLive = true;
         bracing = true;
         cutFull();
-        const action = mixer.clipAction(splitClip(clips.blocking).upper);
+        const action = mixer.clipAction(splitClip(clips[clip]).upper);
         action.reset();
         action.setLoop(THREE.LoopRepeat, Infinity);
         action.clampWhenFinished = false;
@@ -965,7 +969,7 @@ export function createCharacterAnimator(
         upperChannel.endAt = Number.POSITIVE_INFINITY;
         return;
       }
-      if (!bracing && activityName !== 'blocking') return;
+      if (!bracing && activityName !== 'blocking' && activityName !== 'holding') return;
       activityName = null;
       activityLegsLive = false;
       clearBraceLoop();

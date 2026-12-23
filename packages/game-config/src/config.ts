@@ -1199,6 +1199,33 @@ export const CONFIG = {
       barrelSlideM: 0.13,
     },
   },
+  /** Lab-only greybox cannon: carry, load, push, aim, fire. E is the only action key. */
+  cannon: {
+    /** Seconds of E-loading at the cannon before the ball is seated. */
+    loadSec: 1.2,
+    reachM: 3.0,
+    /** Hero speed multiplier while carrying a ball in both hands. */
+    carrySpeedMul: 0.45,
+    /** Cannon slide speed while pushing (W) along the barrel (m/s). */
+    pushSpeedMps: 1.2,
+    /** Barrel yaw chase rate while steered by the mouse on the push (deg/s). */
+    turnRateDegPerSec: 40,
+    /** Barrel yaw chase rate while aiming (deg/s). */
+    aimTurnRateDegPerSec: 90,
+    elevationDefaultDeg: 30,
+    elevationMinDeg: 5,
+    elevationMaxDeg: 70,
+    /** Barrel elevation change per mouse pixel while aiming (deg). */
+    elevationSensitivity: 0.12,
+    muzzleSpeed: 24,
+    /** Preview samples and the spacing between them (s). */
+    previewSteps: 40,
+    previewDt: 0.05,
+    maxAirSec: 4,
+    impactRadiusM: 1.6,
+    impactDamage: 120,
+    impactImpulse: 9,
+  },
   juice: {
     hitstopMediumMs: 50,
     hitstopHurtMs: 50,

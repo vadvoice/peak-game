@@ -13,6 +13,8 @@ export type InteractWorldPrompt = {
   /** Project anchor to screen; call after camera move each frame. */
   layout: (camera: THREE.Camera, canvas: HTMLCanvasElement) => void;
   pulse: () => void;
+  /** Replace the chip text (default 'E'). */
+  setText: (text: string) => void;
 };
 
 export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPrompt {
@@ -83,5 +85,9 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
     root.classList.add('is-pulse');
   };
 
-  return { setAnchor, clearAnchor, layout, pulse };
+  const setText = (text: string): void => {
+    key.textContent = text;
+  };
+
+  return { setAnchor, clearAnchor, layout, pulse, setText };
 }

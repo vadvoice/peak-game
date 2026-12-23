@@ -734,6 +734,34 @@ export type DestructionPilotConfig = {
   };
 };
 
+/** Lab greybox cannon (destruction lab only). */
+export type CannonConfig = {
+  /** Seconds of E-loading at the cannon before the ball is seated. */
+  loadSec: number;
+  /** Hero must be this close (m) to pick up, load, push or aim. */
+  reachM: number;
+  /** Hero speed multiplier while carrying a ball in both hands. */
+  carrySpeedMul: number;
+  /** Cannon slide speed while pushing (W) along the barrel (m/s). */
+  pushSpeedMps: number;
+  /** Barrel yaw chase rate while steered by the mouse on the push (deg/s). */
+  turnRateDegPerSec: number;
+  /** Barrel yaw chase rate while aiming (deg/s). */
+  aimTurnRateDegPerSec: number;
+  elevationDefaultDeg: number;
+  elevationMinDeg: number;
+  elevationMaxDeg: number;
+  /** Barrel elevation change per mouse pixel while aiming (deg). */
+  elevationSensitivity: number;
+  muzzleSpeed: number;
+  previewSteps: number;
+  previewDt: number;
+  maxAirSec: number;
+  impactRadiusM: number;
+  impactDamage: number;
+  impactImpulse: number;
+};
+
 export type JuiceConfig = {
   hitstopMediumMs: number;
   /** Hitstop when the MainCharacter is struck. */
@@ -1853,6 +1881,7 @@ export type GameConfig = {
   destructibles: DestructiblesConfig;
   /** Arena-only destruction pilot budgets — not strip gameplay. */
   destructionPilot: DestructionPilotConfig;
+  cannon: CannonConfig;
   loot: LootConfig;
   hp: HpConfig;
   fog: FogConfig;
