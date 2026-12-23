@@ -1435,6 +1435,18 @@ export function assertGameConfig(config: GameConfig): void {
       c.stoop <= 1 &&
       Math.abs(c.aimCamSideDeg) <= 90 &&
       c.muzzleSpeed > 0 &&
+      c.fuseSec > 0 &&
+      c.fireHoldSec > 0 &&
+      c.aimAccelDegPerSec2 > 0 &&
+      c.detentDeg > 0 &&
+      Number.isInteger(c.pierceMax) &&
+      c.pierceMax >= 0 &&
+      c.pierceKeep >= 0 &&
+      c.pierceKeep <= 1 &&
+      c.recoilM >= 0 &&
+      c.recoilSec > 0 &&
+      c.fireTrauma >= 0 &&
+      c.fireTrauma <= 1 &&
       Number.isInteger(c.previewSteps) &&
       c.previewSteps >= 1 &&
       c.previewSteps <= 200 &&

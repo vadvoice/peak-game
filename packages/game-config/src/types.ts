@@ -746,8 +746,12 @@ export type CannonConfig = {
   pushSpeedMps: number;
   /** Barrel yaw chase rate while steered by the mouse on the push (deg/s). */
   turnRateDegPerSec: number;
-  /** Barrel yaw chase rate while aiming (deg/s). */
+  /** Barrel traverse top speed while aiming (deg/s). */
   aimTurnRateDegPerSec: number;
+  /** Barrel acceleration and braking while aiming (deg/s^2). */
+  aimAccelDegPerSec2: number;
+  /** One ratchet click per this many degrees of elevation or traverse. */
+  detentDeg: number;
   elevationDefaultDeg: number;
   elevationMinDeg: number;
   elevationMaxDeg: number;
@@ -761,10 +765,25 @@ export type CannonConfig = {
   stoop: number;
   /** Camera yaw offset from behind the barrel when aiming (deg, positive = right). */
   aimCamSideDeg: number;
+  /** Seconds of holding E while aiming before the fuse lights. Releasing early resets. */
+  fireHoldSec: number;
+  /** Seconds from the linstock touch to the shot (fuse burns; a lit fuse cannot be cancelled). */
+  fuseSec: number;
+  /** Barrel kick: carriage rolls back this far on fire (m). */
+  recoilM: number;
+  /** Recoil roll time (s) before the carriage stays put. */
+  recoilSec: number;
+  /** Camera trauma on fire, 0..1. */
+  fireTrauma: number;
   muzzleSpeed: number;
   previewSteps: number;
   previewDt: number;
   maxAirSec: number;
+  /** Props the ball ploughs through before it bursts. */
+  pierceMax: number;
+  /** Speed kept after each pierced prop (0..1). */
+  pierceKeep: number;
+  /** Burst at the end of the flight: radius (m), damage and impulse at the centre. */
   impactRadiusM: number;
   impactDamage: number;
   impactImpulse: number;
