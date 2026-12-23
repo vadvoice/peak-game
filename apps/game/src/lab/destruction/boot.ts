@@ -34,6 +34,8 @@ import { createFlatArenaGround } from '../../arenas/shared/flatGround';
 import type { LabSceneConfig } from '../config';
 import { installLabChrome } from '../installChrome';
 import { createCannonRig } from './cannon';
+import { createCannonFx } from './cannonFx';
+import { playCannonEvent, preloadCannonAudio } from '../../audio/cannonAudio';
 import { createInteractWorldPrompt } from '../../ui/interactWorldPrompt';
 import { placePilotProps } from './placePilotProps';
 import { createArenaStatsHud } from './statsHud';
@@ -57,6 +59,7 @@ export async function bootDestructionLab(
 ): Promise<void> {
   installLabChrome(app, layout.chromeTitle);
   preloadSfx();
+  preloadCannonAudio();
 
   const { renderer, scene, camera } = createRenderer(app);
   const { sun } = addLights(scene);
@@ -121,7 +124,15 @@ export async function bootDestructionLab(
     },
   });
 
-  const cannons = createCannonRig(scene, physics, layout.cannons ?? []);
+  const cannonFx = createCannonFx(
+    scene,
+    { dust, juice, addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ) },
+    CONFIG.cannon,
+  );
+  const cannons = createCannonRig(scene, physics, layout.cannons ?? [], (ev) => {
+    cannonFx.handle(ev);
+    playCannonEvent(ev);
+  });
   const cannonPrompt = createInteractWorldPrompt(app);
 
   resumeAudio();
@@ -176,6 +187,7 @@ export async function bootDestructionLab(
     debris.clear();
     pilot.reset();
     cannons.reset();
+    cannonFx.clear();
     mainCharacter.respawn(heroSpawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
     hornCooldown = 0;
@@ -198,6 +210,14 @@ export async function bootDestructionLab(
   window.addEventListener('keydown', onKeydown);
 
   actionBar.setOrder('none');
+
+  if (import.meta.env.DEV) {
+    // Dev-only read-out for the play gate: hero position and cannon state.
+    (window as unknown as { __labCannon?: () => unknown }).__labCannon = () => {
+      const h = mainCharacter.body.translation();
+      return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
+    };
+  }
 
   const loop = (): void => {
     requestAnimationFrame(loop);
@@ -235,6 +255,7 @@ export async function bootDestructionLab(
         follow.addTrauma(CONFIG.juice.command.hornTrauma, 0, 1);
       });
     }
+    if (mainCharacter.downed) cannons.dropHand();
     if (!mainCharacter.downed) {
       accumulator += dt;
       while (accumulator >= step) {
@@ -268,6 +289,7 @@ export async function bootDestructionLab(
 
     juice.update(dt);
     dust.update(dt);
+    cannonFx.update(dt);
     debris.update(dt);
     const viewer = mainCharacter.body.translation();
     pilot.update(dt, viewer.x, viewer.z);
@@ -293,6 +315,7 @@ export async function bootDestructionLab(
     } else {
       cannonPrompt.clearAnchor();
     }
+    cannonPrompt.setProgress(cannons.holdProgress());
 
     {
       const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;

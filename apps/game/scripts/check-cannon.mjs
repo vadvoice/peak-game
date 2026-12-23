@@ -9,11 +9,14 @@ const vite = await createServer({
 });
 
 try {
-  const { stepBall, barrelDir, pickImpactTargets } = await vite.ssrLoadModule('/src/lab/destruction/cannon.ts');
+  const { stepBall, barrelDir } = await vite.ssrLoadModule('/src/lab/destruction/cannon.ts');
   const {
     stepHand,
     createHandState,
-    stepElevation,
+    stepAxis,
+    detentCrossings,
+    detentPhase,
+    piercesThrough,
     stepTurn,
     stepPush,
     rearPoint,
@@ -57,35 +60,13 @@ try {
     }
   }
 
-  // Impact pick: alive targets within radius on XZ, dead ones skipped.
-  {
-    const prop = (x, z, alive = true, bounds = null) => ({
-      team: 'neutral',
-      alive,
-      flashMaterials: [],
-      position: () => ({ x, y: 0.5, z }),
-      smashBounds: () => bounds,
-      takeHit: () => ({ hit: false, killed: false }),
-    });
-    const near = prop(0, 0);
-    const far = prop(3, 0);
-    const dead = prop(0.2, 0, false);
-    const wall = prop(5, 0, true, { minX: 2.5, maxX: 4, minZ: -1, maxZ: 1, minY: 0, maxY: 2 });
-    const picked = pickImpactTargets([near, far, dead, wall], 0, 0, 1.6);
-    assert.deepEqual(
-      picked.map((p) => p.target),
-      [near],
-    );
-    const edge = pickImpactTargets([wall], 0, 0, 2.6);
-    assert.equal(edge.length, 1, 'box edge within radius counts');
-    assert.ok(Math.abs(edge[0].x - 2.5) < 1e-9, 'impact point is the nearest box point');
-  }
-
   // Hand state. Every input is a per-step event; `ev` defaults to nothing happening.
   const ev = (over = {}) => ({
     dt: 1 / 60,
     pickupSec: C.pickupSec,
     loadSec: C.loadSec,
+    fuseSec: C.fuseSec,
+    fireHoldSec: C.fireHoldSec,
     tap: false,
     held: false,
     interrupt: false,
@@ -198,12 +179,51 @@ try {
     stepHand(s, ev({ fwd: -1, moving: true, nearCannon: true, loaded: true }));
     assert.equal(s.mode, 'aim', 'row: WASD keeps the aim');
   }
-  // Row: aiming, E fires and releases.
+  // Row: aiming, holding E for fireHoldSec lights the fuse (no shot yet).
   {
-    const s = hand({ mode: 'aim' });
-    const out = stepHand(s, ev({ tap: true, nearCannon: true, loaded: true }));
-    assert.equal(out.fired, true, 'row: E fires while aiming');
-    assert.equal(s.mode, 'free', 'row: fire leaves aim');
+    const s = hand({ mode: 'aim', t: 0 });
+    let out = null;
+    for (let i = 0; i < Math.ceil(C.fireHoldSec * 60) + 2; i += 1) {
+      out = stepHand(s, ev({ held: true, nearCannon: true, loaded: true }));
+      assert.equal(out.fired, false, 'hold: holding E does not fire at once');
+    }
+    assert.equal(s.mode, 'fuse', 'hold: holding E for fireHoldSec enters fuse');
+    assert.equal(out.pose, 'light', 'hold: fuse pose is light');
+  }
+  // Hold reset: releasing E early clears progress and stays in aim; the entry press does not count.
+  {
+    const s = hand({ mode: 'aim', t: 0 });
+    const half = Math.floor((C.fireHoldSec * 60) / 2);
+    steps(s, half, { held: true, nearCannon: true, loaded: true });
+    assert.ok(s.t > 0, 'hold: progress rises while held');
+    stepHand(s, ev({ nearCannon: true, loaded: true }));
+    assert.equal(s.t, 0, 'hold: release resets progress');
+    assert.equal(s.mode, 'aim', 'hold: release stays in aim');
+  }
+  {
+    // Entry: the tap that entered aim is still held down; no progress until a release and a new hold.
+    const s = hand();
+    stepHand(s, ev({ tap: true, held: true, nearCannon: true, loaded: true }));
+    assert.equal(s.mode, 'aim', 'entry: tap enters aim');
+    steps(s, Math.ceil(C.fireHoldSec * 60) + 5, { held: true, nearCannon: true, loaded: true });
+    assert.equal(s.mode, 'aim', 'entry: the press that entered aim does not fill the hold');
+    stepHand(s, ev({ nearCannon: true, loaded: true }));
+    steps(s, Math.ceil(C.fireHoldSec * 60) + 2, { held: true, nearCannon: true, loaded: true });
+    assert.equal(s.mode, 'fuse', 'entry: a fresh hold after release fires the fuse');
+  }
+  // Row: lit fuse fires once after fuseSec, ignores interrupt, reach and taps.
+  {
+    const s = hand({ mode: 'fuse' });
+    let shots = 0;
+    let elapsed = 0;
+    for (let i = 0; i < 600 && s.mode !== 'free'; i += 1) {
+      const out = stepHand(s, ev({ interrupt: i === 2, tap: i === 3, nearCannon: false }));
+      elapsed += 1 / 60;
+      if (out.fired) shots += 1;
+    }
+    assert.equal(shots, 1, 'fuse: exactly one shot');
+    assert.ok(Math.abs(elapsed - C.fuseSec) < 2 / 60, `fuse: shot after fuseSec, got ${elapsed}`);
+    assert.equal(s.mode, 'free', 'fuse: hand is free after the shot');
   }
 
   // Interrupts: jump/attack/dash/horn/order (interrupt) and out of reach.
@@ -310,16 +330,67 @@ try {
     assert.notEqual(s.mode, 'grip', 'loaded cannon never gripped');
   }
 
-  // Elevation: W raises, S lowers, clamped to the band, rate-limited.
+  // Weighted axis: ramps up from rest, never exceeds top, brakes to zero without overshoot, clamps.
   {
-    const rate = C.elevationRateDegPerSec;
-    const up = stepElevation(30, 1, rate, DT, C.elevationMinDeg, C.elevationMaxDeg);
-    const down = stepElevation(30, -1, rate, DT, C.elevationMinDeg, C.elevationMaxDeg);
-    assert.ok(Math.abs(up - (30 + rate * DT)) < 1e-9, 'W raises at the rate');
-    assert.ok(Math.abs(down - (30 - rate * DT)) < 1e-9, 'S lowers at the rate');
-    assert.equal(stepElevation(30, 0, rate, DT, 5, 70), 30, 'no key holds elevation');
-    assert.equal(stepElevation(69.99, 1, 1e6, 1, 5, 70), 70, 'elevation clamps at max');
-    assert.equal(stepElevation(5.01, -1, 1e6, 1, 5, 70), 5, 'elevation clamps at min');
+    const accel = C.aimAccelDegPerSec2;
+    const top = C.elevationRateDegPerSec;
+    let pos = 30;
+    let vel = 0;
+    let prevVel = 0;
+    for (let i = 0; i < 600; i += 1) {
+      const r = stepAxis(pos, 1, vel, accel, top, DT);
+      pos = r.pos;
+      vel = r.vel;
+      assert.ok(vel >= prevVel - 1e-12, 'axis: ramps up monotonically');
+      assert.ok(vel <= top + 1e-12, 'axis: never exceeds top speed');
+      prevVel = vel;
+    }
+    assert.ok(Math.abs(vel - top) < 1e-9, 'axis: reaches top speed');
+    const first = stepAxis(0, 1, 0, accel, top, DT);
+    assert.ok(Math.abs(first.vel - accel * DT) < 1e-9, 'axis: first step is one accel step');
+    // Release: brake to zero, position moves forward only, velocity never reverses.
+    let lastPos = pos;
+    let reversed = false;
+    for (let i = 0; i < 600; i += 1) {
+      const r = stepAxis(pos, 0, vel, accel, top, DT);
+      if (r.vel < -1e-12) reversed = true;
+      assert.ok(r.pos >= lastPos - 1e-12, 'axis: braking never moves backwards');
+      lastPos = r.pos;
+      pos = r.pos;
+      vel = r.vel;
+    }
+    assert.equal(vel, 0, 'axis: stops exactly');
+    assert.equal(reversed, false, 'axis: no overshoot back');
+    assert.equal(stepAxis(10, 0, 0, accel, top, DT).pos, 10, 'axis: idle at rest holds');
+    assert.ok(Math.abs(stepAxis(0, -1, 0, 1e6, top, 1).vel + top) < 1e-9, 'axis: a huge accel still clamps to top');
+    assert.ok(Math.abs(stepAxis(0, 1, top, accel, top, DT).vel - top) < 1e-9, 'axis: starts at top stays at top');
+  }
+  // Ratchet: one click per whole detentDeg crossed, either direction; phase is 0..1.
+  {
+    assert.equal(detentCrossings(4.9, 5.1, C.detentDeg), 1, 'detent: one click at 5 deg');
+    assert.equal(detentCrossings(5.1, 5.2, C.detentDeg), 0, 'detent: no click inside a detent');
+    assert.equal(detentCrossings(4, 16, C.detentDeg), 3, 'detent: 5, 10 and 15 crossed in one jump');
+    assert.equal(detentCrossings(12, 7, C.detentDeg), 1, 'detent: down counts too');
+    assert.ok(Math.abs(detentPhase(7.5, 5) - 0.5) < 1e-9, 'detent: phase half way');
+    assert.ok(Math.abs(detentPhase(-2.5, 5) - 0.5) < 1e-9, 'detent: phase is 0..1 for negatives');
+  }
+  // Pierce count: a destructible hit ploughs on at most pierceMax times, then the ball bursts.
+  {
+    let pierces = 0;
+    let speed = C.muzzleSpeed;
+    let burstAt = -1;
+    for (let hit = 0; hit < 10; hit += 1) {
+      if (!piercesThrough(pierces, C.pierceMax, true)) {
+        burstAt = hit;
+        break;
+      }
+      pierces += 1;
+      speed *= C.pierceKeep;
+    }
+    assert.equal(pierces, C.pierceMax, 'pierce: stops at pierceMax');
+    assert.equal(burstAt, C.pierceMax, 'pierce: the next hit bursts');
+    assert.ok(Math.abs(speed - C.muzzleSpeed * C.pierceKeep ** C.pierceMax) < 1e-9, 'pierce: speed keeps pierceKeep per prop');
+    assert.equal(piercesThrough(0, C.pierceMax, false), false, 'pierce: a solid hit bursts at once');
   }
   // Turn: rate-limited, signed, zero when idle.
   {
@@ -363,8 +434,9 @@ try {
     const pull = driveFor('grip', -1, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps);
     assert.equal(pull.speedMps, C.pullSpeedMps, 'drive: pull speed');
     assert.equal(pull.backwards, true, 'drive: pull plays backwards');
-    assert.equal(driveFor('grip', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps).speedMps, 0, 'drive: idle grip is still');
-    assert.equal(driveFor('aim', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps).speedMps, 0, 'drive: aim stands');
+    assert.equal(driveFor('grip', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps).speedMps, C.pushSpeedMps, 'drive: idle grip walks back to the rear point');
+    assert.equal(driveFor('aim', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps).speedMps, C.pushSpeedMps, 'drive: aim walks to the gunner spot');
+    assert.equal(driveFor('fuse', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps).speedMps, C.pushSpeedMps, 'drive: fuse holds the gunner spot');
     assert.equal(driveFor('free', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps), null, 'drive: free is null');
     assert.equal(driveFor('loading', 0, cannon, REAR, C.pushSpeedMps, C.pullSpeedMps), null, 'drive: loading is null');
     const r = rearPoint(0, 0, 0, REAR);

@@ -3,29 +3,26 @@ import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { InputActions } from '../../input/actions';
 import type { MainCharacter } from '../../player/mainCharacterController';
-import { smashSamplePoint, type Damageable } from '../../combat/melee';
-import { aimCamYaw } from './cannonRules';
+import type { Damageable } from '../../combat/melee';
+import { aimCamYaw, detentCrossings, detentPhase, piercesThrough, stepAxis } from './cannonRules';
 import { groups, Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
-import type { ChaosBudget } from '../../world/chaosBudget';
+import { blast, type ChaosBudget } from '../../world/chaosBudget';
 import { addBodyCuboid, createFixedBody } from '../../world/staticColliders';
 import type { LabCannonPoint } from '../config';
+import type { CannonEventSink, CannonModelParts, CannonPose } from './cannonContract';
+import { BALL_GEOM, BALL_MAT, MUZZLE_Z, TRUNNION_Y, buildCannonModel, markNoCollide } from './cannonModel';
+import { buildGunPost } from './gunPost';
 import {
   createHandState,
   driveFor,
   rearPoint,
   stepHand,
-  stepElevation,
   stepPush,
   stepTurn,
   type HandState,
 } from './cannonRules';
 
-// Greybox dims (m). Barrel runs along local +Z from the trunnion.
-const TRUNNION_Y = 0.9;
-const BARREL_LEN = 1.8;
-const BARREL_CENTER_Z = 0.6;
-const MUZZLE_Z = BARREL_CENTER_Z + BARREL_LEN / 2;
 /** Solid body-local box covering carriage and wheels (wheel bottoms at y=0, top at 0.9). */
 const BODY_HALF = new THREE.Vector3(0.6, 0.45, 0.8);
 const BODY_CENTER = new THREE.Vector3(0, 0.45, 0);
@@ -40,12 +37,13 @@ const PILE_HALF = new THREE.Vector3(0.5, 0.3, 0.5);
 const PILE_CENTER = new THREE.Vector3(0, 0.3, 0);
 /** Flat lab ground (placePilotProps uses a zero height sampler). */
 const GROUND_Y = 0;
+/** Wheel radius (m), for spinning the wheels from the distance rolled. */
+const WHEEL_R = 0.45;
 /** Tooltip anchor above the trunnion (m). */
 const HINT_Y = 2.2;
 /** Carried ball fallback when the hero has no hands point: in front of the chest (m). */
 const CARRY_FWD = 0.7;
 const CARRY_Y = 1.1;
-const BALL_R = 0.16;
 const DEG = Math.PI / 180;
 const ALL_LAYERS = Object.values(Layers).reduce((a, b) => a | b, 0);
 /**
@@ -59,9 +57,12 @@ const BALL_FILTER = groups(
 );
 /** Cannon box and hero clearance test: props only, so the gripping hero never blocks itself. */
 const PROP_ONLY = groups(Layers.PROP, Layers.PROP);
-
-const BALL_GEOM = new THREE.SphereGeometry(BALL_R, 10, 8);
-const BALL_MAT = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.4 });
+/** Pierced props take this share of the burst's damage and impulse. shortcut: fixed share, tune on playtest. */
+const PIERCE_SHARE = 0.5;
+/** Ball below this height counts as touching the ground for the burst event. */
+const GROUND_TOUCH_M = 0.3;
+/** Axis velocity below this counts as still (deg/s or rad/s): the crank or handspike pose holds. */
+const MOVING_EPS = 1e-3;
 
 export type Ball = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
 export type CannonHint = { x: number; y: number; z: number; text: string };
@@ -80,29 +81,20 @@ export function barrelDir(yaw: number, elev: number): { x: number; y: number; z:
   return { x: Math.sin(yaw) * c, y: Math.sin(elev), z: Math.cos(yaw) * c };
 }
 
-/** Targets whose nearest point to (x, z) lies within radiusM, with that point for the break queue. */
-export function pickImpactTargets(
-  targets: readonly Damageable[],
-  x: number,
-  z: number,
-  radiusM: number,
-): { target: Damageable; x: number; z: number }[] {
-  const out: { target: Damageable; x: number; z: number }[] = [];
-  for (const target of targets) {
-    if (!target.alive) continue;
-    const near = smashSamplePoint(target, x, z);
-    if (near.dist <= radiusM) out.push({ target, x: near.x, z: near.z });
-  }
-  return out;
-}
+/** Hit on a segment: the point and the collider handle. */
+type SegHit = { x: number; y: number; z: number; handle: number };
 
-/** Returns the first solid hit on the segment from -> to, or null. `self` is never hit. */
+/**
+ * Returns the first solid hit on the segment from -> to, or null. `self` is never hit, nor are the
+ * colliders already in `passed` (a pierced prop the ball is still inside).
+ */
 function segmentHit(
   physics: PhysicsWorld,
   from: { x: number; y: number; z: number },
   to: { x: number; y: number; z: number },
   self: RAPIER.Collider,
-): { x: number; y: number; z: number } | null {
+  passed?: ReadonlySet<number>,
+): SegHit | null {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const dz = to.z - from.z;
@@ -112,82 +104,27 @@ function segmentHit(
   const uy = dy / len;
   const uz = dz / len;
   const ray = new physics.rapier.Ray({ x: from.x, y: from.y, z: from.z }, { x: ux, y: uy, z: uz });
-  const hit = physics.world.castRay(ray, len, true, undefined, BALL_FILTER, self);
+  const skip = passed && passed.size > 0 ? (c: RAPIER.Collider) => !passed.has(c.handle) : undefined;
+  const hit = physics.world.castRay(ray, len, true, undefined, BALL_FILTER, self, undefined, skip);
   if (!hit) return null;
   const t = hit.timeOfImpact;
-  return { x: from.x + ux * t, y: from.y + uy * t, z: from.z + uz * t };
+  return { x: from.x + ux * t, y: from.y + uy * t, z: from.z + uz * t, handle: hit.collider.handle };
 }
 
-function detonate(
-  p: { x: number; z: number },
-  vx: number,
-  vz: number,
-  pilotTargets: (out: Damageable[]) => void,
-  budget: ChaosBudget,
-  scratch: Damageable[],
-): void {
-  const tune = CONFIG.cannon;
-  const len = Math.hypot(vx, vz) || 1;
-  const hit = {
-    damage: tune.impactDamage,
-    dirX: vx / len,
-    dirZ: vz / len,
-    impulse: tune.impactImpulse,
-    stagger: true,
-  };
-  scratch.length = 0;
-  pilotTargets(scratch);
-  for (const t of pickImpactTargets(scratch, p.x, p.z, tune.impactRadiusM)) {
-    budget.request(t.x, t.z, () => t.target.takeHit(hit), () => t.target.alive);
-  }
-}
-
-/** Lab-only shorthand: a skipCameraCollision mark on every node under obj. */
-function markNoCollide(obj: THREE.Object3D): void {
-  obj.traverse((o) => {
-    o.userData.skipCameraCollision = true;
-  });
-}
-
-function buildGreybox(): { root: THREE.Group; pivot: THREE.Group; loadedBall: THREE.Mesh } {
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.9 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x2f2f33, roughness: 0.5, metalness: 0.6 });
-  const root = new THREE.Group();
-  root.name = 'lab-cannon';
-
-  const carriage = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 1.6), wood);
-  carriage.position.y = 0.55;
-  root.add(carriage);
-  for (const sx of [-0.55, 0.55]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.18, 12), wood);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(sx, 0.45, 0);
-    root.add(wheel);
-  }
-
-  const pivot = new THREE.Group();
-  pivot.position.y = TRUNNION_Y;
-  root.add(pivot);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, BARREL_LEN, 10), iron);
-  barrel.rotation.x = Math.PI / 2;
-  barrel.position.z = BARREL_CENTER_Z;
-  pivot.add(barrel);
-  // Seated ball shows in the bore while loaded.
-  const loadedBall = new THREE.Mesh(BALL_GEOM, BALL_MAT);
-  loadedBall.position.z = BARREL_CENTER_Z + BARREL_LEN / 2 - 0.3;
-  loadedBall.visible = false;
-  pivot.add(loadedBall);
-  return { root, pivot, loadedBall };
+/** The live destructible whose collider is the hit, or null (solids, unbreakable walls, ground). */
+function destructibleAt(targets: readonly Damageable[], handle: number): Damageable | null {
+  for (const t of targets) if (t.alive && t.collider?.handle === handle) return t;
+  return null;
 }
 
 function buildPile(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'lab-cannon-pile';
   for (const [x, y, z] of [
-    [-0.22, BALL_R, -0.1],
-    [0.18, BALL_R, -0.15],
-    [0, BALL_R, 0.2],
-    [0, BALL_R + 0.28, 0],
+    [-0.22, 0.16, -0.1],
+    [0.18, 0.16, -0.15],
+    [0, 0.16, 0.2],
+    [0, 0.16 + 0.28, 0],
   ] as const) {
     const m = new THREE.Mesh(BALL_GEOM, BALL_MAT);
     m.position.set(x, y, z);
@@ -205,15 +142,32 @@ type Unit = {
   z: number;
   yaw: number;
   elevDeg: number;
+  /** Weighted axis speeds: elevation deg/s, traverse rad/s. */
+  elevVel: number;
+  yawVel: number;
   loaded: boolean;
+  /** Metres still to roll back after a shot (recoil). */
+  recoilLeft: number;
+  /** Total metres rolled, push or recoil: drives the wheel spin. */
+  wheelRollM: number;
   root: THREE.Group;
   pivot: THREE.Group;
   loadedBall: THREE.Mesh;
+  wheels: THREE.Object3D[];
+  wedge: THREE.Object3D;
   body: ReturnType<typeof createFixedBody>;
   collider: ReturnType<typeof addBodyCuboid>;
 };
 
-type Flight = Ball & { age: number; mesh: THREE.Mesh; self: Unit['collider'] };
+type Flight = Ball & {
+  age: number;
+  mesh: THREE.Mesh;
+  self: Unit['collider'];
+  /** Props ploughed through so far. */
+  pierces: number;
+  /** Colliders already pierced: the ray skips them. */
+  passed: Set<number>;
+};
 
 export type CannonRig = {
   /**
@@ -229,12 +183,18 @@ export type CannonRig = {
     physics: PhysicsWorld,
     budget: ChaosBudget,
   ): void;
-  /** True while the hero grips or aims (camera should not auto-recentre). */
+  /** True while the hero grips, aims or holds the lit fuse (camera should not auto-recentre). */
   driving(): boolean;
+  /** Hold bar 0..1 while loading or holding E to fire, else null (hides the bar). */
+  holdProgress(): number | null;
   /** Camera yaw to snap to when aiming starts (radians), or null when not aiming. */
   aimCamYaw(): number | null;
   /** Tooltip for the current state, or null when the hero is out of reach. */
   hint(): CannonHint | null;
+  /** Drops any held action (hold, fuse, load, pickup) without a shot. Called while the hero is downed. */
+  dropHand(): void;
+  /** Read-only snapshot for the dev debug hook and the play gate. */
+  debugState(): { mode: string; ball: boolean; cannons: { x: number; z: number; yaw: number; elevDeg: number; loaded: boolean }[] };
   reset(): void;
 };
 
@@ -242,20 +202,25 @@ export function createCannonRig(
   scene: THREE.Scene,
   physics: PhysicsWorld,
   layout: readonly LabCannonPoint[],
+  sink: CannonEventSink,
 ): CannonRig {
   const tune = CONFIG.cannon;
   const reach = tune.reachM;
   const turnRate = tune.turnRateDegPerSec * DEG;
   const aimRate = tune.aimTurnRateDegPerSec * DEG;
+  const aimAccelRad = tune.aimAccelDegPerSec2 * DEG;
+  const detentRad = tune.detentDeg * DEG;
   const hand: HandState = createHandState();
   let handCannon = -1;
+  let flinchLeft = 0;
   const flights: Flight[] = [];
   const scratch: Damageable[] = [];
   let hintOut: CannonHint | null = null;
   const heroShape = new physics.rapier.Ball(HERO_R);
 
   const units: Unit[] = layout.map((at) => {
-    const { root, pivot, loadedBall } = buildGreybox();
+    const model: CannonModelParts & { wheels: THREE.Object3D[] } = buildCannonModel();
+    const { root, pivot, loadedBall, wheels, wedge } = model;
     root.position.set(at.x, GROUND_Y, at.z);
     scene.add(root);
     const pileGroup = buildPile();
@@ -269,6 +234,12 @@ export function createCannonRig(
       new THREE.Quaternion(),
     );
     addBodyCuboid(physics, pileBody, PILE_HALF, PILE_CENTER, Layers.PROP);
+    // The gun post is fixed at the home spot; its walls are solid and unbreakable.
+    const post = buildGunPost(at, 0);
+    scene.add(post.group);
+    markNoCollide(post.group);
+    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
+    for (const c of post.colliders) addBodyCuboid(physics, postBody, c.halfExtents, c.center, Layers.PROP);
     const body = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
     const collider = addBodyCuboid(physics, body, BODY_HALF, BODY_CENTER, Layers.PROP);
     return {
@@ -278,10 +249,16 @@ export function createCannonRig(
       z: at.z,
       yaw: 0,
       elevDeg: tune.elevationDefaultDeg,
+      elevVel: 0,
+      yawVel: 0,
       loaded: false,
+      recoilLeft: 0,
+      wheelRollM: 0,
       root,
       pivot,
       loadedBall,
+      wheels,
+      wedge,
       body,
       collider,
     };
@@ -300,6 +277,10 @@ export function createCannonRig(
     u.root.position.set(u.x, GROUND_Y, u.z);
     u.root.rotation.y = u.yaw;
     u.pivot.rotation.x = -u.elevDeg * DEG;
+    const spin = u.wheelRollM / WHEEL_R;
+    for (const w of u.wheels) w.rotation.x = spin;
+    // The elevation wedge slides fore and aft under the breech as the barrel rises.
+    u.wedge.position.z = -0.3 - (u.elevDeg - tune.elevationDefaultDeg) * 0.01;
   };
 
   /** True if the cannon box at (cx, cz, yaw) would touch a prop (not the hero, not itself). */
@@ -392,6 +373,8 @@ export function createCannonRig(
       age: 0,
       mesh,
       self: u.collider,
+      pierces: 0,
+      passed: new Set<number>(),
     });
     scene.add(mesh);
   };
@@ -433,11 +416,15 @@ export function createCannonRig(
       const turn = m.x > 1e-6 ? -1 : m.x < -1e-6 ? 1 : 0;
       const moving = m.x * m.x + m.z * m.z > 1e-6;
       const tap = input.consumeInteract() && !downed;
+      const prevMode = hand.mode;
+      const prevBall = hand.ball;
 
       const out = stepHand(hand, {
         dt,
         pickupSec: tune.pickupSec,
         loadSec: tune.loadSec,
+        fuseSec: tune.fuseSec,
+        fireHoldSec: tune.fireHoldSec,
         tap,
         held: input.interactHeld() && !downed,
         interrupt: horn || input.hasActionPress(),
@@ -450,27 +437,47 @@ export function createCannonRig(
         downed,
       });
 
+      // Events: one per state change, in the order the player feels them.
+      if (prevMode === 'picking' && hand.mode === 'free' && hand.ball) {
+        sink({ kind: 'pickup', x: at.x, y: at.y, z: at.z });
+      }
+      if (prevBall && !hand.ball && !out.loaded) {
+        sink({ kind: 'putBack', x: at.x, y: at.y, z: at.z });
+      }
+
       if (u) {
-        if (out.loaded) u.loaded = true;
+        const dirX = Math.sin(u.yaw);
+        const dirZ = Math.cos(u.yaw);
+        if (prevMode !== 'loading' && hand.mode === 'loading') {
+          sink({ kind: 'ram', x: u.x, y: GROUND_Y + TRUNNION_Y, z: u.z, dirX, dirZ });
+        }
+        if (out.loaded) {
+          u.loaded = true;
+          sink({ kind: 'loaded', x: u.x, y: GROUND_Y + TRUNNION_Y, z: u.z, dirX, dirZ });
+        }
+        if (prevMode === 'aim' && hand.mode === 'fuse') {
+          sink({ kind: 'fuseLit', x: u.x, y: GROUND_Y + TRUNNION_Y, z: u.z, dirX, dirZ });
+        }
         if (out.fired) {
           u.loaded = false;
+          const { muzzle } = aimOf(u);
+          sink({
+            kind: 'fire',
+            x: muzzle.x,
+            y: muzzle.y,
+            z: muzzle.z,
+            dirX,
+            dirZ,
+            elevDeg: u.elevDeg,
+          });
           fireFrom(u);
+          // The shot kicks the carriage back and the crew flinches; both are timed here.
+          u.recoilLeft = tune.recoilM;
+          flinchLeft = tune.recoilSec;
         }
-        if (hand.mode === 'grip' || hand.mode === 'aim') {
-          if (turn !== 0) {
-            const ny = stepTurn(u.yaw, turn, hand.mode === 'grip' ? turnRate : aimRate, dt);
-            if (clearAt(u, u.x, u.z, ny)) u.yaw = ny;
-          }
-        }
-        if (hand.mode === 'aim' && fwd !== 0) {
-          u.elevDeg = stepElevation(
-            u.elevDeg,
-            fwd,
-            tune.elevationRateDegPerSec,
-            dt,
-            tune.elevationMinDeg,
-            tune.elevationMaxDeg,
-          );
+        if (hand.mode === 'grip' && turn !== 0) {
+          const ny = stepTurn(u.yaw, turn, turnRate, dt);
+          if (clearAt(u, u.x, u.z, ny)) u.yaw = ny;
         }
         if (hand.mode === 'grip' && fwd !== 0) {
           // Cannon and hero move together: the hero must be at the current rear point, and both new spots clear.
@@ -481,6 +488,62 @@ export function createCannonRig(
           const d = stepPush(u.yaw, fwd, tune.pushSpeedMps, tune.pullSpeedMps, dt, blocked);
           u.x += d.x;
           u.z += d.z;
+          const moved = Math.hypot(d.x, d.z);
+          if (moved > 0) {
+            // Signed along the barrel: a pull (S) rolls the wheels backwards.
+            u.wheelRollM += d.x * dirX + d.z * dirZ;
+            sink({ kind: 'roll', x: u.x, y: GROUND_Y, z: u.z, dirX, dirZ, distM: moved });
+          }
+        }
+      }
+
+      // Recoil: the carriage rolls back after a shot and stays where it stops (the hero pushes it forward again).
+      for (const c of units) {
+        if (c.recoilLeft <= 0) continue;
+        const sp = Math.min(c.recoilLeft, (tune.recoilM / tune.recoilSec) * dt);
+        const nx = c.x - Math.sin(c.yaw) * sp;
+        const nz = c.z - Math.cos(c.yaw) * sp;
+        if (clearAt(c, nx, nz, c.yaw)) {
+          c.x = nx;
+          c.z = nz;
+          c.recoilLeft -= sp;
+          c.wheelRollM -= sp;
+          sink({
+            kind: 'roll',
+            x: c.x,
+            y: GROUND_Y,
+            z: c.z,
+            dirX: Math.sin(c.yaw),
+            dirZ: Math.cos(c.yaw),
+            distM: sp,
+          });
+        } else {
+          c.recoilLeft = 0;
+        }
+      }
+      // Barrel weight: both axes ramp, brake and ratchet. Only the handled cannon takes the stick, and only while aiming.
+      for (const c of units) {
+        const aimed = c === u && hand.mode === 'aim';
+        if (aimed || c.elevVel !== 0) {
+          const prev = c.elevDeg;
+          const e = stepAxis(c.elevDeg, aimed ? fwd : 0, c.elevVel, tune.aimAccelDegPerSec2, tune.elevationRateDegPerSec, dt);
+          const band = Math.min(tune.elevationMaxDeg, Math.max(tune.elevationMinDeg, e.pos));
+          c.elevVel = band === e.pos ? e.vel : 0;
+          c.elevDeg = band;
+          for (let n = detentCrossings(prev, band, tune.detentDeg); n > 0; n -= 1) {
+            sink({ kind: 'detent', x: c.x, y: GROUND_Y + TRUNNION_Y, z: c.z, axis: 'elev' });
+          }
+        }
+        if (aimed || c.yawVel !== 0) {
+          const prev = c.yaw;
+          const y = stepAxis(c.yaw, aimed ? turn : 0, c.yawVel, aimAccelRad, aimRate, dt);
+          if (clearAt(c, c.x, c.z, y.pos)) {
+            c.yaw = y.pos;
+            c.yawVel = y.vel;
+          } else c.yawVel = 0;
+          for (let n = detentCrossings(prev, c.yaw, detentRad); n > 0; n -= 1) {
+            sink({ kind: 'detent', x: c.x, y: GROUND_Y + TRUNNION_Y, z: c.z, axis: 'turn' });
+          }
         }
       }
       for (const c of units) syncUnit(c);
@@ -489,7 +552,23 @@ export function createCannonRig(
       const holding = carrying || hand.mode === 'picking';
       hero.setSpeedScale(hand.mode === 'picking' ? 0 : carrying ? tune.carrySpeedMul : 1);
       hero.setWeaponVisible(!holding);
-      hero.setCarryPose(out.pose, out.progress);
+      flinchLeft = Math.max(0, flinchLeft - dt);
+      // Aiming with the barrel moving: the crank (elevation) or the handspike (traverse) takes the pose.
+      let pose: CannonPose = out.pose;
+      let poseProgress = out.progress;
+      let poseDir = 0;
+      if (u && hand.mode === 'aim' && out.pose === 'none') {
+        if (Math.abs(u.elevVel) > MOVING_EPS) {
+          pose = 'crank';
+          poseProgress = detentPhase(u.elevDeg, tune.detentDeg);
+          poseDir = Math.sign(u.elevVel);
+        } else if (Math.abs(u.yawVel) > MOVING_EPS) {
+          pose = 'traverse';
+          poseProgress = detentPhase(u.yaw / DEG, tune.detentDeg);
+          poseDir = Math.sign(u.yawVel);
+        }
+      }
+      hero.setCarryPose(pose === 'none' && flinchLeft > 0 ? 'flinch' : pose, poseProgress, poseDir);
       hero.setDrive(
         u
           ? driveFor(hand.mode, hand.mode === 'grip' ? fwd : 0, u, REAR_OFFSET, tune.pushSpeedMps, tune.pullSpeedMps)
@@ -507,18 +586,60 @@ export function createCannonRig(
       }
       for (const c of units) c.loadedBall.visible = c.loaded;
 
-      preview.visible = hand.mode === 'aim' && !!u;
-      if (u && hand.mode === 'aim') computePreview(u);
+      const aiming = hand.mode === 'aim' || hand.mode === 'fuse';
+      preview.visible = aiming && !!u;
+      if (u && aiming) computePreview(u);
 
       for (let i = flights.length - 1; i >= 0; i -= 1) {
         const f = flights[i]!;
         f.age += dt;
         const from = { x: f.x, y: f.y, z: f.z };
         stepBall(f, dt);
-        const hit = segmentHit(physics, from, f, f.self);
-        if (hit || f.age >= tune.maxAirSec) {
+        const hit = segmentHit(physics, from, f, f.self, f.passed);
+        const len = Math.hypot(f.vx, f.vz) || 1;
+        const dirX = f.vx / len;
+        const dirZ = f.vz / len;
+        const burstNow = !hit && f.age >= tune.maxAirSec;
+        let target: Damageable | null = null;
+        if (hit || burstNow) {
+          scratch.length = 0;
+          pilotTargets(scratch);
+          if (hit) target = destructibleAt(scratch, hit.handle);
+        }
+        if (hit && target && piercesThrough(f.pierces, tune.pierceMax, true)) {
+          // Ploughs through: the prop takes a smaller hit and the ball keeps flying slower.
+          f.pierces += 1;
+          f.passed.add(hit.handle);
+          const hard = {
+            damage: tune.impactDamage * PIERCE_SHARE,
+            dirX,
+            dirZ,
+            impulse: tune.impactImpulse * PIERCE_SHARE,
+            stagger: true,
+          };
+          budget.request(hit.x, hit.z, () => target.takeHit(hard), () => target.alive);
+          f.vx *= tune.pierceKeep;
+          f.vy *= tune.pierceKeep;
+          f.vz *= tune.pierceKeep;
+          sink({ kind: 'pierce', x: hit.x, y: hit.y, z: hit.z, dirX, dirZ });
+          f.mesh.position.set(f.x, f.y, f.z);
+        } else if (hit || f.age >= tune.maxAirSec) {
           const p = hit ?? f;
-          detonate(p, f.vx, f.vz, pilotTargets, budget, scratch);
+          const onGround = p.y <= GROUND_Y + GROUND_TOUCH_M;
+          blast(budget, scratch, p.x, p.z, {
+            radiusM: tune.impactRadiusM,
+            damage: tune.impactDamage,
+            impulse: tune.impactImpulse,
+          });
+          sink({
+            kind: 'burst',
+            x: p.x,
+            y: onGround ? GROUND_Y : p.y,
+            z: p.z,
+            dirX,
+            dirZ,
+            onGround,
+          });
           scene.remove(f.mesh);
           flights.splice(i, 1);
         } else {
@@ -528,7 +649,8 @@ export function createCannonRig(
 
       let text: string | null = null;
       let anchor: { x: number; z: number } | null = null;
-      if (u && !downed && hand.mode !== 'picking') {
+      // A lit fuse has no prompt: the shot is already committed.
+      if (u && !downed && hand.mode !== 'picking' && hand.mode !== 'fuse') {
         const loaded = u.loaded;
         if (hand.mode === 'loading' || (carrying && near(u.x, u.z) && !loaded)) {
           text = 'hold E load';
@@ -542,7 +664,7 @@ export function createCannonRig(
           text = 'W push · S pull · A/D turn · E let go';
           anchor = u;
         } else if (hand.mode === 'aim') {
-          text = 'W/S aim · A/D turn · E fire';
+          text = 'W/S aim · A/D turn · hold E fire';
           anchor = u;
         } else if (near(u.pile.x, u.pile.z) && !loaded) {
           text = 'E pick up';
@@ -557,23 +679,46 @@ export function createCannonRig(
       }
       hintOut = text && anchor ? { x: anchor.x, y: GROUND_Y + HINT_Y, z: anchor.z, text } : null;
     },
-    driving: () => hand.mode === 'grip' || hand.mode === 'aim',
+    driving: () => hand.mode === 'grip' || hand.mode === 'aim' || hand.mode === 'fuse',
+    holdProgress: () =>
+      hand.mode === 'loading'
+        ? Math.min(1, hand.t / tune.loadSec)
+        : hand.mode === 'aim' && hand.t > 0
+          ? Math.min(1, hand.t / tune.fireHoldSec)
+          : null,
     aimCamYaw: () =>
-      hand.mode === 'aim' && handCannon >= 0
+      (hand.mode === 'aim' || hand.mode === 'fuse') && handCannon >= 0
         ? aimCamYaw(units[handCannon]!.yaw, tune.aimCamSideDeg)
         : null,
     hint: () => hintOut,
+    debugState() {
+      return {
+        mode: hand.mode,
+        ball: hand.ball,
+        cannons: units.map((u) => ({ x: u.x, z: u.z, yaw: u.yaw, elevDeg: u.elevDeg, loaded: u.loaded })),
+      };
+    },
+    dropHand() {
+      hintOut = null;
+      if (hand.mode === 'free' && !hand.ball) return;
+      Object.assign(hand, createHandState());
+    },
     reset() {
       for (const f of flights) scene.remove(f.mesh);
       flights.length = 0;
       Object.assign(hand, createHandState());
       handCannon = -1;
+      flinchLeft = 0;
       for (const u of units) {
         u.x = u.home.x;
         u.z = u.home.z;
         u.yaw = 0;
         u.elevDeg = tune.elevationDefaultDeg;
+        u.elevVel = 0;
+        u.yawVel = 0;
         u.loaded = false;
+        u.recoilLeft = 0;
+        u.wheelRollM = 0;
         syncUnit(u);
       }
       preview.visible = false;

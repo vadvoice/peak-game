@@ -90,14 +90,21 @@ export function createChaosBudget(): ChaosBudget {
   };
 }
 
+/** Blast overrides; omitted fields take the keg values. */
+export type BlastOverride = { radiusM?: number; damage?: number; impulse?: number };
+
 /** Queue keg damage on every alive target in range; a keg that dies may call this again. */
 export function blast(
   budget: ChaosBudget,
   targets: readonly Damageable[],
   x: number,
   z: number,
+  over: BlastOverride = {},
 ): void {
-  const { radiusM, damage, impulse } = CONFIG.destructionPilot.keg;
+  const keg = CONFIG.destructionPilot.keg;
+  const radiusM = over.radiusM ?? keg.radiusM;
+  const damage = over.damage ?? keg.damage;
+  const impulse = over.impulse ?? keg.impulse;
   for (const target of targets) {
     if (!target.alive) continue;
     const near = smashSamplePoint(target, x, z);
