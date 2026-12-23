@@ -41,7 +41,7 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 
 ## Combat — hero 1H combo graph (F / LMB)
 
-Hero 1H plays `CONFIG.combat.meleeCycle.hero1hSteps` through `comboGraph`. No-stick mash always follows the default spine named by `lightChain`. Stick does not change the opener. After jump-chop recover, visual-only `stab1h` settle. Buffer **220 ms** opens at combo progress **0.35**. After active ends, a buffered press enters a **140–200 ms** edge link, then the next damage coil from `t=0`. Crossfade **0.10 s**. Finisher does not chain. Loco / dash may interrupt recover after **0.65**; a live link finishes. Idle **1 s** or settle resets to the opener. Stick sampled at the buffered press must clear deadzone **0.35** and hold **80 ms**. Held stick flavors the from→to link and scales upcoming beat travel; it does not replace the spine beat. Rare inserts, max one per string: left after beat 1 or 2 plays `sliceD` then rejoins; forward after beat 2 plays `kick` then rejoins the finisher. 2H bronze axe still picks a random clip from `twoHandSteps` (no immediate repeat). Progress is `action.time / clipRecoverAt`. Runtime envelope: `apps/game/src/player/comboAnimator.ts`.
+Hero 1H plays `CONFIG.combat.meleeCycle.hero1hSteps` through `comboGraph`. No-stick mash always follows the default spine named by `lightChain`. Stick does not change the opener. After jump-chop recover, visual-only `stab1h` settle. Buffer **220 ms** opens at combo progress **0.35**. After active ends, a buffered press enters a **140–200 ms** edge link, then the next damage coil from `t=0`. Crossfade **0.10 s**. Finisher does not chain. Loco / dash may interrupt recover after **0.65**; a live link finishes. Idle **1 s** or settle resets to the opener. Stick sampled at the buffered press must clear deadzone **0.35** and hold **80 ms**. Held stick flavors the from→to link and scales upcoming beat travel; it does not replace the spine beat. Rare inserts, max one per string: left after beat 1 or 2 plays `sliceD` then rejoins; forward after beat 2 plays `kick` then rejoins the finisher. 2H bronze axe still picks a random clip from `twoHandSteps` (no immediate repeat). Progress is `action.time / clipRecoverAt`. Runtime envelope: `apps/game/src/player/comboAnimator.ts`. Rhythm timing: a press within `CONFIG.combat.meleeCycle.rhythm.onBeatMs` of the beat's hit frame chains the next beat with a tier (weight floor and damage from `rhythm.tierDamage`). Off-beat presses still chain with no tier. No on-screen cue.
 
 | Beat | Id | Clip key | KayKit name |
 | --- | --- | --- | --- |
@@ -62,9 +62,9 @@ KayKit Medium ships no 1H spin. The spin beat reuses `Melee_2H_Attack_Spinning` 
 
 ---
 
-## Combat Hopak (Q / RMB)
+## Combat Hopak (F, shared with the saber)
 
-Moves live in `COMBO_MOVES`, shared numbers in `COMBAT_TUNING` (`packages/game-config/src/CombatConfig.ts`). Buffer **150 ms**; a buffered press fires at move progress **0.55–0.85**. Blends **0.08 s** through `crossFadeFull`. Damage, active window and launch sit in each move's `hit`.
+F / LMB picks a series per new string: the saber combo or the Hopak kicks, at random. Mid-kick presses continue the kick chain. A finisher ignores F, so the next press rolls again. Runtime: `pickSeries` in `player/CombatAnimator.ts`. Moves live in `COMBO_MOVES`, shared numbers in `COMBAT_TUNING` (`packages/game-config/src/CombatConfig.ts`). Buffer **150 ms**; a buffered press fires at move progress **0.55–0.85**. Blends **0.08 s** through `crossFadeFull`. Damage, active window and launch sit in each move's `hit`.
 
 | Move | KayKit clip | `visualRoot` stunt | Follow-up |
 | --- | --- | --- | --- |

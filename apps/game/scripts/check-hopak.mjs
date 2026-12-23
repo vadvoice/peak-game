@@ -14,8 +14,18 @@ try {
   const { createCombatPhysics } = await vite.ssrLoadModule(
     '/src/player/CombatPhysics.ts',
   );
+  const { pickSeries } = await vite.ssrLoadModule('/src/player/CombatAnimator.ts');
   const { COMBO_MOVES } = await vite.ssrLoadModule('@peak/game-config');
   const DT = 1 / 60;
+
+  // F routing: kick series mid-string, finisher ignores, saber busy, else roll.
+  assert.equal(pickSeries(COMBO_MOVES.hopakKick, false, false), 'kicks');
+  assert.equal(pickSeries(COMBO_MOVES.butterflyKick, false, true), null);
+  assert.equal(pickSeries(COMBO_MOVES.airSlam, false, true), null);
+  assert.equal(pickSeries(COMBO_MOVES.vault, true, false), 'kicks');
+  assert.equal(pickSeries(null, true, true), 'saber');
+  assert.equal(pickSeries(null, false, true), 'kicks');
+  assert.equal(pickSeries(null, false, false), 'saber');
 
   const rig = () => {
     const clips = [];

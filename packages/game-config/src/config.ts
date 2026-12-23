@@ -154,6 +154,13 @@ export const CONFIG = {
     meleeCycle: {
       resetSec: 1,
       bufferMs: 220,
+      /** Rhythm: a chain press within `onBeatMs` of the beat's hit earns the next beat a tier. */
+      rhythm: {
+        onBeatMs: 90,
+        /** Tier 0 = off beat (no bonus). Tier 1 floors the beat at medium weight, tier 2 at heavy. */
+        maxTier: 2,
+        tierDamage: [1, 1.12, 1.25],
+      },
       plantMs: 80,
       stepEaseK: 1.8,
       recoverCancelMs: 140,
