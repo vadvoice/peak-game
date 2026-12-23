@@ -71,6 +71,20 @@ export function comboTimeScale(move: ComboMove, u: number): number {
   return contact + (recovery - contact) * k;
 }
 
+/**
+ * What one F press starts. `kick` is the live Hopak move, if any. A finisher
+ * ignores the press, so the next press rolls again instead of looping it.
+ */
+export function pickSeries(
+  kick: ComboMove | null,
+  saberBusy: boolean,
+  roll: boolean,
+): 'saber' | 'kicks' | null {
+  if (kick) return kick.state === 'VAULT' || kick.next ? 'kicks' : null;
+  if (saberBusy) return 'saber';
+  return roll ? 'kicks' : 'saber';
+}
+
 export function createCombatAnimator(animator: MixerSurface): CombatAnimator {
   let id: ComboMoveId | null = null;
   let move: ComboMove | null = null;

@@ -37,7 +37,7 @@ import {
 import type { InputActions } from '../input/actions';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
-import { createCombatAnimator } from './CombatAnimator';
+import { createCombatAnimator, pickSeries } from './CombatAnimator';
 import { createCombatPhysics } from './CombatPhysics';
 import { pickHeroSpeed } from './heroSpeed';
 import { CANNON_BLEND_SEC, CANNON_LEAD_IN_SEC, cannonGait, createHeavyPose } from './heavyPose';
@@ -691,7 +691,13 @@ export async function createMainCharacter(
       if (frozen) {
         noteMeleeClip();
         if (input.consumeShove() && !dash.active()) {
-          melee.bufferPress();
+          if (combat.active()) {
+            if (pickSeries(combat.move(), false, false) === 'kicks') {
+              combat.press('attack');
+            }
+          } else {
+            melee.bufferPress();
+          }
         }
         return;
       }
@@ -863,8 +869,16 @@ export async function createMainCharacter(
       };
 
       if (input.consumeShove() && !dash.active()) {
-        if (!melee.active()) tryCommit();
-        else melee.bufferPress(stickNow.x, stickNow.z);
+        const series = pickSeries(
+          combat.move(),
+          melee.active() || melee.continuing(),
+          Math.random() < 0.5,
+        );
+        if (series === 'kicks') combat.press('attack');
+        else if (series === 'saber') {
+          if (!melee.active()) tryCommit();
+          else melee.bufferPress(stickNow.x, stickNow.z);
+        }
       }
       if (
         !melee.active() &&
@@ -958,7 +972,6 @@ export async function createMainCharacter(
       const airDashTick = loco.tickAirDash(dt);
       const airDashing = airDashTick.active;
 
-      if (input.consumeKick()) combat.press('attack');
       if (
         combat.state() === 'GROUND_COMBO' &&
         controller.computedGrounded() &&

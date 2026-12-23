@@ -6,6 +6,7 @@ import {
   type MeleeCycleClip,
   type MeleeCycleStep,
 } from '@peak/game-config';
+import type { HitWeight } from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import {
   contactPoint,
@@ -59,8 +60,12 @@ export type HeroMeleeTick = {
   enteredSettle: boolean;
 };
 
+const TIER_WEIGHTS: readonly HitWeight[] = ['light', 'medium', 'heavy'];
+
 export type HeroMelee = {
   clock: StrikeClock;
+  /** Tier of the beat now playing (0 = no rhythm bonus). */
+  rhythmTier: () => number;
   phase: () => StrikePhase;
   active: () => boolean;
   settling: () => boolean;
@@ -74,6 +79,8 @@ export type HeroMelee = {
   noteClipTime: (clipTime: number) => void;
   clipProgress: () => number;
   usesCombo: () => boolean;
+  /** A buffered press right now would extend the live saber string. */
+  continuing: () => boolean;
   tryBegin: (
     durationScale: number,
     brakeX: number,
@@ -203,8 +210,36 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   let stickHoldSec = 0;
   let branchesUsed = 0;
   let branchRejoin: MeleeCycleClip | null = null;
+  const rhythm = cycle.rhythm;
+  /** Tier the next chained beat earns, set by the last press. */
+  let chainTier = 0;
+  let pendingTier = 0;
+  let beatTier = 0;
 
   const usesCombo = (): boolean => !isHeavy();
+
+  /**
+   * Hit frame of the beat now playing: the middle of its active window, but
+   * never before the buffer opens (earlier presses are dropped, so the ring
+   * would ask for an impossible press).
+   */
+  const rhythmTargetSec = (step: MeleeCycleStep, scale: number): number => {
+    const windup = (step.windupMs / 1000) * scale;
+    const active = (step.activeMs / 1000) * scale;
+    const gate = (combo.bufferOpenAt * step.clipRecoverAt * scale) / step.clipTimeScale;
+    return Math.max(windup + active / 2, gate);
+  };
+
+  /** Seconds since this beat's windup started, from the clock phase. */
+  const beatElapsedSec = (step: MeleeCycleStep, scale: number): number => {
+    const windup = (step.windupMs / 1000) * scale;
+    const active = (step.activeMs / 1000) * scale;
+    const e = clock.elapsed();
+    const ph = clock.phase();
+    if (ph === 'windup') return e;
+    if (ph === 'active') return windup + e;
+    return windup + active + e;
+  };
 
   const stepById = (id: MeleeCycleClip): MeleeCycleStep | null =>
     cycle.hero1hSteps.find((step) => step.id === id) ?? null;
@@ -230,6 +265,9 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     lastEnded = null;
     branchesUsed = 0;
     branchRejoin = null;
+    chainTier = 0;
+    pendingTier = 0;
+    beatTier = 0;
   };
 
   const liveBeat = (): MeleeCycleStep | null => activeStep ?? lastEnded;
@@ -322,6 +360,8 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     liveLink = link;
     linkElapsed = 0;
     linkDuration = Math.max(1e-3, link.durationMs / 1000);
+    pendingTier = chainTier;
+    chainTier = 0;
     pendingClip = nextClip;
     pendingStick = stick;
     pendingScale = durationScale > 0 ? durationScale : 1;
@@ -360,6 +400,8 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     linking = false;
     liveLink = null;
     pendingClip = null;
+    beatTier = fromChain && usesCombo() ? pendingTier : 0;
+    pendingTier = 0;
     if (usesCombo()) {
       damageCount += 1;
       stringLive = true;
@@ -413,6 +455,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   };
 
   const finishSwing = (out: HeroMeleeTick): void => {
+    chainTier = 0;
     lastEnded = activeStep;
     const finisher =
       usesCombo() && lastEnded !== null && lastEnded.clip === graph.finisher;
@@ -472,6 +515,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     },
     clipProgress: () => clipProgress,
     usesCombo,
+    continuing: () => canContinue(),
     tryBegin: (durationScale, brakeX, brakeZ) =>
       begin(durationScale, brakeX, brakeZ, heldStick()),
     noteStick(stickX, stickZ, dt) {
@@ -495,6 +539,17 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
         clipProgress < combo.bufferOpenAt
       ) {
         return;
+      }
+      if (usesCombo() && clock.active() && activeStep) {
+        const off =
+          (beatElapsedSec(activeStep, swingScale) -
+            rhythmTargetSec(activeStep, swingScale)) *
+          1000;
+        // Last accepted press wins. An off-beat press still chains, with no tier.
+        chainTier =
+          Math.abs(off) <= rhythm.onBeatMs
+            ? Math.min(damageCount, rhythm.maxTier)
+            : 0;
       }
       bufferedStick = heldStick();
       clock.bufferPress(cycle.bufferMs);
@@ -744,9 +799,15 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
         maxDy: CONFIG.combat.meleeMaxDy,
       };
       const { units, props } = resolveSwingTargets(cone, targets);
+      const tierDamage = cycle.rhythm.tierDamage[beatTier] ?? 1;
       const damage =
-        CONFIG.combat.saberDamage * step.damageScale * weaponDamageScale;
-      const weight = step.weight!;
+        CONFIG.combat.saberDamage *
+        step.damageScale *
+        weaponDamageScale *
+        tierDamage;
+      // A rhythm tier floors the beat's weight: hit-stop and trauma escalate with it.
+      const authored = TIER_WEIGHTS.indexOf(step.weight!);
+      const weight = TIER_WEIGHTS[Math.max(authored, beatTier)]!;
       const applyHit = (target: Damageable): void => {
         if (!clock.claimHit(target)) return;
         missArmed = false;
@@ -789,6 +850,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     releaseClip(animator, fadeOut = 0.12) {
       animator.releaseFullBodyOneShot(fadeOut);
     },
+    rhythmTier: () => beatTier,
     reset() {
       clock.reset();
       cycleStep = -1;

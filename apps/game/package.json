@@ -10,6 +10,7 @@
     "build": "vite build",
     "check-types": "tsc --noEmit",
     "check-hopak": "node scripts/check-hopak.mjs",
+    "check-rhythm": "node scripts/check-rhythm.mjs",
     "check-chaos": "node scripts/check-chaos.mjs",
     "check-chips": "node scripts/check-chips.mjs",
     "check-rock": "node scripts/check-rock.mjs",

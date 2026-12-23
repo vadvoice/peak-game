@@ -404,6 +404,14 @@ export type MeleeCycleConfig = {
   resetSec: number;
   /** Remember one press this long while locked mid-swing (ms). */
   bufferMs: number;
+  /** Rhythm: a chain press within `onBeatMs` of the beat's hit earns the next beat a tier. */
+  rhythm: {
+    onBeatMs: number;
+    /** Highest tier. Tier 1 floors the beat at medium weight, tier 2 at heavy. */
+    maxTier: number;
+    /** Damage multiplier by tier; index 0 = off beat. */
+    tierDamage: readonly number[];
+  };
   /** Ease WASD speed to 0 at swing commit (ms). */
   plantMs: number;
   /** Step ease-out exponent (same family as dash.easeK). */

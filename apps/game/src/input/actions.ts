@@ -1,6 +1,6 @@
 import { CONFIG } from '@peak/game-config';
 
-/** Action map: Move, Sprint, Jump, Look, Zoom, Shove, Kick, Orders, Horn, Dash. */
+/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Horn, Dash. */
 
 export type MoveAxes = { x: number; z: number };
 
@@ -15,7 +15,6 @@ export class InputActions {
   zoomDelta = 0;
   private pointerLocked = false;
   private shovePressed = false;
-  private kickPressed = false;
   private jumpPressed = false;
   private orderFollowPressed = false;
   private orderHoldPressed = false;
@@ -100,19 +99,10 @@ export class InputActions {
     return this.keys.has('Space');
   }
 
-  /** Consumed once when LMB / F pressed this frame while locked (or F anytime). */
+  /** Consumed once when LMB / F pressed this frame while locked (or F anytime). Starts a saber or kick string. */
   consumeShove(): boolean {
     if (this.shovePressed) {
       this.shovePressed = false;
-      return true;
-    }
-    return false;
-  }
-
-  /** Hopak kick — RMB while locked, or Q anytime. */
-  consumeKick(): boolean {
-    if (this.kickPressed) {
-      this.kickPressed = false;
       return true;
     }
     return false;
@@ -169,7 +159,6 @@ export class InputActions {
     return (
       this.jumpPressed ||
       this.shovePressed ||
-      this.kickPressed ||
       this.interactPressed ||
       this.hornPressed ||
       this.orderFollowPressed ||
@@ -179,12 +168,11 @@ export class InputActions {
     );
   }
 
-  /** Non-consuming peek: jump, attack (LMB/F), kick, dash, horn, orders. Lab cannon interrupts. */
+  /** Non-consuming peek: jump, attack (LMB/F), dash, horn, orders. Lab cannon interrupts. */
   hasActionPress(): boolean {
     return (
       this.jumpPressed ||
       this.shovePressed ||
-      this.kickPressed ||
       this.hornPressed ||
       this.orderFollowPressed ||
       this.orderHoldPressed ||
@@ -275,7 +263,6 @@ export class InputActions {
       }
     }
     if (e.code === 'KeyF') this.shovePressed = true;
-    if (e.code === 'KeyQ') this.kickPressed = true;
     if (e.code === 'Digit1' || e.code === 'Numpad1') {
       this.orderFollowPressed = true;
     }
@@ -325,7 +312,6 @@ export class InputActions {
   private readonly onMouseDown = (e: MouseEvent): void => {
     if (!this.pointerLocked) return;
     if (e.button === 0) this.shovePressed = true;
-    if (e.button === 2) this.kickPressed = true;
   };
 
   private readonly onContextMenu = (e: MouseEvent): void => {
