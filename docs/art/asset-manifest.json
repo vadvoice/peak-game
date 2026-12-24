@@ -183,6 +183,20 @@
     "notes": "Main-hero Barbarian body. Warm-earth recolor at runtime; procedural sash/plume removed. Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
   },
   {
+    "id": "shipped-berserk-spirit",
+    "path": "apps/game/public/models/berserk/spirit.glb",
+    "role": "vfx-berserk-spirit",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Meshy image-to-3D draft (armored warrior, user-generated), cleaned by apps/game/scripts/spirit/meshy_cleanup.py in Blender 5.3 (weld, decimate, 6-colour recolour, mirror, degenerate dissolve, smooth by angle); weights transferred from KayKit Barbarian Rig_Medium",
+      "url": "https://www.meshy.ai",
+      "author": "Meshy (generator); cleanup and rig by the project"
+    },
+    "license": "Generator terms (Meshy account); KayKit Barbarian weights CC0-1.0",
+    "ai_generated": true,
+    "notes": "Berserk Susanoo-style half body (waist cut, no legs), one skinned mesh on Rig_Medium, 6 flat opaque materials, 4,768 tris, 11 weighted bones (arm chains re-aimed to the mesh arms; spine, chest and head fitted by translation). Runtime: feel/berserkSpirit.ts plays arm-only clips retargeted to the spirit rest pose (idle + bare-hand attacks). Scale COMBAT_TUNING.berserkSpirit.scaleMul. Raw draft: refs/assets/characters/meshy-berserk-spirit/ (gitignored). Host playtest pending: strike realism, arm stretch."
+  },
+  {
     "id": "shipped-ally-knight",
     "path": "apps/game/public/models/characters/Knight.glb",
     "role": "character-ally",

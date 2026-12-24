@@ -118,7 +118,7 @@ export type HeroMelee = {
     targets: readonly Damageable[],
     events: CombatEvents,
     weaponDamageScale: number,
-  ) => void;
+  ) => number;
   playSwing: (animator: CharacterAnimator, began: HeroMeleeBegin) => void;
   releaseClip: (animator: CharacterAnimator, fadeOut?: number) => void;
   reset: () => void;
@@ -788,6 +788,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       weaponDamageScale,
     ) {
       const step = activeStep!;
+      let landed = 0;
       const cone = {
         x: origin.x,
         y: origin.y,
@@ -820,6 +821,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
           stagger: true,
           reaction: COMBAT_TUNING.saber[weight],
         });
+        if (result.hit) landed += 1;
         emitMeleeOutcome(
           events,
           'mainCharacter',
@@ -837,6 +839,7 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       };
       for (const target of units) applyHit(target);
       for (const prop of props) applyHit(prop);
+      return landed;
     },
     playSwing(animator, began) {
       animator.playFull(began.clip, {

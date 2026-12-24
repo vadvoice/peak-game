@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import { createAttackTokens } from '../../ai/enemyBrain';
 import { resumeAudio } from '../../audio/context';
 import { preloadHostileSfx } from '../../audio/hostileSfx';
@@ -36,6 +36,10 @@ import { createDummiesAt, syncDummies, updateDummies } from '../../world/dummies
 import { capsuleCenterYFromHeightfield } from '../../world/landform';
 import type { ArenaLayout } from '../config';
 import { createFlatArenaGround } from '../shared/flatGround';
+import { createBerserkAura } from '../../feel/berserkAura';
+import { createBerserkSpirit } from '../../feel/berserkSpirit';
+import { createBerserkWeapon } from '../../feel/berserkWeapon';
+import { createBerserkMeter } from '../../ui/berserkMeter';
 import { installArenaChrome } from './installChrome';
 import { primeArenaHostiles, respawnArenaHostiles } from './primeHostiles';
 
@@ -99,6 +103,28 @@ export async function bootHeroMeleeArena(
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
   const bladeSmear = createBladeSmear(scene);
+  // Flat pad at y = 0 (createFlatArenaGround), so a constant sampler seats the planted saber.
+  const berserkBlade = mainCharacter.weaponBlade();
+  const berserkSocket = mainCharacter.mesh.getObjectByName('handslotr') ?? null;
+  const berserkWeapon =
+    berserkBlade && berserkSocket
+      ? createBerserkWeapon({
+          weapon: berserkBlade.weapon,
+          blade: berserkBlade,
+          socket: berserkSocket,
+          scene,
+          sampler: { sampleHeight: () => 0 },
+        })
+      : null;
+  const berserkAura = createBerserkAura({ hero: mainCharacter.mesh });
+  // A missing spirit GLB must not kill the arena boot; the spirit is a visual extra.
+  const berserkSpirit = await createBerserkSpirit({ scene, hero: mainCharacter }).catch(
+    (err: unknown) => {
+      console.warn('[berserk] spirit disabled:', err);
+      return { update: () => {}, dispose: () => {} };
+    },
+  );
+  let prevBerserkPhase = mainCharacter.berserk.phase;
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
@@ -106,6 +132,7 @@ export async function bootHeroMeleeArena(
 
   const combatText = new CombatTextSystem(app);
   const hpHud = createCombatHud(app);
+  const berserkMeter = createBerserkMeter(app);
   hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
@@ -170,6 +197,16 @@ export async function bootHeroMeleeArena(
   window.addEventListener('keydown', onKeydown);
 
   actionBar.setOrder('none');
+
+  if (import.meta.env.DEV) {
+    (window as unknown as { __arenaBerserk?: unknown }).__arenaBerserk = {
+      fill: () => mainCharacter.berserk.devFillMeter(),
+      phase: () => mainCharacter.berserk.phase,
+      meter: () => mainCharacter.berserk.meter,
+      drawCalls: () => renderer.info.render.calls,
+      move: () => mainCharacter.combatMoveId(),
+    };
+  }
 
   const loop = (): void => {
     requestAnimationFrame(loop);
@@ -263,7 +300,26 @@ export async function bootHeroMeleeArena(
       enemy.animator.update(froze ? 0 : dt, froze ? 0 : enemy.horizontalSpeed);
     }
 
+    const berserkPhase = mainCharacter.berserk.phase;
+    if (berserkWeapon) {
+      if (prevBerserkPhase === 'armed' && berserkPhase === 'planting') {
+        const at = mainCharacter.berserk.plantedAt();
+        if (at) berserkWeapon.plant(at.x, at.z, mainCharacter.yaw());
+      } else if (prevBerserkPhase !== 'recalling' && berserkPhase === 'recalling') {
+        berserkWeapon.recall();
+      } else if (berserkPhase === 'armed' && prevBerserkPhase !== 'armed') {
+        // Recall finished or respawn: snap the saber back to the hand.
+        berserkWeapon.dispose();
+      }
+      berserkWeapon.update(dt);
+    }
+    prevBerserkPhase = berserkPhase;
+    berserkAura.setActive(mainCharacter.berserk.active());
+    berserkAura.update(dt);
+
     mainCharacter.syncMesh();
+    // After syncMesh, not beside berserkAura: the spirit samples the hero's final pose and position.
+    berserkSpirit.update(dt);
     syncDummies(dummies);
     for (const enemy of hostiles) enemy.syncMesh();
     combatJuice.update(dt, mainCharacter.strikeBlade(), hostiles);
@@ -280,6 +336,12 @@ export async function bootHeroMeleeArena(
     });
     combatText.update(dt, camera);
     hpHud.render(camera);
+    berserkMeter.render({
+      phase: mainCharacter.berserk.phase,
+      meter: mainCharacter.berserk.meter,
+      meterMax: COMBAT_TUNING.berserk.meterMax,
+      planted: mainCharacter.berserk.plantedAt() !== null,
+    });
     syncSun(sun, target);
     atmosphere.update(dt);
     composer.setSunScreenRays(
