@@ -21,6 +21,7 @@ export class InputActions {
   private orderChargePressed = false;
   private orderClearPressed = false;
   private hornPressed = false;
+  private berserkPressed = false;
   private interactPressed = false;
   private debugScaleRulerPressed = false;
   private debugPhysicsPressed = false;
@@ -136,6 +137,15 @@ export class InputActions {
   consumeOrderClear(): boolean {
     if (this.orderClearPressed) {
       this.orderClearPressed = false;
+      return true;
+    }
+    return false;
+  }
+
+  /** Edge-consumed Q: plant the saber, or recall it. */
+  consumeBerserk(): boolean {
+    if (this.berserkPressed) {
+      this.berserkPressed = false;
       return true;
     }
     return false;
@@ -277,6 +287,7 @@ export class InputActions {
       e.preventDefault();
     }
     if (e.code === 'KeyR') this.hornPressed = true;
+    if (e.code === 'KeyQ' && !e.repeat) this.berserkPressed = true;
     if (e.code === 'KeyE') this.interactPressed = true;
     if (e.code === 'Backquote') {
       if (e.shiftKey) this.debugPhysicsPressed = true;

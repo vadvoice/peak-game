@@ -20,7 +20,9 @@ export type ComboMoveId =
   | 'airKick'
   | 'airSpinKick'
   | 'airSlam'
-  | 'vault';
+  | 'vault'
+  | 'berserkJab'
+  | 'berserkSpin';
 
 /** Verb keys of the KayKit clips in `CharacterClips`. */
 export type ComboClip = 'kick' | 'spinning2h' | 'chop' | 'dodgeForward';
@@ -147,6 +149,43 @@ export const COMBAT_TUNING = {
   bufferSec: 0.15,
   /** Normalized progress where a buffered press cancels into the next move. */
   cancelWindow: { from: 0.55, to: 0.85 },
+  /** Berserk: plant the saber, fight bare-handed. See docs/design/berserk-slice.md. */
+  berserk: {
+    meterMax: 100,
+    hitGain: 10,
+    plantSec: 0.5,
+    recallSec: 0.35,
+    recallRadiusM: 3,
+    /** Distance ahead of the hero where the saber is planted (m). */
+    plantForwardM: 0.8,
+    durationSec: 12,
+    damageMul: 1.6,
+    speedMul: 1.15,
+    auraFadeSec: 0.25,
+  },
+  /** Berserk spirit: half-body Susanoo with its own mixer and attack clips (feel/berserkSpirit.ts). */
+  berserkSpirit: {
+    /** Uniform scale about the hero's feet. */
+    scaleMul: 4,
+    /** How far the spirit sits from the feet along the facing vector (m); from the follow cam this is behind the hero. */
+    backOffsetM: 0.4,
+    /** Blend between idle and a bare-hand attack clip (s). */
+    crossFadeSec: 0.12,
+    /** Share of the spirit's height that fades out at the waist (0..1). */
+    ghostFadeFrac: 0.35,
+    /** Flame flicker on the rim, as a fraction of the rim alpha (0 = off). */
+    flameWobble: 0.2,
+    /** Sink below the ground at the start of planting, rising to 0 (m). */
+    riseDropM: 1,
+    /** Fade in during planting (s). */
+    riseSec: 0.35,
+    /** Fade out after recall (s). */
+    fadeSec: 0.3,
+    /** Interior alpha ceiling (uStrength on the shared shader). */
+    opacity: 0.6,
+    /** Raise the whole spirit above the feet so the arms clear the ground (m). */
+    liftM: 0.3,
+  },
   /** Overlap blend into every move / back to locomotion. */
   blendSec: 0.08,
   exitBlendSec: 0.1,
@@ -432,6 +471,49 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     },
     stunt: { axis: 'roll', turns: 1, from: 0.08, to: 0.54, liftM: 0.45 },
   },
+  berserkJab: {
+    state: 'GROUND_COMBO',
+    clip: 'chop',
+    startAt: 0,
+    endAt: 0.8,
+    anticipationEnd: 0.25,
+    strikeEnd: 0.5,
+    timeScale: { windup: 1.8, strike: 2.2, recovery: 1.8 },
+    lungeM: 0.5,
+    next: 'berserkSpin',
+    hit: {
+      weight: 'light',
+      activeWindow: [0.3, 0.5],
+      damage: 12,
+      hitstunSec: 0.3,
+      knockback: 2,
+      launchVy: 0,
+      reachM: 0.8,
+      radiusM: 0.7,
+      arcDot: 0.2,
+    },
+  },
+  berserkSpin: {
+    state: 'GROUND_COMBO',
+    clip: 'spinning2h',
+    startAt: 0,
+    endAt: 1.2,
+    anticipationEnd: 0.1,
+    strikeEnd: 0.55,
+    timeScale: { windup: 1.4, strike: 2.2, recovery: 2.4 },
+    lungeM: 0.8,
+    hit: {
+      weight: 'medium',
+      activeWindow: [0.12, 0.54],
+      damage: 18,
+      hitstunSec: 0.45,
+      knockback: 4.5,
+      launchVy: 0,
+      reachM: 0,
+      radiusM: 1.3,
+      arcDot: -1,
+    },
+  },
   launcher: {
     state: 'LAUNCHER',
     clip: 'kick',
@@ -571,6 +653,16 @@ export function assertComboMoves(): void {
   const { from, to } = COMBAT_TUNING.cancelWindow;
   if (!(from > 0 && from < to && to <= 1)) {
     throw new Error('COMBAT_TUNING.cancelWindow must be ordered inside 0..1');
+  }
+  const b = COMBAT_TUNING.berserk;
+  const positive = [b.meterMax, b.hitGain, b.plantSec, b.recallSec, b.recallRadiusM, b.plantForwardM, b.durationSec, b.damageMul, b.speedMul, b.auraFadeSec];
+  if (!positive.every((v) => v > 0)) {
+    throw new Error('COMBAT_TUNING.berserk: every value must be > 0');
+  }
+  const s = COMBAT_TUNING.berserkSpirit;
+  const spiritPositive = [s.scaleMul, s.crossFadeSec, s.riseSec, s.fadeSec, s.opacity, s.ghostFadeFrac];
+  if (!spiritPositive.every((v) => v > 0) || !(s.backOffsetM >= 0 && s.riseDropM >= 0 && s.liftM >= 0 && s.opacity <= 1 && s.ghostFadeFrac <= 1 && s.flameWobble >= 0)) {
+    throw new Error('COMBAT_TUNING.berserkSpirit: scale, crossFade, rise, fade, opacity > 0; back offset, drop and lift >= 0; opacity <= 1');
   }
   for (const [id, m] of Object.entries(COMBO_MOVES)) {
     const ordered =

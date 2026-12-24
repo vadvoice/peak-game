@@ -3,7 +3,13 @@ import type { ComboMove } from '@peak/game-config';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { CombatEvents } from './events';
-import { contactPoint, emitMeleeOutcome, type Damageable } from './melee';
+import { CONFIG } from '@peak/game-config';
+import {
+  contactPoint,
+  emitMeleeOutcome,
+  resolveSwingTargets,
+  type Damageable,
+} from './melee';
 
 /** Active-window hits for hopak moves, against live Rapier colliders. */
 export type CombatSystem = {
@@ -26,7 +32,7 @@ export type CombatSystem = {
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 /** Closer than this the bearing is noise, so the arc test is skipped. */
 const POINT_BLANK_M = 0.35;
-/** Hostiles and practice dummies share this layer. Props stay saber-only. */
+/** Hostiles and practice dummies share this layer. Props are found by geometry, as the saber finds them. */
 const HIT_GROUPS = groups(Layers.PLAYER, Layers.DUMMY);
 
 export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
@@ -34,6 +40,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
   const sphere = new RAPIER.Ball(1);
   const centre = { x: 0, y: 0, z: 0 };
   const hitEntityIds = new Set<number>();
+  const hitProps = new Set<Damageable>();
   const touching = new Set<number>();
   const collect = (collider: RAPIER.Collider): boolean => {
     touching.add(collider.handle);
@@ -43,6 +50,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
   return {
     beginSwing() {
       hitEntityIds.clear();
+      hitProps.clear();
     },
     sweep(move, prevU, u, x, y, z, yaw, targets, events) {
       const hit = move.hit;
@@ -65,8 +73,6 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
         undefined,
         HIT_GROUPS,
       );
-      if (touching.size === 0) return 0;
-
       let landed = 0;
       for (const target of targets) {
         const id = target.collider?.handle;
@@ -97,6 +103,53 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
           events,
           'mainCharacter',
           target,
+          contact,
+          dirX,
+          dirZ,
+          result,
+          false,
+          'hero',
+          hit.weight,
+          move.state !== 'GROUND_COMBO',
+        );
+      }
+      // Breakable props have no reliable collider to match, so find them by
+      // geometry, the same query the saber uses.
+      const props = resolveSwingTargets(
+        {
+          x,
+          y,
+          z,
+          facingX: fx,
+          facingZ: fz,
+          range: hit.reachM + hit.radiusM,
+          coneDot: hit.arcDot,
+          maxDy: CONFIG.combat.meleeMaxDy,
+        },
+        targets,
+      ).props;
+      for (const prop of props) {
+        if (hitProps.has(prop)) continue;
+        hitProps.add(prop);
+        const p = prop.position();
+        const dist = Math.hypot(p.x - x, p.z - z);
+        const dirX = dist > 1e-3 ? (p.x - x) / dist : fx;
+        const dirZ = dist > 1e-3 ? (p.z - z) / dist : fz;
+        const contact = contactPoint(prop, { x, y, z });
+        const result = prop.takeHit({
+          damage: hit.damage,
+          dirX,
+          dirZ,
+          impulse: CONFIG.physics.shoveImpulse,
+          stagger: true,
+          reaction: hit,
+        });
+        if (!result.hit) continue;
+        landed += 1;
+        emitMeleeOutcome(
+          events,
+          'mainCharacter',
+          prop,
           contact,
           dirX,
           dirZ,

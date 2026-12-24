@@ -49,7 +49,19 @@ export type CombatAnimator = {
   noteLanded: () => boolean;
   /** Drop the move and buffer. The caller owns whatever plays next. */
   cancel: () => void;
+  /** Berserk on: F starts the bare-hand series and no saber / air kicks. */
+  setBerserk: (on: boolean) => void;
 };
+
+const BARE_IDS: ReadonlySet<ComboMoveId> = new Set<ComboMoveId>([
+  'berserkJab',
+  'berserkSpin',
+]);
+
+/** Bare-hand series (berserk). Its moves never fall through to kicks. */
+export function isBareMove(id: ComboMoveId | null): boolean {
+  return id !== null && BARE_IDS.has(id);
+}
 
 const PRIORITY: Record<CombatAction, number> = { attack: 1, jump: 2, dodge: 3 };
 
@@ -79,7 +91,9 @@ export function pickSeries(
   kick: ComboMove | null,
   saberBusy: boolean,
   roll: boolean,
-): 'saber' | 'kicks' | null {
+  berserk = false,
+): 'saber' | 'kicks' | 'berserk' | null {
+  if (berserk) return 'berserk';
   if (kick) return kick.state === 'VAULT' || kick.next ? 'kicks' : null;
   if (saberBusy) return 'saber';
   return roll ? 'kicks' : 'saber';
@@ -95,6 +109,7 @@ export function createCombatAnimator(animator: MixerSurface): CombatAnimator {
   let airOpenerSpent = false;
   let airVaultSpent = false;
   let altKick = false;
+  let berserk = false;
   const out: CombatTick = { began: null, strikeBegan: false, ended: false };
 
   const resolve = (
@@ -106,13 +121,16 @@ export function createCombatAnimator(animator: MixerSurface): CombatAnimator {
       return airborne && airVaultSpent ? null : 'vault';
     }
     if (action === 'jump') {
-      return move?.state === 'GROUND_COMBO' && !airborne ? 'launcher' : null;
+      return move?.state === 'GROUND_COMBO' && !airborne && !isBareMove(id)
+        ? 'launcher'
+        : null;
     }
     if (move && move.state !== 'VAULT') {
       if (!move.next) return null;
       const nextIsAir = COMBO_MOVES[move.next].state === 'AIR_COMBO';
       if (nextIsAir === airborne) return move.next;
     }
+    if (berserk) return airborne ? null : 'berserkJab';
     if (!airborne) return 'hopakKick';
     return airOpenerSpent ? 'airSlam' : 'airKick';
   };
@@ -236,6 +254,9 @@ export function createCombatAnimator(animator: MixerSurface): CombatAnimator {
       clear();
       buffered = null;
       bufferLeft = 0;
+    },
+    setBerserk(on) {
+      berserk = on;
     },
   };
 }

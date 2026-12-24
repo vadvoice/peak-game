@@ -13,16 +13,13 @@
  *
  * Usage: node scripts/play-cannon.mjs
  */
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { homedir, tmpdir } from 'node:os';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Cdp, connectPage, freePort, launchChrome, sleep, startVite, waitHttp } from './lib/cdp.mjs';
 
 const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = '/tmp/cannon-shots';
-const CACHE = join(homedir(), 'Library/Caches/ms-playwright');
 const WIN_W = 1280;
 const WIN_H = 800;
 const TOTAL_MS = 300000;
@@ -35,8 +32,6 @@ const REAR_OFFSET_M = 1.5;
 const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, Space: 32 };
 const KEY = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyE: 'e', Space: ' ' };
 const STEER_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const TXT = {
   grip: 'W push · S pull · A/D turn · E let go',
@@ -55,66 +50,6 @@ const consoleErrors = [];
 let shotIndex = 0;
 let cdp;
 let deadline = 0;
-
-function freePort() {
-  return new Promise((res, rej) => {
-    const s = createServer();
-    s.unref();
-    s.on('error', rej);
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => res(port));
-    });
-  });
-}
-
-async function waitHttp(url, timeoutMs, check = () => true) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    try {
-      const r = await fetch(url);
-      if (r.ok && check(await r.text())) return;
-    } catch {
-      /* not up yet */
-    }
-    await sleep(300);
-  }
-  throw new Error(`timeout waiting for ${url}`);
-}
-
-class Cdp {
-  constructor(url) {
-    this.id = 0;
-    this.pending = new Map();
-    this.listeners = [];
-    this.ws = new WebSocket(url);
-    this.ready = new Promise((res, rej) => {
-      this.ws.onopen = res;
-      this.ws.onerror = () => rej(new Error('CDP websocket error'));
-    });
-    this.ws.onmessage = (ev) => {
-      const m = JSON.parse(typeof ev.data === 'string' ? ev.data : String(ev.data));
-      if (m.id && this.pending.has(m.id)) {
-        const { res, rej } = this.pending.get(m.id);
-        this.pending.delete(m.id);
-        if (m.error) rej(new Error(`${m.error.message}`));
-        else res(m.result);
-      } else if (m.method) {
-        for (const l of this.listeners) l(m);
-      }
-    };
-  }
-
-  send(method, params = {}) {
-    const id = ++this.id;
-    this.ws.send(JSON.stringify({ id, method, params }));
-    return new Promise((res, rej) => this.pending.set(id, { res, rej }));
-  }
-
-  on(fn) {
-    this.listeners.push(fn);
-  }
-}
 
 async function evalJs(expression, awaitPromise = false) {
   const r = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
@@ -289,47 +224,13 @@ async function main() {
   const viteHttp = await freePort();
   const chromeDebug = await freePort();
 
-  const vite = spawn(join(GAME_DIR, 'node_modules/.bin/vite'), ['--port', String(viteHttp), '--strictPort'], {
-    cwd: GAME_DIR,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  vite.stdout.on('data', () => {});
-  vite.stderr.on('data', () => {});
-
-  const shellDir = readdirSync(join(CACHE, 'chromium_headless_shell-1247')).find((d) =>
-    d.startsWith('chrome-headless-shell-mac'),
-  );
-  const chromeBin = join(CACHE, 'chromium_headless_shell-1247', shellDir, 'chrome-headless-shell');
-  if (!existsSync(chromeBin)) throw new Error(`missing browser at ${chromeBin}`);
-
-  const profile = mkdtempSync(join(tmpdir(), 'cannon-profile-'));
-  const chrome = spawn(
-    chromeBin,
-    [
-      '--headless',
-      '--no-sandbox',
-      `--remote-debugging-port=${chromeDebug}`,
-      `--user-data-dir=${profile}`,
-      `--window-size=${WIN_W},${WIN_H}`,
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
-      '--no-first-run',
-      '--mute-audio',
-      'about:blank',
-    ],
-    { stdio: 'ignore' },
-  );
+  const vite = startVite(GAME_DIR, viteHttp);
+  const { proc: chrome, profile } = launchChrome({ port: chromeDebug, winW: WIN_W, winH: WIN_H });
 
   let exitCode = 0;
   try {
     await waitHttp(`http://localhost:${viteHttp}/lab.html`, 90000, (t) => t.length > 0);
-    await waitHttp(`http://127.0.0.1:${chromeDebug}/json/version`, 30000);
-    const targets = await (await fetch(`http://127.0.0.1:${chromeDebug}/json/list`)).json();
-    const page = targets.find((t) => t.type === 'page');
-    if (!page) throw new Error('no page target');
-
-    cdp = new Cdp(page.webSocketDebuggerUrl);
-    await cdp.ready;
+    cdp = await connectPage(chromeDebug);
     cdp.on((m) => {
       if (m.method === 'Runtime.exceptionThrown') {
         const d = m.params.exceptionDetails;

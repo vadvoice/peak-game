@@ -6,6 +6,7 @@ import {
   type CombatContext,
   type CombatHealth,
   type CombatState,
+  type ComboMoveId,
   type GroundForce,
   type HeroGestureKind,
   type MeleeCycleStep,
@@ -37,7 +38,23 @@ import {
 import type { InputActions } from '../input/actions';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
-import { createCombatAnimator, pickSeries } from './CombatAnimator';
+import { createCombatAnimator, isBareMove, pickSeries } from './CombatAnimator';
+import {
+  addHitGain,
+  berserkMove,
+  canPlant,
+  canRecall,
+  createBerserkState,
+  damageMul,
+  interruptPlant,
+  isBerserk,
+  speedMul,
+  startPlant,
+  startRecall,
+  tickBerserk,
+  type BerserkPhase,
+  type BerserkState,
+} from './berserkState';
 import { createCombatPhysics } from './CombatPhysics';
 import { pickHeroSpeed } from './heroSpeed';
 import { CANNON_BLEND_SEC, CANNON_LEAD_IN_SEC, cannonGait, createHeavyPose } from './heavyPose';
@@ -110,7 +127,29 @@ const _handA = new THREE.Vector3();
 const _handB = new THREE.Vector3();
 const _handMid = new THREE.Vector3();
 
+/** Berserk view for the aura, weapon and HUD. Logic lives in `berserkState.ts`. */
+export type BerserkView = {
+  readonly phase: BerserkPhase;
+  readonly meter: number;
+  /** True while unarmed: bare hands, aura, multipliers. */
+  active: () => boolean;
+  /** Outgoing damage multiplier (1 when not berserk). */
+  damageMul: () => number;
+  /** Locomotion speed multiplier (1 when not berserk). */
+  speedMul: () => number;
+  /** World xz where the saber was planted, or null. Caller may override. */
+  plantedAt: () => { x: number; z: number } | null;
+  setPlantedAt: (p: { x: number; z: number } | null) => void;
+  /** Same guards as Q. False when refused. */
+  requestPlant: () => boolean;
+  requestRecall: () => boolean;
+  /** DEV hook: set the meter to full (armed only is enforced by the caller's Q path). */
+  devFillMeter: () => void;
+};
+
 export type MainCharacter = Damageable & CombatHealth & {
+  /** Plant the saber / fight bare-handed / recall. */
+  berserk: BerserkView;
   mesh: THREE.Group;
   visualRoot: THREE.Group;
   body: RAPIER.RigidBody;
@@ -167,6 +206,8 @@ export type MainCharacter = Damageable & CombatHealth & {
   meleeStepId: () => MeleeCycleStepId | null;
   /** Hopak kick machine (`IDLE` when no kick / vault is live). */
   combatState: () => CombatState;
+  /** Live bare-hand / kick move id, null when idle. Berserk spirit mirrors attacks from it. */
+  combatMoveId: () => ComboMoveId | null;
   /** Limb or blade a kick swings, from late windup to its last hit frame. */
   strikeBlade: () => WeaponBlade | null;
   /**
@@ -358,6 +399,8 @@ export async function createMainCharacter(
   /** Regenerated HP not yet shown as a number. */
   let healShown = 0;
   const dash = createHeroDash();
+  let berserkState: BerserkState = createBerserkState();
+  let plantedAt: { x: number; z: number } | null = null;
   const jump = createHeroJump();
   const melee = createHeroMelee(() => weaponKind === 'heavy');
   const command = createHeroCommandVerb();
@@ -555,6 +598,63 @@ export async function createMainCharacter(
     melee.noteClipTime(animator.fullClipTime());
   };
 
+  /** Q guard shared by the input edge and `berserk.requestPlant`. */
+  const busyForPlant = (): boolean =>
+    dash.active() ||
+    jump.blocksMove() ||
+    melee.active() ||
+    melee.continuing() ||
+    command.active() ||
+    combat.active() ||
+    hitstun > 0;
+  const distToPlanted = (): number | null => {
+    if (!plantedAt) return null;
+    const t = body.translation();
+    return Math.hypot(t.x - plantedAt.x, t.z - plantedAt.z);
+  };
+  const requestPlant = (): boolean => {
+    if (!canPlant(berserkState, controller.computedGrounded(), busyForPlant())) {
+      return false;
+    }
+    berserkState = startPlant(berserkState);
+    const t = body.translation();
+    const f = facing();
+    const d = COMBAT_TUNING.berserk.plantForwardM;
+    plantedAt = { x: t.x + f.x * d, z: t.z + f.z * d };
+    // Overhead slam, stretched to the plant window so the saber lands with the clip's peak.
+    animator.playFull('chop', {
+      fadeIn: 0.05,
+      fadeOut: 0.12,
+      timeScale: clips.chop.duration / COMBAT_TUNING.berserk.plantSec,
+    });
+    return true;
+  };
+  const requestRecall = (): boolean => {
+    if (!canRecall(berserkState, distToPlanted())) return false;
+    berserkState = startRecall(berserkState);
+    return true;
+  };
+  const berserkView: BerserkView = {
+    get phase() {
+      return berserkState.phase;
+    },
+    get meter() {
+      return berserkState.meter;
+    },
+    active: () => isBerserk(berserkState),
+    damageMul: () => damageMul(berserkState),
+    speedMul: () => speedMul(berserkState),
+    plantedAt: () => plantedAt,
+    setPlantedAt(p) {
+      plantedAt = p ? { x: p.x, z: p.z } : null;
+    },
+    requestPlant,
+    requestRecall,
+    devFillMeter() {
+      berserkState = { ...berserkState, meter: COMBAT_TUNING.berserk.meterMax };
+    },
+  };
+
   const mainCharacter: MainCharacter = {
     team: 'party',
     isMainCharacter: true,
@@ -607,6 +707,7 @@ export async function createMainCharacter(
     locoFeel: () => loco.sample(),
     flashMaterials,
     position: () => body.translation(),
+    berserk: berserkView,
     takeHit(hit: MeleeHit): HitResult {
       const dashIFrames =
         dash.phase() === 'windup' || dash.phase() === 'burst';
@@ -640,11 +741,15 @@ export async function createMainCharacter(
         combo.reset();
         command.interrupt(true);
         resetCombat();
+        berserkState = createBerserkState();
+        plantedAt = null;
         motion.setDashOverlay('idle');
         const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
         animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
         return { hit: true, killed: true, damage: hit.damage };
       }
+      if (berserkState.phase === 'planting') plantedAt = null;
+      berserkState = interruptPlant(berserkState);
       if (dash.active()) {
         dash.interrupt();
         motion.setDashOverlay('idle');
@@ -691,7 +796,9 @@ export async function createMainCharacter(
       if (frozen) {
         noteMeleeClip();
         if (input.consumeShove() && !dash.active()) {
-          if (combat.active()) {
+          if (isBerserk(berserkState)) {
+            combat.press('attack');
+          } else if (combat.active()) {
             if (pickSeries(combat.move(), false, false) === 'kicks') {
               combat.press('attack');
             }
@@ -718,6 +825,8 @@ export async function createMainCharacter(
 
       noteMeleeClip();
 
+      // Read Q before any early return so a press during sit/stand-up is dropped, not kept stale.
+      const berserkEdge = input.consumeBerserk();
       if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) {
         horizontalSpeed = 0;
         locoLocalX = 0;
@@ -732,6 +841,13 @@ export async function createMainCharacter(
       sinceHurt += dt;
       melee.tickIdle(dt);
       dash.tickIdle(dt);
+      berserkState = tickBerserk(berserkState, dt);
+      if (berserkEdge) {
+        if (berserkState.phase === 'unarmed') requestRecall();
+        else requestPlant();
+      }
+      combat.setBerserk(isBerserk(berserkState));
+      const berserkPlanting = berserkState.phase === 'planting';
 
       // Decay knockback (walls still block via character controller).
       const knockDecay = Math.exp(-8 * dt);
@@ -868,13 +984,14 @@ export async function createMainCharacter(
         if (began) commitSwing(began, hostiles, events, stickYaw);
       };
 
-      if (input.consumeShove() && !dash.active()) {
+      if (input.consumeShove() && !dash.active() && !berserkPlanting) {
         const series = pickSeries(
           combat.move(),
           melee.active() || melee.continuing(),
           Math.random() < 0.5,
+          isBerserk(berserkState),
         );
-        if (series === 'kicks') combat.press('attack');
+        if (series === 'kicks' || series === 'berserk') combat.press('attack');
         else if (series === 'saber') {
           if (!melee.active()) tryCommit();
           else melee.bufferPress(stickNow.x, stickNow.z);
@@ -918,14 +1035,15 @@ export async function createMainCharacter(
       if (meleeTick.hitWindow) {
         const tHit = body.translation();
         const fHit = facing();
-        melee.resolveHits(
+        const landedSaber = melee.resolveHits(
           tHit,
           fHit.x,
           fHit.z,
           hostiles,
           events,
-          weaponDamageScale,
+          weaponDamageScale * damageMul(berserkState),
         );
+        berserkState = addHitGain(berserkState, landedSaber);
       }
       if (meleeTick.linkBegin) {
         commitLink(meleeTick.linkBegin);
@@ -1027,7 +1145,9 @@ export async function createMainCharacter(
       if (hopak) {
         const at = body.translation();
         const landed = combatSystem.sweep(
-          hopak,
+          isBerserk(berserkState) && isBareMove(combat.moveId())
+            ? berserkMove(hopak)
+            : hopak,
           combat.prevProgress(),
           hopakU,
           at.x,
@@ -1037,6 +1157,7 @@ export async function createMainCharacter(
           hostiles,
           events,
         );
+        berserkState = addHitGain(berserkState, landed);
         if (landed > 0 && hopak.hit?.stall) {
           combatPhysics.stall();
           verticalVelocity = combatPhysics.hoverEntryVy(verticalVelocity);
@@ -1054,16 +1175,18 @@ export async function createMainCharacter(
         jumpPlanted ||
         meleePlanted ||
         commandPlanted ||
+        berserkPlanting ||
         hitstun > 0 ||
         hopak || drive
           ? { x: 0, z: 0 }
           : input.getMove();
-      const speed = pickHeroSpeed(
-        input.sprint,
-        speedScale,
-        CONFIG.player.sprintSpeed,
-        CONFIG.player.walkSpeed,
-      );
+      const speed =
+        pickHeroSpeed(
+          input.sprint,
+          speedScale,
+          CONFIG.player.sprintSpeed,
+          CONFIG.player.walkSpeed,
+        ) * speedMul(berserkState);
 
       forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
@@ -1536,10 +1659,13 @@ export async function createMainCharacter(
     meleePhase: () => melee.phase(),
     meleeStepId: () => melee.currentStep()?.id ?? null,
     combatState: () => combat.state(),
+    combatMoveId: () => combat.moveId(),
     strikeBlade: () => {
       const move = combat.move();
       const u = combat.progress();
       if (downed || !move?.hit) return null;
+      // Bare-hand strikes have no blade to trail; the spirit carries the arms.
+      if (isBareMove(combat.moveId())) return null;
       // The limb whips in before it can connect; trail that part too.
       if (u < move.anticipationEnd * 0.6 || u > move.hit.activeWindow[1]) {
         return null;
@@ -1682,6 +1808,8 @@ export async function createMainCharacter(
       );
     },
     respawn(spawnPos) {
+      berserkState = createBerserkState();
+      plantedAt = null;
       hp = maxHp;
       healShown = 0;
       alive = true;

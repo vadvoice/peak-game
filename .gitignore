@@ -93,3 +93,6 @@ logs/
 
 # --- Audio sourcing scratch (agent working notes) ---
 apps/game/scripts/_audio_scratch/
+
+# --- Local Meshy downloads (27 MB each; not for the repo) ---
+refs/assets/Meshy_AI_*/
