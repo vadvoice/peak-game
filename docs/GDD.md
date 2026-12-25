@@ -42,4 +42,4 @@ Status words: **done** (shipped, stable) · **playable** (works, tuning or accep
 | World-gen land / AP / path / ecology contract | designed (generator later) | [world-gen](architecture/world-gen-contract.md) |
 | Settlement build rules (road → entry → khutir lots) | designed (generator later) | [settlements](architecture/settlement-build-rules.md) |
 | Open-world regions / chunk streaming / minimap | idea (after 3a) | [regions](architecture/open-world-regions.md) |
-| Multiplayer (Colyseus, future `apps/api`) | idea (after single-player fun) | [future-multiplayer](architecture/future-multiplayer.md) |
+| Co-op multiplayer (Colyseus, `apps/api`) | arena spike: heroes see each other; no shared combat | [future-multiplayer](architecture/future-multiplayer.md) |

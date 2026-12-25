@@ -14,7 +14,9 @@
 | UI fonts | **Arsenal SC** primary + **Monomakh** accents (`refs/fonts/`, OFL) | Bundle under `apps/game/public/fonts/` |
 | Monorepo | **pnpm** workspaces + **Turborepo** | Pins in root `package.json` / `pnpm-workspace.yaml` catalog |
 | Boundary validation | **Zod** (`@peak/contracts`) | Catalog pin; shared by future `apps/api`, client I/O, admin |
-| Hosting / backend | Deferred | Candidate: Cloudflare + Alchemy after fun loop |
+| Multiplayer server (`apps/api`) | **Colyseus** on Node | `@colyseus/core` **0.18.30**, `@colyseus/ws-transport` **0.18.5**, `@colyseus/schema` **5.0.53**, Node **>= 22** |
+| Multiplayer client | `@colyseus/sdk` | **0.18.10** |
+| Hosting | Deferred (local / LAN for now) | Colyseus needs a long-running Node process; decide before public playtests |
 
 ## Consequences
 

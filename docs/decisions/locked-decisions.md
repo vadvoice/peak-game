@@ -17,7 +17,7 @@
 | 9 | Hire | At villages / hubs (Stage 3) |
 | 10 | HP UI | Arsenal SC `current/max` (+ optional regen tick); Monomakh accents; English |
 | 11 | Audio | Punchy SFX + shouted order barks (EN placeholders → UK later) |
-| 12 | Multiplayer | Not before single-player fun; planned stack = Colyseus — [future-multiplayer.md](../architecture/future-multiplayer.md) |
+| 12 | Multiplayer | Invite co-op (host invites up to 3 friends, Helldivers 2 style) on Colyseus. A networking spike may run before single-player acceptance (2026-12-24); co-op gameplay still waits for single-player fun — [future-multiplayer.md](../architecture/future-multiplayer.md) |
 
 **Still soft:** exact Sich death fantasy copy beyond command-transfer; horn buff gameplay; Hetman dash numbers (§4.9, designed). **Locked:** party **10 including Hetman**; test-arena **≤25** active animated units; skirmish win for 2c = clear gate guards (banner flip). Camera-relative WASD remains the move basis; dash is the same basis, double-tap Shift while moving.
 
