@@ -1916,7 +1916,14 @@ export type NetConfig = {
   spawnOffsets: { x: number; z: number }[];
 };
 
+export type HelpConfig = {
+  fihury: { radiusM: number; lifeSec: number; ritualSec: number; ignitionSec: number };
+  answer: { baseSec: number; perMeterSec: number; swornBaseSec: number; swornCount: number };
+  toloka: { minAnswers: number; boonSec: number; damageMult: number };
+};
+
 export type GameConfig = {
+  help: HelpConfig;
   net: NetConfig;
   player: PlayerConfig;
   camera: CameraConfig;

@@ -10,6 +10,7 @@
     "build": "vite build",
     "check-types": "tsc --noEmit",
     "check-hopak": "node scripts/check-hopak.mjs",
+    "check-help": "node scripts/check-help.mjs",
     "check-berserk": "node scripts/check-berserk.mjs",
     "check-rhythm": "node scripts/check-rhythm.mjs",
     "check-kick-props": "node scripts/check-kick-props.mjs",
