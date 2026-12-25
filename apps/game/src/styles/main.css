@@ -929,3 +929,21 @@ canvas {
 .arena-chrome a:hover {
   text-decoration: underline;
 }
+
+.coop-panel {
+  position: fixed;
+  top: 64px;
+  left: 14px;
+  z-index: 24;
+  font-family: 'Arsenal SC', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255, 248, 235, 0.88);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.coop-invite {
+  font-family: ui-monospace, monospace;
+  color: #e8c878;
+  user-select: all;
+}

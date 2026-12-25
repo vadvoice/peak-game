@@ -124,6 +124,29 @@ export const CONFIG = {
     dashLookLeadM: 1.1,
     dashLeadDecayMs: 150,
   },
+  net: {
+    /** Heroes per co-op room. */
+    maxPlayers: 4,
+    /** Server fixed step and client pose send rate. */
+    tickHz: 30,
+    patchRateMs: 50,
+    /** Remote heroes render this far in the past. */
+    interpDelayMs: 100,
+    reconnectSec: 20,
+    /** Server clamp; must stay above the dash peak. */
+    maxSpeedMps: 40,
+    /** Server clamp on each position axis. */
+    boundM: 64,
+    /** A jump larger than this between patches teleports instead of gliding. */
+    snapM: 4,
+    /** XZ offset from the pad's hero spawn, by seat. */
+    spawnOffsets: [
+      { x: 0, z: 0 },
+      { x: 1.6, z: 0 },
+      { x: -1.6, z: 0 },
+      { x: 3.2, z: 0 },
+    ],
+  },
   physics: {
     gravity: -22,
     timestep: 1 / 60,

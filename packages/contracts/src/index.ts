@@ -15,5 +15,8 @@ export {
 } from './rank';
 export type { CossackRank } from './rank';
 
+export { COOP_PROTOCOL_VERSION, COOP_ROOM, JoinOptionsSchema } from './room';
+export type { CoopPlayer, CoopState, JoinOptions } from './room';
+
 export { formatZodIssues, parseOrThrow } from './parse';
 export type { ParseIssue } from './parse';

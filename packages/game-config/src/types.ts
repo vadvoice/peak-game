@@ -1904,7 +1904,20 @@ export type FaunaConfig = {
   spawns: readonly FaunaSpawn[];
 };
 
+export type NetConfig = {
+  maxPlayers: number;
+  tickHz: number;
+  patchRateMs: number;
+  interpDelayMs: number;
+  reconnectSec: number;
+  maxSpeedMps: number;
+  boundM: number;
+  snapM: number;
+  spawnOffsets: { x: number; z: number }[];
+};
+
 export type GameConfig = {
+  net: NetConfig;
   player: PlayerConfig;
   camera: CameraConfig;
   physics: PhysicsConfig;

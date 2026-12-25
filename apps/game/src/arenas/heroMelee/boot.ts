@@ -62,6 +62,20 @@ export async function bootHeroMeleeArena(
   createFlatArenaGround(physics, scene, layout.groundHalfExtentM);
 
   const clips = await loadCharacterClips();
+  // `?coop=new` hosts, `?coop=CODE` joins. Imported lazily so solo play loads no network code.
+  const coopCode = new URLSearchParams(location.search).get('coop');
+  let coop: Awaited<ReturnType<typeof import('../../net/coop').startCoop>> | undefined;
+  if (coopCode) {
+    try {
+      const { startCoop } = await import('../../net/coop');
+      const { bodyGlb } = resolveHeroBodyOptions();
+      coop = await startCoop({ app, scene, clips, bodyGlb, code: coopCode });
+    } catch (err) {
+      console.error(err);
+      app.textContent = `Co-op join failed: ${(err as Error).message || 'server unreachable'}`;
+      return;
+    }
+  }
   const heroCenterY = capsuleCenterYFromHeightfield(
     layout.hero.x,
     layout.hero.z,
@@ -69,9 +83,9 @@ export async function bootHeroMeleeArena(
     CONFIG.player.capsuleRadius,
   );
   const heroSpawn = {
-    x: layout.hero.x,
+    x: layout.hero.x + (coop?.spawnOffset.x ?? 0),
     y: heroCenterY,
-    z: layout.hero.z,
+    z: layout.hero.z + (coop?.spawnOffset.z ?? 0),
   };
 
   const [mainCharacter, hostiles, dummies] = await Promise.all([
@@ -82,8 +96,8 @@ export async function bootHeroMeleeArena(
       clips,
       resolveHeroBodyOptions(),
     ),
-    createEnemiesAt(physics, scene, clips, layout.hostiles),
-    createDummiesAt(physics, scene, layout.dummies),
+    createEnemiesAt(physics, scene, clips, coop ? [] : layout.hostiles),
+    createDummiesAt(physics, scene, coop ? [] : layout.dummies),
   ]);
 
   mainCharacter.mesh.traverse((obj) => {
@@ -247,10 +261,12 @@ export async function bootHeroMeleeArena(
           );
         }
         stepPhysics(physics);
+        coop?.publish(step, mainCharacter);
         accumulator -= step;
       }
     }
 
+    coop?.update(dt);
     updateDummies(dummies, dt);
     juice.update(dt);
     dust.update(dt);
