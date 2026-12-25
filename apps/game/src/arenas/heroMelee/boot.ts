@@ -34,13 +34,14 @@ import { loadCharacterClips } from '../../units/characterAnimator';
 import { createEnemiesAt } from '../../units/enemy';
 import { createDummiesAt, syncDummies, updateDummies } from '../../world/dummies';
 import { capsuleCenterYFromHeightfield } from '../../world/landform';
-import type { ArenaLayout } from '../config';
+import { unitsParam, type ArenaLayout } from '../config';
 import { createFlatArenaGround } from '../shared/flatGround';
 import { createBerserkAura } from '../../feel/berserkAura';
 import { createBerserkSpirit } from '../../feel/berserkSpirit';
 import { createBerserkWeapon } from '../../feel/berserkWeapon';
 import { createBerserkMeter } from '../../ui/berserkMeter';
 import { installArenaChrome } from './installChrome';
+import { createHelpController } from '../../help/helpController';
 import { primeArenaHostiles, respawnArenaHostiles } from './primeHostiles';
 
 /** Isolated hero melee pad — shares main-character combat with the strip. */
@@ -62,6 +63,20 @@ export async function bootHeroMeleeArena(
   createFlatArenaGround(physics, scene, layout.groundHalfExtentM);
 
   const clips = await loadCharacterClips();
+  // `?coop=new` hosts, `?coop=CODE` joins. Imported lazily so solo play loads no network code.
+  const coopCode = new URLSearchParams(location.search).get('coop');
+  let coop: Awaited<ReturnType<typeof import('../../net/coop').startCoop>> | undefined;
+  if (coopCode) {
+    try {
+      const { startCoop } = await import('../../net/coop');
+      const { bodyGlb } = resolveHeroBodyOptions();
+      coop = await startCoop({ app, scene, clips, bodyGlb, code: coopCode });
+    } catch (err) {
+      console.error(err);
+      app.textContent = `Co-op join failed: ${(err as Error).message || 'server unreachable'}`;
+      return;
+    }
+  }
   const heroCenterY = capsuleCenterYFromHeightfield(
     layout.hero.x,
     layout.hero.z,
@@ -69,9 +84,9 @@ export async function bootHeroMeleeArena(
     CONFIG.player.capsuleRadius,
   );
   const heroSpawn = {
-    x: layout.hero.x,
+    x: layout.hero.x + (coop?.spawnOffset.x ?? 0),
     y: heroCenterY,
-    z: layout.hero.z,
+    z: layout.hero.z + (coop?.spawnOffset.z ?? 0),
   };
 
   const [mainCharacter, hostiles, dummies] = await Promise.all([
@@ -82,8 +97,14 @@ export async function bootHeroMeleeArena(
       clips,
       resolveHeroBodyOptions(),
     ),
-    createEnemiesAt(physics, scene, clips, layout.hostiles),
-    createDummiesAt(physics, scene, layout.dummies),
+    // Co-op enemies are local and unsynced: only the `?units=N` stress run spawns them.
+    createEnemiesAt(
+      physics,
+      scene,
+      clips,
+      coop && unitsParam() === null ? [] : layout.hostiles,
+    ),
+    createDummiesAt(physics, scene, coop ? [] : layout.dummies),
   ]);
 
   mainCharacter.mesh.traverse((obj) => {
@@ -173,7 +194,7 @@ export async function bootHeroMeleeArena(
     return combatScratch;
   };
 
-  const partyTargets = () => [mainCharacter];
+  const party = [mainCharacter];
 
   const resetArena = (): void => {
     deathOverlay.hide();
@@ -208,10 +229,25 @@ export async function bootHeroMeleeArena(
     };
   }
 
+  // Help requests: the arena has no squad yet, so nobody answers until allies are spawned here.
+  const help = createHelpController({
+    app,
+    scene,
+    hero: () => {
+      const t = mainCharacter.body.translation();
+      return { x: t.x, z: t.z };
+    },
+    allies: () => [],
+    // Ritual pose reuses the horn gesture; the peak callback is empty, so no horn effects fire.
+    gesture: () => mainCharacter.beginCommandGesture('horn', () => {}),
+  });
+  let helpClock = 0;
+
   const loop = (): void => {
     requestAnimationFrame(loop);
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
+    helpClock += dt;
 
     if (input.consumeDebugPhysics()) {
       physicsDebug.setVisible(!physicsDebug.visible());
@@ -235,7 +271,6 @@ export async function bootHeroMeleeArena(
           events,
           juice.isFrozen(mainCharacter),
         );
-        const party = partyTargets();
         for (const enemy of hostiles) {
           if (enemy.recycled) continue;
           enemy.update(
@@ -247,12 +282,16 @@ export async function bootHeroMeleeArena(
           );
         }
         stepPhysics(physics);
+        coop?.publish(step, mainCharacter);
         accumulator -= step;
       }
     }
 
+    coop?.update(dt);
     updateDummies(dummies, dt);
     juice.update(dt);
+    if (input.consumeHelpBeacon()) help.startBeacon(helpClock);
+    help.tick(helpClock, dt);
     dust.update(dt);
     vignette.update(dt);
 

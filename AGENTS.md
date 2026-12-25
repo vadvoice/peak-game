@@ -4,7 +4,7 @@ Short entry point for agents. Doc map and where each kind of fact lives: [docs/R
 
 ## Start here
 
-- **Dev pads:** `/` = strip · `/arena.html` = fight practice (default hero melee) · `/lab.html` = destruction / env experiments (default destruction; `?scene=stress` for the 100-oak test; the breakable house is always in the default lab). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
+- **Dev pads:** `/` = strip · `/arena.html` = fight practice (default hero melee) · `/arena.html?coop=new` = co-op room (`pnpm dev` also starts the server) · `/lab.html` = destruction / env experiments (default destruction; `?scene=stress` for the 100-oak test; the breakable house is always in the default lab). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
 - **Feature status:** [docs/GDD.md](docs/GDD.md). **Stage scope and acceptance:** [docs/stages.md](docs/stages.md).
 - **Glossary** (Hetman vs Kozak, orders, archetypes): [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
@@ -28,13 +28,13 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | Lighting, grade, day/night | Shipped; look-core playtest pending | [lighting](docs/art/lighting-and-atmosphere.md) |
 | Quality locks: animation, ground, settlements | Locks; runtime uplift pending where noted | [animation](docs/animation/animation-principles.md), [ground](docs/art/ground-and-vegetation.md), [settlements](docs/architecture/settlement-build-rules.md) |
 | Open-world regions, world-gen contract | Designed; generator later | [regions](docs/architecture/open-world-regions.md), [world-gen](docs/architecture/world-gen-contract.md) |
-| Multiplayer | Planned after single-player fun | [future-multiplayer](docs/architecture/future-multiplayer.md) |
+| Multiplayer | Invite co-op arena spike (move/jump only, `arena.html?coop=new`); LAN playtest pending | [future-multiplayer](docs/architecture/future-multiplayer.md) |
 | Agent art / visual skills | Out-of-band tools; runtime is the browser tab only | [model pipeline](docs/art/model-creation-pipeline.md) |
 
 ## Repository Layout
 
 - Root — pnpm workspace + Turborepo orchestration only (`package.json`, `pnpm-workspace.yaml`, `turbo.json`). No runtime source here.
-- `apps/game/` — Runnable browser game (`@peak/game`). Entries: `index.html` (strip), `arena.html` (fight), `lab.html` (destruction/env). Future: `apps/api`.
+- `apps/game/` — Runnable browser game (`@peak/game`). Entries: `index.html` (strip), `arena.html` (fight), `lab.html` (destruction/env). `apps/api/` — Colyseus co-op server (`@peak/api`).
 - `packages/` — Shared libraries: `@peak/game-config` (tunables / types / layers), `@peak/contracts` (Zod wire/API schemas), `@peak/typescript-config` (tooling).
 - `docs/` — Documentation. Start at [docs/README.md](docs/README.md).
 - `.agents/skills/` — Game router + `threejs-*`, `create-game-assets`, `dream-loop`, `mcp-for-blender`, `trellis-2` (canonical). `.claude/skills/*` = symlinks into `.agents/skills/` for Claude/Cursor.

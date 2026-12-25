@@ -21,6 +21,7 @@ export class InputActions {
   private orderChargePressed = false;
   private orderClearPressed = false;
   private hornPressed = false;
+  private helpBeaconPressed = false;
   private berserkPressed = false;
   private interactPressed = false;
   private debugScaleRulerPressed = false;
@@ -137,6 +138,15 @@ export class InputActions {
   consumeOrderClear(): boolean {
     if (this.orderClearPressed) {
       this.orderClearPressed = false;
+      return true;
+    }
+    return false;
+  }
+
+  /** Edge-triggered G: light a fihury beacon at the hero's feet. */
+  consumeHelpBeacon(): boolean {
+    if (this.helpBeaconPressed) {
+      this.helpBeaconPressed = false;
       return true;
     }
     return false;
@@ -287,6 +297,7 @@ export class InputActions {
       e.preventDefault();
     }
     if (e.code === 'KeyR') this.hornPressed = true;
+    if (e.code === 'KeyG' && !e.repeat) this.helpBeaconPressed = true;
     if (e.code === 'KeyQ' && !e.repeat) this.berserkPressed = true;
     if (e.code === 'KeyE') this.interactPressed = true;
     if (e.code === 'Backquote') {

@@ -124,6 +124,58 @@ export const CONFIG = {
     dashLookLeadM: 1.1,
     dashLeadDecayMs: 150,
   },
+  net: {
+    /** Heroes per co-op room. */
+    maxPlayers: 4,
+    /** Server fixed step and client pose send rate. */
+    tickHz: 30,
+    patchRateMs: 50,
+    /** Remote heroes render this far in the past. */
+    interpDelayMs: 100,
+    reconnectSec: 20,
+    /** Server clamp; must stay above the dash peak. */
+    maxSpeedMps: 40,
+    /** Server clamp on each position axis. */
+    boundM: 64,
+    /** A jump larger than this between patches teleports instead of gliding. */
+    snapM: 4,
+    /** XZ offset from the pad's hero spawn, by seat. */
+    spawnOffsets: [
+      { x: 0, z: 0 },
+      { x: 1.6, z: 0 },
+      { x: -1.6, z: 0 },
+      { x: 3.2, z: 0 },
+    ],
+  },
+  /** Help requests: fihury beacon, sworn and toloka answers. The H decree is parked. Design: docs/design/help-requests.md. */
+  help: {
+    fihury: {
+      /** Allies within this distance of the beacon can answer it. */
+      radiusM: 14,
+      /** The beacon burns out after this long if nobody answers in time. */
+      lifeSec: 40,
+      /** Kindling ritual before the beacon lights: embers gather, the hero raises their arms. */
+      ritualSec: 1.4,
+      /** The flame grows from a spark to full height over this long after it lights. */
+      ignitionSec: 0.8,
+    },
+    /** Answer delay = base + distance * perMeter. Sworn allies skip the walk-up wait. */
+    answer: {
+      baseSec: 0.6,
+      perMeterSec: 0.08,
+      swornBaseSec: 0.15,
+      /** Allies by seat that are sworn brothers to the hero. */
+      swornCount: 2,
+    },
+    toloka: {
+      /** Answers needed before the communal boon starts. */
+      minAnswers: 2,
+      /** Boon length once triggered. */
+      boonSec: 8,
+      /** Damage multiplier granted by the boon. */
+      damageMult: 1.1,
+    },
+  },
   physics: {
     gravity: -22,
     timestep: 1 / 60,

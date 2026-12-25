@@ -1,0 +1,28 @@
+/* Help-request toast; mirrors #order-toast in styles/main.css. */
+.help-toast {
+  position: fixed;
+  left: 50%;
+  top: 34%;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  pointer-events: none;
+  font-family: 'Monomakh', 'Times New Roman', serif;
+  font-size: clamp(1.2rem, 2.8vw, 1.8rem);
+  letter-spacing: 0.06em;
+  color: #f3e6d0;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.28s ease;
+  text-align: center;
+  max-width: min(90vw, 28rem);
+}
+
+.help-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.help-toast.is-fading {
+  opacity: 0;
+}
