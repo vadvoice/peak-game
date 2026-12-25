@@ -46,7 +46,7 @@ Transport is the default WebSocket. Change it only when a measurement shows a ne
 ## Run
 
 - `pnpm dev`, then open `http://localhost:3500/arena.html?coop=new` and share the link shown. `?name=` sets the display name.
-- LAN: `pnpm --filter @peak/game dev --host`, and open the page by the machine's LAN address so the invite link works for others.
+- The co-op server binds to `127.0.0.1` by default. For LAN friends, start it with `COOP_HOST=0.0.0.0 pnpm --filter @peak/api dev`, run the game with `pnpm --filter @peak/game dev --host`, and open the page by the machine's LAN address so the invite link works for others. There is no auth, so only do this on a network you trust.
 - Simulate latency: `COLYSEUS_LATENCY=200 pnpm --filter @peak/api start`.
 - Self-check: `pnpm --filter @peak/api check`.
 

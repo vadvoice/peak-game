@@ -12,6 +12,13 @@ export function installArenaChrome(app: HTMLElement, title: string): void {
   lab.href = '/lab.html';
   lab.textContent = 'Lab';
   bar.append(lab);
+  bar.append(' · ');
+  // One click switches between solo practice and a new co-op room.
+  const inCoop = new URLSearchParams(location.search).has('coop');
+  const mode = document.createElement('a');
+  mode.href = inCoop ? '/arena.html' : '/arena.html?coop=new';
+  mode.textContent = inCoop ? 'Solo' : 'Host co-op';
+  bar.append(mode);
   bar.append(' · Shift+` debug anim · Enter respawn · ?body=kozak');
   app.appendChild(bar);
 }

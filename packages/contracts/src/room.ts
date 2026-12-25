@@ -6,7 +6,13 @@ export const COOP_PROTOCOL_VERSION = 1;
 
 export const JoinOptionsSchema = z.object({
   protocol: z.literal(COOP_PROTOCOL_VERSION),
-  name: z.string().trim().min(1).max(24),
+  // Letters, digits, space and a few marks: no control or bidi characters reach other clients.
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(24)
+    .regex(/^[\p{L}\p{N} _.-]+$/u),
 });
 
 export type JoinOptions = z.infer<typeof JoinOptionsSchema>;

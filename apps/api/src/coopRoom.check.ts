@@ -6,7 +6,7 @@ import { createServer } from './server';
 
 const PORT = 3599;
 const server = createServer();
-await server.listen(PORT);
+await server.listen(PORT, '127.0.0.1');
 
 const client = new Client(`ws://127.0.0.1:${PORT}`);
 const opts = (name: string) => ({ protocol: COOP_PROTOCOL_VERSION, name });

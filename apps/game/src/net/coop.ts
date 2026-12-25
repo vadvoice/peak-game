@@ -29,15 +29,23 @@ export async function startCoop(args: {
   invite.className = 'coop-invite';
   url.searchParams.delete('name'); // the friend picks their own
   invite.textContent = url.href;
-  panel.append(status, invite);
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.textContent = 'Copy invite';
+  copy.onclick = async () => {
+    await navigator.clipboard.writeText(url.href);
+    copy.textContent = 'Copied';
+  };
+  panel.append(status, invite, copy);
   args.app.append(panel);
   let shown = '';
+  let sinceStatus = Infinity;
 
   const sendEvery = 1 / CONFIG.net.tickHz;
   let sinceSend = sendEvery;
 
   return {
-    spawnOffset: CONFIG.net.spawnOffsets[session.slot]!,
+    spawnOffset: CONFIG.net.spawnOffsets[session.slot] ?? { x: 0, z: 0 },
     /** Call from the fixed step. */
     publish(dt: number, hero: MainCharacter): void {
       sinceSend += dt;
@@ -58,6 +66,10 @@ export async function startCoop(args: {
     update(dt: number): void {
       session.tick();
       remotes.update(dt, session);
+      // The status line is for humans; 4 Hz is plenty and keeps string work out of the frame.
+      sinceStatus += dt;
+      if (sinceStatus < 0.25) return;
+      sinceStatus = 0;
       const names = [...session.players().values()].map((p) => p.name).join(', ');
       const text = `Co-op ${session.code} · ${session.status()} · ${session.players().size}/${CONFIG.net.maxPlayers}: ${names}`;
       if (text !== shown) status.textContent = shown = text;
