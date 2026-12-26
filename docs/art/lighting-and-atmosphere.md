@@ -52,7 +52,7 @@
 
 Types: `packages/game-config/src/types.ts` (`LightsConfig`, `AtmosphereConfig`, `LightingTodPreset`, `TimeOfDayId`).
 
-**Debug keys:** `` ` `` scale ruler · Shift+`` ` `` Rapier wire + hero anim clip chip · **`N`** day/night.
+**Debug keys:** `` ` `` scale ruler · Shift+`` ` `` Rapier wire + hero anim clip chip · **`N`** day/night (strip, arena and lab). Light sliders and day/night buttons live in the developer panel: [dev tools](../systems/dev-tools.md).
 
 ## Code map
 
