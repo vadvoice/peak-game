@@ -188,13 +188,27 @@
     "role": "vfx-berserk-spirit",
     "source": {
       "kind": "ai_generated_cleaned",
-      "name": "Meshy image-to-3D draft (armored warrior, user-generated), cleaned by apps/game/scripts/spirit/meshy_cleanup.py in Blender 5.3 (weld, decimate, 6-colour recolour, mirror, degenerate dissolve, smooth by angle); weights transferred from KayKit Barbarian Rig_Medium",
+      "name": "Meshy image-to-3D warrior, rigged in Mixamo; clips are Mixamo takes (Standing Taunt Battlecry, Standing Melee Combo Attack Ver. 2, Standing Melee Attack Horizontal, Standing Idle) baked by apps/game/scripts/spirit/mixamo_clips.py and exported by mixamo_export.py",
       "url": "https://www.meshy.ai",
-      "author": "Meshy (generator); cleanup and rig by the project"
+      "author": "Meshy (generator), Mixamo (rig and animation); export by the project"
     },
-    "license": "Generator terms (Meshy account); KayKit Barbarian weights CC0-1.0",
+    "license": "Meshy account terms; Mixamo / Adobe terms (not CC0)",
     "ai_generated": true,
-    "notes": "Berserk Susanoo-style half body (waist cut, no legs), one skinned mesh on Rig_Medium, 6 flat opaque materials, 4,768 tris, 11 weighted bones (arm chains re-aimed to the mesh arms; spine, chest and head fitted by translation). Runtime: feel/berserkSpirit.ts plays arm-only clips retargeted to the spirit rest pose (idle + bare-hand attacks). Scale COMBAT_TUNING.berserkSpirit.scaleMul. Raw draft: refs/assets/characters/meshy-berserk-spirit/ (gitignored). Host playtest pending: strike realism, arm stretch."
+    "notes": "Berserk spirit, full body at COMBAT_TUNING.berserkSpirit.heightMul times human height. One skinned mesh, 6,648 tris, one material, kozak_blade parented to the right hand. Clips: taunt, swingCombo, swingHorizontal, idle (loop) (Mixamo takes, absolute orientation copy). Contact frames in spirit.json. Runtime: feel/berserkSpirit.ts; shared presentation feel/berserkFx.ts. Host playtest pending."
+  },
+  {
+    "id": "shipped-berserk-hero-mixamo-clips",
+    "path": "apps/game/public/models/animations/berserk-mixamo.glb",
+    "role": "anim-berserk-hero",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Mixamo takes (Standing Taunt Battlecry, Standing Melee Combo Attack Ver. 2, Standing Melee Attack Horizontal) retargeted to the Rig_Medium hero skeleton by apps/game/scripts/mixamo/retarget_hero.py; sidecar berserk-mixamo.json",
+      "url": "https://www.mixamo.com",
+      "author": "Mixamo (animation); retarget by the project"
+    },
+    "license": "Mixamo / Adobe terms (not CC0)",
+    "ai_generated": false,
+    "notes": "Armature-only GLB, three hero clips: BerserkTaunt, BerserkComboAttack, BerserkHorizontalAttack. Structural proportion gap vs Mixamo (hero is short-legged); hand-to-chest error about 8-10 cm, absolute error larger. Contact frames in berserk-mixamo.json. Host playtest pending."
   },
   {
     "id": "shipped-ally-knight",
@@ -3618,7 +3632,7 @@
     "role": "environment-prop-interior",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — Bed_Twin2",
+      "name": "Quaternius Fantasy Props \u2014 Bed_Twin2",
       "url": "https://quaternius.itch.io/fantasy-props-megakit",
       "author": "Quaternius"
     },
@@ -3632,7 +3646,7 @@
     "role": "environment-prop-interior",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — Table_Large",
+      "name": "Quaternius Fantasy Props \u2014 Table_Large",
       "url": "https://quaternius.itch.io/fantasy-props-megakit",
       "author": "Quaternius"
     },
@@ -3646,7 +3660,7 @@
     "role": "environment-prop-interior",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — Chair_1",
+      "name": "Quaternius Fantasy Props \u2014 Chair_1",
       "url": "https://quaternius.itch.io/fantasy-props-megakit",
       "author": "Quaternius"
     },
@@ -3660,7 +3674,7 @@
     "role": "environment-prop-interior",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — Bookcase_2",
+      "name": "Quaternius Fantasy Props \u2014 Bookcase_2",
       "url": "https://quaternius.itch.io/fantasy-props-megakit",
       "author": "Quaternius"
     },
@@ -3674,7 +3688,7 @@
     "role": "environment-prop-interior",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — Cabinet",
+      "name": "Quaternius Fantasy Props \u2014 Cabinet",
       "url": "https://quaternius.itch.io/fantasy-props-megakit",
       "author": "Quaternius"
     },
@@ -3688,7 +3702,7 @@
     "role": "environment-prop-interior",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — Stool",
+      "name": "Quaternius Fantasy Props \u2014 Stool",
       "url": "https://quaternius.itch.io/fantasy-props-megakit",
       "author": "Quaternius"
     },
@@ -3702,7 +3716,7 @@
     "role": "environment-prop-interior",
     "source": {
       "kind": "third_party",
-      "name": "Quaternius Fantasy Props — CandleStick_Triple",
+      "name": "Quaternius Fantasy Props \u2014 CandleStick_Triple",
       "url": "https://quaternius.itch.io/fantasy-props-megakit",
       "author": "Quaternius"
     },

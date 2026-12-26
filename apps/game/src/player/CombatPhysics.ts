@@ -10,13 +10,28 @@ import {
  * Hopak movement. The hero is a kinematic body, so lunges and launches are
  * displacements/velocities fed to the character controller, which keeps wall
  * and ground collision. Flips only ever touch `visualRoot`.
+ *
+ * Impulse moves (`ComboMove.impulse`, the berserk spirit swings) do not curve-displace:
+ * `launchImpulse` sets a horizontal velocity that decays exponentially (`stepImpulse`).
+ * The controller adds it to the KCC's desired movement each tick.
  */
 export type CombatPhysics = {
   begin: (move: ComboMove, localX: number, localZ: number) => void;
   /** Move over: restore ground snap; any unfinished flip eases upright. */
   end: () => void;
-  /** Metres to travel this tick along the move direction. */
+  /** Metres to travel this tick along the move direction. Zero for impulse moves. */
   lunge: (move: ComboMove, prevU: number, u: number) => number;
+  /** Impulse move starts: horizontal velocity (m/s) along (dirX, dirZ), total reach `lungeM`. */
+  launchImpulse: (move: ComboMove, dirX: number, dirZ: number) => void;
+  /** Live impulse velocity (m/s, x and z). Read-only view, one reused instance. */
+  readonly impulse: THREE.Vector2;
+  /**
+   * Advance the impulse one tick. Returns this tick's displacement (m, x and z; reused
+   * instance), exact for any dt: the sum over ticks is the total reach.
+   */
+  stepImpulse: (dt: number) => Readonly<THREE.Vector2>;
+  /** Drop the impulse at once (hit or cancel); `reset` also clears it. */
+  stopImpulse: () => void;
   /** Clamp into the hover band when an air attack starts. */
   hoverEntryVy: (vy: number) => number;
   /** An air kick connected: extend the float past the strike. */
@@ -67,6 +82,8 @@ export function createCombatPhysics(
   const current = new THREE.Vector3();
   const settle = new THREE.Vector3();
   const spinRate = new THREE.Vector3();
+  const impulse = new THREE.Vector2();
+  const impulseStep = new THREE.Vector2();
   let bank = 0;
   let snapOn = true;
   let stallLeft = 0;
@@ -88,6 +105,7 @@ export function createCombatPhysics(
 
   return {
     spinRate,
+    impulse,
     begin(move, localX, localZ) {
       release();
       setSnap(move.state !== 'AIR_COMBO' && move.state !== 'LAUNCHER');
@@ -110,7 +128,25 @@ export function createCombatPhysics(
       setSnap(true);
     },
     lunge(move, prevU, u) {
+      if (move.impulse) return 0;
       return move.lungeM * (lungeEase(move, u) - lungeEase(move, prevU));
+    },
+    launchImpulse(move, dirX, dirZ) {
+      // Integral of v0·e^(−k t) over t is v0/k, so v0 = lungeM·k gives exactly lungeM of reach.
+      const v0 = move.lungeM * COMBAT_TUNING.impulseDampPerSec;
+      impulse.set(dirX * v0, dirZ * v0);
+    },
+    stepImpulse(dt) {
+      if (dt <= 0) return impulseStep.set(0, 0);
+      const rate = COMBAT_TUNING.impulseDampPerSec;
+      const decay = Math.exp(-rate * dt);
+      // ∫ v·e^(−k t) dt over one tick = v·(1−e^(−k dt))/k.
+      impulseStep.copy(impulse).multiplyScalar((1 - decay) / rate);
+      impulse.multiplyScalar(decay);
+      return impulseStep;
+    },
+    stopImpulse() {
+      impulse.set(0, 0);
     },
     hoverEntryVy(vy) {
       return THREE.MathUtils.clamp(
@@ -164,6 +200,7 @@ export function createCombatPhysics(
       spinRate.set(0, 0, 0);
       bank = 0;
       stallLeft = 0;
+      impulse.set(0, 0);
       setSnap(true);
     },
   };

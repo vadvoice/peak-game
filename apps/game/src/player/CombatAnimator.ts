@@ -8,6 +8,7 @@ import {
   type ComboMoveId,
 } from '@peak/game-config';
 import type { CharacterAnimator, OneShotName } from '../units/characterAnimator';
+import { pickSwingMove } from '../feel/berserkClipTiming';
 
 /**
  * Hopak move machine on the shared KayKit mixer.
@@ -49,19 +50,9 @@ export type CombatAnimator = {
   noteLanded: () => boolean;
   /** Drop the move and buffer. The caller owns whatever plays next. */
   cancel: () => void;
-  /** Berserk on: F starts the bare-hand series and no saber / air kicks. */
+  /** Berserk on: F starts the Hopak kick chain on the ground; no saber, no air moves. */
   setBerserk: (on: boolean) => void;
 };
-
-const BARE_IDS: ReadonlySet<ComboMoveId> = new Set<ComboMoveId>([
-  'berserkJab',
-  'berserkSpin',
-]);
-
-/** Bare-hand series (berserk). Its moves never fall through to kicks. */
-export function isBareMove(id: ComboMoveId | null): boolean {
-  return id !== null && BARE_IDS.has(id);
-}
 
 const PRIORITY: Record<CombatAction, number> = { attack: 1, jump: 2, dodge: 3 };
 
@@ -92,14 +83,23 @@ export function pickSeries(
   saberBusy: boolean,
   roll: boolean,
   berserk = false,
-): 'saber' | 'kicks' | 'berserk' | null {
-  if (berserk) return 'berserk';
+): 'saber' | 'kicks' | null {
+  if (berserk) return 'kicks';
   if (kick) return kick.state === 'VAULT' || kick.next ? 'kicks' : null;
   if (saberBusy) return 'saber';
   return roll ? 'kicks' : 'saber';
 }
 
-export function createCombatAnimator(animator: MixerSurface): CombatAnimator {
+export type CombatAnimatorOpts = {
+  /** Source for the berserk swing roll. Math.random unless a check injects one. */
+  random?: () => number;
+};
+
+export function createCombatAnimator(
+  animator: MixerSurface,
+  opts: CombatAnimatorOpts = {},
+): CombatAnimator {
+  const random = opts.random ?? Math.random;
   let id: ComboMoveId | null = null;
   let move: ComboMove | null = null;
   let u = 0;
@@ -121,7 +121,7 @@ export function createCombatAnimator(animator: MixerSurface): CombatAnimator {
       return airborne && airVaultSpent ? null : 'vault';
     }
     if (action === 'jump') {
-      return move?.state === 'GROUND_COMBO' && !airborne && !isBareMove(id)
+      return move?.state === 'GROUND_COMBO' && !airborne && !berserk
         ? 'launcher'
         : null;
     }
@@ -130,7 +130,11 @@ export function createCombatAnimator(animator: MixerSurface): CombatAnimator {
       const nextIsAir = COMBO_MOVES[move.next].state === 'AIR_COMBO';
       if (nextIsAir === airborne) return move.next;
     }
-    if (berserk) return airborne ? null : 'berserkJab';
+    if (berserk) {
+      // Each F press rolls its own swing (50/50 by default); a live swing drops buffered presses.
+      if (airborne) return null;
+      return pickSwingMove(random, COMBAT_TUNING.berserkSpirit.horizontalChance);
+    }
     if (!airborne) return 'hopakKick';
     return airOpenerSpent ? 'airSlam' : 'airKick';
   };

@@ -255,6 +255,17 @@ Cheap vs directed: mute the tab and watch only silhouettes. If every unit starts
 5. Squash only on `visualRoot` from captured rest scale (ADR-003).
 6. Do not import the play-ref video into `apps/game/`.
 
+## Berserk rework rules (runtime)
+
+- **Decoupled visual root:** the mesh follows the capsule through a critically damped spring (`COMBAT_TUNING.visualRoot`). Impulses kick the spring, so the body lags and settles. Capsule, KCC and hit tests never read the spring. Respawn and downed snap it to zero (`player/mainCharacterController.ts`).
+- **Layered bone masks:** clip splits and layers go through `units/clipMask.ts` (`maskClip`). The torso/legs split (`LOWER_BONES`) is one use. A masked clip is a new `AnimationClip` with its own name.
+- **Root strip:** retargeted clips that carry root lunge have horizontal hips translation removed at load (`stripHorizontalTranslation`). Vertical stays. Motion comes from the KCC only.
+- **Velocity impulse:** a move with `ComboMove.impulse` adds a horizontal velocity that decays exponentially (`COMBAT_TUNING.impulseDampPerSec`). Total reach equals the move's `lungeM`. Other moves keep their curve lunge.
+- **Taunt pace:** a one-shot taunt fits its summon window by playback rate (`COMBAT_TUNING.berserk.tauntTimeScale`), not by trimming the clip.
+- **Spirit blend graph:** rise (taunt) -> idle (loop) -> swing (one-shot per hero move) -> idle. Transitions live in `feel/berserkSpiritGraph.ts`; a repeat of the current clip never fades itself out. A second F during a live swing is dropped. Crossfade lengths are `COMBAT_TUNING.berserkSpirit` keys. No masking on the spirit: swing lunges move the feet, so a masked lower body would detach them.
+- **Return blend:** the return plays the summon taunt backwards on the upper body only (`units/characterAnimator.ts` `playUpper`, legs stay on locomotion). Negative playback rate, `hold` on, so the forward end-of-clip release never fires; the state's return timer releases it with `exitBlendSec`. The spirit sinks through its own taunt scrub (presence falls), so both bodies share one timeline. The return shove is a visual lag kick, not a body move.
+- **Spirit follow:** the spirit is visual only. It trails the hero through its own critically damped spring (`berserkSpirit.followOmega`), kicked opposite the hero's launch impulse (`berserkSpirit.impulseGain`). Hidden frames snap it to the anchor.
+
 ## Sources
 
 - Local reel: `refs/inspiration/play/animation principles.mp4` (gitignored).

@@ -105,6 +105,8 @@ export function createActionBar(parent: HTMLElement): ActionBar {
   const slots = new Map<ActionSlotId, HTMLElement>();
   const sweeps = new Map<'dash' | 'horn', HTMLElement>();
   const cdText = new Map<'dash' | 'horn', HTMLElement>();
+  /** Last written cooldown values, so per-frame calls only touch the DOM on change. */
+  const cdLast = new Map<'dash' | 'horn', { ratio: number; label: string }>();
 
   const orderSlots: HTMLElement[] = [];
   let ordersGap: HTMLElement | null = null;
@@ -181,20 +183,28 @@ export function createActionBar(parent: HTMLElement): ActionBar {
     if (!sweep || !text) return;
     const ready = remainingSec <= 0 || durationSec <= 0;
     if (ready) {
+      cdLast.delete(id);
       sweep.hidden = true;
       text.hidden = true;
       sweep.style.setProperty('--cd', '0');
       slots.get(id)?.classList.remove('is-cooling');
       return;
     }
-    const ratio = Math.min(1, Math.max(0, remainingSec / durationSec));
-    sweep.hidden = false;
-    text.hidden = false;
-    sweep.style.setProperty('--cd', String(ratio));
-    text.textContent =
+    // Quantise to 1/200 of the sweep: finer steps are invisible and this runs every frame.
+    const ratio = Math.round(Math.min(1, Math.max(0, remainingSec / durationSec)) * 200) / 200;
+    const label =
       remainingSec >= 1
         ? String(Math.ceil(remainingSec))
         : remainingSec.toFixed(1);
+    sweep.hidden = false;
+    text.hidden = false;
+    if (cdLast.get(id)?.ratio !== ratio) {
+      sweep.style.setProperty('--cd', String(ratio));
+    }
+    if (cdLast.get(id)?.label !== label) {
+      text.textContent = label;
+    }
+    cdLast.set(id, { ratio, label });
     slots.get(id)?.classList.add('is-cooling');
   };
 

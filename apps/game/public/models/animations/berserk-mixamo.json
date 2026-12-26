@@ -1,0 +1,18 @@
+{
+  "clips": {
+    "BerserkTaunt": {
+      "duration": 2.8333,
+      "fps": 30
+    },
+    "BerserkComboAttack": {
+      "duration": 4.2,
+      "fps": 30,
+      "contactFrame": 75
+    },
+    "BerserkHorizontalAttack": {
+      "duration": 2.4,
+      "fps": 30,
+      "contactFrame": 29
+    }
+  }
+}

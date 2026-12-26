@@ -5,18 +5,18 @@ import { COMBAT_TUNING, type ComboMove } from '@peak/game-config';
  * no Rapier, so `check-berserk` can assert every transition. Design:
  * docs/design/berserk-slice.md §1.
  *
- *   armed --Q (full meter)--> planting --plantSec--> unarmed (berserk on)
- *   unarmed --durationSec or Q inside radius--> recalling --recallSec--> armed
- *   planting --hit-stun / knockback--> armed (meter kept, no spend)
+ *   armed --Q (full meter)--> summoning --summonSec--> planting --plantSec--> unarmed (berserk on)
+ *   unarmed --durationSec or Q inside radius--> returning --revertSec--> armed
+ *   summoning / planting --hit-stun / knockback--> armed (meter kept, no spend)
  */
 
-export type BerserkPhase = 'armed' | 'planting' | 'unarmed' | 'recalling';
+export type BerserkPhase = 'armed' | 'summoning' | 'planting' | 'unarmed' | 'returning';
 
 export type BerserkState = {
   phase: BerserkPhase;
   /** 0..meterMax. Filled only while armed; spent when the plant completes. */
   meter: number;
-  /** Seconds left in a timed phase (planting, unarmed, recalling). */
+  /** Seconds left in a timed phase (summoning, planting, unarmed, returning). */
   timer: number;
 };
 
@@ -40,17 +40,21 @@ export function canRecall(s: BerserkState, distM: number | null): boolean {
   return s.phase === 'unarmed' && distM !== null && distM <= B.recallRadiusM;
 }
 
+/** Q: the summon ritual starts. The meter is spent only when the plant completes. */
 export function startPlant(s: BerserkState): BerserkState {
-  return { phase: 'planting', meter: s.meter, timer: B.plantSec };
+  return { phase: 'summoning', meter: s.meter, timer: B.summonSec };
 }
 
-export function startRecall(s: BerserkState): BerserkState {
-  return { phase: 'recalling', meter: s.meter, timer: B.recallSec };
+/** Unarmed -> returning: the spirit sinks and the hero's reverse taunt plays (timer = revertSec). */
+export function startReturn(s: BerserkState): BerserkState {
+  return { phase: 'returning', meter: s.meter, timer: B.revertSec };
 }
 
-/** Hit-stun or knockback: cancels a plant in progress, keeps the meter. */
+/** Hit-stun or knockback: cancels a summon or plant in progress, keeps the meter. */
 export function interruptPlant(s: BerserkState): BerserkState {
-  return s.phase === 'planting' ? { phase: 'armed', meter: s.meter, timer: 0 } : s;
+  return s.phase === 'summoning' || s.phase === 'planting'
+    ? { phase: 'armed', meter: s.meter, timer: 0 }
+    : s;
 }
 
 /** Landed outgoing hits fill the meter. Gain only counts while armed. */
@@ -65,6 +69,8 @@ export function tickBerserk(s: BerserkState, dt: number): BerserkState {
   const timer = s.timer - dt;
   if (timer > 0) return { ...s, timer };
   switch (s.phase) {
+    case 'summoning':
+      return { phase: 'planting', meter: s.meter, timer: B.plantSec };
     case 'planting':
       return {
         phase: 'unarmed',
@@ -72,10 +78,18 @@ export function tickBerserk(s: BerserkState, dt: number): BerserkState {
         timer: B.durationSec,
       };
     case 'unarmed':
-      return startRecall(s);
-    case 'recalling':
+      return startReturn(s);
+    case 'returning':
       return { phase: 'armed', meter: s.meter, timer: 0 };
   }
+}
+
+/**
+ * Hero model hidden: the spirit is the visible body from its full rise until the return starts.
+ * The rise (presence 1) is the spirit's, passed in; the berserk window is the state's.
+ */
+export function heroHidden(phase: BerserkPhase, spiritRisen: boolean, downed: boolean): boolean {
+  return !downed && spiritRisen && (phase === 'summoning' || phase === 'planting' || phase === 'unarmed');
 }
 
 /** Berserk flag: bare hands, aura, multipliers. */

@@ -139,8 +139,8 @@ export function createBerserkMeter(app: HTMLElement): BerserkMeter {
       let text: string;
       if (phase === 'planting') {
         text = 'planting…';
-      } else if (phase === 'recalling') {
-        text = 'recalling…';
+      } else if (phase === 'returning') {
+        text = 'returning…';
       } else if (phase === 'unarmed') {
         text = planted
           ? 'BERSERK — Q to recall (when near the saber)'

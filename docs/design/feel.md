@@ -21,6 +21,8 @@ Peak’s arcade loop needs attacks and rewards to **read in one glance** on a hi
 | **Same-frame impact core** | On contact: knockback + hitstop + hit flash + impact SFX start together | Energy vanishes; hits feel like overlap bugs |
 | **Staggered hierarchy** | Do not start every channel on frame 0 (UI: title → stat → button; explosions: core flash → ring → sparks → smoke) | Screen noise; nothing reads as “the” moment |
 | **Intensity tiers** | Light hits use shorter hold / smaller shake than horn or pistol | Everything maxed = nothing feels special |
+| **Impulse, not curve** | A lunge that must keep its reach through a blocked wall is a decaying velocity impulse (KCC), tuned by one damping key. Its distance is the authored move reach | A curve displacement cannot be stopped or read as weight |
+| **Visual lag** | The mesh trails the capsule through a spring; the body stays exact | Motion looks rigid or "slidey" on a stop |
 | **Accessibility** | Reward spectacles skippable after first beat; `prefers-reduced-motion`: skip shake, shorten holds, start at end state for UI chest-style sequences | Juice excludes players |
 
 Use **incremental layering** (typically 5–8 explicit steps per archetype). Peak implementation should mirror that in prototypes: enable one layer per playtest until acceptance, not all VFX at once.
