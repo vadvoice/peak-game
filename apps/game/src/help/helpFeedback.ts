@@ -1,5 +1,6 @@
 import { CONFIG } from '@peak/game-config';
 import { playOrderAck, playOrderBark } from '../audio/sfx';
+import { kenneyIcon, type KenneyIconName } from '../ui/icons';
 import type { HelpKind } from './helpRequests';
 import './helpFeedback.css';
 
@@ -38,10 +39,10 @@ export function createHelpFeedback(app: HTMLElement): HelpFeedback {
   let hideTimer = 0;
   let fadeTimer = 0;
 
-  const show = (message: string): void => {
+  const show = (message: string, icon?: KenneyIconName): void => {
     window.clearTimeout(hideTimer);
     window.clearTimeout(fadeTimer);
-    root.textContent = message;
+    root.replaceChildren(...(icon ? [kenneyIcon(icon)] : []), message);
     root.classList.remove('is-fading');
     root.classList.add('is-visible');
     hideTimer = window.setTimeout(() => {
@@ -59,17 +60,17 @@ export function createHelpFeedback(app: HTMLElement): HelpFeedback {
   };
 
   const raised = (kind: HelpKind): void => {
-    show(HELP_STRINGS.raised[kind]);
+    show(HELP_STRINGS.raised[kind], 'signal');
     playOrderBark('follow');
   };
 
   const answered = (_kind: HelpKind, arrivedCount: number): void => {
     if (arrivedCount !== 1) return;
-    show(HELP_STRINGS.answered);
+    show(HELP_STRINGS.answered, 'multiplayer');
   };
 
   const tolokaStarted = (): void => {
-    show(HELP_STRINGS.toloka);
+    show(HELP_STRINGS.toloka, 'massiveMultiplayer');
     playOrderBark('hold');
   };
 

@@ -1,3 +1,5 @@
+import { kenneyIcon } from './icons';
+
 export type BerserkMeterState = {
   phase: string;
   meter: number;
@@ -93,7 +95,7 @@ export function createBerserkMeter(app: HTMLElement): BerserkMeter {
   });
   const ctaText = document.createElement('span');
   ctaText.textContent = 'Unleash berserk';
-  cta.append(keycap, ctaText);
+  cta.append(keycap, kenneyIcon('power'), ctaText);
 
   root.append(label, track, cta);
   app.appendChild(root);

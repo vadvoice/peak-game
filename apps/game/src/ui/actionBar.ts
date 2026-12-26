@@ -1,4 +1,5 @@
 import type { Order } from '../ai/orders';
+import { kenneyIcon, kenneyIconUrl } from './icons';
 
 export type ActionSlotId =
   | 'follow'
@@ -45,14 +46,14 @@ const SLOTS: readonly SlotDef[] = [
     id: 'hold',
     key: '2',
     label: 'Hold',
-    icon: '/ui/icons/hold.svg',
+    icon: kenneyIconUrl('stop'),
     group: 'orders',
   },
   {
     id: 'charge',
     key: '3',
     label: 'Charge',
-    icon: '/ui/icons/charge.svg',
+    icon: kenneyIconUrl('next'),
     group: 'orders',
   },
   {
@@ -66,7 +67,7 @@ const SLOTS: readonly SlotDef[] = [
     id: 'dash',
     key: '⇧⇧',
     label: 'Dash',
-    icon: '/ui/icons/dash.svg',
+    icon: kenneyIconUrl('fastForward'),
     group: 'combat',
   },
   {
@@ -93,7 +94,8 @@ export function createActionBar(parent: HTMLElement): ActionBar {
 
   const lockHint = document.createElement('div');
   lockHint.className = 'action-bar-lock';
-  lockHint.textContent = 'Click canvas to lock mouse';
+  // Leading space: the icon is inline, not flex, so it needs a gap.
+  lockHint.append(kenneyIcon('mouse'), ' Click canvas to lock mouse');
 
   const loco = document.createElement('div');
   loco.className = 'action-bar-loco';

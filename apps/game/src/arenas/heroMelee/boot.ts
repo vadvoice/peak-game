@@ -45,6 +45,7 @@ import { createBerserkFx } from '../../feel/berserkFx';
 import { applyStoredTuning, mountDevTools } from '../../devtools';
 import type { DevToolsSpec } from '../../devtools/spec';
 import { createHelpController } from '../../help/helpController';
+import { kenneyIcon } from '../../ui/icons';
 import { primeArenaHostiles, respawnArenaHostiles } from './primeHostiles';
 
 /** Dev-tools spawn cap; matches the strip. */
@@ -79,7 +80,7 @@ export async function bootHeroMeleeArena(
       coop = await startCoop({ app, scene, clips, bodyGlb, code: coopCode });
     } catch (err) {
       console.error(err);
-      app.textContent = `Co-op join failed: ${(err as Error).message || 'server unreachable'}`;
+      app.replaceChildren(kenneyIcon('warning'), `Co-op join failed: ${(err as Error).message || 'server unreachable'}`);
       return;
     }
   }
