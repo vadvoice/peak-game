@@ -2219,6 +2219,9 @@ export const CONFIG = {
     bannerHeight: 3.2,
     rulerPosts: [1, 2],
   },
+  devTools: {
+    inProduction: true,
+  },
 } satisfies GameConfig;
 // Mutable: day/night TOD copies presets onto live lights/atmosphere fields.
 

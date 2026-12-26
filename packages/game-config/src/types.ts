@@ -1955,4 +1955,11 @@ export type GameConfig = {
   nearCover: NearCoverConfig;
   fauna: FaunaConfig;
   world: WorldScaleConfig;
+  devTools: DevToolsConfig;
+};
+
+/** Developer tools panel (gear, top left). Set `inProduction` false before a public release. */
+export type DevToolsConfig = {
+  /** Mount the panel in production builds too. Dev server always mounts it. */
+  inProduction: boolean;
 };
