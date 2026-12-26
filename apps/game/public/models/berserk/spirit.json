@@ -1,0 +1,23 @@
+{
+  "clips": {
+    "taunt": {
+      "duration": 2.833,
+      "fps": 30
+    },
+    "swingCombo": {
+      "duration": 4.2,
+      "fps": 30,
+      "contactFrame": 77
+    },
+    "swingHorizontal": {
+      "duration": 2.4,
+      "fps": 30,
+      "contactFrame": 28
+    },
+    "idle": {
+      "duration": 1.833,
+      "fps": 30,
+      "loop": true
+    }
+  }
+}

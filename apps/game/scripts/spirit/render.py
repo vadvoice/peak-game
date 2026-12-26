@@ -6,6 +6,7 @@ Run:
 
 Env (optional):
   SPIRIT_GLB    GLB to preview (default: out/spirit.glb next to this file)
+  RENDER_CLIP   glTF animation to pose (e.g. swingSlash); RENDER_FRAME the frame (default 1)
   RENDER_SIDE   1 = side view from +X (figure faces -Y, so this is its profile)
   RENDER_OUT    PNG path (default /tmp/spirit_front.png, or /tmp/spirit_side.png with RENDER_SIDE=1)
 
@@ -26,6 +27,13 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=GLB)
 
 scene = bpy.context.scene
+# Optional pose: RENDER_CLIP names a glTF animation, RENDER_FRAME picks the frame.
+clip = os.environ.get("RENDER_CLIP", "")
+if clip:
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    arm.animation_data_create()
+    arm.animation_data.action = bpy.data.actions[clip]
+    scene.frame_set(int(os.environ.get("RENDER_FRAME", "1")))
 scene.render.engine = "BLENDER_WORKBENCH"
 scene.render.resolution_x = 800
 scene.render.resolution_y = 1000
