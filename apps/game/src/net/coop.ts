@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { MainCharacter } from '../player/mainCharacterController';
 import type { CharacterClips } from '../units/characterAnimator';
+import { kenneyIcon } from '../ui/icons';
 import { createRemoteHeroes } from './remoteHeroes';
 import { joinCoop } from './session';
 
@@ -31,10 +32,10 @@ export async function startCoop(args: {
   invite.textContent = url.href;
   const copy = document.createElement('button');
   copy.type = 'button';
-  copy.textContent = 'Copy invite';
+  copy.replaceChildren(kenneyIcon('share'), 'Copy invite');
   copy.onclick = async () => {
     await navigator.clipboard.writeText(url.href);
-    copy.textContent = 'Copied';
+    copy.replaceChildren(kenneyIcon('checkmark'), 'Copied');
   };
   panel.append(status, invite, copy);
   args.app.append(panel);
