@@ -1,6 +1,7 @@
 import { CONFIG } from '@peak/game-config';
 import { changedCount, mountTuningEditor, overridesJson, resetAllTuning } from './tuning';
 import { KEY_HINTS, scenesLinks, type DevToolsSpec, type HostileArchetypeId } from './spec';
+import { kenneyIcon, type KenneyIconName } from '../ui/icons';
 import './devtools.css';
 
 const HERO_KEYS = ['player', 'camera', 'combat', 'COMBAT_TUNING', 'hp'] as const;
@@ -13,10 +14,6 @@ const ARCHETYPES: [HostileArchetypeId, string][] = [
   ['lightRaider', 'Light raider'],
 ];
 
-// Constant gear glyph (Material "settings" outline), drawn in currentColor. Not user input.
-const GEAR_SVG =
-  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>';
-
 type Editor = { refresh(): void; filter(query: string): void };
 type Tab = { id: string; button: HTMLButtonElement; panel: HTMLElement; build: (root: HTMLElement) => void; built: boolean };
 
@@ -27,17 +24,19 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   return node;
 }
 
-function button(label: string, onClick: () => void, aria?: string): HTMLButtonElement {
+function button(label: string, onClick: () => void, aria?: string, icon?: KenneyIconName): HTMLButtonElement {
   const b = el('button', 'devtools-btn', label);
   b.type = 'button';
   if (aria) b.setAttribute('aria-label', aria);
+  if (icon) b.prepend(kenneyIcon(icon));
   b.addEventListener('click', onClick);
   return b;
 }
 
-function link(label: string, href: string): HTMLAnchorElement {
+function link(label: string, href: string, icon?: KenneyIconName): HTMLAnchorElement {
   const a = el('a', 'devtools-link', label);
   a.href = href;
+  if (icon) a.prepend(kenneyIcon(icon));
   return a;
 }
 
@@ -65,10 +64,9 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
   gear.setAttribute('aria-label', 'Developer tools');
   gear.setAttribute('aria-expanded', 'false');
   gear.setAttribute('aria-controls', 'devtools-dialog');
-  gear.innerHTML = GEAR_SVG;
   const badge = el('span', 'devtools-badge');
   badge.hidden = true;
-  gear.append(badge);
+  gear.append(kenneyIcon('gear'), badge);
 
   const dialog = el('dialog', 'devtools-dialog');
   dialog.id = 'devtools-dialog';
@@ -77,7 +75,8 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
   const head = el('header', 'devtools-header');
   const title = el('h2', 'devtools-title', spec.title);
   title.id = 'devtools-title';
-  const closeBtn = el('button', 'devtools-close', '×');
+  const closeBtn = el('button', 'devtools-close');
+  closeBtn.append(kenneyIcon('cross'));
   closeBtn.type = 'button';
   closeBtn.setAttribute('aria-label', 'Close developer tools');
   head.append(title, closeBtn);
@@ -109,12 +108,12 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
         } catch {
           flash('Copy failed');
         }
-      }),
+      }, undefined, 'export'),
       button('Reset all tunables', () => {
         resetAllTuning();
         refreshAll();
         flash('Reset');
-      }),
+      }, undefined, 'return'),
       button('Reload page', () => location.reload()),
     ),
     hint,
@@ -175,7 +174,9 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
         for (const s of scenesLinks(spec.page)) links.append(link(s.label, s.href));
         if (spec.page === 'arena') {
           const inCoop = new URLSearchParams(location.search).has('coop');
-          links.append(link(inCoop ? 'Solo' : 'Host co-op', inCoop ? '/arena.html' : '/arena.html?coop=new'));
+          links.append(
+            link(inCoop ? 'Solo' : 'Host co-op', inCoop ? '/arena.html' : '/arena.html?coop=new', inCoop ? 'singleplayer' : 'multiplayer'),
+          );
         }
         const url = new URL(location.href);
         const kozak = url.searchParams.get('body') === 'kozak';
@@ -213,14 +214,14 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
           root.append(
             el('p', 'devtools-label', name),
             group(
-              button('Spawn 1', () => en.spawn(id, 1), `Spawn 1 ${name}`),
-              button('Spawn 5', () => en.spawn(id, 5), `Spawn 5 ${name}`),
+              button('Spawn 1', () => en.spawn(id, 1), `Spawn 1 ${name}`, 'plus'),
+              button('Spawn 5', () => en.spawn(id, 5), `Spawn 5 ${name}`, 'plus'),
             ),
           );
         }
         root.append(
           el('h3', 'devtools-h', 'All'),
-          group(button('Respawn all', () => en.respawnAll()), button('Defeat all', () => en.defeatAll())),
+          group(button('Respawn all', () => en.respawnAll(), undefined, 'return'), button('Defeat all', () => en.defeatAll(), undefined, 'cross')),
         );
         editorInto(root, ENEMY_KEYS);
       },

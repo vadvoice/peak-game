@@ -1,4 +1,5 @@
 import { CONFIG, COMBAT_TUNING, assertGameConfig } from '@peak/game-config';
+import { kenneyIcon } from '../ui/icons';
 
 export type TuningRoot = 'CONFIG' | 'COMBAT_TUNING';
 
@@ -237,7 +238,7 @@ export function mountTuningEditor(
     const reset = doc.createElement('button');
     reset.type = 'button';
     reset.className = 'dt-reset';
-    reset.textContent = 'reset';
+    reset.append(kenneyIcon('return'));
     reset.setAttribute('aria-label', `Reset ${path} to default`);
 
     const error = doc.createElement('span');
@@ -250,7 +251,7 @@ export function mountTuningEditor(
 
     const commit = (): void => {
       if (kind === 'number' && input.value.trim() === '') {
-        error.textContent = 'enter a number';
+        error.replaceChildren(kenneyIcon('warning'), 'enter a number');
         syncRow(row);
         return;
       }
