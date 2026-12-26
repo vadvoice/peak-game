@@ -8,6 +8,7 @@ import type { Damageable } from '../../combat/melee';
 import { createCombatEvents } from '../../combat/events';
 import { createCombatFeedback } from '../../feel/combatFeedback';
 import { createCombatJuice } from '../../feel/CombatJuice';
+import { createBerserkFx } from '../../feel/berserkFx';
 import { createJuiceSystem } from '../../feel/juice';
 import { createBladeSmear } from '../../feel/bladeSmear';
 import { createDustPool } from '../../feel/dustPool';
@@ -21,6 +22,12 @@ import { createComposer } from '../../rendering/createComposer';
 import { createRenderer } from '../../rendering/createRenderer';
 import { addLights, syncSun } from '../../rendering/lights';
 import { projectSunScreenUv } from '../../rendering/sunScreenRays';
+import {
+  applyLighting,
+  getTimeOfDay,
+  toggleTimeOfDay,
+  type TimeOfDayContext,
+} from '../../rendering/timeOfDay';
 import { createActionBar } from '../../ui/actionBar';
 import { createDeathOverlay } from '../../ui/deathOverlay';
 import { createHeroAnimDebug } from '../../ui/heroAnimDebug';
@@ -32,7 +39,8 @@ import { createDebrisPool } from '../../world/debrisPool';
 import { capsuleCenterYFromHeightfield } from '../../world/landform';
 import { createFlatArenaGround } from '../../arenas/shared/flatGround';
 import type { LabSceneConfig } from '../config';
-import { installLabChrome } from '../installChrome';
+import { applyStoredTuning, mountDevTools } from '../../devtools';
+import type { DevToolsSpec } from '../../devtools/spec';
 import { createCannonRig } from './cannon';
 import { createCannonFx } from './cannonFx';
 import { playCannonEvent, preloadCannonAudio } from '../../audio/cannonAudio';
@@ -57,7 +65,7 @@ export async function bootDestructionLab(
   app: HTMLElement,
   layout: LabSceneConfig,
 ): Promise<void> {
-  installLabChrome(app, layout.chromeTitle);
+  applyStoredTuning();
   preloadSfx();
   preloadCannonAudio();
 
@@ -143,6 +151,14 @@ export async function bootDestructionLab(
   const bladeSmear = createBladeSmear(scene);
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
   const statsHud = createArenaStatsHud(app);
+  // Berserk presentation: the lab hosts the same spirit and sword swings as the arena.
+  const berserkFx = await createBerserkFx({
+    scene,
+    app,
+    hero: mainCharacter,
+    dust,
+    addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
+  });
   renderer.compile(scene, camera);
   const events = createCombatEvents();
 
@@ -217,7 +233,84 @@ export async function bootDestructionLab(
       const h = mainCharacter.body.translation();
       return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
     };
+    // Berserk and prop read-outs for the berserk lab check (scripts/shot-berserk-lab.mjs).
+    (window as unknown as { __labBerserk?: unknown }).__labBerserk = {
+      fill: () => mainCharacter.berserk.devFillMeter(),
+      phase: () => mainCharacter.berserk.phase,
+      meter: () => mainCharacter.berserk.meter,
+    };
+    (window as unknown as { __labProps?: unknown }).__labProps = {
+      alive: () => {
+        const out: Damageable[] = [];
+        pilot.pushCombatTargets(out);
+        return out.length;
+      },
+      aimAtCluster: () => {
+        const out: Damageable[] = [];
+        pilot.pushCombatTargets(out);
+        const h = mainCharacter.body.translation();
+        let sx = 0;
+        let sz = 0;
+        for (const t of out) {
+          const p = t.position();
+          sx += p.x;
+          sz += p.z;
+        }
+        if (out.length === 0) return { aimed: false, distance: null };
+        const cx = sx / out.length;
+        const cz = sz / out.length;
+        // Stand 3 m short of the cluster, on the hero's side, and face it (test read-out only).
+        const d = Math.hypot(cx - h.x, cz - h.z) || 1;
+        const standOff = 3;
+        const px = cx - ((cx - h.x) / d) * standOff;
+        const pz = cz - ((cz - h.z) / d) * standOff;
+        mainCharacter.respawn({ x: px, y: h.y, z: pz });
+        mainCharacter.setYaw(Math.atan2(cx - px, cz - pz));
+        const after = mainCharacter.body.translation();
+        return { aimed: true, distance: Math.hypot(cx - after.x, cz - after.z) };
+      },
+    };
   }
+
+  const todCtx: TimeOfDayContext = {
+    scene,
+    sun,
+    renderer,
+    atmosphere,
+    composer,
+    sunTarget: target,
+  };
+  const devSpec: DevToolsSpec = {
+    page: 'lab',
+    title: layout.chromeTitle,
+    hero: {
+      reset: () => resetArena(),
+      fillBerserk: () => mainCharacter.berserk.devFillMeter(),
+      heal: () => {
+        mainCharacter.hp = mainCharacter.maxHp;
+        hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+      },
+    },
+    lighting: {
+      toggleDayNight: () => {
+        toggleTimeOfDay(todCtx);
+      },
+      applyLive: () => applyLighting(todCtx),
+      currentTod: () => getTimeOfDay(),
+    },
+    view: {
+      togglePhysicsWire: () => {
+        physicsDebug.setVisible(!physicsDebug.visible());
+        heroAnimDebug.setVisible(physicsDebug.visible());
+      },
+      isPhysicsWire: () => physicsDebug.visible(),
+      togglePerfReadout: () => {
+        statsHud.root.hidden = !statsHud.root.hidden;
+      },
+      breakAll: () => pilot.breakAll(),
+    },
+  };
+  void mountDevTools(app, devSpec);
 
   const loop = (): void => {
     requestAnimationFrame(loop);
@@ -341,7 +434,10 @@ export async function bootDestructionLab(
       bladeSmear.update(dt);
     }
 
+    berserkFx.update(dt);
     mainCharacter.syncMesh();
+    berserkFx.updateAfterSync(dt);
+    berserkFx.renderHud();
     combatJuice.update(dt, mainCharacter.strikeBlade(), []);
     debris.sync();
     physicsDebug.sync();
@@ -375,7 +471,7 @@ export async function bootDestructionLab(
     }
 
     if (input.consumeDebugTimeOfDay()) {
-      toast.show('TOD only on main strip');
+      toggleTimeOfDay(todCtx);
     }
 
     cannonPrompt.layout(camera, renderer.domElement);

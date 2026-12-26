@@ -47,7 +47,7 @@ import {
 } from './audio/sfx';
 import { createFollowCamera } from './camera/followCamera';
 import { createOverlookDirector } from './camera/overlookDirector';
-import type { Damageable } from './combat/melee';
+import { emitMeleeOutcome, type Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
 import { createProjectilePool } from './combat/projectilePool';
 import { createScaleRuler } from './debug/scaleRuler';
@@ -70,7 +70,14 @@ import { createForestAir } from './rendering/forestAir';
 import { createRenderer } from './rendering/createRenderer';
 import { addLights, syncSun } from './rendering/lights';
 import { projectSunScreenUv } from './rendering/sunScreenRays';
-import { toggleTimeOfDay } from './rendering/timeOfDay';
+import {
+  applyLighting,
+  getTimeOfDay,
+  toggleTimeOfDay,
+  type TimeOfDayContext,
+} from './rendering/timeOfDay';
+import { applyStoredTuning, mountDevTools } from './devtools';
+import type { DevToolsSpec } from './devtools/spec';
 import { createActionBar } from './ui/actionBar';
 import {
   createInteractWorldPrompt,
@@ -88,7 +95,7 @@ import { createHurtVignette } from './ui/hurtVignette';
 import { createObjectiveHud } from './ui/objectiveHud';
 import { createOrderToast } from './ui/orderToast';
 import { loadCharacterClips } from './units/characterAnimator';
-import { createEnemies } from './units/enemy';
+import { createEnemies, createEnemy } from './units/enemy';
 import { createSquad, type HireResult } from './units/squad';
 import { createFauna, type FaunaSystem } from './life/fauna';
 import {
@@ -137,7 +144,11 @@ const EMPTY_FAUNA: FaunaSystem = {
   sync() {},
 };
 
+/** Dev-tools spawn cap; the encounter already runs 10 hostiles. */
+const DEV_HOSTILE_CAP = 100;
+
 async function boot(): Promise<void> {
+  applyStoredTuning();
   const app = document.querySelector<HTMLElement>('#app');
   if (!app) throw new Error('#app missing');
 
@@ -453,6 +464,71 @@ async function boot(): Promise<void> {
     pendingHeroCommand = null;
     queuedHeroCommand = null;
   };
+
+  const todCtx: TimeOfDayContext = {
+    scene,
+    sun,
+    renderer,
+    atmosphere,
+    composer,
+    forestAir,
+    sunTarget: target,
+  };
+  const devSpec: DevToolsSpec = {
+    page: 'strip',
+    title: 'Volya — strip',
+    hero: {
+      reset: () => doRespawn(),
+      fillBerserk: () => mainCharacter.berserk.devFillMeter(),
+      heal: () => {
+        mainCharacter.hp = mainCharacter.maxHp;
+        hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+      },
+    },
+    enemies: {
+      spawn: (archetype, count) => {
+        const t = mainCharacter.body.translation();
+        const yaw = mainCharacter.yaw();
+        const x = t.x + Math.sin(yaw) * 3;
+        const z = t.z + Math.cos(yaw) * 3;
+        const n = Math.min(count, DEV_HOSTILE_CAP - hostiles.length);
+        void (async () => {
+          for (let i = 0; i < n; i++) {
+            hostiles.push(await createEnemy(physics, scene, { x, z, archetype }, clips));
+          }
+        })();
+      },
+      respawnAll: () => {
+        for (const e of hostiles) e.respawnHome();
+      },
+      defeatAll: () => {
+        for (const e of hostiles) {
+          if (!e.alive) continue;
+          const p = e.position();
+          const result = e.takeHit({ damage: e.hp, dirX: 0, dirZ: 0, impulse: 0, stagger: false });
+          emitMeleeOutcome(events, 'mainCharacter', e, p, 0, 0, result);
+        }
+      },
+    },
+    lighting: {
+      toggleDayNight: () => {
+        toggleTimeOfDay(todCtx);
+      },
+      applyLive: () => applyLighting(todCtx),
+      currentTod: () => getTimeOfDay(),
+    },
+    view: {
+      togglePhysicsWire: () => {
+        physicsDebug.setVisible(!physicsDebug.visible());
+        heroAnimDebug.setVisible(physicsDebug.visible());
+      },
+      isPhysicsWire: () => physicsDebug.visible(),
+      toggleScaleRuler: () => {
+        scaleRuler.visible = !scaleRuler.visible;
+      },
+    },
+  };
+  void mountDevTools(app, devSpec);
 
   const doRestart = (): void => {
     deathOverlay.hide();
@@ -805,15 +881,7 @@ async function boot(): Promise<void> {
       heroAnimDebug.setVisible(physicsDebug.visible());
     }
     if (input.consumeDebugTimeOfDay()) {
-      const id = toggleTimeOfDay({
-        scene,
-        sun,
-        renderer,
-        atmosphere,
-        composer,
-        forestAir,
-        sunTarget: target,
-      });
+      const id = toggleTimeOfDay(todCtx);
       toast.show(id === 'night' ? 'Night' : 'Day');
     }
 
