@@ -19,7 +19,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | Hero melee combo graph, plant, smear | Shipped; weighted hits (fight feel stage 1) playtest pending | [main-hero matrix](docs/animation/main-hero-animation-matrix.md), [feel](docs/design/feel.md) §1.6 |
 | Combat Hopak kicks, juice, combat text | Chunks 1–3 shipped; F shares saber routing (random per string); playtest pending | [combat tuning](packages/game-config/src/CombatConfig.ts), [feel](docs/design/feel.md) §1.6 |
 | Squad orders, roles, allies, animation | Shipped; command smoothness playtest pending | [ally matrix](docs/animation/ally-animation-matrix.md), [stages](docs/stages.md) §4.5 |
-| Berserk slice (plant saber, bare hands, aura) | Built in arena; host playtest pending | [berserk](docs/design/berserk-slice.md), [phase log](docs/log/phase-log.md) |
+| Berserk slice (summon, plant saber, giant spirit swings) | Built in arena and lab; Mixamo taunt and 50/50 swing roll wired; host playtest pending | [berserk](docs/design/berserk-slice.md), [phase log](docs/log/phase-log.md) |
 | Hostiles: archetypes, fort duty, fort yard | Shipped | [archetypes](docs/systems/hostile-archetype-matrix.md), [duty](docs/systems/hostile-duty-rules.md) |
 | World: strip, hub, khutir, solids, breakables | Shipped | [stages](docs/stages.md) §4.4–4.8, [physics](docs/systems/physics-and-navigation-rules.md) |
 | Fauna (forest band, hub livestock) | Shipped | [fauna](docs/systems/fauna-behaviour-rules.md) |
@@ -30,6 +30,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | Open-world regions, world-gen contract | Designed; generator later | [regions](docs/architecture/open-world-regions.md), [world-gen](docs/architecture/world-gen-contract.md) |
 | Multiplayer | Invite co-op arena spike (move/jump only, `arena.html?coop=new`); LAN playtest pending | [future-multiplayer](docs/architecture/future-multiplayer.md) |
 | Agent art / visual skills | Out-of-band tools; runtime is the browser tab only | [model pipeline](docs/art/model-creation-pipeline.md) |
+| Developer tools panel | Gear top left on all pages; dialog with tunables, spawns, lights; playtest pending | [dev tools](docs/systems/dev-tools.md) |
 
 ## Repository Layout
 
