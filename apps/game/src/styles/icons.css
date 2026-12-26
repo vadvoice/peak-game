@@ -1,0 +1,10 @@
+/* Kenney icon base (see ui/icons.ts). Icons are white PNGs; tint with CSS filter or opacity. */
+.kicon {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}

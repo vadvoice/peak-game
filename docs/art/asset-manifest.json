@@ -2241,34 +2241,6 @@
     "notes": "Follow order \u2014 figure + trail arrow. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
   },
   {
-    "id": "shipped-ui-icon-hold",
-    "path": "apps/game/public/ui/icons/hold.svg",
-    "role": "ui-icon",
-    "source": {
-      "kind": "original",
-      "name": "Peak action-bar icon \u2014 hold",
-      "url": "",
-      "author": "Peak Game"
-    },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Hold order \u2014 shield / stance block. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
-  },
-  {
-    "id": "shipped-ui-icon-charge",
-    "path": "apps/game/public/ui/icons/charge.svg",
-    "role": "ui-icon",
-    "source": {
-      "kind": "original",
-      "name": "Peak action-bar icon \u2014 charge",
-      "url": "",
-      "author": "Peak Game"
-    },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Charge order \u2014 rush chevron. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
-  },
-  {
     "id": "shipped-ui-icon-saber",
     "path": "apps/game/public/ui/icons/saber.svg",
     "role": "ui-icon",
@@ -2281,20 +2253,6 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Saber / primary melee. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
-  },
-  {
-    "id": "shipped-ui-icon-dash",
-    "path": "apps/game/public/ui/icons/dash.svg",
-    "role": "ui-icon",
-    "source": {
-      "kind": "original",
-      "name": "Peak action-bar icon \u2014 dash",
-      "url": "",
-      "author": "Peak Game"
-    },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Dash burst \u2014 speed streaks. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
   },
   {
     "id": "shipped-ui-icon-horn",
@@ -2323,6 +2281,300 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Interact \u2014 chest / hire / pickup. Bottom-center action bar; warm cream/gold/crimson stroke on transparent. Original stroke icons (no Kenney/KayKit UI pack in refs)."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-stop",
+    "path": "apps/game/public/ui/icons/kenney/stop.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-next",
+    "path": "apps/game/public/ui/icons/kenney/next.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-fast-forward",
+    "path": "apps/game/public/ui/icons/kenney/fastForward.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-mouse",
+    "path": "apps/game/public/ui/icons/kenney/mouse.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-power",
+    "path": "apps/game/public/ui/icons/kenney/power.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-target",
+    "path": "apps/game/public/ui/icons/kenney/target.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-cross",
+    "path": "apps/game/public/ui/icons/kenney/cross.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-signal2",
+    "path": "apps/game/public/ui/icons/kenney/signal2.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-multiplayer",
+    "path": "apps/game/public/ui/icons/kenney/multiplayer.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-massive-multiplayer",
+    "path": "apps/game/public/ui/icons/kenney/massiveMultiplayer.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-warning",
+    "path": "apps/game/public/ui/icons/kenney/warning.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-plus",
+    "path": "apps/game/public/ui/icons/kenney/plus.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-locked",
+    "path": "apps/game/public/ui/icons/kenney/locked.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-star",
+    "path": "apps/game/public/ui/icons/kenney/star.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-return",
+    "path": "apps/game/public/ui/icons/kenney/return.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-checkmark",
+    "path": "apps/game/public/ui/icons/kenney/checkmark.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-share1",
+    "path": "apps/game/public/ui/icons/kenney/share1.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-gear",
+    "path": "apps/game/public/ui/icons/kenney/gear.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-zoom",
+    "path": "apps/game/public/ui/icons/kenney/zoom.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-singleplayer",
+    "path": "apps/game/public/ui/icons/kenney/singleplayer.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
+  },
+  {
+    "id": "shipped-ui-icon-kenney-export",
+    "path": "apps/game/public/ui/icons/kenney/export.png",
+    "role": "ui-icon",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Game Icons",
+      "url": "https://kenney.nl/assets/game-icons",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Kenney game-icons, white 2x PNG (100px), decorative HUD/UI icon; tint via CSS."
   },
   {
     "id": "shipped-ui-title-campfire-hetman",
