@@ -49,7 +49,7 @@ export function createEncounter(opts: {
     won = true;
     banner.setCaptured(true);
     playVictory();
-    toast.show('THE GATE IS OURS');
+    toast.show('THE GATE IS OURS', undefined, 'star');
     winToastAt = 1.4;
   };
 
@@ -86,7 +86,7 @@ export function createEncounter(opts: {
       banner.reset();
       for (const e of hostiles) e.respawnHome();
       refreshHud();
-      toast.show('Again!');
+      toast.show('Again!', undefined, 'return');
     },
     update(dt) {
       if (!won) elapsed += dt;

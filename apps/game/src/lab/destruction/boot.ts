@@ -343,7 +343,7 @@ export async function bootDestructionLab(
         hornCooldown = hornCdMax;
         actionBar.flash('horn');
         actionBar.setCooldown('horn', hornCooldown, hornCdMax);
-        toast.show('Horn!');
+        toast.show('Horn!', undefined, 'signal');
         playHorn();
         follow.addTrauma(CONFIG.juice.command.hornTrauma, 0, 1);
       });

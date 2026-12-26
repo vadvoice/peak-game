@@ -94,6 +94,7 @@ import { CombatTextSystem } from './ui/CombatTextSystem';
 import { createHurtVignette } from './ui/hurtVignette';
 import { createObjectiveHud } from './ui/objectiveHud';
 import { createOrderToast } from './ui/orderToast';
+import { kenneyIcon } from './ui/icons';
 import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies, createEnemy } from './units/enemy';
 import { createSquad, type HireResult } from './units/squad';
@@ -608,7 +609,7 @@ async function boot(): Promise<void> {
       hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
       actionBar.flash('horn');
       actionBar.setCooldown('horn', hornCooldown, hornCdMax);
-      toast.show('Horn!');
+      toast.show('Horn!', undefined, 'signal');
       playHorn();
       emitOrderPulseAtMainCharacter('horn');
       const peakT = mainCharacter.body.translation();
@@ -726,7 +727,7 @@ async function boot(): Promise<void> {
 
       if (input.consumeHorn()) {
         if (hornCooldown > 0) {
-          toast.show('HORN IS ON COOLDOWN.');
+          toast.show('HORN IS ON COOLDOWN.', undefined, 'warning');
         } else if (
           pendingHeroCommand === 'horn' ||
           queuedHeroCommand === 'horn'
@@ -837,12 +838,12 @@ async function boot(): Promise<void> {
               hirePendingAnim = null;
               if (result === 'hired') {
                 actionBar.setSquadVisible(true);
-                toast.show(`Hired! (${squad.allies.length} allies)`);
+                toast.show(`Hired! (${squad.allies.length} allies)`, undefined, 'plus');
                 playHireConfirm();
               } else {
                 // Party full — put them back; they resume activity cycles.
                 villagePeople.restore(candidate);
-                toast.show('Party full');
+                toast.show('Party full', undefined, 'locked');
               }
             });
           }
@@ -1172,6 +1173,6 @@ boot().catch((err) => {
   console.error(err);
   const app = document.querySelector('#app');
   if (app) {
-    app.textContent = `Failed to start: ${err instanceof Error ? err.message : String(err)}`;
+    app.replaceChildren(kenneyIcon('warning'), `Failed to start: ${err instanceof Error ? err.message : String(err)}`);
   }
 });

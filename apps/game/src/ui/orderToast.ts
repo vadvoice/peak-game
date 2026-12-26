@@ -1,7 +1,8 @@
 import { CONFIG } from '@peak/game-config';
+import { kenneyIcon, type KenneyIconName } from './icons';
 
 export type OrderToast = {
-  show: (message: string, durationMs?: number) => void;
+  show: (message: string, durationMs?: number, icon?: KenneyIconName) => void;
   root: HTMLElement;
 };
 
@@ -16,9 +17,10 @@ export function createOrderToast(parent: HTMLElement): OrderToast {
   const show = (
     message: string,
     durationMs: number = CONFIG.orders.barkDurationMs,
+    icon?: KenneyIconName,
   ): void => {
     window.clearTimeout(hideTimer);
-    root.textContent = message;
+    root.replaceChildren(...(icon ? [kenneyIcon(icon), ' '] : []), message);
     root.classList.remove('is-fading');
     root.classList.add('is-visible');
     // Stagger: hold then fade (§1.6 UIToast)
