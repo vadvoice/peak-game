@@ -1,6 +1,6 @@
-# Berserk slice (plant the saber, fight bare-handed, spectral aura)
+# Berserk slice (summon the giant spirit, plant the saber, spirit swings)
 
-- **Status:** Plan. Not built. Playtest gate not started.
+- **Status:** Built in arena and lab. Host playtest pending.
 - **Scope:** Fight pads first (`/arena.html`), lab second. Strip (`/`) only after a keep verdict.
 - **Stage:** New slice under Stage 2b/2c combat. Does not change Stage 2 acceptance.
 
@@ -8,23 +8,23 @@ Numbers live in `COMBAT_TUNING.berserk` (new key). This doc names keys, not valu
 
 ## 1. Design, locked for v1
 
-The loop: **armed → plant → berserk (bare hands + aura) → recall → armed.**
+The loop: **armed → summon → plant → berserk (giant spirit; the hero model is hidden) → return → armed.**
 
 | Decision | v1 choice | Why | Flip if |
 | --- | --- | --- | --- |
 | Input | **Q** (free: `actions.ts` binds WASD, Arrows, F, E, R, N only) | No conflicts | Playtest says Q is awkward |
 | Trigger | Tap Q while armed, not airborne, not mid-committed move. Requires the meter (below) | Deliberate entry, no accidental plant | Entry is too rare to matter |
-| Plant | Hero overhead slam. Saber tip drives into the ground in front (`berserk.plantForwardM`), grip up, stays until recalled | The planted saber is the readable cost | Slam anim is too slow for combat |
+| Plant | Q starts a summon ritual (`berserk.summonSec`: laugh, blood drop, sigil; the spirit rises after the blood lands). Then the hero's overhead slam drives the saber into the ground in front (`berserk.plantForwardM`), grip up, until recalled | The planted saber is the readable cost | Slam anim is too slow for combat |
 | Call to action | When armed with a full meter, a Q keycap pulses under the meter bar. Hidden otherwise; no pulse under reduced motion | Full meter must read as "press Q" | Players miss it in playtest |
 | Entry gate | Berserk meter, filled by landed hits (`COMBAT_TUNING.berserk.meter`), spent on plant | Makes it a reward, not a spam button | Meter never fills in practice |
-| Duration | Timed (`berserk.durationSec`), ends early on the cooldown rule | Simple to tune | Players never want it to end |
-| Power | Bare-hand combo set (own `COMBO_MOVES` entries), damage and speed multipliers, aura | Power has to be felt, not only stated | Bare hands feel worse than saber |
-| Recall | Tap Q again while disarmed and within `berserk.recallRadiusM`. Saber flies to hand (no walk) | One clean loop; no walk-back dead time | Recall feels like a menu |
+| Duration | Timed (`berserk.durationSec`), then return. Q inside `berserk.recallRadiusM` ends it early | Simple to tune | Players never want it to end |
+| Power | Each F press rolls one heavy spirit swing, 50/50: `COMBO_MOVES.spiritSlash` (wide front cut) or `COMBO_MOVES.spiritSlam` (overhead combo). Damage and speed multipliers (`berserk.damageMul`, `speedMul`) and the aura. No Hopak kicks, no bare hands | Power has to be felt, not only stated | Swings feel weaker than the saber |
+| Return | Tap Q again while disarmed and within `berserk.recallRadiusM`, or the timer ends. The spirit sinks and fades while the hero comes back through a reversed taunt (`berserk.revertSec`), on the upper body, with a visual shove away from the spirit (`berserk.returnShoveMps`). The saber flies to hand (no walk) | One clean loop; no walk-back dead time | Recall feels like a menu |
 | Enemies pick up the saber | **No** in v1 | Avoids a trap loop and enemy-AI work | Playtest wants a stake |
 | Hit while planted | Normal damage. Planted saber is not a hitbox | Keeps the rule simple | Players abuse the bare hands |
 | Interrupt | Hit-stun and knockback interrupt the slam. Meter is kept | Fair; no full-meter loss on a stagger | Griefing in playtest |
 
-Reduced motion: aura drops to a static rim tint, no embers, no camera shake on plant.
+Reduced motion: aura drops to a static rim tint, no embers, no camera shake on plant. Summon ritual: embers, drop and splash are hidden and summon blood keeps only the ground splats (`COMBAT_TUNING.berserkRitual`, `feel/berserkBlood.ts`).
 
 ## 2. Requirements
 
@@ -32,21 +32,24 @@ Each one has an acceptance check. The check is either a self-check script, a typ
 
 | ID | Requirement | Acceptance |
 | --- | --- | --- |
-| R1 | Berserk state machine: `armed`, `planting`, `unarmed`, `recalling`, with `berserk` as a flag on `unarmed` | `check-berserk` asserts every legal transition and rejects illegal ones |
-| R2 | Q plants only when armed, grounded, and not mid-committed move. Q recalls only when disarmed and inside the radius | Self-check covers each guard |
-| R3 | Meter fills on landed hits, is spent on plant, and never goes negative | Self-check on the meter math |
+| R1 | Berserk state machine: `armed`, `summoning`, `planting`, `unarmed`, `returning`, with `berserk` as a flag on `unarmed` | Automated: `check-berserk` asserts legal transitions and rejects illegal ones |
+| R2 | Q plants only when armed, grounded, and not mid-committed move. Q recalls only when disarmed and inside the radius | Automated: `check-berserk` covers each guard |
+| R3 | Meter fills on landed hits, is spent on plant, and never goes negative | Automated: `check-berserk` meter math |
 | R4 | Planted saber sits at sampled ground height and does not drift or clip when the hero moves away | Lab screenshot at three slopes; host check on the strip later |
-| R5 | Bare-hand combo runs on the existing combo graph with its own moves. Existing saber combos are unchanged | `check-hopak` and `check-gait` still pass; `check-types` passes |
+| R5 | Berserk F runs the spirit swings on the existing combo graph. Existing saber combos are unchanged | Partly automated: `check-berserk` covers the swing roll (injected random), impulse decay, visual-root settle, layer mask and root strip, and damage scale; `check-hopak` and `check-gait` still pass; `check-types` passes |
 | R6 | Aura is a fresnel shell on a skinned clone of the hero, transparent, depth-safe, with no sorting flicker | Lab check on move-through; host playtest |
 | R7 | All tunables sit in `COMBAT_TUNING.berserk`. No inline numbers | Grep for numeric literals in the new files returns none outside config |
-| R8 | Reduced motion path exists and is tested | Manual toggle check |
+| R8 | Reduced motion path exists and is tested. Summon ritual and blood are gated; `check-berserk` asserts zero blood droplets under reduced motion | Manual toggle check; automated for the blood gate |
 | R9 | No new runtime dependency (ADR-001) and no Blender in v1. Any new asset gets an `asset-manifest.json` row | Diff review |
-| R10 | Perf budget: +1 skinned draw, +1 transparent shell, +2 pooled emitters. Frame time not worse than baseline by more than the lab can show | Stress scene check: `?scene=stress` before and after |
+| R10 | Perf budget: +1 skinned draw, +1 transparent shell, +2 pooled emitters. Summon blood (`feel/berserkBlood.ts`) adds two instanced colored pools (droplets, splats), one draw each; it exceeds the emitter line by those two draws (see phase log). Frame time not worse than baseline by more than the lab can show | Stress scene check: `?scene=stress` before and after |
+| R11 | The hero model hides from the spirit's full rise until the return starts (`heroHidden`: summon, plant and unarmed, spirit risen, not downed). Interrupt, death and respawn show it again. Physics and the controller never read the hero's visibility | Automated: `check-berserk` asserts the hide and reveal cases |
+
+R4, R6, R7, R8, R9 and R10 have no automated check; they are lab captures, diff review or host playtest. R9's "no Blender" rule is already broken: the spirit swing clips are authored in Blender (`scripts/spirit/spirit_swings.py`) and the spirit is a Mixamo rig. The requirement text is kept; the deviation is recorded here.
 
 ## 3. Non-goals (v1)
 
 - Blender armor mesh, cloth or secondary-bone sleeves, channel-packed textures, flow-UV scrolling art. Art pass comes only after a keep verdict, via `create-game-assets` and the model pipeline.
-- Susanoo-scale giant spirit. The aura is hero-sized.
+- Giant spirit enemy-facing behaviour. The spirit is 2x hero height (`COMBAT_TUNING.berserkSpirit.heightMul`), but it does not target, chase or attack on its own. Its swings are the hero's hit window.
 - Enemy pickup, weapon-throw, or multiplayer sync.
 - Any new renderer. Stay on WebGL with `ShaderMaterial`. TSL/WebGPU is not in ADR-001.
 
@@ -57,7 +60,7 @@ Stack from ADR-001: TypeScript 5.9.3, Vite 6.4.6, three r187, Rapier 0.21.0, pnp
 - **State and tunables:** `apps/game/src/player/mainCharacterController.ts` owns the state. New `COMBAT_TUNING.berserk` in `packages/game-config/src/CombatConfig.ts`, with a validator like the existing ones.
 - **Weapon plant and recall:** reuse `sampleWeaponBladeWorld` and `cacheWeaponBlade` from `units/weapon.ts`. Ground height from the existing strip height sampler (`mountSolid` family). New `feel/berserkWeapon.ts`. The saber is not a solid, so it does not join the collision layers.
 - **Aura:** new `feel/berserkAura.ts`. Clone the hero with `cloneGltfScene`, bind it to the same skeleton via `SkeletonUtils`, and apply an additive fresnel `ShaderMaterial` with `depthWrite: false`. Expose `setActive` and `setStrength` the same way `BladeSmear` does. Embers come from the existing pooled dust/impact style.
-- **Bare-hand moves:** new entries in `COMBO_MOVES`. Routing through `CombatAnimator` / `pickSeries` already exists. Add a `berserk` series, do not fork the controller.
+- **Spirit swings:** `COMBO_MOVES.spiritSlash` and `spiritSlam`. `CombatAnimator` rolls one of them on each berserk F (`pickSwingMove`). Spirit clips `taunt`, `swingCombo`, `swingHorizontal` come from the Mixamo export (`scripts/spirit/mixamo_export.py`); timing in `spirit.json`. Shared presentation is `feel/berserkFx.ts`, used by arena and lab.
 - **Hit feedback:** existing `CombatJuice` and `HitRecoil`. No new juice system.
 - **Self-check:** `apps/game/scripts/check-berserk.mjs`, modeled on `check-hopak.mjs` (Vite SSR load, `node:assert/strict`), run as `pnpm --filter @peak/game check-berserk`.
 - **Before writing three.js calls:** fetch current r187 docs via Context7 (`ShaderMaterial`, `SkeletonUtils`) so the plan's API names match the pinned version.

@@ -67,12 +67,28 @@ export function createHpHud(parent: HTMLElement): HpHud {
     }, CONFIG.hp.hudHideDelaySec * 1000);
   };
 
+  // Regen calls setHp every frame; write the DOM only when the rounded value moves.
+  let lastWidth = '';
+  let lastCur = '';
+  let lastMax = '';
   const setHp = (current: number, max: number): void => {
     const c = Math.max(0, Math.min(max, current));
     const pct = max > 0 ? (c / max) * 100 : 0;
-    fill.style.width = `${pct}%`;
-    currentEl.textContent = String(Math.round(c));
-    maxEl.textContent = String(Math.round(max));
+    const width = `${pct.toFixed(2)}%`;
+    if (width !== lastWidth) {
+      lastWidth = width;
+      fill.style.width = width;
+    }
+    const cur = String(Math.round(c));
+    const mx = String(Math.round(max));
+    if (cur !== lastCur) {
+      lastCur = cur;
+      currentEl.textContent = cur;
+    }
+    if (mx !== lastMax) {
+      lastMax = mx;
+      maxEl.textContent = mx;
+    }
     // Only damage wakes the bar; regen is covered by setRegenVisible.
     if (c < prevHp) wake();
     prevHp = c;

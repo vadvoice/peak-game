@@ -21,11 +21,17 @@ export type ComboMoveId =
   | 'airSpinKick'
   | 'airSlam'
   | 'vault'
-  | 'berserkJab'
-  | 'berserkSpin';
+  | 'spiritSlash'
+  | 'spiritSlam';
 
 /** Verb keys of the KayKit clips in `CharacterClips`. */
-export type ComboClip = 'kick' | 'spinning2h' | 'chop' | 'dodgeForward';
+export type ComboClip =
+  | 'kick'
+  | 'spinning2h'
+  | 'chop'
+  | 'dodgeForward'
+  | 'berserkComboAttack'
+  | 'berserkHorizontalAttack';
 
 /** Read-only combat vitals shared by the hero and hostiles. */
 export interface CombatHealth {
@@ -106,6 +112,11 @@ export interface ComboMove {
   /** Vault swaps this for the `Dodge_*` clip that matches its direction. */
   clip: ComboClip;
   /**
+   * Horizontal step is a velocity impulse (feel: `impulseDampPerSec`), not a curve
+   * displacement. `lungeM` becomes the total distance the impulse covers.
+   */
+  impulse?: boolean;
+  /**
    * Clip seconds mapped to progress 0..1. `endAt` past the clip length holds
    * the last frame, so a full spin can finish before the cancel window.
    */
@@ -153,8 +164,13 @@ export const COMBAT_TUNING = {
   berserk: {
     meterMax: 100,
     hitGain: 10,
-    plantSec: 0.5,
+    plantSec: 0.35,
+    /** Saber flight back into the hand on recall (s). Feel only: the blade, not the hero's state. */
     recallSec: 0.35,
+    /** Q recall inside recallRadiusM, or the berserk timeout: the hero's reverse taunt plays for this long (s). Phase `returning`. Must be >= berserkSpirit.fadeSec so the spirit is gone before the hero's return completes. */
+    revertSec: 0.9,
+    /** Visual shove away from the spirit on return (m/s, into the visual lag spring; peak offset ~ speed / (omega * e)). */
+    returnShoveMps: 4,
     recallRadiusM: 3,
     /** Distance ahead of the hero where the saber is planted (m). */
     plantForwardM: 0.8,
@@ -162,29 +178,100 @@ export const COMBAT_TUNING = {
     damageMul: 1.6,
     speedMul: 1.15,
     auraFadeSec: 0.25,
+    /** Summon ritual before the plant: laugh, blood drop, spirit emerges (s). Phase `summoning`. */
+    summonSec: 1.3,
+    /** Playback rate of the hero's BerserkTaunt clip, so the full raise fits `summonSec`. */
+    /** Taunt clip duration / tauntTimeScale must stay <= summonSec (check-berserk). The return plays the same clip reversed over revertSec. */
+    tauntTimeScale: 2.2,
   },
-  /** Berserk spirit: half-body Susanoo with its own mixer and attack clips (feel/berserkSpirit.ts). */
+  /** Berserk summon ritual, presentation only (feel/berserkRitual.ts). Times in s, distances in m. */
+  berserkRitual: {
+    /** Blood drop: when it starts falling (s into the summon), fall time (s), start height above the head (m). Lands inside the taunt raise. */
+    dropStartSec: 0.05,
+    dropFallSec: 0.15,
+    dropHeightM: 7,
+    /** Height of the head above the feet (m), where the drop lands. */
+    headM: 1.9,
+    /** Drop mesh size (m): width and length. */
+    dropSizeM: 0.17,
+    /** Splash ring at the landing: final radius (m) and life (s). Ends before the hide (summonSec + releaseSec). */
+    splashRadiusM: 1.2,
+    splashSec: 0.75,
+    /** Sigil on the ground and embers spiral in over the summon; core grows at chest height. */
+    sigilRadiusM: 1.6,
+    sigilStartScale: 2.2,
+    embersCount: 28,
+    emberRingM: 2.2,
+    emberLiftM: 1.6,
+    emberTurns: 1.5,
+    coreRadiusM: 0.4,
+    coreHeightM: 1.1,
+    /** Release after the summon ends, while the plant starts (s). */
+    releaseSec: 0.2,
+    /** Blood (feel/berserkBlood.ts). Laugh peak: the chest sprays (s into the summon). Landing sprays from the head. */
+    sprayLaughSec: 0.5,
+    /** Droplets per spray burst; launch speed (m/s), gravity (m/s^2), drag (1/s), life (s). */
+    sprayCount: 36,
+    sprayFlightMs: 4.5,
+    sprayGravityMs2: 12,
+    sprayDrag: 1.5,
+    sprayLifeSec: 0.7,
+    /** Droplet size (m) for spray and drip. */
+    dropletSizeM: 0.09,
+    /** Drip from head and shoulders during the raise: drops per second, fall life (s). */
+    dripPerSec: 14,
+    dripLifeSec: 0.45,
+    /** Mist at the feet during the summon: puffs per second, life (s), size (m), rise speed (m/s). */
+    mistPerSec: 10,
+    mistLifeSec: 0.9,
+    mistSizeM: 0.45,
+    mistRiseMs: 1.2,
+    /** Ground splats on landing: count, radius (m), life (s). Splats stay after the summon and fade. */
+    splatCount: 3,
+    splatRadiusM: 0.35,
+    splatLifeSec: 2.5,
+    /** Blood colours (0xRRGGBB) and particle opacity (0..1). */
+    sprayColor: 0x6e0606,
+    mistColor: 0x7a1414,
+    splatColor: 0x4a0303,
+    particleOpacity: 0.9,
+  },
+  /** Berserk spirit: Mixamo warrior with its own mixer; kicks follow the hero's Hopak chain (feel/berserkSpirit.ts). */
   berserkSpirit: {
-    /** Uniform scale about the hero's feet. */
-    scaleMul: 4,
+    /** Head-top height as a multiple of the hero's human height. 2 = Susanoo scale (art ref). */
+    heightMul: 2,
     /** How far the spirit sits from the feet along the facing vector (m); from the follow cam this is behind the hero. */
     backOffsetM: 0.4,
-    /** Blend between idle and a bare-hand attack clip (s). */
+    /** Blend into a swing clip (s). */
     crossFadeSec: 0.12,
+    /** Blend from rise or swing back into the idle loop (s). */
+    idleCrossFadeSec: 0.3,
+    /** Follow spring (rad/s): the spirit trails the hero's position, critically damped. */
+    followOmega: 10,
+    /** Share of the hero's launch velocity kicked into the follow spring, opposite the lunge (0 = off). */
+    impulseGain: 0.5,
+    /** Chance an F press during berserk swings horizontal (spiritSlash); otherwise the overhead combo (spiritSlam). */
+    horizontalChance: 0.5,
+    /** Clip time (s) of the taunt pose the spirit holds; the raise plays up to it as it rises. */
+    tauntHoldSec: 1,
     /** Share of the spirit's height that fades out at the waist (0..1). */
-    ghostFadeFrac: 0.35,
+    ghostFadeFrac: 0.12,
     /** Flame flicker on the rim, as a fraction of the rim alpha (0 = off). */
     flameWobble: 0.2,
     /** Sink below the ground at the start of planting, rising to 0 (m). */
     riseDropM: 1,
     /** Fade in during planting (s). */
     riseSec: 0.35,
-    /** Fade out after recall (s). */
+    /** Sink and fade out when the berserk returns (presence falls over this, s). The hero's reverse taunt (berserk.revertSec) must be at least this long. */
     fadeSec: 0.3,
     /** Interior alpha ceiling (uStrength on the shared shader). */
-    opacity: 0.6,
+    opacity: 0.85,
     /** Raise the whole spirit above the feet so the arms clear the ground (m). */
     liftM: 0.3,
+    /** Screen shake on each spirit strike (trauma 0..1). */
+    strikeTrauma: 0.35,
+    /** Ground ring at each spirit swing: life (s). Radius comes from the move's radiusM. */
+    strikeRingSec: 0.4,
   },
   /** Overlap blend into every move / back to locomotion. */
   blendSec: 0.08,
@@ -194,6 +281,10 @@ export const COMBAT_TUNING = {
   /** Slow-out: time scale right after contact, easing up to recovery. */
   contactScale: 0.8,
   lungeEaseK: 2,
+  /** Exponential decay rate of a velocity impulse (1/s). Total distance = impulse speed / rate. */
+  impulseDampPerSec: 9,
+  /** Visual root: critically damped spring (rad/s) that settles the mesh on the capsule; kick gain = fraction of impulse velocity. */
+  visualRoot: { omega: 18, impulseLagGain: 0.5 },
   launchVelocity: 8.4,
   slamVelocity: 18,
   hoverGravityMul: 0.25,
@@ -471,47 +562,49 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     },
     stunt: { axis: 'roll', turns: 1, from: 0.08, to: 0.54, liftM: 0.45 },
   },
-  berserkJab: {
+  /** Berserk sword swings: wide cut (front half circle, ~7 m) then overhead slam (narrow line, ~7 m). Heavy: they break oaks, furniture and walls in one hit. */
+  spiritSlash: {
     state: 'GROUND_COMBO',
-    clip: 'chop',
-    startAt: 0,
-    endAt: 0.8,
-    anticipationEnd: 0.25,
-    strikeEnd: 0.5,
-    timeScale: { windup: 1.8, strike: 2.2, recovery: 1.8 },
-    lungeM: 0.5,
-    next: 'berserkSpin',
-    hit: {
-      weight: 'light',
-      activeWindow: [0.3, 0.5],
-      damage: 12,
-      hitstunSec: 0.3,
-      knockback: 2,
-      launchVy: 0,
-      reachM: 0.8,
-      radiusM: 0.7,
-      arcDot: 0.2,
-    },
-  },
-  berserkSpin: {
-    state: 'GROUND_COMBO',
-    clip: 'spinning2h',
+    clip: 'berserkHorizontalAttack',
     startAt: 0,
     endAt: 1.2,
-    anticipationEnd: 0.1,
+    anticipationEnd: 0.3,
     strikeEnd: 0.55,
-    timeScale: { windup: 1.4, strike: 2.2, recovery: 2.4 },
-    lungeM: 0.8,
+    timeScale: { windup: 0.9, strike: 1.8, recovery: 1.2 },
+    lungeM: 0.4,
+    impulse: true,
     hit: {
-      weight: 'medium',
-      activeWindow: [0.12, 0.54],
-      damage: 18,
-      hitstunSec: 0.45,
-      knockback: 4.5,
+      weight: 'heavy',
+      activeWindow: [0.3, 0.55],
+      damage: 120,
+      hitstunSec: 0.7,
+      knockback: 14,
       launchVy: 0,
       reachM: 0,
-      radiusM: 1.3,
-      arcDot: -1,
+      radiusM: 7,
+      arcDot: 0,
+    },
+  },
+  spiritSlam: {
+    state: 'GROUND_COMBO',
+    clip: 'berserkComboAttack',
+    startAt: 0,
+    endAt: 1,
+    anticipationEnd: 0.35,
+    strikeEnd: 0.5,
+    timeScale: { windup: 0.45, strike: 1, recovery: 0.6 },
+    lungeM: 0.5,
+    impulse: true,
+    hit: {
+      weight: 'heavy',
+      activeWindow: [0.38, 0.55],
+      damage: 160,
+      hitstunSec: 0.8,
+      knockback: 18,
+      launchVy: 4,
+      reachM: 5,
+      radiusM: 2.2,
+      arcDot: 0.75,
     },
   },
   launcher: {
@@ -655,14 +748,34 @@ export function assertComboMoves(): void {
     throw new Error('COMBAT_TUNING.cancelWindow must be ordered inside 0..1');
   }
   const b = COMBAT_TUNING.berserk;
-  const positive = [b.meterMax, b.hitGain, b.plantSec, b.recallSec, b.recallRadiusM, b.plantForwardM, b.durationSec, b.damageMul, b.speedMul, b.auraFadeSec];
+  const positive = [b.meterMax, b.hitGain, b.plantSec, b.recallSec, b.revertSec, b.recallRadiusM, b.plantForwardM, b.durationSec, b.damageMul, b.speedMul, b.auraFadeSec, b.tauntTimeScale];
   if (!positive.every((v) => v > 0)) {
     throw new Error('COMBAT_TUNING.berserk: every value must be > 0');
   }
+  const r = COMBAT_TUNING.berserkRitual;
+  const ritualPositive = [r.dropFallSec, r.dropHeightM, r.dropSizeM, r.splashRadiusM, r.splashSec, r.sprayCount, r.sprayFlightMs, r.sprayLifeSec, r.sprayGravityMs2, r.dropletSizeM, r.dripPerSec, r.dripLifeSec, r.mistPerSec, r.mistLifeSec, r.mistSizeM, r.splatCount, r.splatRadiusM, r.splatLifeSec, r.particleOpacity];
+  const landAt = r.dropStartSec + r.dropFallSec;
+  const hexColor = (c: number): boolean => Number.isInteger(c) && c >= 0 && c <= 0xffffff;
+  if (
+    !ritualPositive.every((v) => v > 0) ||
+    !(r.particleOpacity <= 1 && r.sprayDrag >= 0 && r.mistRiseMs >= 0) ||
+    !(landAt + r.splashSec <= COMBAT_TUNING.berserk.summonSec + r.releaseSec) ||
+    !(r.sprayLaughSec < COMBAT_TUNING.berserk.summonSec && landAt < COMBAT_TUNING.berserk.summonSec) ||
+    ![r.sprayColor, r.mistColor, r.splatColor].every(hexColor)
+  ) {
+    throw new Error('COMBAT_TUNING.berserkRitual: blood counts, lives, sizes > 0; spray and landing inside summonSec; splash ends before the hide; colours 0xRRGGBB');
+  }
   const s = COMBAT_TUNING.berserkSpirit;
-  const spiritPositive = [s.scaleMul, s.crossFadeSec, s.riseSec, s.fadeSec, s.opacity, s.ghostFadeFrac];
-  if (!spiritPositive.every((v) => v > 0) || !(s.backOffsetM >= 0 && s.riseDropM >= 0 && s.liftM >= 0 && s.opacity <= 1 && s.ghostFadeFrac <= 1 && s.flameWobble >= 0)) {
-    throw new Error('COMBAT_TUNING.berserkSpirit: scale, crossFade, rise, fade, opacity > 0; back offset, drop and lift >= 0; opacity <= 1');
+  if (!(b.revertSec >= s.fadeSec && b.returnShoveMps >= 0)) {
+    throw new Error('COMBAT_TUNING.berserk: revertSec must cover berserkSpirit.fadeSec; returnShoveMps >= 0');
+  }
+  const spiritPositive = [s.heightMul, s.crossFadeSec, s.idleCrossFadeSec, s.followOmega, s.riseSec, s.fadeSec, s.opacity, s.ghostFadeFrac, s.tauntHoldSec];
+  if (!spiritPositive.every((v) => v > 0) || !(s.backOffsetM >= 0 && s.riseDropM >= 0 && s.liftM >= 0 && s.impulseGain >= 0 && s.opacity <= 1 && s.ghostFadeFrac <= 1 && s.flameWobble >= 0 && s.horizontalChance >= 0 && s.horizontalChance <= 1)) {
+    throw new Error('COMBAT_TUNING.berserkSpirit: scale, crossFade, idle fade, follow, rise, fade, opacity, hold > 0; back offset, drop, lift and impulse gain >= 0; opacity and chance in 0..1');
+  }
+  const v = COMBAT_TUNING.visualRoot;
+  if (!(COMBAT_TUNING.impulseDampPerSec > 0 && v.omega > 0 && v.impulseLagGain >= 0)) {
+    throw new Error('COMBAT_TUNING: impulseDampPerSec and visualRoot.omega must be > 0; impulseLagGain >= 0');
   }
   for (const [id, m] of Object.entries(COMBO_MOVES)) {
     const ordered =

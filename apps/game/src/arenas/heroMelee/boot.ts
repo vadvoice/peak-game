@@ -344,7 +344,7 @@ export async function bootHeroMeleeArena(
       if (prevBerserkPhase === 'armed' && berserkPhase === 'planting') {
         const at = mainCharacter.berserk.plantedAt();
         if (at) berserkWeapon.plant(at.x, at.z, mainCharacter.yaw());
-      } else if (prevBerserkPhase !== 'recalling' && berserkPhase === 'recalling') {
+      } else if (prevBerserkPhase !== 'returning' && berserkPhase === 'returning') {
         berserkWeapon.recall();
       } else if (berserkPhase === 'armed' && prevBerserkPhase !== 'armed') {
         // Recall finished or respawn: snap the saber back to the hand.

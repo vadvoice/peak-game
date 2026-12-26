@@ -42,6 +42,8 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   const world = new THREE.Vector3();
   const ndc = new THREE.Vector3();
   let hasAnchor = false;
+  let lastLeft = NaN;
+  let lastTop = NaN;
 
   const setAnchor = (x: number, y: number, z: number): void => {
     world.set(x, y, z);
@@ -83,8 +85,17 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
     }
 
     root.hidden = false;
-    root.style.left = `${px}px`;
-    root.style.top = `${py}px`;
+    // Position changes are sub-pixel most frames; skip the style write unless the pixel moved.
+    const left = Math.round(px * 2) / 2;
+    const top = Math.round(py * 2) / 2;
+    if (left !== lastLeft) {
+      lastLeft = left;
+      root.style.left = `${left}px`;
+    }
+    if (top !== lastTop) {
+      lastTop = top;
+      root.style.top = `${top}px`;
+    }
   };
 
   const pulse = (): void => {

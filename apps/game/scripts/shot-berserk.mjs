@@ -142,8 +142,8 @@ async function main() {
 
     // Recall: Q while unarmed. Feasible while the hero is still near the planted saber.
     await pressQ();
-    const recall = await pollPhase((p) => p === 'recalling' || p === 'armed', 3000);
-    if (recall === 'recalling' || recall === 'armed') {
+    const recall = await pollPhase((p) => p === 'returning' || p === 'armed', 3000);
+    if (recall === 'returning' || recall === 'armed') {
       await shot('recalled');
     } else {
       console.log(`recall not started (phase ${recall}); no recalled shot`);

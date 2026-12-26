@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import { loadGltf } from '../assets/loadGltf';
 import { heavyGaitRate } from '../player/heroSpeed';
+import { maskClip, stripHorizontalTranslation } from './clipMask';
 
 /**
  * Shared Rig_Medium clip pack. Main-hero defaults + Phase A extras:
@@ -107,6 +108,12 @@ export type CharacterClips = {
   magicCast: THREE.AnimationClip;
   magicCastLong: THREE.AnimationClip;
   magicShoot: THREE.AnimationClip;
+  /** Berserk summon: Standing Taunt Battlecry (full body, root translation stripped). */
+  berserkTaunt: THREE.AnimationClip;
+  /** Berserk overhead combo (spiritSlam); root translation stripped. */
+  berserkComboAttack: THREE.AnimationClip;
+  /** Berserk horizontal cut (spiritSlash); root translation stripped. */
+  berserkHorizontalAttack: THREE.AnimationClip;
 };
 
 /** Upper-body brace loops (legs stay on locomotion). */
@@ -161,7 +168,10 @@ export type OneShotName =
   | 'magicRaise'
   | 'magicCast'
   | 'magicCastLong'
-  | 'magicShoot';
+  | 'magicShoot'
+  | 'berserkTaunt'
+  | 'berserkComboAttack'
+  | 'berserkHorizontalAttack';
 
 export type ActivityAnimName =
   | 'sitIdle'
@@ -251,8 +261,8 @@ export type CharacterAnimator = {
    * pass `fadeOut` for a short blend at order phase boundaries.
    */
   releaseFullBodyOneShot: (fadeOut?: number) => void;
-  /** End upper-body one-shot; leaves brace / full-body clips intact. */
-  releaseUpperOneShot: () => void;
+  /** End upper-body one-shot; leaves brace / full-body clips intact. `fadeOut` blends it out to locomotion (0 or omitted: cut). */
+  releaseUpperOneShot: (fadeOut?: number) => void;
   /**
    * Loop a full-body ambient activity clip (sit / hammer / lie / interact).
    * Pass null to return to locomotion. Use `legsLive` for Hold brace so legs
@@ -320,7 +330,7 @@ function smoothstep(t: number): number {
  * Bones driven by locomotion while an upper-body one-shot plays. Names are
  * GLTFLoader-sanitised (`upperleg.l` → `upperlegl`).
  */
-const LOWER_BONES = new Set([
+export const LOWER_BONES = new Set([
   'root',
   'hips',
   'upperlegl',
@@ -338,7 +348,7 @@ let cachedClips: CharacterClips | null = null;
 export async function loadCharacterClips(): Promise<CharacterClips> {
   if (cachedClips) return cachedClips;
 
-  const [movement, movementAdv, general, melee, tools, simulation, ranged] =
+  const [movement, movementAdv, general, melee, tools, simulation, ranged, berserk] =
     await Promise.all([
       loadGltf('/models/animations/Rig_Medium_MovementBasic.glb'),
       loadGltf('/models/animations/Rig_Medium_MovementAdvanced.glb'),
@@ -347,6 +357,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
       loadGltf('/models/animations/Rig_Medium_Tools.glb'),
       loadGltf('/models/animations/Rig_Medium_Simulation.glb'),
       loadGltf('/models/animations/Rig_Medium_CombatRanged.glb'),
+      loadGltf('/models/animations/berserk-mixamo.glb'),
     ]);
 
   const find = (
@@ -360,7 +371,14 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     return clip;
   };
 
+  /** Mixamo berserk clips: the hips' horizontal lunge is removed; motion comes from the controller. */
+  const berserkClip = (name: string): THREE.AnimationClip =>
+    stripHorizontalTranslation(find(berserk.animations, name), 'hips');
+
   cachedClips = {
+    berserkTaunt: berserkClip('BerserkTaunt'),
+    berserkComboAttack: berserkClip('BerserkComboAttack'),
+    berserkHorizontalAttack: berserkClip('BerserkHorizontalAttack'),
     idle: find(general.animations, 'Idle_A'),
     idleB: find(general.animations, 'Idle_B'),
     walk: find(movement.animations, 'Walking_B'),
@@ -442,15 +460,9 @@ const splitCache = new WeakMap<THREE.AnimationClip, SplitClip>();
 function splitClip(clip: THREE.AnimationClip): SplitClip {
   const cached = splitCache.get(clip);
   if (cached) return cached;
-  const upper: THREE.KeyframeTrack[] = [];
-  const lower: THREE.KeyframeTrack[] = [];
-  for (const track of clip.tracks) {
-    const bone = track.name.slice(0, track.name.indexOf('.'));
-    (LOWER_BONES.has(bone) ? lower : upper).push(track);
-  }
   const split: SplitClip = {
-    upper: new THREE.AnimationClip(`${clip.name}:upper`, clip.duration, upper),
-    lower: new THREE.AnimationClip(`${clip.name}:lower`, clip.duration, lower),
+    upper: maskClip(clip, `${clip.name}:upper`, (b) => !LOWER_BONES.has(b)),
+    lower: maskClip(clip, `${clip.name}:lower`, (b) => LOWER_BONES.has(b)),
   };
   splitCache.set(clip, split);
   return split;
@@ -873,9 +885,15 @@ export function createCharacterAnimator(
       fullChannel.target = 0;
       fullChannel.fadeOut = fadeOut;
     },
-    releaseUpperOneShot() {
+    releaseUpperOneShot(fadeOut) {
       if (bracing) return;
-      cut(upperChannel);
+      if (fadeOut === undefined || fadeOut <= 0 || !upperChannel.action) {
+        cut(upperChannel);
+        return;
+      }
+      upperChannel.hold = false;
+      upperChannel.target = 0;
+      upperChannel.fadeOut = fadeOut;
     },
     setActivity(name, opts = {}) {
       const legsLive = opts.legsLive === true;
