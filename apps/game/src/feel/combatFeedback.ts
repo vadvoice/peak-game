@@ -71,7 +71,7 @@ function traumaFromAmp(amp: number): number {
 
 /**
  * Sound, shake, sparks and HUD for combat and hero movement events. Every page
- * (strip, arena, lab) uses this one, so a hit tuned on a pad plays the same in
+ * (strip, lab) uses this one, so a hit tuned on a pad plays the same in
  * the game. Pages handle only their own extras next to it.
  */
 export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {

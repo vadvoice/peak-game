@@ -50,7 +50,7 @@ export type DebrisPool = {
   spawnAuthoredChunks: (chunks: readonly AuthoredChunkSpawn[]) => number;
   /** Call at load with each authored mesh so its first freeze does not hitch. */
   prepareChunk: (mesh: THREE.Object3D) => void;
-  /** Currently spawned (not despawned) shards — for arena stats. */
+  /** Currently spawned (not despawned) shards — for lab stats. */
   activeCount: () => number;
   /** Pool capacity (fixed at create). */
   capacity: () => number;

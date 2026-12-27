@@ -701,9 +701,9 @@ export type SupportGraphJson = {
   }[];
 };
 
-/** Arena destruction-pilot budgets (starting guesses — measure in stage 4). */
+/** Lab destruction-pilot budgets (starting guesses — measure in stage 4). */
 export type DestructionPilotConfig = {
-  /** Debris pool size for the destruction arena (strip stays on destructibles.maxActiveShards). */
+  /** Debris pool size for the destruction lab (strip stays on destructibles.maxActiveShards). */
   maxActiveDebris: number;
   /** Landed pieces kept as frozen, batched visuals (no physics body). */
   rubbleCap: number;
@@ -1926,7 +1926,7 @@ export type GameConfig = {
   encounter: EncounterConfig;
   juice: JuiceConfig;
   destructibles: DestructiblesConfig;
-  /** Arena-only destruction pilot budgets — not strip gameplay. */
+  /** Lab-only destruction pilot budgets — not strip gameplay. */
   destructionPilot: DestructionPilotConfig;
   cannon: CannonConfig;
   loot: LootConfig;

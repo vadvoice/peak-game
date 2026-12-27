@@ -45,7 +45,7 @@ Each stage ends with a screenshot that is compared to the reference, then a host
 ### Stage A: look-dev harness
 
 - **Goal:** a repeatable way to see the effect. Without it, the rest is blind.
-- **Work:** a dev-only script that opens `/arena.html` in headless Chromium, forces berserk on through the debug path, and saves screenshots at fixed times.
+- **Work:** a dev-only script that opens `/lab.html` in headless Chromium, forces berserk on through the debug path, and saves screenshots at fixed times.
 - **Blocker:** the chrome-devtools MCP is down. A Chromium binary is in the Playwright cache, so the script can drive that instead. Verify the binary runs before building on it.
 - **Acceptance:** one command produces three frames (armed, planted, berserk with bare hands) into a known folder.
 
@@ -93,14 +93,14 @@ The lead owns the plan, the gates, and the merge. Builders run one stage at a ti
 | --- | --- | --- | --- |
 | 0. Reference analysis | Lead | `refs/inspiration/art/bercerker.png` | §1 above |
 | A. Harness | **general-purpose** (investigator + builder) | `apps/game/scripts/` only, plus the debug hook it needs | Three screenshots per run |
-| B. Plant impact | **builder** | `apps/game/src/feel/` (new files), one call site in the arena boot | Plant frame matches §4 B |
+| B. Plant impact | **builder** | `apps/game/src/feel/` (new files), one call site in the lab boot | Plant frame matches §4 B |
 | C0. Spirit asset | **builder** (Blender) | `apps/game/scripts/blender-peak-berserk-spirit.py` (new), `public/models/berserk/`, manifest row, `scale-table.json` entry | GLB passes the ship gate |
 | C. Spirit body | **builder** | `apps/game/src/feel/berserkSpirit.ts` (new), one call site, `COMBAT_TUNING.berserkSpirit` | Frame matches §4 C |
 | D. Ribbons | **builder** | `apps/game/src/feel/berserkRibbons.ts` (new) | Stress scene holds frame rate |
 | E. Flame and embers | **builder** | `apps/game/src/feel/berserkFlame.ts` (new) | Frame matches §4 E |
 | F. Strike feedback | **builder** | `apps/game/src/feel/` (new), `combatFeedback.ts` call site | Bare vs saber visibly distinct |
 | Each stage | **reviewer** (`code-review`) and the screenshot | Read-only | Findings and before/after frames |
-| Each stage | **user playtest** | `/arena.html` | Keep, retune, or stop |
+| Each stage | **user playtest** | `/lab.html` | Keep, retune, or stop |
 
 Rules for the flow:
 - Stages run in order. Do not start C before A and B pass.

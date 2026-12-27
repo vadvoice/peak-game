@@ -1,6 +1,6 @@
 # Help requests
 
-Status: practice wiring on `arena.html`, beacon only. Allies do not answer yet (see Open).
+Status: practice wiring on `lab.html`, beacon only. Allies do not answer yet (see Open).
 
 ## Rules
 
@@ -34,8 +34,8 @@ Visuals and sounds reuse shipped assets (the order-hold bark and the UI click). 
 ## Open
 
 - Allies do not walk to a beacon yet. The ally brain has no point-target order; it needs a rally order (see `ai/hostOrders.ts`).
-- The arena has no squad, so nothing answers in practice. Spawn a squad in the arena first.
+- The lab has no squad, so nothing answers in practice. Spawn a squad in the lab first.
 - The toloka boon is computed but not applied to damage yet.
-- Visuals sit at ground height 0. The arena is flat, so this is fine here; hills need a height sampler.
+- Visuals sit at ground height 0. The lab floor is flat, so this is fine here; hills need a height sampler.
 - Answer rings do not distinguish sworn from non-sworn allies yet.
 - Strings are English placeholders; Ukrainian copy goes in `HELP_STRINGS`.

@@ -93,7 +93,7 @@ function cloneChunkNode(
 export type ShatterProp = {
   /** Hide intact (visibility), spawn authored chunks. Returns count. */
   shatter: (dirX: number, dirZ: number, impulseBase: number) => number;
-  /** Show intact again. Caller should also `debris.clear()` on arena reset. */
+  /** Show intact again. Caller should also `debris.clear()` on lab reset. */
   reset: () => void;
   broken: () => boolean;
   intact: THREE.Object3D;
@@ -122,7 +122,7 @@ export type CreateShatterPropOptions = {
  *   alive = false; root.visible = false; removePropBody(...);
  *   shatter.shatter(hit.dirX, hit.dirZ, hit.impulse);
  * };
- * // resetArena: debris.clear(); shatter.reset();
+ * // resetLab: debris.clear(); shatter.reset();
  * ```
  */
 export function createShatterProp(opts: CreateShatterPropOptions): ShatterProp {

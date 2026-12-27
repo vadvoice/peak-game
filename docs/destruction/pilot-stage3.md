@@ -135,7 +135,6 @@ At most 3 subagents. Parallel only when file ownership does not overlap.
 - `pnpm check-types` and `pnpm --filter @peak/game build` pass.
 - `/lab.html`: chop a top piece → only that falls; chop a key base → upper island collapses staggered; no console errors.
 - Break wall (+ oak/barrel optional), Backspace, repeat 5×: debris/rb counts return to baseline.
-- `/arena.html` still boots unchanged.
 - Fresh reviewer PASS or list blockers.
 - Teardown vite/agent-browser per `.cursor/rules/dev-teardown.mdc` if you started them. Leave Cursor alone.
 
@@ -151,7 +150,7 @@ Do not start Stage 4. Ask the user:
 - supportGraph API (3–5 bullets)
 - How wall pieces become Damageable + release queue
 - Debris approach for wall pieces (cuboid + mesh clone vs authored set)
-- Check results (types/build/lab/arena/reset)
+- Check results (types/build/lab/reset)
 - Reviewer verdict
 - Exact playtest ask
 - Confirm Stage 4 **NOT** started

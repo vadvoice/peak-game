@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Headless screenshots of the berserk state on /arena.html (dev only).
+ * Headless screenshots of the berserk state on /lab.html (dev only).
  *
- * Starts Vite, opens the arena in headless Chromium over CDP, fills the meter through the DEV hook
- * window.__arenaBerserk.fill(), then presses Q for real (CDP key event, same path as the player).
+ * Starts Vite, opens the lab in headless Chromium over CDP, fills the meter through the DEV hook
+ * window.__labBerserk.fill(), then presses Q for real (CDP key event, same path as the player).
  * Saves: armed, ready (meter full), planting, berserk (phase unarmed), two bare-hand attack frames, recalled. Files go to /tmp/berserk-shots/.
  * Exits 1 on a page exception or if phase 'unarmed' is never reached. Last line: SHOT-BERSERK ok | FAIL.
  *
@@ -32,7 +32,7 @@ async function evalJs(expression, awaitPromise = false) {
   return r.result.value;
 }
 
-const hook = (name) => evalJs(`window.__arenaBerserk.${name}()`);
+const hook = (name) => evalJs(`window.__labBerserk.${name}()`);
 
 async function settle() {
   await evalJs('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))', true);
@@ -82,7 +82,7 @@ async function main() {
 
   let message = 'SHOT-BERSERK FAIL: unknown';
   try {
-    await waitHttp(`http://localhost:${viteHttp}/arena.html`, 90000, (t) => t.length > 0);
+    await waitHttp(`http://localhost:${viteHttp}/lab.html`, 90000, (t) => t.length > 0);
     cdp = await connectPage(chromeDebug);
     cdp.on((m) => {
       if (m.method === 'Runtime.exceptionThrown') {
@@ -93,15 +93,15 @@ async function main() {
     await cdp.send('Runtime.enable');
     await cdp.send('Page.enable');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: WIN_W, height: WIN_H, deviceScaleFactor: 1, mobile: false });
-    await cdp.send('Page.navigate', { url: `http://localhost:${viteHttp}/arena.html` });
+    await cdp.send('Page.navigate', { url: `http://localhost:${viteHttp}/lab.html` });
 
     // Boot finished when the DEV hook exists.
     const t0 = Date.now();
     while (Date.now() - t0 < 60000) {
-      if (await evalJs('!!window.__arenaBerserk')) break;
+      if (await evalJs('!!window.__labBerserk')) break;
       await sleep(500);
     }
-    if (!(await evalJs('!!window.__arenaBerserk'))) throw new Error('window.__arenaBerserk missing (boot did not finish)');
+    if (!(await evalJs('!!window.__labBerserk'))) throw new Error('window.__labBerserk missing (boot did not finish)');
     await sleep(2500);
 
     console.log(`drawCalls before berserk: ${await hook('drawCalls')}`);

@@ -3,8 +3,8 @@
  * Headless check that the berserk sword swing breaks props in the destruction lab (dev only).
  *
  * Starts Vite, opens /lab.html in headless Chromium over CDP, and drives the game with real CDP key
- * presses (same input path as the player). Needs two DEV hooks that the lab does NOT expose yet:
- *   window.__labBerserk = { fill(), phase(), meter() }   same shape as the arena's __arenaBerserk
+ * presses (same input path as the player). Needs two DEV hooks on the lab:
+ *   window.__labBerserk = { fill(), phase(), meter() }   (fill, phase, meter)
  *   window.__labProps   = { alive(), aimAtCluster() }    alive(): count of live breakable props;
  *                                                        aimAtCluster(): turns/places the hero to face
  *                                                        the densest prop cluster

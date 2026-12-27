@@ -1,6 +1,6 @@
 /** Live perf readout for the destruction lab pad. */
 
-export type ArenaStatsSample = {
+export type LabStatsSample = {
   drawCalls: number;
   triangles: number;
   activeDebris: number;
@@ -26,11 +26,11 @@ export type ArenaStatsSample = {
 
 const HISTORY = 120;
 
-export type ArenaStatsHud = {
+export type LabStatsHud = {
   root: HTMLElement;
   pushFrameMs: (ms: number) => void;
   set: (
-    sample: Omit<ArenaStatsSample, 'frameMsP50' | 'frameMsP95'> & {
+    sample: Omit<LabStatsSample, 'frameMsP50' | 'frameMsP95'> & {
       frameMs: number;
       cpuMs: number;
     },
@@ -44,9 +44,9 @@ function percentile(sorted: number[], p: number): number {
   return sorted[i]!;
 }
 
-export function createArenaStatsHud(app: HTMLElement): ArenaStatsHud {
+export function createLabStatsHud(app: HTMLElement): LabStatsHud {
   const root = document.createElement('div');
-  root.className = 'arena-chrome arena-stats';
+  root.className = 'lab-chrome lab-stats';
   root.style.top = 'auto';
   root.style.bottom = '12px';
   root.style.left = '14px';
@@ -64,7 +64,7 @@ export function createArenaStatsHud(app: HTMLElement): ArenaStatsHud {
     if (frames.length > HISTORY) frames.shift();
   };
 
-  const set: ArenaStatsHud['set'] = (sample) => {
+  const set: LabStatsHud['set'] = (sample) => {
     pushFrameMs(sample.frameMs);
     cpu.push(sample.cpuMs);
     if (cpu.length > HISTORY) cpu.shift();

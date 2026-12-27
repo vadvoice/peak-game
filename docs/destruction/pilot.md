@@ -1,12 +1,12 @@
 # Destruction pilot: orchestrator prompt
 
-> **Status:** Draft 2026-12-22. Arena experiment only. Nothing here ships to the strip until the final gate passes.
+> **Status:** Draft 2026-12-22. Lab experiment only. Nothing here ships to the strip until the final gate passes.
 > **Use:** paste everything under "Prompt" into a new agent chat.
 > **Checked against:** three.js 0.187.0, `@dimforge/rapier3d-compat` 0.21.0, Blender 5.3.1.
 
 ## Prompt
 
-You are the orchestrator of a destruction pilot for `@peak/game`. Prove that breaking things feels good and stays cheap, on three models in the arena page. Delegate the work, own the contracts and gates, and stop at each user gate.
+You are the orchestrator of a destruction pilot for `@peak/game`. Prove that breaking things feels good and stays cheap, on three models in the lab page. Delegate the work, own the contracts and gates, and stop at each user gate.
 
 ### Pilot models
 
@@ -21,7 +21,7 @@ Do not use `house.glb` for C. It is one merged mesh, so it has no pieces to put 
 ### Locked decisions
 
 1. **No runtime slicing.** Cut offline with checked-in Blender scripts run through `apps/game/scripts/blender-cli.sh`. The Cell Fracture add-on is not installed; use plane bisects with capped faces.
-2. **Colliders for debris are cuboids.** Use a convex hull only if a cuboid looks wrong in the arena. No trimesh debris and no CoACD.
+2. **Colliders for debris are cuboids.** Use a convex hull only if a cuboid looks wrong in the lab. No trimesh debris and no CoACD.
 3. **Trees fall by script**, hinged at the cut. They are not dynamic bodies. Trunk collider goes off at the break; a small stump collider stays.
 4. **Support rule v2 is load** (replaced reachability on 2026-12-23). A piece stands if it is `grounded`, or if at least `minSupports` of the pieces in its `restsOn` list stand. Side neighbours do not carry load. Computed only when a piece breaks. Links are authored in `*.support.json`; no material attenuation, no spatial hash.
 5. **Collapse is staggered by distance from the break** over about 0.3 to 0.8 s, with a per-frame cap.
@@ -38,7 +38,7 @@ Do not use `house.glb` for C. It is one merged mesh, so it has no pieces to put 
 - `createDestructibleProp` builds its smash box from the whole visible mesh. On a tree that includes the canopy. A needs a trunk-only box.
 - `shareTintedMaterial` collapses a model to one material. On a tree it merges leaves and wood. Flash must keep both.
 - `finishBreak` hides the root. A and B need a swap to stump or chunks.
-- Fight practice lives on `/arena.html`. Destruction / env pilots live on `/lab.html` (`bootDestructionLab`).
+- The lab pad lives on `/lab.html` (`bootLab`).
 
 ### Skills
 
@@ -71,7 +71,7 @@ Not used: `trellis-2` (kits already cover these models), `mcp-for-blender` (scri
 - Read `AGENTS.md`, `docs/stages.md` §4.8c, `docs/systems/physics-and-navigation-rules.md`, `destructibles.ts`, `debrisPool.ts`, `seatSolid.ts`, `heroMelee/boot.ts`.
 - Write the shared types: break state, chunk set, support graph JSON.
 - Add the `destruction` lab scene and a small stats readout: draw calls, triangles, active bodies, frame time p50/p95.
-- Gate 0: types pass, arena `heroMelee` still works, baseline numbers recorded.
+- Gate 0: types pass, lab hostiles and dummies still work, baseline numbers recorded.
 
 **Stage 1: assets (2 agents in parallel)**
 - *Agent 1A, tree:* prepare stump, log and canopy from the oak, or use the Kenney `stump_*` / `log*` models from `refs/`. Keep the leaf and wood materials.
@@ -164,7 +164,6 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 
 - `pnpm check-types` and `pnpm build` pass.
 - `/lab.html` (destruction default) runs with no console errors.
-- `/arena.html` fight pad is unchanged.
 - Break everything, reset, and repeat 5 times: body count returns to baseline.
 - Shut down the dev server and any automation browser you started.
 

@@ -10,7 +10,7 @@ import { createBerserkStrikeFx } from './berserkStrike';
 import { createBerserkWeapon } from './berserkWeapon';
 
 /**
- * Berserk presentation shared by every scene that hosts the hero (arena, destruction lab). Owns the
+ * Berserk presentation shared by every scene that hosts the hero (the lab). Owns the
  * planted saber, the aura, the summon ritual, the giant spirit, the swing ground rings and the meter.
  * Game rules stay in player/berserkState.ts and mainCharacterController.ts.
  */
@@ -37,7 +37,7 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
   const { scene, hero, dust } = deps;
   const tune = COMBAT_TUNING.berserkSpirit;
 
-  // Flat pad at y = 0 (createFlatArenaGround), so a constant sampler seats the planted saber.
+  // Flat pad at y = 0 (createFlatGround), so a constant sampler seats the planted saber.
   const blade = hero.weaponBlade();
   const socket = hero.mesh.getObjectByName('handslotr') ?? null;
   const weapon =

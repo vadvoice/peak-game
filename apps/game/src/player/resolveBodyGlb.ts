@@ -1,4 +1,4 @@
-/** Alias → public GLB. `?body=` works on `/`, `/arena.html`, and `/lab.html`. */
+/** Alias → public GLB. `?body=` works on `/` and `/lab.html`. */
 const BODY_ALIASES: Record<string, string> = {
   kozak: '/models/lab/Kozak.glb',
 };

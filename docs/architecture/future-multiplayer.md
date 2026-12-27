@@ -45,7 +45,7 @@ Transport is the default WebSocket. Change it only when a measurement shows a ne
 
 ## Run
 
-- `pnpm dev`, then open `http://localhost:3500/arena.html?coop=new` and share the link shown. `?name=` sets the display name.
+- `pnpm dev`, then open `http://localhost:3500/lab.html?coop=new` and share the link shown. `?name=` sets the display name.
 - The co-op server binds to `127.0.0.1` by default. For LAN friends, start it with `COOP_HOST=0.0.0.0 pnpm --filter @peak/api dev`, run the game with `pnpm --filter @peak/game dev --host`, and open the page by the machine's LAN address so the invite link works for others. There is no auth, so only do this on a network you trust.
 - Simulate latency: `COLYSEUS_LATENCY=200 pnpm --filter @peak/api start`.
 - Self-check: `pnpm --filter @peak/api check`.
@@ -53,7 +53,7 @@ Transport is the default WebSocket. Change it only when a measurement shows a ne
 ## Roadmap
 
 1. Separate combat and AI simulation from the visuals into `packages/sim`, so the server can run it. `mainCharacterController.ts` and `enemy.ts` drive three.js objects today. This is the largest cost.
-2. Server hostiles, hits and HP on the arena; remote attack animations; downed and revive.
+2. Server hostiles, hits and HP on the lab pad; remote attack animations; downed and revive.
 3. Squads in co-op.
 4. Strip world: bake colliders to data. Some are derived from loaded GLB bounds, which the server does not have.
 5. Invite UI in the title shell, hosting and region, load test at the full unit budget.

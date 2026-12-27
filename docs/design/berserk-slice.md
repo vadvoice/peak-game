@@ -1,7 +1,7 @@
 # Berserk slice (summon the giant spirit, plant the saber, spirit swings)
 
-- **Status:** Built in arena and lab. Host playtest pending.
-- **Scope:** Fight pads first (`/arena.html`), lab second. Strip (`/`) only after a keep verdict.
+- **Status:** Built in the lab. Host playtest pending.
+- **Scope:** The lab pad (`/lab.html`). Strip (`/`) only after a keep verdict.
 - **Stage:** New slice under Stage 2b/2c combat. Does not change Stage 2 acceptance.
 
 Numbers live in `COMBAT_TUNING.berserk` (new key). This doc names keys, not values.
@@ -60,7 +60,7 @@ Stack from ADR-001: TypeScript 5.9.3, Vite 6.4.6, three r187, Rapier 0.21.0, pnp
 - **State and tunables:** `apps/game/src/player/mainCharacterController.ts` owns the state. New `COMBAT_TUNING.berserk` in `packages/game-config/src/CombatConfig.ts`, with a validator like the existing ones.
 - **Weapon plant and recall:** reuse `sampleWeaponBladeWorld` and `cacheWeaponBlade` from `units/weapon.ts`. Ground height from the existing strip height sampler (`mountSolid` family). New `feel/berserkWeapon.ts`. The saber is not a solid, so it does not join the collision layers.
 - **Aura:** new `feel/berserkAura.ts`. Clone the hero with `cloneGltfScene`, bind it to the same skeleton via `SkeletonUtils`, and apply an additive fresnel `ShaderMaterial` with `depthWrite: false`. Expose `setActive` and `setStrength` the same way `BladeSmear` does. Embers come from the existing pooled dust/impact style.
-- **Spirit swings:** `COMBO_MOVES.spiritSlash` and `spiritSlam`. `CombatAnimator` rolls one of them on each berserk F (`pickSwingMove`). Spirit clips `taunt`, `swingCombo`, `swingHorizontal` come from the Mixamo export (`scripts/spirit/mixamo_export.py`); timing in `spirit.json`. Shared presentation is `feel/berserkFx.ts`, used by arena and lab.
+- **Spirit swings:** `COMBO_MOVES.spiritSlash` and `spiritSlam`. `CombatAnimator` rolls one of them on each berserk F (`pickSwingMove`). Spirit clips `taunt`, `swingCombo`, `swingHorizontal` come from the Mixamo export (`scripts/spirit/mixamo_export.py`); timing in `spirit.json`. Shared presentation is `feel/berserkFx.ts`, used by the lab.
 - **Hit feedback:** existing `CombatJuice` and `HitRecoil`. No new juice system.
 - **Self-check:** `apps/game/scripts/check-berserk.mjs`, modeled on `check-hopak.mjs` (Vite SSR load, `node:assert/strict`), run as `pnpm --filter @peak/game check-berserk`.
 - **Before writing three.js calls:** fetch current r187 docs via Context7 (`ShaderMaterial`, `SkeletonUtils`) so the plan's API names match the pinned version.
@@ -74,13 +74,13 @@ The lead (main agent) owns the spec, the merge, and the final gate. Builders run
 | 0. Map | **Explore** (read-only, "very thorough") | Rig bone names, weapon attach, combo graph, sampler API, `?scene=stress` | Hook table: file:line for each hook. No edits |
 | 1. Lock | Lead + user | This doc | Keys and decisions signed off |
 | 2a. State | **general-purpose builder A** (worktree) | `mainCharacterController.ts`, `CombatConfig.ts` (berserk key only), `check-berserk.mjs` | State machine, input, meter, validator, self-check passing |
-| 2b. Weapon | **general-purpose builder B** (worktree) | `feel/berserkWeapon.ts`, one call site in the arena boot | Plant and recall visuals; no state logic |
+| 2b. Weapon | **general-purpose builder B** (worktree) | `feel/berserkWeapon.ts`, one call site in the lab boot | Plant and recall visuals; no state logic |
 | 2c. Aura | **general-purpose builder C** (worktree) | `feel/berserkAura.ts`, one call site | Aura shell with `setActive` / `setStrength`, reduced-motion path |
 | 3. Moves | **builder D**, starts after A's interface is merged | `COMBAT_TUNING` combo entries, `docs/animation/main-hero-animation-matrix.md` (new rows only) | Bare-hand combo entries |
-| 4. Integrate | Lead | Wiring in `mainCharacterController.ts` and arena boot | One integrated branch |
+| 4. Integrate | Lead | Wiring in `mainCharacterController.ts` and lab boot | One integrated branch |
 | 5. QA | **general-purpose QA** | Runs `check-types`, `build`, `check-berserk`, `check-hopak`, `check-gait`; lab stress screenshot | Pass/fail table with raw output |
 | 6. Review | **cavecrew-reviewer** (or `code-review`) on the diff | Read-only | Findings list, severity-tagged |
-| 7. Gate | **Host playtest** (user) in `/arena.html` | R6, feel, meter pacing, input | Keep / retune / kill |
+| 7. Gate | **Host playtest** (user) in `/lab.html` | R6, feel, meter pacing, input | Keep / retune / kill |
 | 8. Docs | Lead | `feel.md` §1.x, main-hero matrix, `phase-log.md` entry, GDD feature index, `CurrentState` row in `AGENTS.md` | Docs match the verdict |
 
 Rules for the flow:
@@ -91,7 +91,7 @@ Rules for the flow:
 
 ## 6. Final goal and definition of done
 
-**Goal:** a host-playtested berserk loop in `/arena.html` with a keep, retune, or kill decision recorded in `docs/log/phase-log.md`.
+**Goal:** a host-playtested berserk loop in `/lab.html` with a keep, retune, or kill decision recorded in `docs/log/phase-log.md`.
 
 Done means:
 1. R1–R10 pass their checks (QA table attached).

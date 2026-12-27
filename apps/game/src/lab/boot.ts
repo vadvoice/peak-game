@@ -1,52 +1,63 @@
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
-import { resumeAudio } from '../../audio/context';
-import { playHorn, playPropBreak, preloadSfx } from '../../audio/sfx';
-import { createFollowCamera } from '../../camera/followCamera';
-import type { Damageable } from '../../combat/melee';
-import { createCombatEvents } from '../../combat/events';
-import { createCombatFeedback } from '../../feel/combatFeedback';
-import { createCombatJuice } from '../../feel/CombatJuice';
-import { createBerserkFx } from '../../feel/berserkFx';
-import { createJuiceSystem } from '../../feel/juice';
-import { createBladeSmear } from '../../feel/bladeSmear';
-import { createDustPool } from '../../feel/dustPool';
-import { InputActions } from '../../input/actions';
-import { createPhysicsDebugRenderer } from '../../physics/debugRenderer';
-import { createPhysicsWorld, stepPhysics } from '../../physics/world';
-import { createMainCharacter } from '../../player/mainCharacterController';
-import { resolveHeroBodyOptions } from '../../player/resolveBodyGlb';
-import { createAtmosphere } from '../../rendering/atmosphere';
-import { createComposer } from '../../rendering/createComposer';
-import { createRenderer } from '../../rendering/createRenderer';
-import { addLights, syncSun } from '../../rendering/lights';
-import { projectSunScreenUv } from '../../rendering/sunScreenRays';
+import { resumeAudio } from '../audio/context';
+import { playCannonEvent, preloadCannonAudio } from '../audio/cannonAudio';
+import { preloadHostileSfx } from '../audio/hostileSfx';
+import { playHorn, playPropBreak, preloadSfx } from '../audio/sfx';
+import { createAttackTokens } from '../ai/enemyBrain';
+import { createFollowCamera } from '../camera/followCamera';
+import { createCombatEvents } from '../combat/events';
+import { emitMeleeOutcome, type Damageable } from '../combat/melee';
+import { createBerserkFx } from '../feel/berserkFx';
+import { createBladeSmear } from '../feel/bladeSmear';
+import { createCombatFeedback } from '../feel/combatFeedback';
+import { createCombatJuice } from '../feel/CombatJuice';
+import { createDustPool } from '../feel/dustPool';
+import { createJuiceSystem } from '../feel/juice';
+import { InputActions } from '../input/actions';
+import { createPhysicsDebugRenderer } from '../physics/debugRenderer';
+import { createPhysicsWorld, stepPhysics } from '../physics/world';
+import { createMainCharacter } from '../player/mainCharacterController';
+import { resolveHeroBodyOptions } from '../player/resolveBodyGlb';
+import { createAtmosphere } from '../rendering/atmosphere';
+import { createComposer } from '../rendering/createComposer';
+import { createRenderer } from '../rendering/createRenderer';
+import { addLights, syncSun } from '../rendering/lights';
+import { projectSunScreenUv } from '../rendering/sunScreenRays';
 import {
   applyLighting,
   getTimeOfDay,
   toggleTimeOfDay,
   type TimeOfDayContext,
-} from '../../rendering/timeOfDay';
-import { createActionBar } from '../../ui/actionBar';
-import { createDeathOverlay } from '../../ui/deathOverlay';
-import { createHeroAnimDebug } from '../../ui/heroAnimDebug';
-import { createHpHud } from '../../ui/hpHud';
-import { createHurtVignette } from '../../ui/hurtVignette';
-import { createOrderToast } from '../../ui/orderToast';
-import { loadCharacterClips } from '../../units/characterAnimator';
-import { createDebrisPool } from '../../world/debrisPool';
-import { capsuleCenterYFromHeightfield } from '../../world/landform';
-import { createFlatArenaGround } from '../../arenas/shared/flatGround';
-import type { LabSceneConfig } from '../config';
-import { applyStoredTuning, mountDevTools } from '../../devtools';
-import type { DevToolsSpec } from '../../devtools/spec';
-import { createCannonRig } from './cannon';
-import { createCannonFx } from './cannonFx';
-import { playCannonEvent, preloadCannonAudio } from '../../audio/cannonAudio';
-import { createInteractWorldPrompt } from '../../ui/interactWorldPrompt';
-import { placePilotProps } from './placePilotProps';
-import { createArenaStatsHud } from './statsHud';
+} from '../rendering/timeOfDay';
+import { createActionBar } from '../ui/actionBar';
+import { createDeathOverlay } from '../ui/deathOverlay';
+import { createHeroAnimDebug } from '../ui/heroAnimDebug';
+import { createCombatHud } from '../ui/CombatHud';
+import { CombatTextSystem } from '../ui/CombatTextSystem';
+import { createHurtVignette } from '../ui/hurtVignette';
+import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
+import { createOrderToast } from '../ui/orderToast';
+import { kenneyIcon } from '../ui/icons';
+import { loadCharacterClips } from '../units/characterAnimator';
+import { createEnemy, createEnemiesAt } from '../units/enemy';
+import { createDebrisPool } from '../world/debrisPool';
+import { createDummiesAt, syncDummies, updateDummies } from '../world/dummies';
+import { capsuleCenterYFromHeightfield } from '../world/landform';
+import { applyStoredTuning, mountDevTools } from '../devtools';
+import type { DevToolsSpec } from '../devtools/spec';
+import { createHelpController } from '../help/helpController';
+import { createFlatGround } from './flatGround';
+import { primeHostiles, respawnHostiles } from './hostiles';
+import { unitsParam, type LabSceneConfig } from './config';
+import { createCannonRig } from './destruction/cannon';
+import { createCannonFx } from './destruction/cannonFx';
+import { placePilotProps } from './destruction/placePilotProps';
+import { createLabStatsHud } from './destruction/statsHud';
+
+/** Dev-tools spawn cap; matches the strip. */
+const DEV_HOSTILE_CAP = 100;
 
 function countAwakeDynamicBodies(world: {
   forEachRigidBody: (
@@ -60,13 +71,11 @@ function countAwakeDynamicBodies(world: {
   return n;
 }
 
-/** Destruction lab pad — hero + oak/barrel/wall + debris pool + stats. */
-export async function bootDestructionLab(
-  app: HTMLElement,
-  layout: LabSceneConfig,
-): Promise<void> {
+/** The lab pad: hero, combat, destruction, cannon and dev tools in one scene. */
+export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise<void> {
   applyStoredTuning();
   preloadSfx();
+  preloadHostileSfx();
   preloadCannonAudio();
 
   const { renderer, scene, camera } = createRenderer(app);
@@ -74,11 +83,27 @@ export async function bootDestructionLab(
   syncSun(sun, new THREE.Vector3(0, 0, 0));
   const atmosphere = createAtmosphere(scene, sun, renderer);
   const composer = createComposer(renderer, scene, camera);
+  // The stats readout sums every composer pass, so the counter is reset by hand each frame.
+  renderer.info.autoReset = false;
 
   const physics = await createPhysicsWorld();
-  createFlatArenaGround(physics, scene, layout.groundHalfExtentM);
+  createFlatGround(physics, scene, layout.groundHalfExtentM);
 
   const clips = await loadCharacterClips();
+  // `?coop=new` hosts, `?coop=CODE` joins. Imported lazily so solo play loads no network code.
+  const coopCode = new URLSearchParams(location.search).get('coop');
+  let coop: Awaited<ReturnType<typeof import('../net/coop').startCoop>> | undefined;
+  if (coopCode) {
+    try {
+      const { startCoop } = await import('../net/coop');
+      const { bodyGlb } = resolveHeroBodyOptions();
+      coop = await startCoop({ app, scene, clips, bodyGlb, code: coopCode });
+    } catch (err) {
+      console.error(err);
+      app.replaceChildren(kenneyIcon('warning'), `Co-op join failed: ${(err as Error).message || 'server unreachable'}`);
+      return;
+    }
+  }
   const heroCenterY = capsuleCenterYFromHeightfield(
     layout.hero.x,
     layout.hero.z,
@@ -86,22 +111,30 @@ export async function bootDestructionLab(
     CONFIG.player.capsuleRadius,
   );
   const heroSpawn = {
-    x: layout.hero.x,
+    x: layout.hero.x + (coop?.spawnOffset.x ?? 0),
     y: heroCenterY,
-    z: layout.hero.z,
+    z: layout.hero.z + (coop?.spawnOffset.z ?? 0),
   };
 
-  const mainCharacter = await createMainCharacter(
-    physics,
-    scene,
-    new THREE.Vector3(heroSpawn.x, heroSpawn.y, heroSpawn.z),
-    clips,
-    resolveHeroBodyOptions(),
-  );
+  // Co-op hosts only spawn hostiles and dummies in the `?units=N` stress run; they are local and unsynced.
+  const coopNoCombatants = coop !== undefined && unitsParam() === null;
+  const [mainCharacter, hostiles, dummies] = await Promise.all([
+    createMainCharacter(
+      physics,
+      scene,
+      new THREE.Vector3(heroSpawn.x, heroSpawn.y, heroSpawn.z),
+      clips,
+      resolveHeroBodyOptions(),
+    ),
+    createEnemiesAt(physics, scene, clips, coopNoCombatants ? [] : layout.hostiles),
+    createDummiesAt(physics, scene, coop ? [] : layout.dummies),
+  ]);
+
   mainCharacter.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
   mainCharacter.setYaw(layout.hero.yaw);
+  if (layout.hostilesAggroOnSpawn) primeHostiles(hostiles);
 
   const debris = createDebrisPool(physics, scene, {
     poolSize: CONFIG.destructionPilot.maxActiveDebris,
@@ -137,6 +170,14 @@ export async function bootDestructionLab(
     { dust, juice, addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ) },
     CONFIG.cannon,
   );
+
+  /** Every live combatant the hero, the horn and the cannon can hit: props, hostiles, dummies. */
+  const pushAllTargets = (out: Damageable[]): void => {
+    pilot.pushCombatTargets(out);
+    for (const enemy of hostiles) if (enemy.alive) out.push(enemy);
+    for (const d of dummies) if (d.alive) out.push(d);
+  };
+
   const cannons = createCannonRig(scene, physics, layout.cannons ?? [], (ev) => {
     cannonFx.handle(ev);
     playCannonEvent(ev);
@@ -150,8 +191,7 @@ export async function bootDestructionLab(
   const toast = createOrderToast(app);
   const bladeSmear = createBladeSmear(scene);
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
-  const statsHud = createArenaStatsHud(app);
-  // Berserk presentation: the lab hosts the same spirit and sword swings as the arena.
+  const statsHud = createLabStatsHud(app);
   const berserkFx = await createBerserkFx({
     scene,
     app,
@@ -159,10 +199,11 @@ export async function bootDestructionLab(
     dust,
     addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
   });
-  renderer.compile(scene, camera);
   const events = createCombatEvents();
+  const tokens = createAttackTokens();
 
-  const hpHud = createHpHud(app);
+  const combatText = new CombatTextSystem(app);
+  const hpHud = createCombatHud(app);
   hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
@@ -177,6 +218,7 @@ export async function bootDestructionLab(
     vignette,
     actionBar,
     deathOverlay,
+    combatText,
   });
   const heroAnimDebug = createHeroAnimDebug(app);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
@@ -195,7 +237,10 @@ export async function bootDestructionLab(
   let hornCooldown = 0;
   let lastRafMs = performance.now();
 
-  const resetArena = (): void => {
+  const party = [mainCharacter];
+
+  // Respawn order: props clear their debris first, then every prop, cannon and combatant is restored.
+  const resetLab = (): void => {
     deathOverlay.hide();
     juice.clear();
     combatJuice.clear();
@@ -204,8 +249,13 @@ export async function bootDestructionLab(
     pilot.reset();
     cannons.reset();
     cannonFx.clear();
+    tokens.clear();
     mainCharacter.respawn(heroSpawn);
     hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+    respawnHostiles(hostiles, layout.hostilesAggroOnSpawn);
+    for (const d of dummies) {
+      if (!d.alive) d.respawnIn = 0;
+    }
     hornCooldown = 0;
     actionBar.setCooldown('horn', 0, hornCdMax);
   };
@@ -213,11 +263,11 @@ export async function bootDestructionLab(
   const onKeydown = (ev: KeyboardEvent): void => {
     if (ev.code === 'Backspace' && !mainCharacter.downed) {
       ev.preventDefault();
-      resetArena();
+      resetLab();
       return;
     }
     if (ev.code === 'Enter' && mainCharacter.downed) {
-      resetArena();
+      resetLab();
     }
     if (ev.code === 'KeyB' && !ev.repeat) {
       pilot.breakAll();
@@ -228,16 +278,17 @@ export async function bootDestructionLab(
   actionBar.setOrder('none');
 
   if (import.meta.env.DEV) {
-    // Dev-only read-out for the play gate: hero position and cannon state.
+    // Dev-only read-outs for the play gates in scripts/.
     (window as unknown as { __labCannon?: () => unknown }).__labCannon = () => {
       const h = mainCharacter.body.translation();
       return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
     };
-    // Berserk and prop read-outs for the berserk lab check (scripts/shot-berserk-lab.mjs).
     (window as unknown as { __labBerserk?: unknown }).__labBerserk = {
       fill: () => mainCharacter.berserk.devFillMeter(),
       phase: () => mainCharacter.berserk.phase,
       meter: () => mainCharacter.berserk.meter,
+      drawCalls: () => renderer.info.render.calls,
+      move: () => mainCharacter.combatMoveId(),
     };
     (window as unknown as { __labProps?: unknown }).__labProps = {
       alive: () => {
@@ -265,7 +316,10 @@ export async function bootDestructionLab(
         const px = cx - ((cx - h.x) / d) * standOff;
         const pz = cz - ((cz - h.z) / d) * standOff;
         mainCharacter.respawn({ x: px, y: h.y, z: pz });
-        mainCharacter.setYaw(Math.atan2(cx - px, cz - pz));
+        const facing = Math.atan2(cx - px, cz - pz);
+        mainCharacter.setYaw(facing);
+        // The hero faces the camera's look direction (yaw + π); keep the camera on the same line.
+        follow.setYaw(facing - Math.PI);
         const after = mainCharacter.body.translation();
         return { aimed: true, distance: Math.hypot(cx - after.x, cz - after.z) };
       },
@@ -284,11 +338,34 @@ export async function bootDestructionLab(
     page: 'lab',
     title: layout.chromeTitle,
     hero: {
-      reset: () => resetArena(),
+      reset: () => resetLab(),
       fillBerserk: () => mainCharacter.berserk.devFillMeter(),
       heal: () => {
         mainCharacter.hp = mainCharacter.maxHp;
         hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+      },
+    },
+    enemies: {
+      spawn: (archetype, count) => {
+        const t = mainCharacter.body.translation();
+        const yaw = mainCharacter.yaw();
+        const x = t.x + Math.sin(yaw) * 3;
+        const z = t.z + Math.cos(yaw) * 3;
+        const n = Math.min(count, DEV_HOSTILE_CAP - hostiles.length);
+        void (async () => {
+          for (let i = 0; i < n; i++) {
+            hostiles.push(await createEnemy(physics, scene, { x, z, archetype }, clips));
+          }
+        })();
+      },
+      respawnAll: () => respawnHostiles(hostiles, layout.hostilesAggroOnSpawn),
+      defeatAll: () => {
+        for (const e of hostiles) {
+          if (!e.alive) continue;
+          const p = e.position();
+          const result = e.takeHit({ damage: e.hp, dirX: 0, dirZ: 0, impulse: 0, stagger: false });
+          emitMeleeOutcome(events, 'mainCharacter', e, p, 0, 0, result);
+        }
       },
     },
     lighting: {
@@ -312,6 +389,22 @@ export async function bootDestructionLab(
   };
   void mountDevTools(app, devSpec);
 
+  // Help requests: nobody answers yet, so the beacon is practice wiring only.
+  const help = createHelpController({
+    app,
+    scene,
+    hero: () => {
+      const t = mainCharacter.body.translation();
+      return { x: t.x, z: t.z };
+    },
+    allies: () => [],
+    // Ritual pose reuses the horn gesture; the peak callback is empty, so no horn effects fire.
+    gesture: () => mainCharacter.beginCommandGesture('horn', () => {}),
+  });
+  let helpClock = 0;
+
+  renderer.compile(scene, camera);
+
   const loop = (): void => {
     requestAnimationFrame(loop);
     const now = performance.now();
@@ -320,6 +413,7 @@ export async function bootDestructionLab(
     const cpuStart = now;
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
+    helpClock += dt;
 
     if (input.consumeDebugPhysics()) {
       physicsDebug.setVisible(!physicsDebug.visible());
@@ -353,13 +447,13 @@ export async function bootDestructionLab(
       accumulator += dt;
       while (accumulator >= step) {
         combatScratch.length = 0;
-        pilot.pushCombatTargets(combatScratch);
+        pushAllTargets(combatScratch);
         cannons.update(
           step,
           mainCharacter,
           input,
           hornPressed,
-          pilot.pushCombatTargets,
+          pushAllTargets,
           physics,
           pilot.budget,
         );
@@ -375,12 +469,21 @@ export async function bootDestructionLab(
           events,
           juice.isFrozen(mainCharacter),
         );
+        for (const enemy of hostiles) {
+          if (enemy.recycled) continue;
+          enemy.update(step, party, tokens, events, juice.isFrozen(enemy));
+        }
         stepPhysics(physics);
+        coop?.publish(step, mainCharacter);
         accumulator -= step;
       }
     }
 
+    coop?.update(dt);
+    updateDummies(dummies, dt);
     juice.update(dt);
+    if (input.consumeHelpBeacon()) help.startBeacon(helpClock);
+    help.tick(helpClock, dt);
     dust.update(dt);
     cannonFx.update(dt);
     debris.update(dt);
@@ -391,6 +494,8 @@ export async function bootDestructionLab(
     events.drain(feedback.handle);
     feedback.update(dt);
 
+    mainCharacter.tickDowned(dt);
+    hpHud.update(dt, hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
     if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
 
@@ -411,16 +516,18 @@ export async function bootDestructionLab(
     cannonPrompt.setProgress(cannons.holdProgress());
 
     {
-      const frozen = juice.isFrozen(mainCharacter) || mainCharacter.downed;
+      // The downed hero keeps playing its death clip; only the locomotion inputs stop.
+      const frozen = juice.isFrozen(mainCharacter);
+      const still = frozen || mainCharacter.downed;
       mainCharacter.combo.undoBoneOffsets();
       mainCharacter.clayRig.undo();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
-        frozen ? 0 : mainCharacter.horizontalSpeed(),
-        frozen ? null : mainCharacter.locoRelative(),
+        still ? 0 : mainCharacter.horizontalSpeed(),
+        still ? null : mainCharacter.locoRelative(),
       );
       mainCharacter.clayRig.lateUpdate(
-        frozen || mainCharacter.downed ? 0 : dt,
+        still ? 0 : dt,
         mainCharacter.locoFeel(),
         mainCharacter.combo.active(),
       );
@@ -433,12 +540,19 @@ export async function bootDestructionLab(
       }
       bladeSmear.update(dt);
     }
+    for (const enemy of hostiles) {
+      if (enemy.recycled) continue;
+      const froze = juice.isFrozen(enemy);
+      enemy.animator.update(froze ? 0 : dt, froze ? 0 : enemy.horizontalSpeed);
+    }
 
     berserkFx.update(dt);
     mainCharacter.syncMesh();
+    // After syncMesh: the ritual lean and the spirit sample the hero's final pose.
     berserkFx.updateAfterSync(dt);
-    berserkFx.renderHud();
-    combatJuice.update(dt, mainCharacter.strikeBlade(), []);
+    syncDummies(dummies);
+    for (const enemy of hostiles) enemy.syncMesh();
+    combatJuice.update(dt, mainCharacter.strikeBlade(), hostiles);
     debris.sync();
     physicsDebug.sync();
 
@@ -451,6 +565,9 @@ export async function bootDestructionLab(
       death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
+    combatText.update(dt, camera);
+    hpHud.render(camera);
+    berserkFx.renderHud();
     syncSun(sun, target);
     atmosphere.update(dt);
     composer.setSunScreenRays(
@@ -476,8 +593,6 @@ export async function bootDestructionLab(
 
     cannonPrompt.layout(camera, renderer.domElement);
     input.endFrame();
-    // Composer last pass is a fullscreen quad — accumulate all passes for readout.
-    renderer.info.autoReset = false;
     renderer.info.reset();
     composer.render();
     const info = renderer.info.render;
@@ -493,7 +608,6 @@ export async function bootDestructionLab(
       frameMs: frameIntervalMs,
       cpuMs: performance.now() - cpuStart,
     });
-    renderer.info.reset();
   };
 
   loop();

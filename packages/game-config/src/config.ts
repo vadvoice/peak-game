@@ -1227,7 +1227,7 @@ export const CONFIG = {
     breakSquashY: 0.72,
     breakSquashXz: 1.18,
   },
-  /** Arena destruction pilot — docs/destruction/pilot.md budgets. */
+  /** Lab destruction pilot — docs/destruction/pilot.md budgets. */
   destructionPilot: {
     maxActiveDebris: 240,
     rubbleCap: 400,

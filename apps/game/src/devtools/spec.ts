@@ -1,4 +1,4 @@
-export type DevToolsPage = 'strip' | 'arena' | 'lab';
+export type DevToolsPage = 'strip' | 'lab';
 export type HostileArchetypeId = 'shieldGuard' | 'twoHandBrute' | 'lightRaider';
 
 export type DevToolsSpec = {
@@ -6,7 +6,6 @@ export type DevToolsSpec = {
   /** Page title, shown in the dialog header. */
   title: string;
   hero: { reset: () => void; fillBerserk: () => void; heal: () => void };
-  /** Omit on pages without enemies (lab). */
   enemies?: { spawn: (archetype: HostileArchetypeId, count: number) => void; respawnAll: () => void; defeatAll: () => void };
   lighting: { toggleDayNight: () => void; applyLive: () => void; currentTod: () => string };
   view: {
@@ -20,7 +19,6 @@ export type DevToolsSpec = {
 
 const SCENES: { page: DevToolsPage; label: string; href: string }[] = [
   { page: 'strip', label: 'Main strip', href: '/' },
-  { page: 'arena', label: 'Arena', href: '/arena.html' },
   { page: 'lab', label: 'Lab', href: '/lab.html' },
   { page: 'lab', label: 'Lab stress (100 oaks)', href: '/lab.html?scene=stress' },
 ];
@@ -50,11 +48,8 @@ const KEYS_BY_PAGE: Record<DevToolsPage, { keys: string; action: string }[]> = {
     { keys: 'E', action: 'Interact' },
     ...KEYS_COMMON,
   ],
-  arena: [
-    { keys: 'G', action: 'Help beacon' },
-    ...KEYS_COMMON,
-  ],
   lab: [
+    { keys: 'G', action: 'Help beacon' },
     { keys: 'B', action: 'Break all' },
     { keys: 'Backspace', action: 'Reset' },
     { keys: 'E', action: 'Pick up / load / push / aim' },

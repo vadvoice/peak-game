@@ -122,7 +122,7 @@ Lab smoke after rebind: walk alternates legs, arms swing from shoulders with ben
 
 | Item | Value |
 | --- | --- |
-| Param | `?body=kozak` on `/`, `/arena.html`, or `/lab.html` |
+| Param | `?body=kozak` on `/` or `/lab.html` |
 | Public mesh | `apps/game/public/models/lab/Kozak.glb` (not under `characters/`) |
 | Resolver | `apps/game/src/player/resolveBodyGlb.ts` |
 | Default hero | `Barbarian.glb` when `?body=` omitted |

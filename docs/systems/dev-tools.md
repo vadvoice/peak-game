@@ -4,7 +4,7 @@ Rules for the in-game developer panel (gear button, top left). Code: `apps/game/
 
 ## Where it appears
 
-- Mounted on the strip, arena and lab. Each page passes a spec with only the controls it can run (see `DevToolsSpec` in `spec.ts`).
+- Mounted on the strip and lab. Each page passes a spec with only the controls it can run (see `DevToolsSpec` in `spec.ts`).
 - Shown when the dev server runs, or when `CONFIG.devTools.inProduction` is true. Set it to `false` before a public release to hide the panel in production builds. The panel code is a separate chunk, loaded only when enabled.
 
 ## Behaviour rules

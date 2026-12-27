@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { Layers } from '@peak/game-config';
-import { groups } from '../../physics/layers';
-import type { PhysicsWorld } from '../../physics/world';
+import { groups } from '../physics/layers';
+import type { PhysicsWorld } from '../physics/world';
 
-export type FlatArenaGround = {
+export type FlatGround = {
   mesh: THREE.Mesh;
 };
 
-/** Flat practice pad — Rapier cuboid + shaded plane at y = 0. */
-export function createFlatArenaGround(
+/** Flat lab floor — Rapier cuboid + shaded plane at y = 0. */
+export function createFlatGround(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   halfExtentM = 22,
-): FlatArenaGround {
+): FlatGround {
   const { rapier: RAPIER, world } = physics;
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
   const thickness = 0.2;
@@ -43,7 +43,7 @@ export function createFlatArenaGround(
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.receiveShadow = true;
-  mesh.name = 'arena-ground';
+  mesh.name = 'lab-ground';
   scene.add(mesh);
 
   const grid = new THREE.GridHelper(
@@ -53,7 +53,7 @@ export function createFlatArenaGround(
     0x3a4438,
   );
   grid.position.y = 0.015;
-  grid.name = 'arena-grid';
+  grid.name = 'lab-grid';
   scene.add(grid);
 
   return { mesh };

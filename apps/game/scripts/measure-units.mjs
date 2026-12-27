@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Unit-count cost probe for /arena.html?units=N (dev only).
+ * Unit-count cost probe for /lab.html?units=N (dev only).
  *
- * For each N: load the arena in headless Chromium, wait a warm-up, then sample a window.
+ * For each N: load the lab in headless Chromium, wait a warm-up, then sample a window.
  * Reports rAF frame p50/p95 (ms) and JS cost per frame (CDP Performance ScriptDuration delta / frames).
  * Headless swiftshader GPU cost is NOT representative of a real GPU; the JS cost per frame is the useful number.
  *
@@ -54,13 +54,13 @@ const frameSampler = (ms) => `new Promise((resolve) => {
 const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];
 
 async function measureOne(port, n) {
-  await cdp.send('Page.navigate', { url: `http://localhost:${port}/arena.html?units=${n}` });
+  await cdp.send('Page.navigate', { url: `http://localhost:${port}/lab.html?units=${n}` });
   const t0 = Date.now();
   while (Date.now() - t0 < 90000) {
-    if (await evalJs('!!window.__arenaBerserk').catch(() => false)) break;
+    if (await evalJs('!!window.__labBerserk').catch(() => false)) break;
     await sleep(500);
   }
-  if (!(await evalJs('!!window.__arenaBerserk'))) throw new Error(`N=${n}: boot did not finish`);
+  if (!(await evalJs('!!window.__labBerserk'))) throw new Error(`N=${n}: boot did not finish`);
   await sleep(WARMUP_MS);
 
   const s0 = await scriptDurationS();
@@ -88,7 +88,7 @@ async function main() {
   const rows = [];
   let message = 'MEASURE-UNITS FAIL: unknown';
   try {
-    await waitHttp(`http://localhost:${viteHttp}/arena.html`, 90000, (t) => t.length > 0);
+    await waitHttp(`http://localhost:${viteHttp}/lab.html`, 90000, (t) => t.length > 0);
     cdp = await connectPage(chromeDebug);
     await cdp.send('Runtime.enable');
     await cdp.send('Page.enable');

@@ -172,10 +172,10 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
       build: (root) => {
         const links = el('div', 'devtools-group');
         for (const s of scenesLinks(spec.page)) links.append(link(s.label, s.href));
-        if (spec.page === 'arena') {
+        if (spec.page === 'lab') {
           const inCoop = new URLSearchParams(location.search).has('coop');
           links.append(
-            link(inCoop ? 'Solo' : 'Host co-op', inCoop ? '/arena.html' : '/arena.html?coop=new', inCoop ? 'singleplayer' : 'multiplayer'),
+            link(inCoop ? 'Solo' : 'Host co-op', inCoop ? '/lab.html' : '/lab.html?coop=new', inCoop ? 'singleplayer' : 'multiplayer'),
           );
         }
         const url = new URL(location.href);

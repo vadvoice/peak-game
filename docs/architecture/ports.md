@@ -15,8 +15,6 @@ Run the co-op server: `pnpm --filter @peak/api dev` (`pnpm dev` starts both).
 
 Run the game: `pnpm --filter @peak/game dev` → [http://localhost:3500](http://localhost:3500).
 
-**Arena** (fight practice, same Vite port): [http://localhost:3500/arena.html](http://localhost:3500/arena.html) — default hero melee; config in `apps/game/src/arenas/config.ts`. Dev: `pnpm --filter @peak/game dev:arena`.
-
-**Lab** (destruction / env experiments): [http://localhost:3500/lab.html](http://localhost:3500/lab.html) — default destruction; `?scene=` for future pads; config in `apps/game/src/lab/config.ts`. Dev: `pnpm --filter @peak/game dev:lab`.
+**Lab** (the one test pad: combat, hostiles, dummies, cannon, destruction): [http://localhost:3500/lab.html](http://localhost:3500/lab.html) — `?scene=stress` for the stress scene, `?coop=new` for co-op; config in `apps/game/src/lab/config.ts`. Dev: `pnpm --filter @peak/game dev:lab`.
 
 Hero body override on any entry: `?body=kozak` → `/models/lab/Kozak.glb` (`apps/game/src/player/resolveBodyGlb.ts`).

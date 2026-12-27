@@ -16,7 +16,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(rootDir, 'index.html'),
-        arena: path.resolve(rootDir, 'arena.html'),
         lab: path.resolve(rootDir, 'lab.html'),
       },
     },

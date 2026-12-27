@@ -912,7 +912,7 @@ canvas {
   }
 }
 
-.arena-chrome {
+.lab-chrome {
   position: fixed;
   top: 12px;
   left: 14px;
@@ -925,13 +925,13 @@ canvas {
   pointer-events: none;
 }
 
-.arena-chrome a {
+.lab-chrome a {
   pointer-events: auto;
   color: #e8c878;
   text-decoration: none;
 }
 
-.arena-chrome a:hover {
+.lab-chrome a:hover {
   text-decoration: underline;
 }
 

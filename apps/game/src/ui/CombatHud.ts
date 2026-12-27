@@ -42,7 +42,7 @@ function fighting(h: HudHostile): boolean {
 
 /**
  * Hero HP bar plus a thin world-anchored HP bar over each hostile that is
- * fighting or was recently struck. Bars are pooled per hostile (the arena's
+ * fighting or was recently struck. Bars are pooled per hostile (the lab's
  * hostile set is fixed), so nothing is allocated per frame.
  */
 export function createCombatHud(parent: HTMLElement): CombatHud {
