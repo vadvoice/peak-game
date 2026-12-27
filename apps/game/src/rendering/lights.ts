@@ -27,6 +27,7 @@ export function addLights(scene: THREE.Scene): SceneLights {
   sun.shadow.camera.top = d;
   sun.shadow.camera.bottom = -d;
   sun.shadow.bias = -0.0005;
+  sun.shadow.radius = CONFIG.lights.shadowRadiusTexels;
   scene.add(sun);
   scene.add(sun.target);
 

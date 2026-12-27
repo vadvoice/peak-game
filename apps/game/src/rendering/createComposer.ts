@@ -116,6 +116,8 @@ const SplitToneShader = {
     shadowAmount: { value: 0.22 },
     highlightAmount: { value: 0.08 },
     contrast: { value: 0 },
+    vignette: { value: 0 },
+    saturation: { value: 1 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -131,6 +133,8 @@ const SplitToneShader = {
     uniform float shadowAmount;
     uniform float highlightAmount;
     uniform float contrast;
+    uniform float vignette;
+    uniform float saturation;
     varying vec2 vUv;
 
     void main() {
@@ -145,6 +149,11 @@ const SplitToneShader = {
       // S-curve on the graded colour; HDR overshoot above 1 passes through untouched.
       vec3 cc = clamp(c, 0.0, 1.0);
       c = c + (cc * cc * (3.0 - 2.0 * cc) - cc) * contrast;
+      // Soft edge falloff; aspect-squashed so corners darken evenly on wide screens.
+      float vd = length((vUv - 0.5) * vec2(1.0, 0.75));
+      c *= 1.0 - vignette * smoothstep(0.25, 0.62, vd);
+      // Pull colour toward luma; 1 = unchanged.
+      c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, saturation);
       gl_FragColor = vec4(c, texel.a);
     }
   `,
@@ -231,6 +240,8 @@ export function createComposer(
   grade.uniforms.shadowAmount.value = reduced ? 0 : shadowTintAmount;
   grade.uniforms.highlightAmount.value = reduced ? 0 : highlightTintAmount;
   grade.uniforms.contrast.value = CONFIG.lights.contrastAmount;
+  grade.uniforms.vignette.value = reduced ? 0 : CONFIG.lights.vignetteAmount;
+  grade.uniforms.saturation.value = CONFIG.lights.saturationAmount;
   composer.addPass(grade);
 
   const bloom = new UnrealBloomPass(

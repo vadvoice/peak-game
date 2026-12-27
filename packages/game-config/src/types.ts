@@ -1219,6 +1219,7 @@ export type LightsConfig = {
   sunDistanceM: number;
   /** Orthographic shadow half-extent around the player (m). */
   shadowExtentM: number;
+  shadowRadiusTexels: number;
   shadowRefreshHz: number;
   /** Warm-dark split-tone: shadow / mid push color (never cold blue). */
   shadowTint: number;
@@ -1258,6 +1259,10 @@ export type LightsConfig = {
   lanternPoolStrength: number;
   /** S-curve contrast on the grade (0 = off). */
   contrastAmount: number;
+  /** Soft edge darkening on the grade (0 = off). */
+  vignetteAmount: number;
+  /** Grade saturation (1 = unchanged). */
+  saturationAmount: number;
   /** Day/night presets — flat fields above are the live (boot = day) values. */
   tod: Record<TimeOfDayId, LightingTodPreset>;
 };

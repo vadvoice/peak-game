@@ -1702,6 +1702,7 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(lights.sunDistanceM > 0)) fail('lights.sunDistanceM must be > 0');
   if (!(lights.shadowExtentM > 0)) fail('lights.shadowExtentM must be > 0');
+  if (!(lights.shadowRadiusTexels >= 1)) fail('lights.shadowRadiusTexels must be >= 1');
   if (!(lights.shadowRefreshHz > 0 && lights.shadowRefreshHz <= 60)) fail('lights.shadowRefreshHz must be in (0, 60]');
   if (!(visualPass.colorJitterValue >= 0 && visualPass.colorJitterValue <= 0.5)) fail('visualPass.colorJitterValue must be in [0, 0.5]');
   if (!(visualPass.colorJitterWarm >= 0 && visualPass.colorJitterWarm <= 0.5)) fail('visualPass.colorJitterWarm must be in [0, 0.5]');
@@ -1821,6 +1822,12 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(lights.lanternPoolRadiusM > 0)) fail('lights.lanternPoolRadiusM must be > 0');
   if (!(lights.contrastAmount >= 0 && lights.contrastAmount <= 1)) {
     fail('lights.contrastAmount must be in [0, 1]');
+  }
+  if (!(lights.vignetteAmount >= 0 && lights.vignetteAmount <= 1)) {
+    fail('lights.vignetteAmount must be in [0, 1]');
+  }
+  if (!(lights.saturationAmount >= 0 && lights.saturationAmount <= 1.5)) {
+    fail('lights.saturationAmount must be in [0, 1.5]');
   }
   if (!lights.tod?.day || !lights.tod?.night) {
     fail('lights.tod must define day and night presets');

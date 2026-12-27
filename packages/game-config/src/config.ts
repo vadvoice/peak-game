@@ -1268,7 +1268,7 @@ export const CONFIG = {
      * ~1.15 keeps golden rims without chalk + fog wall.
      */
     sunIntensity: 1.35,
-    toneMappingExposure: 0.78,
+    toneMappingExposure: 0.70,
     sunElevationDeg: 18,
     /**
      * From southeast (behind when facing fort/−Z). Prior −55 put the HDR sun
@@ -1277,6 +1277,8 @@ export const CONFIG = {
     sunAzimuthDeg: 125,
     sunDistanceM: 48,
     shadowExtentM: 55,
+    /** Penumbra softness in shadow-map texels (PCF disk radius; 1 = hard default). */
+    shadowRadiusTexels: 3,
     /** Sun shadow map re-render cadence; sun/shadow frustum snaps to texels so it does not shimmer. */
     shadowRefreshHz: 30,
     shadowTint: 0x2e1c12,
@@ -1308,6 +1310,10 @@ export const CONFIG = {
     lanternPoolRadiusM: 3,
     /** S-curve on the grade, 0 = off. */
     contrastAmount: 0,
+    /** Soft edge darkening in the grade pass, 0 = off. Pulls the eye to the centre. */
+    vignetteAmount: 0.18,
+    /** Grade saturation (1 = unchanged, below 1 = calmer colour). Applied in linear light, before the tone curve. */
+    saturationAmount: 0.9,
     /**
      * Day = shipped golden-hour (mirrors flat fields). Night = cool low moon for
      * contrast; apply via `applyTimeOfDay` (dev `N`).
@@ -1316,7 +1322,7 @@ export const CONFIG = {
       day: {
         sunColor: 0xffb060,
         sunIntensity: 1.35,
-        toneMappingExposure: 0.78,
+        toneMappingExposure: 0.70,
         sunElevationDeg: 18,
         sunAzimuthDeg: 125,
         shadowTint: 0x2e1c12,

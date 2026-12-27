@@ -27,7 +27,7 @@
 3. **KayKit White plaster** — tempered at load (`temperPlasterMaterials`) so albedo does not clip under sun + IBL.
 4. **Nature remint (single pass, name-driven)** — Kenney fall trees ship peach `leafsFall` + chalk `woodBirch` (env **1**). Hue-band remints miss both and sky IBL turns stems mint. `remintNatureMaterial` / `temperNatureMaterials`: `leaf*` → burnt-orange canopy, `wood*|birch` → warm cream + env **~0.05**, `grass` → autumn olive-amber. `tintWarmAmber` is the same one-shot (hub crops). Rocks/cliffs: `temperStoneMaterials` name-drives `dirt`→weathered grey and `grass`→lichen (Kenney dirt sat ~0.7 skipped old sat gates). Fauna keep kit fur.
 5. **Bloom** — day `bloomStrength` ~0.06 + threshold ~0.998. Night uses stronger bloom for moon/pinpricks.
-6. **Exposure** — day `toneMappingExposure` ~0.7 (ACES via `OutputPass`); keep below 1.0 when whites run hot.
+6. **Tone map and grade** — Neutral tone mapping (`createRenderer.ts`; kept over ACES for colour fidelity, AgX tested and rejected as too flat). Exposure is `toneMappingExposure`; the grade pass (`createComposer.ts`) adds `vignetteAmount` and `saturationAmount`. Sky still reads near white under Neutral: known open item, not yet tuned.
 7. **God light** — corona + Exp2 haze + amber motes + soft world shaft quads + depth-masked screen streaks. **Off:** radial luma/depth **blur** god rays (banding + silhouette smear on KayKit).
 8. **Day/night (dev)** — `N` cycles `CONFIG.lights.tod.day|night` via `applyTimeOfDay` (re-bakes sky PMREM, fog, grade; zeros shafts/streaks/motes at night). Boot = day (golden hour). Night hides Sky sun disc / corona and shows a cool moon sphere on the key.
 9. **River** — `MeshPhysicalMaterial` Fresnel via clearcoat + env; no custom water GLSL.
@@ -39,6 +39,7 @@
 | --- | --- | --- |
 | `CONFIG.lights` | `sunColor`, `sunIntensity`, `sunElevationDeg`, `sunAzimuthDeg`, `sunDistanceM`, `shadowExtentM` | Sole directional (live) |
 | | `toneMappingExposure` | Renderer + filmic headroom |
+| | `shadowRadiusTexels` | Sun shadow penumbra (PCF disk radius, in shadow-map texels) |
 | | `shadowTint`, `shadowTintAmount`, `highlightTintAmount` | Post split-tone |
 | | `bloomThreshold`, `bloomStrength`, `bloomRadius` | Pinprick-only bloom |
 | | `pinprick*` | Hub/fort chimney emissive orbs |
@@ -49,7 +50,9 @@
 | | `tod.day` / `tod.night` | Presets copied onto live lights + fog/IBL/sky on `N` |
 | | `lanternPoolStrength`, `lanternPoolRadiusM` | Night light pools: warm screen-space falloff around up to 8 nearest sources (`rendering/lanternLights.ts`, `createComposer.ts` sun-rays pass, which also paints the pools). No realtime light |
 | | `visualPass.firePoolWeight` | Campfire's share of the night pool; the flame flicker drives it (`world/campfire.ts`) |
-| | `contrastAmount` | S-curve on the split-tone grade (0 = off) |
+| | `contrastAmount` | S-curve on the split-tone grade (0 = off; day 0) |
+| | `vignetteAmount` | Soft edge darkening in the grade pass (0 = off) |
+| | `saturationAmount` | Grade saturation after the curve (1 = unchanged); applied in linear light |
 | | `characterRimStrength` (per preset) | Live character rim, set by `setWarmRimStrength` on the `N` swap |
 | `CONFIG.atmosphere` | `fogColor`, `fogDensity`, `sunLinkedFog`, `hazeHeight*` | Exp2 haze (live) |
 | | `cloudScale`, `cloudSpeed`, `cloudCoverage`, `cloudDensity`, `cloudElevation` | Sky.js clouds (scale ↓ = larger banks) |
@@ -67,7 +70,7 @@ apps/game/src/rendering/
   atmosphere.ts       createAtmosphere → sky + corona + PMREM + fog; rebakeEnvironment on TOD
   timeOfDay.ts        applyTimeOfDay / toggleTimeOfDay (dev N)
   fog.ts              syncAtmosphereFog — mild sun-linked Exp2
-  createRenderer.ts   WebGL + ACES + exposure from CONFIG
+  createRenderer.ts   WebGL + Neutral tone map + exposure from CONFIG
   createComposer.ts   RenderPass → sun streaks + night lantern pools (one pass, one depth read) → split-tone → UnrealBloomPass → OutputPass
   sunScreenRays.ts    projectSunScreenUv (sky sun → UV)
   pinpricks.ts        Orange emissive at chimney XY (dressChunk smoke source list)
@@ -95,7 +98,7 @@ Boot: `syncSun` once at origin before `createAtmosphere` so the PMREM bake match
 | Knob | Day value | Notes |
 | --- | --- | --- |
 | `sunIntensity` | 1.35 | Golden key |
-| `toneMappingExposure` | 0.78 | ACES headroom |
+| `toneMappingExposure` | see CONFIG | Neutral headroom |
 | `sunAzimuthDeg` | 125 | SE / behind fort approach |
 | `sunElevationDeg` | 18 | Low golden hour |
 | `environmentIntensity` | 0.26 | Sky bounce; keep ≤ ~0.26 |
