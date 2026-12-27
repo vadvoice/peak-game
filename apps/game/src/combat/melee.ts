@@ -129,6 +129,8 @@ export type Damageable = {
    */
   smashBounds?(): SmashBounds | null;
   takeHit(hit: MeleeHit): HitResult;
+  /** Zero-damage push (wind burst). Impulse uses MeleeHit.impulse scale. Omit for no-op targets. */
+  shove?(dirX: number, dirZ: number, impulse: number): void;
   /** Props blink these on impact. Characters are never tinted by hits. */
   readonly flashMaterials: readonly THREE.MeshStandardMaterial[];
 };

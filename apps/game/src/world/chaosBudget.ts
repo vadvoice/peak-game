@@ -125,3 +125,30 @@ export function blast(
     budget.request(near.x, near.z, () => target.takeHit(hit), () => target.alive);
   }
 }
+
+/**
+ * Zero-damage push on every alive target in range. Synchronous, no budget: impulses
+ * are cheap, and a shove only moves bodies that already exist.
+ */
+export function shoveBlast(
+  targets: readonly Damageable[],
+  x: number,
+  z: number,
+  radiusM: number,
+  impulse: number,
+): void {
+  for (const target of targets) {
+    if (!target.alive || !target.shove) continue;
+    const near = smashSamplePoint(target, x, z);
+    if (near.dist > radiusM) continue;
+    const p = target.position();
+    const dx = p.x - x;
+    const dz = p.z - z;
+    const len = Math.hypot(dx, dz);
+    target.shove(
+      len > 1e-3 ? dx / len : 1,
+      len > 1e-3 ? dz / len : 0,
+      impulse * (1 - near.dist / radiusM),
+    );
+  }
+}

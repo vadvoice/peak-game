@@ -661,6 +661,11 @@ export async function createEnemy(
       return recycled;
     },
     position: () => body.translation(),
+    shove(dirX: number, dirZ: number, impulse: number): void {
+      if (!alive) return;
+      body.wakeUp();
+      body.applyImpulse({ x: dirX * impulse, y: impulse * 0.2, z: dirZ * impulse }, true);
+    },
     takeHit(hit: MeleeHit): HitResult {
       if (!alive || hit.damage <= 0 || invulnLeft > 0) return NO_HIT;
       const reaction = hit.reaction;

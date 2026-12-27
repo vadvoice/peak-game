@@ -86,6 +86,10 @@ export function createDummiesAt(
       baseColor: meshMat.color.clone(),
       flashMaterials: [meshMat],
       position: () => body.translation(),
+      shove(dirX: number, dirZ: number, impulse: number): void {
+        if (!dummy.alive) return;
+        body.applyImpulse({ x: dirX * impulse, y: impulse * 0.25, z: dirZ * impulse }, true);
+      },
       takeHit(hit: MeleeHit): HitResult {
         if (!dummy.alive || hit.damage <= 0) return NO_HIT;
         const reaction = hit.reaction;
