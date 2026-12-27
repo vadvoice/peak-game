@@ -73,11 +73,11 @@ async function main() {
       await evalJs("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Play')?.click(), 1");
       await sleep(4000);
     }
-    await pressKey('KeyN', 'n', VK_N);
+    if (process.env.NIGHT !== '0') await pressKey('KeyN', 'n', VK_N);
     await sleep(3000);
     await evalJs('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))', true);
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
-    const path = join(OUT, PAGE === 'lab.html' ? 'night.png' : 'night-strip.png');
+    const path = join(OUT, `${PAGE === 'lab.html' ? 'lab' : 'strip'}-${process.env.NIGHT === '0' ? 'day' : 'night'}.png`);
     writeFileSync(path, Buffer.from(data, 'base64'));
     console.log(`shot -> ${path}`);
     message = 'SHOT-NIGHT ok';
