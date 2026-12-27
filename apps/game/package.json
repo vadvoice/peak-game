@@ -18,6 +18,7 @@
     "check-rock": "node scripts/check-rock.mjs",
     "check-camera": "node scripts/check-camera.mjs",
     "check-dust": "node scripts/check-dust.mjs",
+    "check-vault-ghosts": "node scripts/check-vault-ghosts.mjs",
     "check-dust-pool": "node scripts/check-dust-pool.mjs",
     "check-rubble": "node scripts/check-rubble.mjs",
     "check-support-graph": "node scripts/check-support-graph.mjs",
