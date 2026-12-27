@@ -14,7 +14,7 @@ try {
   const { createCombatAnimator } = await vite.ssrLoadModule(
     '/src/player/CombatAnimator.ts',
   );
-  const { COMBAT_TUNING, COMBO_MOVES } = await vite.ssrLoadModule('@peak/game-config');
+  const { COMBAT_TUNING, COMBO_MOVES, CONFIG } = await vite.ssrLoadModule('@peak/game-config');
   const B = COMBAT_TUNING.berserk;
   const DT = 1 / 60;
   const ticks = (s, sec) => {
@@ -477,6 +477,13 @@ try {
     // Footfalls: a contact fires once per crossing, including across the wrap.
     assert.ok(L.footfallCrossed(0.2, 0.3, 0.25) && !L.footfallCrossed(0.3, 0.4, 0.25), 'crossing fires once');
     assert.ok(L.footfallCrossed(0.95, 0.05, 0.0) && L.footfallCrossed(0.95, 0.02, 0.01), 'wrap crossing fires');
+    // Stride in world metres: the walk loop (model metres, spirit.json) times the rig scale must be a plausible
+    // giant stride. A missing rig scale ran the legs ~1.7x too fast in round 1.
+    const sheet = JSON.parse(fs.readFileSync(new URL('../public/models/berserk/spirit.json', import.meta.url), 'utf8'));
+    const rigScale = (COMBAT_TUNING.berserkSpirit.heightMul * CONFIG.world.humanHeight) / 1.899;
+    const worldLoopM = sheet.clips.walk.loopM * rigScale;
+    assert.ok(worldLoopM > 2.5 && worldLoopM < 3.4, `walk loop ${worldLoopM.toFixed(2)} m in world units is a plausible giant stride`);
+    assert.ok(sheet.clips.walkBack.loopM * rigScale > 1.8, 'walk-back loop is a stride too');
     // Heavy body: hips turn toward a strafe (clamped), not on a pure back-step; lean follows acceleration.
     assert.ok(Math.abs(L.hipYawTarget(1, 0, 0.785) - 0.785) < 1e-9, 'strafe turns the hips to the clamp');
     assert.equal(L.hipYawTarget(0, -1, 0.785), 0, 'a pure back-step does not turn the hips');
@@ -552,10 +559,10 @@ try {
     assert.equal(quiet.counts().splats, 0, 'splats fade out after splatLifeSec');
     quiet.dispose();
 
-    // Interpretation: the splash ring (splashSec, from landing) finishes before the ritual hides (summonSec + releaseSec).
+    // The blood lands inside the summon, so the spirit's emerge gate opens before the hide.
     assert.ok(
-      R.dropStartSec + R.dropFallSec + R.splashSec <= B.summonSec + R.releaseSec,
-      'splash ends before the hide (COMBAT_TUNING.berserkRitual.splashSec)',
+      R.dropStartSec + R.dropFallSec <= B.summonSec,
+      'blood lands inside summonSec (COMBAT_TUNING.berserkRitual.dropStartSec + dropFallSec)',
     );
   }
 

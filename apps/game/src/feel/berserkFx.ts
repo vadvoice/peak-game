@@ -8,11 +8,12 @@ import { createBerserkRitual } from './berserkRitual';
 import { createBerserkSpirit } from './berserkSpirit';
 import { createBerserkStrikeFx } from './berserkStrike';
 import { createBerserkWeapon } from './berserkWeapon';
+import { createBerserkWind } from './berserkWind';
 
 /**
  * Berserk presentation shared by every scene that hosts the hero (the lab). Owns the
- * planted saber, the aura, the summon ritual, the giant spirit, the swing ground rings and the meter.
- * Game rules stay in player/berserkState.ts and mainCharacterController.ts.
+ * planted saber, the aura, the summon ritual, the giant spirit, the wind burst at the slam, the
+ * blade smear and the meter. Game rules stay in player/berserkState.ts and mainCharacterController.ts.
  */
 
 export type BerserkFxDeps = {
@@ -24,12 +25,16 @@ export type BerserkFxDeps = {
   addTrauma(amount: number, dirX: number, dirZ: number): void;
   /** Hit screen kick (composer's hitScreen.kick, 0..1). Optional: the strike still lands without it. */
   screenKick?: (strength: number) => void;
+  /** The wind burst pushes targets around (x, z) without damage (lab: shoveBlast over the live targets). */
+  burstShove?: (x: number, z: number) => void;
+  /** Bloom pulse 0..1 while the burst plays (composer.setBloomPulse). */
+  bloomPulse?: (k: number) => void;
 };
 
 export type BerserkFx = {
-  /** Before the hero's syncMesh: saber plant/recall, aura, swing rings. */
+  /** Before the hero's syncMesh: saber plant/recall, aura, swing smears. */
   update(dt: number): void;
-  /** After the hero's syncMesh: summon lean and spirit pose. */
+  /** After the hero's syncMesh: summon lean, wind charge and spirit pose. */
   updateAfterSync(dt: number): void;
   /** HUD meter. Call once per frame. */
   renderHud(): void;
@@ -40,6 +45,12 @@ export type BerserkFx = {
 export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
   const { scene, hero, dust } = deps;
   const tune = COMBAT_TUNING.berserkSpirit;
+  const burstSec = CONFIG.visualBerserk.windBurstSec;
+  const reduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Feet height of the hero mesh (its position is the capsule centre). */
+  const feetY = (): number => hero.mesh.position.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);
 
   // Flat pad at y = 0 (createFlatGround), so a constant sampler seats the planted saber.
   const blade = hero.weaponBlade();
@@ -56,7 +67,8 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
       : null;
   const aura = createBerserkAura({ hero: hero.mesh, scene });
   const ritual = createBerserkRitual({ scene, hero });
-  const rings = createBerserkStrikeFx(scene);
+  const wind = createBerserkWind(scene);
+  const smear = createBerserkStrikeFx(scene);
   const meter = createBerserkMeter(deps.app);
 
   // A missing spirit GLB must not kill the scene boot; the spirit is a visual extra.
@@ -64,18 +76,19 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
     scene,
     hero,
     canEmerge: () => ritual.spiritReady(),
-    onStrike: (x, y, z, reachM, radiusM) => {
+    onStrike: (x, y, z, reachM) => {
       // The swing lands `reachM` ahead of the hero (0 for a cut centred on him).
       const yaw = hero.yaw();
       const px = x + Math.sin(yaw) * reachM;
       const pz = z + Math.cos(yaw) * reachM;
-      rings.spawn(px, y, pz, radiusM, yaw);
+      smear.spawn(px, y, pz, yaw);
       dust.burst({ force: 'slam', x: px, y, z: pz, power: 0.8 });
       deps.addTrauma(tune.strikeTrauma, 0, 1);
       deps.screenKick?.(CONFIG.visualBerserk.strikeKick);
     },
     onFootfall: (x, y, z) => {
-      dust.burst({ force: 'sprint', x, y, z, power: 0.6 });
+      dust.burst({ force: 'sprint', x, y, z, power: tune.footDustPower });
+      deps.addTrauma(tune.footTrauma, 0, 1);
     },
   }).catch((err: unknown) => {
     console.warn('[berserk] spirit disabled:', err);
@@ -84,6 +97,21 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
 
   let prevPhase = hero.berserk.phase;
   let camW = 0;
+  let summonT = 0;
+  let burstT = 0;
+  let lastPulse = 0;
+
+  /** The slam lands: the wind burst, the push, the bloom pulse and a kick of trauma. */
+  const burst = (): void => {
+    const x = hero.mesh.position.x;
+    const z = hero.mesh.position.z;
+    wind.burst(x, feetY(), z);
+    deps.burstShove?.(x, z);
+    deps.addTrauma(tune.strikeTrauma, 0, 1);
+    deps.screenKick?.(CONFIG.visualBerserk.strikeKick);
+    burstT = reduced ? 0 : burstSec; // reduced motion: no bloom pulse
+  };
+
   return {
     update(dt) {
       const phase = hero.berserk.phase;
@@ -98,12 +126,25 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
         }
         weapon.update(dt);
       }
+      // The slam: planting ends, the saber is down.
+      if (prevPhase === 'planting' && phase === 'unarmed') burst();
       prevPhase = phase;
+
       aura.setActive(hero.berserk.active());
       aura.update(dt);
-      rings.update(dt);
+      smear.update(dt);
+      wind.update(dt);
+
+      if (burstT > 0) burstT = Math.max(0, burstT - dt);
+      const pulse = burstSec > 0 ? burstT / burstSec : 0;
+      if (pulse > 0 || lastPulse > 0) deps.bloomPulse?.(pulse);
+      lastPulse = pulse;
     },
     updateAfterSync(dt) {
+      summonT = hero.berserk.phase === 'summoning' ? summonT + dt : 0;
+      if (hero.berserk.phase === 'summoning') {
+        wind.charge(summonT / COMBAT_TUNING.berserk.summonSec, hero.mesh.position.x, feetY(), hero.mesh.position.z, reduced);
+      }
       ritual.update(dt, hero.berserk.phase);
       spirit.update(dt);
       // The spirit is the body from its full rise until the return starts. Visibility only: physics is untouched.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import { resumeAudio } from '../audio/context';
 import { playCannonEvent, preloadCannonAudio } from '../audio/cannonAudio';
 import { preloadHostileSfx } from '../audio/hostileSfx';
@@ -46,6 +46,7 @@ import { kenneyIcon } from '../ui/icons';
 import { loadCharacterClips } from '../units/characterAnimator';
 import { createEnemy, createEnemiesAt } from '../units/enemy';
 import { createDebrisPool } from '../world/debrisPool';
+import { shoveBlast } from '../world/chaosBudget';
 import { createDummiesAt, syncDummies, updateDummies } from '../world/dummies';
 import { capsuleCenterYFromHeightfield } from '../world/landform';
 import { applyStoredTuning, mountDevTools } from '../devtools';
@@ -205,6 +206,12 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     dust,
     addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
     screenKick: (s) => composer.hitScreen.kick(s),
+    burstShove: (x, z) => {
+      const targets: Damageable[] = [];
+      pushAllTargets(targets);
+      shoveBlast(targets, x, z, COMBAT_TUNING.berserk.burstRadiusM, COMBAT_TUNING.berserk.burstImpulse);
+    },
+    bloomPulse: (k) => composer.setBloomPulse(k),
   });
   const events = createCombatEvents();
   const tokens = createAttackTokens();

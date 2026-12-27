@@ -3,8 +3,8 @@ import { CONFIG } from '@peak/game-config';
 import { softPuffTexture } from './softSprites';
 
 /**
- * Shared glow pieces for the berserk look: a rising light column (summon ritual), a ground flash
- * at the spirit's landing, and a halo sprite around the hero (aura). Each is one additive draw.
+ * Shared glow pieces for the berserk look: a rising light column (summon ritual) and a halo sprite
+ * around the hero (aura). Each is one additive draw.
  * Textures are painted once from canvas (pattern in softSprites.ts). Visual only; tunables in
  * CONFIG.visualBerserk.
  */
@@ -83,58 +83,6 @@ export function createRitualColumn(color: number): RitualColumn {
     },
     dispose() {
       sprite.removeFromParent();
-      material.dispose();
-    },
-  };
-}
-
-export type GroundFlash = {
-  /** Lights the flash at (x, y, z) on the ground. Reuses the single mesh. */
-  trigger(x: number, y: number, z: number): void;
-  update(dt: number): void;
-  dispose(): void;
-};
-
-/** One flat soft disc on the ground that expands and fades over `flashSec`. */
-export function createGroundFlash(scene: THREE.Object3D, color: number): GroundFlash {
-  const cfg = CONFIG.visualBerserk;
-  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const material = new THREE.MeshBasicMaterial({
-    map: softPuffTexture(),
-    color,
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.renderOrder = 7;
-  mesh.raycast = () => {};
-  mesh.userData.skipCameraCollision = true;
-  mesh.visible = false;
-  scene.add(mesh);
-  let life = 0;
-
-  return {
-    trigger(x, y, z) {
-      mesh.position.set(x, y + 0.03, z);
-      life = 1;
-      mesh.visible = true;
-    },
-    update(dt) {
-      if (life <= 0) return;
-      life = Math.max(0, life - dt / cfg.flashSec);
-      if (life === 0) {
-        mesh.visible = false;
-        return;
-      }
-      const grow = easeOutCubic(1 - life);
-      mesh.scale.setScalar(2 * cfg.flashRadiusM * THREE.MathUtils.lerp(0.4, 1, grow));
-      material.opacity = cfg.flashOpacity * life;
-    },
-    dispose() {
-      mesh.removeFromParent();
-      geo.dispose();
       material.dispose();
     },
   };

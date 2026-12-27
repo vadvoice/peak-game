@@ -48,6 +48,7 @@ const FEET_DROP = CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius;
 const UP = new THREE.Vector3(0, 1, 0);
 const _q = new THREE.Quaternion();
 const _axisX = new THREE.Vector3(1, 0, 0);
+const _axisZ = new THREE.Vector3(0, 0, 1);
 
 /** Structural view of the hero: MainCharacter satisfies it. */
 export type SpiritHero = {
@@ -113,7 +114,6 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
   };
   const walkMeta = gaitMeta('walk');
   const backMeta = gaitMeta('walkBack');
-  const gaitLoopM = (walkMeta.loopM + backMeta.loopM) / 2;
 
   const mixer = new THREE.AnimationMixer(clone);
   // The taunt is the rise. Its time is set from presence each frame, so it never plays on.
@@ -167,16 +167,25 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
   let currentSwing: Swing | null = null;
   let strikeDone = true;
   let blend: LocoBlend = LOCO_IDLE;
-  let gaitPhase = 0;
-  let prevPhase = 0;
+  let walkPhase = 0;
+  let backPhase = 0;
+  let prevWalk = 0;
+  let prevBack = 0;
   let prevSpeed = 0;
 
   // Heavy body: hip turn and forward lean (springs), and the kick from the hero's launch impulse.
   const hipYaw = new Spring1D(0, tune.heavyOmega);
   const lean = new Spring1D(0, tune.heavyOmega);
   const kick = new Spring3D(0, 0, 0, tune.followOmega);
-  const hips = clone.getObjectByName('mixamorig:Hips') ?? null;
-  const spine = clone.getObjectByName('mixamorig:Spine') ?? null;
+  // GLTFLoader drops the colon from node names: "mixamorigHips", not "mixamorig:Hips".
+  const hips = clone.getObjectByName('mixamorigHips') ?? null;
+  const spine = clone.getObjectByName('mixamorigSpine') ?? null;
+  // Stance: each leg splays outward (left leg on +X), the foot counter-turns so the sole stays flat.
+  const legs = [
+    [clone.getObjectByName('mixamorigLeftUpLeg'), clone.getObjectByName('mixamorigLeftFoot'), 1],
+    [clone.getObjectByName('mixamorigRightUpLeg'), clone.getObjectByName('mixamorigRightFoot'), -1],
+  ] as const;
+  const footDrop = new Spring1D(0, tune.heavyOmega * 2);
 
   const enter = (next: SpiritGraph): void => {
     const sw = next.swing ? swings.get(next.swing) : undefined;
@@ -216,6 +225,10 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
     o.receiveShadow = false;
     o.frustumCulled = false;
   });
+  // One sword in berserk: the hero's saber is the one that gets planted. The spirit's baked blade
+  // (kozak_blade in spirit.glb, parented to its right hand) would be a second sword, so it is hidden.
+  const bakedBlade = clone.getObjectByName('kozak_blade');
+  if (bakedBlade) bakedBlade.visible = false;
 
   const wrapper = new THREE.Group();
   wrapper.visible = false;
@@ -294,15 +307,25 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
         walk.setEffectiveWeight(blend.walk * loopW);
         walkBack.setEffectiveWeight(blend.walkBack * loopW);
 
-        // Shared gait: one phase for both walk loops, each offset to its own left-foot contact.
+        // Gait: each loop's phase advances by the distance walked over its loop length in world metres
+        // (model metres x the rig scale), so the feet keep pace with the ground at any speed.
         const moving = blend.walk + blend.walkBack > 0.5;
-        prevPhase = gaitPhase;
-        gaitPhase = advanceGait(gaitPhase, speed, gaitLoopM, dt);
-        walk.time = loopTime(gaitPhase, walk.getClip().duration, -walkMeta.footFrac[0]);
-        walkBack.time = loopTime(gaitPhase, walkBack.getClip().duration, -backMeta.footFrac[0]);
+        prevWalk = walkPhase;
+        prevBack = backPhase;
+        walkPhase = advanceGait(walkPhase, speed, walkMeta.loopM * spiritScale, dt);
+        backPhase = advanceGait(backPhase, speed, backMeta.loopM * spiritScale, dt);
+        walk.time = loopTime(walkPhase, walk.getClip().duration, -walkMeta.footFrac[0]);
+        walkBack.time = loopTime(backPhase, walkBack.getClip().duration, -backMeta.footFrac[0]);
 
         mixer.update(dt);
         body.uniforms.uTime.value += dt;
+
+        // Wider stance on the loops only; the feet counter-turn so the soles stay flat.
+        const splay = tune.stanceWidenRad * loopW;
+        for (const [up, foot, side] of legs) {
+          up?.quaternion.premultiply(_q.setFromAxisAngle(_axisZ, side * splay));
+          foot?.quaternion.premultiply(_q.setFromAxisAngle(_axisZ, -side * splay));
+        }
 
         // Heavy body: turn the hips into a strafe, keep the chest forward, lean into acceleration.
         const strafe = hipYawTarget(rel.localX, rel.localZ, tune.strafeYawMaxRad) * loopW;
@@ -316,11 +339,19 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
           spine.quaternion.premultiply(_q.setFromAxisAngle(_axisX, lean.value));
         }
 
-        // Footfalls: the dominant loop's contacts crossed by this step of the gait phase.
-        if (moving && opts.onFootfall) {
-          const m = blend.walkBack > blend.walk ? backMeta : walkMeta;
+        footDrop.update(dt);
+
+        // Footfalls: the dominant loop's contacts crossed this step. Each one dips the body and dusts.
+        if (moving) {
+          const useBack = blend.walkBack > blend.walk;
+          const m = useBack ? backMeta : walkMeta;
+          const prev = useBack ? prevBack : prevWalk;
+          const cur = useBack ? backPhase : walkPhase;
           for (const c of contactsOf(m)) {
-            if (footfallCrossed(prevPhase, gaitPhase, c)) opts.onFootfall(wrapper.position.x, hero.mesh.position.y - FEET_DROP, wrapper.position.z);
+            if (!footfallCrossed(prev, cur, c)) continue;
+            footDrop.snap(-tune.footDropM);
+            footDrop.setTarget(0);
+            opts.onFootfall?.(wrapper.position.x, hero.mesh.position.y - FEET_DROP, wrapper.position.z);
           }
         }
       }
@@ -340,7 +371,7 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
       const feetY = hero.mesh.position.y - FEET_DROP;
       wrapper.position.set(
         hero.mesh.position.x + Math.sin(spiritYaw) * back + kick.value.x,
-        feetY - bounds.min.y * spiritScale + tune.liftM - (reduced ? 0 : (1 - presence) * tune.riseDropM),
+        feetY - bounds.min.y * spiritScale + tune.liftM + footDrop.value - (reduced ? 0 : (1 - presence) * tune.riseDropM),
         hero.mesh.position.z + Math.cos(spiritYaw) * back + kick.value.z,
       );
       wrapper.rotation.y = spiritYaw;

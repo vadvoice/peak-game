@@ -1137,10 +1137,6 @@ export type VisualBerserkConfig = {
   ritualColumnOpacity: number;
   /** Sigil ring pulse rate over the charge (Hz). */
   ritualPulseHz: number;
-  /** Landing flash under the spirit: radius (m), life (s), peak opacity. */
-  flashRadiusM: number;
-  flashSec: number;
-  flashOpacity: number;
   /** Scorch mark at landing: radius multiplier on the ground decal pool. */
   scorchScale: number;
   /** Aura halo (one sprite): radius (m), peak opacity, pulse rate (Hz). */
@@ -1156,8 +1152,14 @@ export type VisualBerserkConfig = {
   smearSec: number;
   smearLiftM: number;
   smearPool: number;
-  /** Spirit strike ground ring pool size (one instanced draw). */
-  ringPool: number;
+  /** Wind burst at the slam (feel/berserkWind.ts): charge radius (m), burst life (s), shell peak opacity, ribbon and spark counts, bloom pulse. */
+  windChargeRadiusM: number;
+  windBurstSec: number;
+  windShellOpacity: number;
+  windRibbons: number;
+  windSparks: number;
+  burstBloomStrength: number;
+  burstBloomThreshold: number;
 };
 
 export type LightsConfig = {

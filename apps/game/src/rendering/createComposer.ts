@@ -12,6 +12,8 @@ export type GameComposer = {
   setSize: (width: number, height: number) => void;
   /** Re-read split-tone + bloom from live `CONFIG.lights` (TOD swap). */
   applyLightsGrade: () => void;
+  /** Berserk burst bloom pulse: k 0..1 lerps bloom toward the burst values; 0 = the lights grade. */
+  setBloomPulse: (k: number) => void;
   /** Depth-masked radial streaks from the sky sun UV. */
   setSunScreenRays: (sunUv: THREE.Vector2, active: boolean) => void;
   /** Heavy-hit screen kick (chroma, shockwave, vignette). Advance with update(dt). */
@@ -208,14 +210,31 @@ export function createComposer(
   };
   window.addEventListener('resize', onResize);
 
+  // Bloom base values from the lights grade; the berserk pulse lerps from these, never the other way.
+  let bloomBaseStrength = reduced ? 0 : bloomStrength;
+  let bloomBaseThreshold = bloomThreshold;
+  let bloomPulseK = 0;
+  const applyBloom = (): void => {
+    const cfg = CONFIG.visualBerserk;
+    const k = bloomPulseK;
+    bloom.strength = THREE.MathUtils.lerp(bloomBaseStrength, reduced ? 0 : cfg.burstBloomStrength, k);
+    bloom.threshold = THREE.MathUtils.lerp(bloomBaseThreshold, cfg.burstBloomThreshold, k);
+  };
+
+  const setBloomPulse = (k: number): void => {
+    bloomPulseK = Math.min(1, Math.max(0, k));
+    applyBloom();
+  };
+
   const applyLightsGrade = (): void => {
     const L = CONFIG.lights;
     grade.uniforms.shadowTint.value.set(L.shadowTint);
     grade.uniforms.sunTint.value.set(L.sunColor);
     grade.uniforms.shadowAmount.value = reduced ? 0 : L.shadowTintAmount;
     grade.uniforms.highlightAmount.value = reduced ? 0 : L.highlightTintAmount;
-    bloom.threshold = L.bloomThreshold;
-    bloom.strength = reduced ? 0 : L.bloomStrength;
+    bloomBaseThreshold = L.bloomThreshold;
+    bloomBaseStrength = reduced ? 0 : L.bloomStrength;
+    applyBloom();
     bloom.radius = L.bloomRadius;
     sunRays.uniforms.sunColor.value.set(L.sunColor);
     sunRays.uniforms.intensity.value = reduced ? 0 : L.sunScreenRayIntensity;
@@ -233,6 +252,7 @@ export function createComposer(
     },
     setSize,
     applyLightsGrade,
+    setBloomPulse,
     setSunScreenRays,
     hitScreen,
     dispose: () => {

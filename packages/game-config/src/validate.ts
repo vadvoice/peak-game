@@ -1754,15 +1754,17 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(visualHorde.strikeArcLifeSec > 0)) fail('visualHorde.strikeArcLifeSec must be > 0');
   if (!(visualHorde.strikeArcOpacity >= 0 && visualHorde.strikeArcOpacity <= 1)) fail('visualHorde.strikeArcOpacity must be in [0, 1]');
   const vb = visualBerserk;
-  const vbPositive = [vb.ritualColumnHeightM, vb.ritualColumnRadiusM, vb.flashRadiusM, vb.flashSec, vb.scorchScale, vb.haloRadiusM, vb.smearSpanRad, vb.smearSweepRad, vb.smearSec];
+  const vbPositive = [vb.ritualColumnHeightM, vb.ritualColumnRadiusM, vb.windBurstSec, vb.windChargeRadiusM, vb.scorchScale, vb.haloRadiusM, vb.smearSpanRad, vb.smearSweepRad, vb.smearSec];
   if (!vbPositive.every((v) => v > 0)) fail('visualBerserk: column, flash, scorch, halo, smear sizes and times must be > 0');
-  if (!(vb.ritualColumnOpacity >= 0 && vb.ritualColumnOpacity <= 1 && vb.flashOpacity >= 0 && vb.flashOpacity <= 1 && vb.haloOpacity >= 0 && vb.haloOpacity <= 1 && vb.strikeKick >= 0 && vb.strikeKick <= 1)) {
+  if (!(vb.ritualColumnOpacity >= 0 && vb.ritualColumnOpacity <= 1 && vb.windShellOpacity >= 0 && vb.windShellOpacity <= 1 && vb.haloOpacity >= 0 && vb.haloOpacity <= 1 && vb.strikeKick >= 0 && vb.strikeKick <= 1)) {
     fail('visualBerserk: opacity and strikeKick must be in [0, 1]');
   }
   if (!(vb.ritualPulseHz >= 0 && vb.ritualPulseHz <= 20 && vb.haloPulseHz >= 0 && vb.haloPulseHz <= 20)) fail('visualBerserk: pulse rates must be in [0, 20] Hz');
   if (!(vb.smearSpanRad <= Math.PI * 2 && vb.smearSweepRad <= Math.PI * 2 && vb.smearLiftM >= 0)) fail('visualBerserk: smear span and sweep <= 2 PI, lift >= 0');
   if (!(Number.isInteger(vb.smearPool) && vb.smearPool >= 1 && vb.smearPool <= 16)) fail('visualBerserk.smearPool must be an integer in [1, 16]');
-  if (!(Number.isInteger(vb.ringPool) && vb.ringPool >= 1 && vb.ringPool <= 32)) fail('visualBerserk.ringPool must be an integer in [1, 32]');
+  if (!(Number.isInteger(vb.windRibbons) && vb.windRibbons >= 1 && vb.windRibbons <= 64 && Number.isInteger(vb.windSparks) && vb.windSparks >= 1 && vb.windSparks <= 128)) {
+    fail('visualBerserk: windRibbons in [1, 64] and windSparks in [1, 128] (integers)');
+  }
   if (
     !(lights.shadowTintAmount >= 0 && lights.shadowTintAmount <= 1) ||
     !(lights.highlightTintAmount >= 0 && lights.highlightTintAmount <= 1)

@@ -191,8 +191,11 @@ export const COMBAT_TUNING = {
     damageMul: 1.6,
     speedMul: 1.15,
     /** Heavy giant pace while berserk (m/s): forward, and backward (no sprint, dash or jump). */
-    walkMps: 3,
-    backWalkMps: 2.2,
+    walkMps: 2.4,
+    backWalkMps: 1.7,
+    /** Wind burst at the slam (planting): push radius (m) and impulse at the centre. No damage. */
+    burstRadiusM: 4.5,
+    burstImpulse: 12,
     auraFadeSec: 0.25,
     /** Summon ritual before the plant: laugh, blood drop, spirit emerges (s). Phase `summoning`. */
     summonSec: 3.2,
@@ -210,12 +213,7 @@ export const COMBAT_TUNING = {
     headM: 1.9,
     /** Drop mesh size (m): width and length. */
     dropSizeM: 0.17,
-    /** Splash ring at the landing: final radius (m) and life (s). Ends before the hide (summonSec + releaseSec). */
-    splashRadiusM: 1.2,
-    splashSec: 0.75,
-    /** Sigil on the ground and embers spiral in over the summon; core grows at chest height. */
-    sigilRadiusM: 1.6,
-    sigilStartScale: 2.2,
+    /** Embers spiral in over the summon; core grows at chest height. */
     embersCount: 28,
     emberRingM: 2.2,
     emberLiftM: 1.6,
@@ -279,7 +277,7 @@ export const COMBAT_TUNING = {
     /** Presence (0..1) at which the hero's model hides: the spirit's rise is 1 by then, so the two never overlap. */
     heroHidePresence: 0.3,
     /** Share of the spirit's height that fades out at the waist (0..1). */
-    ghostFadeFrac: 0.12,
+    ghostFadeFrac: 0,
     /** Flame flicker on the rim, as a fraction of the rim alpha (0 = off). */
     flameWobble: 0.2,
     /** Sink below the ground at the start of planting, rising to 0 (m). */
@@ -290,12 +288,16 @@ export const COMBAT_TUNING = {
     fadeSec: 1.6,
     /** Interior alpha ceiling (uStrength on the shared shader). */
     opacity: 0.85,
-    /** Raise the whole spirit above the feet so the arms clear the ground (m). */
-    liftM: 0.3,
+    /** Raise the whole spirit above the feet (m). The soles sit on the ground: 0. */
+    liftM: 0,
+    /** Wider stance: hip-socket turn of each leg outward (rad). Feet counter-turn so the soles stay flat. */
+    stanceWidenRad: 0.12,
+    /** Footfall: body drop on each landing (m, spring back to 0), dust power, camera trauma per footfall. */
+    footDropM: 0.04,
+    footDustPower: 0.9,
+    footTrauma: 0.04,
     /** Screen shake on each spirit strike (trauma 0..1). */
     strikeTrauma: 0.35,
-    /** Ground ring at each spirit swing: life (s). Radius comes from the move's radiusM. */
-    strikeRingSec: 0.4,
   },
   /** Overlap blend into every move / back to locomotion. */
   blendSec: 0.08,
@@ -913,13 +915,12 @@ export function assertComboMoves(): void {
     throw new Error('COMBAT_TUNING.berserk: every value must be > 0');
   }
   const r = COMBAT_TUNING.berserkRitual;
-  const ritualPositive = [r.dropFallSec, r.dropHeightM, r.dropSizeM, r.splashRadiusM, r.splashSec, r.sprayCount, r.sprayFlightMs, r.sprayLifeSec, r.sprayGravityMs2, r.dropletSizeM, r.dripPerSec, r.dripLifeSec, r.mistPerSec, r.mistLifeSec, r.mistSizeM, r.splatCount, r.splatRadiusM, r.splatLifeSec, r.particleOpacity];
+  const ritualPositive = [r.dropFallSec, r.dropHeightM, r.dropSizeM, r.sprayCount, r.sprayFlightMs, r.sprayLifeSec, r.sprayGravityMs2, r.dropletSizeM, r.dripPerSec, r.dripLifeSec, r.mistPerSec, r.mistLifeSec, r.mistSizeM, r.splatCount, r.splatRadiusM, r.splatLifeSec, r.particleOpacity];
   const landAt = r.dropStartSec + r.dropFallSec;
   const hexColor = (c: number): boolean => Number.isInteger(c) && c >= 0 && c <= 0xffffff;
   if (
     !ritualPositive.every((v) => v > 0) ||
     !(r.particleOpacity <= 1 && r.sprayDrag >= 0 && r.mistRiseMs >= 0) ||
-    !(landAt + r.splashSec <= COMBAT_TUNING.berserk.summonSec + r.releaseSec) ||
     !(r.sprayLaughSec < COMBAT_TUNING.berserk.summonSec && landAt < COMBAT_TUNING.berserk.summonSec) ||
     ![r.sprayColor, r.mistColor, r.splatColor].every(hexColor)
   ) {
@@ -929,8 +930,8 @@ export function assertComboMoves(): void {
   if (!(b.revertSec >= s.fadeSec && b.returnShoveMps >= 0)) {
     throw new Error('COMBAT_TUNING.berserk: revertSec must cover berserkSpirit.fadeSec; returnShoveMps >= 0');
   }
-  const spiritPositive = [s.heightMul, s.crossFadeSec, s.idleCrossFadeSec, s.followOmega, s.riseSec, s.fadeSec, s.opacity, s.ghostFadeFrac, s.tauntHoldSec];
-  if (!spiritPositive.every((v) => v > 0) || !(s.backOffsetM >= 0 && s.riseDropM >= 0 && s.liftM >= 0 && s.impulseGain >= 0 && s.strafeYawMaxRad >= 0 && s.leanMaxRad >= 0 && s.leanAccelMps2 > 0 && s.heavyOmega > 0 && s.heroHidePresence > 0 && s.heroHidePresence <= 1 && s.opacity <= 1 && s.ghostFadeFrac <= 1 && s.flameWobble >= 0 && s.horizontalChance >= 0 && s.horizontalChance <= 1)) {
+  const spiritPositive = [s.heightMul, s.crossFadeSec, s.idleCrossFadeSec, s.followOmega, s.riseSec, s.fadeSec, s.opacity, s.tauntHoldSec];
+  if (!spiritPositive.every((v) => v > 0) || !(s.backOffsetM >= 0 && s.riseDropM >= 0 && s.liftM >= 0 && s.impulseGain >= 0 && s.strafeYawMaxRad >= 0 && s.leanMaxRad >= 0 && s.leanAccelMps2 > 0 && s.heavyOmega > 0 && s.heroHidePresence > 0 && s.heroHidePresence <= 1 && s.opacity <= 1 && s.ghostFadeFrac >= 0 && s.ghostFadeFrac <= 1 && s.flameWobble >= 0 && s.horizontalChance >= 0 && s.horizontalChance <= 1)) {
     throw new Error('COMBAT_TUNING.berserkSpirit: scale, crossFade, idle fade, follow, rise, fade, opacity, hold > 0; back offset, drop, lift and impulse gain >= 0; opacity and chance in 0..1');
   }
   const v = COMBAT_TUNING.visualRoot;
