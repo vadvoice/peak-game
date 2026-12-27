@@ -4227,5 +4227,159 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Shared texture referenced by wall-narrow.glb, rocks-large.glb and tree-log.glb (relative URI Textures/colormap.png). Must sit beside them in Textures/."
+  },
+  {
+    "id": "shipped-sfx-hit-blunt-01",
+    "path": "apps/game/public/audio/sfx/hit/hit_blunt_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactPunch_heavy_000.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-blunt-02",
+    "path": "apps/game/public/audio/sfx/hit/hit_blunt_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactPunch_medium_001.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-blunt-03",
+    "path": "apps/game/public/audio/sfx/hit/hit_blunt_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactPunch_heavy_002.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-blade-flesh-01",
+    "path": "apps/game/public/audio/sfx/hit/hit_blade_flesh_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactSoft_medium_000.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-blade-flesh-02",
+    "path": "apps/game/public/audio/sfx/hit/hit_blade_flesh_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactSoft_medium_002.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-blade-armor-01",
+    "path": "apps/game/public/audio/sfx/hit/hit_blade_armor_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactMetal_medium_000.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-blade-armor-02",
+    "path": "apps/game/public/audio/sfx/hit/hit_blade_armor_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactMetal_medium_001.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-blade-armor-03",
+    "path": "apps/game/public/audio/sfx/hit/hit_blade_armor_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactMetal_heavy_002.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-wood-01",
+    "path": "apps/game/public/audio/sfx/hit/hit_wood_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactWood_medium_000.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-wood-02",
+    "path": "apps/game/public/audio/sfx/hit/hit_wood_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactWood_medium_002.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
+  },
+  {
+    "id": "shipped-sfx-hit-wood-03",
+    "path": "apps/game/public/audio/sfx/hit/hit_wood_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds \u2014 impactWood_heavy_000.ogg",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "author": "Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-hit-sfx-from-kenney.sh."
   }
 ]

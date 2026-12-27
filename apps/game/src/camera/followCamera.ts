@@ -19,6 +19,8 @@ export type FollowCamera = {
   /** Snap the orbit yaw (lab cannon: start behind the barrel). */
   setYaw: (yaw: number) => void;
   addTrauma: (amount: number, dirX?: number, dirZ?: number) => void;
+  /** Directional jolt (metres) along a blow, then settles back. Not trauma: not decayed by it. */
+  kick: (dirX: number, dirZ: number, meters: number) => void;
   /** Widen the lens by `deg`, then spring back. */
   punchFov: (deg: number) => void;
   /**
@@ -38,6 +40,8 @@ export type FollowCamera = {
 };
 
 /** shortcut: blocker list lags scene edits by up to this many seconds; raise if spawns pop through. */
+/** Critically damped springs are within 5% of rest after this many ω·t. */
+const CRITICAL_SETTLE = 4.74;
 const BLOCKER_REFRESH_S = 0.25;
 
 function collectBlockers(scene: THREE.Scene, out: THREE.Object3D[]): void {
@@ -88,6 +92,9 @@ export function createFollowCamera(
   let blockerAge = BLOCKER_REFRESH_S;
   const dashLeadOffset = new THREE.Vector3();
   const fovPunch = new Spring1D(0, COMBAT_TUNING.juice.fovSpringHz * Math.PI * 2);
+  const kickOmega = CRITICAL_SETTLE / COMBAT_TUNING.juice.camKickSettleSec;
+  const kickX = new Spring1D(0, kickOmega);
+  const kickZ = new Spring1D(0, kickOmega);
   let trauma = 0;
   let traumaDirX = 0;
   let traumaDirZ = 1;
@@ -103,6 +110,15 @@ export function createFollowCamera(
       traumaDirX = dirX / len;
       traumaDirZ = dirZ / len;
     }
+  };
+
+  const kick = (dirX: number, dirZ: number, meters: number): void => {
+    if (reduced || meters <= 0) return;
+    const len = Math.hypot(dirX, dirZ) || 1;
+    kickX.snap((dirX / len) * meters);
+    kickZ.snap((dirZ / len) * meters);
+    kickX.setTarget(0);
+    kickZ.setTarget(0);
   };
 
   const punchFov = (deg: number): void => {
@@ -258,6 +274,8 @@ export function createFollowCamera(
       currentPos.add(shakeOffset);
     }
     camera.position.copy(currentPos);
+    camera.position.x += kickX.update(Math.min(dt, 1 / 30));
+    camera.position.z += kickZ.update(Math.min(dt, 1 / 30));
     camera.lookAt(lookAt);
   };
 
@@ -267,6 +285,7 @@ export function createFollowCamera(
       yaw = next;
     },
     addTrauma,
+    kick,
     punchFov,
     setOverlookWeight,
     setBerserkWeight,

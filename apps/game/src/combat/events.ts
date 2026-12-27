@@ -71,6 +71,8 @@ export type CombatEvent =
       blocked?: boolean;
       /** Hero saber and kicks only. */
       weight?: HitWeight;
+      /** Hero blow kind (picks the sound layer). */
+      blow?: 'blade' | 'blunt';
       /** Damage dealt to a character. */
       amount?: number;
       /** Launcher, air hit, or counter-hit during a windup. */
@@ -90,6 +92,8 @@ export type CombatEvent =
       blocked?: boolean;
       /** Hero saber and kicks only. */
       weight?: HitWeight;
+      /** Hero blow kind (picks the sound layer). */
+      blow?: 'blade' | 'blunt';
       /** Damage dealt to a character. */
       amount?: number;
       /** Launcher, air hit, or counter-hit during a windup. */

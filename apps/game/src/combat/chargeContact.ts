@@ -6,6 +6,7 @@ import {
   emitMeleeOutcome,
   smashSamplePoint,
   type Damageable,
+  knockReaction,
 } from './melee';
 import type { CombatEvents } from './events';
 
@@ -62,6 +63,7 @@ export function applyChargeContactDamage(
       dirZ: fz,
       impulse,
       stagger: false,
+      reaction: knockReaction(impulse),
     });
     emitMeleeOutcome(
       events,

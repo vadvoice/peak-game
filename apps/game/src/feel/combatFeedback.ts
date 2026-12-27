@@ -9,21 +9,18 @@ import {
 import {
   playArrowHit,
   playBoltHit,
-  playClash,
   playDashSkid,
   playDashWhoosh,
   playDeath,
   playFighterWhoosh,
   playFootDirtWalk,
   playHurt,
-  playLightImpact,
-  playMeleeImpact,
   playMiss,
   playPropBreak,
-  playPropChip,
   playSwingWhoosh,
   playWindupCue,
 } from '../audio/sfx';
+import { playHitBody, playHitWood, type HitTier } from '../audio/hitSfx';
 import type { FollowCamera } from '../camera/followCamera';
 import type { HitScreen } from '../rendering/hitScreen';
 import type { CombatEvent } from '../combat/events';
@@ -84,6 +81,14 @@ function traumaFromAmp(amp: number): number {
 export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
   const { hero, juice, combatJuice, follow, dust, hpHud } = deps;
   let footCooldown = 0;
+  /** Crowd rule: one camera kick per rendered frame, however many bodies the swing hits. */
+  let kickedThisFrame = false;
+
+  const kickCamera = (ev: { dirX: number; dirZ: number }, meters: number): void => {
+    if (kickedThisFrame) return;
+    kickedThisFrame = true;
+    follow.kick(ev.dirX, ev.dirZ, meters);
+  };
 
   const showNumber = (ev: StruckEvent): void => {
     if (!ev.amount) return;
@@ -94,19 +99,24 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     });
   };
 
+  /** Hero blows by weight; ally and enemy blows by source. */
+  const tierOf = (ev: StruckEvent): HitTier =>
+    ev.weight ??
+    (ev.source === 'mainCharacter' ? 'medium' : ev.source === 'ally' ? 'ally' : 'light');
+
+  /** Every melee connect gets the body layer; the target type picks the material. */
   const strikeSound = (ev: StruckEvent, prop: boolean): void => {
+    const tier = tierOf(ev);
     if (prop) {
-      playPropChip();
+      playHitWood(tier);
     } else if (ev.target.team === 'hostile' && ev.hostileArchetype) {
-      playHostileMeleeImpact(ev.hostileArchetype, { blocked: ev.blocked });
+      if (ev.blocked) playHostileMeleeImpact(ev.hostileArchetype, { blocked: true });
+      else playHitBody(ev.blow ?? 'blade', tier, true);
       if (ev.kind === 'kill') playHostileDeathFall(ev.hostileArchetype);
       else if (!ev.blocked) playHostileHurtGrunt(ev.hostileArchetype);
-    } else if (ev.source === 'mainCharacter') {
-      playMeleeImpact();
-      playClash();
     } else if (ev.role === 'archer') playArrowHit();
     else if (ev.role === 'mage') playBoltHit();
-    else playLightImpact();
+    else playHitBody(ev.blow ?? 'blade', tier, false);
   };
 
   const struck = (ev: StruckEvent): void => {
@@ -121,7 +131,8 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         ev.kind === 'kill' ? 1 : CONFIG.visualMelee.finisher.kickStrength,
       );
     }
-    if (fromHero && !prop) heroHitFx(ev, finisher);
+    if (!prop) heroHitFx(ev, finisher);
+    if (fromHero) kickCamera(ev, COMBAT_TUNING.juice.camKickM[tierOf(ev)]);
     showNumber(ev);
     if (ev.weight && !prop) {
       combatJuice.strike(ev, hero);
@@ -164,10 +175,10 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     strikeSound(ev, prop);
   };
 
-  /** Step-weighted ground puff and sparks for a hero blow on a character. */
+  /** Tier-weighted ground puff and sparks for a melee hit on a character. */
   const heroHitFx = (ev: StruckEvent, finisher: boolean): void => {
     const vm = CONFIG.visualMelee;
-    const w = ev.weight ?? 'light';
+    const w = tierOf(ev);
     dust.burst({
       force: 'thud',
       x: ev.x,
@@ -198,6 +209,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     update(dt) {
       footCooldown = Math.max(0, footCooldown - dt);
       deps.hitSparks?.update(dt);
+      kickedThisFrame = false;
     },
     handle(ev) {
       switch (ev.kind) {
@@ -268,6 +280,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
             ev.dirX,
             ev.dirZ,
           );
+          kickCamera(ev, COMBAT_TUNING.juice.camKickM.hurt);
           break;
         case 'mainCharacterDown':
           hpHud.setHp(0, hero.maxHp);

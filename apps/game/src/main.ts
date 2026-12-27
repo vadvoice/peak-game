@@ -18,6 +18,7 @@ import {
   playHostileAlertStub,
   preloadHostileSfx,
 } from './audio/hostileSfx';
+import { preloadHitSfx } from './audio/hitSfx';
 import { preloadFaunaSfx } from './audio/faunaSfx';
 import {
   preloadWorldAudio,
@@ -159,6 +160,7 @@ async function boot(): Promise<void> {
 
   preloadSfx();
   preloadHostileSfx();
+  preloadHitSfx();
   preloadFaunaSfx();
   preloadWorldAudio();
   shell.setPhase('engine', 0.05);

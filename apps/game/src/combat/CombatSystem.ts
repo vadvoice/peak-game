@@ -113,6 +113,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
           'hero',
           hit.weight,
           move.state !== 'GROUND_COMBO',
+          hit.blow,
         );
       }
       // Breakable props have no reliable collider to match, so find them by
@@ -160,6 +161,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
           'hero',
           hit.weight,
           move.state !== 'GROUND_COMBO',
+          hit.blow,
         );
       }
       return landed;

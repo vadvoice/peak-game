@@ -9,7 +9,7 @@ import { softPuffTexture } from './softSprites';
 
 export const FRAMES = 4;
 const CELL = 128;
-const SPARK_CAP = 48;
+const SPARK_CAP = 128;
 
 export type Shape = 'slash' | 'spin' | 'chop';
 

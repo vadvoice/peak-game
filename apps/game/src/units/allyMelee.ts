@@ -13,6 +13,7 @@ import {
   nextMeleePoolIndex,
   resolveSwingTargets,
   type Damageable,
+  knockReaction,
 } from '../combat/melee';
 import type { ProjectilePool } from '../combat/projectilePool';
 import { muzzleFromWeapon, muzzlePoint } from '../combat/rangedHit';
@@ -273,6 +274,7 @@ function resolveAllySweep(
       dirZ: fz,
       impulse: kit.impulse * hornMelee,
       stagger: false,
+      reaction: knockReaction(kit.impulse * hornMelee),
     });
     emitMeleeOutcome(
       events,

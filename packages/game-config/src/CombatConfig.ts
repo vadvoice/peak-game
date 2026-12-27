@@ -112,6 +112,8 @@ export type GroundBurstTuning = {
 
 export interface ComboHit extends HitReaction {
   weight: HitWeight;
+  /** What lands: kicks thud, steel cuts. Picks the hit sound layer. */
+  blow?: 'blade' | 'blunt';
   /** Progress range in which the overlap check runs. */
   activeWindow: readonly [startNorm: number, endNorm: number];
   damage: number;
@@ -407,6 +409,11 @@ export const COMBAT_TUNING = {
     >,
     /** Props take this share of the weight's hit-stop and trauma. */
     propScale: 0.8,
+    /** Camera kick (metres) on a hero blow by tier, and on a hero hurt; settles in camKickSettleSec. */
+    camKickM: { ally: 0, light: 0.05, medium: 0.08, heavy: 0.12, hurt: 0.1 },
+    camKickSettleSec: 0.14,
+    /** Body-hit sound gain per tier (audio/hitSfx.ts). */
+    hitSfxGain: { ally: 0.22, light: 0.3, medium: 0.38, heavy: 0.46 },
     /** Impact plume power (0..1) when a grounded combo strike starts; berserk swings excluded. */
     strikeDustPower: 0.5,
     ground: {
@@ -535,6 +542,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     next: 'hopakSweep',
     hit: {
       weight: 'light',
+      blow: 'blunt',
       activeWindow: [0.38, 0.54],
       damage: 14,
       hitstunSec: 0.4,
@@ -552,12 +560,13 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     endAt: 1.2,
     anticipationEnd: 0.1,
     strikeEnd: 0.55,
-    timeScale: { windup: 1.4, strike: 2.2, recovery: 2.4 },
+    timeScale: { windup: 0.95, strike: 2.2, recovery: 2.4 },
     fadeSec: 0.10,
     lungeM: 1,
     next: 'spinKick',
     hit: {
       weight: 'light',
+      blow: 'blunt',
       activeWindow: [0.12, 0.54],
       damage: 12,
       hitstunSec: 0.55,
@@ -575,12 +584,13 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     endAt: 0.933,
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
-    timeScale: { windup: 2, strike: 2.4, recovery: 1.7 },
+    timeScale: { windup: 1.65, strike: 2.4, recovery: 1.7 },
     fadeSec: 0.10,
     lungeM: 1.3,
     next: 'butterflyKick',
     hit: {
       weight: 'medium',
+      blow: 'blunt',
       activeWindow: [0.36, 0.54],
       damage: 22,
       hitstunSec: 0.45,
@@ -599,11 +609,12 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     endAt: 0.933,
     anticipationEnd: 0.3,
     strikeEnd: 0.52,
-    timeScale: { windup: 1.7, strike: 1.9, recovery: 1.5 },
+    timeScale: { windup: 1.1, strike: 1.9, recovery: 1.5 },
     fadeSec: 0.10,
     lungeM: 1.7,
     hit: {
       weight: 'heavy',
+      blow: 'blunt',
       activeWindow: [0.34, 0.54],
       damage: 36,
       hitstunSec: 0.6,
@@ -631,6 +642,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     next: 'saberSpin',
     hit: {
       weight: 'light',
+      blow: 'blade',
       activeWindow: [0.4, 0.5],
       damage: 27,
       hitstunSec: 0.4,
@@ -648,12 +660,13 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     endAt: 0.72,
     anticipationEnd: 0.1,
     strikeEnd: 0.5,
-    timeScale: { windup: 1.4, strike: 2.2, recovery: 2 },
+    timeScale: { windup: 0.43, strike: 2.2, recovery: 2 },
     fadeSec: 0.10,
     lungeM: 0.4,
     next: 'saberChop',
     hit: {
       weight: 'medium',
+      blow: 'blade',
       activeWindow: [0.44, 0.54],
       damage: 28,
       hitstunSec: 0.55,
@@ -676,6 +689,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 0.5,
     hit: {
       weight: 'heavy',
+      blow: 'blade',
       activeWindow: [0.5, 0.54],
       damage: 36,
       hitstunSec: 0.6,
@@ -699,6 +713,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     next: 'axeSpin',
     hit: {
       weight: 'medium',
+      blow: 'blade',
       activeWindow: [0.37, 0.5],
       damage: 29,
       hitstunSec: 0.45,
@@ -722,6 +737,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     next: 'axeChop',
     hit: {
       weight: 'medium',
+      blow: 'blade',
       activeWindow: [0.5, 0.54],
       damage: 34,
       hitstunSec: 0.6,
@@ -744,6 +760,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 0.5,
     hit: {
       weight: 'heavy',
+      blow: 'blade',
       activeWindow: [0.5, 0.54],
       damage: 31,
       hitstunSec: 0.6,
@@ -767,6 +784,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     impulse: true,
     hit: {
       weight: 'heavy',
+      blow: 'blade',
       activeWindow: [0.3, 0.55],
       damage: 120,
       hitstunSec: 0.7,
@@ -789,6 +807,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     impulse: true,
     hit: {
       weight: 'heavy',
+      blow: 'blade',
       activeWindow: [0.38, 0.55],
       damage: 160,
       hitstunSec: 0.8,
@@ -806,13 +825,14 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     endAt: 0.933,
     anticipationEnd: 0.28,
     strikeEnd: 0.5,
-    timeScale: { windup: 2, strike: 1.8, recovery: 1.6 },
+    timeScale: { windup: 1.55, strike: 1.8, recovery: 1.6 },
     fadeSec: 0.10,
     lungeM: 0.4,
     launchesAirborne: true,
     next: 'airKick',
     hit: {
       weight: 'medium',
+      blow: 'blunt',
       activeWindow: [0.34, 0.54],
       damage: 16,
       hitstunSec: 0.7,
@@ -832,12 +852,13 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     endAt: 0.933,
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
-    timeScale: { windup: 2.4, strike: 2.4, recovery: 1.8 },
+    timeScale: { windup: 2.2, strike: 2.4, recovery: 1.8 },
     fadeSec: 0.06,
     lungeM: 0.7,
     next: 'airSpinKick',
     hit: {
       weight: 'light',
+      blow: 'blunt',
       activeWindow: [0.36, 0.54],
       damage: 14,
       hitstunSec: 0.6,
@@ -856,12 +877,13 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     endAt: 0.933,
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
-    timeScale: { windup: 2, strike: 2.2, recovery: 1.8 },
+    timeScale: { windup: 1.65, strike: 2.2, recovery: 1.8 },
     fadeSec: 0.10,
     lungeM: 0.9,
     next: 'airSlam',
     hit: {
       weight: 'medium',
+      blow: 'blunt',
       activeWindow: [0.34, 0.54],
       damage: 18,
       hitstunSec: 0.6,
@@ -881,12 +903,13 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     endAt: 1,
     anticipationEnd: 0.37,
     strikeEnd: 0.53,
-    timeScale: { windup: 1.6, strike: 2.4, recovery: 1.4 },
+    timeScale: { windup: 1.15, strike: 2.4, recovery: 1.4 },
     fadeSec: 0.10,
     lungeM: 0.5,
     slam: true,
     hit: {
       weight: 'heavy',
+      blow: 'blunt',
       activeWindow: [0.38, 0.62],
       damage: 36,
       hitstunSec: 0.7,

@@ -4,6 +4,7 @@ import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import { resumeAudio } from '../audio/context';
 import { playCannonEvent, preloadCannonAudio } from '../audio/cannonAudio';
 import { preloadHostileSfx } from '../audio/hostileSfx';
+import { preloadHitSfx } from '../audio/hitSfx';
 import { playHorn, playPropBreak, preloadSfx } from '../audio/sfx';
 import { createAttackTokens } from '../ai/enemyBrain';
 import { createFollowCamera } from '../camera/followCamera';
@@ -83,6 +84,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   applyStoredTuning();
   preloadSfx();
   preloadHostileSfx();
+  preloadHitSfx();
   preloadCannonAudio();
 
   const { renderer, scene, camera } = createRenderer(app);

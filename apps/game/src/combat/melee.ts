@@ -35,6 +35,14 @@ export type HitResult = {
 
 export const NO_HIT: HitResult = Object.freeze({ hit: false, killed: false });
 
+/**
+ * Ally blows launch the target like a hero blow (enemy.takeHit queues it). No hitstun:
+ * `stagger` stays false, so the hostile keeps its committed string.
+ */
+export function knockReaction(metersPerSec: number): HitReaction {
+  return { hitstunSec: 0.2, knockback: metersPerSec, launchVy: 0 };
+}
+
 /** Next melee pool index; skips `last` when the pool has more than one clip. */
 export function nextMeleePoolIndex(last: number, poolSize: number): number {
   const n = poolSize;
@@ -79,6 +87,7 @@ export function emitMeleeOutcome(
   role?: CombatRoleTag,
   weight?: HitWeight,
   boosted = false,
+  blow?: 'blade' | 'blunt',
 ): void {
   if (!result.hit) return;
   const hostileArchetype = hostileArchetypeOf(target);
@@ -92,6 +101,7 @@ export function emitMeleeOutcome(
     dirZ,
     ...(role ? { role } : {}),
     ...(weight ? { weight } : {}),
+    ...(blow ? { blow } : {}),
     ...(result.damage ? { amount: result.damage } : {}),
     ...(result.counter || boosted ? { boosted: true } : {}),
     ...(hostileArchetype ? { hostileArchetype } : {}),

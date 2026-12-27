@@ -628,14 +628,15 @@ export type VisualMeleeConfig = {
     speedMps: number;
     sizeM: number;
     gravityMps2: number;
-    /** Sparks per hero hit, by hit weight. */
+    /** Sparks per melee hit, by tier (ally, light, medium, heavy; finisher = hero finisher). */
+    ally: number;
     light: number;
     medium: number;
     heavy: number;
     finisher: number;
   };
   /** Ground puff power per hit weight (scales dust.burst puff count). */
-  puffPower: { light: number; medium: number; heavy: number; finisher: number };
+  puffPower: { ally: number; light: number; medium: number; heavy: number; finisher: number };
   finisher: {
     kickStrength: number;
   };
