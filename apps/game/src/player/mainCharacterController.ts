@@ -1340,6 +1340,8 @@ export async function createMainCharacter(
       }
 
       const groundedNow = controller.computedGrounded();
+      // One slam burst per touchdown frame: the slam move and the heavy landing below can both fire.
+      let slamPushed = false;
       if (
         groundedNow &&
         hopak?.slam &&
@@ -1347,6 +1349,7 @@ export async function createMainCharacter(
           (jump.airborne() && hopakU >= hopak.anticipationEnd))
       ) {
         pushGroundBurst(events, 'slam');
+        slamPushed = true;
       }
       if (!groundedNow && combat.active()) comboFlight = true;
       if (groundedNow && hopak && jump.airborne()) {
@@ -1375,7 +1378,7 @@ export async function createMainCharacter(
         impactSpeed = Math.max(0, -prevVy);
         if (heavyLanding) {
           impactSpeed *= COMBAT_TUNING.landing.comboImpactMul;
-          pushGroundBurst(events, 'slam');
+          if (!slamPushed) pushGroundBurst(events, 'slam');
         }
         motion.impulseLand(impactSpeed);
         pushFootDust(events, 2);

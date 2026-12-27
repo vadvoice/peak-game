@@ -17,6 +17,7 @@ import { createSupportFx } from '../feel/supportFx';
 import { attachMoveFx } from '../feel/moveFx';
 import { createCombatJuice } from '../feel/CombatJuice';
 import { createDustPool } from '../feel/dustPool';
+import { createGroundDecals } from '../feel/groundDecals';
 import { createJuiceSystem } from '../feel/juice';
 import { InputActions } from '../input/actions';
 import { createPhysicsDebugRenderer } from '../physics/debugRenderer';
@@ -147,6 +148,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   });
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
+  // Lab floor is flat at y = 0, so no height sampler is needed.
+  const groundDecals = createGroundDecals(scene, { sampleHeight: () => 0 });
   const horde = createHordeFx(scene);
   const supportFx = createSupportFx(scene);
   const moveFxHandle = attachMoveFx(scene, dust);
@@ -514,6 +517,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     if (input.consumeHelpBeacon()) help.startBeacon(helpClock);
     help.tick(helpClock, dt);
     dust.update(dt);
+    groundDecals.update(dt);
     horde.update(dt, camera.quaternion);
     moveFxHandle.update(dt, mainCharacter.position(), mainCharacter.locoFeel().grounded);
     cannonFx.update(dt);
