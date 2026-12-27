@@ -12,6 +12,9 @@ import { emitMeleeOutcome, type Damageable } from '../combat/melee';
 import { createBerserkFx } from '../feel/berserkFx';
 import { createBladeSmear } from '../feel/bladeSmear';
 import { createCombatFeedback } from '../feel/combatFeedback';
+import { createSlashArc } from '../feel/slashArc';
+import { createHordeFx } from '../feel/hordeFx';
+import { attachMoveFx } from '../feel/moveFx';
 import { createCombatJuice } from '../feel/CombatJuice';
 import { createDustPool } from '../feel/dustPool';
 import { createJuiceSystem } from '../feel/juice';
@@ -143,6 +146,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   });
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
+  const horde = createHordeFx(scene);
+  const moveFxHandle = attachMoveFx(scene, dust);
   const follow = createFollowCamera(camera);
 
   const pilot = await placePilotProps(physics, scene, {
@@ -199,6 +204,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     hero: mainCharacter,
     dust,
     addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
+    screenKick: (s) => composer.hitScreen.kick(s),
   });
   const events = createCombatEvents();
   const tokens = createAttackTokens();
@@ -216,6 +222,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     follow,
     dust,
     hpHud,
+    hitScreen: composer.hitScreen,
+    slashArc: createSlashArc(scene, camera),
+    bladeSmear,
     vignette,
     actionBar,
     deathOverlay,
@@ -246,6 +255,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     juice.clear();
     combatJuice.clear();
     dust.clear();
+    moveFxHandle.clear();
+    horde.clear();
     debris.clear();
     pilot.reset();
     cannons.reset();
@@ -486,6 +497,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     if (input.consumeHelpBeacon()) help.startBeacon(helpClock);
     help.tick(helpClock, dt);
     dust.update(dt);
+    horde.update(dt, camera.quaternion);
+    moveFxHandle.update(dt, mainCharacter.position(), mainCharacter.locoFeel().grounded);
     cannonFx.update(dt);
     debris.update(dt);
     const viewer = mainCharacter.body.translation();
@@ -562,7 +575,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     const dashLead = mainCharacter.dashCameraLead();
     follow.update(dt, input, target, scene, {
       characterYaw: mainCharacter.yaw(),
-      moving: moving && !cannons.driving(),
+      // A live swing or kick aims the hero's yaw; the camera must not follow it round.
+      moving: moving && !cannons.driving() && mainCharacter.combatMoveId() === null && mainCharacter.meleePhase() === 'idle',
       death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });

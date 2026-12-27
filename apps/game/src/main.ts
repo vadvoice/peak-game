@@ -46,6 +46,13 @@ import {
   preloadSfx,
 } from './audio/sfx';
 import { createFollowCamera } from './camera/followCamera';
+import { createContactBlobs } from './rendering/contactShadows';
+import { createGroundDecals } from './feel/groundDecals';
+import { createCommandMarkers } from './feel/commandMarkers';
+import { createSupportFx } from './feel/supportFx';
+import { createHordeFx } from './feel/hordeFx';
+import { attachMoveFx } from './feel/moveFx';
+import { createSlashArc } from './feel/slashArc';
 import { createOverlookDirector } from './camera/overlookDirector';
 import { emitMeleeOutcome, type Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
@@ -220,6 +227,8 @@ async function boot(): Promise<void> {
   const rangedJuice = createRangedJuice(scene, {
     smoke: (x, y, z, scale) => juiceForRanged?.emitSmokePuff(x, y, z, scale),
     buffBurst: (x, y, z) => juiceForRanged?.emitBuffBurst(x, y, z),
+    camera,
+    kick: (s) => composer.hitScreen.kick(s),
   });
   const projectiles = await createProjectilePool(scene, rangedJuice);
   shell.setPhase('criticalActors', 0.35);
@@ -315,6 +324,10 @@ async function boot(): Promise<void> {
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   const commandFeel = createCommandFeel(events);
+  const commandMarkers = createCommandMarkers(scene);
+  const supportFx = createSupportFx(scene);
+  const horde = createHordeFx(scene);
+  const moveFxHandle = attachMoveFx(scene, dust);
   const tokens = createAttackTokens();
 
   const mainCharacterFeetY =
@@ -329,6 +342,8 @@ async function boot(): Promise<void> {
     mainCharacter.motion.impulseBark();
     emitOrderPulseAtMainCharacter(kind);
     commandFeel.queueAckHops(squad.allies);
+    const ht = mainCharacter.body.translation();
+    commandMarkers.show(kind, ht.x, ht.y - mainCharacterFeetY, ht.z, mainCharacter.yaw());
   };
 
   const combatText = new CombatTextSystem(app);
@@ -346,6 +361,9 @@ async function boot(): Promise<void> {
     follow,
     dust,
     hpHud,
+    hitScreen: composer.hitScreen,
+    slashArc: createSlashArc(scene, camera),
+    bladeSmear,
     vignette,
     actionBar,
     deathOverlay,
@@ -445,11 +463,17 @@ async function boot(): Promise<void> {
     return partyScratch;
   };
 
+  // Soft ground blobs under the party: characters do not cast shadows, so this grounds them.
+  const partyBlobs = createContactBlobs(scene, 'contactBlobsParty');
+  const groundDecals = createGroundDecals(scene, getStripHeightSampler());
+
   const doRespawn = (): void => {
     deathOverlay.hide();
     juice.clear();
     combatJuice.clear();
     dust.clear();
+    moveFxHandle.clear();
+    horde.clear();
     rangedJuice.clear();
     commandFeel.clear();
     projectiles.clear();
@@ -543,6 +567,8 @@ async function boot(): Promise<void> {
     juice.clear();
     combatJuice.clear();
     dust.clear();
+    moveFxHandle.clear();
+    horde.clear();
     rangedJuice.clear();
     commandFeel.clear();
     projectiles.clear();
@@ -621,6 +647,8 @@ async function boot(): Promise<void> {
       emitOrderPulseAtMainCharacter('horn');
       const peakT = mainCharacter.body.translation();
       juice.emitBuffBurst(peakT.x, peakT.y, peakT.z);
+      supportFx.hornBlast(peakT.x, sampleHeight(peakT.x, peakT.z), peakT.z);
+      supportFx.hornAura(() => { const t = mainCharacter.body.translation(); return { x: t.x, y: sampleHeight(t.x, t.z), z: t.z }; }, CONFIG.orders.hornBuffMs / 1000);
       for (const ally of squad.allies) {
         const p = ally.body.translation();
         juice.emitBuffBurst(p.x, p.y, p.z);
@@ -677,6 +705,8 @@ async function boot(): Promise<void> {
     hornCooldown = Math.max(0, hornCooldown - dt);
     hornBuffRemaining = Math.max(0, hornBuffRemaining - dt);
     feedback.update(dt);
+    composer.hitScreen.update(dt);
+    groundDecals.update(dt);
 
     if (input.consumeRestart()) {
       doRestart();
@@ -953,6 +983,10 @@ async function boot(): Promise<void> {
     rangedJuice.update(dt);
     commandFeel.update(dt);
     dust.update(dt);
+    commandMarkers.update(dt, squad.allies, orders.current);
+    supportFx.update(dt);
+    horde.update(dt, camera.quaternion);
+    moveFxHandle.update(dt, mainCharacter.position(), mainCharacter.locoFeel().grounded);
     chimneySmoke.update(dt);
     pinpricks.update(dt);
     campfire.update(dt);
@@ -1018,6 +1052,14 @@ async function boot(): Promise<void> {
     villagePeople.updateAnim(dt, camera);
     ambientPeople.updateAnim(dt, camera);
     fauna.updateAnim(dt, camera);
+    const blobSampler = getStripHeightSampler();
+    const blobParty = partyTargets();
+    partyBlobs.setCount(blobParty.length);
+    for (let i = 0; i < blobParty.length; i++) {
+      const p = blobParty[i]!.position();
+      partyBlobs.setAt(i, p.x, blobSampler.sampleHeight(p.x, p.z), p.z, CONFIG.visualPass.contactShadowRadiusM);
+    }
+    partyBlobs.flush();
     for (const enemy of hostiles) {
       if (enemy.recycled) continue;
       const froze = juice.isFrozen(enemy);
