@@ -1,43 +1,11 @@
 /** Punchy one-shots from /audio/sfx/ (CC0); oscillator fallback if decode fails. */
 
-import { getAudioContext, getBus, resumeAudio } from './context';
+import { getAudioContext, resumeAudio } from './context';
 import { preloadAmbience } from './ambience';
 import { duckMusic, duckMusicForSfx, preloadMusic } from './music';
+import { acquireVoice, playOnBus, setVoiceGain } from './voices';
 
 const buffers = new Map<string, AudioBuffer>();
-let voices = 0;
-const MAX_VOICES = 12;
-
-type SfxVoice = {
-  gain: GainNode;
-  busy: boolean;
-};
-
-let voicePool: SfxVoice[] | null = null;
-
-function ensureVoicePool(): void {
-  if (voicePool) return;
-  const ac = getAudioContext();
-  const bus = getBus('sfx');
-  voicePool = [];
-  for (let i = 0; i < MAX_VOICES; i++) {
-    const gain = ac.createGain();
-    gain.gain.value = 0;
-    gain.connect(bus);
-    voicePool.push({ gain, busy: false });
-  }
-}
-
-function acquireVoice(): SfxVoice | null {
-  ensureVoicePool();
-  for (const v of voicePool!) {
-    if (!v.busy) {
-      v.busy = true;
-      return v;
-    }
-  }
-  return null;
-}
 
 async function tryLoad(name: string, url: string): Promise<void> {
   try {
@@ -146,7 +114,7 @@ type PlayOpts = {
 };
 
 export function playFromPool(
-  names: string[],
+  names: readonly string[],
   opts: PlayOpts = {},
   poolKey?: string,
 ): boolean {
@@ -169,39 +137,11 @@ export function playFromPool(
   return playBuffer(pick, opts);
 }
 
+/** A full bus drops the play but still counts as handled, so no beep fallback runs. */
 function playBuffer(name: string, opts: PlayOpts = {}): boolean {
   const buf = buffers.get(name);
   if (!buf) return false;
-  const busId = opts.bus ?? 'sfx';
-  if (busId === 'sfx') {
-    const voice = acquireVoice();
-    if (!voice) return true;
-    const ac = getAudioContext();
-    resumeAudio();
-    const src = ac.createBufferSource();
-    src.buffer = buf;
-    src.playbackRate.value = opts.playbackRate ?? 1;
-    voice.gain.gain.value = opts.gain ?? 0.35;
-    src.connect(voice.gain);
-    voices += 1;
-    src.onended = () => {
-      voices = Math.max(0, voices - 1);
-      voice.busy = false;
-      voice.gain.gain.value = 0;
-    };
-    src.start();
-    return true;
-  }
-  const ac = getAudioContext();
-  resumeAudio();
-  const src = ac.createBufferSource();
-  const g = ac.createGain();
-  src.buffer = buf;
-  src.playbackRate.value = opts.playbackRate ?? 1;
-  g.gain.value = opts.gain ?? 0.35;
-  src.connect(g);
-  g.connect(getBus(busId));
-  src.start();
+  playOnBus(buf, opts.bus ?? 'sfx', opts.gain ?? 0.35, opts.playbackRate ?? 1);
   return true;
 }
 
@@ -213,18 +153,16 @@ function beep(
 ): void {
   const ac = getAudioContext();
   resumeAudio();
-  if (voices >= MAX_VOICES) return;
+  const voice = acquireVoice('sfx');
+  if (!voice) return;
   const osc = ac.createOscillator();
-  const g = ac.createGain();
   osc.type = type;
   osc.frequency.value = frequency;
-  g.gain.value = gain;
-  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + durationSec);
-  osc.connect(g);
-  g.connect(getBus('sfx'));
-  voices += 1;
+  setVoiceGain(voice.gain, gain);
+  voice.gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + durationSec);
+  osc.connect(voice.gain);
   osc.onended = () => {
-    voices = Math.max(0, voices - 1);
+    voice.busy = false;
   };
   osc.start();
   osc.stop(ac.currentTime + durationSec);
@@ -241,8 +179,8 @@ function playPrimaryOrFallback(
   opts: { gain?: number; playbackRate?: number },
   fallbackOpts?: { gain?: number; playbackRate?: number },
 ): boolean {
-  if (playFromPool([...primary], opts)) return true;
-  return playFromPool([...fallback], fallbackOpts ?? opts);
+  if (playFromPool(primary, opts)) return true;
+  return playFromPool(fallback, fallbackOpts ?? opts);
 }
 
 export function duckMusicBrief(): void {
@@ -252,7 +190,7 @@ export function duckMusicBrief(): void {
 /** MainCharacter dash burst (louder than saber whoosh). */
 export function playDashWhoosh(): void {
   if (
-    playFromPool([...WHOOSH_POOL], {
+    playFromPool(WHOOSH_POOL, {
       gain: 0.38,
       playbackRate: pitch() * 1.12,
     })
@@ -266,7 +204,7 @@ export function playDashWhoosh(): void {
 /** Dash stop / skid. */
 export function playDashSkid(): void {
   if (
-    playFromPool([...IMPACT_POOL], {
+    playFromPool(IMPACT_POOL, {
       gain: 0.22,
       playbackRate: pitch() * 0.72,
     })
@@ -280,7 +218,7 @@ export function playDashSkid(): void {
 /** Soft whoosh on every swing (hit or miss). */
 export function playSwingWhoosh(): void {
   if (
-    playFromPool([...WHOOSH_POOL], {
+    playFromPool(WHOOSH_POOL, {
       gain: 0.28,
       playbackRate: pitch(),
     })
@@ -427,7 +365,7 @@ export function playBoltHit(): void {
 /** Punchy connect. */
 export function playMeleeImpact(): void {
   if (
-    playFromPool([...IMPACT_POOL], {
+    playFromPool(IMPACT_POOL, {
       gain: 0.4,
       playbackRate: pitch(),
     })
@@ -458,7 +396,7 @@ export function playClash(): void {
 
 /** Light ally tick. */
 export function playLightImpact(): void {
-  if (playFromPool([...IMPACT_POOL], { gain: 0.22, playbackRate: pitch() * 1.15 })) {
+  if (playFromPool(IMPACT_POOL, { gain: 0.22, playbackRate: pitch() * 1.15 })) {
     return;
   }
   beep(140, 0.07, 'square', 0.05);
@@ -466,20 +404,20 @@ export function playLightImpact(): void {
 
 /** Empty swing. */
 export function playMiss(): void {
-  if (playFromPool([...WHOOSH_POOL], { gain: 0.18, playbackRate: pitch() * 1.1 })) {
+  if (playFromPool(WHOOSH_POOL, { gain: 0.18, playbackRate: pitch() * 1.1 })) {
     return;
   }
   beep(260 * pitch(), 0.05, 'sine', 0.025);
 }
 
 export function playHurt(): void {
-  if (playFromPool([...HURT_POOL], { gain: 0.4, playbackRate: pitch() })) return;
+  if (playFromPool(HURT_POOL, { gain: 0.4, playbackRate: pitch() })) return;
   beep(70, 0.14, 'sawtooth', 0.08);
   beep(110, 0.1, 'square', 0.05);
 }
 
 export function playWindupCue(gain = 0.38): void {
-  if (playFromPool([...WINDUP_POOL], { gain, playbackRate: pitch() })) return;
+  if (playFromPool(WINDUP_POOL, { gain, playbackRate: pitch() })) return;
   beep(160, 0.12, 'triangle', 0.04);
   beep(90, 0.18, 'sine', 0.03);
 }
@@ -500,7 +438,7 @@ export function playVictory(): void {
 /** Soft keypress ack so the order reads before the gesture-peak bark. */
 export function playOrderAck(): void {
   if (
-    playFromPool([...UI_CLICK_POOL], {
+    playFromPool(UI_CLICK_POOL, {
       gain: 0.72,
       playbackRate: pitch() * 1.06,
       bus: 'ui',
@@ -522,7 +460,7 @@ export function playOrderBark(kind: 'follow' | 'hold' | 'charge'): void {
         : ORDER_CHARGE_POOL;
   if (
     playFromPool(
-      [...pool],
+      pool,
       { gain: 0.82, playbackRate: pitch() * 0.98, bus: 'voice' },
       `order-${kind}`,
     )
@@ -588,7 +526,7 @@ export function playPropChip(): void {
 /** Soft crop/grass part (leaf rustle via whoosh pool). */
 export function playSoftFoliagePart(): void {
   if (
-    playFromPool([...WHOOSH_POOL], {
+    playFromPool(WHOOSH_POOL, {
       gain: 0.14,
       playbackRate: pitch() * 1.25,
     })
@@ -601,12 +539,12 @@ export function playSoftFoliagePart(): void {
 /** Hire confirm at village hub (P4). */
 export function playHireConfirm(): void {
   duckMusicForSfx();
-  const hit = playFromPool([...UI_CONFIRM_POOL], {
+  const hit = playFromPool(UI_CONFIRM_POOL, {
     gain: 0.38,
     playbackRate: pitch(),
     bus: 'ui',
   });
-  playFromPool([...IMPACT_POOL], { gain: 0.2, playbackRate: pitch() * 1.05 });
+  playFromPool(IMPACT_POOL, { gain: 0.2, playbackRate: pitch() * 1.05 });
   if (hit) return;
   beep(280, 0.09, 'triangle', 0.06);
   beep(360, 0.12, 'sine', 0.04);
@@ -614,12 +552,12 @@ export function playHireConfirm(): void {
 
 /** Loot chest metal rattle / lid start (§1.8). */
 export function playLootOpen(): void {
-  const a = playFromPool([...UI_CLICK_POOL], {
+  const a = playFromPool(UI_CLICK_POOL, {
     gain: 0.32,
     playbackRate: pitch(),
     bus: 'ui',
   });
-  const b = playFromPool([...IMPACT_POOL], {
+  const b = playFromPool(IMPACT_POOL, {
     gain: 0.24,
     playbackRate: pitch() * 0.85,
   });
@@ -630,11 +568,11 @@ export function playLootOpen(): void {
 
 /** Gold pickup sting. */
 export function playLootGold(): void {
-  const a = playFromPool([...IMPACT_POOL], {
+  const a = playFromPool(IMPACT_POOL, {
     gain: 0.28,
     playbackRate: pitch() * 1.45,
   });
-  const b = playFromPool([...WHOOSH_POOL], {
+  const b = playFromPool(WHOOSH_POOL, {
     gain: 0.16,
     playbackRate: pitch() * 1.3,
   });
@@ -645,11 +583,11 @@ export function playLootGold(): void {
 
 /** Light weapon reveal sting. */
 export function playLootWeaponLight(): void {
-  const a = playFromPool([...IMPACT_POOL], {
+  const a = playFromPool(IMPACT_POOL, {
     gain: 0.3,
     playbackRate: pitch() * 1.35,
   });
-  const b = playFromPool([...WHOOSH_POOL], {
+  const b = playFromPool(WHOOSH_POOL, {
     gain: 0.2,
     playbackRate: pitch() * 1.2,
   });
@@ -660,11 +598,11 @@ export function playLootWeaponLight(): void {
 
 /** Heavy weapon reveal sting. */
 export function playLootWeaponHeavy(): void {
-  const a = playFromPool([...IMPACT_POOL], {
+  const a = playFromPool(IMPACT_POOL, {
     gain: 0.38,
     playbackRate: pitch() * 0.85,
   });
-  const b = playFromPool([...WHOOSH_POOL], {
+  const b = playFromPool(WHOOSH_POOL, {
     gain: 0.22,
     playbackRate: pitch() * 0.8,
   });

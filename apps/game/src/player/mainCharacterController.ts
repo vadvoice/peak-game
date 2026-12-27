@@ -434,10 +434,13 @@ export async function createMainCharacter(
   const moveDir = new THREE.Vector3();
   const desired = { x: 0, y: 0, z: 0 };
 
-  const facing = (): { x: number; z: number } => ({
-    x: Math.sin(yaw),
-    z: Math.cos(yaw),
-  });
+  // Shared scratch: every caller reads x/z immediately, so no per-call object.
+  const facingOut = { x: 0, z: 0 };
+  const facing = (): { x: number; z: number } => {
+    facingOut.x = Math.sin(yaw);
+    facingOut.z = Math.cos(yaw);
+    return facingOut;
+  };
 
   const easeYawToward = (targetYaw: number, dt: number, rate: number): void => {
     let delta = targetYaw - yaw;

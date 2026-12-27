@@ -2,8 +2,9 @@
 
 import type { HubActivityKind } from '@peak/game-config';
 import { CONFIG } from '@peak/game-config';
-import { getAudioContext, getBus, resumeAudio } from './context';
+import { getAudioContext } from './context';
 import { duckMusicForSfx } from './music';
+import { playOnBus } from './voices';
 
 const buffers = new Map<string, AudioBuffer>();
 let loadStarted = false;
@@ -53,15 +54,7 @@ function playVoiceOneShot(names: string | string[], gain: number): void {
   if (!name) return;
   const buf = buffers.get(name);
   if (!buf) return;
-  const ac = getAudioContext();
-  resumeAudio();
-  const src = ac.createBufferSource();
-  const g = ac.createGain();
-  src.buffer = buf;
-  g.gain.value = gain;
-  src.connect(g);
-  g.connect(getBus('voice'));
-  src.start();
+  playOnBus(buf, 'voice', gain);
 }
 
 const poiCd = new Map<HubActivityKind, number>();

@@ -209,10 +209,15 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
       else if (graph.pose === 'swing' && currentSwing && moveId) {
         current.time = clipTime(u, currentSwing.strikeU, currentSwing.contact, current.getClip().duration);
       }
-      mixer.update(dt);
-      body.uniforms.uTime.value += dt;
+      // Hidden spirit: the clips and flame clock pause (no skinning or uniform work). They resume
+      // from where they stopped on the next show, so the emerge starts on a continuous pose.
+      const shown = !hero.downed && presence > 0;
+      wrapper.visible = shown;
+      if (shown) {
+        mixer.update(dt);
+        body.uniforms.uTime.value += dt;
+      }
 
-      wrapper.visible = !hero.downed && presence > 0;
       const yaw = hero.yaw();
       const back = tune.backOffsetM;
       const ax = hero.mesh.position.x + Math.sin(yaw) * back;

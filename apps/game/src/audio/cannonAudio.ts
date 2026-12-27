@@ -4,8 +4,9 @@
  */
 
 import type { CannonEvent } from '../lab/destruction/cannonContract';
-import { getAudioContext, getBus, resumeAudio } from './context';
+import { getAudioContext, resumeAudio } from './context';
 import { pitch, playFromPool, preloadExtraSfx } from './sfx';
+import { acquireNoiseChain } from './voices';
 
 // Mutable so playFromPool gets a ready array; no spread per event.
 const BOOM: string[] = ['cannon_boom_01', 'cannon_boom_02'];
@@ -52,19 +53,24 @@ function noiseBurst(
   peak: number,
   attackSec: number,
 ): void {
+  const chain = acquireNoiseChain();
+  if (!chain) return;
   const ac = getAudioContext();
   resumeAudio();
   const t = ac.currentTime;
   const src = ac.createBufferSource();
   src.buffer = noise(ac);
-  const f = ac.createBiquadFilter();
-  f.type = filter;
-  f.frequency.value = freq;
-  const g = ac.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(peak, t + attackSec);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
-  src.connect(f).connect(g).connect(getBus('sfx'));
+  chain.filter.type = filter;
+  chain.filter.frequency.value = freq;
+  const g = chain.gain.gain;
+  g.cancelScheduledValues(0);
+  g.setValueAtTime(0.0001, t);
+  g.exponentialRampToValueAtTime(peak, t + attackSec);
+  g.exponentialRampToValueAtTime(0.0001, t + durSec);
+  src.connect(chain.filter);
+  src.onended = () => {
+    chain.busy = false;
+  };
   src.start(t, Math.random() * 0.8);
   src.stop(t + durSec + 0.02);
 }

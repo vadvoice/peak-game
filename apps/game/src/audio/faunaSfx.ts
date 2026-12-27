@@ -23,8 +23,10 @@ const PRELOAD: Array<[string, string]> = [
 ];
 
 let loadStarted = false;
-let activeVoices = 0;
 const MAX_FAUNA_VOICES = 2;
+/** Wall-clock end time (s) of each live fauna voice; expired slots are reused by time check, no timers. */
+const voiceEndSec: number[] = [];
+const VOICE_HOLD_SEC = 0.9;
 const DEBOUNCE_SEC = 1.4;
 
 const lastGlobalPlay = { t: 0 };
@@ -50,19 +52,21 @@ function tryFaunaPlay(
   poolKey: string,
   nowSec: number,
 ): void {
-  if (activeVoices >= MAX_FAUNA_VOICES) return;
   if (nowSec - lastGlobalPlay.t < DEBOUNCE_SEC) return;
+  let live = 0;
+  for (const end of voiceEndSec) if (end > nowSec) live += 1;
+  if (live >= MAX_FAUNA_VOICES) return;
   const ok = playFromPool(
-    [...names],
+    names,
     { gain, playbackRate: 0.94 + Math.random() * 0.12, bus: 'ambience' },
     poolKey,
   );
   if (!ok) return;
   lastGlobalPlay.t = nowSec;
-  activeVoices += 1;
-  setTimeout(() => {
-    activeVoices = Math.max(0, activeVoices - 1);
-  }, 900);
+  const end = nowSec + VOICE_HOLD_SEC;
+  const free = voiceEndSec.findIndex((t) => t <= nowSec);
+  if (free >= 0) voiceEndSec[free] = end;
+  else voiceEndSec.push(end);
 }
 
 export type FaunaAudioPhase = 'idle' | 'walk' | 'eat' | 'alert' | 'flee' | 'return';

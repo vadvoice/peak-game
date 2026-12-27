@@ -64,6 +64,7 @@ const SPARK_COLOR = new THREE.Color(0xffe6a0);
 const RING_COLOR = new THREE.Color(0xfff0c0);
 const HORN_GOLD = new THREE.Color(0xffd56a);
 const BLACK = new THREE.Color(0x000000);
+const WHITE = new THREE.Color(0xffffff);
 
 const SPLAT_URLS = [
   '/textures/fx/splat_0.png',
@@ -71,11 +72,6 @@ const SPLAT_URLS = [
   '/textures/fx/splat_2.png',
   '/textures/fx/splat_3.png',
 ];
-
-type FlashState = {
-  target: Damageable;
-  remaining: number;
-};
 
 /** Sparks / ring / splat deferred after impact core (fight-tips hierarchy). */
 type PendingAftermath = {
@@ -88,37 +84,46 @@ type PendingAftermath = {
   tier: ImpactTier;
 };
 
-type Splat = {
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+/** Instance slot in a pool. `index` is the InstancedMesh instance id. */
+type Slot = {
+  index: number;
+  active: boolean;
+  x: number;
+  y: number;
+  z: number;
   life: number;
   maxLife: number;
-  active: boolean;
 };
 
-type Spark = {
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+type Splat = Slot & { scale: number; quat: THREE.Quaternion };
+
+type Spark = Slot & {
   vx: number;
   vy: number;
   vz: number;
-  life: number;
-  maxLife: number;
-  active: boolean;
+  color: THREE.Color;
 };
 
-type ClashRing = {
-  mesh: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
-  life: number;
-  maxLife: number;
-  peakRadius: number;
-  active: boolean;
+type Ring = Slot & { peakRadius: number };
+
+type Pulse = Ring & { base: THREE.Color };
+
+type SplatVariant = {
+  mesh: THREE.InstancedMesh;
+  fade: THREE.InstancedBufferAttribute;
+  slots: Splat[];
+  cursor: number;
 };
 
-type OrderPulse = {
-  mesh: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
-  life: number;
-  maxLife: number;
-  peakRadius: number;
-  active: boolean;
+/**
+ * Additive quads / rings in one InstancedMesh. Blending is additive, so the instance colour
+ * multiplied by `k` is the same as fading alpha to `k`. Hidden instances get a zero matrix.
+ */
+type AdditivePool = {
+  slots: Slot[];
+  put: (i: number, x: number, y: number, z: number, scale: number, tint: THREE.Color, k: number) => void;
+  hide: (i: number) => void;
+  flush: () => void;
 };
 
 const SPLAT_POOL = 20;
@@ -128,14 +133,104 @@ const SMOKE_POOL = 48;
 const SMOKE_PUFFS = 5;
 const SMOKE_GREY = 0xb9b2a4;
 
+const _matrix = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _scale = new THREE.Vector3();
+const _color = new THREE.Color();
+const _euler = new THREE.Euler();
+const _identityQuat = new THREE.Quaternion();
+const _flatQuat = new THREE.Quaternion().setFromAxisAngle(
+  new THREE.Vector3(1, 0, 0),
+  -Math.PI / 2,
+);
+const _zeroMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
+
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function createSlots<T extends Slot>(count: number, make: (index: number) => T): T[] {
+  return Array.from({ length: count }, (_, i) => make(i));
+}
+
+/** Free slot after the cursor, else the cursor itself (recycle the oldest-ish). Advances cursor. */
+function claim<T extends Slot>(slots: readonly T[], cursor: number): { slot: T; next: number } {
+  const n = slots.length;
+  let slot: T | undefined;
+  for (let i = 0; i < n; i++) {
+    const candidate = slots[(cursor + i) % n]!;
+    if (!candidate.active) {
+      slot = candidate;
+      break;
+    }
+  }
+  return { slot: slot ?? slots[cursor]!, next: (cursor + 1) % n };
+}
+
+function createAdditivePool(
+  scene: THREE.Scene,
+  geometry: THREE.BufferGeometry,
+  capacity: number,
+  renderOrder: number,
+  flat: boolean,
+): AdditivePool {
+  const material = new THREE.MeshBasicMaterial({
+    color: WHITE,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  // Instances move and hide, so the cached bounding sphere would cull them wrongly.
+  mesh.frustumCulled = false;
+  mesh.renderOrder = renderOrder;
+  mesh.raycast = () => {};
+  mesh.userData.skipCameraCollision = true;
+  // Allocate the colour buffer at boot so the first burst does not recompile the shader.
+  mesh.setColorAt(0, WHITE);
+  for (let i = 0; i < capacity; i++) mesh.setMatrixAt(i, _zeroMatrix);
+  scene.add(mesh);
+
+  const rot = flat ? _flatQuat : _identityQuat;
+  let dirty = false;
+  return {
+    slots: createSlots<Slot>(capacity, (index) => ({
+      index,
+      active: false,
+      x: 0,
+      y: 0,
+      z: 0,
+      life: 0,
+      maxLife: 0,
+    })),
+    put(i, x, y, z, scale, tint, k) {
+      _pos.set(x, y, z);
+      _scale.setScalar(scale);
+      _matrix.compose(_pos, rot, _scale);
+      mesh.setMatrixAt(i, _matrix);
+      mesh.setColorAt(i, _color.copy(tint).multiplyScalar(k));
+      dirty = true;
+    },
+    hide(i) {
+      mesh.setMatrixAt(i, _zeroMatrix);
+      dirty = true;
+    },
+    flush() {
+      if (!dirty) return;
+      dirty = false;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    },
+  };
+}
+
 export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
   const hitstopLeft = new Map<object, number>();
-  const flashes: FlashState[] = [];
+  /** Remaining flash time per target (O(1) lookup on each hit). */
+  const flashes = new Map<Damageable, number>();
   const pendingAftermath: PendingAftermath[] = [];
   const reduced = prefersReducedMotion();
 
@@ -145,116 +240,65 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     if (seconds > prev) hitstopLeft.set(unit, seconds);
   };
 
-  const splatGeo = new THREE.PlaneGeometry(1, 1);
-  const splats: Splat[] = [];
-  for (let i = 0; i < SPLAT_POOL; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: SPLAT_WARM,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(splatGeo, mat);
-    mesh.visible = false;
-    mesh.renderOrder = 10;
-    mesh.raycast = () => {};
-    mesh.userData.skipCameraCollision = true;
-    scene.add(mesh);
-    splats.push({ mesh, life: 0, maxLife: 0, active: false });
-  }
-
-  const sparkGeo = new THREE.PlaneGeometry(0.12, 0.12);
-  const sparks: Spark[] = [];
-  for (let i = 0; i < SPARK_POOL; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: SPARK_COLOR,
+  // Splats: one InstancedMesh per texture variant (variant 0 = no texture, used until the
+  // textures load). The per-instance fade is an attribute, so each splat keeps its own alpha.
+  const splatVariants: SplatVariant[] = [];
+  const addSplatVariant = (map: THREE.Texture | null): SplatVariant => {
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    const fade = new THREE.InstancedBufferAttribute(new Float32Array(SPLAT_POOL), 1);
+    geometry.setAttribute('aFade', fade);
+    const material = new THREE.MeshBasicMaterial({
+      color: WHITE,
       transparent: true,
       opacity: 1,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      alphaMap: map,
     });
-    const mesh = new THREE.Mesh(sparkGeo, mat);
-    mesh.visible = false;
-    mesh.renderOrder = 12;
+    material.customProgramCacheKey = () => 'juice-splat-fade';
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aFade;\nvarying float vFade;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vFade;')
+        .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= vFade;');
+    };
+    const mesh = new THREE.InstancedMesh(geometry, material, SPLAT_POOL);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 10;
     mesh.raycast = () => {};
     mesh.userData.skipCameraCollision = true;
+    mesh.setColorAt(0, SPLAT_WARM);
+    for (let i = 0; i < SPLAT_POOL; i++) mesh.setMatrixAt(i, _zeroMatrix);
     scene.add(mesh);
-    sparks.push({
+    const variant: SplatVariant = {
       mesh,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      life: 0,
-      maxLife: 0,
-      active: false,
-    });
-  }
-
-  const rings: ClashRing[] = [];
-  for (let i = 0; i < RING_POOL; i++) {
-    const geo = new THREE.RingGeometry(0.2, 0.35, 28);
-    const mat = new THREE.MeshBasicMaterial({
-      color: RING_COLOR,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.visible = false;
-    mesh.renderOrder = 11;
-    mesh.raycast = () => {};
-    mesh.userData.skipCameraCollision = true;
-    scene.add(mesh);
-    rings.push({
-      mesh,
-      life: 0,
-      maxLife: 0,
-      peakRadius: 1,
-      active: false,
-    });
-  }
-
-  const cmd = CONFIG.juice.command;
-  const pulsePool = cmd.pulsePool;
-  const pulseGeo = new THREE.RingGeometry(0.55, 0.78, 40);
-  const orderPulses: OrderPulse[] = [];
-  for (let i = 0; i < pulsePool; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: cmd.colorFollow,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(pulseGeo, mat);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.visible = false;
-    mesh.renderOrder = 11;
-    mesh.raycast = () => {};
-    mesh.userData.skipCameraCollision = true;
-    scene.add(mesh);
-    orderPulses.push({
-      mesh,
-      life: 0,
-      maxLife: 0,
-      peakRadius: 1,
-      active: false,
-    });
-  }
-
-  const splatMaps: THREE.Texture[] = [];
+      fade,
+      slots: createSlots<Splat>(SPLAT_POOL, (index) => ({
+        index,
+        active: false,
+        x: 0,
+        y: 0,
+        z: 0,
+        life: 0,
+        maxLife: 0,
+        scale: 0,
+        quat: new THREE.Quaternion(),
+      })),
+      cursor: 0,
+    };
+    splatVariants.push(variant);
+    return variant;
+  };
+  addSplatVariant(null);
   const texLoader = new THREE.TextureLoader();
   for (const url of SPLAT_URLS) {
     texLoader.load(
       url,
       (tex) => {
-        splatMaps.push(tex);
+        addSplatVariant(tex);
       },
       undefined,
       () => {
@@ -263,6 +307,66 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     );
   }
 
+  const sparkPool = createAdditivePool(
+    scene,
+    new THREE.PlaneGeometry(0.12, 0.12),
+    SPARK_POOL,
+    12,
+    false,
+  );
+  const sparks = createSlots<Spark>(SPARK_POOL, (index) => ({
+    index,
+    active: false,
+    x: 0,
+    y: 0,
+    z: 0,
+    life: 0,
+    maxLife: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    color: new THREE.Color(),
+  }));
+
+  const ringPool = createAdditivePool(
+    scene,
+    new THREE.RingGeometry(0.2, 0.35, 28),
+    RING_POOL,
+    11,
+    true,
+  );
+  const rings = createSlots<Ring>(RING_POOL, (index) => ({
+    index,
+    active: false,
+    x: 0,
+    y: 0,
+    z: 0,
+    life: 0,
+    maxLife: 0,
+    peakRadius: 1,
+  }));
+
+  const cmd = CONFIG.juice.command;
+  const pulsePool = cmd.pulsePool;
+  const pulseQuads = createAdditivePool(
+    scene,
+    new THREE.RingGeometry(0.55, 0.78, 40),
+    pulsePool,
+    11,
+    true,
+  );
+  const pulses = createSlots<Pulse>(pulsePool, (index) => ({
+    index,
+    active: false,
+    x: 0,
+    y: 0,
+    z: 0,
+    life: 0,
+    maxLife: 0,
+    peakRadius: 1,
+    base: new THREE.Color(),
+  }));
+
   const smoke = createParticlePool(
     new THREE.IcosahedronGeometry(1, 1),
     new THREE.MeshLambertMaterial({ color: SMOKE_GREY, flatShading: true }),
@@ -270,10 +374,19 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
   );
   scene.add(smoke.mesh);
 
-  let splatCursor = 0;
   let sparkCursor = 0;
   let ringCursor = 0;
   let pulseCursor = 0;
+
+  const writeSplat = (v: SplatVariant, s: Splat, fade: number): void => {
+    _pos.set(s.x, s.y, s.z);
+    _scale.setScalar(s.scale);
+    _matrix.compose(_pos, s.quat, _scale);
+    v.mesh.setMatrixAt(s.index, _matrix);
+    v.fade.setX(s.index, fade);
+    v.mesh.instanceMatrix.needsUpdate = true;
+    v.fade.needsUpdate = true;
+  };
 
   const spawnSplat = (
     x: number,
@@ -282,38 +395,30 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     size: number,
     color: THREE.Color,
   ): void => {
-    let slot: Splat | undefined;
-    for (let i = 0; i < SPLAT_POOL; i++) {
-      const candidate = splats[(splatCursor + i) % SPLAT_POOL]!;
-      if (!candidate.active) {
-        slot = candidate;
-        break;
-      }
-    }
-    slot ??= splats[splatCursor]!;
-    splatCursor = (splatCursor + 1) % SPLAT_POOL;
+    // Same odds as the old per-texture picker: a random loaded texture, or variant 0 before any load.
+    const loaded = splatVariants.length - 1;
+    const v = loaded > 0
+      ? splatVariants[1 + Math.floor(Math.random() * loaded)]!
+      : splatVariants[0]!;
+    const { slot, next } = claim(v.slots, v.cursor);
+    v.cursor = next;
 
     slot.active = true;
     slot.maxLife = CONFIG.juice.splatLifeMs / 1000;
     slot.life = slot.maxLife;
-    slot.mesh.visible = true;
-    slot.mesh.position.set(x, y, z);
-    slot.mesh.scale.setScalar(size * (0.85 + Math.random() * 0.4));
-    slot.mesh.rotation.set(
+    slot.x = x;
+    slot.y = y;
+    slot.z = z;
+    slot.scale = size * (0.85 + Math.random() * 0.4);
+    _euler.set(
       -Math.PI / 2 + (Math.random() - 0.5) * 0.4,
       Math.random() * Math.PI * 2,
       (Math.random() - 0.5) * 0.3,
     );
-    const mat = slot.mesh.material;
-    mat.color.copy(color);
-    mat.opacity = 0.9;
-    if (splatMaps.length > 0) {
-      const map = splatMaps[Math.floor(Math.random() * splatMaps.length)]!;
-      if (mat.alphaMap !== map) {
-        if (!mat.alphaMap) mat.needsUpdate = true;
-        mat.alphaMap = map;
-      }
-    }
+    slot.quat.setFromEuler(_euler);
+    v.mesh.setColorAt(slot.index, color);
+    if (v.mesh.instanceColor) v.mesh.instanceColor.needsUpdate = true;
+    writeSplat(v, slot, 0.9);
   };
 
   const spawnSparkBurst = (
@@ -334,16 +439,8 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     const px = -nz;
     const pz = nx;
     for (let n = 0; n < count; n++) {
-      let slot: Spark | undefined;
-      for (let i = 0; i < SPARK_POOL; i++) {
-        const candidate = sparks[(sparkCursor + i) % SPARK_POOL]!;
-        if (!candidate.active) {
-          slot = candidate;
-          break;
-        }
-      }
-      slot ??= sparks[sparkCursor]!;
-      sparkCursor = (sparkCursor + 1) % SPARK_POOL;
+      const { slot, next } = claim(sparks, sparkCursor);
+      sparkCursor = next;
 
       const spread = (Math.random() - 0.5) * 1.4;
       const elev = 0.35 + Math.random() * 0.95;
@@ -354,11 +451,19 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       slot.vx = (nx * 0.75 + px * spread) * speed;
       slot.vy = elev * speed * rise;
       slot.vz = (nz * 0.75 + pz * spread) * speed;
-      slot.mesh.visible = true;
-      slot.mesh.position.set(x, y, z);
-      slot.mesh.scale.setScalar(0.55 + Math.random() * 0.7);
-      slot.mesh.material.opacity = 1;
-      slot.mesh.material.color.copy(color);
+      slot.x = x;
+      slot.y = y;
+      slot.z = z;
+      slot.color.copy(color);
+      sparkPool.put(
+        slot.index,
+        x,
+        y,
+        z,
+        0.55 + Math.random() * 0.7,
+        slot.color,
+        1,
+      );
     }
   };
 
@@ -368,25 +473,17 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     z: number,
     peakRadius: number,
   ): void => {
-    let slot: ClashRing | undefined;
-    for (let i = 0; i < RING_POOL; i++) {
-      const candidate = rings[(ringCursor + i) % RING_POOL]!;
-      if (!candidate.active) {
-        slot = candidate;
-        break;
-      }
-    }
-    slot ??= rings[ringCursor]!;
-    ringCursor = (ringCursor + 1) % RING_POOL;
+    const { slot, next } = claim(rings, ringCursor);
+    ringCursor = next;
 
     slot.active = true;
     slot.maxLife = CONFIG.juice.ringExpandMs / 1000;
     slot.life = slot.maxLife;
     slot.peakRadius = peakRadius;
-    slot.mesh.visible = true;
-    slot.mesh.position.set(x, y, z);
-    slot.mesh.scale.setScalar(0.15);
-    slot.mesh.material.opacity = 0.9;
+    slot.x = x;
+    slot.y = y;
+    slot.z = z;
+    ringPool.put(slot.index, x, y, z, 0.15, RING_COLOR, 0.9);
   };
 
   const pulseColor = (kind: OrderPulseKind): number => {
@@ -403,27 +500,27 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     kind: OrderPulseKind,
   ): void => {
     if (reduced) return;
-    let slot: OrderPulse | undefined;
-    for (let i = 0; i < pulsePool; i++) {
-      const candidate = orderPulses[(pulseCursor + i) % pulsePool]!;
-      if (!candidate.active) {
-        slot = candidate;
-        break;
-      }
-    }
-    slot ??= orderPulses[pulseCursor]!;
-    pulseCursor = (pulseCursor + 1) % pulsePool;
+    const { slot, next } = claim(pulses, pulseCursor);
+    pulseCursor = next;
 
     const horn = kind === 'horn';
     slot.active = true;
     slot.maxLife = cmd.pulseMs / 1000;
     slot.life = slot.maxLife;
     slot.peakRadius = horn ? cmd.hornPulseRadius : cmd.pulseRadius;
-    slot.mesh.visible = true;
-    slot.mesh.position.set(x, y + 0.04, z);
-    slot.mesh.scale.setScalar(0.12);
-    slot.mesh.material.color.setHex(pulseColor(kind));
-    slot.mesh.material.opacity = horn ? 0.95 : 0.85;
+    slot.x = x;
+    slot.y = y + 0.04;
+    slot.z = z;
+    slot.base.setHex(pulseColor(kind));
+    pulseQuads.put(
+      slot.index,
+      slot.x,
+      slot.y,
+      slot.z,
+      0.12,
+      slot.base,
+      horn ? 0.95 : 0.85,
+    );
   };
 
   const emitBuffBurst = (x: number, y: number, z: number): void => {
@@ -470,14 +567,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       mat.emissive.copy(color);
       mat.emissiveIntensity = 1.4;
     }
-    const duration = COMBAT_TUNING.hitFlashMs / 1000;
-    for (const f of flashes) {
-      if (f.target === target) {
-        f.remaining = duration;
-        return;
-      }
-    }
-    flashes.push({ target, remaining: duration });
+    flashes.set(target, COMBAT_TUNING.hitFlashMs / 1000);
   };
 
   const spawnAftermath = (ev: PendingAftermath): void => {
@@ -583,27 +673,34 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       }
     }
 
-    for (let i = flashes.length - 1; i >= 0; i--) {
-      const f = flashes[i]!;
-      f.remaining -= dt;
-      if (f.remaining <= 0) {
-        for (const mat of f.target.flashMaterials) {
-          mat.emissive.copy(BLACK);
-          mat.emissiveIntensity = 0;
-        }
-        flashes.splice(i, 1);
+    for (const [target, left] of flashes) {
+      const remaining = left - dt;
+      if (remaining > 0) {
+        flashes.set(target, remaining);
+        continue;
       }
+      for (const mat of target.flashMaterials) {
+        mat.emissive.copy(BLACK);
+        mat.emissiveIntensity = 0;
+      }
+      flashes.delete(target);
     }
 
-    for (const s of splats) {
-      if (!s.active) continue;
-      s.life -= dt;
-      const t = Math.max(0, s.life / s.maxLife);
-      s.mesh.material.opacity = t * 0.9;
-      s.mesh.scale.multiplyScalar(1 + dt * 2.2);
-      if (s.life <= 0) {
-        s.active = false;
-        s.mesh.visible = false;
+    for (const v of splatVariants) {
+      for (const s of v.slots) {
+        if (!s.active) continue;
+        s.life -= dt;
+        const t = Math.max(0, s.life / s.maxLife);
+        s.scale *= 1 + dt * 2.2;
+        if (s.life <= 0) {
+          s.active = false;
+          v.mesh.setMatrixAt(s.index, _zeroMatrix);
+          v.mesh.instanceMatrix.needsUpdate = true;
+          v.fade.setX(s.index, 0);
+          v.fade.needsUpdate = true;
+          continue;
+        }
+        writeSplat(v, s, t * 0.9);
       }
     }
 
@@ -611,42 +708,45 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       if (!sp.active) continue;
       sp.life -= dt;
       sp.vy -= 12 * dt;
-      sp.mesh.position.x += sp.vx * dt;
-      sp.mesh.position.y += sp.vy * dt;
-      sp.mesh.position.z += sp.vz * dt;
-      const t = Math.max(0, sp.life / sp.maxLife);
-      sp.mesh.material.opacity = t;
-      sp.mesh.scale.setScalar(0.35 + t * 0.65);
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.z += sp.vz * dt;
       if (sp.life <= 0) {
         sp.active = false;
-        sp.mesh.visible = false;
+        sparkPool.hide(sp.index);
+        continue;
       }
+      const t = Math.max(0, sp.life / sp.maxLife);
+      sparkPool.put(sp.index, sp.x, sp.y, sp.z, 0.35 + t * 0.65, sp.color, t);
     }
 
     for (const r of rings) {
       if (!r.active) continue;
       r.life -= dt;
-      const u = 1 - Math.max(0, r.life / r.maxLife);
-      const scale = 0.15 + u * r.peakRadius;
-      r.mesh.scale.setScalar(scale);
-      r.mesh.material.opacity = (1 - u) * 0.85;
       if (r.life <= 0) {
         r.active = false;
-        r.mesh.visible = false;
+        ringPool.hide(r.index);
+        continue;
       }
+      const u = 1 - Math.max(0, r.life / r.maxLife);
+      ringPool.put(r.index, r.x, r.y, r.z, 0.15 + u * r.peakRadius, RING_COLOR, (1 - u) * 0.85);
     }
 
-    for (const p of orderPulses) {
+    for (const p of pulses) {
       if (!p.active) continue;
       p.life -= dt;
-      const u = 1 - Math.max(0, p.life / p.maxLife);
-      p.mesh.scale.setScalar(0.12 + u * p.peakRadius);
-      p.mesh.material.opacity = (1 - u) * 0.85;
       if (p.life <= 0) {
         p.active = false;
-        p.mesh.visible = false;
+        pulseQuads.hide(p.index);
+        continue;
       }
+      const u = 1 - Math.max(0, p.life / p.maxLife);
+      pulseQuads.put(p.index, p.x, p.y, p.z, 0.12 + u * p.peakRadius, p.base, (1 - u) * 0.85);
     }
+
+    sparkPool.flush();
+    ringPool.flush();
+    pulseQuads.flush();
 
     // Negative gravity: smoke rises.
     smoke.update(dt, 3, -1.2, null);
@@ -672,10 +772,12 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       hitstopLeft.clear();
       smoke.clear();
       pendingAftermath.length = 0;
-      for (const p of orderPulses) {
+      for (const p of pulses) {
+        if (!p.active) continue;
         p.active = false;
-        p.mesh.visible = false;
+        pulseQuads.hide(p.index);
       }
+      pulseQuads.flush();
     },
   };
 }
