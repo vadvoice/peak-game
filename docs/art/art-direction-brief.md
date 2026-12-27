@@ -29,6 +29,17 @@
 6. Flat vector clip-art with no material feel
 7. Busy high-frequency foliage that kills silhouette readability
 
+## One Art Style (rule, 2026-12-27)
+
+Every shipped or lab set piece reads as one style, so the world stays consistent.
+
+1. **One kit family per area.** Surround an object with pieces from one kit family first (Kenney, KayKit or Quaternius, flat-shaded low-poly). Mix families only to fill a gap no kit covers, and say so in the asset manifest notes.
+2. **Reuse before you build.** Look in `refs/assets/` and the shipped `apps/game/public/models/` for an existing piece or texture before you write procedural geometry or a bake.
+3. **No smooth plastic.** Props and structures use matte, rough surfaces (roughness about 0.7 or more; no clearcoat, no glossy finish, no uniform flat colour standing in for a finished model). Procedural primitives are greybox only and are replaced before a feature counts as shipped.
+4. **Every shipped model gets a row in `asset-manifest.json`.** Kit payloads stay gitignored; copy only the selected GLBs into `apps/game/public/models/`.
+
+Known gaps, not yet migrated: the lab cannon body (carriage, wheels, barrel, handspike, wedge) is still procedural greybox with wood and bronze bakes in `lab/destruction/cannonModel.ts`.
+
 ---
 
 ## Per-Reference Roles
