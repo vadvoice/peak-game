@@ -178,7 +178,12 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
 
   const cannonFx = createCannonFx(
     scene,
-    { dust, juice, addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ) },
+    {
+      dust,
+      juice,
+      addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
+      bloomPulse: (k) => composer.setBloomPulse(k),
+    },
     CONFIG.cannon,
   );
 

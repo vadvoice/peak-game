@@ -160,6 +160,8 @@ export const CONFIG = {
       pulseRingMaxM: 4.5,
       pulseSec: 1.6,
       maxVisible: 3,
+      flashHdr: 2.5,
+      flameHdr: 1.2,
     },
     sparkle: {
       chestCount: 14,
@@ -947,6 +949,7 @@ export const CONFIG = {
     recoilSec: 0.25,
     /** Camera trauma on fire, 0..1. */
     fireTrauma: 0.5,
+    muzzleBloomPulse: 0.35,
     muzzleSpeed: 34,
     /** Preview samples and the spacing between them (s). */
     previewSteps: 40,

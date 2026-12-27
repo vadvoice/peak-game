@@ -1059,7 +1059,9 @@ export function assertGameConfig(config: GameConfig): void {
       c.maxAirSec > 0 &&
       c.impactRadiusM > 0 &&
       c.impactDamage >= 0 &&
-      c.impactImpulse >= 0
+      c.impactImpulse >= 0 &&
+      c.muzzleBloomPulse >= 0 &&
+      c.muzzleBloomPulse <= 1
     )
   ) {
     fail('cannon tunables out of range');
@@ -2145,6 +2147,8 @@ export function assertGameConfig(config: GameConfig): void {
   if (!inRange(vsup.beacon.pulseRingMaxM, 1, 12)) fail('visualSupport.beacon.pulseRingMaxM must be in [1, 12]');
   if (!inRange(vsup.beacon.pulseSec, 0.3, 5)) fail('visualSupport.beacon.pulseSec must be in [0.3, 5]');
   if (!inRange(vsup.beacon.maxVisible, 1, 8)) fail('visualSupport.beacon.maxVisible must be in [1, 8]');
+  if (!inRange(vsup.beacon.flashHdr, 1, 6)) fail('visualSupport.beacon.flashHdr must be in [1, 6]');
+  if (!inRange(vsup.beacon.flameHdr, 1, 6)) fail('visualSupport.beacon.flameHdr must be in [1, 6]');
   if (!inRange(vsup.sparkle.chestCount, 1, 40)) fail('visualSupport.sparkle.chestCount must be in [1, 40]');
   if (!inRange(vsup.sparkle.chestLifeSec, 0.1, 3)) fail('visualSupport.sparkle.chestLifeSec must be in [0.1, 3]');
   if (!inRange(vsup.sparkle.pickupCount, 1, 40)) fail('visualSupport.sparkle.pickupCount must be in [1, 40]');

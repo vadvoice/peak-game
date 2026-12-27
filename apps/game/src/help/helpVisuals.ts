@@ -158,7 +158,7 @@ export function createHelpVisuals(scene: THREE.Scene): HelpVisuals {
 
   const makeBeacon = (req: HelpRequest): Beacon => {
     const material = new THREE.MeshBasicMaterial({
-      color: FIHURY_COLOR,
+      color: new THREE.Color(FIHURY_COLOR).multiplyScalar(B.flameHdr),
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
@@ -295,7 +295,7 @@ export function createHelpVisuals(scene: THREE.Scene): HelpVisuals {
 
   const makeFlash = (b: Beacon, startAt: number): Flash => {
     const material = new THREE.MeshBasicMaterial({
-      color: FLASH_COLOR,
+      color: new THREE.Color(FLASH_COLOR).multiplyScalar(B.flashHdr),
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,

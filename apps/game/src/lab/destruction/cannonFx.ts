@@ -9,7 +9,8 @@ export type CannonFx = {
   clear: () => void;
 };
 
-export type CannonFxDeps = ImpactFxDeps;
+/** `bloomPulse` lifts the composer's bloom for the muzzle flash (0..1, 0 = the lights grade). */
+export type CannonFxDeps = ImpactFxDeps & { bloomPulse?: (k: number) => void };
 
 const FLASH_SEC = 0.12;
 const FLASH_M = 1.1;
@@ -75,6 +76,8 @@ export function createCannonFx(
   flash.userData.skipCameraCollision = true;
   scene.add(flash);
   let flashLeft = 0;
+  /** Last bloom pulse sent, so the reset to 0 goes out once. */
+  let glowK = 0;
 
   const sparkMesh = new THREE.InstancedMesh(
     new THREE.OctahedronGeometry(0.05),
@@ -213,6 +216,11 @@ export function createCannonFx(
           flash.scale.setScalar(FLASH_M * (1 - 0.5 * t));
         }
       }
+      const k = flashLeft > 0 ? (flashLeft / FLASH_SEC) * tune.muzzleBloomPulse : 0;
+      if (k > 0 || glowK > 0) {
+        deps.bloomPulse?.(k);
+        glowK = k;
+      }
       if (sparksLive) {
         let any = false;
         const damp = Math.exp(-SPARK_DRAG * dt);
@@ -236,6 +244,8 @@ export function createCannonFx(
       impact.clear();
       flashLeft = 0;
       flash.visible = false;
+      if (glowK > 0) deps.bloomPulse?.(0);
+      glowK = 0;
       sparkLife.fill(0);
       sparksLive = false;
       writeSparks();

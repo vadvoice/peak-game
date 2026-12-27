@@ -605,6 +605,8 @@ export type CannonConfig = {
   recoilSec: number;
   /** Camera trauma on fire, 0..1. */
   fireTrauma: number;
+  /** Peak bloom pulse (0..1) at the muzzle flash; fades with the flash. */
+  muzzleBloomPulse: number;
   muzzleSpeed: number;
   previewSteps: number;
   previewDt: number;
@@ -1988,6 +1990,10 @@ export type VisualSupportConfig = {
     pulseRingMaxM: number;
     pulseSec: number;
     maxVisible: number;
+    /** HDR multiplier on the ignition flash colour (above 1 passes the bloom threshold). */
+    flashHdr: number;
+    /** HDR multiplier on the beacon flame colour. */
+    flameHdr: number;
   };
   sparkle: {
     chestCount: number;
