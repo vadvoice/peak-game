@@ -309,7 +309,7 @@ Ground travel ramps to walk/sprint in **0.08 s** and brakes to a stop in **0.10 
 
 On the strip, puffs take the painted ground colour; tall cover also throws leaves and the river throws droplets (`sampleDustGround`). Flat pads use `juice.dust.color`. Footsteps stay small on purpose. `prefers-reduced-motion` turns all of it off.
 
-**Hard landings kick dust up.** A landing above the land-speed threshold pushes an `impact` burst (`COMBAT_TUNING.juice.ground.impact`). Its puffs are thrown upward (`lift`), so it reads as a plume from the ground. The plume is scaled by impact speed. The slam ring and the impact plume can both fire on one heavy landing. Hostile blood pools are separate and unchanged.
+**Hard landings kick dust up.** A landing above the land-speed threshold pushes an `impact` burst (`COMBAT_TUNING.juice.ground.impact`). Its puffs are thrown upward (`lift`), so it reads as a plume from the ground. The plume is scaled by impact speed. The slam ring and the impact plume can both fire on one heavy landing. A grounded combo strike also starts a plume (`COMBAT_TUNING.juice.strikeDustPower`); berserk swings keep their own dust. Hostile blood pools are separate and unchanged.
 
 Jump keeps the KayKit suite. Coyote **0.12 s** after walk-off. Buffer **0.12 s**. Releasing Space while rising multiplies upward vy by **0.45**. Descent gravity is **1.7×** rise. One mid-air hop (`doubleJumpVelocity` **7.2**) with a visualRoot forward flip. Land squash scales with impact speed and recovers on an under-damped spring.
 

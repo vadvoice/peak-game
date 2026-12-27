@@ -483,6 +483,7 @@ try {
   {
     const ground = COMBAT_TUNING.juice.ground;
     assert.ok(ground.impact.lift > 0, 'impact plume must lift');
+    assert.ok(COMBAT_TUNING.juice.strikeDustPower > 0 && COMBAT_TUNING.juice.strikeDustPower <= 1, 'strikeDustPower in (0, 1]');
     for (const [force, g] of Object.entries(ground)) {
       if (force !== 'impact') assert.ok(!g.lift, `${force} must stay a ring`);
     }

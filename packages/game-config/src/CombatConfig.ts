@@ -404,6 +404,8 @@ export const COMBAT_TUNING = {
     >,
     /** Props take this share of the weight's hit-stop and trauma. */
     propScale: 0.8,
+    /** Impact plume power (0..1) when a grounded combo strike starts; berserk swings excluded. */
+    strikeDustPower: 0.5,
     ground: {
       jump: { puffs: 8, reachM: 0.7, arcDeg: 360, size: 1, trauma: 0, fovDeg: 0, bits: 6 },
       launch: { puffs: 12, reachM: 1.1, arcDeg: 360, size: 1, trauma: 0.25, fovDeg: 4, bits: 5 },
@@ -918,7 +920,10 @@ export function assertComboMoves(): void {
       throw new Error(`COMBAT_TUNING.juice.weights.${id}: hitstop 0..134 ms, trauma 0..1`);
     }
   }
-  const { ground, sprintCue } = COMBAT_TUNING.juice;
+  const { ground, sprintCue, strikeDustPower } = COMBAT_TUNING.juice;
+  if (!(strikeDustPower > 0 && strikeDustPower <= 1)) {
+    throw new Error('COMBAT_TUNING.juice.strikeDustPower must be in (0, 1]');
+  }
   for (const [id, g] of Object.entries(ground as Record<string, GroundBurstTuning>)) {
     if (!(g.puffs > 0 && g.reachM > 0 && g.arcDeg > 0 && g.arcDeg <= 360 && g.size > 0)) {
       throw new Error(`COMBAT_TUNING.juice.ground.${id}: needs puffs, reach, size and an arc of 0..360`);

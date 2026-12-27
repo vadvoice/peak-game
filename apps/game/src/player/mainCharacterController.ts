@@ -938,6 +938,9 @@ export async function createMainCharacter(
       if (hopak && combatTick.strikeBegan && !isBerserk(berserkState)) {
         // Strike start: whoosh for every string; heavy blows stomp when grounded.
         events.push({ kind: 'swing', source: 'mainCharacter', role: 'hero' });
+        if (controller.computedGrounded()) {
+          pushGroundBurst(events, 'impact', undefined, undefined, COMBAT_TUNING.juice.strikeDustPower);
+        }
         // Sword strikes part soft foliage (main.ts), as the saber always did.
         if (isSwordMove(combat.moveId())) {
           events.push({ kind: 'slashActive', source: 'mainCharacter' });
