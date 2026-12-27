@@ -789,6 +789,34 @@ export type CannonConfig = {
   impactImpulse: number;
 };
 
+/** Hero saber look: slash arcs, step sparks, ground puffs, finisher emphasis. Visual only. */
+export type VisualMeleeConfig = {
+  slashArc: {
+    lifeMs: number;
+    sizeM: number;
+    opacity: number;
+  };
+  sparks: {
+    lifeMs: number;
+    speedMps: number;
+    sizeM: number;
+    gravityMps2: number;
+    /** Sparks per hero hit, by hit weight. */
+    light: number;
+    medium: number;
+    heavy: number;
+    finisher: number;
+  };
+  /** Ground puff power per hit weight (scales dust.burst puff count). */
+  puffPower: { light: number; medium: number; heavy: number; finisher: number };
+  finisher: {
+    kickStrength: number;
+    smearBoost: number;
+    fadeMul: number;
+    coreWhite: number;
+  };
+};
+
 export type JuiceConfig = {
   hitstopMediumMs: number;
   /** Hitstop when the MainCharacter is struck. */
@@ -1170,6 +1198,140 @@ export type LightingTodPreset = {
   skyRayleigh: number;
 };
 
+/** Cheap grounding and mood tunables (visual pass: contact blobs, light pools, colour jitter). */
+/** Hero movement visuals (feel/moveFx.ts). Visual only. */
+export type VisualMoveConfig = {
+  /** Dash afterimage ghosts per dash. */
+  ghostCount: number;
+  ghostSpacingSec: number;
+  ghostLifeSec: number;
+  ghostOpacity: number;
+  ghostTint: number;
+  ghostWidthM: number;
+  ghostHeightM: number;
+  /** Impact speed (m/s) for full landing-dust power. */
+  landPowerRefVy: number;
+  /** Cap on the landing-dust power scale. */
+  landPowerMax: number;
+  /** Feet blob radius (m), pop scale on hop and land, pop length (s). */
+  blobRadiusM: number;
+  blobPulse: number;
+  blobPulseSec: number;
+  /** Blob shrinks to this share while airborne, reached at blobAirHeightM. */
+  blobAirMin: number;
+  blobAirHeightM: number;
+};
+
+export type VisualPassConfig = {
+  /** Per-instance brightness jitter on instanced foliage (0 = off). */
+  colorJitterValue: number;
+  /** Per-instance warm/cool shift on instanced foliage (0 = off). */
+  colorJitterWarm: number;
+  contactShadowOpacity: number;
+  contactShadowRadiusM: number;
+  /** Cap on blobs per family (static props, party). */
+  contactShadowMax: number;
+  lightPoolOpacity: number;
+  lightPoolRadiusM: number;
+  /** Hit screen pass: max chromatic split in px at full strength. */
+  hitChromaPx: number;
+  /** Hit screen pass: radial shockwave strength (UV units) at full strength. */
+  hitShockwave: number;
+  /** Hit screen pass: vignette darkening at full strength (0..1). */
+  hitVignette: number;
+  /** Hit screen pass: seconds for one kick to fade out. */
+  hitDurationSec: number;
+  /** Ground decals (blood pools): live cap, radius and lifetime. */
+  groundDecalMax: number;
+  groundDecalRadiusM: number;
+  groundDecalLifeSec: number;
+  /** Flipbook playback rate for procedural sprite-sheet effects (frames/s). */
+  flipbookFps: number;
+};
+
+/** Ranged shot look (apps/game feel/rangedFx.ts). Visual only: speed, damage, aim and fire rate stay in squadRoles / weapon rules. */
+export type VisualRangedConfig = {
+  /** Live cap on tracer streaks (one per in-flight arrow or bolt). */
+  tracerMax: number;
+  tracerLenM: number;
+  tracerWidthM: number;
+  /** Seconds a streak fades after its shot lands or expires. */
+  tracerFadeSec: number;
+  tracerOpacity: number;
+  /** Muzzle flash sprite lifetime (about two frames at 60 fps). */
+  flashLifeSec: number;
+  flashScaleM: number;
+  /** Live cap on muzzle smoke flipbook puffs. */
+  smokeMax: number;
+  smokeLifeSec: number;
+  smokeScaleM: number;
+  smokeOpacity: number;
+  /** Hit screen kick strength on a ranged kill (0..1). */
+  killKick: number;
+  /** Arrow impact ground mark radius as a share of visualPass.groundDecalRadiusM. */
+  arrowMarkScale: number;
+};
+
+/** Hostile and ally feedback (apps/game feel/hordeFx.ts). Visual only: no combat rule reads these. */
+export type VisualHordeConfig = {
+  /** Shared cap on live horde puffs, blood flecks and alert markers. */
+  maxLiveFx: number;
+  /** Alert markers are skipped once live effects pass this share of the cap. */
+  alertShareOfCap: number;
+  /** Blood flecks are skipped once live effects pass this share of the cap. */
+  fleckShareOfCap: number;
+  /** Dust puffs in the death ring around the feet. */
+  deathPuffs: number;
+  deathPuffSizeM: number;
+  deathPuffLifeSec: number;
+  /** Blood flecks thrown on a hostile's death. */
+  deathFlecks: number;
+  fleckSizeM: number;
+  fleckLifeSec: number;
+  /** Soft dust puffs when an ally goes down. */
+  allyDownPuffs: number;
+  /** Exclamation marker above a hostile that notices the party. */
+  alertSizeM: number;
+  alertHeightM: number;
+  alertLifeSec: number;
+  /** Faint red ground streak in front of a lunging hostile. */
+  chargeStreakMax: number;
+  chargeStreakLenM: number;
+  chargeStreakWidthM: number;
+  chargeStreakOpacity: number;
+};
+
+/** Berserk presentation (apps/game feel/berserk*.ts). Visual only: no berserk rule reads these. */
+export type VisualBerserkConfig = {
+  /** Summon ritual: light column over the sigil (height m, radius m, peak opacity). Rises over the charge. */
+  ritualColumnHeightM: number;
+  ritualColumnRadiusM: number;
+  ritualColumnOpacity: number;
+  /** Sigil ring pulse rate over the charge (Hz). */
+  ritualPulseHz: number;
+  /** Landing flash under the spirit: radius (m), life (s), peak opacity. */
+  flashRadiusM: number;
+  flashSec: number;
+  flashOpacity: number;
+  /** Scorch mark at landing: radius multiplier on the ground decal pool. */
+  scorchScale: number;
+  /** Aura halo (one sprite): radius (m), peak opacity, pulse rate (Hz). */
+  haloRadiusM: number;
+  haloOpacity: number;
+  haloPulseHz: number;
+  /** Screen kick per spirit strike (hit screen strength 0..1). */
+  strikeKick: number;
+  /** Spirit strike blade smear: arc span (rad), sweep travel (rad), height above ground (m), pool size. */
+  smearSpanRad: number;
+  smearSweepRad: number;
+  /** Smear life (s): fast fade after the sweep. */
+  smearSec: number;
+  smearLiftM: number;
+  smearPool: number;
+  /** Spirit strike ground ring pool size (one instanced draw). */
+  ringPool: number;
+};
+
 export type LightsConfig = {
   sunColor: number;
   sunIntensity: number;
@@ -1415,6 +1577,26 @@ export type HeroGestureConfig = {
   hold: HeroGestureStep;
   charge: HeroGestureStep;
   horn: HeroGestureStep;
+};
+
+/** Ground markers and toast/action-bar pulse for Form Up / Hold / Charge (visual only). */
+export type VisualSquadConfig = {
+  /** Follow ring diameter (m). */
+  followDiameterM: number;
+  followOpacity: number;
+  /** Follow ring glide toward the squad centroid, per second (exp. smoothing). */
+  followLerpPerSec: number;
+  /** Hold planted marker diameter (m) and its slow pulse. */
+  holdDiameterM: number;
+  holdPulseSec: number;
+  holdPulseAmp: number;
+  /** Charge chevron length (m), flare scale at issue and flare / fade durations (s). */
+  chevronLengthM: number;
+  chevronFlareScale: number;
+  chevronFlareSec: number;
+  chevronFadeSec: number;
+  /** Order toast pulse on each show (ms). */
+  toastPulseMs: number;
 };
 
 export type OrdersConfig = {
@@ -1915,7 +2097,37 @@ export type HelpConfig = {
   toloka: { minAnswers: number; boonSec: number; damageMult: number };
 };
 
+/** Visual-only support feedback: horn blast, beacon beam, interact glow, sparkles. No gameplay reads these. */
+export type VisualSupportConfig = {
+  horn: {
+    ringLifeSec: number;
+    ringMaxRadiusM: number;
+    ringGapSec: number;
+    bannerHeightM: number;
+    bannerLifeSec: number;
+    auraRadiusM: number;
+  };
+  interact: { glowRadiusM: number; glowAlpha: number };
+  beacon: {
+    beamHeightM: number;
+    beamRadiusM: number;
+    pulseRingMaxM: number;
+    pulseSec: number;
+    maxVisible: number;
+  };
+  sparkle: {
+    chestCount: number;
+    chestLifeSec: number;
+    pickupCount: number;
+    pickupLifeSec: number;
+    pickupRiseM: number;
+    pickupRiseSec: number;
+    pickupGlintSec: number;
+  };
+};
+
 export type GameConfig = {
+  visualSupport: VisualSupportConfig;
   help: HelpConfig;
   net: NetConfig;
   player: PlayerConfig;
@@ -1926,6 +2138,7 @@ export type GameConfig = {
   enemy: EnemyConfig;
   encounter: EncounterConfig;
   juice: JuiceConfig;
+  visualMelee: VisualMeleeConfig;
   destructibles: DestructiblesConfig;
   /** Lab-only destruction pilot budgets — not strip gameplay. */
   destructionPilot: DestructionPilotConfig;
@@ -1938,8 +2151,14 @@ export type GameConfig = {
   distanceMass: DistanceMassConfig;
   overlook: OverlookConfig;
   lights: LightsConfig;
+  visualPass: VisualPassConfig;
+  visualMove: VisualMoveConfig;
+  visualRanged: VisualRangedConfig;
+  visualHorde: VisualHordeConfig;
+  visualBerserk: VisualBerserkConfig;
   party: PartyConfig;
   orders: OrdersConfig;
+  visualSquad: VisualSquadConfig;
   spawn: SpawnConfig;
   hub: HubConfig;
   fort: FortConfig;

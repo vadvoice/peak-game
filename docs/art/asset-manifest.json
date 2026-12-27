@@ -4087,5 +4087,75 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Ball impact on break. Source file: impactWood_heavy_000.ogg."
+  },
+  {
+    "id": "procedural-contact-blob-radial",
+    "path": "apps/game/src/rendering/contactShadows.ts",
+    "role": "vfx-shadow",
+    "source": {
+      "kind": "procedural",
+      "name": "Runtime radial canvas gradient (contact blobs)",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "64px radial alpha drawn at runtime for soft contact blobs under party and props; no file shipped."
+  },
+  {
+    "id": "ground-decal-blood-pool",
+    "path": "runtime canvas, src/feel/groundDecals.ts (no file)",
+    "role": "vfx-texture",
+    "source": {
+      "kind": "procedural",
+      "name": "Runtime canvas texture",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "128px canvas blood-pool alpha texture, fixed seed, generated at runtime; used by flat ground decals on hostile death."
+  },
+  {
+    "id": "fx-soft-puff-procedural",
+    "path": "runtime canvas, src/feel/softSprites.ts softPuffTexture (no file)",
+    "role": "vfx-texture",
+    "source": {
+      "kind": "procedural",
+      "name": "Runtime canvas texture",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "64px radial alpha, used by dust puffs."
+  },
+  {
+    "id": "fx-smoke-flipbook-4x4-procedural",
+    "path": "runtime canvas, src/feel/softSprites.ts smokeFlipbookTexture (no file)",
+    "role": "vfx-texture",
+    "source": {
+      "kind": "procedural",
+      "name": "Runtime canvas texture",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "256px, 16 seeded smoke frames in a 4x4 sheet, generated at runtime."
+  },
+  {
+    "id": "fx-spark-streak-procedural",
+    "path": "runtime canvas, src/feel/softSprites.ts sparkStreakTexture (no file)",
+    "role": "vfx-texture",
+    "source": {
+      "kind": "procedural",
+      "name": "Runtime canvas texture",
+      "url": "",
+      "author": "Peak Game"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "128x32 streak, used by sparks."
   }
 ]

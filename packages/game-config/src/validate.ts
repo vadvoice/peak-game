@@ -157,6 +157,7 @@ export function assertGameConfig(config: GameConfig): void {
     enemy,
     encounter,
     juice,
+    visualMelee,
     destructibles,
     destructionPilot,
     loot,
@@ -167,8 +168,15 @@ export function assertGameConfig(config: GameConfig): void {
     distanceMass,
     overlook,
     lights,
+    visualPass,
+    visualMove,
+    visualRanged,
+    visualHorde,
+    visualBerserk,
     party,
     orders,
+    visualSquad,
+    visualSupport,
     spawn,
     hub,
     fort,
@@ -1182,6 +1190,29 @@ export function assertGameConfig(config: GameConfig): void {
     fail('encounter.banner must be finite');
   }
 
+  const vm = visualMelee;
+  const unit = (v: number): boolean => Number.isFinite(v) && v >= 0 && v <= 1;
+  if (
+    !(vm.slashArc.lifeMs > 0 && vm.slashArc.lifeMs <= 1000) ||
+    !(vm.slashArc.sizeM > 0 && vm.slashArc.sizeM <= 4) ||
+    !unit(vm.slashArc.opacity) ||
+    !(vm.sparks.lifeMs > 0 && vm.sparks.lifeMs <= 1500) ||
+    !(vm.sparks.speedMps >= 0 && vm.sparks.gravityMps2 >= 0) ||
+    !(vm.sparks.sizeM > 0 && vm.sparks.sizeM <= 1) ||
+    [vm.sparks.light, vm.sparks.medium, vm.sparks.heavy, vm.sparks.finisher].some(
+      (n) => !Number.isInteger(n) || n < 0 || n > 24,
+    ) ||
+    [vm.puffPower.light, vm.puffPower.medium, vm.puffPower.heavy, vm.puffPower.finisher].some(
+      (n) => !(n >= 0 && n <= 3),
+    ) ||
+    !unit(vm.finisher.kickStrength) ||
+    !(vm.finisher.smearBoost >= 0 && vm.finisher.smearBoost <= 2) ||
+    !(vm.finisher.fadeMul >= 1 && vm.finisher.fadeMul <= 4) ||
+    !unit(vm.finisher.coreWhite)
+  ) {
+    fail('visualMelee out of range (see VisualMeleeConfig)');
+  }
+
   if (!(juice.hitstopMediumMs >= 0 && juice.shakeMeleeAmp >= 0)) {
     fail('juice hitstop/shake invalid');
   }
@@ -2085,6 +2116,67 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(lights.sunDistanceM > 0)) fail('lights.sunDistanceM must be > 0');
   if (!(lights.shadowExtentM > 0)) fail('lights.shadowExtentM must be > 0');
   if (!(lights.shadowRefreshHz > 0 && lights.shadowRefreshHz <= 60)) fail('lights.shadowRefreshHz must be in (0, 60]');
+  if (!(visualPass.colorJitterValue >= 0 && visualPass.colorJitterValue <= 0.5)) fail('visualPass.colorJitterValue must be in [0, 0.5]');
+  if (!(visualPass.colorJitterWarm >= 0 && visualPass.colorJitterWarm <= 0.5)) fail('visualPass.colorJitterWarm must be in [0, 0.5]');
+  if (!(visualPass.contactShadowOpacity >= 0 && visualPass.contactShadowOpacity <= 1)) fail('visualPass.contactShadowOpacity must be in [0, 1]');
+  if (!(visualPass.contactShadowRadiusM > 0)) fail('visualPass.contactShadowRadiusM must be > 0');
+  if (!(visualPass.contactShadowMax >= 1 && visualPass.contactShadowMax <= 256)) fail('visualPass.contactShadowMax must be in [1, 256]');
+  if (!(visualPass.lightPoolOpacity >= 0 && visualPass.lightPoolOpacity <= 1)) fail('visualPass.lightPoolOpacity must be in [0, 1]');
+  if (!(visualPass.lightPoolRadiusM > 0)) fail('visualPass.lightPoolRadiusM must be > 0');
+  if (!(visualPass.hitChromaPx >= 0 && visualPass.hitChromaPx <= 20)) fail('visualPass.hitChromaPx must be in [0, 20]');
+  if (!(visualPass.hitShockwave >= 0 && visualPass.hitShockwave <= 0.2)) fail('visualPass.hitShockwave must be in [0, 0.2]');
+  if (!(visualPass.hitVignette >= 0 && visualPass.hitVignette <= 1)) fail('visualPass.hitVignette must be in [0, 1]');
+  if (!(visualPass.hitDurationSec > 0 && visualPass.hitDurationSec <= 2)) fail('visualPass.hitDurationSec must be in (0, 2]');
+  if (!(visualPass.groundDecalMax >= 1 && visualPass.groundDecalMax <= 256)) fail('visualPass.groundDecalMax must be in [1, 256]');
+  if (!(visualPass.groundDecalRadiusM > 0)) fail('visualPass.groundDecalRadiusM must be > 0');
+  if (!(visualPass.groundDecalLifeSec > 0)) fail('visualPass.groundDecalLifeSec must be > 0');
+  if (!(visualPass.flipbookFps > 0 && visualPass.flipbookFps <= 60)) fail('visualPass.flipbookFps must be in (0, 60]');
+  const mv = visualMove;
+  if (!(Number.isInteger(mv.ghostCount) && mv.ghostCount >= 1 && mv.ghostCount <= 16)) fail('visualMove.ghostCount must be an integer in [1, 16]');
+  if (!(mv.ghostSpacingSec > 0 && mv.ghostSpacingSec <= 1 && mv.ghostLifeSec > 0 && mv.ghostLifeSec <= 2)) fail('visualMove: ghost spacing must be in (0, 1] s and life in (0, 2] s');
+  if (!(mv.ghostOpacity >= 0 && mv.ghostOpacity <= 1)) fail('visualMove.ghostOpacity must be in [0, 1]');
+  if (!(mv.ghostWidthM > 0 && mv.ghostHeightM > 0)) fail('visualMove: ghost size must be > 0');
+  if (!(mv.landPowerRefVy > 0 && mv.landPowerMax >= 1 && mv.landPowerMax <= 3)) fail('visualMove: landPowerRefVy must be > 0 and landPowerMax in [1, 3]');
+  if (!(mv.blobRadiusM > 0 && mv.blobRadiusM <= 2)) fail('visualMove.blobRadiusM must be in (0, 2]');
+  if (!(mv.blobPulse >= 1 && mv.blobPulse <= 3 && mv.blobPulseSec > 0 && mv.blobPulseSec <= 2)) fail('visualMove: blobPulse must be in [1, 3] and blobPulseSec in (0, 2]');
+  if (!(mv.blobAirMin >= 0 && mv.blobAirMin <= 1 && mv.blobAirHeightM > 0)) fail('visualMove: blobAirMin must be in [0, 1] and blobAirHeightM > 0');
+  if (!(visualRanged.tracerMax >= 1 && visualRanged.tracerMax <= 64)) fail('visualRanged.tracerMax must be in [1, 64]');
+  if (!(visualRanged.tracerLenM > 0 && visualRanged.tracerWidthM > 0)) fail('visualRanged tracer size must be > 0');
+  if (!(visualRanged.tracerFadeSec > 0)) fail('visualRanged.tracerFadeSec must be > 0');
+  if (!(visualRanged.tracerOpacity >= 0 && visualRanged.tracerOpacity <= 1)) fail('visualRanged.tracerOpacity must be in [0, 1]');
+  if (!(visualRanged.flashLifeSec > 0 && visualRanged.flashScaleM > 0)) fail('visualRanged flash life/scale must be > 0');
+  if (!(visualRanged.smokeMax >= 1 && visualRanged.smokeMax <= 64)) fail('visualRanged.smokeMax must be in [1, 64]');
+  if (!(visualRanged.smokeLifeSec > 0 && visualRanged.smokeScaleM > 0)) fail('visualRanged smoke life/scale must be > 0');
+  if (!(visualRanged.smokeOpacity >= 0 && visualRanged.smokeOpacity <= 1)) fail('visualRanged.smokeOpacity must be in [0, 1]');
+  if (!(visualRanged.killKick >= 0 && visualRanged.killKick <= 1)) fail('visualRanged.killKick must be in [0, 1]');
+  if (!(visualRanged.arrowMarkScale > 0 && visualRanged.arrowMarkScale <= 2)) fail('visualRanged.arrowMarkScale must be in (0, 2]');
+  if (!(visualHorde.maxLiveFx >= 1 && visualHorde.maxLiveFx <= 512)) fail('visualHorde.maxLiveFx must be in [1, 512]');
+  if (!(visualHorde.alertShareOfCap >= 0 && visualHorde.alertShareOfCap <= 1)) fail('visualHorde.alertShareOfCap must be in [0, 1]');
+  if (!(visualHorde.fleckShareOfCap >= 0 && visualHorde.fleckShareOfCap <= 1)) fail('visualHorde.fleckShareOfCap must be in [0, 1]');
+  if (!(visualHorde.deathPuffs >= 0 && visualHorde.deathPuffs <= 32)) fail('visualHorde.deathPuffs must be in [0, 32]');
+  if (!(visualHorde.deathPuffSizeM > 0)) fail('visualHorde.deathPuffSizeM must be > 0');
+  if (!(visualHorde.deathPuffLifeSec > 0)) fail('visualHorde.deathPuffLifeSec must be > 0');
+  if (!(visualHorde.deathFlecks >= 0 && visualHorde.deathFlecks <= 16)) fail('visualHorde.deathFlecks must be in [0, 16]');
+  if (!(visualHorde.fleckSizeM > 0)) fail('visualHorde.fleckSizeM must be > 0');
+  if (!(visualHorde.fleckLifeSec > 0)) fail('visualHorde.fleckLifeSec must be > 0');
+  if (!(visualHorde.allyDownPuffs >= 0 && visualHorde.allyDownPuffs <= 16)) fail('visualHorde.allyDownPuffs must be in [0, 16]');
+  if (!(visualHorde.alertSizeM > 0)) fail('visualHorde.alertSizeM must be > 0');
+  if (!(visualHorde.alertHeightM >= 0)) fail('visualHorde.alertHeightM must be >= 0');
+  if (!(visualHorde.alertLifeSec > 0)) fail('visualHorde.alertLifeSec must be > 0');
+  if (!(visualHorde.chargeStreakMax >= 0 && visualHorde.chargeStreakMax <= 32)) fail('visualHorde.chargeStreakMax must be in [0, 32]');
+  if (!(visualHorde.chargeStreakLenM > 0)) fail('visualHorde.chargeStreakLenM must be > 0');
+  if (!(visualHorde.chargeStreakWidthM > 0)) fail('visualHorde.chargeStreakWidthM must be > 0');
+  if (!(visualHorde.chargeStreakOpacity >= 0 && visualHorde.chargeStreakOpacity <= 1)) fail('visualHorde.chargeStreakOpacity must be in [0, 1]');
+  const vb = visualBerserk;
+  const vbPositive = [vb.ritualColumnHeightM, vb.ritualColumnRadiusM, vb.flashRadiusM, vb.flashSec, vb.scorchScale, vb.haloRadiusM, vb.smearSpanRad, vb.smearSweepRad, vb.smearSec];
+  if (!vbPositive.every((v) => v > 0)) fail('visualBerserk: column, flash, scorch, halo, smear sizes and times must be > 0');
+  if (!(vb.ritualColumnOpacity >= 0 && vb.ritualColumnOpacity <= 1 && vb.flashOpacity >= 0 && vb.flashOpacity <= 1 && vb.haloOpacity >= 0 && vb.haloOpacity <= 1 && vb.strikeKick >= 0 && vb.strikeKick <= 1)) {
+    fail('visualBerserk: opacity and strikeKick must be in [0, 1]');
+  }
+  if (!(vb.ritualPulseHz >= 0 && vb.ritualPulseHz <= 20 && vb.haloPulseHz >= 0 && vb.haloPulseHz <= 20)) fail('visualBerserk: pulse rates must be in [0, 20] Hz');
+  if (!(vb.smearSpanRad <= Math.PI * 2 && vb.smearSweepRad <= Math.PI * 2 && vb.smearLiftM >= 0)) fail('visualBerserk: smear span and sweep <= 2 PI, lift >= 0');
+  if (!(Number.isInteger(vb.smearPool) && vb.smearPool >= 1 && vb.smearPool <= 16)) fail('visualBerserk.smearPool must be an integer in [1, 16]');
+  if (!(Number.isInteger(vb.ringPool) && vb.ringPool >= 1 && vb.ringPool <= 32)) fail('visualBerserk.ringPool must be an integer in [1, 32]');
   if (
     !(lights.shadowTintAmount >= 0 && lights.shadowTintAmount <= 1) ||
     !(lights.highlightTintAmount >= 0 && lights.highlightTintAmount <= 1)
@@ -2384,6 +2476,64 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(party.allyCorpseDespawnSec > 0 && party.allyCorpseDespawnSec <= 12)) {
     fail('party.allyCorpseDespawnSec must be in (0, 12]');
   }
+
+  const vs = visualSquad;
+  if (!(vs.followDiameterM >= 0.5 && vs.followDiameterM <= 6)) {
+    fail('visualSquad.followDiameterM must be in [0.5, 6]');
+  }
+  if (!(vs.followOpacity >= 0 && vs.followOpacity <= 1)) {
+    fail('visualSquad.followOpacity must be in [0, 1]');
+  }
+  if (!(vs.followLerpPerSec >= 1 && vs.followLerpPerSec <= 30)) {
+    fail('visualSquad.followLerpPerSec must be in [1, 30]');
+  }
+  if (!(vs.holdDiameterM >= 0.5 && vs.holdDiameterM <= 6)) {
+    fail('visualSquad.holdDiameterM must be in [0.5, 6]');
+  }
+  if (!(vs.holdPulseSec >= 0.4 && vs.holdPulseSec <= 4)) {
+    fail('visualSquad.holdPulseSec must be in [0.4, 4]');
+  }
+  if (!(vs.holdPulseAmp >= 0 && vs.holdPulseAmp <= 0.25)) {
+    fail('visualSquad.holdPulseAmp must be in [0, 0.25]');
+  }
+  if (!(vs.chevronLengthM >= 0.5 && vs.chevronLengthM <= 6)) {
+    fail('visualSquad.chevronLengthM must be in [0.5, 6]');
+  }
+  if (!(vs.chevronFlareScale >= 1 && vs.chevronFlareScale <= 2.5)) {
+    fail('visualSquad.chevronFlareScale must be in [1, 2.5]');
+  }
+  if (!(vs.chevronFlareSec >= 0.05 && vs.chevronFlareSec <= 1)) {
+    fail('visualSquad.chevronFlareSec must be in [0.05, 1]');
+  }
+  if (!(vs.chevronFadeSec >= 0.2 && vs.chevronFadeSec <= 3)) {
+    fail('visualSquad.chevronFadeSec must be in [0.2, 3]');
+  }
+  if (!(vs.toastPulseMs >= 100 && vs.toastPulseMs <= 2000)) {
+    fail('visualSquad.toastPulseMs must be in [100, 2000]');
+  }
+
+  const vsup = visualSupport;
+  const inRange = (v: number, lo: number, hi: number): boolean => v >= lo && v <= hi;
+  if (!inRange(vsup.horn.ringLifeSec, 0.1, 3)) fail('visualSupport.horn.ringLifeSec must be in [0.1, 3]');
+  if (!inRange(vsup.horn.ringMaxRadiusM, 1, 30)) fail('visualSupport.horn.ringMaxRadiusM must be in [1, 30]');
+  if (!inRange(vsup.horn.ringGapSec, 0, 1)) fail('visualSupport.horn.ringGapSec must be in [0, 1]');
+  if (!inRange(vsup.horn.bannerHeightM, 0.5, 5)) fail('visualSupport.horn.bannerHeightM must be in [0.5, 5]');
+  if (!inRange(vsup.horn.bannerLifeSec, 0.1, 3)) fail('visualSupport.horn.bannerLifeSec must be in [0.1, 3]');
+  if (!inRange(vsup.horn.auraRadiusM, 0.3, 3)) fail('visualSupport.horn.auraRadiusM must be in [0.3, 3]');
+  if (!inRange(vsup.interact.glowRadiusM, 0.2, 3)) fail('visualSupport.interact.glowRadiusM must be in [0.2, 3]');
+  if (!inRange(vsup.interact.glowAlpha, 0, 1)) fail('visualSupport.interact.glowAlpha must be in [0, 1]');
+  if (!inRange(vsup.beacon.beamHeightM, 4, 60)) fail('visualSupport.beacon.beamHeightM must be in [4, 60]');
+  if (!inRange(vsup.beacon.beamRadiusM, 0.05, 2)) fail('visualSupport.beacon.beamRadiusM must be in [0.05, 2]');
+  if (!inRange(vsup.beacon.pulseRingMaxM, 1, 12)) fail('visualSupport.beacon.pulseRingMaxM must be in [1, 12]');
+  if (!inRange(vsup.beacon.pulseSec, 0.3, 5)) fail('visualSupport.beacon.pulseSec must be in [0.3, 5]');
+  if (!inRange(vsup.beacon.maxVisible, 1, 8)) fail('visualSupport.beacon.maxVisible must be in [1, 8]');
+  if (!inRange(vsup.sparkle.chestCount, 1, 40)) fail('visualSupport.sparkle.chestCount must be in [1, 40]');
+  if (!inRange(vsup.sparkle.chestLifeSec, 0.1, 3)) fail('visualSupport.sparkle.chestLifeSec must be in [0.1, 3]');
+  if (!inRange(vsup.sparkle.pickupCount, 1, 40)) fail('visualSupport.sparkle.pickupCount must be in [1, 40]');
+  if (!inRange(vsup.sparkle.pickupLifeSec, 0.1, 3)) fail('visualSupport.sparkle.pickupLifeSec must be in [0.1, 3]');
+  if (!inRange(vsup.sparkle.pickupRiseM, 0, 1)) fail('visualSupport.sparkle.pickupRiseM must be in [0, 1]');
+  if (!inRange(vsup.sparkle.pickupRiseSec, 0.05, 2)) fail('visualSupport.sparkle.pickupRiseSec must be in [0.05, 2]');
+  if (!inRange(vsup.sparkle.pickupGlintSec, 0.2, 10)) fail('visualSupport.sparkle.pickupGlintSec must be in [0.2, 10]');
 
   if (!(orders.barkDurationMs > 0 && orders.hornCooldownMs > 0)) {
     fail('orders barkDurationMs/hornCooldownMs must be > 0');
