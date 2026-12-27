@@ -220,12 +220,15 @@ export type CharacterAnimator = {
    * Advance by `dt` seconds. `dt = 0` (hitstop) holds the exact pose.
    * Pass `relative` for directional loco (hero WASD; allies Hold/Form face vs travel).
    * Omit `relative` for speed-only idle/walk/run.
+   * With a LOD stride above 1, calls are decimated and the skipped dt is applied on the next step.
    */
   update: (
     dt: number,
     horizontalSpeed: number,
     relative?: LocoRelative | null,
   ) => void;
+  /** 1 = every update (default). N = step every Nth update with the accumulated dt. */
+  setLodStride: (stride: number) => void;
   /** Seed `Idle_B` instead of `Idle_A` (allies / NPCs / hostiles). Hero stays A. */
   setIdleB: (on: boolean) => void;
   /** One-shot on torso + arms; legs keep their locomotion. */
@@ -503,6 +506,18 @@ export type CharacterAnimatorOpts = {
   idleB?: boolean;
 };
 
+/** Hero-distance LOD bands for ally / hostile animation (XZ metres). */
+const LOD_NEAR_M = 40;
+const LOD_MID_M = 70;
+const LOD_MID_STRIDE = 2;
+const LOD_FAR_STRIDE = 4;
+
+/** Animation update stride for a unit this far (XZ m) from the hero. */
+export function lodStrideForDistance(distXZ: number): number {
+  if (distXZ < LOD_NEAR_M) return 1;
+  return distXZ < LOD_MID_M ? LOD_MID_STRIDE : LOD_FAR_STRIDE;
+}
+
 export function createCharacterAnimator(
   root: THREE.Object3D,
   clips: CharacterClips,
@@ -510,6 +525,9 @@ export function createCharacterAnimator(
 ): CharacterAnimator {
   const mixer = new THREE.AnimationMixer(root);
   const party = CONFIG.party;
+  let lodStride = 1;
+  let lodSkipped = 0;
+  let pendingDt = 0;
 
   const lower = {} as Record<LocoState, THREE.AnimationAction>;
   const upper = {} as Record<LocoState, THREE.AnimationAction>;
@@ -733,8 +751,19 @@ export function createCharacterAnimator(
 
   return {
     mixer,
-    update(dt, horizontalSpeed, relative = null) {
-      if (dt <= 0) return;
+    setLodStride(stride) {
+      lodStride = Math.max(1, Math.floor(stride));
+    },
+    update(frameDt, horizontalSpeed, relative = null) {
+      if (frameDt <= 0) return;
+      pendingDt += frameDt;
+      if (lodStride > 1) {
+        lodSkipped += 1;
+        if (lodSkipped < lodStride) return;
+      }
+      lodSkipped = 0;
+      const dt = pendingDt;
+      pendingDt = 0;
 
       // Full-body activities freeze legs unless legsLive (Hold shuffle brace).
       const freezeLegs = (!!activityName && !activityLegsLive) || bowHold;

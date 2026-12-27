@@ -28,7 +28,7 @@ import {
   resetAllyMelee,
   tickAllyCombat,
 } from './allyMelee';
-import type { CharacterClips } from './characterAnimator';
+import { lodStrideForDistance, type CharacterClips } from './characterAnimator';
 import { promoteVillagerToAlly, type Villager } from './villager';
 
 export type HireResult = 'hired' | 'full';
@@ -161,6 +161,13 @@ export async function createSquad(
   hostBrain.ensureCapacity(allies.length);
 
   const localHostiles: Damageable[] = [];
+  /** Hero XZ from the last update; drives per-ally animation LOD. */
+  let lodPoseX = 0;
+  let lodPoseZ = 0;
+  /** Alive-or-dead hostile subset of combatTargets, rebuilt in place each frame. */
+  const hostiles: Damageable[] = [];
+  let sepX = new Float64Array(allies.length);
+  let sepZ = new Float64Array(allies.length);
   /** Per-ally stuck timer + last XZ. */
   const allyStuckSec: number[] = [];
   const allyStuckPrevX: number[] = [];
@@ -281,6 +288,8 @@ export async function createSquad(
     }
     const n = allies.length;
     trail.push(pose.x, pose.z);
+    lodPoseX = pose.x;
+    lodPoseZ = pose.z;
     const hornBuff = (opts?.hornBuffRemaining ?? 0) > 0;
     const hornMelee = hornBuff ? CONFIG.orders.hornMeleeMult : 1;
     const hornMove = hornBuff ? CONFIG.orders.hornChargeSpeedMult : 1;
@@ -290,7 +299,11 @@ export async function createSquad(
     }
     lastOrder = order;
 
-    const hostiles = combatTargets.filter((t) => t.team === 'hostile');
+    hostiles.length = 0;
+    for (let i = 0; i < combatTargets.length; i++) {
+      const t = combatTargets[i]!;
+      if (t.team === 'hostile') hostiles.push(t);
+    }
 
     let autoOrder: Order | null = null;
     if (hostBrain.tickSquad(dt, order, pose, hostiles, localHostiles)) {
@@ -300,8 +313,13 @@ export async function createSquad(
       lastOrder = 'none';
     }
 
-    const sepX = new Float64Array(n);
-    const sepZ = new Float64Array(n);
+    if (sepX.length < n) {
+      sepX = new Float64Array(n);
+      sepZ = new Float64Array(n);
+    } else {
+      sepX.fill(0, 0, n);
+      sepZ.fill(0, 0, n);
+    }
     const sepR = CONFIG.party.separationRadius;
     let sepStr = CONFIG.party.separationStrength;
     if (order === 'charge') {
@@ -522,6 +540,7 @@ export async function createSquad(
       tickAllyCombat(
         ally,
         combatTargets,
+        hostiles,
         dt,
         events,
         order,
@@ -577,6 +596,10 @@ export async function createSquad(
 
   const updateAnim = (dt: number): void => {
     for (const ally of allies) {
+      const lp = ally.body.translation();
+      ally.animator.setLodStride(
+        lodStrideForDistance(Math.hypot(lp.x - lodPoseX, lp.z - lodPoseZ)),
+      );
       ally.animator.setBowGait(ally.role === 'archer');
       const settled =
         ally.horizontalSpeed < CONFIG.party.locoWalkSpeed &&

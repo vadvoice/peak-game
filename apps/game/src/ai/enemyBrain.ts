@@ -51,27 +51,35 @@ export type AttackTokens = {
 export function createAttackTokens(): AttackTokens {
   // attackerId → target identity (object ref)
   const claims = new Map<number, PartyTarget>();
+  // target → live claim count (kept in step with `claims`).
+  const counts = new Map<PartyTarget, number>();
+  const drop = (attackerId: number): void => {
+    const existing = claims.get(attackerId);
+    if (!existing) return;
+    claims.delete(attackerId);
+    const n = (counts.get(existing) ?? 1) - 1;
+    if (n <= 0) counts.delete(existing);
+    else counts.set(existing, n);
+  };
   return {
     tryClaim(attackerId, target) {
       const existing = claims.get(attackerId);
       if (existing === target) return true;
-      if (existing) claims.delete(attackerId);
-      let count = 0;
-      for (const t of claims.values()) {
-        if (t === target) count += 1;
-      }
+      if (existing) drop(attackerId);
       const cap = target.isMainCharacter
         ? CONFIG.enemy.maxAttackersOnMainCharacter
         : CONFIG.enemy.maxAttackersOnAlly;
-      if (count >= cap) return false;
+      if ((counts.get(target) ?? 0) >= cap) return false;
       claims.set(attackerId, target);
+      counts.set(target, (counts.get(target) ?? 0) + 1);
       return true;
     },
     release(attackerId) {
-      claims.delete(attackerId);
+      drop(attackerId);
     },
     clear() {
       claims.clear();
+      counts.clear();
     },
   };
 }

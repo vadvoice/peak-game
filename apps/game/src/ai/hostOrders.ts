@@ -364,6 +364,7 @@ export function createHostOrdersBrain(
     ensureCapacity,
     faceYaw: () => holdFaceYaw,
     tickSquad(dt, order, pose, hostiles, localHostiles) {
+      cacheHostilePositions(hostiles);
       filterChargeHostiles(pose, hostiles, localHostiles);
       if (order === 'hold') updateHoldAnchor(pose, dt);
 
@@ -827,22 +828,59 @@ function acquireRange(ally: Ally): number {
   return allyFightRange(ally) + 0.4;
 }
 
+/**
+ * Hostile XZ snapshot for this frame. tickSquad fills it once; every ally scan
+ * then reads the arrays instead of calling position() (a Rapier allocation) per ally.
+ * Positions do not move between tickSquad and the ally loop (no physics step),
+ * and alive/team are still read live.
+ */
+const hostPos = {
+  ref: null as readonly Damageable[] | null,
+  x: new Float64Array(0),
+  z: new Float64Array(0),
+};
+
+function cacheHostilePositions(hostiles: readonly Damageable[]): void {
+  if (hostPos.x.length < hostiles.length) {
+    hostPos.x = new Float64Array(hostiles.length);
+    hostPos.z = new Float64Array(hostiles.length);
+  }
+  for (let i = 0; i < hostiles.length; i++) {
+    const h = hostiles[i]!;
+    if (!h.alive || h.team !== 'hostile') continue;
+    const p = h.position();
+    hostPos.x[i] = p.x;
+    hostPos.z[i] = p.z;
+  }
+  hostPos.ref = hostiles;
+}
+
 function nearestInRange(
   x: number,
   z: number,
   hostiles: readonly Damageable[],
   range: number,
 ): { x: number; z: number } | null {
+  const cached = hostPos.ref === hostiles;
   let best: { x: number; z: number } | null = null;
   let bestD = range;
   for (let i = 0; i < hostiles.length; i++) {
     const h = hostiles[i]!;
     if (!h.alive || h.team !== 'hostile') continue;
-    const p = h.position();
-    const d = Math.hypot(p.x - x, p.z - z);
+    let px: number;
+    let pz: number;
+    if (cached) {
+      px = hostPos.x[i]!;
+      pz = hostPos.z[i]!;
+    } else {
+      const p = h.position();
+      px = p.x;
+      pz = p.z;
+    }
+    const d = Math.hypot(px - x, pz - z);
     if (d <= bestD) {
       bestD = d;
-      best = { x: p.x, z: p.z };
+      best = { x: px, z: pz };
     }
   }
   return best;

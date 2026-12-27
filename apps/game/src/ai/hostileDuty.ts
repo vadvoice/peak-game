@@ -47,8 +47,21 @@ function posts(): readonly HostileDutyPoi[] {
   return CONFIG.enemy.duty.posts;
 }
 
-function poisOf(kind: HostileDutyKind): HostileDutyPoi[] {
-  return posts().filter((p) => p.kind === kind);
+/** Per-kind POI lists; rebuilt only if the posts array identity changes. Callers must not mutate. */
+let poiSource: readonly HostileDutyPoi[] | null = null;
+const poiByKind = new Map<HostileDutyKind, HostileDutyPoi[]>();
+function poisOf(kind: HostileDutyKind): readonly HostileDutyPoi[] {
+  const src = posts();
+  if (src !== poiSource) {
+    poiSource = src;
+    poiByKind.clear();
+  }
+  let list = poiByKind.get(kind);
+  if (!list) {
+    list = src.filter((p) => p.kind === kind);
+    poiByKind.set(kind, list);
+  }
+  return list;
 }
 
 function pickDuration(poi: HostileDutyPoi): number {

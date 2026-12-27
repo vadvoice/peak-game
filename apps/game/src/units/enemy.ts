@@ -34,6 +34,7 @@ import type { PhysicsWorld } from '../physics/world';
 import { capsuleCenterYFromHeightfield } from '../world/landform';
 import {
   createCharacterAnimator,
+  lodStrideForDistance,
   type CharacterAnimator,
   type CharacterClips,
 } from './characterAnimator';
@@ -101,6 +102,8 @@ export type Enemy = Damageable & CombatHealth & {
 };
 
 let enemyId = 0;
+/** Chase retarget cadence; a cached target is still dropped the moment it dies. */
+const ENEMY_RETARGET_SEC = 0.25;
 
 const LIVE_GROUPS = groups(
   Layers.DUMMY,
@@ -500,6 +503,11 @@ export async function createEnemy(
   const ENEMY_STUCK_HOME_SEC = 1.15;
   let stuckSec = 0;
   let hopCd = 0;
+  let chaseTarget: PartyTarget | null = null;
+  // Animation LOD by distance to the nearest party member; re-measured on a slow, id-staggered timer.
+  let lodLeft = ((id * 0.337) % 1) * ENEMY_RETARGET_SEC;
+  // Phase-staggered by id so enemies do not all rescan the same frame.
+  let retargetLeft = ((id * 0.618) % 1) * ENEMY_RETARGET_SEC;
   let stuckPrevX = spawnX;
   let stuckPrevZ = spawnZ;
   let stuckSlideSide = 1;
@@ -740,6 +748,17 @@ export async function createEnemy(
       recoil.update(dt);
       recoil.apply(visualRoot);
       invulnLeft = Math.max(0, invulnLeft - dt);
+      lodLeft -= dt;
+      if (lodLeft <= 0) {
+        lodLeft = ENEMY_RETARGET_SEC;
+        const here = body.translation();
+        let near = Infinity;
+        for (const p of party) {
+          const q = p.position();
+          near = Math.min(near, Math.hypot(q.x - here.x, q.z - here.z));
+        }
+        animator.setLodStride(lodStrideForDistance(near));
+      }
       if (brain.phase === 'dead') {
         horizontalSpeed = 0;
         if (recycled) return;
@@ -888,7 +907,12 @@ export async function createEnemy(
         return;
       }
 
-      const target = pickTarget(t.x, t.z, party, cfg.aggroRadius);
+      retargetLeft -= dt;
+      if (retargetLeft <= 0 || (chaseTarget && !chaseTarget.alive)) {
+        chaseTarget = pickTarget(t.x, t.z, party, cfg.aggroRadius);
+        retargetLeft = ENEMY_RETARGET_SEC;
+      }
+      const target = chaseTarget;
       if (!target) {
         tokens.release(id);
         brakeChase(dt);

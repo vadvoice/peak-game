@@ -80,8 +80,13 @@ type MeleeWindows = {
   clipRecoverAt: number;
 };
 
+/** Idle foe scan cadence: a miss waits this long (staggered per slot) before rescanning. */
+const IDLE_SCAN_SEC = 0.1;
+
 type AllyFightRuntime = {
   clock: StrikeClock;
+  /** Seconds until the next idle foe scan is allowed. */
+  scanLeft: number;
   plantLeft: number;
   planted: boolean;
   swingScale: number;
@@ -103,6 +108,7 @@ function runtime(ally: Ally): AllyFightRuntime {
   if (!rt) {
     rt = {
       clock: createStrikeClock(),
+      scanLeft: 0,
       plantLeft: 0,
       planted: false,
       swingScale: 1,
@@ -545,6 +551,7 @@ function tickMeleeClock(
 export function tickAllyCombat(
   ally: Ally,
   combatTargets: readonly Damageable[],
+  hostiles: readonly Damageable[],
   dt: number,
   events: CombatEvents,
   order: Order,
@@ -592,24 +599,29 @@ export function tickAllyCombat(
   if (!allowMelee) return;
   if (ally.attackCd > 0) return;
 
+  rt.scanLeft -= dt;
+  if (rt.scanLeft > 0) return;
   const t = ally.body.translation();
-  const hostilesOnly = combatTargets.filter((c) => c.team === 'hostile');
   const fightRange = allyFightRange(ally);
   const closeFoe = nearestTarget(
     t.x,
     t.z,
-    hostilesOnly,
+    hostiles,
     CONFIG.combat.allyRange,
     'hostile',
   );
   const farFoe = nearestTarget(
     t.x,
     t.z,
-    hostilesOnly,
+    hostiles,
     fightRange,
     'hostile',
   );
-  if (!farFoe) return;
+  if (!farFoe) {
+    rt.scanLeft = IDLE_SCAN_SEC * (0.5 + 0.5 * ((ally.slotIndex * 0.618) % 1));
+    return;
+  }
+  rt.scanLeft = 0;
 
   if (order === 'hold') ally.animator.setBrace(false);
 
