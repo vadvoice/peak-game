@@ -1248,6 +1248,8 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(landform.riverHalfWidthM > 0)) {
     fail('landform.riverHalfWidthM must be > 0');
   }
+  if (!(landform.waterFlowMps >= 0 && landform.waterFlowMps <= 5)) fail('landform.waterFlowMps must be in [0, 5]');
+  if (!(landform.waterStreakTileM > 0)) fail('landform.waterStreakTileM must be > 0');
   if (!(landform.waterSurfaceOffsetM >= 0 && landform.waterSurfaceOffsetM < 1)) {
     fail('landform.waterSurfaceOffsetM must be in [0, 1)');
   }

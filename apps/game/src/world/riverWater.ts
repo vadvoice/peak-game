@@ -3,9 +3,42 @@ import { CONFIG } from '@peak/game-config';
 import { riverCenterX } from './landform';
 import type { HeightSampler } from './types';
 
+const STREAK_N = 64;
+let streakTex: THREE.CanvasTexture | null = null;
+
+/**
+ * One periodic streak tile, baked once. Lines run along the flow (v), so
+ * scrolling v reads as current. Brightness stays near 1, so the water colour holds.
+ */
+function getStreakTexture(): THREE.CanvasTexture {
+  if (streakTex) return streakTex;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = STREAK_N;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('riverWater: 2d context unavailable');
+  const img = ctx.createImageData(STREAK_N, STREAK_N);
+  for (let y = 0; y < STREAK_N; y++) {
+    for (let x = 0; x < STREAK_N; x++) {
+      const phase = (2 * Math.PI * 3 * y) / STREAK_N + 2.2 * Math.sin((2 * Math.PI * x) / STREAK_N);
+      const g = Math.round(255 * (0.86 + 0.14 * Math.sin(phase)));
+      const o = (y * STREAK_N + x) * 4;
+      img.data[o] = img.data[o + 1] = img.data[o + 2] = g;
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  streakTex = tex;
+  return tex;
+}
+
 /**
  * Ribbon water surface in the landform meander cut.
  * Y = carved bed (`sampleHeight` at centerline) + small offset — not a tube.
+ * Flow is a texture scroll only: no per-frame geometry or allocation.
  */
 export function addRiverWater(
   scene: THREE.Scene,
@@ -22,6 +55,8 @@ export function addRiverWater(
   const zEnd = -50;
   const vertCount = (segments + 1) * 2;
   const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const tileM = CONFIG.landform.waterStreakTileM;
   const indices = new Uint32Array(segments * 6);
 
   for (let i = 0; i <= segments; i++) {
@@ -39,6 +74,11 @@ export function addRiverWater(
     positions[ri * 3] = cx + halfW;
     positions[ri * 3 + 1] = y;
     positions[ri * 3 + 2] = z;
+    const v = (zStart - z) / tileM;
+    uvs[li * 2] = 0;
+    uvs[li * 2 + 1] = v;
+    uvs[ri * 2] = 1;
+    uvs[ri * 2 + 1] = v;
   }
 
   for (let i = 0; i < segments; i++) {
@@ -57,12 +97,15 @@ export function addRiverWater(
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
   geo.computeVertexNormals();
 
   // Physical + env Fresnel: sky/IBL pops at grazing angles; bed still reads through.
+  const tex = getStreakTexture();
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0x3d6a78,
+    map: tex,
     roughness: 0.22,
     metalness: 0.02,
     clearcoat: 0.55,
@@ -76,6 +119,13 @@ export function addRiverWater(
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.userData.skipCameraCollision = true;
+  // Reduced motion keeps the still water; the scroll is a uv offset, so no geometry changes.
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const speedTiles = CONFIG.landform.waterFlowMps / tileM;
+    mesh.onBeforeRender = () => {
+      tex.offset.y = (-performance.now() / 1000) * speedTiles % 1;
+    };
+  }
   root.add(mesh);
 
   scene.add(root);

@@ -921,6 +921,10 @@ export type LandformConfig = {
   riverHalfWidthM: number;
   /** Water surface above carved bed (m). */
   waterSurfaceOffsetM: number;
+  /** Water streak scroll speed downstream (m/s). Texture offset only. */
+  waterFlowMps: number;
+  /** Length of one water streak tile along the channel (m). */
+  waterStreakTileM: number;
   /** Overlook ridge peak height (m). */
   overlookHeightM: number;
   /**

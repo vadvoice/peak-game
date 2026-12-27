@@ -1086,6 +1086,8 @@ export const CONFIG = {
     riverDepthM: 2.0,
     riverHalfWidthM: 3.6,
     waterSurfaceOffsetM: 0.12,
+    waterFlowMps: 0.9,
+    waterStreakTileM: 4,
     overlookHeightM: 4.6,
     /** Perimeter mountain rim — blocks fall-off past strip AABB. */
     edgeRaiseHeightM: 12,
