@@ -309,6 +309,16 @@ export const COMBAT_TUNING = {
   impulseDampPerSec: 9,
   /** Visual root: critically damped spring (rad/s) that settles the mesh on the capsule; kick gain = fraction of impulse velocity. */
   visualRoot: { omega: 18, impulseLagGain: 0.5 },
+  /** Air tuck on a stunt: knees and spine fold in while airborne, then an underdamped spring
+   * springs back past rest on landing. omega (rad/s) and zeta set the bounce. Angles in rad. */
+  airTuck: { omega: 16, zeta: 0.35, spineRad: 0.35, chestRad: 0.15, thighRad: 0.9, kneeRad: 1.1 },
+  /** Landing out of a combo or stunt: the drop is faster and the touchdown reads heavier. */
+  landing: {
+    /** Fall gravity multiplier while a combo flight falls (after its hang). */
+    comboFallMul: 2.4,
+    /** Impact speed multiplier for the squash (saturates at the full-slam squash). */
+    comboImpactMul: 1.6,
+  },
   launchVelocity: 8.4,
   slamVelocity: 18,
   hoverGravityMul: 0.25,
@@ -926,6 +936,12 @@ export function assertComboMoves(): void {
   const v = COMBAT_TUNING.visualRoot;
   if (!(COMBAT_TUNING.impulseDampPerSec > 0 && v.omega > 0 && v.impulseLagGain >= 0)) {
     throw new Error('COMBAT_TUNING: impulseDampPerSec and visualRoot.omega must be > 0; impulseLagGain >= 0');
+  }
+  if (!(COMBAT_TUNING.airTuck.omega > 0 && COMBAT_TUNING.airTuck.zeta > 0)) {
+    throw new Error('COMBAT_TUNING.airTuck: omega and zeta must be > 0');
+  }
+  if (!(COMBAT_TUNING.landing.comboFallMul > 0 && COMBAT_TUNING.landing.comboImpactMul > 0)) {
+    throw new Error('COMBAT_TUNING.landing: multipliers must be > 0');
   }
   for (const [id, m] of Object.entries(COMBO_MOVES)) {
     const ordered =

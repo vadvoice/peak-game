@@ -425,6 +425,41 @@ try {
     delete globalThis.document;
     delete globalThis.window;
   }
+
+  // Air tuck: folds while airborne, springs past rest on landing (the bounce), undo restores the mixer pose.
+  {
+    const THREE = await vite.ssrLoadModule('three');
+    const { createAirTuck } = await vite.ssrLoadModule('/src/player/airTuck.ts');
+    const root = new THREE.Group();
+    const spine = new THREE.Object3D();
+    spine.name = 'spine';
+    root.add(spine);
+    const rest = new THREE.Quaternion(0.1, 0, 0, 1).normalize();
+    spine.quaternion.copy(rest);
+    const tuck = createAirTuck(root);
+
+    tuck.setTarget(1);
+    for (let i = 0; i < 60; i++) {
+      tuck.undo();
+      tuck.lateUpdate(DT);
+    }
+    assert.ok(tuck.amount() > 0.95, `tucked amount ${tuck.amount()}`);
+    assert.ok(!spine.quaternion.equals(rest), 'tuck applies an offset to the spine');
+
+    tuck.undo();
+    assert.ok(spine.quaternion.equals(rest), 'undo restores the mixer pose');
+
+    // Landing: release to rest; an underdamped spring must dip below zero before it settles.
+    tuck.setTarget(0);
+    let minAmount = 0;
+    for (let i = 0; i < 120; i++) {
+      tuck.undo();
+      tuck.lateUpdate(DT);
+      minAmount = Math.min(minAmount, tuck.amount());
+    }
+    assert.ok(minAmount < -0.02, `landing overshoot ${minAmount}`);
+    assert.ok(Math.abs(tuck.amount()) < 0.01, `settles to rest ${tuck.amount()}`);
+  }
   console.log('hopak check ok');
 } finally {
   await vite.close();

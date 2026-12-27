@@ -58,6 +58,7 @@ import {
 import { createCombatPhysics } from './CombatPhysics';
 import { pickHeroSpeed } from './heroSpeed';
 import { CANNON_BLEND_SEC, CANNON_LEAD_IN_SEC, cannonGait, createHeavyPose } from './heavyPose';
+import { createAirTuck } from './airTuck';
 import type { CannonPose, HeroDrive } from '../lab/destruction/cannonContract';
 import {
   createHeroDash,
@@ -333,13 +334,16 @@ export async function createMainCharacter(
 
   const rawAnimator = createCharacterAnimator(barbarian, clips);
   const heavy = createHeavyPose(barbarian);
-  // Torso layer runs after the mixer and is undone before the next one (see heavyPose.ts).
+  const airTuck = createAirTuck(barbarian);
+  // Layers run after the mixer and are undone before the next one, in reverse order (see heavyPose.ts).
   const animator: CharacterAnimator = {
     ...rawAnimator,
     update(dt, horizontalSpeed, relative) {
+      airTuck.undo();
       heavy.undo();
       rawAnimator.update(dt, horizontalSpeed, relative);
       heavy.lateUpdate(dt);
+      airTuck.lateUpdate(dt);
       weaponHoldSec = Math.max(0, weaponHoldSec - dt);
       leadInSec = Math.max(0, leadInSec - dt);
     },
@@ -364,6 +368,8 @@ export async function createMainCharacter(
   let wasGrounded = true;
   let verticalVelocity = 0;
   let jumpCutArmed = false;
+  /** Set while a combo or stunt is airborne; the next touchdown reads as a heavy landing. */
+  let comboFlight = false;
   let speedScale = 1;
   let drive: HeroDrive | null = null;
   let horizontalSpeed = 0;
@@ -1261,7 +1267,10 @@ export async function createMainCharacter(
         const g = combatPhysics.hovering(hopak, hopakU)
           ? rise * COMBAT_TUNING.hoverGravityMul
           : verticalVelocity < 0
-            ? rise * CONFIG.player.tactile.fallGravityMul
+            ? rise *
+              (comboFlight
+                ? COMBAT_TUNING.landing.comboFallMul
+                : CONFIG.player.tactile.fallGravityMul)
             : rise;
         verticalVelocity += g * dt;
       }
@@ -1339,6 +1348,7 @@ export async function createMainCharacter(
       ) {
         pushGroundBurst(events, 'slam');
       }
+      if (!groundedNow && combat.active()) comboFlight = true;
       if (groundedNow && hopak && jump.airborne()) {
         // Slams and rolls ride through touchdown; air kicks yield to Jump_Land.
         if (combat.noteLanded()) jump.reset();
@@ -1360,7 +1370,13 @@ export async function createMainCharacter(
       let impactSpeed = 0;
       if (!wasGrounded && groundedNow) {
         loco.noteLanded();
+        const heavyLanding = comboFlight;
+        comboFlight = false;
         impactSpeed = Math.max(0, -prevVy);
+        if (heavyLanding) {
+          impactSpeed *= COMBAT_TUNING.landing.comboImpactMul;
+          pushGroundBurst(events, 'slam');
+        }
         motion.impulseLand(impactSpeed);
         pushFootDust(events, 2);
         if (prevVy < -CONFIG.juice.motion.landVyMin) {
@@ -1422,6 +1438,7 @@ export async function createMainCharacter(
         accel: forwardAccel,
         vy: verticalVelocity,
       });
+      airTuck.setTarget(combat.move()?.stunt && !combatCtx.grounded ? 1 : 0);
       combatPhysics.applyStunt(dt, combat.move(), hopakU, yawRate);
       visualLag.update(dt);
       const turnDust = motion.consumeDust();
