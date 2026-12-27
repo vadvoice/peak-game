@@ -14,7 +14,7 @@ try {
   const { createCombatPhysics } = await vite.ssrLoadModule(
     '/src/player/CombatPhysics.ts',
   );
-  const { COMBO_MOVES, COMBAT_TUNING } = await vite.ssrLoadModule('@peak/game-config');
+  const { COMBO_MOVES } = await vite.ssrLoadModule('@peak/game-config');
   const DT = 1 / 60;
 
   // F opener: roll below 0.5 is the kick string, above it the sword string (axe when heavy).
@@ -479,14 +479,6 @@ try {
     assert.equal(fades[0].fadeSec, COMBO_MOVES.hopakKick.fadeSec);
   }
 
-  // Ground scorch: only the hero's slam leaves a mark.
-  {
-    const ground = COMBAT_TUNING.juice.ground;
-    assert.ok(ground.slam.scorch > 0, 'slam scorch must be > 0');
-    for (const [force, g] of Object.entries(ground)) {
-      if (force !== 'slam') assert.equal(g.scorch, undefined, `${force} must not scorch`);
-    }
-  }
   console.log('hopak check ok');
 } finally {
   await vite.close();

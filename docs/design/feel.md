@@ -308,7 +308,7 @@ Ground travel ramps to walk/sprint in **0.08 s** and brakes to a stop in **0.10 
 
 On the strip, puffs take the painted ground colour; tall cover also throws leaves and the river throws droplets (`sampleDustGround`). Flat pads use `juice.dust.color`. Footsteps stay small on purpose. `prefers-reduced-motion` turns all of it off.
 
-**Scorch mark.** A force with `scorch` set in `COMBAT_TUNING.juice.ground` also leaves a scorch decal (`feel/groundDecals.ts`) at the burst point. Only the hero's `slam` has it. Blood pools and cannon or keg blasts are unchanged. A landing that counts as both a slam move and a heavy landing still leaves one mark.
+**Slam and heavy landings use dust only.** No ground decal is left. The `slam` burst's puffs and leaves do the work, and the pool recycles them. A slam and a heavy landing on the same frame push one burst.
 
 Jump keeps the KayKit suite. Coyote **0.12 s** after walk-off. Buffer **0.12 s**. Releasing Space while rising multiplies upward vy by **0.45**. Descent gravity is **1.7×** rise. One mid-air hop (`doubleJumpVelocity` **7.2**) with a visualRoot forward flip. Land squash scales with impact speed and recovers on an under-damped spring.
 

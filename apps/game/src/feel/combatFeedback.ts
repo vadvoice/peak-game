@@ -39,7 +39,6 @@ import type { DustPool } from './dustPool';
 import type { JuiceSystem } from './juice';
 import type { HitSparks } from './slashArc';
 import { currentHordeFx } from './hordeFx';
-import { currentGroundDecals } from './groundDecals';
 
 type StruckEvent = Extract<CombatEvent, { kind: 'hit' | 'kill' }>;
 
@@ -282,13 +281,10 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
             type: 'heal',
           });
           break;
-        case 'groundBurst': {
+        case 'groundBurst':
           dust.burst(ev);
           combatJuice.groundBurst(ev, nearness(ev));
-          const scorch = (COMBAT_TUNING.juice.ground[ev.force] as { scorch?: number }).scorch;
-          if (scorch !== undefined) currentGroundDecals()?.spawn(ev.x, ev.z, scorch, 'scorch');
           break;
-        }
         case 'land':
           follow.addTrauma(CONFIG.juice.traumaLand, 0, 1);
           break;
