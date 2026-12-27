@@ -236,6 +236,14 @@
       "asset": "/models/destruction/wall/Floor_WoodDark.gltf",
       "position": [1.0, 0.0, 2.0],
       "rotation": [0.0, 0.0, 0.0, 1.0]
+    },
+    {
+      "id": "lantern_front",
+      "grounded": false,
+      "asset": "/models/props/Lantern_Wall.gltf",
+      "position": [-0.1, 1.67, 3.09],
+      "rotation": [0.0, 0.0, 0.0, 1.0],
+      "restsOn": ["front_door"]
     }
   ]
 }

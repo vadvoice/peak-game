@@ -25,6 +25,8 @@ import { worldVisibleBounds } from './seatBounds';
 import { addSeatedCollider } from './seatSolid';
 import { removePropBody, type TrackedCollider } from './staticColliders';
 import { createSupportGraph, type SupportGraph } from './supportGraph';
+import { registerLantern, type LanternLight } from '../rendering/lanternLights';
+import { buildLanternModel, LANTERN_URL } from '../rendering/nightLanterns';
 
 /** Map building asset basename → scale-table collider id. */
 const ASSET_COLLIDER: Record<string, string> = {
@@ -39,6 +41,7 @@ const ASSET_COLLIDER: Record<string, string> = {
   'DoorFrame_Flat_WoodDark.gltf': 'prop-destruction-wall-door-trim',
   'Roof_4x6_Sections.gltf': 'prop-destruction-house-roof',
   'Roof_Front_Brick4.gltf': 'prop-destruction-house-gable',
+  'Lantern_Wall.gltf': 'prop-destruction-lantern',
 };
 
 /** Thinnest debris cuboid half extent; floors are nearly flat. */
@@ -83,10 +86,16 @@ type PieceRuntime = {
   smashCenter: { x: number; y: number; z: number };
   flashMaterials: THREE.MeshStandardMaterial[];
   damageable: Damageable;
+  /** Night bulb of a lantern piece (null for wall and house pieces). */
+  light: LanternLight | null;
 };
 
 export type CollapseWall = {
   readonly root: THREE.Group;
+  /** A piece's combat target by id (DEV hooks and tests). */
+  damageableOf: (id: string) => Damageable | undefined;
+  /** A piece's live mesh by graph id (DEV read-out). */
+  meshOf: (id: string) => THREE.Object3D | undefined;
   update: (dt: number) => void;
   pushCombatTargets: (out: Damageable[]) => void;
   reset: () => void;
@@ -240,7 +249,9 @@ export async function createCollapseWall(
       uniqueAssets.map(async (url) => {
         const gltf = await loadGltf(url);
         shareMaterials(gltf.scene);
-        return [url, gltf.scene] as const;
+        // A lantern is built as its own model (bulb inside the cage); other kit files are used as loaded.
+        const scene = url === LANTERN_URL ? buildLanternModel(gltf.scene) : gltf.scene;
+        return [url, scene] as const;
       }),
     ),
   );
@@ -258,6 +269,8 @@ export async function createCollapseWall(
     piece.state = 'broken';
     piece.fallDir[0] = dirX;
     piece.fallDir[1] = dirZ;
+    // A hit puts a lantern out; a lantern that only falls with its wall keeps burning.
+    if (piece.light) piece.light.lit = false;
 
     const unsupported = support.removePiece(id);
     enqueueRelease(id, dirX, dirZ, impulse, 0);
@@ -342,6 +355,11 @@ export async function createCollapseWall(
       impulseZ: fz * horiz,
       ...topple,
     };
+    // The light follows the falling copy, not the piece mesh that was just removed.
+    if (piece.light) {
+      const b = piece.debrisMesh.getObjectByName('lanternBulb');
+      if (b) piece.light.bulb = b;
+    }
     debris.spawnAuthoredChunks([spawn]);
     piece.state = 'broken';
   };
@@ -436,7 +454,10 @@ export async function createCollapseWall(
           ? flashMaterials
           : [new THREE.MeshStandardMaterial({ color: 0x8b6914 })],
       damageable: null as unknown as Damageable,
+      light: null,
     };
+    const bulb = mesh.getObjectByName('lanternBulb');
+    if (bulb) runtime.light = registerLantern(bulb);
 
     runtime.damageable = {
       team: 'neutral',
@@ -463,6 +484,8 @@ export async function createCollapseWall(
 
   return {
     root,
+    damageableOf: (id: string) => pieces.get(id)?.damageable,
+    meshOf: (id: string) => pieces.get(id)?.mesh,
     update(dt: number) {
       for (const piece of pieces.values()) piece.rock.update(dt);
       if (queue.length === 0) return;
@@ -495,6 +518,11 @@ export async function createCollapseWall(
         piece.fallDir[1] = 0;
         piece.alive = true;
         root.add(piece.mesh);
+        if (piece.light) {
+          piece.light.lit = true;
+          const b = piece.mesh.getObjectByName('lanternBulb');
+          if (b) piece.light.bulb = b;
+        }
         piece.rock.settle();
         if (!piece.tracked) {
           piece.tracked = addSeatedCollider(physics, piece.mesh, Layers.PROP);

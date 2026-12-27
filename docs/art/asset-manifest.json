@@ -3988,7 +3988,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Night light fixture beside hub, fort and lab house doors (rendering/nightLanterns.ts). With Lantern_Wall.bin + shared T_Trim_Metal_* textures. Kit: quaternius-fantasy-props."
+    "notes": "Night light fixture: strip hub/fort doors (rendering/nightLanterns.ts) and the lab house front wall beside the door, as a collapse piece (house.support.json lantern_front, restsOn front_door). With Lantern_Wall.bin + shared T_Trim_Metal_* textures. Kit: quaternius-fantasy-props."
   },
   {
     "id": "shipped-lab-cannon-greybox",

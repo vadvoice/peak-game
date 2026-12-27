@@ -1022,6 +1022,16 @@
       "breakProfile": "wood",
       "notes": "Destruction pilot Wall_UnevenBrick_Door_Flat; ~6 sabers @ 28 dmg"
     },
+    "prop-destruction-lantern": {
+      "shape": "box",
+      "halfExtents": [0.2, 0.62, 0.62],
+      "position": [0, 0.62, 0.6],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 40,
+      "breakProfile": "wood",
+      "notes": "Lab house wall lantern (Lantern_Wall.gltf); light hit breaks it, the bulb goes out"
+    },
     "prop-destruction-wall-straight": {
       "shape": "box",
       "halfExtents": [
