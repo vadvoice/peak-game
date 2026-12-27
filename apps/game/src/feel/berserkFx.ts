@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMBAT_TUNING } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import type { MainCharacter } from '../player/mainCharacterController';
 import { heroHidden } from '../player/berserkState';
 import { createBerserkMeter } from '../ui/berserkMeter';
@@ -22,6 +22,8 @@ export type BerserkFxDeps = {
   hero: MainCharacter;
   dust: { burst(ev: { force: 'slam'; x: number; y: number; z: number; power: number }): void };
   addTrauma(amount: number, dirX: number, dirZ: number): void;
+  /** Hit screen kick (composer's hitScreen.kick, 0..1). Optional: the strike still lands without it. */
+  screenKick?: (strength: number) => void;
 };
 
 export type BerserkFx = {
@@ -50,7 +52,7 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
           sampler: { sampleHeight: () => 0 },
         })
       : null;
-  const aura = createBerserkAura({ hero: hero.mesh });
+  const aura = createBerserkAura({ hero: hero.mesh, scene });
   const ritual = createBerserkRitual({ scene, hero });
   const rings = createBerserkStrikeFx(scene);
   const meter = createBerserkMeter(deps.app);
@@ -65,9 +67,10 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
       const yaw = hero.yaw();
       const px = x + Math.sin(yaw) * reachM;
       const pz = z + Math.cos(yaw) * reachM;
-      rings.spawn(px, y, pz, radiusM);
+      rings.spawn(px, y, pz, radiusM, yaw);
       dust.burst({ force: 'slam', x: px, y, z: pz, power: 0.8 });
       deps.addTrauma(tune.strikeTrauma, 0, 1);
+      deps.screenKick?.(CONFIG.visualBerserk.strikeKick);
     },
   }).catch((err: unknown) => {
     console.warn('[berserk] spirit disabled:', err);

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { CONFIG, COMBAT_TUNING } from '@peak/game-config';
 import type { BerserkPhase } from '../player/berserkState';
 import { createBloodFx, type BloodStream } from './berserkBlood';
+import { createGroundFlash, createRitualColumn, type GroundFlash, type RitualColumn } from './berserkGlow';
+import { currentGroundDecals } from './groundDecals';
 
 /**
  * Berserk summon ritual (Q), presentation only. Shares its look with the G kindling ritual
@@ -32,6 +34,7 @@ const SIGIL_COLOR = 0xff4a2a;
 const CORE_COLOR = 0xffb070;
 const BLOOD_COLOR = 0x6e0606;
 const SPLASH_COLOR = 0x8a0a0a;
+const FLASH_COLOR = 0xffb070;
 const FEET_DROP = CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius;
 // Fraction of headM where the spray leaves the body (chest, not the head).
 const CHEST_FRAC = 0.6;
@@ -111,6 +114,11 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
 
   group.add(sigil, embers, core);
 
+  // Light column rising out of the sigil, and a ground flash at the landing (glow pieces in berserkGlow.ts).
+  const column: RitualColumn = createRitualColumn(CORE_COLOR);
+  group.add(column.sprite);
+  const flash: GroundFlash = createGroundFlash(opts.scene, FLASH_COLOR);
+
   // Blood drop: one pooled ellipsoid falling onto the head, then a splash ring on landing.
   const dropGeo = new THREE.SphereGeometry(1, 10, 8);
   const dropMat = new THREE.MeshBasicMaterial({ color: BLOOD_COLOR });
@@ -155,6 +163,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
   };
 
   const hide = (): void => {
+    column.hide();
     group.visible = false;
     drop.visible = false;
     splash.visible = false;
@@ -180,6 +189,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
           hide();
         }
       }
+      flash.update(dt);
       if (!running) {
         blood.update(dt, null);
         return;
@@ -196,10 +206,13 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
       sigil.scale.setScalar(
         tune.sigilRadiusM * THREE.MathUtils.lerp(tune.sigilStartScale, 1, easeOutCubic(p)),
       );
-      sigilMat.opacity = 0.8 * p;
+      // The sigil pulses over the charge (static under reduced motion).
+      const sigilPulse = reduced ? 1 : 0.8 + 0.2 * Math.sin(TAU * CONFIG.visualBerserk.ritualPulseHz * t);
+      sigilMat.opacity = 0.8 * p * sigilPulse;
       setEmbers(p);
       core.scale.setScalar(tune.coreRadiusM * p);
       coreMat.opacity = 0.9 * p;
+      column.update(p, t, reduced);
 
       // Blood drop: falls with gravity-like easing onto the head, then splashes. Hidden under reduced motion.
       const fall = clamp01((t - tune.dropStartSec) / tune.dropFallSec);
@@ -228,6 +241,9 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
       }
       if (!sprayedLanding && t >= landAt) {
         sprayedLanding = true;
+        // Landing: a flash under the spirit's feet and a scorch mark (blood-pool decal pool, scaled up).
+        if (!reduced) flash.trigger(hx, feetY, hz);
+        currentGroundDecals()?.spawn(hx, hz, CONFIG.visualBerserk.scorchScale);
         blood.spray(hx, feetY + tune.headM, hz);
         blood.splats(hx, feetY + GROUND_LIFT_M, hz);
       }
@@ -243,6 +259,8 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
     },
     dispose() {
       blood.dispose();
+      column.dispose();
+      flash.dispose();
       group.removeFromParent();
       drop.removeFromParent();
       splash.removeFromParent();

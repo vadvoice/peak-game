@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import type { ProceduralMotion } from '../feel/proceduralMotion';
+import { moveFx } from '../feel/moveFx';
 
 /**
  * Main-hero tactile locomotion: ramped XZ, reverse pivots, coyote / buffer,
@@ -336,6 +337,7 @@ export function createStylizedLocomotionController(
       vx = x * cfg.airDashSpeed;
       vz = z * cfg.airDashSpeed;
       motion.setAirDashOverlay('burst');
+      moveFx.dashStart();
       _dashDir.set(x, 0, z);
       feedback.onDashStart?.(_dashDir);
       events.push({
@@ -406,11 +408,13 @@ export function createStylizedLocomotionController(
       });
     },
     emitJump(isDoubleJump, events) {
+      moveFx.jump();
       feedback.onJump?.(isDoubleJump);
       events.push({ kind: 'jump', isDoubleJump });
       if (isDoubleJump) motion.impulseDoubleJump();
     },
     emitLand(impactSpeed, events) {
+      moveFx.land(impactSpeed);
       feedback.onLand?.(impactSpeed);
       events.push({ kind: 'land', impactSpeed });
     },

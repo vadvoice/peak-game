@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMBAT_TUNING } from '@peak/game-config';
+import { createAuraHalo, type AuraHalo } from './berserkGlow';
 
 /**
  * Berserk spectral aura: additive fresnel shell over the hero.
@@ -120,7 +121,10 @@ export type BerserkAura = {
   dispose(): void;
 };
 
-export function createBerserkAura(opts: { hero: THREE.Object3D }): BerserkAura {
+const HALO_COLOR = 0xff3040;
+
+/** `scene` hosts the halo sprite (kept out of the hero's transform, so squash never scales it). */
+export function createBerserkAura(opts: { hero: THREE.Object3D; scene?: THREE.Object3D }): BerserkAura {
   const fadeSec = COMBAT_TUNING.berserk.auraFadeSec;
   const reduced =
     typeof window !== 'undefined' &&
@@ -148,6 +152,10 @@ export function createBerserkAura(opts: { hero: THREE.Object3D }): BerserkAura {
 
   let target = 0;
   let fade = 0;
+  let clock = 0;
+  const haloHost = opts.scene ?? opts.hero.parent;
+  // One soft halo sprite behind the body; a single draw. Off under reduced motion (rim tint only).
+  const halo: AuraHalo | null = haloHost && !reduced ? createAuraHalo(haloHost, HALO_COLOR) : null;
 
   const applyVisible = (): void => {
     const on = fade > 0 || target > 0;
@@ -173,12 +181,17 @@ export function createBerserkAura(opts: { hero: THREE.Object3D }): BerserkAura {
         uActive.value = fade;
         uTime.value += dt * AURA_SHIMMER_HZ * Math.PI * 2;
       }
+      clock += dt;
       applyVisible();
+      const p = opts.hero.position;
+      // Hidden hero (the spirit's body during the summon) hides the halo too.
+      halo?.update(p.x, p.y, p.z, opts.hero.visible ? fade : 0, clock, reduced);
     },
     dispose() {
       for (const m of meshes) m.removeFromParent();
       meshes.length = 0;
       material.dispose();
+      halo?.dispose();
     },
   };
 }

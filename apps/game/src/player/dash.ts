@@ -1,6 +1,7 @@
 import { CONFIG } from '@peak/game-config';
 import type { CombatEvents } from '../combat/events';
 import type { OneShotName } from '../units/characterAnimator';
+import { moveFx } from '../feel/moveFx';
 
 export type DashPhase = 'idle' | 'windup' | 'burst' | 'recover';
 
@@ -169,6 +170,7 @@ export function createHeroDash(): HeroDash {
           phase = 'burst';
           phaseElapsed = 0;
           burstElapsed = 0;
+          moveFx.dashStart();
           events.push({
             kind: 'dashStart',
             x: pos.x,
