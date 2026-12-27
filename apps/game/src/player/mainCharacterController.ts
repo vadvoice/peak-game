@@ -489,44 +489,6 @@ export async function createMainCharacter(
     });
   };
 
-  /** Snap to the best hostile ahead. False when none is in the cone. */
-  const pickAimTarget = (
-    hostiles: readonly Damageable[],
-    fromYaw: number,
-  ): Damageable | null => {
-    const t = body.translation();
-    const fx = Math.sin(fromYaw);
-    const fz = Math.cos(fromYaw);
-    let best: Damageable | null = null;
-    let bestDot: number = CONFIG.combat.aimAssistDot;
-    for (const h of hostiles) {
-      if (!h.alive) continue;
-      const p = h.position();
-      const dx = p.x - t.x;
-      const dz = p.z - t.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist > CONFIG.combat.aimAssistRange || dist < 1e-3) continue;
-      const dot = (dx * fx + dz * fz) / dist;
-      if (dot >= bestDot) {
-        bestDot = dot;
-        best = h;
-      }
-    }
-    return best;
-  };
-
-  const yawTo = (target: Damageable): number => {
-    const t = body.translation();
-    const p = target.position();
-    return Math.atan2(p.x - t.x, p.z - t.z);
-  };
-
-  const applyAimAssist = (hostiles: readonly Damageable[]): boolean => {
-    const best = pickAimTarget(hostiles, yaw);
-    if (best) yaw = yawTo(best);
-    return best !== null;
-  };
-
   /** The body eases here during a saber windup; the strike then holds its line. */
   let swingYaw = 0;
 
@@ -545,9 +507,8 @@ export async function createMainCharacter(
 
   const commitSwing = (
     began: HeroMeleeCommit,
-    hostiles: readonly Damageable[],
     events: CombatEvents,
-    /** World yaw of the held stick; an opener swings that way. */
+    /** World yaw of the held stick; an opener swings that way. Null: keep the hero's current line. */
     stickYaw: number | null,
   ): void => {
     if (began.kind === 'link') {
@@ -555,22 +516,6 @@ export async function createMainCharacter(
       return;
     }
     swingYaw = (began.fromChain ? null : stickYaw) ?? yaw;
-    const aimed = pickAimTarget(hostiles, swingYaw);
-    if (aimed) {
-      swingYaw = yawTo(aimed);
-      // Long props report their centre, not their near face: no slide for those.
-      if (!aimed.smashBounds) {
-        const t = body.translation();
-        const p = aimed.position();
-        const gap =
-          Math.hypot(p.x - t.x, p.z - t.z) -
-          CONFIG.combat.strikeStandoffM -
-          began.step.stepDistanceM;
-        melee.closeGap(
-          Math.min(CONFIG.combat.strikeGapCloseM, Math.max(0, gap)),
-        );
-      }
-    }
     if (melee.usesCombo()) {
       combo.playBeat(began.clip, {
         timeScaleStart: began.timeScale,
@@ -1014,7 +959,7 @@ export async function createMainCharacter(
           stickNow.x,
           stickNow.z,
         );
-        if (began) commitSwing(began, hostiles, events, stickYaw);
+        if (began) commitSwing(began, events, stickYaw);
       };
 
       if (input.consumeShove() && !dash.active() && !berserkPlanting) {
@@ -1044,7 +989,7 @@ export async function createMainCharacter(
           stickNow.x,
           stickNow.z,
         );
-        if (began) commitSwing(began, hostiles, events, stickYaw);
+        if (began) commitSwing(began, events, stickYaw);
       }
 
       const meleeTick = melee.tick(dt, events);
@@ -1081,7 +1026,7 @@ export async function createMainCharacter(
       if (meleeTick.linkBegin) {
         commitLink(meleeTick.linkBegin);
       } else if (meleeTick.beatBegin) {
-        commitSwing(meleeTick.beatBegin, hostiles, events, stickYaw);
+        commitSwing(meleeTick.beatBegin, events, stickYaw);
       } else if (meleeTick.enteredSettle) {
         melee.startSettle();
         combo.playSettle(CONFIG.combat.meleeCycle.finisherSettleClip);
@@ -1096,7 +1041,7 @@ export async function createMainCharacter(
             stickNow.x,
             stickNow.z,
           );
-          if (began) commitSwing(began, hostiles, events, stickYaw);
+          if (began) commitSwing(began, events, stickYaw);
         }
       }
 
@@ -1244,19 +1189,17 @@ export async function createMainCharacter(
             .set(0, 0, 0)
             .addScaledVector(forward, -stickNow.z)
             .addScaledVector(right, stickNow.x);
-          const steering = moveDir.lengthSq() > 1e-6;
-          if (steering || !applyAimAssist(hostiles)) {
-            if (!steering) moveDir.copy(forward);
-            easeYawToward(
-              Math.atan2(moveDir.x, moveDir.z),
-              dt,
-              COMBAT_TUNING.turnRate,
-            );
-          }
+          if (moveDir.lengthSq() <= 1e-6) moveDir.copy(forward);
+          easeYawToward(
+            Math.atan2(moveDir.x, moveDir.z),
+            dt,
+            COMBAT_TUNING.turnRate,
+          );
         }
       } else if (melee.linking()) {
-        applyAimAssist(hostiles);
+        // A combo link keeps the line it was given: no turning at all.
       } else if (melee.phase() === 'windup') {
+        // The swing holds the line it began on (held stick, else the current facing).
         easeYawToward(swingYaw, dt, COMBAT_TUNING.turnRate);
       } else if (!melee.locksYaw()) {
         easeYawToward(

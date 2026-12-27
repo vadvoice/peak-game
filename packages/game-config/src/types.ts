@@ -128,7 +128,7 @@ export type CameraConfig = {
   orbitSensitivity: number;
   zoomSensitivity: number;
   followLerp: number;
-  /** Soft yaw recenter behind character when moving without orbit. */
+  /** Soft yaw recenter behind the hero while movement is held (no mouse orbit). */
   recenterLerp: number;
   collisionRadius: number;
   collisionPadding: number;
@@ -481,14 +481,6 @@ export type CombatConfig = {
   archerSteps: readonly RangedCycleStep[];
   mageSteps: readonly RangedCycleStep[];
   squadRoles: Record<SquadRole, SquadRoleCombat>;
-  /** Aim assist (no move input): min facing·toward-target to snap onto a foe. */
-  aimAssistDot: number;
-  /** Aim assist search range (m). */
-  aimAssistRange: number;
-  /** Longest extra slide a saber windup adds to reach its target (m). */
-  strikeGapCloseM: number;
-  /** Centre distance that slide aims for (m). */
-  strikeStandoffM: number;
   /** Max |ΔY| between attacker and target for any melee hit (m). */
   meleeMaxDy: number;
   /** Ally saber tick damage (Follow / Hold / Charge). */

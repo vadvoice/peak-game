@@ -103,8 +103,6 @@ export type HeroMelee = {
   /** Drop recover after locoCancelAt so WASD / dash can take over. */
   interruptRecover: () => boolean;
   startSettle: () => void;
-  /** Extra slide spread over the rest of this windup, to reach an aimed target. */
-  closeGap: (metres: number) => void;
   /** Plant brake then strike step. Facing is unit XZ. */
   displacement: (
     dt: number,
@@ -185,9 +183,6 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
   let brakeX = 0;
   let brakeZ = 0;
   let activeElapsed = 0;
-  let gapM = 0;
-  /** Windup time spent planting before the gap slide may start. */
-  let plantedFromSec = 0;
   let swingScale = 1;
   let missArmed = false;
   let activeStep: MeleeCycleStep | null = null;
@@ -389,11 +384,9 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
     activeStep = step;
     cycleResetTimer = 0;
     plantLeft = fromChain ? 0 : cycle.plantMs / 1000;
-    plantedFromSec = plantLeft;
     brakeX = fromChain ? 0 : nextBrakeX;
     brakeZ = fromChain ? 0 : nextBrakeZ;
     activeElapsed = 0;
-    gapM = 0;
     swingScale = scale;
     missArmed = true;
     clipProgress = 0;
@@ -681,9 +674,6 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
       activeStep = null;
       stringLive = false;
     },
-    closeGap(metres) {
-      gapM = metres;
-    },
     displacement(dt, facingX, facingZ) {
       if (linking && liveLink) {
         const window = linkDuration;
@@ -725,22 +715,6 @@ export function createHeroMelee(isHeavy: () => boolean): HeroMelee {
           x: vx * dt,
           z: vz * dt,
           speed: Math.hypot(vx, vz),
-        };
-      }
-      if (phase === 'windup' && gapM > 0) {
-        const windupSec = (activeStep!.windupMs / 1000) * swingScale;
-        const from = plantedFromSec;
-        const segment = strikeStepSegment(
-          Math.max(0, clock.elapsed() - from - dt),
-          dt,
-          windupSec - from,
-          gapM,
-          cycle.stepEaseK,
-        );
-        return {
-          x: facingX * segment,
-          z: facingZ * segment,
-          speed: segment / Math.max(dt, 1e-5),
         };
       }
       if (phase === 'active') {

@@ -61,7 +61,7 @@ Every hero swing is a committed verb:
 1. Ease WASD speed to 0 over `meleeCycle.plantMs` **80** on the opener from idle. Chain / link commits do not re-plant.
 2. Hero 1H `combo.playBeat` from `t=0` through `clipRecoverAt`. Links use `combo.playLink` (truncated `Dodge_*`, timeScale ~1). 2H still `playFull`.
 3. On the active window, ease-out facing × `stepDistanceM` plus right × `stepLateralM` (`stepEaseK` **1.8**). Clamp so the step stays inside `saberRange` **2.2 m**. Links shuffle **0.36 m**.
-4. Hold yaw on the damage beat. The link may aim-assist. Shared clock: `createStrikeClock` — windup → active cone sweep → recover. `claimHit` once per target. The director owns the link idle gap; allies keep the shared clock.
+4. Hold yaw on the damage beat. A link keeps its line (no aim-assist). Shared clock: `createStrikeClock` — windup → active cone sweep → recover. `claimHit` once per target. The director owns the link idle gap; allies keep the shared clock.
 
 Pool / 2H `clipTimeScale` lands `clipStrikeAt` at the end of `windupMs`. Hero `hero1hSteps` uses the combo envelope; `validate.ts` checks the envelope lands `clipStrikeAt` at `windupMs` (tolerance **0.02 s**). Also locked: `windupMs` **200–450**, `clipTimeScale` ≤ **3**, pool length ≥ 2, default spine `sliceH → spinning2h → jumpChop`.
 

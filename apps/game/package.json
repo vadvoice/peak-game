@@ -17,6 +17,7 @@
     "check-kick-props": "node scripts/check-kick-props.mjs",
     "check-chaos": "node scripts/check-chaos.mjs",
     "check-chips": "node scripts/check-chips.mjs",
+    "check-camera": "node scripts/check-camera.mjs",
     "check-rock": "node scripts/check-rock.mjs",
     "check-dust": "node scripts/check-dust.mjs",
     "check-dust-pool": "node scripts/check-dust-pool.mjs",

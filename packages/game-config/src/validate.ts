@@ -771,14 +771,8 @@ export function assertGameConfig(config: GameConfig): void {
       }
     }
   }
-  if (!(combat.aimAssistDot >= -1 && combat.aimAssistDot <= 1)) {
-    fail('combat.aimAssistDot must be in -1..1');
-  }
-  if (!(combat.aimAssistRange > 0 && combat.meleeMaxDy > 0)) {
-    fail('combat aimAssistRange/meleeMaxDy must be > 0');
-  }
-  if (!(combat.strikeGapCloseM >= 0 && combat.strikeStandoffM > 0 && combat.strikeStandoffM < combat.saberRange)) {
-    fail('combat strikeGapCloseM must be >= 0 and strikeStandoffM inside saberRange');
+  if (!(combat.meleeMaxDy > 0)) {
+    fail('combat meleeMaxDy must be > 0');
   }
   if (!(combat.allyPlantMs >= 40 && combat.allyPlantMs <= 150)) {
     fail('combat.allyPlantMs must be in 40..150');

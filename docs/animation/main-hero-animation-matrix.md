@@ -87,7 +87,7 @@ Feedback scales with `hit.weight` (`COMBAT_TUNING.juice.weights`):
 | medium | `spinKick`, `launcher`, `airSpinKick` | `spinning2h`, `chop`, `kick`; 2H `stab2h`, `spinning2h`, `slice2h` |
 | heavy | `butterflyKick`, `airSlam` | `jumpChop`; 2H `chop2h`, `spin2h` |
 
-A saber opener turns toward the held stick, then aim-assists. If the target is out of blade reach, the windup slides in (`CONFIG.combat.strikeGapCloseM`, `strikeStandoffM`).
+A saber opener turns toward the held stick (else the hero's current line). No auto-aim and no gap slide: the swing goes where the hero faces, and a target off that line can be missed.
 
 The trail follows whatever the clip swings: the right foot on kick clips, the weapon on `hopakSweep` and `airSlam`.
 
