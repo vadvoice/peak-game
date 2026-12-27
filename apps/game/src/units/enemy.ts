@@ -39,6 +39,8 @@ import {
   type CharacterClips,
 } from './characterAnimator';
 import { attachCharacterVisual } from '../feel/proceduralMotion';
+import { currentGroundDecals } from '../feel/groundDecals';
+import { currentHordeFx } from '../feel/hordeFx';
 import { HitRecoil } from '../feel/hitRecoil';
 import { applyWarmRim } from '../rendering/warmRim';
 import {
@@ -573,6 +575,20 @@ export async function createEnemy(
     return true;
   };
 
+  /** Visual only: the red lunge streak is on while this hostile's strike steps forward. */
+  let lunging = false;
+  const endLunge = (): void => {
+    if (!lunging) return;
+    lunging = false;
+    currentHordeFx()?.lunge(id, 0, 0, 0, 0, 0, false);
+  };
+
+  /** Visual only: exclamation marker at the moment duty turns to alert. */
+  const noticed = (): void => {
+    const p = body.translation();
+    currentHordeFx()?.alert(p.x, p.y - capsuleHeight / 2, p.z);
+  };
+
   const killEnemy = (hit: MeleeHit): void => {
     alive = false;
     recycled = false;
@@ -589,6 +605,10 @@ export async function createEnemy(
     stallLeft = 0;
     body.setGravityScale(1, true);
     const fling = COMBAT_TUNING.death;
+    const deathPos = body.translation();
+    currentGroundDecals()?.spawn(deathPos.x, deathPos.z);
+    endLunge();
+    currentHordeFx()?.death(deathPos.x, deathPos.y - capsuleHeight / 2, deathPos.z, hit.dirX, hit.dirZ);
     queueLaunch(
       hit.dirX * fling.knockback,
       Math.max(fling.launchVy, hit.reaction?.launchVy ?? 0),
@@ -685,6 +705,7 @@ export async function createEnemy(
       if (hit.stagger || brain.phase === 'windup') {
         setBlocking(false);
         cancelHostileMelee(meleeHost);
+        endLunge();
         releaseToken();
         tell = 0;
         brain.phase = 'stagger';
@@ -712,6 +733,7 @@ export async function createEnemy(
       ) {
         setBlocking(false);
         if (brain.phase === 'duty' || brain.phase === 'alert') {
+          if (brain.phase === 'duty') noticed();
           brain.phase = 'alert';
           brain.timer = CONFIG.enemy.duty.alertLingerSec;
         } else {
@@ -799,6 +821,7 @@ export async function createEnemy(
 
       if (brain.phase === 'stagger') {
         setBlocking(false);
+        endLunge();
         flushLaunch();
         kickUpDust(dt, events);
         if (!launched) setLinvelXZ(0, 0);
@@ -837,11 +860,14 @@ export async function createEnemy(
         if (tick.stepM > 0 && dt > 1e-4) {
           const fx = Math.sin(yaw);
           const fz = Math.cos(yaw);
+          lunging = true;
+          currentHordeFx()?.lunge(id, t.x, t.y - capsuleHeight / 2, t.z, fx, fz, true);
           chaseVx = (fx * tick.stepM) / dt;
           chaseVz = (fz * tick.stepM) / dt;
           setLinvelXZ(chaseVx, chaseVz);
           horizontalSpeed = Math.hypot(chaseVx, chaseVz);
         } else {
+          endLunge();
           chaseVx = 0;
           chaseVz = 0;
           setLinvelXZ(0, 0);
@@ -863,6 +889,7 @@ export async function createEnemy(
         return;
       }
 
+      endLunge();
       const peaceDeps = {
         dt,
         x: t.x,
@@ -880,6 +907,7 @@ export async function createEnemy(
         setBlocking,
         horizontalSpeedOut: { value: horizontalSpeed },
         emitHostileAlert: () => {
+          noticed();
           const p = body.translation();
           events.push({
             kind: 'hostileAlert',
@@ -1026,6 +1054,7 @@ export async function createEnemy(
       brain.phase = 'duty';
       brain.timer = 0;
       brain.focus = null;
+      endLunge();
       stuckSec = 0;
       stuckPrevX = brain.homeX;
       stuckPrevZ = brain.homeZ;
@@ -1048,6 +1077,7 @@ export async function createEnemy(
       resetCorpseVisuals();
       clearLaunch();
       collider.setCollisionGroups(LIVE_GROUPS);
+      endLunge();
       invulnLeft = COMBAT_TUNING.enemyRespawnInvulnSec;
       cancelHostileMelee(meleeHost);
       tell = 0;
@@ -1101,6 +1131,10 @@ export async function createEnemiesAt(
       }
       const o = other.position();
       if (Math.hypot(o.x - p.x, o.z - p.z) <= r) {
+        if (other.brain.phase === 'duty') {
+          const feetOff = CONFIG.enemy.capsuleHalfHeight + CONFIG.enemy.capsuleRadius;
+          currentHordeFx()?.alert(o.x, o.y - feetOff, o.z);
+        }
         wakeHostileToAlert(other.brain);
       }
     }

@@ -25,6 +25,7 @@ import {
   playWindupCue,
 } from '../audio/sfx';
 import type { FollowCamera } from '../camera/followCamera';
+import type { HitScreen } from '../rendering/hitScreen';
 import type { CombatEvent } from '../combat/events';
 import type { MainCharacter } from '../player/mainCharacterController';
 import type { ActionBar } from '../ui/actionBar';
@@ -33,9 +34,12 @@ import type { CombatTextSystem } from '../ui/CombatTextSystem';
 import type { DeathOverlay } from '../ui/deathOverlay';
 import type { HpHud } from '../ui/hpHud';
 import type { HurtVignette } from '../ui/hurtVignette';
+import type { BladeSmear } from './bladeSmear';
 import type { CombatJuice } from './CombatJuice';
 import type { DustPool } from './dustPool';
 import type { JuiceSystem } from './juice';
+import type { SlashArc } from './slashArc';
+import { currentHordeFx } from './hordeFx';
 
 type StruckEvent = Extract<CombatEvent, { kind: 'hit' | 'kill' }>;
 
@@ -51,6 +55,12 @@ export type CombatFeedbackDeps = {
   deathOverlay: DeathOverlay;
   /** The destruction lab has no floating numbers. */
   combatText?: CombatTextSystem;
+  /** Screen kick on the hero's heavy blows and kills (from createComposer). */
+  hitScreen?: Pick<HitScreen, 'kick'>;
+  /** Hero saber arcs and step sparks (feel/slashArc). */
+  slashArc?: SlashArc;
+  /** Finisher emphasis on the hero blade smear. */
+  bladeSmear?: Pick<BladeSmear, 'setEmphasis'>;
 };
 
 export type CombatFeedback = {
@@ -76,6 +86,7 @@ function traumaFromAmp(amp: number): number {
  */
 export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
   const { hero, juice, combatJuice, follow, dust, hpHud } = deps;
+  const finisherId = CONFIG.combat.meleeCycle.comboGraph.finisher;
   let footCooldown = 0;
 
   const showNumber = (ev: StruckEvent): void => {
@@ -107,6 +118,13 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     // Practice dummies are neutral too, but only characters report damage.
     const prop = ev.target.team === 'neutral' && ev.amount === undefined;
     if (fromHero) hpHud.noteHeroHit?.(ev.target);
+    const finisher = fromHero && !prop && hero.meleeStepId() === finisherId;
+    if (fromHero && (ev.kind === 'kill' || finisher)) {
+      deps.hitScreen?.kick(
+        ev.kind === 'kill' ? 1 : CONFIG.visualMelee.finisher.kickStrength,
+      );
+    }
+    if (fromHero && !prop) heroHitFx(ev, finisher);
     showNumber(ev);
     if (ev.weight && !prop) {
       combatJuice.strike(ev, hero);
@@ -132,6 +150,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         playerInvolved: fromHero || allyDowned,
         weight: ev.weight,
       });
+      if (allyDowned) currentHordeFx()?.allyDown(ev.x, ev.y, ev.z);
       if (fromHero) {
         follow.addTrauma(
           ev.weight
@@ -148,6 +167,29 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     strikeSound(ev, prop);
   };
 
+  /** Step-weighted ground puff and sparks for a hero blow on a character. */
+  const heroHitFx = (ev: StruckEvent, finisher: boolean): void => {
+    const vm = CONFIG.visualMelee;
+    const w = ev.weight ?? 'light';
+    dust.burst({
+      force: 'thud',
+      x: ev.x,
+      y: ev.y - 0.5,
+      z: ev.z,
+      dirX: ev.dirX,
+      dirZ: ev.dirZ,
+      power: finisher ? vm.puffPower.finisher : vm.puffPower[w],
+    });
+    deps.slashArc?.sparks(
+      ev.x,
+      ev.y,
+      ev.z,
+      ev.dirX,
+      ev.dirZ,
+      finisher ? vm.sparks.finisher : vm.sparks[w],
+    );
+  };
+
   /** 1 at the hero, 0 where a thud no longer reaches the camera. */
   const nearness = (at: { x: number; z: number }): number => {
     const p = hero.position();
@@ -158,9 +200,17 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
   return {
     update(dt) {
       footCooldown = Math.max(0, footCooldown - dt);
+      const blade = hero.weaponBlade();
+      deps.slashArc?.update(dt, blade);
+      deps.bladeSmear?.setEmphasis(hero.meleeStepId() === finisherId ? 1 : 0);
     },
     handle(ev) {
       switch (ev.kind) {
+        case 'slashActive':
+          if (ev.source === 'mainCharacter') {
+            deps.slashArc?.play(hero.meleeStepId(), hero.weaponBlade());
+          }
+          break;
         case 'swing':
           if (ev.source === 'enemy' && ev.hostileArchetype) {
             playHostileSwingWhoosh(ev.hostileArchetype);
