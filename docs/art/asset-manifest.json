@@ -3977,6 +3977,20 @@
     "notes": "House lab interior (Triple candle stick). With CandleStick_Triple.bin + shared T_Trim_* textures. Kit: quaternius-fantasy-props."
   },
   {
+    "id": "shipped-lantern-wall",
+    "path": "apps/game/public/models/props/Lantern_Wall.gltf",
+    "role": "environment-prop-night-fixture",
+    "source": {
+      "kind": "third_party",
+      "name": "Quaternius Fantasy Props \u2014 Lantern_Wall",
+      "url": "https://quaternius.itch.io/fantasy-props-megakit",
+      "author": "Quaternius"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Night light fixture beside hub, fort and lab house doors (rendering/nightLanterns.ts). With Lantern_Wall.bin + shared T_Trim_Metal_* textures. Kit: quaternius-fantasy-props."
+  },
+  {
     "id": "shipped-lab-cannon-greybox",
     "path": "apps/game/src/lab/destruction/cannonModel.ts",
     "role": "greybox-prop",

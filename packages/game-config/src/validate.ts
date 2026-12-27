@@ -1708,6 +1708,12 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(visualPass.contactShadowMax >= 1 && visualPass.contactShadowMax <= 256)) fail('visualPass.contactShadowMax must be in [1, 256]');
   if (!(visualPass.lightPoolOpacity >= 0 && visualPass.lightPoolOpacity <= 1)) fail('visualPass.lightPoolOpacity must be in [0, 1]');
   if (!(visualPass.lightPoolRadiusM > 0)) fail('visualPass.lightPoolRadiusM must be > 0');
+  if (!(visualPass.nightDoorGlowOpacity >= 0 && visualPass.nightDoorGlowOpacity <= 1)) fail('visualPass.nightDoorGlowOpacity must be in [0, 1]');
+  if (!(visualPass.nightDoorGlowRadiusM > 0)) fail('visualPass.nightDoorGlowRadiusM must be > 0');
+  if (!(visualPass.fireBoostDay >= 0 && visualPass.fireBoostNight >= 0)) fail('visualPass.fireBoost* must be >= 0');
+  if (!(visualPass.nightPoolMul >= 0)) fail('visualPass.nightPoolMul must be >= 0');
+  if (!(visualPass.lanternHeightM > 0 && visualPass.lanternBulbRadiusM > 0)) fail('visualPass.lantern sizes must be > 0');
+  if (!(visualPass.lanternBulbIntensity >= 0)) fail('visualPass.lanternBulbIntensity must be >= 0');
   if (!(visualPass.hitChromaPx >= 0 && visualPass.hitChromaPx <= 20)) fail('visualPass.hitChromaPx must be in [0, 20]');
   if (!(visualPass.hitShockwave >= 0 && visualPass.hitShockwave <= 0.2)) fail('visualPass.hitShockwave must be in [0, 0.2]');
   if (!(visualPass.hitVignette >= 0 && visualPass.hitVignette <= 1)) fail('visualPass.hitVignette must be in [0, 1]');

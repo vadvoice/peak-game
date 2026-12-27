@@ -14,6 +14,7 @@ import type {
 } from './destructibles';
 import { FORT_SMOKE_SOURCES } from '../villages/fortYard';
 import { addRiverWater } from './riverWater';
+import { createNightLanterns, type LanternSpot, type NightLanterns } from '../rendering/nightLanterns';
 import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
@@ -32,6 +33,7 @@ export type DressChunkResult = {
   destructibles: DestructibleProp[];
   smoke: ChimneySmoke;
   pinpricks: OrangePinpricks;
+  lanterns: NightLanterns;
 };
 
 /**
@@ -77,5 +79,18 @@ export async function dressChunk(
   const smoke = createChimneySmoke(scene, smokeSources);
   const pinpricks = createOrangePinpricks(scene, smokeSources);
 
-  return { destructibles, smoke, pinpricks };
+  // Lantern stands in front of each house door (+z local, rotated by the house yaw).
+  const doorOff = CONFIG.visualPass.lanternDoorOffsetM;
+  const houses = [
+    ...CONFIG.hub.houses,
+    ...CONFIG.fort.buildings.filter((b) => b.kind === 'house'),
+  ];
+  const lanternSpots: LanternSpot[] = houses.map(({ x, z, rotY }) => {
+    const lx = x + Math.sin(rotY) * doorOff;
+    const lz = z + Math.cos(rotY) * doorOff;
+    return { x: lx, y: sampler.sampleHeight(lx, lz), z: lz, rotY };
+  });
+  const lanterns = await createNightLanterns(scene, lanternSpots);
+
+  return { destructibles, smoke, pinpricks, lanterns };
 }

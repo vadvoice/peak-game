@@ -384,8 +384,10 @@ function warmLogMaterials(root: THREE.Object3D): void {
   });
 }
 
-function dayFireBoost(): number {
-  return getTimeOfDay() === 'day' ? 1.22 : 1;
+/** Flame and ember boost; night is stronger so the fire carries the dark. */
+function fireBoost(): number {
+  const v = CONFIG.visualPass;
+  return getTimeOfDay() === 'day' ? v.fireBoostDay : v.fireBoostNight;
 }
 
 /**
@@ -486,15 +488,16 @@ export async function createCampfire(
   root.add(glow);
 
   // Warm light pool on the ground: a wider, fainter disc than the glow (no extra light, no shadow).
+  const poolMat = new THREE.MeshBasicMaterial({
+    color: 0xffa050,
+    transparent: true,
+    opacity: CONFIG.visualPass.lightPoolOpacity,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
   const pool = new THREE.Mesh(
     new THREE.CircleGeometry(CONFIG.visualPass.lightPoolRadiusM, 28),
-    new THREE.MeshBasicMaterial({
-      color: 0xffa050,
-      transparent: true,
-      opacity: CONFIG.visualPass.lightPoolOpacity,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
+    poolMat,
   );
   pool.name = 'campfireLightPool';
   pool.rotation.x = -Math.PI / 2;
@@ -545,7 +548,12 @@ export async function createCampfire(
     update(dt) {
       age += dt;
       const flicker = 1 + 0.08 * Math.sin(age * 11.3) + 0.05 * Math.sin(age * 19.7);
-      const boost = dayFireBoost();
+      const boost = fireBoost();
+      const night = getTimeOfDay() === 'night';
+      poolMat.opacity =
+        CONFIG.visualPass.lightPoolOpacity *
+        (night ? CONFIG.visualPass.nightPoolMul : 1) *
+        (0.92 + 0.08 * flicker);
       flame.scale.set(flicker, 0.94 + 0.1 * Math.sin(age * 8.1), flicker);
       flameRig.outer.emissiveIntensity = 2.8 * boost * flicker;
       flameRig.core.emissiveIntensity = 3.6 * boost * flicker;

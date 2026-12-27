@@ -2,6 +2,7 @@ import { CONFIG } from '@peak/game-config';
 import type * as THREE from 'three';
 import type { PhysicsWorld } from '../physics/world';
 import type { OrangePinpricks } from '../rendering/pinpricks';
+import type { NightLanterns } from '../rendering/nightLanterns';
 import type { ChimneySmoke } from './chimneySmoke';
 import { createChunkCoordinator } from './chunkCoordinator';
 import type { DebrisPool } from './debrisPool';
@@ -31,6 +32,7 @@ export type ComposeStripResult = {
   destructibles: DestructibleProp[];
   smoke: ChimneySmoke;
   pinpricks: OrangePinpricks;
+  lanterns: NightLanterns;
   nearCover: NearCover;
 };
 
@@ -91,6 +93,7 @@ export async function composeStrip(
     destructibles: dressed.destructibles,
     smoke: dressed.smoke,
     pinpricks: dressed.pinpricks,
+    lanterns: dressed.lanterns,
     nearCover,
   };
 }

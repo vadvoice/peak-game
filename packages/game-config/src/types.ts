@@ -1055,6 +1055,27 @@ export type VisualPassConfig = {
   contactShadowMax: number;
   lightPoolOpacity: number;
   lightPoolRadiusM: number;
+  /** Night-only door glow pools at house and fort doors (0–1). */
+  nightDoorGlowOpacity: number;
+  /** Radius (m) of each night door glow pool. */
+  nightDoorGlowRadiusM: number;
+  /** Campfire flame/ember boost by day (multiplies emissive). */
+  fireBoostDay: number;
+  /** Campfire flame/ember boost at night. */
+  fireBoostNight: number;
+  /** Campfire ground pool opacity multiplier at night. */
+  nightPoolMul: number;
+  /** Lantern model height (m). */
+  lanternHeightM: number;
+  /** Lantern bulb radius (m). */
+  lanternBulbRadiusM: number;
+  /** Lantern bulb emissive intensity at night. */
+  lanternBulbIntensity: number;
+  /** Lantern distance in front of a hub or fort house door (m). */
+  lanternDoorOffsetM: number;
+  /** Lab house lantern position in house space (m); front is +z. */
+  labLanternX: number;
+  labLanternZ: number;
   /** Hit screen pass: max chromatic split in px at full strength. */
   hitChromaPx: number;
   /** Hit screen pass: radial shockwave strength (UV units) at full strength. */

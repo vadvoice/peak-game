@@ -194,6 +194,7 @@ async function boot(): Promise<void> {
   const destructibles: DestructibleProp[] = strip.destructibles;
   const chimneySmoke = strip.smoke;
   const pinpricks = strip.pinpricks;
+  const lanterns = strip.lanterns;
   shell.setPhase('criticalWorld', 0.45);
 
   const hireHub = await createHireHub(
@@ -1006,6 +1007,7 @@ async function boot(): Promise<void> {
     moveFxHandle.update(dt, mainCharacter.position(), mainCharacter.locoFeel().grounded);
     chimneySmoke.update(dt);
     pinpricks.update(dt);
+    lanterns.update();
     campfire.update(dt);
     projectiles.update(dt);
     vignette.update(dt);

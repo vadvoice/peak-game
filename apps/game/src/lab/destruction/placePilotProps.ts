@@ -40,6 +40,7 @@ import {
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
 import type { LabPoint, LabSceneConfig } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
+import { createNightLanterns } from '../../rendering/nightLanterns';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
@@ -156,8 +157,21 @@ export async function placePilotProps(
     return out;
   };
 
+  // Lantern beside each lab house door; house origin is at the layout point, front is +z.
+  const v = CONFIG.visualPass;
+  const lanterns = await createNightLanterns(
+    scene,
+    layout.houses.map((at) => ({
+      x: at.x + v.labLanternX,
+      y: 0,
+      z: at.z + v.labLanternZ,
+      rotY: 0,
+    })),
+  );
+
   return {
     update(dt, viewerX, viewerZ) {
+      lanterns.update();
       for (const fuse of fuses) fuse.sec -= dt;
       while (fuses.length > 0 && fuses[0]!.sec <= 0) {
         const { x, z } = fuses.shift()!;

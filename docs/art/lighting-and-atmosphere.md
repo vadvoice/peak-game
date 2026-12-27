@@ -31,6 +31,7 @@
 7. **God light** — corona + Exp2 haze + amber motes + soft world shaft quads + depth-masked screen streaks. **Off:** radial luma/depth **blur** god rays (banding + silhouette smear on KayKit).
 8. **Day/night (dev)** — `N` cycles `CONFIG.lights.tod.day|night` via `applyTimeOfDay` (re-bakes sky PMREM, fog, grade; zeros shafts/streaks/motes at night). Boot = day (golden hour). Night hides Sky sun disc / corona and shows a cool moon sphere on the key.
 9. **River** — `MeshPhysicalMaterial` Fresnel via clearcoat + env; no custom water GLSL.
+10. **Light fixtures** — a lamp shows warmth with emissive + ground pool, never a realtime light. Night-only pieces (bulb, pool) toggle with `getTimeOfDay()`. Lanterns use `rendering/nightLanterns.ts` (`visualPass.lantern*`, `nightDoorGlow*`). Fires stay the strongest source at night: `visualPass.fireBoostNight` and `nightPoolMul`. To add a fixture to a home, give it a door spot and call `createNightLanterns`.
 
 ## CONFIG map
 
