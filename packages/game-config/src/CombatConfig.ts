@@ -138,6 +138,8 @@ export interface ComboMove {
   strikeEnd: number;
   /** Mixer time scale per phase. */
   timeScale: { windup: number; strike: number; recovery: number };
+  /** Blend-in length (s) into this move. Unset = `COMBAT_TUNING.blendSec`. See animation-principles "Combo blend rules". */
+  fadeSec?: number;
   /** Metres travelled between `anticipationEnd` and `strikeEnd`. */
   lungeM: number;
   /** Omit on evasive moves. */
@@ -509,6 +511,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
     timeScale: { windup: 2.2, strike: 2.4, recovery: 1.7 },
+    fadeSec: 0.06,
     lungeM: 0.7,
     next: 'hopakSweep',
     hit: {
@@ -531,6 +534,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.1,
     strikeEnd: 0.55,
     timeScale: { windup: 1.4, strike: 2.2, recovery: 2.4 },
+    fadeSec: 0.10,
     lungeM: 1,
     next: 'spinKick',
     hit: {
@@ -553,6 +557,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
     timeScale: { windup: 2, strike: 2.4, recovery: 1.7 },
+    fadeSec: 0.10,
     lungeM: 1.3,
     next: 'butterflyKick',
     hit: {
@@ -576,6 +581,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.52,
     timeScale: { windup: 1.7, strike: 1.9, recovery: 1.5 },
+    fadeSec: 0.10,
     lungeM: 1.7,
     hit: {
       weight: 'heavy',
@@ -601,6 +607,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.44,
     timeScale: { windup: 1.8, strike: 2.6, recovery: 1.4 },
+    fadeSec: 0.06,
     lungeM: 0.3,
     next: 'saberSpin',
     hit: {
@@ -623,6 +630,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.1,
     strikeEnd: 0.5,
     timeScale: { windup: 1.4, strike: 2.2, recovery: 2 },
+    fadeSec: 0.10,
     lungeM: 0.4,
     next: 'saberChop',
     hit: {
@@ -645,6 +653,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
     timeScale: { windup: 1.2, strike: 2.4, recovery: 1.6 },
+    fadeSec: 0.10,
     lungeM: 0.5,
     hit: {
       weight: 'heavy',
@@ -666,6 +675,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.44,
     timeScale: { windup: 1.6, strike: 2.2, recovery: 1.4 },
+    fadeSec: 0.06,
     lungeM: 0.4,
     next: 'axeSpin',
     hit: {
@@ -688,6 +698,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.15,
     strikeEnd: 0.5,
     timeScale: { windup: 1.4, strike: 2, recovery: 1.8 },
+    fadeSec: 0.10,
     lungeM: 0.4,
     next: 'axeChop',
     hit: {
@@ -710,6 +721,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
     timeScale: { windup: 1.2, strike: 2.4, recovery: 1.6 },
+    fadeSec: 0.10,
     lungeM: 0.5,
     hit: {
       weight: 'heavy',
@@ -776,6 +788,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.28,
     strikeEnd: 0.5,
     timeScale: { windup: 2, strike: 1.8, recovery: 1.6 },
+    fadeSec: 0.10,
     lungeM: 0.4,
     launchesAirborne: true,
     next: 'airKick',
@@ -801,6 +814,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
     timeScale: { windup: 2.4, strike: 2.4, recovery: 1.8 },
+    fadeSec: 0.06,
     lungeM: 0.7,
     next: 'airSpinKick',
     hit: {
@@ -824,6 +838,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.3,
     strikeEnd: 0.5,
     timeScale: { windup: 2, strike: 2.2, recovery: 1.8 },
+    fadeSec: 0.10,
     lungeM: 0.9,
     next: 'airSlam',
     hit: {
@@ -848,6 +863,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.37,
     strikeEnd: 0.53,
     timeScale: { windup: 1.6, strike: 2.4, recovery: 1.4 },
+    fadeSec: 0.10,
     lungeM: 0.5,
     slam: true,
     hit: {
@@ -871,6 +887,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     anticipationEnd: 0.08,
     strikeEnd: 0.52,
     timeScale: { windup: 1.2, strike: 0.9, recovery: 1.5 },
+    fadeSec: 0.06,
     lungeM: 3.4,
     invulnerableUntil: 0.5,
     /** Axis and sign follow the dodge direction at runtime. */

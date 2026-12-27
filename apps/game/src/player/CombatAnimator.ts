@@ -175,8 +175,8 @@ export function createCombatAnimator(
     animator.crossFadeFull(clip, {
       startAt: move.startAt,
       timeScale: speedAt(next, move, 0),
-      fadeIn: COMBAT_TUNING.blendSec,
-      fadeSec: COMBAT_TUNING.blendSec,
+      fadeIn: move.fadeSec ?? COMBAT_TUNING.blendSec,
+      fadeSec: move.fadeSec ?? COMBAT_TUNING.blendSec,
       hold: true,
     });
     out.began = next;

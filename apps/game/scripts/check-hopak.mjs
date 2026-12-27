@@ -460,6 +460,24 @@ try {
     assert.ok(minAmount < -0.02, `landing overshoot ${minAmount}`);
     assert.ok(Math.abs(tuck.amount()) < 0.01, `settles to rest ${tuck.amount()}`);
   }
+
+  // Combo blend: openers blend in short, links longer; the animator passes each move's own fade.
+  {
+    const openers = ['hopakKick', 'saberSlice', 'axeSlice', 'airKick', 'vault'];
+    const links = ['hopakSweep', 'spinKick', 'butterflyKick', 'saberSpin', 'saberChop', 'axeSpin', 'axeChop', 'launcher', 'airSpinKick', 'airSlam'];
+    for (const id of openers) assert.equal(COMBO_MOVES[id].fadeSec, 0.06, `${id} opener fadeSec`);
+    for (const id of links) assert.equal(COMBO_MOVES[id].fadeSec, 0.1, `${id} link fadeSec`);
+    const fades = [];
+    const combat = createCombatAnimator(
+      { crossFadeFull: (_name, opts) => fades.push(opts), setFullTimeScale() {}, releaseFullBodyOneShot() {}, setActivity() {} },
+      { random: () => 0.1 },
+    );
+    combat.press('attack');
+    combat.tick(DT, { grounded: true, canStart: true }, 'dodgeForward');
+    assert.equal(combat.moveId(), 'hopakKick');
+    assert.equal(fades[0].fadeIn, COMBO_MOVES.hopakKick.fadeSec);
+    assert.equal(fades[0].fadeSec, COMBO_MOVES.hopakKick.fadeSec);
+  }
   console.log('hopak check ok');
 } finally {
   await vite.close();
