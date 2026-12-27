@@ -4171,5 +4171,61 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "128x32 streak, used by sparks."
+  },
+  {
+    "id": "shipped-post-wall-narrow",
+    "path": "apps/game/public/models/destruction/post/wall-narrow.glb",
+    "role": "destruction-lab-post",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit \u2014 wall-narrow",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab cannon gun post flank piece, one part per piece. Kit: kenney-castle-kit. Native size, no scale-table row."
+  },
+  {
+    "id": "shipped-post-rocks-large",
+    "path": "apps/game/public/models/destruction/post/rocks-large.glb",
+    "role": "destruction-lab-post",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit \u2014 rocks-large",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab cannon gun post rear corner stones. Kit: kenney-castle-kit. Native size, no scale-table row."
+  },
+  {
+    "id": "shipped-post-tree-log",
+    "path": "apps/game/public/models/destruction/post/tree-log.glb",
+    "role": "destruction-lab-post",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit \u2014 tree-log",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab cannon rammer, stretched along its length at load (lab/destruction/gunPost.ts). Lit, uses the shared colormap. Kit: kenney-castle-kit."
+  },
+  {
+    "id": "shipped-post-colormap",
+    "path": "apps/game/public/models/destruction/post/Textures/colormap.png",
+    "role": "destruction-lab-post-texture",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit \u2014 Textures/colormap.png",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared texture referenced by wall-narrow.glb, rocks-large.glb and tree-log.glb (relative URI Textures/colormap.png). Must sit beside them in Textures/."
   }
 ]

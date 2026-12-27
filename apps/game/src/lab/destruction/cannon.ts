@@ -12,7 +12,7 @@ import { addBodyCuboid, createFixedBody } from '../../world/staticColliders';
 import type { LabCannonPoint } from '../config';
 import type { CannonEventSink, CannonModelParts, CannonPose } from './cannonContract';
 import { BALL_GEOM, BALL_MAT, MUZZLE_Z, TRUNNION_Y, buildCannonModel, markNoCollide } from './cannonModel';
-import { buildGunPost } from './gunPost';
+import { buildGunPost, type GunPostAssets } from './gunPost';
 import {
   createHandState,
   driveFor,
@@ -161,15 +161,12 @@ type Unit = {
   wedge: THREE.Object3D;
   body: ReturnType<typeof createFixedBody>;
   collider: ReturnType<typeof addBodyCuboid>;
-  /** The gun post walls: the only breakable part. The carriage and its cannonballs are not destructible. */
-  post: CannonPart;
+  /** The gun post's elements, each its own breakable part. The carriage and its cannonballs are not destructible. */
+  posts: CannonPart[];
 };
 
 /** A breakable cannon part: a combat target with its own HP. Breaking it disables its colliders and hides its meshes. */
 type CannonPart = Damageable & { handles: number[]; reset(): void };
-
-/** Post smash box: its whole footprint, so the open embrasure at the front counts too. shortcut: one box, not per-wall, tune on playtest. */
-const POST_HALF = new THREE.Vector3(2.8, 1.0, 2.6);
 
 function cannonPart(
   maxHp: number,
@@ -258,13 +255,13 @@ export type CannonRig = {
   dropHand(): void;
   /** The live breakable parts, for the hero's and the ball's hit lists. */
   pushTargets(out: Damageable[]): void;
+  /** DEV: a hit on one part of one cannon's gun post, through the same takeHit as a sword blow. Returns whether it landed. */
+  hitPart(cannon: number, part: number, damage: number): boolean;
   /** Read-only snapshot for the dev debug hook and the play gate. */
-  /** DEV: a hit on one cannon's gun post, through the same takeHit as a sword blow. Returns whether it landed. */
-  hitPost(index: number, damage: number): boolean;
   debugState(): {
     mode: string;
     ball: boolean;
-    cannons: { x: number; z: number; yaw: number; elevDeg: number; loaded: boolean; postAlive: boolean }[];
+    cannons: { x: number; z: number; yaw: number; elevDeg: number; loaded: boolean; postsAlive: boolean[] }[];
   };
   reset(): void;
 };
@@ -274,6 +271,7 @@ export function createCannonRig(
   physics: PhysicsWorld,
   layout: readonly LabCannonPoint[],
   sink: CannonEventSink,
+  postAssets: GunPostAssets,
 ): CannonRig {
   const tune = CONFIG.cannon;
   const reach = tune.reachM;
@@ -306,11 +304,16 @@ export function createCannonRig(
     );
     addBodyCuboid(physics, pileBody, PILE_HALF, PILE_CENTER, Layers.PROP);
     // The gun post is fixed at the home spot; its walls break together as one part.
-    const post = buildGunPost(at, 0);
+    const post = buildGunPost(at, 0, postAssets);
     scene.add(post.group);
     markNoCollide(post.group);
     const postBody = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
-    const postColliders = post.colliders.map((c) => addBodyCuboid(physics, postBody, c.halfExtents, c.center, Layers.PROP));
+    const posts = post.elements.map((e) => {
+      const col = addBodyCuboid(physics, postBody, e.halfExtents, e.center, Layers.PROP);
+      const hp = e.kind === 'wall' ? tune.postWallHp : tune.postPropHp;
+      const centre = () => ({ x: at.x + e.center.x, y: GROUND_Y + e.center.y, z: at.z + e.center.z });
+      return cannonPart(hp, [col], [e.root], centre, e.halfExtents);
+    });
     const body = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
     const collider = addBodyCuboid(physics, body, BODY_HALF, BODY_CENTER, Layers.PROP);
     const u: Unit = {
@@ -332,7 +335,7 @@ export function createCannonRig(
       wedge,
       body,
       collider,
-      post: cannonPart(tune.postHp, postColliders, [post.group], () => ({ x: at.x, y: POST_HALF.y, z: at.z }), POST_HALF),
+      posts,
     };
     return u;
   });
@@ -476,7 +479,7 @@ export function createCannonRig(
 
   return {
     pushTargets(out) {
-      for (const u of units) if (u.post.alive) out.push(u.post);
+      for (const u of units) for (const p of u.posts) if (p.alive) out.push(p);
     },
     update(dt, hero, input, horn, pilotTargets, physics, budget) {
       const at = hero.body.translation();
@@ -777,12 +780,12 @@ export function createCannonRig(
           yaw: u.yaw,
           elevDeg: u.elevDeg,
           loaded: u.loaded,
-          postAlive: u.post.alive,
+          postsAlive: u.posts.map((p) => p.alive),
         })),
       };
     },
-    hitPost(index, damage) {
-      return units[index]!.post.takeHit({ damage, dirX: 1, dirZ: 0, impulse: 4, stagger: true }).hit;
+    hitPart(cannon, part, damage) {
+      return units[cannon]!.posts[part]!.takeHit({ damage, dirX: 1, dirZ: 0, impulse: 4, stagger: true }).hit;
     },
     dropHand() {
       hintOut = null;
@@ -796,7 +799,7 @@ export function createCannonRig(
       handCannon = -1;
       flinchLeft = 0;
       for (const u of units) {
-        u.post.reset();
+        for (const p of u.posts) p.reset();
         u.x = u.home.x;
         u.z = u.home.z;
         u.yaw = 0;

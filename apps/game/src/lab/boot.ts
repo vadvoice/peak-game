@@ -57,6 +57,7 @@ import { createFlatGround } from './flatGround';
 import { primeHostiles, respawnHostiles } from './hostiles';
 import { unitsParam, type LabSceneConfig } from './config';
 import { createCannonRig } from './destruction/cannon';
+import { loadGunPostAssets } from './destruction/gunPost';
 import { createCannonFx } from './destruction/cannonFx';
 import { placePilotProps } from './destruction/placePilotProps';
 import { createLabStatsHud } from './destruction/statsHud';
@@ -188,10 +189,16 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     for (const d of dummies) if (d.alive) out.push(d);
   };
 
-  const cannons = createCannonRig(scene, physics, layout.cannons ?? [], (ev) => {
-    cannonFx.handle(ev);
-    playCannonEvent(ev);
-  });
+  const cannons = createCannonRig(
+    scene,
+    physics,
+    layout.cannons ?? [],
+    (ev) => {
+      cannonFx.handle(ev);
+      playCannonEvent(ev);
+    },
+    await loadGunPostAssets(),
+  );
   const cannonPrompt = createInteractWorldPrompt(app);
 
   resumeAudio();
@@ -303,7 +310,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       const h = mainCharacter.body.translation();
       return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
     };
-    (window as unknown as { __labCannonHit?: unknown }).__labCannonHit = cannons.hitPost;
+    (window as unknown as { __labCannonHit?: unknown }).__labCannonHit = cannons.hitPart;
     (window as unknown as { __labBerserk?: unknown }).__labBerserk = {
       fill: () => mainCharacter.berserk.devFillMeter(),
       phase: () => mainCharacter.berserk.phase,
