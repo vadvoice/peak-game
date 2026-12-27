@@ -115,6 +115,22 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 
 **Runtime home:** `characterAnimator.ts` loco pick + phase-sync crossfade + smoothstep; ally XZ ramp in `allyMove.ts` (`allyAccel` / `allyBrake`); hero XZ ramp in `StylizedLocomotionController.ts`; mixer `timeScale` from actual displacement. Loco thresholds live in `CONFIG.party.loco*`. Hero ramp lives in `CONFIG.player.tactile`.
 
+### Combo blend rules (hero F / LMB strings)
+
+Each move blends in with `crossFadeFull` (`player/CombatAnimator.ts`). No other blend system is used for combo entry or exit.
+
+| Transition | Rule | Key |
+| --- | --- | --- |
+| Opener from locomotion (kick, saber slice, axe slice, air kick, vault) | Short blend so the strike reads at once | `COMBO_MOVES.*.fadeSec` (opener value) |
+| Link inside a string (spin, chop, launcher, air spin, air slam) | Longer blend so the stride carries into the strike | `COMBO_MOVES.*.fadeSec` (link value) |
+| Move without `fadeSec` (berserk spirit swings) | Shared default | `COMBAT_TUNING.blendSec` |
+| Ground string ends, back to locomotion | Fade out, legs return to loco | `COMBAT_TUNING.exitBlendSec` |
+| Air string ends, back to the jump pose | Fade to `jumpIdle` | `COMBAT_TUNING.exitBlendSec` |
+| Air kick touches down | Cut in to `jumpLand` (short fade in `mainCharacterController`); the rest of the air string ends | — |
+| Slam or stunt touches down | Rides through touchdown, no `jumpLand` | `COMBO_MOVES.airSlam` |
+
+**Known limit:** combo exit does not phase-match the locomotion stride. The blend is time-based, so a fast exit can show a stride restart. Upgrade to phase sync (as in the locomotion sequence lock above) if playtest shows it.
+
 ### Light, camera, sound (after movement)
 
 | Track | Rule | Peak home |
