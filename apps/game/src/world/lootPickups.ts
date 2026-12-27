@@ -5,6 +5,7 @@ import {
   loadGltf,
   placeProp,
 } from '../assets/loadGltf';
+import { createSparkBurst } from '../feel/supportFx';
 import type { MainCharacterWeaponKind } from '../units/weapon';
 import { sampleHeight } from './landform';
 
@@ -26,6 +27,10 @@ export type FloorPickup = {
   /** Settled world Y (focus lift adds on top). */
   toY: number;
   toZ: number;
+  /** Seconds into the settle rise; past `pickupRiseSec` the hop is done. */
+  hopT: number;
+  /** Seconds until the next idle glint sparkle. */
+  glintT: number;
 };
 
 export type LootPickupSpawn = {
@@ -83,6 +88,8 @@ export async function createLootPickups(
 
   /** Live pickups only, oldest first (dead entries are spliced out in take()). */
   const pickups: FloorPickup[] = [];
+  const sparkCfg = CONFIG.visualSupport.sparkle;
+  const sparks = createSparkBurst(scene, sparkCfg.pickupCount * MAX_PICKUPS, 0xffe08a, 0.12);
 
   const take = (pickup: FloorPickup): FloorPickupKind | null => {
     if (!pickup.alive) return null;
@@ -141,6 +148,8 @@ export async function createLootPickups(
       fromZ: spec.fromZ,
       toX: spec.toX,
       toZ: spec.toZ,
+      hopT: 0,
+      glintT: sparkCfg.pickupGlintSec,
     });
   };
 
@@ -181,9 +190,25 @@ export async function createLootPickups(
           p.root.position.set(p.toX, p.toY, p.toZ);
           p.x = p.toX;
           p.z = p.toZ;
+          p.hopT = 0;
+          p.glintT = sparkCfg.pickupGlintSec;
+          sparks.burst(p.toX, p.toY + 0.3, p.toZ, sparkCfg.pickupCount, sparkCfg.pickupLifeSec);
+        }
+      } else {
+        // Settled: one short rise after landing, then an idle glint so the pickup reads from afar.
+        if (p.hopT < sparkCfg.pickupRiseSec) {
+          p.hopT += dt;
+          const u = Math.min(1, p.hopT / sparkCfg.pickupRiseSec);
+          p.root.position.y = p.toY + sparkCfg.pickupRiseM * Math.sin(Math.PI * u);
+        }
+        p.glintT -= dt;
+        if (p.glintT <= 0) {
+          p.glintT = sparkCfg.pickupGlintSec;
+          sparks.burst(p.toX, p.toY + 0.4, p.toZ, 1, sparkCfg.pickupLifeSec);
         }
       }
     }
+    sparks.update(dt);
   };
 
   return { spawn, nearest, take, update };

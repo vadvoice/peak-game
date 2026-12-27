@@ -12,6 +12,7 @@ import {
   loadGltf,
   placeProp,
 } from '../assets/loadGltf';
+import { createSparkBurst } from '../feel/supportFx';
 import type { PhysicsWorld } from '../physics/world';
 import type { MainCharacterWeaponKind } from '../units/weapon';
 import { sampleHeight } from './landform';
@@ -101,6 +102,9 @@ export async function createLootChests(
   const chests: LootChest[] = [];
   const active: ActiveOpen[] = [];
   let busy = false;
+  // Lid-open sparkle: pool sized for every chest opening at once.
+  const sparkCfg = CONFIG.visualSupport.sparkle;
+  const sparks = createSparkBurst(scene, sparkCfg.chestCount * CONFIG.loot.chests.length, 0xfff0b0, 0.14);
 
   for (const place of CONFIG.loot.chests) {
     const feetY = sampleHeight(place.x, place.z);
@@ -289,6 +293,7 @@ export async function createLootChests(
         if (!slot.lidShakeFired) {
           slot.lidShakeFired = true;
           onJuice.trauma(chest.outcome === 'gold' ? 0.22 : 0.16);
+          sparks.burst(chest.x, chest.root.position.y + 0.9, chest.z, sparkCfg.chestCount, sparkCfg.chestLifeSec);
           const warm = chest.outcome === 'gold' ? 1.2 : 0.55;
           for (const m of slot.cavityMats) {
             m.emissive.setHex(0xffc060);
@@ -338,6 +343,7 @@ export async function createLootChests(
       }
     }
 
+    sparks.update(dt);
     return ejects;
   };
 

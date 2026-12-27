@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '@peak/game-config';
 import { ignitionProgress, type HelpRequest, type Ritual } from './helpRequests';
 
 /**
@@ -60,6 +61,11 @@ const CORE_ALPHA = 0.9;
 const CORE_RADIUS_M = 0.45;
 const CORE_HEIGHT_M = 0.5;
 
+/** Light pillar and ground pulse: warm, additive, fade with the beacon. */
+const BEAM_COLOR = 0xffd080;
+const BEAM_ALPHA = 0.22;
+const PULSE_ALPHA = 0.6;
+
 /** answers: small ring hovering above the responder. */
 const ANSWER_COLOR = 0xffd56a;
 const ANSWER_ALPHA = 0.9;
@@ -74,6 +80,10 @@ type Beacon = {
   group: THREE.Group;
   flames: THREE.Mesh[];
   material: THREE.MeshBasicMaterial;
+  beam: THREE.Mesh;
+  beamMat: THREE.MeshBasicMaterial;
+  pulse: THREE.Mesh;
+  pulseMat: THREE.MeshBasicMaterial;
   flashed: boolean;
   flash: Flash | null;
 };
@@ -133,6 +143,14 @@ export function createHelpVisuals(scene: THREE.Scene): HelpVisuals {
   const flashGeo = new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2);
   const sigilGeo = new THREE.RingGeometry(0.94, 1, 64).rotateX(-Math.PI / 2);
   const coreGeo = new THREE.SphereGeometry(1, 12, 8);
+  // Light pillar: open tapered cylinder, base at the ground. Readable from afar, one shared geometry.
+  const B = CONFIG.visualSupport.beacon;
+  const beamGeo = new THREE.CylinderGeometry(B.beamRadiusM * 0.35, B.beamRadiusM, B.beamHeightM, 14, 1, true).translate(
+    0,
+    B.beamHeightM / 2,
+    0,
+  );
+  const pulseGeo = new THREE.RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2);
 
   const beacons: Beacon[] = [];
   const kindlings: Kindling[] = [];
@@ -154,8 +172,30 @@ export function createHelpVisuals(scene: THREE.Scene): HelpVisuals {
       group.add(mesh);
       return mesh;
     });
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: BEAM_COLOR,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const beam = quiet(new THREE.Mesh(beamGeo, beamMat));
+    beam.scale.set(1, 0, 1);
+    group.add(beam);
+    const pulseMat = new THREE.MeshBasicMaterial({
+      color: BEAM_COLOR,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const pulse = quiet(new THREE.Mesh(pulseGeo, pulseMat));
+    pulse.position.y = GROUND_Y + 0.04;
+    group.add(pulse);
     scene.add(group);
-    return { req, group, flames, material, flashed: false, flash: null };
+    return { req, group, flames, material, beam, beamMat, pulse, pulseMat, flashed: false, flash: null };
   };
 
   const retireFlash = (b: Beacon): void => {
@@ -169,6 +209,8 @@ export function createHelpVisuals(scene: THREE.Scene): HelpVisuals {
     retireFlash(b);
     scene.remove(b.group);
     b.material.dispose();
+    b.beamMat.dispose();
+    b.pulseMat.dispose();
   };
 
   const retireMarker = (m: Marker): void => {
@@ -282,6 +324,14 @@ export function createHelpVisuals(scene: THREE.Scene): HelpVisuals {
       );
     }
 
+    // Pillar rises with the ignition and flickers gently; the ground ring pulses outward.
+    b.beam.scale.y = easeOutCubic(growth);
+    b.beamMat.opacity = BEAM_ALPHA * fade * growth * (0.85 + 0.15 * Math.sin(now * FLICKER_SPEED));
+    const cycle = ((now - b.req.raisedAt) / B.pulseSec) % 1;
+    const ringT = cycle < 0 ? cycle + 1 : cycle;
+    b.pulse.scale.setScalar(THREE.MathUtils.lerp(0.8, B.pulseRingMaxM, ringT));
+    b.pulseMat.opacity = PULSE_ALPHA * fade * growth * (1 - ringT);
+
     if (!b.flashed && now >= b.req.raisedAt) {
       b.flashed = true;
       b.flash = makeFlash(b, b.req.raisedAt);
@@ -334,6 +384,8 @@ export function createHelpVisuals(scene: THREE.Scene): HelpVisuals {
   return {
     showRequest(req) {
       if (beacons.some((b) => b.req.id === req.id)) return;
+      // Cap: when too many beacons burn at once, the oldest visual drops (gameplay is unaffected).
+      while (beacons.length >= B.maxVisible) retireBeacon(beacons.shift()!);
       beacons.push(makeBeacon(req));
     },
 
@@ -400,6 +452,8 @@ export function createHelpVisuals(scene: THREE.Scene): HelpVisuals {
       flashGeo.dispose();
       sigilGeo.dispose();
       coreGeo.dispose();
+      beamGeo.dispose();
+      pulseGeo.dispose();
     },
   };
 }

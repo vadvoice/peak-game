@@ -142,7 +142,6 @@ export async function createProjectilePool(
       return;
     }
     const p = contactPoint(target, from);
-    rangedJuice.impactBurst(p.x, p.y, p.z, slot.kind);
     const result = target.takeHit({
       damage: slot.damage,
       dirX: slot.dirX,
@@ -150,6 +149,7 @@ export async function createProjectilePool(
       impulse: slot.impulse,
       stagger: false,
     });
+    rangedJuice.impactBurst(p.x, p.y, p.z, slot.kind, result.killed);
     emitMeleeOutcome(
       events,
       'ally',
@@ -219,6 +219,8 @@ export async function createProjectilePool(
       dx,
       dz,
     );
+    // Bolts get their flash from allyMelee (spellCast path); arrows have none yet.
+    if (opts.kind === 'arrow') rangedJuice.muzzleFlash(opts.x, opts.y, opts.z, dx, dz);
   };
 
   const update: ProjectilePool['update'] = (dt) => {
