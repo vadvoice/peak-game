@@ -14,7 +14,7 @@ try {
   const { createCombatPhysics } = await vite.ssrLoadModule(
     '/src/player/CombatPhysics.ts',
   );
-  const { COMBO_MOVES } = await vite.ssrLoadModule('@peak/game-config');
+  const { COMBO_MOVES, COMBAT_TUNING } = await vite.ssrLoadModule('@peak/game-config');
   const DT = 1 / 60;
 
   // F opener: roll below 0.5 is the kick string, above it the sword string (axe when heavy).
@@ -479,6 +479,14 @@ try {
     assert.equal(fades[0].fadeSec, COMBO_MOVES.hopakKick.fadeSec);
   }
 
+  // Landing impact: a lifted plume that throws puffs up; the ring forces stay flat.
+  {
+    const ground = COMBAT_TUNING.juice.ground;
+    assert.ok(ground.impact.lift > 0, 'impact plume must lift');
+    for (const [force, g] of Object.entries(ground)) {
+      if (force !== 'impact') assert.ok(!g.lift, `${force} must stay a ring`);
+    }
+  }
   console.log('hopak check ok');
 } finally {
   await vite.close();

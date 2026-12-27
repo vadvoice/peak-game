@@ -93,6 +93,7 @@ export function createDustPool(
     reachM: number,
     size: number,
     color: THREE.Color,
+    lift: number,
   ): void => {
     // Drag eats the speed, so v/drag is the distance covered.
     const speed = reachM * PUFF_DRAG * (0.85 + Math.random() * 0.3);
@@ -101,7 +102,8 @@ export function createDustPool(
     p.y = y + 0.08;
     p.z = z;
     p.vx = Math.cos(angle) * speed;
-    p.vy = 0.5 + Math.random() * 0.8;
+    // A lifted burst (impact plume) throws puffs up; otherwise a low ring.
+    p.vy = lift > 0 ? lift * (0.7 + Math.random() * 0.6) : 0.5 + Math.random() * 0.8;
     p.vz = Math.sin(angle) * speed;
     p.size = cfg.puffM * size * (0.7 + Math.random() * 0.6);
     p.spin = Math.random() * Math.PI;
@@ -145,7 +147,7 @@ export function createDustPool(
       const y0 = Math.max(y, ground.surfaceY);
       for (let i = 0; i < count; i += 1) {
         const angle = Math.random() * Math.PI * 2;
-        spawnPuff(x, y0, z, angle, 0.18, cfg.stepSize, dustColor);
+        spawnPuff(x, y0, z, angle, 0.18, cfg.stepSize, dustColor, 0);
       }
     },
     burst(ev) {
@@ -172,6 +174,7 @@ export function createDustPool(
           reach,
           g.size * power,
           g.tint !== undefined && i % 2 === 1 ? accent : dustColor,
+          g.lift ?? 0,
         );
       }
       if (g.air || ground.kind === 'dry') return;

@@ -77,6 +77,7 @@ export type GroundForce =
   | 'jump'
   | 'launch'
   | 'slam'
+  | 'impact'
   | 'airHop'
   | 'sprint'
   | 'dash'
@@ -104,6 +105,8 @@ export type GroundBurstTuning = {
   air?: boolean;
   /** Accent colour carried by every other puff. */
   tint?: number;
+  /** Upward puff speed (m/s): a kicked-up plume instead of a ring. Unset or 0 = ring. */
+  lift?: number;
 };
 
 export interface ComboHit extends HitReaction {
@@ -405,6 +408,8 @@ export const COMBAT_TUNING = {
       jump: { puffs: 8, reachM: 0.7, arcDeg: 360, size: 1, trauma: 0, fovDeg: 0, bits: 6 },
       launch: { puffs: 12, reachM: 1.1, arcDeg: 360, size: 1, trauma: 0.25, fovDeg: 4, bits: 5 },
       slam: { puffs: 18, reachM: 2, arcDeg: 360, size: 1.15, trauma: 0.7, fovDeg: 4, bits: 9 },
+      /** Hard landing: dust kicked up from the ground on impact (scaled by impact speed). */
+      impact: { puffs: 12, reachM: 0.6, arcDeg: 360, size: 1, trauma: 0, fovDeg: 0, bits: 0, lift: 3 },
       airHop: { puffs: 8, reachM: 0.8, arcDeg: 360, size: 0.8, trauma: 0, fovDeg: 0, bits: 0, air: true },
       sprint: { puffs: 6, reachM: 1.3, arcDeg: 50, size: 0.95, trauma: 0, fovDeg: 0, bits: 6 },
       dash: { puffs: 9, reachM: 1.6, arcDeg: 80, size: 1.1, trauma: 0, fovDeg: 0, bits: 4, tint: 0xd98a86 },
@@ -914,9 +919,12 @@ export function assertComboMoves(): void {
     }
   }
   const { ground, sprintCue } = COMBAT_TUNING.juice;
-  for (const [id, g] of Object.entries(ground)) {
+  for (const [id, g] of Object.entries(ground as Record<string, GroundBurstTuning>)) {
     if (!(g.puffs > 0 && g.reachM > 0 && g.arcDeg > 0 && g.arcDeg <= 360 && g.size > 0)) {
       throw new Error(`COMBAT_TUNING.juice.ground.${id}: needs puffs, reach, size and an arc of 0..360`);
+    }
+    if (g.lift !== undefined && !(g.lift >= 0)) {
+      throw new Error(`COMBAT_TUNING.juice.ground.${id}: lift must be >= 0 when set`);
     }
   }
   if (!(sprintCue.resetAt < sprintCue.startAt && sprintCue.startAt < 1)) {

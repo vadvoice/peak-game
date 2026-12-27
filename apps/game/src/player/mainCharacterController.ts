@@ -1384,6 +1384,8 @@ export async function createMainCharacter(
         pushFootDust(events, 2);
         if (prevVy < -CONFIG.juice.motion.landVyMin) {
           loco.emitLand(impactSpeed, events);
+          // Hard landing kicks dust up; a harder hit throws more of it.
+          pushGroundBurst(events, 'impact', undefined, undefined, Math.min(1, impactSpeed / CONFIG.player.tactile.landImpactMax));
         }
         landedNow = true;
         jumpCutArmed = false;

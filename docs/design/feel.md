@@ -299,6 +299,7 @@ Ground travel ramps to walk/sprint in **0.08 s** and brakes to a stop in **0.10 
 | Force | When | Shape |
 | --- | --- | --- |
 | `jump`, `launch`, `slam` | Leaving or hitting the ground | Ring |
+| `impact` | Hard landing | Plume thrown up from the ground (`lift`), scaled by impact speed |
 | `airHop`, `airDash` | Second jump, air dash | Pale cloud ring / fan, no ground dust |
 | `sprint` | Once per sprint, at speed-up | Narrow fan backward |
 | `dash`, `wake` | Ground dash start / during it | Fan backward / off both sides, crimson accent |
@@ -308,7 +309,7 @@ Ground travel ramps to walk/sprint in **0.08 s** and brakes to a stop in **0.10 
 
 On the strip, puffs take the painted ground colour; tall cover also throws leaves and the river throws droplets (`sampleDustGround`). Flat pads use `juice.dust.color`. Footsteps stay small on purpose. `prefers-reduced-motion` turns all of it off.
 
-**Slam and heavy landings use dust only.** No ground decal is left. The `slam` burst's puffs and leaves do the work, and the pool recycles them. A slam and a heavy landing on the same frame push one burst.
+**Hard landings kick dust up.** A landing above the land-speed threshold pushes an `impact` burst (`COMBAT_TUNING.juice.ground.impact`). Its puffs are thrown upward (`lift`), so it reads as a plume from the ground. The plume is scaled by impact speed. The slam ring and the impact plume can both fire on one heavy landing. Hostile blood pools are separate and unchanged.
 
 Jump keeps the KayKit suite. Coyote **0.12 s** after walk-off. Buffer **0.12 s**. Releasing Space while rising multiplies upward vy by **0.45**. Descent gravity is **1.7×** rise. One mid-air hop (`doubleJumpVelocity` **7.2**) with a visualRoot forward flip. Land squash scales with impact speed and recovers on an under-damped spring.
 
