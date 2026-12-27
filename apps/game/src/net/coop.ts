@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { MainCharacter } from '../player/mainCharacterController';
 import type { CharacterClips } from '../units/characterAnimator';
+import type { Pose } from './session';
 import { kenneyIcon } from '../ui/icons';
 import { createRemoteHeroes } from './remoteHeroes';
 import { joinCoop } from './session';
@@ -44,6 +45,12 @@ export async function startCoop(args: {
 
   const sendEvery = 1 / CONFIG.net.tickHz;
   let sinceSend = sendEvery;
+  // The server keeps the last pose it got, so an unchanged hero sends nothing;
+  // a heartbeat keeps the link visibly alive and resends the pose.
+  const MOVE_EPS = 1e-3;
+  const HEARTBEAT_SEC = 1;
+  let sinceSent = 0;
+  let last: Pose | null = null;
 
   return {
     spawnOffset: CONFIG.net.spawnOffsets[session.slot] ?? { x: 0, z: 0 },
@@ -52,21 +59,35 @@ export async function startCoop(args: {
       sinceSend += dt;
       if (sinceSend < sendEvery - 1e-6) return;
       sinceSend = 0;
+      sinceSent += sendEvery;
       const t = hero.body.translation();
       const yaw = hero.yaw();
-      session.send({
+      const pose: Pose = {
         x: t.x,
         y: t.y,
         z: t.z,
         yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)),
         speed: hero.horizontalSpeed(),
         airborne: !hero.controller.computedGrounded(),
-      });
+      };
+      if (last && sinceSent < HEARTBEAT_SEC) {
+        const moved =
+          Math.abs(pose.x - last.x) > MOVE_EPS ||
+          Math.abs(pose.y - last.y) > MOVE_EPS ||
+          Math.abs(pose.z - last.z) > MOVE_EPS ||
+          Math.abs(pose.yaw - last.yaw) > MOVE_EPS ||
+          Math.abs(pose.speed - last.speed) > MOVE_EPS ||
+          pose.airborne !== last.airborne;
+        if (!moved) return;
+      }
+      sinceSent = 0;
+      last = pose;
+      session.send(pose);
     },
-    /** Call once per render frame. */
-    update(dt: number): void {
+    /** Call once per render frame. `camera` lets off-screen remote heroes skip animation. */
+    update(dt: number, camera?: THREE.Camera): void {
       session.tick();
-      remotes.update(dt, session);
+      remotes.update(dt, session, camera);
       // The status line is for humans; 4 Hz is plenty and keeps string work out of the frame.
       sinceStatus += dt;
       if (sinceStatus < 0.25) return;

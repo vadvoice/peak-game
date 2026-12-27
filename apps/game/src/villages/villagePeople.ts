@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
+import { cullFrustum, inFrustum, OFFSCREEN_STEP_SEC } from '../life/lod';
 import {
   createActivityCycleState,
   hubActivityBook,
@@ -20,8 +21,9 @@ import {
 
 export type VillagePeople = {
   villagers: ActivityNpc[];
-  update: (dt: number) => void;
-  updateAnim: (dt: number) => void;
+  /** `camera` (optional) enables off-screen throttling; omit to run everyone every step. */
+  update: (dt: number, camera?: THREE.Camera) => void;
+  updateAnim: (dt: number, camera?: THREE.Camera) => void;
   sync: () => void;
   nearestHireable: (x: number, z: number) => ActivityNpc | null;
   /** Remove from pool (caller promotes / owns the body). */
@@ -70,16 +72,34 @@ export async function createVillagePeople(
     base.activityOwner = i;
     base.activity = createActivityCycleState(i, hubCenter.x, hubCenter.z);
     base.activityAnim = null;
+    base.simAcc = 0;
+    base.animAcc = 0;
     villagers.push(base);
   }
 
-  const update = (dt: number): void => {
-    for (const v of villagers) stepActivityNpc(physics, v, book, dt);
+  const update = (dt: number, camera?: THREE.Camera): void => {
+    const frustum = cullFrustum(camera);
+    for (const v of villagers) {
+      v.simAcc += dt;
+      if (frustum && v.simAcc < OFFSCREEN_STEP_SEC) {
+        const p = v.body.translation();
+        if (!inFrustum(frustum, p.x, p.y, p.z)) continue;
+      }
+      stepActivityNpc(physics, v, book, v.simAcc);
+      v.simAcc = 0;
+    }
   };
 
-  const updateAnim = (dt: number): void => {
+  const updateAnim = (dt: number, camera?: THREE.Camera): void => {
+    const frustum = cullFrustum(camera);
     for (const v of villagers) {
-      v.animator.update(dt, v.horizontalSpeed);
+      v.animAcc += dt;
+      if (frustum && v.animAcc < OFFSCREEN_STEP_SEC) {
+        const p = v.body.translation();
+        if (!inFrustum(frustum, p.x, p.y, p.z)) continue;
+      }
+      v.animator.update(v.animAcc, v.horizontalSpeed);
+      v.animAcc = 0;
     }
   };
 

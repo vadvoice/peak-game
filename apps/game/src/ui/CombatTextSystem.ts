@@ -17,6 +17,12 @@ type Slot = {
   z: number;
   jitterX: number;
   scale: number;
+  /** Mirrors what is written to the DOM; writes happen only on change. */
+  shown: boolean;
+  lastPx: number;
+  lastPy: number;
+  lastScale: number;
+  lastOpacity: number;
 };
 
 const _world = new THREE.Vector3();
@@ -62,6 +68,11 @@ export class CombatTextSystem {
         z: 0,
         jitterX: 0,
         scale: 1,
+        shown: false,
+        lastPx: NaN,
+        lastPy: NaN,
+        lastScale: NaN,
+        lastOpacity: NaN,
       });
     }
     parent.appendChild(this.root);
@@ -83,6 +94,7 @@ export class CombatTextSystem {
     const style = cfg.types[type];
     slot.active = true;
     slot.age = 0;
+    slot.lastPx = slot.lastPy = slot.lastScale = slot.lastOpacity = NaN;
     slot.x = position.x;
     slot.y = position.y;
     slot.z = position.z;
@@ -109,7 +121,10 @@ export class CombatTextSystem {
       s.age += dt;
       if (s.age >= cfg.lifeSec) {
         s.active = false;
-        style.visibility = 'hidden';
+        if (s.shown) {
+          style.visibility = 'hidden';
+          s.shown = false;
+        }
         continue;
       }
       const left = 1 - s.age / cfg.lifeSec;
@@ -118,7 +133,10 @@ export class CombatTextSystem {
       const dist = _world.distanceTo(camera.position);
       _world.project(camera);
       if (_world.z > 1 || Math.abs(_world.x) > 1 || Math.abs(_world.y) > 1) {
-        style.visibility = 'hidden';
+        if (s.shown) {
+          style.visibility = 'hidden';
+          s.shown = false;
+        }
         continue;
       }
       const near = THREE.MathUtils.clamp(
@@ -129,9 +147,29 @@ export class CombatTextSystem {
       const px = (_world.x * 0.5 + 0.5) * this.width + s.jitterX;
       const py = (0.5 - _world.y * 0.5) * this.height;
       const scale = s.scale * near * (this.reduced ? 1 : popScale(s.age));
-      style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
-      style.opacity = String(Math.min(1, (cfg.lifeSec - s.age) / cfg.fadeSec));
-      style.visibility = 'visible';
+      // Sub-pixel and sub-milli-scale moves are invisible; skip the string build and style write.
+      // Negated form so NaN (never written yet) counts as changed.
+      if (
+        !(
+          Math.abs(px - s.lastPx) < 0.5 &&
+          Math.abs(py - s.lastPy) < 0.5 &&
+          Math.abs(scale - s.lastScale) < 0.001
+        )
+      ) {
+        s.lastPx = px;
+        s.lastPy = py;
+        s.lastScale = scale;
+        style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+      }
+      const opacity = Math.round(Math.min(1, (cfg.lifeSec - s.age) / cfg.fadeSec) * 100) / 100;
+      if (opacity !== s.lastOpacity) {
+        s.lastOpacity = opacity;
+        style.opacity = String(opacity);
+      }
+      if (!s.shown) {
+        style.visibility = 'visible';
+        s.shown = true;
+      }
     }
   }
 

@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
+import { cullFrustum, inFrustum, OFFSCREEN_STEP_SEC } from '../life/lod';
 import {
   createActivityCycleState,
   hubActivityBook,
@@ -18,8 +19,9 @@ import {
 
 export type AmbientPeople = {
   npcs: ActivityNpc[];
-  update: (dt: number) => void;
-  updateAnim: (dt: number) => void;
+  /** `camera` (optional) enables off-screen throttling; omit to run everyone every step. */
+  update: (dt: number, camera?: THREE.Camera) => void;
+  updateAnim: (dt: number, camera?: THREE.Camera) => void;
   sync: () => void;
 };
 
@@ -71,15 +73,35 @@ export async function createAmbientPeople(
       hubCenter.z,
     );
     base.activityAnim = null;
+    base.simAcc = 0;
+    base.animAcc = 0;
     npcs.push(base);
   }
 
-  const update = (dt: number): void => {
-    for (const npc of npcs) stepActivityNpc(physics, npc, book, dt);
+  const update = (dt: number, camera?: THREE.Camera): void => {
+    const frustum = cullFrustum(camera);
+    for (const npc of npcs) {
+      npc.simAcc += dt;
+      if (frustum && npc.simAcc < OFFSCREEN_STEP_SEC) {
+        const p = npc.body.translation();
+        if (!inFrustum(frustum, p.x, p.y, p.z)) continue;
+      }
+      stepActivityNpc(physics, npc, book, npc.simAcc);
+      npc.simAcc = 0;
+    }
   };
 
-  const updateAnim = (dt: number): void => {
-    for (const npc of npcs) npc.animator.update(dt, npc.horizontalSpeed);
+  const updateAnim = (dt: number, camera?: THREE.Camera): void => {
+    const frustum = cullFrustum(camera);
+    for (const npc of npcs) {
+      npc.animAcc += dt;
+      if (frustum && npc.animAcc < OFFSCREEN_STEP_SEC) {
+        const p = npc.body.translation();
+        if (!inFrustum(frustum, p.x, p.y, p.z)) continue;
+      }
+      npc.animator.update(npc.animAcc, npc.horizontalSpeed);
+      npc.animAcc = 0;
+    }
   };
 
   const sync = (): void => {

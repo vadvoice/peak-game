@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
+import { cullFrustum, inFrustum, OFFSCREEN_STEP_SEC } from '../life/lod';
 import { cloneGltfScene, enableShadows, fitHeightFeetOnGround, loadGltf } from '../assets/loadGltf';
 import { createCharacterAnimator, type CharacterClips } from '../units/characterAnimator';
 import { attachSword } from '../units/weapon';
@@ -25,13 +26,15 @@ export async function createRemoteHeroes(
     root.add(model);
     scene.add(root);
     void attachSword(model);
-    return { root, animator: createCharacterAnimator(model, clips) };
+    return { root, animator: createCharacterAnimator(model, clips), animAcc: 0 };
   };
   const heroes = new Map<string, ReturnType<typeof spawn>>();
 
   return {
-    update(dt: number, session: CoopSession): void {
+    /** `camera` (optional) lets far or off-screen remotes skip skinned updates. */
+    update(dt: number, session: CoopSession, camera?: THREE.Camera): void {
       const players = session.players();
+      const frustum = cullFrustum(camera);
       for (const [id, player] of players) {
         if (id === session.sessionId || !player.ready) continue;
         let hero = heroes.get(id);
@@ -44,7 +47,13 @@ export async function createRemoteHeroes(
         );
         hero.root.rotation.y = session.smooth(player, 'yaw');
         hero.animator.setActivity(player.airborne ? 'jumpIdle' : null);
-        hero.animator.update(dt, player.speed);
+        hero.animAcc += dt;
+        if (frustum && hero.animAcc < OFFSCREEN_STEP_SEC) {
+          const p = hero.root.position;
+          if (!inFrustum(frustum, p.x, p.y + 0.9, p.z)) continue;
+        }
+        hero.animator.update(hero.animAcc, player.speed);
+        hero.animAcc = 0;
       }
       for (const [id, hero] of heroes) {
         if (players.has(id)) continue;

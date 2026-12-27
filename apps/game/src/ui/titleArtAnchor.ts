@@ -73,7 +73,6 @@ export function bindTitleArtAnchor(targets: TitleArtAnchorTargets): () => void {
   let ih = 1;
   let fireLocal = { x: 0, y: 0, scale: 1 };
   let hearthSpan = 96;
-  let rafId = 0;
 
   const syncPlate = (): void => {
     const pw = plate.clientWidth;
@@ -124,9 +123,27 @@ export function bindTitleArtAnchor(targets: TitleArtAnchorTargets): () => void {
     syncVeil();
   };
 
-  const tick = (): void => {
-    syncVeil();
-    rafId = requestAnimationFrame(tick);
+  // The plate's Ken Burns drift is slow (55 s), so the veil needs a few syncs
+  // a second, and none while the title is hidden.
+  const VEIL_SYNC_MS = 250;
+  let veilTimer = 0;
+  const startVeilSync = (): void => {
+    if (!veilTimer) veilTimer = window.setInterval(syncVeil, VEIL_SYNC_MS);
+  };
+  const stopVeilSync = (): void => {
+    window.clearInterval(veilTimer);
+    veilTimer = 0;
+  };
+  const titleShown = (): boolean =>
+    !shell || getComputedStyle(shell).visibility !== 'hidden';
+  const onShellTransition = (e: TransitionEvent): void => {
+    if (e.target !== shell || !veil) return;
+    if (titleShown()) {
+      syncVeil();
+      startVeilSync();
+    } else {
+      stopVeilSync();
+    }
   };
 
   const ro = new ResizeObserver(() => {
@@ -135,12 +152,14 @@ export function bindTitleArtAnchor(targets: TitleArtAnchorTargets): () => void {
   });
   ro.observe(plate);
   if (shell) ro.observe(shell);
+  shell?.addEventListener('transitionend', onShellTransition);
+  if (shell && veil && titleShown()) startVeilSync();
 
   void applyLayout();
-  rafId = requestAnimationFrame(tick);
 
   return () => {
-    cancelAnimationFrame(rafId);
+    stopVeilSync();
+    shell?.removeEventListener('transitionend', onShellTransition);
     ro.disconnect();
   };
 }

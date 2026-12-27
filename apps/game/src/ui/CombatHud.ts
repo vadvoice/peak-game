@@ -31,6 +31,10 @@ type Bar = {
   timer: number;
   shown: boolean;
   shownHp: number;
+  /** Last values written to the DOM; writes happen only on change. */
+  lastPx: number;
+  lastPy: number;
+  lastOpacity: number;
 };
 
 const _anchor = new THREE.Vector3();
@@ -68,7 +72,17 @@ export function createCombatHud(parent: HTMLElement): CombatHud {
       fill.style.background = cfg.barColor;
       el.appendChild(fill);
       layer.appendChild(el);
-      bar = { hostile: h, el, fill, timer: 0, shown: false, shownHp: -1 };
+      bar = {
+        hostile: h,
+        el,
+        fill,
+        timer: 0,
+        shown: false,
+        shownHp: -1,
+        lastPx: NaN,
+        lastPy: NaN,
+        lastOpacity: NaN,
+      };
       bars.set(h, bar);
     }
     return bar;
@@ -114,7 +128,7 @@ export function createCombatHud(parent: HTMLElement): CombatHud {
         const p = h.position();
         _anchor.set(p.x, p.y + cfg.anchorOffsetM, p.z).project(camera);
         if (_anchor.z > 1 || Math.abs(_anchor.x) > 1 || Math.abs(_anchor.y) > 1) {
-          bar.el.style.visibility = 'hidden';
+          if (bar.shown) bar.el.style.visibility = 'hidden';
           bar.shown = false;
           continue;
         }
@@ -124,9 +138,17 @@ export function createCombatHud(parent: HTMLElement): CombatHud {
           bar.shownHp = h.hp;
           bar.fill.style.width = `${(h.hp / h.maxHp) * 100}%`;
         }
-        bar.el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
-        bar.el.style.opacity = String(Math.min(1, bar.timer / cfg.fadeSec));
-        bar.el.style.visibility = 'visible';
+        if (Math.abs(px - bar.lastPx) >= 0.5 || Math.abs(py - bar.lastPy) >= 0.5) {
+          bar.lastPx = px;
+          bar.lastPy = py;
+          bar.el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        }
+        const opacity = Math.round(Math.min(1, bar.timer / cfg.fadeSec) * 100) / 100;
+        if (opacity !== bar.lastOpacity) {
+          bar.lastOpacity = opacity;
+          bar.el.style.opacity = String(opacity);
+        }
+        if (!bar.shown) bar.el.style.visibility = 'visible';
         bar.shown = true;
       }
     },

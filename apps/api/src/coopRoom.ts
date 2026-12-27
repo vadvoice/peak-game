@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
-import { Room, ServerError, type Client } from '@colyseus/core';
+import { Room, ServerError, matchMaker, type Client } from '@colyseus/core';
 import { schema, t } from '@colyseus/schema';
-import { JoinOptionsSchema, type JoinOptions } from '@peak/contracts';
+import { COOP_ROOM, JoinOptionsSchema, type JoinOptions } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
 
 const Player = schema(
@@ -37,6 +37,10 @@ const Pose = schema(
 /** No 0/O or 1/I: codes get read out loud. */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+function newRoomCode(): string {
+  return Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
+}
+
 const { boundM, maxSpeedMps } = CONFIG.net;
 const bound = [-boundM, boundM] as const;
 
@@ -60,9 +64,16 @@ export class CoopRoom extends Room {
     },
   });
 
-  onCreate(): void {
-    // shortcut: no collision check on 32^6 codes, add one before public hosting.
-    this.roomId = Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
+  async onCreate(options: { maxRooms: number }): Promise<void> {
+    const open = await matchMaker.query({ name: COOP_ROOM });
+    if (open.length >= options.maxRooms) {
+      throw new ServerError(503, 'Too many co-op rooms right now, try again later');
+    }
+    // Redraw on the rare clash with a live room (32^6 codes).
+    // shortcut: the count and the clash check race with simultaneous creates, so the cap can overshoot by a few rooms.
+    let id = newRoomCode();
+    while ((await matchMaker.findRoomsByIds([id])).size > 0) id = newRoomCode();
+    this.roomId = id;
     void this.setPrivate();
     this.setFixedTimestep((ctx) => this.step(ctx.dt), CONFIG.net.tickHz);
   }
@@ -96,13 +107,17 @@ export class CoopRoom extends Room {
       const dz = pose.z - from.z;
       const dist = Math.hypot(dx, dy, dz);
       const k = dist > maxStep ? maxStep / dist : 1;
-      player.x = from.x + dx * k;
-      player.y = from.y + dy * k;
-      player.z = from.z + dz * k;
-      player.yaw = pose.yaw;
-      player.speed = pose.speed;
-      player.airborne = pose.airborne;
-      player.ready = true;
+      // Assign only changed fields, so an idle hero marks nothing dirty.
+      const x = from.x + dx * k;
+      const y = from.y + dy * k;
+      const z = from.z + dz * k;
+      if (player.x !== x) player.x = x;
+      if (player.y !== y) player.y = y;
+      if (player.z !== z) player.z = z;
+      if (player.yaw !== pose.yaw) player.yaw = pose.yaw;
+      if (player.speed !== pose.speed) player.speed = pose.speed;
+      if (player.airborne !== pose.airborne) player.airborne = pose.airborne;
+      if (!player.ready) player.ready = true;
     }
   }
 

@@ -17,6 +17,7 @@ import type { PhysicsWorld } from '../physics/world';
 import { moveAlly } from '../units/allyMove';
 import { sampleHeight } from '../world/landform';
 import { createAnimalAnimator, type AnimalAnimator } from './animalAnimator';
+import { cullFrustum, inFrustum, OFFSCREEN_STEP_SEC } from './lod';
 import {
   onFaunaPhaseChange,
   type FaunaAudioPhase,
@@ -70,6 +71,8 @@ export type FaunaAnimal = {
   verticalVel: number;
   behaviour: FaunaBehaviourState;
   animator: AnimalAnimator;
+  /** Animator time not yet applied while off-screen (see life/lod.ts). */
+  animAcc: number;
   setTranslation: (x: number, y: number, z: number) => void;
   syncMesh: () => void;
 };
@@ -77,9 +80,13 @@ export type FaunaAnimal = {
 export type FaunaSystem = {
   animals: readonly FaunaAnimal[];
   update: (dt: number, playerX: number, playerZ: number) => void;
-  updateAnim: (dt: number) => void;
+  /** `camera` (optional) enables off-screen throttling; omit to animate everyone every frame. */
+  updateAnim: (dt: number, camera?: THREE.Camera) => void;
   sync: () => void;
 };
+
+/** Pack separation runs this often (s); the push is scaled to the elapsed time. */
+const SEPARATION_PERIOD_SEC = 1 / 10;
 
 function yawToward(faceX: number, faceZ: number, current: number, dt: number): number {
   if (faceX * faceX + faceZ * faceZ < 1e-6) return current;
@@ -164,6 +171,7 @@ async function createAnimal(
     verticalVel: 0,
     behaviour: createFaunaBehaviour(kind, band, x, z),
     animator,
+    animAcc: 0,
     setTranslation(nx, ny, nz) {
       body.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
     },
@@ -193,17 +201,28 @@ export async function createFauna(
     );
   }
 
-  const applySeparation = (): void => {
+  const sepX = new Float64Array(animals.length);
+  const sepZ = new Float64Array(animals.length);
+  let sepAcc = 0;
+  const applySeparation = (dt: number): void => {
+    sepAcc += dt;
+    if (sepAcc < SEPARATION_PERIOD_SEC) return;
+    // Per-frame strength at 60 fps, applied once for the whole elapsed period.
+    const frames = sepAcc * 60;
+    sepAcc = 0;
     const minD = 1.2;
-    const strength = 0.45;
+    const strength = 0.45 * frames;
+    for (let i = 0; i < animals.length; i++) {
+      const t = animals[i].body.translation();
+      sepX[i] = t.x;
+      sepZ[i] = t.z;
+    }
     for (let i = 0; i < animals.length; i++) {
       const a = animals[i];
-      const ta = a.body.translation();
       for (let j = i + 1; j < animals.length; j++) {
         const b = animals[j];
-        const tb = b.body.translation();
-        const dx = ta.x - tb.x;
-        const dz = ta.z - tb.z;
+        const dx = sepX[i] - sepX[j];
+        const dz = sepZ[i] - sepZ[j];
         const d = Math.hypot(dx, dz);
         if (d < minD && d > 1e-4) {
           const push = ((minD - d) / minD) * strength;
@@ -221,7 +240,7 @@ export async function createFauna(
   return {
     animals,
     update(dt, playerX, playerZ) {
-      applySeparation();
+      applySeparation(dt);
       for (const animal of animals) {
         const t = animal.body.translation();
         const prevPhase = animal.behaviour.phase as FaunaAudioPhase;
@@ -281,8 +300,17 @@ export async function createFauna(
         animal.yaw = yawToward(step.faceX, step.faceZ, animal.yaw, dt);
       }
     },
-    updateAnim(dt) {
-      for (const animal of animals) animal.animator.update(dt);
+    updateAnim(dt, camera) {
+      const frustum = cullFrustum(camera);
+      for (const animal of animals) {
+        animal.animAcc += dt;
+        if (frustum && animal.animAcc < OFFSCREEN_STEP_SEC) {
+          const t = animal.body.translation();
+          if (!inFrustum(frustum, t.x, t.y, t.z)) continue;
+        }
+        animal.animator.update(animal.animAcc);
+        animal.animAcc = 0;
+      }
     },
     sync() {
       for (const animal of animals) animal.syncMesh();

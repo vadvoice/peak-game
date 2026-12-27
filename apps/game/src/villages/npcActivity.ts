@@ -15,6 +15,9 @@ export type ActivityNpc = Villager & {
   activityAnim: ActivityAnimName | null;
   /** Unique owner id for exclusive seat book. */
   activityOwner: number;
+  /** Sim / anim time not yet applied while off-screen (see life/lod.ts). */
+  simAcc: number;
+  animAcc: number;
 };
 
 const YAW_EASE = 8;
