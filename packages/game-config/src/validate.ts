@@ -2246,6 +2246,7 @@ export function assertGameConfig(config: GameConfig): void {
   if (paintColors.some((c) => !hexOk(c))) {
     fail('groundPaint colors must be 0x000000..0xffffff integers');
   }
+  if (!(groundPaint.edgeRimDarken >= 0 && groundPaint.edgeRimDarken <= 1)) fail('groundPaint.edgeRimDarken must be in [0, 1]');
   if (!(groundPaint.detailTileSize >= 64 && groundPaint.detailTileSize <= 1024)) {
     fail('groundPaint.detailTileSize must be in [64, 1024]');
   }

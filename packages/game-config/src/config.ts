@@ -1541,6 +1541,7 @@ export const CONFIG = {
     detailWorldScale: 2.5,
     detailStrength: 0.22,
     laneHalfWidthM: 1.4,
+    edgeRimDarken: 0.22,
   },
   /** Near-camera short cover; paint carries the far grass read. */
   nearCover: {

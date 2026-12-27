@@ -1468,6 +1468,8 @@ export type GroundPaintConfig = {
   detailStrength: number;
   /** Half-width (m) of mill / bank dirt lanes. */
   laneHalfWidthM: number;
+  /** Darkening (0–1) on the thin rim where bank, lane and path meet grass. */
+  edgeRimDarken: number;
 };
 
 /** Near-camera instanced short cover (non-solid). */

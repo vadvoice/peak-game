@@ -269,6 +269,9 @@ function sampleSlope(
   return 0;
 }
 
+/** 0 at a paint edge's ends, 1 at its midpoint: the thin transition band. */
+const edgeRim = (w: number): number => 4 * w * (1 - w);
+
 function paintAt(
   x: number,
   z: number,
@@ -302,6 +305,7 @@ function paintAt(
     (1 - smoothstep(half * 1.15, half * 2.55, riverD)) *
     along;
   _out.lerp(_bank, Math.min(1, bankW * 1.15));
+  _out.multiplyScalar(1 - paint.edgeRimDarken * edgeRim(bankW));
   if (riverD < half * 0.95) {
     _out.lerp(_bank, along * 0.82);
   }
@@ -341,6 +345,7 @@ function paintAt(
   laneW = Math.max(laneW, 1 - smoothstep(laneHalf, laneHalf + 0.85, dBank));
   _scratch.copy(_path).lerp(_earth, 0.22);
   _out.lerp(_scratch, laneW);
+  _out.multiplyScalar(1 - paint.edgeRimDarken * edgeRim(laneW));
 
   for (const plot of CONFIG.hub.farmPlots) {
     const pd = Math.hypot(x - plot.x, z - plot.z);
@@ -371,6 +376,7 @@ function paintAt(
     pathW = Math.max(pathW, 1 - smoothstep(7.2, 9.4, ax));
   }
   _out.lerp(_path, pathW);
+  _out.multiplyScalar(1 - paint.edgeRimDarken * edgeRim(pathW));
 
   return _out;
 }
