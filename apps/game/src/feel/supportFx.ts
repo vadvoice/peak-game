@@ -3,7 +3,7 @@ import { CONFIG } from '@peak/game-config';
 import { billboardInstanced, softPuffTexture } from './softSprites';
 
 /**
- * Support-action feedback: horn blast and buff aura, interact glow, and a fixed sparkle pool.
+ * Support-action feedback: horn blast and buff aura, and a fixed sparkle pool.
  * Visuals only. The caller decides when each event happens; every pool is fixed size and
  * the per-frame path writes into preallocated objects.
  */
@@ -13,9 +13,6 @@ export type SupportFx = {
   hornBlast: (x: number, groundY: number, z: number) => void;
   /** Buff aura ring that follows `feet()` for `durationSec` (pass the buff length). */
   hornAura: (feet: () => { x: number; y: number; z: number }, durationSec: number) => void;
-  /** Soft glow on the ground under the interact target. Call every frame while a target exists. */
-  setInteractHint: (x: number, groundY: number, z: number) => void;
-  clearInteractHint: () => void;
   update: (dt: number) => void;
   dispose: () => void;
 };
@@ -79,12 +76,6 @@ export function createSupportFx(scene: THREE.Scene): SupportFx {
   let auraAge = 0;
   let auraLife = 0;
 
-  // Interact hint: soft disc on the ground under the target.
-  const hintMat = additive(GOLD, softPuffTexture());
-  const hint = place(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), hintMat));
-  hint.scale.setScalar(C.interact.glowRadiusM * 2);
-  let hintOn = false;
-  let clock = 0;
 
   return {
     hornBlast(x, groundY, z) {
@@ -106,20 +97,7 @@ export function createSupportFx(scene: THREE.Scene): SupportFx {
       auraLife = Math.max(0.1, durationSec);
     },
 
-    setInteractHint(x, groundY, z) {
-      hintOn = true;
-      hint.visible = true;
-      hint.position.set(x, groundY + 0.04, z);
-    },
-
-    clearInteractHint() {
-      hintOn = false;
-      hint.visible = false;
-    },
-
     update(dt) {
-      clock += dt;
-
       for (const r of rings) {
         if (!r.active) continue;
         r.age += dt;
@@ -165,21 +143,17 @@ export function createSupportFx(scene: THREE.Scene): SupportFx {
         }
       }
 
-      if (hintOn) hintMat.opacity = C.interact.glowAlpha * (0.65 + 0.35 * Math.sin(clock * 5));
     },
 
     dispose() {
       for (const r of rings) scene.remove(r.mesh);
       scene.remove(banner);
       scene.remove(aura);
-      scene.remove(hint);
       ringGeo.dispose();
       auraGeo.dispose();
-      hint.geometry.dispose();
       for (const r of rings) (r.mesh.material as THREE.Material).dispose();
       bannerMat.dispose();
       auraMat.dispose();
-      hintMat.dispose();
     },
   };
 }

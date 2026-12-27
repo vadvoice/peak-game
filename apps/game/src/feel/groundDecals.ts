@@ -8,7 +8,7 @@ import type { HeightSampler } from '../world/types';
  */
 export type GroundDecals = {
   /** Drops a pool at (x, z). radiusScale multiplies CONFIG radius; a small random jitter is added. */
-  spawn(x: number, z: number, radiusScale?: number): void;
+  spawn(x: number, z: number, radiusScale?: number, variant?: DecalVariant): void;
   /** Ages live pools, fades the last 20% of their life, hides them at the end. */
   update(dt: number): void;
   dispose(): void;
@@ -20,11 +20,18 @@ const POOL_OPACITY = 0.85;
 const GROUND_LIFT = 0.02;
 const TEX_SIZE = 128;
 
-let bloodTexture: THREE.CanvasTexture | null = null;
+export type DecalVariant = 'blood' | 'scorch';
+const POOL_RGB: Record<DecalVariant, [number, number, number]> = {
+  blood: [96, 10, 12],
+  scorch: [44, 40, 38],
+};
+const poolTextures: Partial<Record<DecalVariant, THREE.CanvasTexture>> = {};
 
-/** Irregular soft-edged blood pool, drawn once from a fixed seed so it looks the same every load. */
-function bloodPoolTexture(): THREE.CanvasTexture {
-  if (bloodTexture) return bloodTexture;
+/** Irregular soft-edged pool, drawn once per variant from a fixed seed so it looks the same every load. */
+function poolTexture(variant: DecalVariant): THREE.CanvasTexture {
+  const cached = poolTextures[variant];
+  if (cached) return cached;
+  const [r0, g0, b0] = POOL_RGB[variant];
   const canvas = document.createElement('canvas');
   canvas.width = TEX_SIZE;
   canvas.height = TEX_SIZE;
@@ -42,7 +49,7 @@ function bloodPoolTexture(): THREE.CanvasTexture {
   for (let layer = 0; layer < 6; layer++) {
     const k = 1 - layer * 0.12;
     const alpha = layer === 0 ? 0.35 : 0.22;
-    ctx.fillStyle = `rgba(${96 - layer * 6},${10 - layer},${12 - layer},${alpha})`;
+    ctx.fillStyle = `rgba(${r0 - layer * 6},${g0 - layer},${b0 - layer},${alpha})`;
     ctx.beginPath();
     const steps = 48;
     for (let s = 0; s <= steps; s++) {
@@ -58,9 +65,10 @@ function bloodPoolTexture(): THREE.CanvasTexture {
     ctx.closePath();
     ctx.fill();
   }
-  bloodTexture = new THREE.CanvasTexture(canvas);
-  bloodTexture.colorSpace = THREE.SRGBColorSpace;
-  return bloodTexture;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  poolTextures[variant] = tex;
+  return tex;
 }
 
 let current: GroundDecals | null = null;
@@ -74,7 +82,10 @@ export function createGroundDecals(scene: THREE.Object3D, sampler: HeightSampler
   const max = CONFIG.visualPass.groundDecalMax;
   const life = CONFIG.visualPass.groundDecalLifeSec;
   const baseRadius = CONFIG.visualPass.groundDecalRadiusM;
-  const map = bloodPoolTexture();
+  const maps: Record<DecalVariant, THREE.CanvasTexture> = {
+    blood: poolTexture('blood'),
+    scorch: poolTexture('scorch'),
+  };
   // Unit disc lying flat; per-pool scale sets the radius.
   const geo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
 
@@ -84,7 +95,7 @@ export function createGroundDecals(scene: THREE.Object3D, sampler: HeightSampler
   for (let i = 0; i < max; i++) {
     const mat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
-      map,
+      map: maps.blood,
       transparent: true,
       opacity: POOL_OPACITY,
       depthWrite: false,
@@ -105,7 +116,7 @@ export function createGroundDecals(scene: THREE.Object3D, sampler: HeightSampler
   let next = 0;
 
   const api: GroundDecals = {
-    spawn(x, z, radiusScale = 1) {
+    spawn(x, z, radiusScale = 1, variant = 'blood') {
       const i = next;
       next = (next + 1) % max;
       const mesh = meshes[i];
@@ -114,7 +125,9 @@ export function createGroundDecals(scene: THREE.Object3D, sampler: HeightSampler
       mesh.position.set(x, sampler.sampleHeight(x, z) + GROUND_LIFT, z);
       mesh.scale.set(r, 1, r);
       mesh.rotation.y = Math.random() * Math.PI * 2;
-      (mesh.material as THREE.MeshBasicMaterial).opacity = POOL_OPACITY;
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.map = maps[variant];
+      mat.opacity = POOL_OPACITY;
       mesh.visible = true;
       ages[i] = 0;
       live[i] = 1;

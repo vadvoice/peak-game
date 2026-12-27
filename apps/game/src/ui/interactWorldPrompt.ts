@@ -1,11 +1,9 @@
 import * as THREE from 'three';
 
-/** World-space Y offsets above interactable roots (m). */
-export const INTERACT_ANCHOR_PICKUP_Y = 0.35;
-export const INTERACT_ANCHOR_CHEST_Y = 0.85;
-export const INTERACT_ANCHOR_VILLAGER_Y = 1.65;
-
 const EDGE_PAD = 0.08;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const RING_R = 16;
+const RING_LEN = 2 * Math.PI * RING_R;
 
 export type InteractWorldPrompt = {
   setAnchor: (x: number, y: number, z: number) => void;
@@ -13,9 +11,9 @@ export type InteractWorldPrompt = {
   /** Project anchor to screen; call after camera move each frame. */
   layout: (camera: THREE.Camera, canvas: HTMLCanvasElement) => void;
   pulse: () => void;
-  /** Replace the chip text (default 'E'). */
+  /** Replace the key text (default 'E'). */
   setText: (text: string) => void;
-  /** Hold bar 0..1 under the chip; null hides it. */
+  /** Hold ring 0..1 around the key; null hides it. */
   setProgress: (v: number | null) => void;
 };
 
@@ -30,13 +28,27 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   const key = document.createElement('span');
   key.className = 'interact-world-prompt-key';
   key.textContent = 'E';
-  const bar = document.createElement('span');
-  bar.className = 'interact-world-prompt-bar';
-  bar.hidden = true;
-  const fill = document.createElement('span');
-  fill.className = 'interact-world-prompt-bar-fill';
-  bar.append(fill);
-  root.append(key, bar);
+  // Circular hold ring around the key; it fills clockwise while E is held.
+  const ring = document.createElementNS(SVG_NS, 'svg');
+  ring.setAttribute('class', 'interact-world-prompt-ring');
+  ring.setAttribute('viewBox', '0 0 40 40');
+  ring.setAttribute('aria-hidden', 'true');
+  ring.setAttribute('hidden', '');
+  const track = document.createElementNS(SVG_NS, 'circle');
+  track.setAttribute('cx', '20');
+  track.setAttribute('cy', '20');
+  track.setAttribute('r', String(RING_R));
+  track.setAttribute('class', 'interact-world-prompt-ring-track');
+  const arc = document.createElementNS(SVG_NS, 'circle');
+  arc.setAttribute('cx', '20');
+  arc.setAttribute('cy', '20');
+  arc.setAttribute('r', String(RING_R));
+  arc.setAttribute('class', 'interact-world-prompt-ring-fill');
+  arc.setAttribute('stroke-dasharray', String(RING_LEN));
+  arc.setAttribute('stroke-dashoffset', String(RING_LEN));
+  ring.append(track, arc);
+  key.append(ring);
+  root.append(key);
   parent.appendChild(root);
 
   const world = new THREE.Vector3();
@@ -122,15 +134,16 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   };
 
   const setText = (text: string): void => {
-    key.textContent = text;
+    if (key.firstChild!.textContent !== text) key.firstChild!.textContent = text;
   };
 
   let progress: number | null = null;
   const setProgress = (v: number | null): void => {
     if (v === progress) return;
     progress = v;
-    bar.hidden = v === null;
-    if (v !== null) fill.style.transform = `scaleX(${v})`;
+    if (v === null) ring.setAttribute('hidden', '');
+    else ring.removeAttribute('hidden');
+    if (v !== null) arc.setAttribute('stroke-dashoffset', String(RING_LEN * (1 - v)));
   };
 
   return { setAnchor, clearAnchor, layout, pulse, setText, setProgress };

@@ -579,8 +579,14 @@ export function createRangedJuice(
     hooks.smoke?.(x, y, z, kind === 'bolt' ? 0.95 : 0.7);
     hooks.sparks?.(x, y, z);
     if (kind === 'bolt' && !reduced) hooks.buffBurst?.(x, y, z);
-    if (kind === 'arrow') {
-      currentGroundDecals()?.spawn(x, z, CONFIG.visualRanged.arrowMarkScale);
+    if (kind === 'arrow' || kind === 'bolt') {
+      // Bolts scorch the ground; arrows keep the blood pool.
+      currentGroundDecals()?.spawn(
+        x,
+        z,
+        CONFIG.visualRanged.arrowMarkScale,
+        kind === 'bolt' ? 'scorch' : 'blood',
+      );
     }
     if (killed) hooks.kick?.(CONFIG.visualRanged.killKick);
   };

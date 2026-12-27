@@ -14,6 +14,8 @@ import {
 import type { EnemyBrainState, PartyTarget } from '../ai/enemyBrain';
 import type { CharacterAnimator, OneShotName } from './characterAnimator';
 import type { ResolvedHostileProfile } from './hostileArchetype';
+import type { WeaponBlade } from './weapon';
+import { currentHordeFx } from '../feel/hordeFx';
 
 export type HostileMeleeHost = {
   id: number;
@@ -24,6 +26,8 @@ export type HostileMeleeHost = {
   yaw: () => number;
   setYaw: (yaw: number) => void;
   position: () => { x: number; y: number; z: number };
+  /** The striking blade (null for a bare hand); the strike arc follows it. */
+  tellBlade: WeaponBlade | null;
 };
 
 type HostileMeleeRuntime = {
@@ -35,6 +39,10 @@ type HostileMeleeRuntime = {
   pausePending: boolean;
   pauseLeft: number;
   step: HostileMeleeStep | null;
+  /** This step's swing cue and arc already went out. */
+  swung: boolean;
+  /** This step's sweep touched a target. */
+  connected: boolean;
 };
 
 const fights = new WeakMap<HostileMeleeHost, HostileMeleeRuntime>();
@@ -51,6 +59,8 @@ function runtime(host: HostileMeleeHost): HostileMeleeRuntime {
       pausePending: false,
       pauseLeft: 0,
       step: null,
+      swung: false,
+      connected: false,
     };
     fights.set(host, rt);
   }
@@ -122,11 +132,6 @@ function emitCoil(host: HostileMeleeHost, events: CombatEvents): void {
     y: t.y,
     z: t.z,
   });
-  events.push({
-    kind: 'swing',
-    source: 'enemy',
-    hostileArchetype: host.archetype,
-  });
 }
 
 function beginBeat(
@@ -144,6 +149,8 @@ function beginBeat(
   rt.pauseLeft = 0;
   rt.activeElapsed = 0;
   rt.plantLeft = index === 0 ? CONFIG.enemy.plantMs / 1000 : 0;
+  rt.swung = false;
+  rt.connected = false;
   host.brain.phase = 'windup';
   host.brain.timer = step.windupMs / 1000;
   host.brain.strikeDone = false;
@@ -202,6 +209,7 @@ function resolveSweep(
       stagger: false,
     });
     if (!result.hit) continue;
+    rt.connected = true;
     emitMeleeOutcome(events, 'enemy', target, p, fx, fz, result, false);
     if ((target as PartyTarget).isMainCharacter) {
       events.push({
@@ -256,6 +264,22 @@ export function tickHostileMelee(
 
   const before = rt.clock.phase();
   const out = rt.clock.tick(dt);
+  // The cue and arc go out once, on the first frame the blade is live.
+  if (rt.clock.phase() === 'active' && !rt.swung) {
+    rt.swung = true;
+    events.push({ kind: 'swing', source: 'enemy', hostileArchetype: host.archetype });
+    if (host.tellBlade) {
+      currentHordeFx()?.strike(
+        host.archetype === 'twoHandBrute' ? 'chop' : 'slash',
+        rt.stepIndex % 2 === 1,
+        host.tellBlade,
+      );
+    }
+  }
+  // The active window closed without a touch: a whiff.
+  if (before === 'active' && rt.clock.phase() !== 'active' && !rt.connected) {
+    events.push({ kind: 'miss', source: 'enemy', hostileArchetype: host.archetype });
+  }
   if (rt.clock.phase() === 'windup' || before === 'windup') {
     rt.plantLeft = Math.max(0, rt.plantLeft - dt);
     host.brain.phase = 'windup';

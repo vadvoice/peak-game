@@ -480,6 +480,7 @@ canvas {
 }
 
 .interact-world-prompt-key {
+  position: relative;
   display: block;
   font-size: 1.35rem;
   font-weight: 700;
@@ -489,28 +490,35 @@ canvas {
   letter-spacing: 0.02em;
 }
 
-.interact-world-prompt-bar {
-  display: block;
-  width: 100%;
-  min-width: 48px;
-  height: 4px;
-  margin-top: 5px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: rgba(243, 230, 208, 0.18);
+.interact-world-prompt-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.5em;
+  height: 2.5em;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  overflow: visible;
+  pointer-events: none;
 }
 
-.interact-world-prompt-bar[hidden] {
+.interact-world-prompt-ring[hidden] {
   display: none;
 }
 
-.interact-world-prompt-bar-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: left center;
-  transform: scaleX(0);
-  background: #e8c56a;
+.interact-world-prompt-ring-track,
+.interact-world-prompt-ring-fill {
+  fill: none;
+  stroke-width: 3;
+}
+
+.interact-world-prompt-ring-track {
+  stroke: rgba(243, 230, 208, 0.22);
+}
+
+.interact-world-prompt-ring-fill {
+  stroke: #e8c56a;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(232, 197, 106, 0.8));
 }
 
 .hero-anim-debug {

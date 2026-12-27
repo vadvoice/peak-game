@@ -390,6 +390,7 @@ export async function createEnemy(
       yaw = next;
     },
     position: () => body.translation(),
+    tellBlade,
   };
 
   const bodyYHome = (): number => hostileBodyY(brain.homeX, brain.homeZ, cfg);
@@ -860,6 +861,19 @@ export async function createEnemy(
         if (tick.stepM > 0 && dt > 1e-4) {
           const fx = Math.sin(yaw);
           const fz = Math.cos(yaw);
+          if (!lunging && CONFIG.visualHorde.lungeDustPower > 0) {
+            // Visual only: one dust fan at the feet as the lunge starts, flung back from the step.
+            events.push({
+              kind: 'groundBurst',
+              force: 'sprint',
+              x: t.x,
+              y: t.y - capsuleHeight / 2,
+              z: t.z,
+              dirX: -fx,
+              dirZ: -fz,
+              power: CONFIG.visualHorde.lungeDustPower,
+            });
+          }
           lunging = true;
           currentHordeFx()?.lunge(id, t.x, t.y - capsuleHeight / 2, t.z, fx, fz, true);
           chaseVx = (fx * tick.stepM) / dt;

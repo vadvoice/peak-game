@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import { createParticlePool } from './CombatJuice';
+import { FRAMES, makeArcTexture, type Shape } from './slashArc';
+
+/** Enemy swings use the two shapes that read as a blade sweep (no spin). */
+type StrikeShape = Exclude<Shape, 'spin'>;
 import { softPuffTexture } from './softSprites';
+import { sampleWeaponBladeWorld, type WeaponBlade } from '../units/weapon';
 
 /**
  * Horde feedback: hostile death (dust ring and blood flecks), the alert marker when a hostile
- * notices the party, the red lunge streak, and the ally downed puff. Every effect is a slot in a
+ * notices the party, the red lunge streak, the steel strike arc on a hostile blade, and the ally
+ * downed puff. Every effect is a slot in a
  * fixed pool created at boot; nothing allocates per hit. One shared cap (`maxLiveFx`) decides
  * what gets skipped in a big fight: alert markers go first, then flecks, then the death ring.
  */
@@ -18,6 +24,8 @@ export type HordeFx = {
   allyDown: (x: number, y: number, z: number) => void;
   /** Call every frame while a hostile lunges (on = true), and once with on = false when it stops. */
   lunge: (id: number, x: number, y: number, z: number, fx: number, fz: number, on: boolean) => void;
+  /** Hostile blade sweep: a steel crescent that follows the blade for `strikeArcLifeSec`. */
+  strike: (shape: StrikeShape, mirror: boolean, blade: WeaponBlade) => void;
   /** Advances every pool. `facing` is the camera quaternion so quads face the viewer. */
   update: (dt: number, facing: THREE.Quaternion) => void;
   clear: () => void;
@@ -33,6 +41,26 @@ const PUFF_DRAG = 3;
 const FLECK_DRAG = 1.2;
 const FLECK_GRAVITY = 9;
 const MARK_DRAG = 4;
+
+// Scratch for the strike arcs: no allocation per frame.
+const _grip = new THREE.Vector3();
+const _tip = new THREE.Vector3();
+const _mid = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _up = new THREE.Vector3();
+const _roll = new THREE.Quaternion();
+const _zAxis = new THREE.Vector3(0, 0, 1);
+
+type StrikeSlot = {
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  texes: Record<StrikeShape, THREE.Texture>;
+  shape: StrikeShape;
+  mirror: boolean;
+  blade: WeaponBlade | null;
+  /** Seconds since the sweep started; < 0 when idle. */
+  t: number;
+};
 
 let current: HordeFx | null = null;
 
@@ -124,10 +152,11 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
   // Lunge streaks: one flat quad per lunging hostile, up to chargeStreakMax.
   const streakGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const streakMat = new THREE.MeshBasicMaterial({
-    color: 0xb0141a,
+    color: cfg.chargeStreakColor,
     map: streakTexture(),
     transparent: true,
     opacity: cfg.chargeStreakOpacity,
+    blending: THREE.AdditiveBlending,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
@@ -135,17 +164,58 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
   });
   const streaks: THREE.Mesh[] = [];
   const streakUsed: boolean[] = [];
+  const streakAge: number[] = [];
   for (let i = 0; i < cfg.chargeStreakMax; i++) {
     const m = new THREE.Mesh(streakGeo, streakMat);
     m.visible = false;
     m.castShadow = false;
     m.receiveShadow = false;
     m.userData.skipCameraCollision = true;
+    m.scale.x = cfg.chargeStreakWidthM;
     scene.add(m);
     streaks.push(m);
     streakUsed.push(false);
+    streakAge.push(0);
   }
   const streakOwner = new Map<number, number>();
+
+  // Strike arcs: a fixed pool, oldest one reused when all are busy. No DOM (headless) means no arcs.
+  const strikeGeo = new THREE.PlaneGeometry(1, 1);
+  const baseTex: Record<StrikeShape, THREE.CanvasTexture | null> = {
+    slash: makeArcTexture('slash'),
+    chop: makeArcTexture('chop'),
+  };
+  const strikes: StrikeSlot[] = [];
+  if (baseTex.slash && baseTex.chop) {
+    for (let i = 0; i < cfg.strikeArcPool; i++) {
+      const texes: Record<StrikeShape, THREE.Texture> = {
+        slash: baseTex.slash.clone(),
+        chop: baseTex.chop.clone(),
+      };
+      const mat = new THREE.MeshBasicMaterial({
+        color: cfg.strikeArcColor,
+        map: texes.slash,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(strikeGeo, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 14;
+      mesh.raycast = () => {};
+      mesh.userData.skipCameraCollision = true;
+      scene.add(mesh);
+      strikes.push({ mesh, texes, shape: 'slash', mirror: false, blade: null, t: -1 });
+    }
+  }
+  const hideStrike = (s: StrikeSlot): void => {
+    s.t = -1;
+    s.blade = null;
+    s.mesh.visible = false;
+  };
 
   const total = (): number => puffs.live() + flecks.live() + marks.live();
 
@@ -242,6 +312,7 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
         i = streakUsed.indexOf(false);
         if (i < 0) return;
         streakUsed[i] = true;
+        streakAge[i] = 0;
         streakOwner.set(id, i);
       }
       // shortcut: flat streak, floats on steep slopes (same as groundDecals); upgrade with a terrain-following mesh.
@@ -250,12 +321,55 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
       m.visible = true;
       m.position.set(x + fx * (0.3 + len / 2), y + 0.03, z + fz * (0.3 + len / 2));
       m.rotation.y = Math.atan2(fx, fz);
-      m.scale.set(cfg.chargeStreakWidthM, 1, len);
+    },
+    strike(shape, mirror, blade) {
+      if (off || strikes.length === 0) return;
+      const s =
+        strikes.find((x) => x.t < 0) ?? strikes.reduce((a, b) => (b.t > a.t ? b : a));
+      s.t = 0;
+      s.shape = shape;
+      s.mirror = mirror;
+      s.blade = blade;
+      s.mesh.material.map = s.texes[shape];
+      s.mesh.visible = true;
     },
     update(dt, facing) {
+      for (const s of strikes) {
+        if (s.t < 0) continue;
+        s.t += dt;
+        const life = cfg.strikeArcLifeSec;
+        if (s.t >= life || !s.blade) {
+          hideStrike(s);
+          continue;
+        }
+        const k = s.t / life;
+        const tex = s.texes[s.shape];
+        tex.offset.x = Math.min(FRAMES - 1, Math.floor(k * FRAMES)) / FRAMES;
+        s.mesh.material.opacity = cfg.strikeArcOpacity * (1 - k);
+        // Same placement as the hero arc: centred on the blade, rolled to its screen direction.
+        sampleWeaponBladeWorld(s.blade, _grip, _tip);
+        _mid.addVectors(_grip, _tip).multiplyScalar(0.5);
+        s.mesh.position.copy(_mid);
+        s.mesh.quaternion.copy(facing);
+        _right.set(1, 0, 0).applyQuaternion(facing);
+        _up.set(0, 1, 0).applyQuaternion(facing);
+        _dir.subVectors(_tip, _grip);
+        const roll = Math.atan2(_dir.dot(_up), _dir.dot(_right));
+        s.mesh.quaternion.multiply(_roll.setFromAxisAngle(_zAxis, roll));
+        const size = cfg.strikeArcSizeM;
+        s.mesh.scale.set(s.mirror ? -size : size, size, 1);
+      }
       puffs.update(dt, PUFF_DRAG, 0, facing);
       flecks.update(dt, FLECK_DRAG, FLECK_GRAVITY, facing);
       marks.update(dt, MARK_DRAG, 0, facing);
+      // The streak sweeps out from the hostile, then holds full length while the lunge lasts.
+      for (let i = 0; i < streaks.length; i++) {
+        if (!streakUsed[i]) continue;
+        streakAge[i] += dt;
+        const grow = cfg.chargeStreakGrowSec;
+        const k = grow > 0 ? Math.min(1, streakAge[i] / grow) : 1;
+        streaks[i]!.scale.z = cfg.chargeStreakLenM * k;
+      }
     },
     clear() {
       puffs.clear();
@@ -264,6 +378,7 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
       for (const m of streaks) m.visible = false;
       streakUsed.fill(false);
       streakOwner.clear();
+      for (const s of strikes) hideStrike(s);
     },
     dispose() {
       for (const p of [puffs, flecks, marks]) {
@@ -271,6 +386,14 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
         p.mesh.dispose();
       }
       for (const m of streaks) scene.remove(m);
+      for (const s of strikes) {
+        scene.remove(s.mesh);
+        s.mesh.material.dispose();
+        for (const t of Object.values(s.texes)) t.dispose();
+      }
+      strikeGeo.dispose();
+      baseTex.slash?.dispose();
+      baseTex.chop?.dispose();
       quad.dispose();
       streakGeo.dispose();
       // The soft puff texture is shared with other effects; only our own canvases are freed.
