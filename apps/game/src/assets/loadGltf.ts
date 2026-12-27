@@ -11,10 +11,33 @@ const _box = new THREE.Box3();
 const _size = new THREE.Vector3();
 const _center = new THREE.Vector3();
 
+/**
+ * Packed ORM maps (R = baked AO, G = roughness, B = metal) load as the glTF metal-roughness
+ * texture. Reuse that same texture's R channel as `aoMap`; no extra texture or pass.
+ */
+function wirePackedAo(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of mats) {
+      if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+      const tex = mat.roughnessMap;
+      if (!tex || mat.aoMap || tex.source !== mat.metalnessMap?.source) continue;
+      const src = (tex.image as { src?: string } | undefined)?.src ?? '';
+      if (!/_ORM\.png$/i.test(src)) continue;
+      mat.aoMap = tex;
+      mat.aoMapIntensity = 1;
+    }
+  });
+}
+
 export async function loadGltf(url: string): Promise<GLTF> {
   let pending = gltfCache.get(url);
   if (!pending) {
-    pending = loader.loadAsync(url).catch((err) => {
+    pending = loader.loadAsync(url).then((gltf) => {
+      wirePackedAo(gltf.scene);
+      return gltf;
+    }).catch((err) => {
       gltfCache.delete(url);
       throw err;
     });
