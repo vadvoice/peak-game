@@ -9,6 +9,16 @@ import { createBerserkSpirit } from './berserkSpirit';
 import { createBerserkStrikeFx } from './berserkStrike';
 import { createBerserkWeapon } from './berserkWeapon';
 import { createBerserkWind } from './berserkWind';
+import {
+  cancelSpiritSummon,
+  playBerserkReady,
+  playSpiritEmerge,
+  playSpiritRecall,
+  playSpiritSlam,
+  playSpiritStep,
+  playSpiritStrike,
+  playSpiritSummon,
+} from '../audio/spiritSfx';
 
 /**
  * Berserk presentation shared by every scene that hosts the hero (the lab). Owns the
@@ -82,11 +92,13 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
       const px = x + Math.sin(yaw) * reachM;
       const pz = z + Math.cos(yaw) * reachM;
       smear.spawn(px, y, pz, yaw);
+      playSpiritStrike();
       dust.burst({ force: 'slam', x: px, y, z: pz, power: 0.8 });
       deps.addTrauma(tune.strikeTrauma, 0, 1);
       deps.screenKick?.(CONFIG.visualBerserk.strikeKick);
     },
     onFootfall: (x, y, z) => {
+      playSpiritStep();
       dust.burst({ force: 'sprint', x, y, z, power: tune.footDustPower });
       deps.addTrauma(tune.footTrauma, 0, 1);
     },
@@ -98,6 +110,9 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
   let prevPhase = hero.berserk.phase;
   let camW = 0;
   let summonT = 0;
+  let wasSummoning = false;
+  let wasReady = false;
+  let wasFull = false;
   let burstT = 0;
   let lastPulse = 0;
 
@@ -106,6 +121,7 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
     const x = hero.mesh.position.x;
     const z = hero.mesh.position.z;
     wind.burst(x, feetY(), z);
+    playSpiritSlam();
     deps.burstShove?.(x, z);
     deps.addTrauma(tune.strikeTrauma, 0, 1);
     deps.screenKick?.(CONFIG.visualBerserk.strikeKick);
@@ -128,6 +144,7 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
       }
       // The slam: planting ends, the saber is down.
       if (prevPhase === 'planting' && phase === 'unarmed') burst();
+      if (prevPhase !== 'returning' && phase === 'returning') playSpiritRecall();
       prevPhase = phase;
 
       aura.setActive(hero.berserk.active());
@@ -146,6 +163,19 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
         wind.charge(summonT / COMBAT_TUNING.berserk.summonSec, hero.mesh.position.x, feetY(), hero.mesh.position.z, reduced);
       }
       ritual.update(dt, hero.berserk.phase);
+      // Sound cues on the transformation's edges: summon start, then the blood landing (spirit rises).
+      const summoning = hero.berserk.phase === 'summoning';
+      if (summoning && !wasSummoning) playSpiritSummon();
+      // A summon cut short (hit or stagger) drops straight to armed: fade the swell.
+      if (!summoning && wasSummoning && hero.berserk.phase === 'armed') cancelSpiritSummon();
+      wasSummoning = summoning;
+      // Meter reaches max while armed: ring the ready chime once per fill.
+      const full = hero.berserk.phase === 'armed' && hero.berserk.meter >= COMBAT_TUNING.berserk.meterMax;
+      if (full && !wasFull) playBerserkReady();
+      wasFull = full;
+      const ready = ritual.spiritReady();
+      if (ready && !wasReady) playSpiritEmerge();
+      wasReady = ready;
       spirit.update(dt);
       // The spirit is the body from its full rise until the return starts. Visibility only: physics is untouched.
       hero.mesh.visible = !heroHidden(hero.berserk.phase, spirit.risen(), hero.downed);
