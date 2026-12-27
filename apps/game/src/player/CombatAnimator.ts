@@ -52,9 +52,26 @@ export type CombatAnimator = {
   cancel: () => void;
   /** Berserk on: F starts the Hopak kick chain on the ground; no saber, no air moves. */
   setBerserk: (on: boolean) => void;
+  /** Weapon for the sword string: heavy picks the axe chain; `durationScale` slows (>1) or speeds (<1) its moves. */
+  setWeapon: (heavy: boolean, durationScale: number) => void;
 };
 
 const PRIORITY: Record<CombatAction, number> = { attack: 1, jump: 2, dodge: 3 };
+
+/** Sword strings: they take the loot weapon's duration scale; kicks never do. */
+const SWORD_MOVES: ReadonlySet<ComboMoveId> = new Set([
+  'saberSlice',
+  'saberSpin',
+  'saberChop',
+  'axeSlice',
+  'axeSpin',
+  'axeChop',
+]);
+
+/** True for the saber and axe strings (not kicks, berserk, air or vault). */
+export function isSwordMove(id: ComboMoveId | null): boolean {
+  return id !== null && SWORD_MOVES.has(id);
+}
 
 function smoothstep(t: number): number {
   const x = Math.min(1, Math.max(0, t));
@@ -72,22 +89,6 @@ export function comboTimeScale(move: ComboMove, u: number): number {
   const contact = COMBAT_TUNING.contactScale;
   const k = smoothstep((u - move.strikeEnd) / (1 - move.strikeEnd));
   return contact + (recovery - contact) * k;
-}
-
-/**
- * What one F press starts. `kick` is the live Hopak move, if any. A finisher
- * ignores the press, so the next press rolls again instead of looping it.
- */
-export function pickSeries(
-  kick: ComboMove | null,
-  saberBusy: boolean,
-  roll: boolean,
-  berserk = false,
-): 'saber' | 'kicks' | null {
-  if (berserk) return 'kicks';
-  if (kick) return kick.state === 'VAULT' || kick.next ? 'kicks' : null;
-  if (saberBusy) return 'saber';
-  return roll ? 'kicks' : 'saber';
 }
 
 export type CombatAnimatorOpts = {
@@ -110,7 +111,15 @@ export function createCombatAnimator(
   let airVaultSpent = false;
   let altKick = false;
   let berserk = false;
+  let heavy = false;
+  let tempo = 1;
   const out: CombatTick = { began: null, strikeBegan: false, ended: false };
+
+  /** Opener on the ground: a fresh F rolls kick or sword 50/50. A live string follows its `next` link. */
+  const groundOpener = (): ComboMoveId => {
+    if (random() < 0.5) return 'hopakKick';
+    return heavy ? 'axeSlice' : 'saberSlice';
+  };
 
   const resolve = (
     action: CombatAction,
@@ -135,9 +144,13 @@ export function createCombatAnimator(
       if (airborne) return null;
       return pickSwingMove(random, COMBAT_TUNING.berserkSpirit.horizontalChance);
     }
-    if (!airborne) return 'hopakKick';
+    if (!airborne) return groundOpener();
     return airOpenerSpent ? 'airSlam' : 'airKick';
   };
+
+  /** Mixer speed for this move at progress `u`: sword moves follow the loot weapon's tempo. */
+  const speedAt = (mid: ComboMoveId, m: ComboMove, at: number): number =>
+    comboTimeScale(m, at) * (SWORD_MOVES.has(mid) ? tempo : 1);
 
   const begin = (
     next: ComboMoveId,
@@ -161,7 +174,7 @@ export function createCombatAnimator(
     }
     animator.crossFadeFull(clip, {
       startAt: move.startAt,
-      timeScale: comboTimeScale(move, 0),
+      timeScale: speedAt(next, move, 0),
       fadeIn: COMBAT_TUNING.blendSec,
       fadeSec: COMBAT_TUNING.blendSec,
       hold: true,
@@ -211,7 +224,7 @@ export function createCombatAnimator(
 
       if (move) {
         const diving = !!move.slam && airborne;
-        let scale = comboTimeScale(move, u);
+        let scale = speedAt(id!, move, u);
         prevU = u;
         u += (dt * scale) / (move.endAt - move.startAt);
         if (diving && u >= move.strikeEnd) {
@@ -261,6 +274,10 @@ export function createCombatAnimator(
     },
     setBerserk(on) {
       berserk = on;
+    },
+    setWeapon(isHeavy, durationScale) {
+      heavy = isHeavy;
+      tempo = durationScale > 0 ? 1 / durationScale : 1;
     },
   };
 }

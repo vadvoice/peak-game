@@ -1,44 +1,5 @@
 import { COMBAT_TUNING } from './CombatConfig';
-import type {
-  GameConfig,
-  HeroComboEdge,
-  HeroComboLink,
-  HeroComboLinkClip,
-  HeroComboStick,
-  MeleeCycleClip,
-} from './types';
-
-const COMBO_STICKS: readonly HeroComboStick[] = [
-  'none',
-  'left',
-  'right',
-  'forward',
-  'back',
-];
-
-function comboLink(
-  clip: HeroComboLinkClip,
-  dir: Exclude<HeroComboStick, 'none'>,
-  startAt: number,
-  endAt: number,
-  shuffleM: number,
-  durationMs = 160,
-): HeroComboLink {
-  return { clip, dir, startAt, endAt, durationMs, timeScale: 1, shuffleM };
-}
-
-function comboEdges(
-  from: MeleeCycleClip,
-  to: MeleeCycleClip,
-  links: Record<HeroComboStick, HeroComboLink>,
-): HeroComboEdge[] {
-  return COMBO_STICKS.map((stick) => ({
-    from,
-    to,
-    stick,
-    link: links[stick],
-  }));
-}
+import type { GameConfig } from './types';
 
 /**
  * Single editable surface for gameplay tunables.
@@ -123,6 +84,8 @@ export const CONFIG = {
     collisionPadding: 0.4,
     dashLookLeadM: 1.1,
     dashLeadDecayMs: 150,
+    /** Framing while the berserk giant is up (blended in over the transformation, out on return). */
+    berserk: { distance: 16, height: 9, lookAtHeight: 2.4 },
   },
   net: {
     /** Heroes per co-op room. */
@@ -186,7 +149,11 @@ export const CONFIG = {
       bannerLifeSec: 0.9,
       auraRadiusM: 1.1,
     },
-    interact: { glowRadiusM: 1.1, glowAlpha: 0.7 },
+    /**
+     * Interact tooltip height (m). Pickup and chest: above the item's root. Villager: above
+     * the ground, plus `villagerGapM` over `world.humanHeight` (head), not the body centre.
+     */
+    interactTooltip: { pickupM: 0.5, chestM: 0.9, villagerGapM: 0.3 },
     beacon: {
       beamHeightM: 26,
       beamRadiusM: 0.4,
@@ -230,20 +197,10 @@ export const CONFIG = {
     saberConeDot: 0.25,
     saberDamage: 28,
     chargeDamage: 8,
-    /** F/LMB: hero 1H light chain; 2H axe random pool. Allies keep random pools. */
+    /** Ally and hired-hand sword pool; hero F / LMB runs COMBO_MOVES (CombatConfig). */
     meleeCycle: {
       resetSec: 1,
-      bufferMs: 220,
-      /** Rhythm: a chain press within `onBeatMs` of the beat's hit earns the next beat a tier. */
-      rhythm: {
-        onBeatMs: 90,
-        /** Tier 0 = off beat (no bonus). Tier 1 floors the beat at medium weight, tier 2 at heavy. */
-        maxTier: 2,
-        tierDamage: [1, 1.12, 1.25],
-      },
-      plantMs: 80,
       stepEaseK: 1.8,
-      recoverCancelMs: 140,
       oneHandSteps: [
         {
           id: 'kick',
@@ -337,340 +294,6 @@ export const CONFIG = {
           clipTimeScale: 2.819,
         },
       ],
-      twoHandSteps: [
-        {
-          id: 'stab2h',
-          side: 'center',
-          clip: 'stab2h',
-          weight: 'medium',
-          windupMs: 280,
-          activeMs: 90,
-          recoverMs: 510,
-          stepDistanceM: 0.42,
-          damageScale: 1,
-          clipStrikeAt: 0.383,
-          clipRecoverAt: 1.2,
-          clipTimeScale: 1.368,
-        },
-        {
-          id: 'spinning2h',
-          side: 'left',
-          clip: 'spinning2h',
-          weight: 'medium',
-          windupMs: 220,
-          activeMs: 90,
-          recoverMs: 240,
-          stepDistanceM: 0.34,
-          damageScale: 1.15,
-          clipStrikeAt: 0.267,
-          clipRecoverAt: 0.667,
-          clipTimeScale: 1.214,
-        },
-        {
-          id: 'chop2h',
-          side: 'center',
-          clip: 'chop2h',
-          weight: 'heavy',
-          windupMs: 280,
-          activeMs: 90,
-          recoverMs: 183,
-          stepDistanceM: 0.38,
-          damageScale: 1.1,
-          clipStrikeAt: 0.717,
-          clipRecoverAt: 1.417,
-          clipTimeScale: 2.561,
-        },
-        {
-          id: 'slice2h',
-          side: 'right',
-          clip: 'slice2h',
-          weight: 'medium',
-          windupMs: 240,
-          activeMs: 90,
-          recoverMs: 286,
-          stepDistanceM: 0.4,
-          damageScale: 1.05,
-          clipStrikeAt: 0.383,
-          clipRecoverAt: 0.983,
-          clipTimeScale: 1.596,
-        },
-        {
-          id: 'spin2h',
-          side: 'left',
-          clip: 'spin2h',
-          weight: 'heavy',
-          windupMs: 390,
-          activeMs: 90,
-          recoverMs: 183,
-          stepDistanceM: 0.36,
-          damageScale: 1.2,
-          clipStrikeAt: 1.167,
-          clipRecoverAt: 1.983,
-          clipTimeScale: 2.992,
-        },
-      ],
-      lightChain: [
-        {
-          id: 'sliceH',
-          side: 'left',
-          clip: 'sliceH',
-          windupMs: 200,
-          activeMs: 90,
-          recoverMs: 309,
-          stepDistanceM: 0.26,
-          stepLateralM: -0.16,
-          damageScale: 0.95,
-          /** Envelope at 200 ms windup; authored apex 0.267 cannot land ≥ 200 ms. */
-          clipStrikeAt: 0.409,
-          clipRecoverAt: 0.967,
-          clipTimeScale: 2.6,
-        },
-        {
-          id: 'spinning2h',
-          side: 'left',
-          clip: 'spinning2h',
-          windupMs: 200,
-          activeMs: 90,
-          recoverMs: 123,
-          stepDistanceM: 0.34,
-          stepLateralM: -0.14,
-          damageScale: 1,
-          /** Envelope at 200 ms windup; authored apex 0.267 cannot land ≥ 200 ms. */
-          clipStrikeAt: 0.369,
-          clipRecoverAt: 0.667,
-          clipTimeScale: 2.6,
-        },
-        {
-          id: 'jumpChop',
-          side: 'center',
-          clip: 'jumpChop',
-          windupMs: 403,
-          activeMs: 90,
-          recoverMs: 291,
-          stepDistanceM: 0.34,
-          stepLateralM: 0,
-          damageScale: 1.05,
-          clipStrikeAt: 0.733,
-          clipRecoverAt: 1.267,
-          clipTimeScale: 2.6,
-        },
-      ],
-      hero1hSteps: [
-        {
-          id: 'sliceH',
-          side: 'left',
-          clip: 'sliceH',
-          weight: 'light',
-          windupMs: 200,
-          activeMs: 90,
-          recoverMs: 309,
-          stepDistanceM: 0.26,
-          stepLateralM: -0.16,
-          damageScale: 0.95,
-          clipStrikeAt: 0.409,
-          clipRecoverAt: 0.967,
-          clipTimeScale: 2.6,
-        },
-        {
-          id: 'sliceD',
-          side: 'right',
-          clip: 'sliceD',
-          weight: 'light',
-          windupMs: 217,
-          activeMs: 90,
-          recoverMs: 219,
-          stepDistanceM: 0.26,
-          stepLateralM: 0.16,
-          damageScale: 0.95,
-          clipStrikeAt: 0.417,
-          clipRecoverAt: 0.85,
-          clipTimeScale: 2.6,
-        },
-        {
-          id: 'chop',
-          side: 'center',
-          clip: 'chop',
-          weight: 'medium',
-          windupMs: 324,
-          activeMs: 90,
-          recoverMs: 184,
-          stepDistanceM: 0.3,
-          stepLateralM: 0,
-          damageScale: 1,
-          clipStrikeAt: 0.583,
-          clipRecoverAt: 0.967,
-          clipTimeScale: 2.6,
-        },
-        {
-          id: 'kick',
-          side: 'center',
-          clip: 'kick',
-          weight: 'medium',
-          windupMs: 220,
-          activeMs: 90,
-          recoverMs: 247,
-          stepDistanceM: 0.28,
-          stepLateralM: 0,
-          damageScale: 0.85,
-          /** Envelope at 220 ms windup; authored apex 0.333 lands at 167 ms. */
-          clipStrikeAt: 0.428,
-          clipRecoverAt: 0.9,
-          clipTimeScale: 2.6,
-        },
-        {
-          id: 'spinning2h',
-          side: 'left',
-          clip: 'spinning2h',
-          weight: 'medium',
-          windupMs: 200,
-          activeMs: 90,
-          recoverMs: 123,
-          stepDistanceM: 0.34,
-          stepLateralM: -0.14,
-          damageScale: 1,
-          clipStrikeAt: 0.369,
-          clipRecoverAt: 0.667,
-          clipTimeScale: 2.6,
-        },
-        {
-          id: 'jumpChop',
-          side: 'center',
-          clip: 'jumpChop',
-          weight: 'heavy',
-          windupMs: 403,
-          activeMs: 90,
-          recoverMs: 291,
-          stepDistanceM: 0.34,
-          stepLateralM: 0,
-          damageScale: 1.05,
-          clipStrikeAt: 0.733,
-          clipRecoverAt: 1.267,
-          clipTimeScale: 2.6,
-        },
-      ],
-      comboGraph: {
-        defaultSpine: ['sliceH', 'spinning2h', 'jumpChop'],
-        finisher: 'jumpChop',
-        stringCap: 4,
-        opener: { none: 'sliceH' },
-        stickDeadzone: 0.35,
-        stickHoldMs: 80,
-        stepScale: {
-          none: { distance: 1, lateral: 1 },
-          forward: { distance: 1.25, lateral: 0.9 },
-          back: { distance: 0.75, lateral: 0.9 },
-          left: { distance: 0.95, lateral: 1.25 },
-          right: { distance: 0.95, lateral: 1.25 },
-        },
-        branches: [
-          {
-            after: 'sliceH',
-            stick: 'left',
-            to: 'sliceD',
-            rejoin: 'spinning2h',
-            maxPerString: 1,
-          },
-          {
-            after: 'spinning2h',
-            stick: 'left',
-            to: 'sliceD',
-            rejoin: 'jumpChop',
-            maxPerString: 1,
-          },
-          {
-            after: 'spinning2h',
-            stick: 'forward',
-            to: 'kick',
-            rejoin: 'jumpChop',
-            maxPerString: 1,
-          },
-        ],
-        edges: [
-          ...comboEdges('sliceH', 'spinning2h', {
-            none: comboLink('sliceH', 'left', 0.64, 0.8, 0.36),
-            forward: comboLink('dodgeForward', 'forward', 0.08, 0.26, 0.42),
-            back: comboLink('block', 'back', 0.02, 0.18, 0.3),
-            left: comboLink('dodgeLeft', 'left', 0.05, 0.21, 0.36),
-            right: comboLink('dodgeRight', 'right', 0.07, 0.23, 0.36),
-          }),
-          ...comboEdges('spinning2h', 'jumpChop', {
-            none: comboLink('dodgeForward', 'forward', 0.06, 0.22, 0.36),
-            forward: comboLink('dodgeForward', 'forward', 0.1, 0.28, 0.42),
-            back: comboLink('blockHit', 'back', 0.04, 0.2, 0.3),
-            left: comboLink('dodgeLeft', 'left', 0.08, 0.24, 0.38),
-            right: comboLink('dodgeRight', 'right', 0.09, 0.25, 0.38),
-          }),
-          ...comboEdges('sliceH', 'sliceD', {
-            none: comboLink('sliceH', 'left', 0.66, 0.82, 0.34),
-            left: comboLink('sliceH', 'left', 0.7, 0.86, 0.38),
-            right: comboLink('dodgeRight', 'right', 0.06, 0.22, 0.34),
-            forward: comboLink('dodgeForward', 'forward', 0.05, 0.21, 0.36),
-            back: comboLink('block', 'back', 0.06, 0.22, 0.3),
-          }),
-          ...comboEdges('sliceD', 'spinning2h', {
-            none: comboLink('sliceD', 'left', 0.68, 0.84, 0.36),
-            forward: comboLink('dodgeForward', 'forward', 0.07, 0.23, 0.4),
-            back: comboLink('block', 'back', 0.08, 0.24, 0.3),
-            left: comboLink('sliceD', 'left', 0.7, 0.86, 0.38),
-            right: comboLink('dodgeRight', 'right', 0.04, 0.2, 0.36),
-          }),
-          ...comboEdges('spinning2h', 'sliceD', {
-            none: comboLink('dodgeLeft', 'left', 0.05, 0.21, 0.36),
-            left: comboLink('dodgeLeft', 'left', 0.09, 0.25, 0.4),
-            right: comboLink('dodgeRight', 'right', 0.06, 0.22, 0.36),
-            forward: comboLink('dodgeForward', 'forward', 0.08, 0.24, 0.4),
-            back: comboLink('blockHit', 'back', 0.1, 0.26, 0.3),
-          }),
-          ...comboEdges('sliceD', 'jumpChop', {
-            none: comboLink('sliceD', 'forward', 0.7, 0.86, 0.36),
-            forward: comboLink('dodgeForward', 'forward', 0.09, 0.25, 0.42),
-            back: comboLink('block', 'back', 0.12, 0.28, 0.3),
-            left: comboLink('dodgeLeft', 'left', 0.07, 0.23, 0.38),
-            right: comboLink('dodgeRight', 'right', 0.1, 0.26, 0.38),
-          }),
-          ...comboEdges('spinning2h', 'kick', {
-            none: comboLink('dodgeForward', 'forward', 0.04, 0.2, 0.36),
-            forward: comboLink('dodgeForward', 'forward', 0.11, 0.27, 0.42),
-            back: comboLink('blockHit', 'back', 0.06, 0.22, 0.3),
-            left: comboLink('dodgeLeft', 'left', 0.1, 0.26, 0.36),
-            right: comboLink('dodgeRight', 'right', 0.05, 0.21, 0.36),
-          }),
-          ...comboEdges('kick', 'jumpChop', {
-            none: comboLink('kick', 'forward', 0.66, 0.82, 0.36),
-            forward: comboLink('kick', 'forward', 0.68, 0.84, 0.4),
-            back: comboLink('block', 'back', 0.14, 0.3, 0.3),
-            left: comboLink('dodgeLeft', 'left', 0.11, 0.27, 0.36),
-            right: comboLink('dodgeRight', 'right', 0.08, 0.24, 0.36),
-          }),
-        ],
-      },
-      finisherSettleClip: 'stab1h',
-      combo: {
-        anticipationEnd: 0.18,
-        strikeEnd: 0.42,
-        hitStopEnd: 0.48,
-        anticipationTimeScale: 1.6,
-        strikeTimeScale: 2.6,
-        recoverTimeScale: 1.4,
-        bufferOpenAt: 0.35,
-        /** Link entry is end of active; not a recover 0.55 wait. */
-        cancelAt: 0.42,
-        locoCancelAt: 0.65,
-        chainFadeSec: 0.1,
-        locoFadeSec: 0.08,
-        anticipationDipY: -0.08,
-        anticipationLean: 0.12,
-        strikeStretch: { x: 0.92, y: 1.12, z: 1.08 },
-        jitterM: 0.012,
-        torsoSpringHz: 10,
-        torsoDamping: 1,
-        headSpringHz: 7,
-        headDamping: 0.72,
-        smear: {
-          lifeMs: 140,
-          widthM: 0.07,
-        },
-      },
     },
     fighterMeleeSteps: [
       {
@@ -1337,7 +960,6 @@ export const CONFIG = {
     impactImpulse: 14,
   },
   visualMelee: {
-    slashArc: { lifeMs: 230, sizeM: 1.9, opacity: 0.85 },
     sparks: {
       lifeMs: 260,
       speedMps: 3.4,
@@ -1349,7 +971,7 @@ export const CONFIG = {
       finisher: 14,
     },
     puffPower: { light: 0.5, medium: 0.8, heavy: 1.2, finisher: 1.6 },
-    finisher: { kickStrength: 0.8, smearBoost: 0.8, fadeMul: 1.8, coreWhite: 0.55 },
+    finisher: { kickStrength: 0.8 },
   },
   juice: {
     hitstopMediumMs: 50,
@@ -1573,10 +1195,24 @@ export const CONFIG = {
     alertSizeM: 0.32,
     alertHeightM: 2.3,
     alertLifeSec: 0.7,
-    chargeStreakMax: 4,
+    /** 0 = off: the ground streak sat at the feet, so it never tracked the weapon swing. */
+    chargeStreakMax: 0,
     chargeStreakLenM: 2.2,
     chargeStreakWidthM: 0.5,
-    chargeStreakOpacity: 0.35,
+    chargeStreakOpacity: 0.6,
+    /** Additive, so the streak glows on dark ground instead of reading as a stain. */
+    chargeStreakColor: 0xff2a2a,
+    /** The streak sweeps out from the hostile over this long, then holds full length. */
+    chargeStreakGrowSec: 0.12,
+    /** Dust fan at the feet when a lunge starts (groundBurst, sprint force). 0 = off. */
+    lungeDustPower: 1,
+    /** Hostile blade arcs on the strike: a small pool, each arc follows its blade. */
+    strikeArcPool: 4,
+    strikeArcSizeM: 1.6,
+    strikeArcLifeSec: 0.2,
+    strikeArcOpacity: 0.85,
+    /** Red blade trail, tied to the weapon: the enemy's swing identifier. Additive. */
+    strikeArcColor: 0xff3324,
   },
   visualBerserk: {
     ritualColumnHeightM: 3.4,
@@ -1591,6 +1227,8 @@ export const CONFIG = {
     haloOpacity: 0.4,
     haloPulseHz: 1.2,
     strikeKick: 0.5,
+    /** Camera framing weight ease rate (1/s) toward the berserk framing and back. */
+    cameraEaseHz: 2.5,
     smearSpanRad: 2.1,
     smearSweepRad: 1.4,
     smearSec: 0.3,
@@ -2004,6 +1642,8 @@ export const CONFIG = {
     interactRadius: 2.4,
     /** ~KayKit `Interact` length (1.3s) minus short fade — promotion after the beat. */
     hireCommitDelayMs: 1100,
+    /** Hold E this long to hire a villager; a tap does nothing. Pickups and chests stay tap. */
+    hireHoldSec: 0.6,
     walkSpeed: 1.35,
     /**
      * Stand poses clear of solid props (see hub.props). Walks stay in open

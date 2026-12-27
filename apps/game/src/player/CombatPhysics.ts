@@ -58,6 +58,8 @@ const TAU = Math.PI * 2;
 const _angles = new THREE.Vector3();
 const _euler = new THREE.Euler();
 const _quat = new THREE.Quaternion();
+const _tilt = new THREE.Quaternion();
+const _axisX = new THREE.Vector3(1, 0, 0);
 
 /** Same orientation, nearest to zero. */
 function wrap(a: number): number {
@@ -189,7 +191,10 @@ export function createCombatPhysics(
 
       _angles.copy(current).add(settle);
       _angles.z += bank;
-      if (_angles.lengthSq() < 1e-8) return;
+      const tilt = stunt && !reducedMotion ? (stunt.tiltRad ?? 0) : 0;
+      if (_angles.lengthSq() < 1e-8 && tilt === 0) return;
+      // Tilt first, so the spin turns about a leaned axis (butterfly).
+      if (tilt !== 0) visualRoot.quaternion.multiply(_tilt.setFromAxisAngle(_axisX, tilt));
       _euler.set(_angles.x, _angles.y, _angles.z, 'YXZ');
       visualRoot.quaternion.multiply(_quat.setFromEuler(_euler));
     },

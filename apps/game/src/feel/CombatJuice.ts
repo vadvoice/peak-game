@@ -3,9 +3,8 @@ import { COMBAT_TUNING } from '@peak/game-config';
 import type { FollowCamera } from '../camera/followCamera';
 import type { CombatEvent } from '../combat/events';
 import type { Damageable } from '../combat/melee';
-import type { Enemy } from '../units/enemy';
 import type { WeaponBlade } from '../units/weapon';
-import { type BladeSmear, createBladeSmear } from './bladeSmear';
+import { createBladeSmear } from './bladeSmear';
 import type { ImpactEvent, JuiceSystem } from './juice';
 
 /**
@@ -23,12 +22,8 @@ export type CombatJuice = {
     ev: Extract<CombatEvent, { kind: 'groundBurst' }>,
     nearness: number,
   ) => void;
-  /** Call after every `syncMesh`: trails and tells follow this frame's pose. */
-  update: (
-    dt: number,
-    blade: WeaponBlade | null,
-    hostiles: readonly Pick<Enemy, 'archetype' | 'tell' | 'tellBlade'>[],
-  ) => void;
+  /** Call after every `syncMesh`: the hero's trail follows this frame's pose. */
+  update: (dt: number, blade: WeaponBlade | null) => void;
   clear: () => void;
 };
 
@@ -217,11 +212,6 @@ export function createCombatJuice(
     cfg.starPool,
   );
   stars.mesh.renderOrder = 14;
-  // One smear per hostile showing a tell; slots are reused frame to frame.
-  const tellSmears: BladeSmear[] = [];
-  for (let i = 0; i < COMBAT_TUNING.telegraph.tellPool; i++) {
-    tellSmears.push(createBladeSmear(scene, COMBAT_TUNING.telegraph.color));
-  }
   scene.add(stars.mesh);
 
   const impact: ImpactEvent = {
@@ -288,31 +278,16 @@ export function createCombatJuice(
       if (g.trauma * strength > 0) follow.addTrauma(g.trauma * strength, 0, 1);
       if (g.fovDeg * strength > 0) follow.punchFov(g.fovDeg * strength);
     },
-    update(dt, blade, hostiles) {
+    update(dt, blade) {
       trail.setActive(blade !== null);
       trail.sample(blade);
       trail.update(dt);
       stars.update(dt, STAR_DRAG, STAR_GRAVITY, camera.quaternion);
 
-      let n = 0;
-      for (const h of hostiles) {
-        if (h.tell <= 0 || !h.tellBlade || n === tellSmears.length) continue;
-        // shortcut: a slot follows its index, so a hostile leaving mid-tell can hand its trail to the next; upgrade to a per-hostile map if that reads wrong.
-        const s = tellSmears[n]!;
-        s.setActive(true);
-        s.setStrength(h.tell);
-        s.sample(h.tellBlade);
-        n += 1;
-      }
-      for (let i = 0; i < tellSmears.length; i++) {
-        if (i >= n) tellSmears[i]!.setActive(false);
-        tellSmears[i]!.update(dt);
-      }
     },
     clear() {
       trail.clear();
       stars.clear();
-      for (const s of tellSmears) s.clear();
     },
   };
 }

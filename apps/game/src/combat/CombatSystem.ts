@@ -26,6 +26,8 @@ export type CombatSystem = {
     yaw: number,
     targets: readonly Damageable[],
     events: CombatEvents,
+    /** Scales `hit.damage` for this swing (loot weapon). */
+    damageScale?: number,
   ) => number;
 };
 
@@ -52,7 +54,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
       hitEntityIds.clear();
       hitProps.clear();
     },
-    sweep(move, prevU, u, x, y, z, yaw, targets, events) {
+    sweep(move, prevU, u, x, y, z, yaw, targets, events, damageScale = 1) {
       const hit = move.hit;
       if (!hit) return 0;
       const [start, end] = hit.activeWindow;
@@ -90,7 +92,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
         const dirZ = near ? fz : dz / dist;
         const contact = contactPoint(target, { x, y, z });
         const result = target.takeHit({
-          damage: hit.damage,
+          damage: hit.damage * damageScale,
           dirX,
           dirZ,
           impulse: 0,
@@ -137,7 +139,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
         const dirZ = dist > 1e-3 ? (p.z - z) / dist : fz;
         const contact = contactPoint(prop, { x, y, z });
         const result = prop.takeHit({
-          damage: hit.damage,
+          damage: hit.damage * damageScale,
           dirX,
           dirZ,
           impulse: CONFIG.physics.shoveImpulse,

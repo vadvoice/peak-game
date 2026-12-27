@@ -23,8 +23,6 @@ export type BladeSmear = {
   setActive: (on: boolean) => void;
   /** Opacity multiplier, 0..1. Default 1; enemy tells ramp it with the windup. */
   setStrength: (k: number) => void;
-  /** 0..1 finisher emphasis: brighter core, stronger opacity, longer fade. */
-  setEmphasis: (k: number) => void;
   /** Record the current blade pose. Call each strike frame after the mixer. */
   sample: (blade: WeaponBlade | null) => void;
   update: (dt: number) => void;
@@ -126,7 +124,6 @@ export function createBladeSmear(
 ): BladeSmear {
   const reduced = prefersReducedMotion();
   const fadeSec = CONFIG.juice.trailFadeMs / 1000;
-  const cfg = CONFIG.visualMelee;
   const cream = new THREE.Color(color);
 
   const slots: SmearSlot[] = [];
@@ -167,7 +164,6 @@ export function createBladeSmear(
   }
 
   let strength = 1;
-  let emphasis = 0;
   let cursor = 0;
   let live: SmearSlot | null = null;
 
@@ -196,11 +192,7 @@ export function createBladeSmear(
     const start =
       (slot.head - slot.count + 1 + SMEAR_SAMPLES) % SMEAR_SAMPLES;
     const last = slot.count - 1;
-    // Finisher: the core mixes toward white, so the blade reads brighter.
-    const core = emphasis * cfg.finisher.coreWhite;
-    const cr = cream.r + (1 - cream.r) * core;
-    const cg = cream.g + (1 - cream.g) * core;
-    const cb = cream.b + (1 - cream.b) * core;
+    const { r: cr, g: cg, b: cb } = cream;
     for (let i = 0; i < slot.count; i++) {
       const h = (start + i) % SMEAR_SAMPLES;
       const v = i * 2;
@@ -225,8 +217,7 @@ export function createBladeSmear(
     posAttr.needsUpdate = true;
     colAttr.needsUpdate = true;
     slot.mesh.geometry.setDrawRange(0, last * 6);
-    const boost = 1 + emphasis * cfg.finisher.smearBoost;
-    slot.mesh.material.opacity = Math.min(1, SMEAR_OPACITY * boost * fadeMul * strength);
+    slot.mesh.material.opacity = Math.min(1, SMEAR_OPACITY * fadeMul * strength);
     slot.mesh.visible = fadeMul > 0.02;
   };
 
@@ -274,7 +265,7 @@ export function createBladeSmear(
     }
     if (!live?.following) return;
     live.following = false;
-    live.fadeLen = fadeSec * (1 + emphasis * (cfg.finisher.fadeMul - 1));
+    live.fadeLen = fadeSec;
     live.fade = live.fadeLen;
     live = null;
   };
@@ -320,9 +311,5 @@ export function createBladeSmear(
     strength = k;
   };
 
-  const setEmphasis = (k: number): void => {
-    emphasis = Math.min(1, Math.max(0, k));
-  };
-
-  return { setActive, setStrength, setEmphasis, sample, update, clear };
+  return { setActive, setStrength, sample, update, clear };
 }

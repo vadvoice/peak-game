@@ -14,18 +14,42 @@ try {
   const { createCombatPhysics } = await vite.ssrLoadModule(
     '/src/player/CombatPhysics.ts',
   );
-  const { pickSeries } = await vite.ssrLoadModule('/src/player/CombatAnimator.ts');
   const { COMBO_MOVES } = await vite.ssrLoadModule('@peak/game-config');
   const DT = 1 / 60;
 
-  // F routing: kick series mid-string, finisher ignores, saber busy, else roll.
-  assert.equal(pickSeries(COMBO_MOVES.hopakKick, false, false), 'kicks');
-  assert.equal(pickSeries(COMBO_MOVES.butterflyKick, false, true), null);
-  assert.equal(pickSeries(COMBO_MOVES.airSlam, false, true), null);
-  assert.equal(pickSeries(COMBO_MOVES.vault, true, false), 'kicks');
-  assert.equal(pickSeries(null, true, true), 'saber');
-  assert.equal(pickSeries(null, false, true), 'kicks');
-  assert.equal(pickSeries(null, false, false), 'saber');
+  // F opener: roll below 0.5 is the kick string, above it the sword string (axe when heavy).
+  {
+    const opener = (roll, heavy = false) => {
+      const combat = createCombatAnimator(
+        { crossFadeFull() {}, setFullTimeScale() {}, releaseFullBodyOneShot() {}, setActivity() {} },
+        { random: () => roll },
+      );
+      combat.setWeapon(heavy, 1);
+      combat.press('attack');
+      combat.tick(DT, { grounded: true, canStart: true }, 'dodgeForward');
+      return combat.moveId();
+    };
+    assert.equal(opener(0.1), 'hopakKick');
+    assert.equal(opener(0.9), 'saberSlice');
+    assert.equal(opener(0.9, true), 'axeSlice');
+  }
+
+  // Sword string: mash walks slice → spin → chop, the finisher ends it, the next press restarts.
+  {
+    const combat = createCombatAnimator(
+      { crossFadeFull() {}, setFullTimeScale() {}, releaseFullBodyOneShot() {}, setActivity() {} },
+      { random: () => 0.9 },
+    );
+    const ctx = { grounded: true, canStart: true };
+    const seen = [];
+    for (let i = 0; i < 600 && seen.length < 4; i += 1) {
+      combat.press('attack');
+      combat.tick(DT, ctx, 'dodgeForward');
+      const id = combat.moveId();
+      if (id && seen.at(-1) !== id) seen.push(id);
+    }
+    assert.deepEqual(seen, ['saberSlice', 'saberSpin', 'saberChop', 'saberSlice']);
+  }
 
   const rig = () => {
     const clips = [];
@@ -34,7 +58,7 @@ try {
       setFullTimeScale() {},
       releaseFullBodyOneShot() {},
       setActivity() {},
-    });
+    }, { random: () => 0.1 });
     const ctx = { grounded: true, canStart: true };
     return {
       combat,

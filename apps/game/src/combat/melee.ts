@@ -45,11 +45,9 @@ export function nextMeleePoolIndex(last: number, poolSize: number): number {
   return i;
 }
 
-/** 1H default/light vs 2H heavy axe pool. */
-export function meleePoolSteps(heavy: boolean): readonly MeleeCycleStep[] {
-  return heavy
-    ? CONFIG.combat.meleeCycle.twoHandSteps
-    : CONFIG.combat.meleeCycle.oneHandSteps;
+/** Ally and hired-hand sword pool (hero swings run on COMBO_MOVES). */
+export function meleePoolSteps(): readonly MeleeCycleStep[] {
+  return CONFIG.combat.meleeCycle.oneHandSteps;
 }
 
 function hostileArchetypeOf(target: Damageable): HostileArchetype | undefined {

@@ -21,9 +21,9 @@ export function allyFightRange(kit: AllyFightKit): number {
 }
 
 export function allyMeleeSteps(kit: AllyFightKit): readonly MeleeCycleStep[] {
-  if (kit.hired) return meleePoolSteps(false);
+  if (kit.hired) return meleePoolSteps();
   if (kit.role === 'fighter') return CONFIG.combat.fighterMeleeSteps;
-  return meleePoolSteps(false);
+  return meleePoolSteps();
 }
 
 export function allyRangedSteps(

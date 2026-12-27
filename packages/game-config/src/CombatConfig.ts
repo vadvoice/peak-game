@@ -16,6 +16,12 @@ export type ComboMoveId =
   | 'hopakSweep'
   | 'spinKick'
   | 'butterflyKick'
+  | 'saberSlice'
+  | 'saberSpin'
+  | 'saberChop'
+  | 'axeSlice'
+  | 'axeSpin'
+  | 'axeChop'
   | 'launcher'
   | 'airKick'
   | 'airSpinKick'
@@ -27,7 +33,12 @@ export type ComboMoveId =
 /** Verb keys of the KayKit clips in `CharacterClips`. */
 export type ComboClip =
   | 'kick'
+  | 'sliceH'
   | 'spinning2h'
+  | 'jumpChop'
+  | 'slice2h'
+  | 'spin2h'
+  | 'chop2h'
   | 'chop'
   | 'dodgeForward'
   | 'berserkComboAttack'
@@ -146,6 +157,8 @@ export interface ComboMove {
     to: number;
     /** Visual-only hop so the flip clears the ground. */
     liftM?: number;
+    /** Forward lean of the spin axis (rad), applied before the spin. Butterfly = tilted roll. */
+    tiltRad?: number;
   };
 }
 
@@ -164,11 +177,11 @@ export const COMBAT_TUNING = {
   berserk: {
     meterMax: 100,
     hitGain: 10,
-    plantSec: 0.35,
+    plantSec: 0.6,
     /** Saber flight back into the hand on recall (s). Feel only: the blade, not the hero's state. */
     recallSec: 0.35,
     /** Q recall inside recallRadiusM, or the berserk timeout: the hero's reverse taunt plays for this long (s). Phase `returning`. Must be >= berserkSpirit.fadeSec so the spirit is gone before the hero's return completes. */
-    revertSec: 0.9,
+    revertSec: 1.8,
     /** Visual shove away from the spirit on return (m/s, into the visual lag spring; peak offset ~ speed / (omega * e)). */
     returnShoveMps: 4,
     recallRadiusM: 3,
@@ -177,12 +190,15 @@ export const COMBAT_TUNING = {
     durationSec: 12,
     damageMul: 1.6,
     speedMul: 1.15,
+    /** Heavy giant pace while berserk (m/s): forward, and backward (no sprint, dash or jump). */
+    walkMps: 3,
+    backWalkMps: 2.2,
     auraFadeSec: 0.25,
     /** Summon ritual before the plant: laugh, blood drop, spirit emerges (s). Phase `summoning`. */
-    summonSec: 1.3,
+    summonSec: 3.2,
     /** Playback rate of the hero's BerserkTaunt clip, so the full raise fits `summonSec`. */
     /** Taunt clip duration / tauntTimeScale must stay <= summonSec (check-berserk). The return plays the same clip reversed over revertSec. */
-    tauntTimeScale: 2.2,
+    tauntTimeScale: 1,
   },
   /** Berserk summon ritual, presentation only (feel/berserkRitual.ts). Times in s, distances in m. */
   berserkRitual: {
@@ -244,8 +260,14 @@ export const COMBAT_TUNING = {
     backOffsetM: 0.4,
     /** Blend into a swing clip (s). */
     crossFadeSec: 0.12,
-    /** Blend from rise or swing back into the idle loop (s). */
+    /** Blend from rise or swing back into the idle or walk loops (s). */
     idleCrossFadeSec: 0.3,
+    /** Heavy body: hip turn on strafe (rad, max) and forward lean on acceleration (rad max; m/s^2 for full lean). */
+    strafeYawMaxRad: 0.785,
+    leanMaxRad: 0.1,
+    leanAccelMps2: 3,
+    /** Spring rate (rad/s) of the hip turn, lean and spirit yaw: lower = heavier. */
+    heavyOmega: 4,
     /** Follow spring (rad/s): the spirit trails the hero's position, critically damped. */
     followOmega: 10,
     /** Share of the hero's launch velocity kicked into the follow spring, opposite the lunge (0 = off). */
@@ -253,7 +275,9 @@ export const COMBAT_TUNING = {
     /** Chance an F press during berserk swings horizontal (spiritSlash); otherwise the overhead combo (spiritSlam). */
     horizontalChance: 0.5,
     /** Clip time (s) of the taunt pose the spirit holds; the raise plays up to it as it rises. */
-    tauntHoldSec: 1,
+    tauntHoldSec: 2.8,
+    /** Presence (0..1) at which the hero's model hides: the spirit's rise is 1 by then, so the two never overlap. */
+    heroHidePresence: 0.3,
     /** Share of the spirit's height that fades out at the waist (0..1). */
     ghostFadeFrac: 0.12,
     /** Flame flicker on the rim, as a fraction of the rim alpha (0 = off). */
@@ -261,9 +285,9 @@ export const COMBAT_TUNING = {
     /** Sink below the ground at the start of planting, rising to 0 (m). */
     riseDropM: 1,
     /** Fade in during planting (s). */
-    riseSec: 0.35,
+    riseSec: 2.6,
     /** Sink and fade out when the berserk returns (presence falls over this, s). The hero's reverse taunt (berserk.revertSec) must be at least this long. */
-    fadeSec: 0.3,
+    fadeSec: 1.6,
     /** Interior alpha ceiling (uStrength on the shared shader). */
     opacity: 0.85,
     /** Raise the whole spirit above the feet so the arms clear the ground (m). */
@@ -314,12 +338,6 @@ export const COMBAT_TUNING = {
   hitFlashMs: 80,
   /** Struck characters jolt along the blow, then spring back. */
   recoil: { distanceM: 0.16, settleSec: 0.1 },
-  /** What a hero saber beat does to the body it lands on, by step `weight`. */
-  saber: {
-    light: { hitstunSec: 0.35, knockback: 3, launchVy: 0 },
-    medium: { hitstunSec: 0.45, knockback: 5, launchVy: 0 },
-    heavy: { hitstunSec: 0.65, knockback: 9, launchVy: 3 },
-  } satisfies Record<HitWeight, HitReaction>,
   /** Air kick connects: hero and target both float this long. */
   hoverStallSec: 0.28,
   death: { knockback: 7, launchVy: 5 },
@@ -329,8 +347,6 @@ export const COMBAT_TUNING = {
     pauseAt: 0.7,
     /** Windup fraction where the tell starts; full strength at `pauseAt`. */
     glintFrom: 0.3,
-    /** Hostiles that can show a tell at once. */
-    tellPool: 16,
     /** Blade emissive at full tell (0 = none). */
     heat: 0.9,
     /** One tell color for every attack; archetypes differ by timing and silhouette. */
@@ -560,7 +576,140 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
       radiusM: 1,
       arcDot: -0.2,
     },
-    stunt: { axis: 'roll', turns: 1, from: 0.08, to: 0.54, liftM: 0.45 },
+    stunt: { axis: 'roll', turns: 1, from: 0.08, to: 0.54, liftM: 0.45, tiltRad: 0.5 },
+  },
+  // Sword strings use the same move machine as the kicks. Clip times come from the old
+  // hero 1H / 2H step rows; `endAt` runs past the clip's recover point so the strike
+  // lands before the cancel window (0.55). Host-playtest tuning.
+  saberSlice: {
+    state: 'GROUND_COMBO',
+    clip: 'sliceH',
+    startAt: 0,
+    endAt: 0.967,
+    anticipationEnd: 0.3,
+    strikeEnd: 0.44,
+    timeScale: { windup: 1.8, strike: 2.6, recovery: 1.4 },
+    lungeM: 0.3,
+    next: 'saberSpin',
+    hit: {
+      weight: 'light',
+      activeWindow: [0.4, 0.5],
+      damage: 27,
+      hitstunSec: 0.4,
+      knockback: 3,
+      launchVy: 0,
+      reachM: 1.4,
+      radiusM: 1,
+      arcDot: 0.25,
+    },
+  },
+  saberSpin: {
+    state: 'GROUND_COMBO',
+    clip: 'spinning2h',
+    startAt: 0,
+    endAt: 0.72,
+    anticipationEnd: 0.1,
+    strikeEnd: 0.5,
+    timeScale: { windup: 1.4, strike: 2.2, recovery: 2 },
+    lungeM: 0.4,
+    next: 'saberChop',
+    hit: {
+      weight: 'medium',
+      activeWindow: [0.44, 0.54],
+      damage: 28,
+      hitstunSec: 0.55,
+      knockback: 4,
+      launchVy: 0,
+      reachM: 0,
+      radiusM: 1.5,
+      arcDot: -1,
+    },
+  },
+  saberChop: {
+    state: 'GROUND_COMBO',
+    clip: 'jumpChop',
+    startAt: 0,
+    endAt: 1.4,
+    anticipationEnd: 0.3,
+    strikeEnd: 0.5,
+    timeScale: { windup: 1.2, strike: 2.4, recovery: 1.6 },
+    lungeM: 0.5,
+    hit: {
+      weight: 'heavy',
+      activeWindow: [0.5, 0.54],
+      damage: 36,
+      hitstunSec: 0.6,
+      knockback: 7,
+      launchVy: 2,
+      reachM: 0.8,
+      radiusM: 1.1,
+      arcDot: 0,
+    },
+  },
+  axeSlice: {
+    state: 'GROUND_COMBO',
+    clip: 'slice2h',
+    startAt: 0,
+    endAt: 0.983,
+    anticipationEnd: 0.3,
+    strikeEnd: 0.44,
+    timeScale: { windup: 1.6, strike: 2.2, recovery: 1.4 },
+    lungeM: 0.4,
+    next: 'axeSpin',
+    hit: {
+      weight: 'medium',
+      activeWindow: [0.37, 0.5],
+      damage: 29,
+      hitstunSec: 0.45,
+      knockback: 4,
+      launchVy: 0,
+      reachM: 1.4,
+      radiusM: 1,
+      arcDot: 0.25,
+    },
+  },
+  axeSpin: {
+    state: 'GROUND_COMBO',
+    clip: 'spin2h',
+    startAt: 0,
+    endAt: 2.2,
+    anticipationEnd: 0.15,
+    strikeEnd: 0.5,
+    timeScale: { windup: 1.4, strike: 2, recovery: 1.8 },
+    lungeM: 0.4,
+    next: 'axeChop',
+    hit: {
+      weight: 'medium',
+      activeWindow: [0.5, 0.54],
+      damage: 34,
+      hitstunSec: 0.6,
+      knockback: 5,
+      launchVy: 0,
+      reachM: 0,
+      radiusM: 1.6,
+      arcDot: -1,
+    },
+  },
+  axeChop: {
+    state: 'GROUND_COMBO',
+    clip: 'chop2h',
+    startAt: 0,
+    endAt: 1.417,
+    anticipationEnd: 0.3,
+    strikeEnd: 0.5,
+    timeScale: { windup: 1.2, strike: 2.4, recovery: 1.6 },
+    lungeM: 0.5,
+    hit: {
+      weight: 'heavy',
+      activeWindow: [0.5, 0.54],
+      damage: 31,
+      hitstunSec: 0.6,
+      knockback: 7,
+      launchVy: 2,
+      reachM: 0.8,
+      radiusM: 1.1,
+      arcDot: 0,
+    },
   },
   /** Berserk sword swings: wide cut (front half circle, ~7 m) then overhead slam (narrow line, ~7 m). Heavy: they break oaks, furniture and walls in one hit. */
   spiritSlash: {
@@ -629,7 +778,8 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
       radiusM: 0.95,
       arcDot: 0,
     },
-    stunt: { axis: 'yaw', turns: -1, from: 0.05, to: 0.54 },
+    // Backflip: pitch back over the head while the enemy rises.
+    stunt: { axis: 'pitch', turns: -1, from: 0.05, to: 0.54, liftM: 0.3 },
   },
   airKick: {
     state: 'AIR_COMBO',
@@ -699,7 +849,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
       radiusM: 1.6,
       arcDot: -1,
     },
-    stunt: { axis: 'pitch', turns: 1, from: 0.02, to: 0.5 },
+    stunt: { axis: 'pitch', turns: 1, from: 0.02, to: 0.5, liftM: 0.2 },
   },
   vault: {
     state: 'VAULT',
@@ -748,7 +898,7 @@ export function assertComboMoves(): void {
     throw new Error('COMBAT_TUNING.cancelWindow must be ordered inside 0..1');
   }
   const b = COMBAT_TUNING.berserk;
-  const positive = [b.meterMax, b.hitGain, b.plantSec, b.recallSec, b.revertSec, b.recallRadiusM, b.plantForwardM, b.durationSec, b.damageMul, b.speedMul, b.auraFadeSec, b.tauntTimeScale];
+  const positive = [b.meterMax, b.hitGain, b.plantSec, b.recallSec, b.revertSec, b.recallRadiusM, b.plantForwardM, b.durationSec, b.damageMul, b.speedMul, b.auraFadeSec, b.tauntTimeScale, b.walkMps, b.backWalkMps];
   if (!positive.every((v) => v > 0)) {
     throw new Error('COMBAT_TUNING.berserk: every value must be > 0');
   }
@@ -770,7 +920,7 @@ export function assertComboMoves(): void {
     throw new Error('COMBAT_TUNING.berserk: revertSec must cover berserkSpirit.fadeSec; returnShoveMps >= 0');
   }
   const spiritPositive = [s.heightMul, s.crossFadeSec, s.idleCrossFadeSec, s.followOmega, s.riseSec, s.fadeSec, s.opacity, s.ghostFadeFrac, s.tauntHoldSec];
-  if (!spiritPositive.every((v) => v > 0) || !(s.backOffsetM >= 0 && s.riseDropM >= 0 && s.liftM >= 0 && s.impulseGain >= 0 && s.opacity <= 1 && s.ghostFadeFrac <= 1 && s.flameWobble >= 0 && s.horizontalChance >= 0 && s.horizontalChance <= 1)) {
+  if (!spiritPositive.every((v) => v > 0) || !(s.backOffsetM >= 0 && s.riseDropM >= 0 && s.liftM >= 0 && s.impulseGain >= 0 && s.strafeYawMaxRad >= 0 && s.leanMaxRad >= 0 && s.leanAccelMps2 > 0 && s.heavyOmega > 0 && s.heroHidePresence > 0 && s.heroHidePresence <= 1 && s.opacity <= 1 && s.ghostFadeFrac <= 1 && s.flameWobble >= 0 && s.horizontalChance >= 0 && s.horizontalChance <= 1)) {
     throw new Error('COMBAT_TUNING.berserkSpirit: scale, crossFade, idle fade, follow, rise, fade, opacity, hold > 0; back offset, drop, lift and impulse gain >= 0; opacity and chance in 0..1');
   }
   const v = COMBAT_TUNING.visualRoot;
@@ -788,7 +938,8 @@ export function assertComboMoves(): void {
       !m.stunt ||
       (m.stunt.from < m.stunt.to &&
         m.stunt.to <= from &&
-        Number.isInteger(m.stunt.turns));
+        Number.isInteger(m.stunt.turns) &&
+        Number.isFinite(m.stunt.tiltRad ?? 0));
     if (!ordered || !scales || !stuntOk) {
       throw new Error(`COMBO_MOVES.${id}: phases must finish before cancelWindow.from`);
     }

@@ -25,7 +25,7 @@ export type CombatEvent =
       role?: CombatRoleTag;
       hostileArchetype?: HostileArchetype;
     }
-  /** Main-hero melee entered the active window (soft foliage part). */
+  /** Main-hero sword strike started (soft foliage part). */
   | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
   /** Hard landing (camera trauma). */
   | { kind: 'land'; impactSpeed?: number }

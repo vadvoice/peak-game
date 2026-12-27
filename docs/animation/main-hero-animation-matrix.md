@@ -39,32 +39,9 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 
 ---
 
-## Combat — hero 1H combo graph (F / LMB)
+## Combat Hopak (F / LMB: kick or sword string)
 
-Hero 1H plays `CONFIG.combat.meleeCycle.hero1hSteps` through `comboGraph`. No-stick mash always follows the default spine named by `lightChain`. Stick does not change the opener. After jump-chop recover, visual-only `stab1h` settle. Buffer **220 ms** opens at combo progress **0.35**. After active ends, a buffered press enters a **140–200 ms** edge link, then the next damage coil from `t=0`. Crossfade **0.10 s**. Finisher does not chain. Loco / dash may interrupt recover after **0.65**; a live link finishes. Idle **1 s** or settle resets to the opener. Stick sampled at the buffered press must clear deadzone **0.35** and hold **80 ms**. Held stick flavors the from→to link and scales upcoming beat travel; it does not replace the spine beat. Rare inserts, max one per string: left after beat 1 or 2 plays `sliceD` then rejoins; forward after beat 2 plays `kick` then rejoins the finisher. 2H bronze axe still picks a random clip from `twoHandSteps` (no immediate repeat). Progress is `action.time / clipRecoverAt`. Runtime envelope: `apps/game/src/player/comboAnimator.ts`. Rhythm timing: a press within `CONFIG.combat.meleeCycle.rhythm.onBeatMs` of the beat's hit frame chains the next beat with a tier (weight floor and damage from `rhythm.tierDamage`). Off-beat presses still chain with no tier. No on-screen cue.
-
-| Beat | Id | Clip key | KayKit name |
-| --- | --- | --- | --- |
-| spine 1 opener | `sliceH` | `sliceH` | `Melee_1H_Attack_Slice_Horizontal` |
-| spine link | — | melee carry / `dodge*` / `block` | per `sliceH → spinning2h` + stick |
-| spine 2 spin | `spinning2h` | `spinning2h` | `Melee_2H_Attack_Spinning` |
-| spine link | — | `dodgeForward` / strafe trim / `blockHit` | per `spinning2h → jumpChop` + stick |
-| spine 3 finisher | `jumpChop` | `jumpChop` | `Melee_1H_Attack_Jump_Chop` |
-| settle | `stab1h` | `stab1h` | `Melee_1H_Attack_Stab` (visual only) |
-| rare left insert | `sliceD` | `sliceD` | `Melee_1H_Attack_Slice_Diagonal` |
-| rare forward insert | `kick` | `kick` | `Melee_Unarmed_Attack_Kick` |
-
-KayKit Medium ships no 1H spin. The spin beat reuses `Melee_2H_Attack_Spinning` (hip yaw ~360°) until an authored 1H clip exists. Punch stays on hired-Rogue `oneHandSteps`. Starting fighters use `fighterMeleeSteps`. Archer/mage point-blank is `punch`. Catalog: [kaykit-character-animations.md](./kaykit-character-animations.md).
-
-**Jump chop:** Beat 3 finisher. The clip hops hips ~0.67 m / feet ~0.87 m, lands, then chops. Hero melee stays on the grounded plant FSM — combo `playBeat` shows the hop, the capsule does not take jump velocity. Combo envelope lands `clipStrikeAt` **0.733** on the landing chop (windup **403 ms**). Dual-wield clips stay on the light-raider tell. `Melee_2H_Attack_Spin` stays on the 2H axe pool with a **390 ms** coil so `clipTimeScale` stays ≤ 3.
-
-**2H axe pool (random):** `stab2h`, `spinning2h`, `chop2h`, `slice2h`, `spin2h`.
-
----
-
-## Combat Hopak (F, shared with the saber)
-
-F / LMB picks a series per new string: the saber combo or the Hopak kicks, at random. Mid-kick presses continue the kick chain. A finisher ignores F, so the next press rolls again. Runtime: `pickSeries` in `player/CombatAnimator.ts`. Moves live in `COMBO_MOVES`, shared numbers in `COMBAT_TUNING` (`packages/game-config/src/CombatConfig.ts`). Buffer **150 ms**; a buffered press fires at move progress **0.55–0.85**. Blends **0.08 s** through `crossFadeFull`. Damage, active window and launch sit in each move's `hit`.
+One move machine (`player/CombatAnimator.ts`) runs every hero F / LMB string. A fresh press rolls 50/50: the kick string (`hopakKick`), or the sword string (`saberSlice`; `axeSlice` with the heavy axe). Each string follows its own `next` chain; mid-string presses continue it. A finisher ignores F, so the next press rolls again. Moves live in `COMBO_MOVES`, shared numbers in `COMBAT_TUNING` (`packages/game-config/src/CombatConfig.ts`). Buffer **150 ms**; a buffered press fires at move progress **0.55–0.85**. Blends **0.08 s** through `crossFadeFull`. The loot weapon’s `durationScale` tempos the sword strings only. Damage, active window and launch sit in each move’s `hit`.
 
 | Move | KayKit clip | `visualRoot` stunt | Follow-up |
 | --- | --- | --- | --- |
@@ -87,7 +64,9 @@ Feedback scales with `hit.weight` (`COMBAT_TUNING.juice.weights`):
 | medium | `spinKick`, `launcher`, `airSpinKick` | `spinning2h`, `chop`, `kick`; 2H `stab2h`, `spinning2h`, `slice2h` |
 | heavy | `butterflyKick`, `airSlam` | `jumpChop`; 2H `chop2h`, `spin2h` |
 
-A saber opener turns toward the held stick (else the hero's current line). No auto-aim and no gap slide: the swing goes where the hero faces, and a target off that line can be missed.
+Any opener turns toward the held stick during windup (else the hero’s current line), and the strike holds that line. No auto-aim and no gap slide: the swing goes where the hero faces, and a target off that line can be missed.
+
+Sword strings: `saberSlice` (`sliceH`) → `saberSpin` (`spinning2h`) → `saberChop` (`jumpChop`). Heavy axe: `axeSlice` (`slice2h`) → `axeSpin` (`spin2h`) → `axeChop` (`chop2h`). Each clip’s `endAt` runs past its recover point so the strike lands before the cancel window.
 
 The trail follows whatever the clip swings: the right foot on kick clips, the weapon on `hopakSweep` and `airSlam`.
 
@@ -106,7 +85,7 @@ Full-body plant → gesture → recover. Capsule plants through the pose; squad 
 
 Plant **70 ms**, recover **90 ms**. Dash / melee / jump reject while the verb is live; recover returns loco. Camp auto-follow uses the same Follow wave. `prefers-reduced-motion` scales plant off and shortens the pose (`reducedMotionScale` **0.65**).
 
-Config: `CONFIG.combat.meleeCycle.hero1hSteps` + `comboGraph` (hero 1H) / `twoHandSteps` (hero 2H) / `combo` envelope. Playback: 1H `combo.playBeat` from `t=0` through `clipRecoverAt`; links `combo.playLink` on the edge row (`startAt`/`endAt`, timeScale ~1); chain `crossFadeFull` **0.10 s**. 2H still `playFull`. The opener plants (`plantMs` **80**); chain commits do not re-plant. Active step uses facing + lateral, scaled by stick; yaw holds on damage and may aim-assist on the link. Weapon damage scale applies to every chain / pool step. Hero strike window draws a blade-tip smear; no gold ground sector. Runtime: `apps/game/src/player/melee.ts` + `comboAnimator.ts` + `combat/strikeClock.ts`. Quality lock: [animation-principles.md](./animation-principles.md).
+Config: `COMBO_MOVES` for every hero string. `CONFIG.combat.meleeCycle.oneHandSteps` is the ally and hired-hand pool only.
 
 | Also loaded | Clips |
 | --- | --- |

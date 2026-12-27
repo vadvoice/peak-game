@@ -12,7 +12,6 @@
     "check-help": "node scripts/check-help.mjs",
     "check-berserk": "node scripts/check-berserk.mjs",
     "check-devtools": "node scripts/check-devtools.mjs",
-    "check-rhythm": "node scripts/check-rhythm.mjs",
     "check-kick-props": "node scripts/check-kick-props.mjs",
     "check-chaos": "node scripts/check-chaos.mjs",
     "check-chips": "node scripts/check-chips.mjs",

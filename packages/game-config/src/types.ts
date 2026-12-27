@@ -136,6 +136,8 @@ export type CameraConfig = {
   dashLookLeadM: number;
   /** How fast dash camera lead decays after burst (ms). */
   dashLeadDecayMs: number;
+  /** Framing while the berserk giant is up (metres). */
+  berserk: { distance: number; height: number; lookAtHeight: number };
 };
 
 export type PhysicsConfig = {
@@ -203,92 +205,8 @@ export type MeleeCycleStep = {
    * Hero 1H rows: envelope peak (runtime combo owns the piecewise rate).
    */
   clipTimeScale: number;
-  /** Hero rows only: picks the `COMBAT_TUNING.saber` reaction, hit-stop and shake. */
+  /** Hero rows only: picks hit-stop and shake. */
   weight?: HitWeight;
-};
-
-/** Camera-relative WASD at the buffered F / LMB press. */
-export type HeroComboStick = 'none' | 'left' | 'right' | 'forward' | 'back';
-
-/**
- * Link visuals between hero 1H damage beats.
- * Melee carries use `startAt`/`endAt` on the outgoing (or family) clip.
- * Dodge / block rows cover edges where a melee tail pops.
- */
-export type HeroComboLinkClip =
-  | 'dodgeForward'
-  | 'dodgeBack'
-  | 'dodgeLeft'
-  | 'dodgeRight'
-  | 'sliceH'
-  | 'sliceD'
-  | 'chop'
-  | 'kick'
-  | 'spinning2h'
-  | 'jumpChop'
-  | 'stab1h'
-  | 'block'
-  | 'blockHit';
-
-/** Visual + shuffle between two hero 1H damage beats. No damage. */
-export type HeroComboLink = {
-  clip: HeroComboLinkClip;
-  /** Logical travel; A/D dodge clips mirror at playback like strafe/dash. */
-  dir: Exclude<HeroComboStick, 'none'>;
-  startAt: number;
-  endAt: number;
-  durationMs: number;
-  timeScale: number;
-  shuffleM: number;
-};
-
-/** One from→to+stick transition. Stick flavors the link, not the damage id. */
-export type HeroComboEdge = {
-  from: MeleeCycleClip;
-  to: MeleeCycleClip;
-  stick: HeroComboStick;
-  link: HeroComboLink;
-};
-
-/**
- * Rare position-gated insert. After `after`, matching stick plays `to` once,
- * then the string rejoins at `rejoin`. Never on the finisher.
- */
-export type HeroComboBranch = {
-  after: MeleeCycleClip;
-  stick: Exclude<HeroComboStick, 'none'>;
-  to: MeleeCycleClip;
-  rejoin: MeleeCycleClip;
-  maxPerString: number;
-};
-
-/** Stick scales upcoming beat travel; it does not pick the beat id. */
-export type HeroComboStepScale = {
-  distance: number;
-  lateral: number;
-};
-
-/**
- * Hero 1H combo graph. Damage ids stay on `hero1hSteps`.
- * `lightChain` still names the default no-stick spine rows.
- * Stick does not change the opener. No-stick mash always advances `defaultSpine`.
- */
-export type Hero1hComboGraph = {
-  defaultSpine: readonly MeleeCycleClip[];
-  /** Finisher clip; does not chain. Settle follows recover. */
-  finisher: MeleeCycleClip;
-  /** Max damage beats in one string before idle / settle. */
-  stringCap: number;
-  /** Stick does not change the opener unless a later side-opener mode ships. */
-  opener: { none: MeleeCycleClip };
-  stickDeadzone: number;
-  /** Stick must stay non-neutral this long at buffer time (ms). */
-  stickHoldMs: number;
-  stepScale: Record<HeroComboStick, HeroComboStepScale>;
-  /** Per from→to+stick link rows. Ban destination-only lookup. */
-  edges: readonly HeroComboEdge[];
-  /** Position-gated inserts. Empty = spine only. */
-  branches: readonly HeroComboBranch[];
 };
 
 /** Starting-squad fight role. Hired Rogues stay `fighter` with the full 1H pool. */
@@ -343,106 +261,14 @@ export type SquadRoleCombat = {
   projectileSpeed: number;
 };
 
-/** Rest-scale multipliers for visualRoot strike stretch (ADR-003). */
-export type MeleeComboStretch = {
-  x: number;
-  y: number;
-  z: number;
-};
-
-/** Hero blade-tip smear during the strike window. */
-export type MeleeComboSmearConfig = {
-  /** Ribbon lifetime after the hit window ends (ms). */
-  lifeMs: number;
-  /** Ribbon width at the blade tip (m). */
-  widthM: number;
-};
-
-/**
- * Hero 1H combo envelope. Progress is `action.time / clipRecoverAt`
- * (not full clip duration). Piecewise mixer timeScale + visualRoot juice.
- */
-export type MeleeComboConfig = {
-  /** Anticipation phase ends at this normalized progress. */
-  anticipationEnd: number;
-  /** Strike / smear phase ends at this normalized progress. */
-  strikeEnd: number;
-  /** Hit-stop window ends at this normalized progress. */
-  hitStopEnd: number;
-  anticipationTimeScale: number;
-  strikeTimeScale: number;
-  recoverTimeScale: number;
-  /** Input buffer opens at this progress. */
-  bufferOpenAt: number;
-  /**
-   * Link entry after the damage beat. Runtime gates on end of active,
-   * not a recover-progress wait. Kept for validate / docs.
-   */
-  cancelAt: number;
-  /** Loco / dash may interrupt recover after this progress. */
-  locoCancelAt: number;
-  /** Chain-link crossfade (s). */
-  chainFadeSec: number;
-  /** Loco interrupt crossfade (s). */
-  locoFadeSec: number;
-  /** visualRoot Y dip during anticipation (m). */
-  anticipationDipY: number;
-  /** visualRoot backward lean during anticipation (rad). */
-  anticipationLean: number;
-  strikeStretch: MeleeComboStretch;
-  /** visualRoot micro-jitter amplitude on hit-stop (m). */
-  jitterM: number;
-  torsoSpringHz: number;
-  torsoDamping: number;
-  headSpringHz: number;
-  headDamping: number;
-  smear: MeleeComboSmearConfig;
-};
-
-/** Hero 1H uses `hero1hSteps` + `comboGraph`; 2H and allies pick a random pool clip. Idle `resetSec` clears the lock. */
+/** Ally and hired-hand sword pool (`oneHandSteps`) and its idle reset. Hero swings run on COMBO_MOVES. */
 export type MeleeCycleConfig = {
+  /** Idle time (s) that resets a pool's index. */
   resetSec: number;
-  /** Remember one press this long while locked mid-swing (ms). */
-  bufferMs: number;
-  /** Rhythm: a chain press within `onBeatMs` of the beat's hit earns the next beat a tier. */
-  rhythm: {
-    onBeatMs: number;
-    /** Highest tier. Tier 1 floors the beat at medium weight, tier 2 at heavy. */
-    maxTier: number;
-    /** Damage multiplier by tier; index 0 = off beat. */
-    tierDamage: readonly number[];
-  };
-  /** Ease WASD speed to 0 at swing commit (ms). */
-  plantMs: number;
   /** Step ease-out exponent (same family as dash.easeK). */
   stepEaseK: number;
-  /**
-   * Recover-cancel window (ms) before recover ends when the next F / LMB
-   * is buffered. Hero 1H uses combo cancelAt; kept for 2H / unused paths.
-   */
-  recoverCancelMs: number;
-  /** Default sword + bronze saber. Length >= 2. Hired Rogues keep this pool. */
+  /** Default sword + bronze saber. Length >= 2. Ally and hired pool. */
   oneHandSteps: readonly MeleeCycleStep[];
-  /** Bronze axe. Length >= 2. */
-  twoHandSteps: readonly MeleeCycleStep[];
-  /**
-   * Default no-stick spine rows: sliceH → spinning2h → jumpChop.
-   * Runtime looks up `hero1hSteps` by id; this array is the named spine.
-   * KayKit Medium has no 1H spin; beat 2 reuses `Melee_2H_Attack_Spinning`.
-   */
-  lightChain: readonly MeleeCycleStep[];
-  /**
-   * Envelope-timed hero 1H damage rows: sliceH, sliceD, chop, kick,
-   * spinning2h, jumpChop.
-   */
-  hero1hSteps: readonly MeleeCycleStep[];
-  comboGraph: Hero1hComboGraph;
-  /**
-   * Visual lunge after jumpChop recover. Not a 4th damage beat.
-   * Clip times live on `oneHandSteps` `stab1h`.
-   */
-  finisherSettleClip: MeleeCycleClip;
-  combo: MeleeComboConfig;
 };
 
 /** Radians, applied after fitHeight on the hand socket. */
@@ -789,13 +615,8 @@ export type CannonConfig = {
   impactImpulse: number;
 };
 
-/** Hero saber look: slash arcs, step sparks, ground puffs, finisher emphasis. Visual only. */
+/** Hero blow look: hit sparks, ground puffs, finisher kick. Visual only. */
 export type VisualMeleeConfig = {
-  slashArc: {
-    lifeMs: number;
-    sizeM: number;
-    opacity: number;
-  };
   sparks: {
     lifeMs: number;
     speedMps: number;
@@ -811,9 +632,6 @@ export type VisualMeleeConfig = {
   puffPower: { light: number; medium: number; heavy: number; finisher: number };
   finisher: {
     kickStrength: number;
-    smearBoost: number;
-    fadeMul: number;
-    coreWhite: number;
   };
 };
 
@@ -1294,15 +1112,25 @@ export type VisualHordeConfig = {
   alertSizeM: number;
   alertHeightM: number;
   alertLifeSec: number;
-  /** Faint red ground streak in front of a lunging hostile. */
+  /** Red ground streak in front of a lunging hostile. */
   chargeStreakMax: number;
   chargeStreakLenM: number;
   chargeStreakWidthM: number;
   chargeStreakOpacity: number;
+  chargeStreakColor: number;
+  chargeStreakGrowSec: number;
+  lungeDustPower: number;
+  strikeArcPool: number;
+  strikeArcSizeM: number;
+  strikeArcLifeSec: number;
+  strikeArcOpacity: number;
+  strikeArcColor: number;
 };
 
 /** Berserk presentation (apps/game feel/berserk*.ts). Visual only: no berserk rule reads these. */
 export type VisualBerserkConfig = {
+  /** Camera framing weight ease rate (1/s). */
+  cameraEaseHz: number;
   /** Summon ritual: light column over the sigil (height m, radius m, peak opacity). Rises over the charge. */
   ritualColumnHeightM: number;
   ritualColumnRadiusM: number;
@@ -1871,6 +1699,7 @@ export type HubConfig = {
    * Ms after `E` before `tryHire` promotes — keeps Interact playing on both sides.
    */
   hireCommitDelayMs: number;
+  hireHoldSec: number;
   /** Villager / ambient walk speed (m/s). */
   walkSpeed: number;
   /** Cyclical activity POIs (bench, forge, wagon, walk spots). */
@@ -2107,7 +1936,7 @@ export type VisualSupportConfig = {
     bannerLifeSec: number;
     auraRadiusM: number;
   };
-  interact: { glowRadiusM: number; glowAlpha: number };
+  interactTooltip: { pickupM: number; chestM: number; villagerGapM: number };
   beacon: {
     beamHeightM: number;
     beamRadiusM: number;

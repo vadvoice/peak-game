@@ -82,7 +82,7 @@ Hard lock on mash stays. What changes is **where** the lock sits: gameplay phase
 | No constant speed | Dash burst is eased. Walk/run hold a flat m/s while input is held | Accel / brake on start, stop, and sprint toggle. Yaw already lerps (`yawLerp` **12**) |
 | Gait continuity | Shared mixer phase-syncs incoming gait and smoothsteps weights over `locoFadeSec` **0.18 s** | Keep phase match; do not restart walk/run/strafe at frame 0 |
 | Stride vs ground | `timeScale = speed / authored` with hand values walk **2.2**, run **5.5**, strafe **5.0**. Run clamp **0.75–1.45**; walk/strafe keep party **0.65–1.55** | Measure planted-foot speed per clip once; keep the clamp |
-| Anticipation | Hero melee plants (`meleeCycle.plantMs` **80**) and plays the KayKit coil from `t=0`. Hero 1H mixer rate follows `meleeCycle.combo` (anticipation **1.6** / strike **2.6** / recover **1.4**). Ally melee plants (`allyPlantMs` **90**) when nearly stopped in range, then `playFull` from `t=0`. Moving allies keep `playUpper`. Hostiles plant (`enemy.plantMs` **80**) then `playFull` the opener from `t=0`; chain beats `crossFadeFull` **0.10 s**. Step `clipTimeScale` lands `clipStrikeAt` at the end of that step’s `windupMs`. Dash plants for `windupMs` **70** on the `Dodge_*` coil. Jump plants **100 ms** on `Jump_Start` | Keep short hero wind-up. Hostile step wind-up stays ≥ **250 ms** |
+| Anticipation | Hero F / LMB windup plants the feet and aims at the held stick (move machine) | see the Hopak move table in [main-hero matrix](main-hero-animation-matrix.md) |
 | Follow-through | Hero recover plays through `clipRecoverAt`. Land uses `Jump_Land` + mesh squash (`impulseLand`). Dash recover **90 ms** lets `Dodge_*` settle. Jump land recover **180 ms** then loco | Let recover play; unlock next input at recover. Jump suite is shipped |
 | Overlap | Upper/lower split exists. Hero `ClaySpringRig` leads chest/head and lags the head after `mixer.update`; on hopak spins the torso trails the turn and swings past it. Cape/sash are mesh, not sim | Legs lead on loco; torso/weapon settle later. Secondary sash/cloak is later, after gait is clean |
 | Squash & stretch | Jump stretch / land squash on `visualRoot` (ADR-003 rest ×). Hero keeps volume (`xz = 1/√y`) and pins the soles while grounded | Keep. Never scale the mixer root to `(1,1,1)` |
@@ -183,7 +183,7 @@ apps/game/src/player/ClaySpringRig.ts      post-mixer chest / head / arm springs
 apps/game/src/combat/strikeClock.ts        shared melee phase clock (windup / active / recover)
 apps/game/src/player/dash.ts               Hetman dash FSM (wind-up / burst / recover)
 apps/game/src/player/jump.ts               Hetman jump FSM (plant / rise / air / land)
-apps/game/src/player/melee.ts              Hetman planted melee verb (brake, clip, step, sweep)
+apps/game/src/player/CombatAnimator.ts       Hetman F / LMB move machine (kick and sword strings, COMBO_MOVES)
 apps/game/src/player/mainCharacterController.ts  hero speed, jump, melee, dash wiring
 apps/game/src/units/allyCombatFeel.ts      ally hit / death / clip playback helpers
 apps/game/src/units/allyMelee.ts           ally strike clock, plant, sweep, ranged
@@ -208,7 +208,7 @@ Hitstop passes `dt = 0` so the pose holds. `prefers-reduced-motion` skips squash
 | Namespace | Keys | Role |
 | --- | --- | --- |
 | `CONFIG.player` | `walkSpeed`, `sprintSpeed`, `yawLerp`, `jumpVelocity`, `jump.*`, `dash.*`, `tactile.*` | Ground speeds, facing ease, hop / plant / hang / land, dash wind-up / ease, tactile ramp / coyote / air-dodge |
-| `CONFIG.combat.meleeCycle` | `plantMs`, `stepEaseK`, `recoverCancelMs`, `hero1hSteps` / `comboGraph` / `lightChain` / `oneHandSteps` / `twoHandSteps`, `finisherSettleClip`, `combo` envelope (`bufferOpenAt` / `cancelAt` / `locoCancelAt` / fades / hit-stop / smear) | Hero 1H combo graph + combo juice; 2H pool; allies use the 1H step table |
+| `COMBAT_TUNING` / `COMBO_MOVES` | Hero F / LMB strings: move timing, `hit` windows, `cancelWindow`, `bufferSec` | `CONFIG.combat.meleeCycle` keeps only the ally and hired-hand pool (`oneHandSteps`, `stepEaseK`, `resetSec`) |
 | `CONFIG.enemy` | `windupMs` floor, `archetypes.*.meleeSteps`, `accel` / `brake` / `plantMs` | Hostile string clip fit + chase ramp |
 | `CONFIG.juice.motion` | lean, bob, breath, jump/land squash | Procedural `visualRoot` |
 | `CONFIG.juice` | hitstop, glint, dash ghosts | Impact / dash layers |
