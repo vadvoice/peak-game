@@ -7,6 +7,7 @@ import {
   type FortPalisadeKind,
 } from '@peak/game-config';
 import { loadGltf, temperPlasterMaterials } from '../assets/loadGltf';
+import { tintPropClone } from '../assets/propTint';
 import type { PhysicsWorld } from '../physics/world';
 import { sampleHeight } from '../world/landform';
 import { placeOnGround, solidify } from '../world/seatSolid';
@@ -76,10 +77,13 @@ export async function createFortYard(
     }),
   );
 
+  let propSlot = 0;
   const clone = (url: string): THREE.Object3D => {
     const src = loaded.get(url);
     if (!src) throw new Error(`fortYard missing template ${url}`);
-    return src.clone(true);
+    const inst = src.clone(true);
+    tintPropClone(inst, propSlot++);
+    return inst;
   };
 
   for (const piece of fort.palisade) {

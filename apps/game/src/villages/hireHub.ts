@@ -15,6 +15,7 @@ import {
   temperPlasterMaterials,
   tintWarmAmber,
 } from '../assets/loadGltf';
+import { tintPropClone } from '../assets/propTint';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from '../world/debrisPool';
 import {
@@ -168,10 +169,13 @@ export async function createHireHub(
     }),
   );
 
+  let propSlot = 0;
   const clone = (url: string): THREE.Object3D => {
     const src = loaded.get(url);
     if (!src) throw new Error(`hireHub missing template ${url}`);
-    return src.clone(true);
+    const inst = src.clone(true);
+    tintPropClone(inst, propSlot++);
+    return inst;
   };
 
   mountSolid(physics, clone('/models/environment/well.glb'), root, {
