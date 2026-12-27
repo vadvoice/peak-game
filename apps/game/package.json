@@ -12,6 +12,7 @@
     "check-help": "node scripts/check-help.mjs",
     "check-berserk": "node scripts/check-berserk.mjs",
     "check-spirit-sound": "node scripts/check-spirit-sound.mjs",
+    "check-cannon-break": "node scripts/check-cannon-break.mjs",
     "check-lantern-house": "node scripts/check-lantern-house.mjs",
     "shot-night": "node scripts/shot-night.mjs",
     "check-devtools": "node scripts/check-devtools.mjs",
