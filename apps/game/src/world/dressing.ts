@@ -46,6 +46,8 @@ export async function addPathVerge(
   root.name = 'pathVerge';
   root.userData.skipCameraCollision = true;
   const destructibles: DestructibleProp[] = [];
+  /** Non-destructible dressing: never moves after placement, so matrices are frozen below. */
+  const statics: THREE.Object3D[] = [];
 
   const [fenceGltf, fenceLowGltf, barrelGltf, crateGltf, wagonGltf] =
     await Promise.all([
@@ -115,6 +117,7 @@ export async function addPathVerge(
         mode: 'conform',
         colliderBounds: 'rail',
       });
+      statics.push(mesh);
     }
   }
 
@@ -178,6 +181,7 @@ export async function addPathVerge(
       );
     } else {
       solidify(physics, mesh, sampler, Layers.PROP);
+      statics.push(mesh);
     }
   }
 
@@ -194,6 +198,7 @@ export async function addPathVerge(
       mode: 'conform',
       colliderBounds: 'shell',
     });
+    statics.push(wagon);
   }
   // Bank landing wagon — parked inland of the lane, off the waterline.
   {
@@ -207,6 +212,15 @@ export async function addPathVerge(
       membership: Layers.PROP,
       mode: 'conform',
       colliderBounds: 'shell',
+    });
+    statics.push(wagon);
+  }
+
+  // Static props: compute their local matrix once instead of every frame.
+  for (const obj of statics) {
+    obj.traverse((o) => {
+      o.matrixAutoUpdate = false;
+      o.updateMatrix();
     });
   }
 

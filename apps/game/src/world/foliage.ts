@@ -177,7 +177,8 @@ export async function addGrassClumps(
       Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material,
     );
     const instanced = new THREE.InstancedMesh(geo, mat, count);
-    instanced.castShadow = true;
+    // Grass and bush clumps receive the sun but do not cast (thousands of shadow draws).
+    instanced.castShadow = false;
     instanced.receiveShadow = true;
     instanced.userData.skipCameraCollision = true;
 

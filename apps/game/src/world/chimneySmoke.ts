@@ -67,7 +67,7 @@ export function createChimneySmoke(
   mesh.raycast = () => {};
   mesh.renderOrder = 8;
   mesh.userData.skipCameraCollision = true;
-  mesh.count = POOL;
+  mesh.count = 0;
   scene.add(mesh);
 
   mesh.instanceColor = new THREE.InstancedBufferAttribute(
@@ -98,6 +98,13 @@ export function createChimneySmoke(
 
   let cursor = 0;
   let emitAcc = 0;
+  // Dirty span of slot indices this frame; only that span is uploaded.
+  let dirtyLo = POOL;
+  let dirtyHi = -1;
+  const markDirty = (i: number): void => {
+    if (i < dirtyLo) dirtyLo = i;
+    if (i > dirtyHi) dirtyHi = i;
+  };
   const emitInterval = 0.22;
 
   const takeSlot = (): Slot => {
@@ -126,6 +133,7 @@ export function createChimneySmoke(
     mesh.setMatrixAt(slot.index, _mat);
     _color.copy(WARM).lerp(GREY, 1 - opacity);
     mesh.setColorAt(slot.index, _color);
+    markDirty(slot.index);
   };
 
   const spawnFrom = (si: number): void => {
@@ -146,6 +154,8 @@ export function createChimneySmoke(
 
   return {
     update(dt) {
+      dirtyLo = POOL;
+      dirtyHi = -1;
       emitAcc += dt;
       while (emitAcc >= emitInterval) {
         emitAcc -= emitInterval;
@@ -154,24 +164,30 @@ export function createChimneySmoke(
         }
       }
 
-      let dirty = false;
+      let top = 0;
       for (let i = 0; i < POOL; i++) {
         const slot = slots[i]!;
         if (!slot.active) continue;
         slot.life -= dt;
-        dirty = true;
         if (slot.life <= 0) {
           slot.active = false;
           mesh.setMatrixAt(i, _mat.makeScale(0, 0, 0));
+          markDirty(i);
           continue;
         }
+        if (i + 1 > top) top = i + 1;
         const u = 1 - slot.life / slot.maxLife;
         slot.y += slot.vy * dt;
         slot.x += Math.sin(slot.yaw + u * 2) * 0.08 * dt;
         const scale = slot.startScale * (1 + u * 2.2);
         writeSlot(slot, (1 - u) * 0.7, scale);
       }
-      if (dirty) {
+      // Draw only up to the highest live slot; the rest are zero-scale anyway.
+      mesh.count = top;
+      if (dirtyHi >= 0) {
+        const n = dirtyHi - dirtyLo + 1;
+        mesh.instanceMatrix.addUpdateRange(dirtyLo * 16, n * 16);
+        mesh.instanceColor!.addUpdateRange(dirtyLo * 3, n * 3);
         mesh.instanceMatrix.needsUpdate = true;
         mesh.instanceColor!.needsUpdate = true;
       }

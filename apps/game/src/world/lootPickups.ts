@@ -81,18 +81,21 @@ export async function createLootPickups(
     loadTemplate(WEAPON_PATH.heavy),
   ]);
 
+  /** Live pickups only, oldest first (dead entries are spliced out in take()). */
   const pickups: FloorPickup[] = [];
 
   const take = (pickup: FloorPickup): FloorPickupKind | null => {
     if (!pickup.alive) return null;
     pickup.alive = false;
     scene.remove(pickup.root);
+    const idx = pickups.indexOf(pickup);
+    if (idx >= 0) pickups.splice(idx, 1);
     return pickup.kind;
   };
 
   const spawn = (spec: LootPickupSpawn): void => {
-    while (pickups.filter((p) => p.alive).length >= MAX_PICKUPS) {
-      const oldest = pickups.find((p) => p.alive);
+    while (pickups.length >= MAX_PICKUPS) {
+      const oldest = pickups[0];
       if (!oldest) break;
       take(oldest);
     }
@@ -109,7 +112,7 @@ export async function createLootPickups(
     root.position.set(spec.fromX, spec.fromY, spec.fromZ);
 
     const mesh = template.clone(true);
-    enableShadows(mesh);
+    enableShadows(mesh, { cast: false });
     if (spec.kind === 'gold') {
       placeProp(mesh, {
         targetHeight: targetHeightFor('shipped-coin-pile', CONFIG.world),

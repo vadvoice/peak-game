@@ -8,7 +8,6 @@ export type NearCover = {
 };
 
 const _dummy = new THREE.Object3D();
-const _hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
 function hash2(ix: number, iz: number): number {
   const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
@@ -147,10 +146,33 @@ export function createNearCover(scene: THREE.Scene): NearCover {
   let lastX = Number.POSITIVE_INFINITY;
   let lastZ = Number.POSITIVE_INFINITY;
 
-  const hideRest = (from: number): void => {
-    for (let i = from; i < maxInstances; i++) {
-      mesh.setMatrixAt(i, _hidden);
+  // Hero-independent per-cell data (jitter, density gate, height, yaw, base scale).
+  // Cached per sampler identity: terrain is static, so each cell is computed once.
+  type CellCover = { x: number; y: number; z: number; yaw: number; base: number } | null;
+  let cellCache = new Map<number, CellCover>();
+  let cellSampler: HeightSampler | null = null;
+  const cellKey = (ix: number, iz: number): number => (ix + 32768) * 65536 + (iz + 32768);
+
+  const cellCover = (ix: number, iz: number, sampler: HeightSampler): CellCover => {
+    const key = cellKey(ix, iz);
+    const hit = cellCache.get(key);
+    if (hit !== undefined) return hit;
+    const jx = (hash2(ix, iz) - 0.5) * cell * 0.82;
+    const jz = (hash2(ix + 19, iz - 7) - 0.5) * cell * 0.82;
+    const x = (ix + 0.5) * cell + jx;
+    const z = (iz + 0.5) * cell + jz;
+    let value: CellCover = null;
+    if (hash2(ix * 3, iz * 5) <= nearCoverDensity(x, z)) {
+      value = {
+        x,
+        y: sampler.sampleHeight(x, z),
+        z,
+        yaw: hash2(ix - 4, iz + 11) * Math.PI * 2,
+        base: 0.78 + hash2(ix + 2, iz + 8) * 0.4,
+      };
     }
+    cellCache.set(key, value);
+    return value;
   };
 
   return {
@@ -164,11 +186,19 @@ export function createNearCover(scene: THREE.Scene): NearCover {
       lastX = heroX;
       lastZ = heroZ;
 
+      if (sampler !== cellSampler) {
+        cellSampler = sampler;
+        cellCache = new Map();
+      }
+
       const i0 = Math.round(heroX / cell);
       const j0 = Math.round(heroZ / cell);
       const reach = Math.ceil(fadeR / cell) + 1;
+      const array = mesh.instanceMatrix.array as Float32Array;
+      const prevCount = mesh.count;
 
       let placed = 0;
+      let changed = false;
       for (let ring = 0; ring <= reach && placed < maxInstances; ring++) {
         for (let ix = i0 - ring; ix <= i0 + ring && placed < maxInstances; ix++) {
           for (let iz = j0 - ring; iz <= j0 + ring && placed < maxInstances; iz++) {
@@ -179,36 +209,37 @@ export function createNearCover(scene: THREE.Scene): NearCover {
             ) {
               continue;
             }
-            const jx = (hash2(ix, iz) - 0.5) * cell * 0.82;
-            const jz = (hash2(ix + 19, iz - 7) - 0.5) * cell * 0.82;
-            const x = (ix + 0.5) * cell + jx;
-            const z = (iz + 0.5) * cell + jz;
-            const dist = Math.hypot(x - heroX, z - heroZ);
+            const cover = cellCover(ix, iz, sampler);
+            if (!cover) continue;
+            const dist = Math.hypot(cover.x - heroX, cover.z - heroZ);
             if (dist > fadeR) continue;
 
             const fade =
               dist <= fullR ? 1 : 1 - smoothstep(fullR, fadeR, dist);
             if (fade < 0.04) continue;
 
-            const density = nearCoverDensity(x, z);
-            if (hash2(ix * 3, iz * 5) > density) continue;
-
-            const yaw = hash2(ix - 4, iz + 11) * Math.PI * 2;
-            const scale =
-              (0.78 + hash2(ix + 2, iz + 8) * 0.4) * (0.35 + 0.65 * fade);
-            const y = sampler.sampleHeight(x, z);
-            _dummy.position.set(x, y, z);
-            _dummy.rotation.set(0, yaw, 0);
+            const scale = cover.base * (0.35 + 0.65 * fade);
+            _dummy.position.set(cover.x, cover.y, cover.z);
+            _dummy.rotation.set(0, cover.yaw, 0);
             _dummy.scale.set(scale, scale * (0.85 + fade * 0.15), scale);
             _dummy.updateMatrix();
-            mesh.setMatrixAt(placed, _dummy.matrix);
+            // Skip the write when the slot already holds this matrix (no upload needed).
+            const off = placed * 16;
+            const m = _dummy.matrix.elements;
+            for (let k = 0; k < 16; k++) {
+              if (array[off + k] !== m[k]) {
+                array[off + k] = m[k];
+                changed = true;
+              }
+            }
             placed++;
           }
         }
       }
 
-      hideRest(placed);
+      if (placed !== prevCount) changed = true;
       mesh.count = placed;
+      if (!changed) return;
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     },

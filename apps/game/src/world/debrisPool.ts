@@ -13,6 +13,7 @@ const REST_LINVEL = 0.08;
 const REST_ANGVEL = 0.25;
 const REST_SEC = 0.3;
 const MAX_LIVE_SEC = 8;
+const FREEZE_EVERY_SEC = 0.1;
 
 export type AuthoredChunkSpawn = {
   /** Scene-ready mesh (caller owns materials). Pool parents it while active. */
@@ -79,6 +80,8 @@ type ShardSlot = {
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   spawnOrder: number;
+  /** Index into woodMats; plank.material is woodMats[matIndex] unless fading. */
+  matIndex: number;
 };
 
 function lerp(a: number, b: number, t: number): number {
@@ -113,6 +116,7 @@ export function createDebrisPool(
   const slots: ShardSlot[] = [];
   let orderSeq = 0;
   let fifoCursor = 0;
+  let freezeAcc = 0;
 
   // Plank-ish boxes: thin X or Z for wood-shard read (not uniform cubes).
   const plankGeos = [
@@ -122,16 +126,24 @@ export function createDebrisPool(
   ];
   const woodColors = [0x8b6914, 0xa67c3a, 0x6e4f1c, 0xb8894a];
 
+  // One shared material per wood colour. A sinking plank fades via opacity, so it
+  // borrows a private fade material from `fadePool` only while it sinks.
+  const woodMats = woodColors.map(
+    (color) =>
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.88,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 1,
+      }),
+  );
+  const fadePool: THREE.MeshStandardMaterial[][] = woodColors.map(() => []);
+
   for (let i = 0; i < poolSize; i++) {
     const geo = plankGeos[i % plankGeos.length]!;
-    const mat = new THREE.MeshStandardMaterial({
-      color: woodColors[i % woodColors.length]!,
-      roughness: 0.88,
-      metalness: 0.04,
-      transparent: true,
-      opacity: 1,
-    });
-    const plank = new THREE.Mesh(geo, mat);
+    const matIndex = i % woodColors.length;
+    const plank = new THREE.Mesh(geo, woodMats[matIndex]!);
     plank.castShadow = true;
     plank.receiveShadow = true;
     plank.visible = false;
@@ -168,8 +180,16 @@ export function createDebrisPool(
       body,
       collider,
       spawnOrder: 0,
+      matIndex,
     });
   }
+
+  const restoreWood = (slot: ShardSlot): void => {
+    const base = woodMats[slot.matIndex]!;
+    if (slot.plank.material === base) return;
+    fadePool[slot.matIndex]!.push(slot.plank.material);
+    slot.plank.material = base;
+  };
 
   const detachChunk = (slot: ShardSlot): void => {
     if (!slot.chunk) return;
@@ -185,7 +205,7 @@ export function createDebrisPool(
     slot.age = 0;
     slot.kind = 'plank';
     slot.plank.visible = false;
-    slot.plank.material.opacity = 1;
+    restoreWood(slot);
     detachChunk(slot);
     slot.collider.setEnabled(false);
     slot.collider.setHalfExtents({ x: 0.05, y: 0.05, z: 0.05 });
@@ -304,7 +324,6 @@ export function createDebrisPool(
       slot.spawnOrder = orderSeq++;
       slot.plank.visible = true;
       slot.plank.scale.set(Math.abs(sx) * 2, Math.abs(sy) * 2, Math.abs(sz) * 2);
-      slot.plank.material.opacity = 1;
       slot.plank.position.set(px, py, pz);
       slot.plank.rotation.set(
         Math.random() * Math.PI,
@@ -457,6 +476,10 @@ export function createDebrisPool(
           slot.collider.setEnabled(false);
           slot.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
           slot.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+          const fade =
+            fadePool[slot.matIndex]!.pop() ?? woodMats[slot.matIndex]!.clone();
+          fade.opacity = 1;
+          slot.plank.material = fade;
         }
         const t = Math.min(1, (slot.age - sinkStart) / sinkDur);
         const ty = slot.sinkY0 - t * 0.85;
@@ -468,7 +491,14 @@ export function createDebrisPool(
         );
       }
     }
-    if (rubble) freezeRested();
+    if (rubble) {
+      // Freeze checks are throttled: a settled chunk freezes up to FREEZE_EVERY_SEC late.
+      freezeAcc += dt;
+      if (freezeAcc >= FREEZE_EVERY_SEC) {
+        freezeAcc = 0;
+        freezeRested();
+      }
+    }
   };
 
   const sync: DebrisPool['sync'] = () => {

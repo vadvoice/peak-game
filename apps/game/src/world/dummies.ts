@@ -162,8 +162,18 @@ export function updateDummies(dummies: Dummy[], dt: number): void {
   }
 }
 
+/** Dummies whose mesh already holds their final sleeping pose. */
+const sleepSynced = new WeakSet<Dummy>();
+
 export function syncDummies(dummies: Dummy[]): void {
   for (const d of dummies) {
+    // A sleeping body does not move: sync once on entering sleep, then skip until it wakes.
+    if (d.body.isSleeping()) {
+      if (sleepSynced.has(d)) continue;
+      sleepSynced.add(d);
+    } else {
+      sleepSynced.delete(d);
+    }
     const t = d.body.translation();
     const r = d.body.rotation();
     d.mesh.position.set(t.x, t.y, t.z);

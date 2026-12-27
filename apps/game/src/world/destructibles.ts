@@ -122,10 +122,15 @@ type PendingBreak = {
   remaining: number;
 };
 
-export function updateDestructibles(destructibles: DestructibleProp[], dt: number): void {
+/** Props with a live squash-break or hit wobble; the rest are skipped each frame. */
+const activeProps = new Set<DestructibleProp>();
+
+// Ignores the list argument: only props registered in `activeProps` tick.
+export function updateDestructibles(_destructibles: DestructibleProp[], dt: number): void {
+  if (activeProps.size === 0) return;
   const t = performance.now() * 0.001;
   const cfg = CONFIG.destructibles;
-  for (const prop of destructibles) {
+  for (const prop of activeProps) {
     const pending = prop.root.userData.pendingBreak as PendingBreak | undefined;
     if (pending) {
       pending.remaining -= dt;
@@ -142,17 +147,22 @@ export function updateDestructibles(destructibles: DestructibleProp[], dt: numbe
           | ((hit: MeleeHit) => void)
           | undefined;
         finish?.(pending.hit);
+        activeProps.delete(prop);
       }
       continue;
     }
 
     const wobble = (prop.root.userData.hitWobble as number | undefined) ?? 0;
-    if (wobble <= 0 || !prop.alive) continue;
+    if (wobble <= 0 || !prop.alive) {
+      activeProps.delete(prop);
+      continue;
+    }
     const next = Math.max(0, wobble - dt);
     prop.root.userData.hitWobble = next;
     const rest = restQuaternion(prop.root);
     if (next <= 0) {
       prop.root.quaternion.copy(rest);
+      activeProps.delete(prop);
       continue;
     }
     const fade = next / WOBBLE_DURATION;
@@ -279,6 +289,7 @@ export function createDestructibleProp(
       return;
     }
     root.userData.pendingBreak = { hit, remaining: squashSec } satisfies PendingBreak;
+    activeProps.add(prop);
   };
 
   const prop: DestructibleProp = {
@@ -309,6 +320,7 @@ export function createDestructibleProp(
       hp = Math.max(0, hp - hit.damage);
       if (hp > 0) {
         root.userData.hitWobble = WOBBLE_DURATION;
+        activeProps.add(prop);
         return { hit: true, killed: false };
       }
       beginBreak(hit);

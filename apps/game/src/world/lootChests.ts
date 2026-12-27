@@ -110,7 +110,7 @@ export async function createLootChests(
     root.rotation.y = place.rotY;
 
     const model = cloneGltfScene(chestGltf.scene);
-    enableShadows(model);
+    enableShadows(model, { cast: false });
     placeProp(model, {
       targetHeight: targetHeightFor('shipped-loot-chest-iron', CONFIG.world),
     });

@@ -39,11 +39,15 @@ export function cloneGltfScene(source: THREE.Object3D): THREE.Object3D {
   return root;
 }
 
-/** Enable shadows on every mesh under a loaded root. */
-export function enableShadows(root: THREE.Object3D): void {
+/**
+ * Enable shadows on every mesh under a loaded root. Pass `cast: false` for small
+ * clutter (pickups, grass, bushes) that should still receive the sun.
+ */
+export function enableShadows(root: THREE.Object3D, opts?: { cast?: boolean }): void {
+  const cast = opts?.cast ?? true;
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
-      obj.castShadow = true;
+      obj.castShadow = cast;
       obj.receiveShadow = true;
     }
   });

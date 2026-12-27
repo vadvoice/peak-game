@@ -30,7 +30,7 @@ export async function createGateBanner(
 
   const place = (src: THREE.Object3D): THREE.Object3D => {
     const flag = src.clone(true);
-    enableShadows(flag);
+    enableShadows(flag, { cast: false });
     placeProp(flag, { targetHeight: height });
     return flag;
   };
