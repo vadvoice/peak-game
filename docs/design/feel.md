@@ -93,7 +93,7 @@ Local clip: `refs/inspiration/play/fight_tips.mp4` (see [play references README]
 | --- | --- | --- | --- |
 | Anticipation | “Loading the blow” | Lean away; weapon opposite strike dir; optional hold | Main hero: plant + `playFull` coil inside the active pool step `windupMs`; enemies: planted string coil + weapon-tip glint |
 | Release | “It snapped” | Sparse keyframes mid-arc (fastest tip spacing) | Step `activeMs` + `stepDistanceM` ease-out; hero strike smear only, no ground sector |
-| Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Hero blows (saber and kicks) scale hit-stop, shake and stars by `weight` (`COMBAT_TUNING.juice.weights`); saber knockback and hitstun by the same weight (`COMBAT_TUNING.saber`). One hit-stop clock: `juice.isFrozen`. Shared by every page through `feel/combatFeedback.ts` |
+| Impact | “It connected” | Hit-stop + shake + flash + sparks on same beat | Hero blows (saber and kicks) scale hit-stop, shake and stars by `weight` (`COMBAT_TUNING.juice.weights`); knockback and hitstun come from each move's `hit` in `COMBO_MOVES`. One hit-stop clock: `juice.isFrozen`. Shared by every page through `feel/combatFeedback.ts` |
 | Recovery | “Committed” | Overshoot, slow return to guard | A press inside the cancel window (`COMBAT_TUNING.cancelWindow`, 0.55–0.85) continues the string; a finisher, or a missed window, ends it and the next press rolls a fresh opener |
 
 Hero timings for both strings live in `COMBO_MOVES` (clip windows, `hit` per move). Ally and hired-hand pools stay in `CONFIG.combat.meleeCycle.oneHandSteps` and `fighterMeleeSteps`. A buffered press in the cancel window continues the string; a finisher ends it. Idle reset: none, the next press after a finished string rolls a new opener.

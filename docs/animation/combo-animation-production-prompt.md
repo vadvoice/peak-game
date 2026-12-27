@@ -2,7 +2,7 @@
 
 > **Superseded (2026-12-27):** the hero 1H combo graph was removed. Sword strings run on `COMBO_MOVES` (`player/CombatAnimator.ts`). This brief stays as a clip-set reference only; the runtime paths below no longer exist.
 
-> **Status:** Shipped 2026-12-20. Hero 1H F / LMB plays the KayKit combo graph (`hero1hSteps` + `comboGraph`). Authored `combo_*` clips are still optional later work.  
+> **Status:** Superseded. The 2026-12-20 graph it describes is gone; the live rules are in [main-hero matrix](./main-hero-animation-matrix.md). Authored `combo_*` clips are still optional later work.  
 > **Art lock:** [art-direction-brief.md](../art/art-direction-brief.md) — squat heroic silhouettes, readable at the high follow cam.  
 > **Clip catalogs:** [kaykit-character-animations.md](./kaykit-character-animations.md) · [main-hero-animation-matrix.md](./main-hero-animation-matrix.md) · [ally-animation-matrix.md](./ally-animation-matrix.md) · [hostile-archetype-matrix.md](../systems/hostile-archetype-matrix.md).  
 > **Quality lock:** [animation-principles.md](./animation-principles.md). Juice: [§1.6](../design/feel.md#16-action-juice-patterns). Numbers: `CONFIG.combat.meleeCycle` in `packages/game-config/src/config.ts`.  

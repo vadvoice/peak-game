@@ -19,7 +19,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | Hero F / LMB strings (kick and sword) | One move machine on `COMBO_MOVES`; old 1H combo graph removed; host playtest pending | [main-hero matrix](docs/animation/main-hero-animation-matrix.md), [feel](docs/design/feel.md) §1.6 |
 | Combat Hopak kicks and sword strings, juice, combat text | Chunks 1–3 shipped; F rolls kick or sword string; both on the Hopak machine; playtest pending | [combat tuning](packages/game-config/src/CombatConfig.ts), [feel](docs/design/feel.md) §1.6 |
 | Squad orders, roles, allies, animation | Shipped; command smoothness playtest pending | [ally matrix](docs/animation/ally-animation-matrix.md), [stages](docs/stages.md) §4.5 |
-| Berserk slice (summon, plant saber, giant spirit swings) | Built in the lab; Mixamo taunt and 50/50 swing roll wired; host playtest pending | [berserk](docs/design/berserk-slice.md), [phase log](docs/log/phase-log.md) |
+| Berserk slice (summon, plant saber, giant spirit swings, slam wind burst) | Built in the lab; Mixamo taunt, 50/50 swing roll and wind burst push wired; host playtest pending | [berserk](docs/design/berserk-slice.md), [phase log](docs/log/phase-log.md) |
 | Hostiles: archetypes, fort duty, fort yard | Shipped | [archetypes](docs/systems/hostile-archetype-matrix.md), [duty](docs/systems/hostile-duty-rules.md) |
 | World: strip, hub, khutir, solids, breakables | Shipped | [stages](docs/stages.md) §4.4–4.8, [physics](docs/systems/physics-and-navigation-rules.md) |
 | Fauna (forest band, hub livestock) | Shipped | [fauna](docs/systems/fauna-behaviour-rules.md) |

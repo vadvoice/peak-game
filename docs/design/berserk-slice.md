@@ -14,7 +14,7 @@ The loop: **armed → summon → plant → berserk (giant spirit; the hero model
 | --- | --- | --- | --- |
 | Input | **Q** (free: `actions.ts` binds WASD, Arrows, F, E, R, N only) | No conflicts | Playtest says Q is awkward |
 | Trigger | Tap Q while armed, not airborne, not mid-committed move. Requires the meter (below) | Deliberate entry, no accidental plant | Entry is too rare to matter |
-| Plant | Q starts a summon ritual (`berserk.summonSec`: laugh, blood drop, sigil; the spirit rises after the blood lands). Then the hero's overhead slam drives the saber into the ground in front (`berserk.plantForwardM`), grip up, until recalled | The planted saber is the readable cost | Slam anim is too slow for combat |
+| Plant | Q starts a summon ritual (`berserk.summonSec`: laugh, blood drop, a wind sphere charging at the chest; the spirit rises after the blood lands). Then the hero's overhead slam drives the saber into the ground in front (`berserk.plantForwardM`), grip up, until recalled. The slam fires a wind burst and a push (`feel/berserkWind.ts`, `berserk.burstRadiusM`, `burstImpulse`). The spirit carries no blade of its own: the planted saber is the only sword on screen | The planted saber is the readable cost | Slam anim is too slow for combat |
 | Call to action | When armed with a full meter, a Q keycap pulses under the meter bar. Hidden otherwise; no pulse under reduced motion | Full meter must read as "press Q" | Players miss it in playtest |
 | Entry gate | Berserk meter, filled by landed hits (`COMBAT_TUNING.berserk.meter`), spent on plant | Makes it a reward, not a spam button | Meter never fills in practice |
 | Duration | Timed (`berserk.durationSec`), then return. Q inside `berserk.recallRadiusM` ends it early | Simple to tune | Players never want it to end |
@@ -24,7 +24,7 @@ The loop: **armed → summon → plant → berserk (giant spirit; the hero model
 | Hit while planted | Normal damage. Planted saber is not a hitbox | Keeps the rule simple | Players abuse the bare hands |
 | Interrupt | Hit-stun and knockback interrupt the slam. Meter is kept | Fair; no full-meter loss on a stagger | Griefing in playtest |
 
-Reduced motion: aura drops to a static rim tint, no embers, no camera shake on plant. Summon ritual: embers, drop and splash are hidden and summon blood keeps only the ground splats (`COMBAT_TUNING.berserkRitual`, `feel/berserkBlood.ts`).
+Reduced motion: aura drops to a static rim tint, no embers, no camera shake on plant. Summon ritual: embers and drop are hidden and summon blood keeps only the ground splats (`COMBAT_TUNING.berserkRitual`, `feel/berserkBlood.ts`). The wind burst keeps the push but drops its animation and bloom pulse (`feel/berserkWind.ts`, `feel/berserkFx.ts`).
 
 ## 2. Requirements
 
