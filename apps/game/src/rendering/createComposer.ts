@@ -5,6 +5,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { createHitScreen, type HitScreen } from './hitScreen';
 
 export type GameComposer = {
   render: () => void;
@@ -13,6 +14,8 @@ export type GameComposer = {
   applyLightsGrade: () => void;
   /** Depth-masked radial streaks from the sky sun UV. */
   setSunScreenRays: (sunUv: THREE.Vector2, active: boolean) => void;
+  /** Heavy-hit screen kick (chroma, shockwave, vignette). Advance with update(dt). */
+  hitScreen: HitScreen;
   dispose: () => void;
 };
 
@@ -188,11 +191,16 @@ export function createComposer(
   bloom.setSize = (width: number, height: number) => bloomSetSize(width / 2, height / 2);
   composer.addPass(bloom);
 
+  // Heavy-hit feel on linear HDR, before OutputPass tone maps and sRGB-encodes.
+  const hitScreen = createHitScreen(window.innerWidth, window.innerHeight, reduced);
+  composer.addPass(hitScreen.pass);
+
   composer.addPass(new OutputPass());
 
   const setSize = (width: number, height: number): void => {
     composer.setSize(width, height);
     sunRays.uniforms.aspect.value = width / Math.max(1, height);
+    hitScreen.setSize(width, height);
   };
 
   const onResize = (): void => {
@@ -226,6 +234,7 @@ export function createComposer(
     setSize,
     applyLightsGrade,
     setSunScreenRays,
+    hitScreen,
     dispose: () => {
       window.removeEventListener('resize', onResize);
       composer.dispose();

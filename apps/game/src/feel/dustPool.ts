@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { COMBAT_TUNING, type GroundBurstTuning } from '@peak/game-config';
 import type { CombatEvent } from '../combat/events';
 import { createParticlePool } from './CombatJuice';
+import { billboardInstanced, softPuffTexture } from './softSprites';
 
 /** What the ground under a burst is made of. Filled in place per burst. */
 export type DustGround = {
@@ -39,9 +40,17 @@ export function createDustPool(
 ): DustPool {
   const { dust: cfg, ground: bursts } = COMBAT_TUNING.juice;
   const reduced = prefersReducedMotion();
+  // Soft billboard quads instead of faceted icosahedra. Size 2 matches the old unit-radius sphere.
+  const puffMat = new THREE.MeshBasicMaterial({
+    map: softPuffTexture(),
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  });
+  billboardInstanced(puffMat);
   const puffs = createParticlePool(
-    new THREE.IcosahedronGeometry(1, 1),
-    new THREE.MeshLambertMaterial({ flatShading: true }),
+    new THREE.PlaneGeometry(2, 2),
+    puffMat,
     cfg.puffPool,
     true,
   );

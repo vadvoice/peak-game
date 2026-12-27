@@ -69,6 +69,8 @@ export function createParticlePool(
   material: THREE.Material,
   capacity: number,
   colored = false,
+  /** Flipbook: writes a per-instance `aFrame` cell offset, frame = age * fps (clamped to the last). */
+  flipbook?: { cols: number; rows: number; fps: number },
 ) {
   const mesh = new THREE.InstancedMesh(geometry, material, capacity);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -77,6 +79,11 @@ export function createParticlePool(
   mesh.raycast = () => {};
   mesh.userData.skipCameraCollision = true;
   mesh.count = 0;
+  const frameAttr = flipbook
+    ? new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2)
+    : null;
+  if (frameAttr) geometry.setAttribute('aFrame', frameAttr);
+  const frameCount = flipbook ? flipbook.cols * flipbook.rows : 0;
   const slots: Particle[] = Array.from({ length: capacity }, () => ({
     x: 0,
     y: 0,
@@ -143,11 +150,17 @@ export function createParticlePool(
           ),
         );
         if (colored) mesh.setColorAt(i, p.color);
+        if (frameAttr && flipbook) {
+          // Row 0 of the sheet is the top, but UV v=1 is the top, so cells count up from the bottom.
+          const f = Math.min(frameCount - 1, Math.floor(p.age * flipbook.fps));
+          frameAttr.setXY(i, f % flipbook.cols, flipbook.rows - 1 - Math.floor(f / flipbook.cols));
+        }
         i += 1;
       }
       mesh.count = live;
       mesh.instanceMatrix.needsUpdate = true;
       if (colored) mesh.instanceColor!.needsUpdate = true;
+      if (frameAttr) frameAttr.needsUpdate = true;
     },
     clear() {
       live = 0;

@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { COMBAT_TUNING, CONFIG, type HitWeight } from '@peak/game-config';
 import { createParticlePool } from './CombatJuice';
+import {
+  billboardInstanced,
+  FLIPBOOK_COLS,
+  FLIPBOOK_ROWS,
+  smokeFlipbookTexture,
+  sparkStreakTexture,
+} from './softSprites';
 import type { Damageable } from '../combat/melee';
 
 /**
@@ -174,14 +181,18 @@ function createAdditivePool(
   capacity: number,
   renderOrder: number,
   flat: boolean,
+  map: THREE.Texture | null = null,
 ): AdditivePool {
   const material = new THREE.MeshBasicMaterial({
     color: WHITE,
+    map,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
   });
+  // Textured non-flat pools (sparks) face the camera; flat rings stay on the ground.
+  if (map && !flat) billboardInstanced(material);
   const mesh = new THREE.InstancedMesh(geometry, material, capacity);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   // Instances move and hide, so the cached bounding sphere would cull them wrongly.
@@ -309,10 +320,11 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
 
   const sparkPool = createAdditivePool(
     scene,
-    new THREE.PlaneGeometry(0.12, 0.12),
+    new THREE.PlaneGeometry(0.16, 0.16),
     SPARK_POOL,
     12,
     false,
+    sparkStreakTexture(),
   );
   const sparks = createSlots<Spark>(SPARK_POOL, (index) => ({
     index,
@@ -367,10 +379,19 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     base: new THREE.Color(),
   }));
 
+  const smokeMat = new THREE.MeshBasicMaterial({
+    color: SMOKE_GREY,
+    map: smokeFlipbookTexture(),
+    transparent: true,
+    depthWrite: false,
+  });
+  billboardInstanced(smokeMat, true);
   const smoke = createParticlePool(
-    new THREE.IcosahedronGeometry(1, 1),
-    new THREE.MeshLambertMaterial({ color: SMOKE_GREY, flatShading: true }),
+    new THREE.PlaneGeometry(2, 2),
+    smokeMat,
     SMOKE_POOL,
+    false,
+    { cols: FLIPBOOK_COLS, rows: FLIPBOOK_ROWS, fps: CONFIG.visualPass.flipbookFps },
   );
   scene.add(smoke.mesh);
 

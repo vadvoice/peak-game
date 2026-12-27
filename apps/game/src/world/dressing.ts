@@ -13,6 +13,7 @@ import { riverCenterX } from './landform';
 import { mountSolid, placeOnGround, solidify, type SeatMode } from './seatSolid';
 import { nearSettlement } from './settlement';
 import type { HeightSampler } from './types';
+import { createContactBlobs } from '../rendering/contactShadows';
 
 type PlaceOpts = {
   x: number;
@@ -224,6 +225,15 @@ export async function addPathVerge(
     });
   }
 
+  // Soft blobs under static clutter, posts and wagons (no shadow casters here; capped, extras skipped).
+  const blobs = createContactBlobs(root, 'contactBlobsProps');
+  blobs.setCount(statics.length);
+  for (let i = 0; i < statics.length; i++) {
+    const o = statics[i]!;
+    const { x, z } = o.position;
+    blobs.setAt(i, x, sampler.sampleHeight(x, z), z, CONFIG.visualPass.contactShadowRadiusM);
+  }
+  blobs.flush();
   scene.add(root);
   return { root, destructibles };
 }

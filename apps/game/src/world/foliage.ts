@@ -33,6 +33,18 @@ function instanceNatureMaterial(src: THREE.Material): THREE.Material {
   return mat;
 }
 
+/** Per-instance tint from the slot index; a hash, so placement randomness is unchanged. */
+const _tint = new THREE.Color();
+function instanceTint(i: number): THREE.Color {
+  const h = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  const h2 = Math.sin(i * 39.3468 + 11.135) * 24634.6345;
+  const r1 = h - Math.floor(h);
+  const r2 = h2 - Math.floor(h2);
+  const k = 1 + (r1 * 2 - 1) * CONFIG.visualPass.colorJitterValue;
+  const warm = (r2 * 2 - 1) * CONFIG.visualPass.colorJitterWarm;
+  return _tint.setRGB(k + warm, k, k - warm);
+}
+
 function makeRand(seed0: number): () => number {
   let seed = seed0;
   return (): number => {
@@ -348,6 +360,7 @@ export async function addGrassClumps(
       instanced.setMatrixAt(placed++, _dummy.matrix);
     }
 
+    for (let i = 0; i < placed; i++) instanced.setColorAt(i, instanceTint(i));
     instanced.count = placed;
     instanced.instanceMatrix.needsUpdate = true;
     root.add(instanced);

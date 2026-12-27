@@ -485,6 +485,26 @@ export async function createCampfire(
   glow.userData.skipCameraCollision = true;
   root.add(glow);
 
+  // Warm light pool on the ground: a wider, fainter disc than the glow (no extra light, no shadow).
+  const pool = new THREE.Mesh(
+    new THREE.CircleGeometry(CONFIG.visualPass.lightPoolRadiusM, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xffa050,
+      transparent: true,
+      opacity: CONFIG.visualPass.lightPoolOpacity,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  pool.name = 'campfireLightPool';
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(fire.x, feetY + 0.045, fire.z);
+  pool.castShadow = false;
+  pool.receiveShadow = false;
+  pool.renderOrder = 4;
+  pool.userData.skipCameraCollision = true;
+  root.add(pool);
+
   const emberMat = new THREE.MeshStandardMaterial({
     color: 0x000000,
     emissive: CONFIG.lights.pinprickColor,
