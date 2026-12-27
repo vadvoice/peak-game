@@ -1148,12 +1148,15 @@ export const CONFIG = {
     fireBoostDay: 1.22,
     fireBoostNight: 1.6,
     nightPoolMul: 1.8,
+    /** Campfire's share of the night screen-space light pool (lanterns use 1). Flickers with the flame. */
+    firePoolWeight: 1.5,
     lanternHeightM: 1.25,
     lanternBulbRadiusM: 0.09,
     lanternBulbIntensity: 3,
+    /** Bulb centre in the lantern's own frame (m): inside the cage, under the cap. Height above the feet; forward from the model centre (+ = out from the wall). */
+    lanternBulbHeightM: 0.23,
+    lanternBulbForwardM: 0.8,
     lanternDoorOffsetM: 2.2,
-    labLanternX: -0.2,
-    labLanternZ: 3.4,
     hitChromaPx: 3.5,
     hitShockwave: 0.035,
     hitVignette: 0.3,
@@ -1295,6 +1298,11 @@ export const CONFIG = {
     /** Warm amber Fresnel edge on characters (static; not a second light). */
     characterRimColor: 0xffa040,
     characterRimStrength: 0.2,
+    /** Night lantern light pools: warm falloff painted on surfaces around each bulb (screen-space, no realtime light). */
+    lanternPoolStrength: 0,
+    lanternPoolRadiusM: 3,
+    /** S-curve on the grade, 0 = off. */
+    contrastAmount: 0,
     /**
      * Day = shipped golden-hour (mirrors flat fields). Night = cool low moon for
      * contrast; apply via `applyTimeOfDay` (dev `N`).
@@ -1320,16 +1328,19 @@ export const CONFIG = {
         /** Soft golden haze — too-low turbidity sharpens a piercing sun disc. */
         skyTurbidity: 5.2,
         skyRayleigh: 1.45,
+        characterRimStrength: 0.2,
+        lanternPoolStrength: 0,
+        contrastAmount: 0,
       },
       night: {
         /** Cool moonlight — low key, still walkable silhouettes. */
         sunColor: 0x98a8c4,
-        sunIntensity: 0.38,
+        sunIntensity: 0.5,
         toneMappingExposure: 0.52,
-        sunElevationDeg: 28,
+        sunElevationDeg: 16,
         sunAzimuthDeg: 125,
         shadowTint: 0x080c10,
-        shadowTintAmount: 0.36,
+        shadowTintAmount: 0.12,
         highlightTintAmount: 0.03,
         bloomThreshold: 0.94,
         bloomStrength: 0.18,
@@ -1341,6 +1352,9 @@ export const CONFIG = {
         environmentIntensity: 0.14,
         skyTurbidity: 2.2,
         skyRayleigh: 0.85,
+        characterRimStrength: 0.55,
+        lanternPoolStrength: 0.5,
+        contrastAmount: 0.25,
       },
     },
   },

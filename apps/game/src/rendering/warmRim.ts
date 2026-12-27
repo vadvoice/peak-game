@@ -6,6 +6,14 @@ type RimUniforms = {
   uRimStrength: { value: number };
 };
 
+/** Live rim strength uniforms of every compiled rim material (night raises them). */
+const rimStrengths = new Set<{ value: number }>();
+
+/** Set the rim edge strength on every rim material, live (time-of-day swap). */
+export function setWarmRimStrength(strength: number): void {
+  for (const u of rimStrengths) u.value = strength;
+}
+
 /**
  * Warm amber Fresnel edge on MeshStandardMaterial — static grade, not a second light.
  * Stays on under prefers-reduced-motion (only animated effects gate).
@@ -29,6 +37,7 @@ export function applyWarmRim(
       };
       shader.uniforms.uRimColor = uniforms.uRimColor;
       shader.uniforms.uRimStrength = uniforms.uRimStrength;
+      rimStrengths.add(uniforms.uRimStrength);
 
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <common>',

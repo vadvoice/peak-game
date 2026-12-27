@@ -26,6 +26,7 @@ import { resolveHeroBodyOptions } from '../player/resolveBodyGlb';
 import { createAtmosphere } from '../rendering/atmosphere';
 import { createComposer } from '../rendering/createComposer';
 import { createRenderer } from '../rendering/createRenderer';
+import { lanternReadout } from '../rendering/lanternLights';
 import { addLights, createShadowRefresher, syncSun } from '../rendering/lights';
 import { projectSunScreenUv } from '../rendering/sunScreenRays';
 import {
@@ -308,6 +309,14 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       drawCalls: () => renderer.info.render.calls,
       move: () => mainCharacter.combatMoveId(),
     };
+    (window as unknown as { __labLantern?: unknown }).__labLantern = {
+      focus: (eye: number[] | null, at?: number[]) => {
+        cameraFocus = eye && at ? { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at) } : null;
+      },
+      readout: () => lanternReadout(),
+      /** A real melee-sized hit on a structure piece (same path as a sword blow). */
+      hit: (id: string) => pilot.damageableOf(id)?.takeHit({ damage: 9999, dirX: 1, dirZ: 0, impulse: 4, stagger: true })?.hit ?? false,
+    };
     (window as unknown as { __labProps?: unknown }).__labProps = {
       alive: () => {
         const out: Damageable[] = [];
@@ -423,6 +432,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
 
   renderer.compile(scene, camera);
 
+  // DEV close-up: pins the camera on a point (eye, at) after follow; null = normal follow.
+  let cameraFocus: { eye: THREE.Vector3; at: THREE.Vector3 } | null = null;
   const loop = (): void => {
     requestAnimationFrame(loop);
     const now = performance.now();
@@ -621,6 +632,10 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     input.endFrame();
     renderer.info.reset();
     shadowRefresh.tick(dt);
+    if (cameraFocus) {
+      camera.position.copy(cameraFocus.eye);
+      camera.lookAt(cameraFocus.at);
+    }
     composer.render();
     const info = renderer.info.render;
     statsHud.set({

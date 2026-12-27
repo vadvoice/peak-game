@@ -40,7 +40,6 @@ import {
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
 import type { LabPoint, LabSceneConfig } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
-import { createNightLanterns } from '../../rendering/nightLanterns';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
@@ -55,6 +54,10 @@ export type ShatterBarrel = Damageable & {
 };
 
 export type DestructionPilotHandles = {
+  /** A structure piece's combat target by graph id (DEV hooks and tests). */
+  damageableOf: (id: string) => Damageable | undefined;
+  /** A structure piece's live mesh by graph id (DEV read-out). */
+  meshOf: (id: string) => THREE.Object3D | undefined;
   update: (dt: number, viewerX: number, viewerZ: number) => void;
   /** Queue a killing blow on every prop through the shared budget. */
   breakAll: () => void;
@@ -144,6 +147,20 @@ export async function placePilotProps(
     ]),
   ]);
 
+  const damageableOf = (id: string): Damageable | undefined => {
+    for (const wall of walls) {
+      const d = wall.damageableOf(id);
+      if (d) return d;
+    }
+    return undefined;
+  };
+  const meshOf = (id: string): THREE.Object3D | undefined => {
+    for (const wall of walls) {
+      const m = wall.meshOf(id);
+      if (m) return m;
+    }
+    return undefined;
+  };
   const pushCombatTargets = (out: Damageable[]): void => {
     for (const oak of oaks) if (oak.alive) out.push(oak);
     for (const barrel of barrels) if (barrel.alive) out.push(barrel);
@@ -157,21 +174,10 @@ export async function placePilotProps(
     return out;
   };
 
-  // Lantern beside each lab house door; house origin is at the layout point, front is +z.
-  const v = CONFIG.visualPass;
-  const lanterns = await createNightLanterns(
-    scene,
-    layout.houses.map((at) => ({
-      x: at.x + v.labLanternX,
-      y: 0,
-      z: at.z + v.labLanternZ,
-      rotY: 0,
-    })),
-  );
-
   return {
+    damageableOf,
+    meshOf,
     update(dt, viewerX, viewerZ) {
-      lanterns.update();
       for (const fuse of fuses) fuse.sec -= dt;
       while (fuses.length > 0 && fuses[0]!.sec <= 0) {
         const { x, z } = fuses.shift()!;

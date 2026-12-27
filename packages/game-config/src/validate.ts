@@ -1712,6 +1712,7 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(visualPass.nightDoorGlowRadiusM > 0)) fail('visualPass.nightDoorGlowRadiusM must be > 0');
   if (!(visualPass.fireBoostDay >= 0 && visualPass.fireBoostNight >= 0)) fail('visualPass.fireBoost* must be >= 0');
   if (!(visualPass.nightPoolMul >= 0)) fail('visualPass.nightPoolMul must be >= 0');
+  if (!(visualPass.firePoolWeight >= 0)) fail('visualPass.firePoolWeight must be >= 0');
   if (!(visualPass.lanternHeightM > 0 && visualPass.lanternBulbRadiusM > 0)) fail('visualPass.lantern sizes must be > 0');
   if (!(visualPass.lanternBulbIntensity >= 0)) fail('visualPass.lanternBulbIntensity must be >= 0');
   if (!(visualPass.hitChromaPx >= 0 && visualPass.hitChromaPx <= 20)) fail('visualPass.hitChromaPx must be in [0, 20]');
@@ -1812,6 +1813,13 @@ export function assertGameConfig(config: GameConfig): void {
   if (!Number.isFinite(lights.characterRimColor)) {
     fail('lights.characterRimColor must be finite');
   }
+  if (!(lights.lanternPoolStrength >= 0 && lights.lanternPoolStrength <= 4)) {
+    fail('lights.lanternPoolStrength must be in [0, 4]');
+  }
+  if (!(lights.lanternPoolRadiusM > 0)) fail('lights.lanternPoolRadiusM must be > 0');
+  if (!(lights.contrastAmount >= 0 && lights.contrastAmount <= 1)) {
+    fail('lights.contrastAmount must be in [0, 1]');
+  }
   if (!lights.tod?.day || !lights.tod?.night) {
     fail('lights.tod must define day and night presets');
   }
@@ -1832,6 +1840,15 @@ export function assertGameConfig(config: GameConfig): void {
       !(p.highlightTintAmount >= 0 && p.highlightTintAmount <= 1)
     ) {
       fail(`lights.tod.${id} shadow/highlight tint amounts must be in [0, 1]`);
+    }
+    if (!(p.characterRimStrength >= 0 && p.characterRimStrength <= 1)) {
+      fail(`lights.tod.${id}.characterRimStrength must be in [0, 1]`);
+    }
+    if (!(p.lanternPoolStrength >= 0 && p.lanternPoolStrength <= 4)) {
+      fail(`lights.tod.${id}.lanternPoolStrength must be in [0, 4]`);
+    }
+    if (!(p.contrastAmount >= 0 && p.contrastAmount <= 1)) {
+      fail(`lights.tod.${id}.contrastAmount must be in [0, 1]`);
     }
     if (!(p.bloomThreshold >= 0 && p.bloomThreshold <= 1)) {
       fail(`lights.tod.${id}.bloomThreshold must be in [0, 1]`);

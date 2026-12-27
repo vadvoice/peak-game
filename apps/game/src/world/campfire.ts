@@ -5,6 +5,7 @@ import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createOrangePinpricks } from '../rendering/pinpricks';
 import { getTimeOfDay } from '../rendering/timeOfDay';
+import { registerLantern } from '../rendering/lanternLights';
 import { createChimneySmoke } from './chimneySmoke';
 import { sampleHeight } from './landform';
 import {
@@ -466,6 +467,11 @@ export async function createCampfire(
   flame.position.set(fire.x, feetY + Math.max(_size.y * 0.35, 0.08), fire.z);
   flame.userData.skipCameraCollision = true;
   root.add(flame);
+  // Night screen-space light source at the flame's centre (no realtime light); see lanternLights.ts.
+  const fireLight = new THREE.Object3D();
+  fireLight.position.set(fire.x, feetY + flameH * 0.42, fire.z);
+  root.add(fireLight);
+  const fireSource = registerLantern(fireLight, CONFIG.visualPass.firePoolWeight);
 
   const glow = new THREE.Mesh(
     new THREE.CircleGeometry(Math.max(ringRadiusM * 0.92, 0.7), 22),
@@ -554,6 +560,7 @@ export async function createCampfire(
         CONFIG.visualPass.lightPoolOpacity *
         (night ? CONFIG.visualPass.nightPoolMul : 1) *
         (0.92 + 0.08 * flicker);
+      fireSource.weight = CONFIG.visualPass.firePoolWeight * boost * (0.92 + 0.08 * flicker);
       flame.scale.set(flicker, 0.94 + 0.1 * Math.sin(age * 8.1), flicker);
       flameRig.outer.emissiveIntensity = 2.8 * boost * flicker;
       flameRig.core.emissiveIntensity = 3.6 * boost * flicker;

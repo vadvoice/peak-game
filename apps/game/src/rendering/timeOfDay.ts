@@ -4,6 +4,7 @@ import type { Atmosphere } from './atmosphere';
 import type { GameComposer } from './createComposer';
 import type { ForestAir } from './forestAir';
 import { syncSun } from './lights';
+import { setWarmRimStrength } from './warmRim';
 
 export type TimeOfDayContext = {
   scene: THREE.Scene;
@@ -42,6 +43,7 @@ export function applyLighting(ctx: TimeOfDayContext): void {
 
   ctx.renderer.toneMappingExposure = L.toneMappingExposure;
   ctx.composer.applyLightsGrade();
+  setWarmRimStrength(L.characterRimStrength);
   // Night zeros shafts + motes; day restores shaft opacity / amber dust.
   ctx.forestAir?.setTod(L.shaftOpacity, L.sunColor);
 }
@@ -67,6 +69,9 @@ export function applyTimeOfDay(id: TimeOfDayId, ctx: TimeOfDayContext): void {
   L.bloomRadius = p.bloomRadius;
   L.shaftOpacity = p.shaftOpacity;
   L.sunScreenRayIntensity = p.sunScreenRayIntensity;
+  L.characterRimStrength = p.characterRimStrength;
+  L.lanternPoolStrength = p.lanternPoolStrength;
+  L.contrastAmount = p.contrastAmount;
 
   A.fogColor = p.fogColor;
   A.fogDensity = p.fogDensity;

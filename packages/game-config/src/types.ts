@@ -1005,6 +1005,11 @@ export type LightingTodPreset = {
   shadowTint: number;
   shadowTintAmount: number;
   highlightTintAmount: number;
+  characterRimStrength: number;
+  /** Night lantern light pool strength (0 = off). */
+  lanternPoolStrength: number;
+  /** S-curve contrast on the grade (0 = off). */
+  contrastAmount: number;
   bloomThreshold: number;
   bloomStrength: number;
   bloomRadius: number;
@@ -1065,17 +1070,19 @@ export type VisualPassConfig = {
   fireBoostNight: number;
   /** Campfire ground pool opacity multiplier at night. */
   nightPoolMul: number;
+  firePoolWeight: number;
   /** Lantern model height (m). */
   lanternHeightM: number;
   /** Lantern bulb radius (m). */
   lanternBulbRadiusM: number;
   /** Lantern bulb emissive intensity at night. */
   lanternBulbIntensity: number;
+  /** Bulb centre, height above the lantern's feet (m). */
+  lanternBulbHeightM: number;
+  /** Bulb centre, forward from the lantern's model centre (m). */
+  lanternBulbForwardM: number;
   /** Lantern distance in front of a hub or fort house door (m). */
   lanternDoorOffsetM: number;
-  /** Lab house lantern position in house space (m); front is +z. */
-  labLanternX: number;
-  labLanternZ: number;
   /** Hit screen pass: max chromatic split in px at full strength. */
   hitChromaPx: number;
   /** Hit screen pass: radial shockwave strength (UV units) at full strength. */
@@ -1240,6 +1247,11 @@ export type LightsConfig = {
   characterRimColor: number;
   /** Rim edge strength (0 = off; ~0.15–0.25 reads). */
   characterRimStrength: number;
+  /** Night lantern light pools: world radius (m) of the warm falloff around each bulb. */
+  lanternPoolRadiusM: number;
+  lanternPoolStrength: number;
+  /** S-curve contrast on the grade (0 = off). */
+  contrastAmount: number;
   /** Day/night presets — flat fields above are the live (boot = day) values. */
   tod: Record<TimeOfDayId, LightingTodPreset>;
 };

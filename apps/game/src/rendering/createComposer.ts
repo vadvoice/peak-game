@@ -6,6 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { createHitScreen, type HitScreen } from './hitScreen';
+import { nearestLanternBulbs, syncLanternBulbs } from './lanternLights';
 
 export type GameComposer = {
   render: () => void;
@@ -25,6 +26,13 @@ export type GameComposer = {
  * Directional screen streaks from the sky sun.
  * Depth is a sky mask only — never a framebuffer blur (banned smear pass).
  */
+const LANTERN_MAX = 8;
+
+/**
+ * Depth-dependent screen effects in one pass: night lantern pools (warm falloff from each lit bulb,
+ * world position rebuilt from depth) and depth-masked sun streaks on sky. Both read the scene depth
+ * once, so this pass must run first after the scene pass, while that depth is still on the read buffer.
+ */
 const SunScreenRaysShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
@@ -33,6 +41,14 @@ const SunScreenRaysShader = {
     sunColor: { value: new THREE.Color(0xffb060) },
     intensity: { value: 0.12 },
     aspect: { value: 1 },
+    invProj: { value: new THREE.Matrix4() },
+    camWorld: { value: new THREE.Matrix4() },
+    lights: { value: [] as THREE.Vector3[] },
+    weights: { value: new Float32Array(LANTERN_MAX) },
+    count: { value: 0 },
+    poolStrength: { value: 0 },
+    poolRadius: { value: 4 },
+    poolTint: { value: new THREE.Color(0xffa050) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -48,32 +64,46 @@ const SunScreenRaysShader = {
     uniform vec3 sunColor;
     uniform float intensity;
     uniform float aspect;
+    uniform mat4 invProj;
+    uniform mat4 camWorld;
+    uniform vec3 lights[${LANTERN_MAX}];
+    uniform float weights[${LANTERN_MAX}];
+    uniform int count;
+    uniform float poolStrength;
+    uniform float poolRadius;
+    uniform vec3 poolTint;
     varying vec2 vUv;
 
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
-      if (intensity <= 0.0001) {
-        gl_FragColor = texel;
-        return;
-      }
-
-      // Sky.js writes no depth — cleared far plane is 1.0. Distant hills sit
-      // ~0.999x with near 0.1 / far 200, so the cutoff must stay tight + highp.
+      // Sky.js writes no depth; cleared far plane is 1.0. Distant hills sit ~0.999x with near 0.1 /
+      // far 200, so the sky cutoff must stay tight + highp.
       float depth = texture2D(tDepth, vUv).r;
-      float skyMask = step(0.99999, depth);
-      if (skyMask <= 0.001) {
-        gl_FragColor = texel;
-        return;
+      bool surface = depth < 0.99999;
+      vec3 col = texel.rgb;
+
+      if (poolStrength > 0.0001 && count > 0 && surface) {
+        vec4 view = invProj * vec4(vUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+        vec3 world = (camWorld * vec4(view.xyz / view.w, 1.0)).xyz;
+        float pool = 0.0;
+        for (int i = 0; i < ${LANTERN_MAX}; i++) {
+          if (i >= count) break;
+          float f = max(0.0, 1.0 - length(world - lights[i]) / poolRadius);
+          pool += weights[i] * f * f;
+        }
+        col += poolTint * (pool * poolStrength);
       }
 
-      vec2 p = vUv - sunUv;
-      p.x *= aspect;
-      float dist = length(p);
-      float angle = atan(p.y, p.x);
-      float streak = pow(max(0.0, cos(angle * 7.0 + dist * 11.0) * 0.5 + 0.5), 2.6);
-      float falloff = exp(-dist * 2.4) * smoothstep(1.15, 0.05, dist);
-      vec3 add = sunColor * streak * falloff * intensity * skyMask;
-      gl_FragColor = vec4(texel.rgb + add, texel.a);
+      if (intensity > 0.0001 && !surface) {
+        vec2 p = vUv - sunUv;
+        p.x *= aspect;
+        float dist = length(p);
+        float angle = atan(p.y, p.x);
+        float streak = pow(max(0.0, cos(angle * 7.0 + dist * 11.0) * 0.5 + 0.5), 2.6);
+        float falloff = exp(-dist * 2.4) * smoothstep(1.15, 0.05, dist);
+        col += sunColor * streak * falloff * intensity;
+      }
+      gl_FragColor = vec4(col, texel.a);
     }
   `,
 };
@@ -85,6 +115,7 @@ const SplitToneShader = {
     sunTint: { value: new THREE.Color(0xffc070) },
     shadowAmount: { value: 0.22 },
     highlightAmount: { value: 0.08 },
+    contrast: { value: 0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -99,6 +130,7 @@ const SplitToneShader = {
     uniform vec3 sunTint;
     uniform float shadowAmount;
     uniform float highlightAmount;
+    uniform float contrast;
     varying vec2 vUv;
 
     void main() {
@@ -110,6 +142,9 @@ const SplitToneShader = {
       float hiW = highlightAmount * smoothstep(0.45, 1.0, luma);
       c = mix(c, c * shadowTint * 1.15, shadowW);
       c = mix(c, mix(c, sunTint, 0.55), hiW);
+      // S-curve on the graded colour; HDR overshoot above 1 passes through untouched.
+      vec3 cc = clamp(c, 0.0, 1.0);
+      c = c + (cc * cc * (3.0 - 2.0 * cc) - cc) * contrast;
       gl_FragColor = vec4(c, texel.a);
     }
   `,
@@ -161,7 +196,10 @@ export function createComposer(
   composer.renderTarget2.samples = 0;
   composer.addPass(new RenderPass(scene, camera));
 
+
   const sunRays = new ShaderPass(SunScreenRaysShader);
+  const lu = sunRays.uniforms;
+  lu.lights.value = Array.from({ length: LANTERN_MAX }, () => new THREE.Vector3());
   sunRays.material.precision = 'highp';
   sunRays.uniforms.sunColor.value.set(sunColor);
   sunRays.uniforms.intensity.value = reduced ? 0 : sunScreenRayIntensity;
@@ -174,11 +212,25 @@ export function createComposer(
   };
   composer.addPass(sunRays);
 
+  const lanternDist = new Float32Array(LANTERN_MAX);
+  const camPos = new THREE.Vector3();
+  /** Feed the pool pass this frame's camera matrices and the nearest bulbs. */
+  const updateLanterns = (): void => {
+    syncLanternBulbs();
+    if (lu.poolStrength.value <= 0.0001) return;
+    camera.updateMatrixWorld();
+    camPos.setFromMatrixPosition(camera.matrixWorld);
+    lu.invProj.value.copy(camera.projectionMatrixInverse);
+    lu.camWorld.value.copy(camera.matrixWorld);
+    lu.count.value = nearestLanternBulbs(camPos, lu.lights.value, lu.weights.value, lanternDist);
+  };
+
   const grade = new ShaderPass(SplitToneShader);
   grade.uniforms.shadowTint.value.set(shadowTint);
   grade.uniforms.sunTint.value.set(sunColor);
   grade.uniforms.shadowAmount.value = reduced ? 0 : shadowTintAmount;
   grade.uniforms.highlightAmount.value = reduced ? 0 : highlightTintAmount;
+  grade.uniforms.contrast.value = CONFIG.lights.contrastAmount;
   composer.addPass(grade);
 
   const bloom = new UnrealBloomPass(
@@ -238,6 +290,9 @@ export function createComposer(
     bloom.radius = L.bloomRadius;
     sunRays.uniforms.sunColor.value.set(L.sunColor);
     sunRays.uniforms.intensity.value = reduced ? 0 : L.sunScreenRayIntensity;
+    grade.uniforms.contrast.value = L.contrastAmount;
+    lu.poolStrength.value = reduced ? 0 : L.lanternPoolStrength;
+    lu.poolRadius.value = L.lanternPoolRadiusM;
   };
 
   const setSunScreenRays = (sunUv: THREE.Vector2, active: boolean): void => {
@@ -248,6 +303,7 @@ export function createComposer(
 
   return {
     render: () => {
+      updateLanterns();
       composer.render();
     },
     setSize,
