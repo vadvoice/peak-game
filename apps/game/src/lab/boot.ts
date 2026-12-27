@@ -58,6 +58,7 @@ import { primeHostiles, respawnHostiles } from './hostiles';
 import { unitsParam, type LabSceneConfig } from './config';
 import { createCannonRig } from './destruction/cannon';
 import { loadGunPostAssets } from './destruction/gunPost';
+import { loadCannonTextures } from './destruction/cannonModel';
 import { createCannonFx } from './destruction/cannonFx';
 import { placePilotProps } from './destruction/placePilotProps';
 import { createLabStatsHud } from './destruction/statsHud';
@@ -189,6 +190,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     for (const d of dummies) if (d.alive) out.push(d);
   };
 
+  await loadCannonTextures();
   const cannons = createCannonRig(
     scene,
     physics,

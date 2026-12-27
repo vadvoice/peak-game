@@ -15,7 +15,15 @@ const WHEEL_X = 0.55;
 const CARRIAGE_Y = 0.55;
 
 export const BALL_GEOM = new THREE.SphereGeometry(BALL_R, 10, 8);
-export const BALL_MAT = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.4 });
+// Cast iron: the shared metal maps are set by loadCannonTextures. Shared object, so balls and cannon update together.
+export const BALL_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1 });
+
+// The cannon's shipped texture set, from public/models/props (Quaternius Fantasy Props trim sheets, the same files the
+// wagon, anvil and bench use). Materials are shared objects; loadCannonTextures fills their maps once at boot.
+const PROP_TEX = '/models/props/';
+const WOOD_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+const ironMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1 });
+const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 1, metalness: 1 });
 
 /** Lab-only shorthand: a skipCameraCollision mark on every node under obj. */
 export function markNoCollide(obj: THREE.Object3D): void {
@@ -29,76 +37,50 @@ export function createBallMesh(): THREE.Mesh {
   return new THREE.Mesh(BALL_GEOM, BALL_MAT);
 }
 
-function hash(n: number): number {
-  const s = Math.sin(n) * 43758.5453123;
-  return s - Math.floor(s);
+/** Loads the cannon's wood and metal maps once and puts them on the shared materials. Call before buildCannonModel. */
+export async function loadCannonTextures(): Promise<void> {
+  const loader = new THREE.TextureLoader();
+  const [woodBase, woodNormal, woodRough, metalBase, metalNormal, metalOrm] = await Promise.all([
+    loader.loadAsync(`${PROP_TEX}T_WoodTrim_BaseColor.png`),
+    loader.loadAsync(`${PROP_TEX}T_WoodTrim_Normal.png`),
+    loader.loadAsync(`${PROP_TEX}T_WoodTrim_Roughness.png`),
+    loader.loadAsync(`${PROP_TEX}T_Trim_Metal_BaseColor.png`),
+    loader.loadAsync(`${PROP_TEX}T_Trim_Metal_Normal.png`),
+    loader.loadAsync(`${PROP_TEX}T_Trim_Metal_ORM.png`),
+  ]);
+  woodBase.colorSpace = THREE.SRGBColorSpace;
+  metalBase.colorSpace = THREE.SRGBColorSpace;
+  // Roughness and metal are read from the ORM map: green = roughness, blue = metalness (glTF metallicRoughness layout).
+  applyMaps(WOOD_MAT, { map: woodBase, normalMap: woodNormal, roughnessMap: woodRough });
+  for (const mat of [ironMat, bronzeMat, BALL_MAT]) {
+    applyMaps(mat, { map: metalBase, normalMap: metalNormal, roughnessMap: metalOrm, metalnessMap: metalOrm });
+  }
 }
 
-/** One-time pixel bake. Lazy, so importing this module needs no DOM. */
-function bakeTexture(size: number, rgb: (x: number, y: number) => [number, number, number]): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const [r, g, b] = rgb(x, y);
-      const i = (y * size + x) * 4;
-      img.data[i] = r;
-      img.data[i + 1] = g;
-      img.data[i + 2] = b;
-      img.data[i + 3] = 255;
+function applyMaps(mat: THREE.MeshStandardMaterial, maps: Partial<THREE.MeshStandardMaterial>): void {
+  Object.assign(mat, maps);
+  for (const t of Object.values(maps)) {
+    if (t instanceof THREE.Texture) {
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 4;
     }
   }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
+  mat.needsUpdate = true;
 }
 
-let woodMat: THREE.MeshStandardMaterial | null = null;
-let bronzeMat: THREE.MeshStandardMaterial | null = null;
-const ironMat = new THREE.MeshStandardMaterial({ color: 0x2f2f33, roughness: 0.5, metalness: 0.6 });
-
-/** Shared wood: wavy grain bake for carriage, wheels, keg, rammer. */
+/** Shared wood for carriage, wheels, and the wedge. */
 export function woodMaterial(): THREE.MeshStandardMaterial {
-  if (!woodMat) {
-    const tex = bakeTexture(256, (x, y) => {
-      const ring = 0.5 + 0.5 * Math.sin(y * 0.35 + 5 * Math.sin(x * 0.02 + y * 0.01));
-      const v = ring * 0.7 + hash(x * 7.13 + y * 3.71) * 0.12;
-      return [110 + v * 60, 78 + v * 40, 44 + v * 22];
-    });
-    woodMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 });
-  }
-  return woodMat;
+  return WOOD_MAT;
 }
 
-/** Plain dark iron for hubs, axle, hoops. */
+/** Plain iron for hubs, axle, hoops. */
 export function ironMaterial(): THREE.MeshStandardMaterial {
   return ironMat;
 }
 
-/** Barrel: bronze-tinted with an iron-noise map. */
+/** Barrel: bronze tint over the metal map. */
 export function bronzeMaterial(): THREE.MeshStandardMaterial {
-  if (!bronzeMat) {
-    const tex = bakeTexture(128, (x, y) => {
-      const n = hash(x * 12.9898 + y * 78.233);
-      const s = hash(y * 0.5 + 9.1);
-      const g = Math.round(120 + n * 70 + s * 25);
-      return [g, g, g];
-    });
-    bronzeMat = new THREE.MeshStandardMaterial({
-      color: 0xc9a26b,
-      map: tex,
-      roughness: 0.35,
-      metalness: 0.8,
-    });
-  }
   return bronzeMat;
 }
 
