@@ -939,7 +939,9 @@ export async function createMainCharacter(
         // Strike start: whoosh for every string; heavy blows stomp when grounded.
         events.push({ kind: 'swing', source: 'mainCharacter', role: 'hero' });
         if (controller.computedGrounded()) {
-          pushGroundBurst(events, 'impact', undefined, undefined, COMBAT_TUNING.juice.strikeDustPower);
+          // Heavy chops and the double-Shift vault kick full dust; other strings use the tuned power.
+          const full = hopak.state === 'VAULT' || hopak.hit?.weight === 'heavy';
+          pushGroundBurst(events, 'impact', undefined, undefined, full ? 1 : COMBAT_TUNING.juice.strikeDustPower);
         }
         // Sword strikes part soft foliage (main.ts), as the saber always did.
         if (isSwordMove(combat.moveId())) {
