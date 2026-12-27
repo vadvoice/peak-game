@@ -910,6 +910,7 @@ export const CONFIG = {
     /** Seconds of E-loading at the cannon before the ball is seated. */
     loadSec: 1.2,
     reachM: 3.0,
+    postHp: 240,
     /** Hero speed multiplier while carrying a ball in both hands. */
     carrySpeedMul: 0.35,
     /** Cannon slide speed while pushing (W) along the barrel (m/s). */

@@ -183,6 +183,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   /** Every live combatant the hero, the horn and the cannon can hit: props, hostiles, dummies. */
   const pushAllTargets = (out: Damageable[]): void => {
     pilot.pushCombatTargets(out);
+    cannons.pushTargets(out);
     for (const enemy of hostiles) if (enemy.alive) out.push(enemy);
     for (const d of dummies) if (d.alive) out.push(d);
   };
@@ -302,6 +303,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       const h = mainCharacter.body.translation();
       return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
     };
+    (window as unknown as { __labCannonHit?: unknown }).__labCannonHit = cannons.hitPost;
     (window as unknown as { __labBerserk?: unknown }).__labBerserk = {
       fill: () => mainCharacter.berserk.devFillMeter(),
       phase: () => mainCharacter.berserk.phase,

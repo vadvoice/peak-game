@@ -566,6 +566,8 @@ export type CannonConfig = {
   loadSec: number;
   /** Hero must be this close (m) to pick up, load, push or aim. */
   reachM: number;
+  /** Hit points of the gun post walls, the only breakable cannon part (carriage and cannonballs are not). */
+  postHp: number;
   /** Hero speed multiplier while carrying a ball in both hands. */
   carrySpeedMul: number;
   /** Cannon slide speed while pushing (W) along the barrel (m/s). */
