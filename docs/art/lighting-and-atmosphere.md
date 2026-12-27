@@ -47,6 +47,10 @@
 | | `motePoolSize` | Amber dust in forest band |
 | | `characterRimColor`, `characterRimStrength` | Warm Fresnel edge on characters |
 | | `tod.day` / `tod.night` | Presets copied onto live lights + fog/IBL/sky on `N` |
+| | `lanternPoolStrength`, `lanternPoolRadiusM` | Night light pools: warm screen-space falloff around up to 8 nearest sources (`rendering/lanternLights.ts`, `createComposer.ts` sun-rays pass, which also paints the pools). No realtime light |
+| | `visualPass.firePoolWeight` | Campfire's share of the night pool; the flame flicker drives it (`world/campfire.ts`) |
+| | `contrastAmount` | S-curve on the split-tone grade (0 = off) |
+| | `characterRimStrength` (per preset) | Live character rim, set by `setWarmRimStrength` on the `N` swap |
 | `CONFIG.atmosphere` | `fogColor`, `fogDensity`, `sunLinkedFog`, `hazeHeight*` | Exp2 haze (live) |
 | | `cloudScale`, `cloudSpeed`, `cloudCoverage`, `cloudDensity`, `cloudElevation` | Sky.js clouds (scale ↓ = larger banks) |
 | | `environmentIntensity` | Sky PMREM on `MeshStandardMaterial` |
@@ -64,7 +68,7 @@ apps/game/src/rendering/
   timeOfDay.ts        applyTimeOfDay / toggleTimeOfDay (dev N)
   fog.ts              syncAtmosphereFog — mild sun-linked Exp2
   createRenderer.ts   WebGL + ACES + exposure from CONFIG
-  createComposer.ts   RenderPass → sun streaks → split-tone → UnrealBloomPass → OutputPass
+  createComposer.ts   RenderPass → sun streaks + night lantern pools (one pass, one depth read) → split-tone → UnrealBloomPass → OutputPass
   sunScreenRays.ts    projectSunScreenUv (sky sun → UV)
   pinpricks.ts        Orange emissive at chimney XY (dressChunk smoke source list)
   forestAir.ts        Soft shaft quads + amber motes (Z-band); setTod zeros at night
@@ -118,6 +122,8 @@ Boot: `syncSun` once at origin before `createAtmosphere` so the PMREM bake match
 | Clouds washed / invisible | ↑ `cloudCoverage` / `cloudDensity`; ↓ `skyTurbidity` |
 | Clouds too fine / huge | Adjust `cloudScale` (default `0.000055` vs three.js `0.0002`) |
 | Faces too dark in backlight | ↑ `environmentIntensity` only — still one sun |
+| Night flat, no warm pools | ↑ `lanternPoolStrength` / `lanternPoolRadiusM` (night preset); the pool is painted on screen, not lit, so it has no falloff across walls |
+| Night ground too dark after lowering the moon | ↑ night `sunIntensity` before raising exposure |
 | Dust too loud / quiet | ↓/↑ `motePoolSize` or mote base opacity in `forestAir` |
 | God light thin | ↑ `shaftOpacity` / `sunScreenRayIntensity` slightly; soften corona; do **not** add radial blur |
 | Orange dots too loud | ↓ `pinprickIntensity` or `bloomStrength` |
