@@ -1070,6 +1070,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(destructionPilot.furniture.hp > 0 && destructionPilot.furniture.planks >= 1)) {
     fail('destructionPilot.furniture.hp must be > 0 and planks ≥ 1');
   }
+  if (!(destructionPilot.furniture.shoveSlideM >= 0 && destructionPilot.furniture.shoveSlideM <= 2)) {
+    fail('destructionPilot.furniture.shoveSlideM must be 0–2');
+  }
   if (!(destructionPilot.maxTreesFalling >= 1 && destructionPilot.maxTreesFalling <= 16)) {
     fail('destructionPilot.maxTreesFalling must be in 1..16');
   }

@@ -896,7 +896,7 @@ export const CONFIG = {
     chaos: { farM: 45, maxDelaySec: 0.3 },
     keg: { radiusM: 5, damage: 200, impulse: 12, fuseSec: 0.12 },
     /** Solid house furniture: hits to break, wood planks spawned on the break. */
-    furniture: { hp: 60, planks: 6 },
+    furniture: { hp: 60, planks: 6, shoveSlideM: 0.5 },
     rock: {
       damping: 0.3,
       barrel: { tiltRad: 0.22, omega: 20 },

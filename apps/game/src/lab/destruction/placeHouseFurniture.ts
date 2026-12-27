@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG, targetHeightFor } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG, targetHeightFor } from '@peak/game-config';
 import {
   cloneGltfScene,
   enableShadows,
@@ -14,7 +14,7 @@ import {
   type SmashBounds,
 } from '../../combat/melee';
 import { shareTintedMaterial } from '../../units/weapon';
-import { Layers } from '../../physics/layers';
+import { groups, Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
 import type { DebrisPool } from '../../world/debrisPool';
 import { worldVisibleBounds } from '../../world/seatBounds';
@@ -88,6 +88,50 @@ function makeBreakable(
 
   const flashMaterials = shareTintedMaterial(root, 0.1);
 
+  // Explosion slide: the visual, bounds and collider move together. Home is the placed spot.
+  const home = root.position.clone();
+  let offX = 0;
+  let offZ = 0;
+  const worldPos = new THREE.Vector3();
+  const from = new THREE.Vector3();
+  const to = new THREE.Vector3();
+
+  /** Slide in world XZ. No slide into another prop or the player. */
+  const slideBy = (dx: number, dz: number): void => {
+    if (!tracked) return;
+    const c = tracked.collider.translation();
+    const blocked = physics.world.intersectionWithShape(
+      { x: c.x + dx, y: c.y, z: c.z + dz },
+      tracked.collider.rotation(),
+      tracked.collider.shape,
+      undefined,
+      groups(Layers.PROP, Layers.PROP | Layers.PLAYER),
+      tracked.collider,
+    );
+    if (blocked) return;
+    const parent = root.parent;
+    parent?.updateWorldMatrix(true, false);
+    root.getWorldPosition(worldPos);
+    from.copy(worldPos);
+    to.set(worldPos.x + dx, worldPos.y, worldPos.z + dz);
+    if (parent) {
+      parent.worldToLocal(from);
+      parent.worldToLocal(to);
+    }
+    root.position.add(to.sub(from));
+    root.updateWorldMatrix(true, false);
+    offX += dx;
+    offZ += dz;
+    centre.x += dx;
+    centre.z += dz;
+    smash.minX += dx;
+    smash.maxX += dx;
+    smash.minZ += dz;
+    smash.maxZ += dz;
+    removePropBody(physics, tracked.body);
+    tracked = addSeatedCollider(physics, root, Layers.PROP);
+  };
+
   return {
     team: 'neutral',
     get alive() {
@@ -99,6 +143,12 @@ function makeBreakable(
         : [new THREE.MeshStandardMaterial({ color: 0x8b6914 })],
     position: () => centre,
     smashBounds: () => (alive ? smash : null),
+    // Explosion push: slides a fraction of the max, scaled by the blast impulse. No damage.
+    shove(dirX: number, dirZ: number, impulse: number) {
+      if (!alive) return;
+      const d = tune.shoveSlideM * Math.min(1, impulse / COMBAT_TUNING.berserk.burstImpulse);
+      if (d >= 0.01) slideBy(dirX * d, dirZ * d);
+    },
     takeHit(hit: MeleeHit): HitResult {
       if (hit.damage <= 0 || !alive) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
@@ -125,6 +175,22 @@ function makeBreakable(
       hp = maxHp;
       alive = true;
       root.visible = true;
+      if (offX !== 0 || offZ !== 0) {
+        root.position.copy(home);
+        root.updateWorldMatrix(true, false);
+        centre.x -= offX;
+        centre.z -= offZ;
+        smash.minX -= offX;
+        smash.maxX -= offX;
+        smash.minZ -= offZ;
+        smash.maxZ -= offZ;
+        offX = 0;
+        offZ = 0;
+        if (tracked) {
+          removePropBody(physics, tracked.body);
+          tracked = null;
+        }
+      }
       if (!tracked) tracked = addSeatedCollider(physics, root, Layers.PROP);
     },
   };

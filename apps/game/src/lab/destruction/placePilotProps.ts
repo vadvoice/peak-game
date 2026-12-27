@@ -322,6 +322,12 @@ async function placeShatterBarrel(
     },
     position: () => smashCenter,
     smashBounds: () => (alive ? smash : null),
+    // Explosion push: the same non-lethal reaction as a hit, no damage.
+    shove(dirX: number, dirZ: number) {
+      if (!alive) return;
+      rock.kick(dirX, dirZ);
+      shove(dirX, dirZ);
+    },
     takeHit(hit: MeleeHit): HitResult {
       if (hit.damage <= 0 || !alive) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
