@@ -12,6 +12,9 @@
 | Layer | Live strip today | Target read |
 | --- | --- | --- |
 | Ground | Heightfield vertex colors from live masks + 256² grain (`groundPaint.ts` / `landform.ts`) | Continuous autumn grass / earth / bank, dirt showing through |
+| Paint edges | Thin darker rim where bank, lane and path meet grass, from the same paint weights (`groundPaint.edgeRimDarken`, `paintAt` in `groundPaint.ts`) | Edges read as finished ground, no extra mesh |
+| Water flow | Streak texture scrolled downstream on the ribbon, uv offset only (`landform.waterFlowMps`, `riverWater.ts`); still under reduced motion | Moving water at no geometry or per-frame cost |
+| Prop jitter | Hub and fort prop clones get a per-clone tint on their own material copy (`assets/propTint.ts`, shared `visualPass.colorJitterValue` / `colorJitterWarm`) | Repeated props stop looking copy-pasted |
 | Path | Visual box `4.5 × 0.06 × 110` m with `createPathPaintMaterial` grain (`buildStripChunk.ts`) | Worn dirt grain on the same corridor stamp |
 | Near cover | Instanced blades around the Hetman; full ~**18 m**, fade ~**40 m**, `maxInstances` **700** + tip wind (`nearCover.ts`) | Short cover at the feet; gone before the fog edge |
 | Tufts | Kenney `grass*` / bushes, amber tint, `slopeGrassCount` **360** + verge **176** (`foliage.ts`) | Accents on a painted carpet, not the only green |
