@@ -86,7 +86,8 @@ export type GroundForce =
   | 'skid'
   | 'stomp'
   | 'drag'
-  | 'thud';
+  | 'thud'
+  | 'impact';
 
 /** One puff burst. An arc under 360 is a fan around the event's direction. */
 export type GroundBurstTuning = {
@@ -160,7 +161,7 @@ export interface ComboMove {
     turns: number;
     from: number;
     to: number;
-    /** Visual-only hop so the flip clears the ground. */
+    /** Physical hop height (m) over the flip; grounded starts only. */
     liftM?: number;
     /** Forward lean of the spin axis (rad), applied before the spin. Butterfly = tilted roll. */
     tiltRad?: number;
@@ -319,6 +320,8 @@ export const COMBAT_TUNING = {
   /** Air tuck on a stunt: knees and spine fold in while airborne, then an underdamped spring
    * springs back past rest on landing. omega (rad/s) and zeta set the bounce. Angles in rad. */
   airTuck: { omega: 16, zeta: 0.35, spineRad: 0.35, chestRad: 0.15, thighRad: 0.9, kneeRad: 1.1 },
+  /** Vault afterimages (feel/vaultGhosts.ts): pool size, lunge metres between ghosts, fade (s), peak opacity. */
+  vaultGhost: { count: 4, spacingM: 0.6, fadeSec: 0.3, opacity: 0.35 },
   /** Landing out of a combo or stunt: the drop is faster and the touchdown reads heavier. */
   landing: {
     /** Fall gravity multiplier while a combo flight falls (after its hang). */
@@ -410,8 +413,6 @@ export const COMBAT_TUNING = {
       jump: { puffs: 8, reachM: 0.7, arcDeg: 360, size: 1, trauma: 0, fovDeg: 0, bits: 6 },
       launch: { puffs: 12, reachM: 1.1, arcDeg: 360, size: 1, trauma: 0.25, fovDeg: 4, bits: 5 },
       slam: { puffs: 18, reachM: 2, arcDeg: 360, size: 1.15, trauma: 0.7, fovDeg: 4, bits: 9 },
-      /** Hard landing: dust kicked up from the ground on impact (scaled by impact speed). */
-      impact: { puffs: 12, reachM: 0.6, arcDeg: 360, size: 1, trauma: 0, fovDeg: 0, bits: 0, lift: 3 },
       airHop: { puffs: 8, reachM: 0.8, arcDeg: 360, size: 0.8, trauma: 0, fovDeg: 0, bits: 0, air: true },
       sprint: { puffs: 6, reachM: 1.3, arcDeg: 50, size: 0.95, trauma: 0, fovDeg: 0, bits: 6 },
       dash: { puffs: 9, reachM: 1.6, arcDeg: 80, size: 1.1, trauma: 0, fovDeg: 0, bits: 4, tint: 0xd98a86 },
@@ -421,6 +422,8 @@ export const COMBAT_TUNING = {
       stomp: { puffs: 9, reachM: 1.4, arcDeg: 180, size: 1.1, trauma: 0.1, fovDeg: 0, bits: 4 },
       drag: { puffs: 2, reachM: 0.35, arcDeg: 140, size: 0.85, trauma: 0, fovDeg: 0, bits: 1 },
       thud: { puffs: 12, reachM: 1.3, arcDeg: 360, size: 1.1, trauma: 0.2, fovDeg: 0, bits: 5 },
+      /** Kicked-up dust (`lift`) on hard landings, combo strikes and vault touchdown; `power` scales trauma and FOV. */
+      impact: { puffs: 12, reachM: 1.4, arcDeg: 360, size: 1.1, trauma: 0.25, fovDeg: 4, bits: 0, lift: 3 },
     } satisfies Record<GroundForce, GroundBurstTuning>,
     dust: {
       puffSec: 0.45,
@@ -444,6 +447,15 @@ export const COMBAT_TUNING = {
       /** Slots allocated at boot; a full pool reuses its slots. */
       puffPool: 128,
       bitPool: 64,
+    },
+    /** Vault dust: a burst every `dustEveryM` of lunge, the take-off and touchdown powers, and the i-frame dim. */
+    vault: {
+      dustEveryM: 0.5,
+      dustPower: 0.4,
+      takeoffPower: 0.6,
+      /** Hero colour multiplier at the dim's low point; flickers up to 1. */
+      iFrameDim: 0.5,
+      iFrameFlickHz: 12,
     },
     /** Sprint bursts: speed as a share of walk..sprint (0..1). */
     sprintCue: { startAt: 0.4, resetAt: 0.1 },
@@ -898,7 +910,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
     lungeM: 3.4,
     invulnerableUntil: 0.5,
     /** Axis and sign follow the dodge direction at runtime. */
-    stunt: { axis: 'pitch', turns: 1, from: 0.04, to: 0.54, liftM: 0.35 },
+    stunt: { axis: 'pitch', turns: 1, from: 0.04, to: 0.54, liftM: 0.9 },
   },
 };
 
@@ -920,9 +932,15 @@ export function assertComboMoves(): void {
       throw new Error(`COMBAT_TUNING.juice.weights.${id}: hitstop 0..134 ms, trauma 0..1`);
     }
   }
-  const { ground, sprintCue, strikeDustPower } = COMBAT_TUNING.juice;
+  const { ground, sprintCue, strikeDustPower, vault } = COMBAT_TUNING.juice;
   if (!(strikeDustPower > 0 && strikeDustPower <= 1)) {
     throw new Error('COMBAT_TUNING.juice.strikeDustPower must be in (0, 1]');
+  }
+  if (!(vault.dustEveryM > 0 && vault.dustPower > 0 && vault.dustPower <= 1 && vault.takeoffPower > 0 && vault.takeoffPower <= 1)) {
+    throw new Error('COMBAT_TUNING.juice.vault: spacing > 0; powers in (0, 1]');
+  }
+  if (!(vault.iFrameDim >= 0 && vault.iFrameDim <= 1 && vault.iFrameFlickHz >= 0)) {
+    throw new Error('COMBAT_TUNING.juice.vault: iFrameDim in 0..1; iFrameFlickHz >= 0');
   }
   for (const [id, g] of Object.entries(ground as Record<string, GroundBurstTuning>)) {
     if (!(g.puffs > 0 && g.reachM > 0 && g.arcDeg > 0 && g.arcDeg <= 360 && g.size > 0)) {
@@ -967,6 +985,10 @@ export function assertComboMoves(): void {
   const v = COMBAT_TUNING.visualRoot;
   if (!(COMBAT_TUNING.impulseDampPerSec > 0 && v.omega > 0 && v.impulseLagGain >= 0)) {
     throw new Error('COMBAT_TUNING: impulseDampPerSec and visualRoot.omega must be > 0; impulseLagGain >= 0');
+  }
+  const vg = COMBAT_TUNING.vaultGhost;
+  if (!(Number.isInteger(vg.count) && vg.count >= 1 && vg.count <= 8 && vg.spacingM > 0 && vg.fadeSec > 0 && vg.opacity >= 0 && vg.opacity <= 1)) {
+    throw new Error('COMBAT_TUNING.vaultGhost: count 1..8 (integer), spacingM and fadeSec > 0, opacity in 0..1');
   }
   if (!(COMBAT_TUNING.airTuck.omega > 0 && COMBAT_TUNING.airTuck.zeta > 0)) {
     throw new Error('COMBAT_TUNING.airTuck: omega and zeta must be > 0');

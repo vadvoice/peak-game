@@ -16,7 +16,10 @@ import {
  * The controller adds it to the KCC's desired movement each tick.
  */
 export type CombatPhysics = {
-  begin: (move: ComboMove, localX: number, localZ: number) => void;
+  /** `grounded` = feet on the ground at the start; only then does the hop lift. */
+  begin: (move: ComboMove, localX: number, localZ: number, grounded: boolean) => void;
+  /** Vertical speed (m/s) that carries the hop over `prevU..u`, or null when no hop is live. */
+  lift: (move: ComboMove, prevU: number, u: number, dt: number) => number | null;
   /** Move over: restore ground snap; any unfinished flip eases upright. */
   end: () => void;
   /** Metres to travel this tick along the move direction. Zero for impulse moves. */
@@ -89,6 +92,7 @@ export function createCombatPhysics(
   let bank = 0;
   let snapOn = true;
   let stallLeft = 0;
+  let liftOn = false;
 
   const setSnap = (on: boolean): void => {
     if (on === snapOn) return;
@@ -108,9 +112,11 @@ export function createCombatPhysics(
   return {
     spinRate,
     impulse,
-    begin(move, localX, localZ) {
+    begin(move, localX, localZ, grounded) {
       release();
-      setSnap(move.state !== 'AIR_COMBO' && move.state !== 'LAUNCHER');
+      liftOn = grounded && !reducedMotion && (move.stunt?.liftM ?? 0) > 0;
+      // Snap would pull the hop straight back down, so it waits for landing.
+      setSnap(move.state !== 'AIR_COMBO' && move.state !== 'LAUNCHER' && !liftOn);
       const stunt = move.stunt;
       if (!stunt || reducedMotion) return;
       const angle = stunt.turns * TAU;
@@ -127,7 +133,15 @@ export function createCombatPhysics(
     },
     end() {
       release();
+      liftOn = false;
       setSnap(true);
+    },
+    lift(move, prevU, u, dt) {
+      const stunt = move.stunt;
+      const height = stunt?.liftM;
+      if (!liftOn || !stunt || !height) return null;
+      const h = (x: number): number => height * Math.sin(phase(x, stunt.from, stunt.to) * Math.PI);
+      return (h(u) - h(prevU)) / Math.max(dt, 1e-5);
     },
     lunge(move, prevU, u) {
       if (move.impulse) return 0;
@@ -186,7 +200,6 @@ export function createCombatPhysics(
         const p = phase(u, stunt.from, stunt.to);
         current.copy(spin).multiplyScalar(THREE.MathUtils.smoothstep(p, 0, 1));
         spinRate.add(current).divideScalar(Math.max(dt, 1e-5));
-        visualRoot.position.y += (stunt.liftM ?? 0) * Math.sin(p * Math.PI);
       }
 
       _angles.copy(current).add(settle);
@@ -205,6 +218,7 @@ export function createCombatPhysics(
       spinRate.set(0, 0, 0);
       bank = 0;
       stallLeft = 0;
+      liftOn = false;
       impulse.set(0, 0);
       setSnap(true);
     },

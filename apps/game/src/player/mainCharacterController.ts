@@ -59,6 +59,7 @@ import { createCombatPhysics } from './CombatPhysics';
 import { pickHeroSpeed } from './heroSpeed';
 import { CANNON_BLEND_SEC, CANNON_LEAD_IN_SEC, cannonGait, createHeavyPose } from './heavyPose';
 import { createAirTuck } from './airTuck';
+import { createVaultGhosts } from '../feel/vaultGhosts';
 import type { CannonPose, HeroDrive } from '../lab/destruction/cannonContract';
 import {
   createHeroDash,
@@ -311,6 +312,13 @@ export async function createMainCharacter(
   }
   applyWarmRim(flashMaterials);
   const { visualRoot, restScale } = attachCharacterVisual(mesh, barbarian);
+  // Pool is built once; the ghosts stay hidden until a vault spawns them.
+  const vaultGhosts = createVaultGhosts(scene, visualRoot, {
+    count: COMBAT_TUNING.vaultGhost.count,
+    fadeSec: COMBAT_TUNING.vaultGhost.fadeSec,
+    opacity: COMBAT_TUNING.vaultGhost.opacity,
+  });
+  const _vaultGhostPos = new THREE.Vector3();
   const motion = createProceduralMotion(visualRoot, restScale, 0.17, {
     tactile: true,
     footOffsetM: capsuleHeight / 2,
@@ -410,6 +418,21 @@ export async function createMainCharacter(
     visualRoot,
     reducedMotion,
   );
+  /** Dims the hero's shared body material while the vault is invulnerable. */
+  const tintIFrames = (dt: number, on: boolean): void => {
+    const mat = flashMaterials[0];
+    if (!mat) return;
+    if (!on) {
+      if (heroDimmed) mat.color.copy(heroBaseColor);
+      heroDimmed = false;
+      return;
+    }
+    const v = COMBAT_TUNING.juice.vault;
+    iFrameFlickT += dt;
+    const wave = 0.5 + 0.5 * Math.sin(Math.PI * 2 * v.iFrameFlickHz * iFrameFlickT);
+    mat.color.copy(heroBaseColor).multiplyScalar(1 - (1 - v.iFrameDim) * wave);
+    heroDimmed = true;
+  };
   const clayRig = createClaySpringRig(barbarian, combatPhysics.spinRate);
   const combatSystem = createCombatSystem(physics);
   const combatCtx: CombatContext = { grounded: true, canStart: false };
@@ -417,6 +440,14 @@ export async function createMainCharacter(
   /** World dodge direction, captured at the press. */
   let vaultX = 0;
   let vaultZ = 1;
+  /** Vault bookkeeping: live flag, metres since the last dust, touchdown owed. */
+  let vaultMove = false;
+  let vaultRunM = 0;
+  let vaultLanding = false;
+  let ghostRunM = 0;
+  const heroBaseColor = flashMaterials[0]?.color.clone() ?? new THREE.Color();
+  let heroDimmed = false;
+  let iFrameFlickT = 0;
   let restActivity: RestActivity | null = null;
   let campStandUpLeft = 0;
   const forward = new THREE.Vector3();
@@ -888,6 +919,9 @@ export async function createMainCharacter(
         hitstun <= 0;
       const combatTick = combat.tick(dt, combatCtx, vaultClip);
       if (combatTick.ended) {
+        // Touchdown fires once the feet are back on the ground (see below).
+        if (vaultMove) vaultLanding = true;
+        vaultMove = false;
         combatPhysics.end();
         heroBlend.leave();
       }
@@ -904,7 +938,26 @@ export async function createMainCharacter(
           hopak,
           vaulting ? vaultX * fz - vaultZ * fx : 0,
           vaulting ? vaultX * fx + vaultZ * fz : 1,
+          combatCtx.grounded,
         );
+        vaultMove = vaulting;
+        vaultRunM = 0;
+        ghostRunM = 0;
+        vaultLanding = false;
+        if (vaulting) {
+          const t = body.translation();
+          events.push({
+            kind: 'dashStart',
+            x: t.x,
+            y: feetY(t.y),
+            z: t.z,
+            dirX: vaultX,
+            dirZ: vaultZ,
+          });
+          if (combatCtx.grounded) {
+            pushGroundBurst(events, 'launch', undefined, undefined, COMBAT_TUNING.juice.vault.takeoffPower);
+          }
+        }
         if (hopak.impulse) {
           // Facing direction, as the curve lunge used during the strike.
           combatPhysics.launchImpulse(hopak, fx, fz);
@@ -1061,6 +1114,25 @@ export async function createMainCharacter(
         );
         hopakX = moveDir.x * lunge;
         hopakZ = moveDir.z * lunge;
+        if (vaulting && controller.computedGrounded()) {
+          // Dust every `dustEveryM` of lunge traces the route, behind the hero.
+          vaultRunM += Math.abs(lunge);
+          const every = COMBAT_TUNING.juice.vault.dustEveryM;
+          if (vaultRunM >= every) {
+            vaultRunM -= every;
+            pushGroundBurst(events, 'impact', -moveDir.x, -moveDir.z, COMBAT_TUNING.juice.vault.dustPower);
+          }
+        }
+        if (vaulting) {
+          // Afterimages spread along the lunge, in the air too, so the flip reads.
+          ghostRunM += Math.abs(lunge);
+          const spacing = COMBAT_TUNING.vaultGhost.spacingM;
+          if (ghostRunM >= spacing) {
+            ghostRunM -= spacing;
+            visualRoot.getWorldPosition(_vaultGhostPos);
+            vaultGhosts.spawn(_vaultGhostPos, yaw);
+          }
+        }
         horizontalSpeed = hopak.impulse
           ? combatPhysics.impulse.length()
           : lunge / Math.max(dt, 1e-5);
@@ -1259,7 +1331,11 @@ export async function createMainCharacter(
         animator.releaseFullBodyOneShot(0.12);
       }
 
-      if (airDashing && !airDashTick.braking) {
+      // A physical vault hop drives vertical speed directly; gravity waits.
+      const vaultLift = hopak ? combatPhysics.lift(hopak, combat.prevProgress(), hopakU, dt) : null;
+      if (vaultLift !== null) {
+        verticalVelocity = vaultLift;
+      } else if (airDashing && !airDashTick.braking) {
         // Suspend vertical gravity for the air-dodge burst.
       } else if (grounded && !jump.airborne()) {
         verticalVelocity = Math.min(verticalVelocity, 0);
@@ -1347,6 +1423,11 @@ export async function createMainCharacter(
       const groundedNow = controller.computedGrounded();
       // One slam burst per touchdown frame: the slam move and the heavy landing below can both fire.
       let slamPushed = false;
+      if (vaultLanding && groundedNow) {
+        vaultLanding = false;
+        pushGroundBurst(events, 'impact', undefined, undefined, 1);
+        events.push({ kind: 'land' });
+      }
       if (
         groundedNow &&
         hopak?.slam &&
@@ -1450,6 +1531,8 @@ export async function createMainCharacter(
       });
       airTuck.setTarget(combat.move()?.stunt && !combatCtx.grounded ? 1 : 0);
       combatPhysics.applyStunt(dt, combat.move(), hopakU, yawRate);
+      tintIFrames(dt, !reducedMotion && combat.move()?.state === 'VAULT' && combat.invulnerable());
+      vaultGhosts.update(dt);
       visualLag.update(dt);
       const turnDust = motion.consumeDust();
       if (turnDust !== 0) pushFootDust(events, turnDust);

@@ -158,7 +158,7 @@ try {
       false,
     );
     const move = COMBO_MOVES.airSlam;
-    phys.begin(move, 0, 1);
+    phys.begin(move, 0, 1, false);
     assert.equal(snap, false);
     let total = 0;
     for (let i = 0; i < 100; i += 1) {
@@ -176,6 +176,55 @@ try {
       phys.applyStunt(DT, null, 0, 0);
     }
     assert.ok(root.quaternion.angleTo(new THREE.Quaternion()) < 0.01);
+  }
+  // Vault: dust spacing is a tunable, the hop climbs to liftM and lands level, snap waits.
+  {
+    const THREE = await import('three');
+    const { COMBAT_TUNING: T } = await vite.ssrLoadModule('@peak/game-config');
+    const vault = COMBO_MOVES.vault;
+    assert.ok(T.juice.vault.dustEveryM > 0, 'vault dust spacing');
+    assert.equal(vault.stunt.liftM, 0.9);
+    let snap = true;
+    const root = new THREE.Group();
+    const phys = createCombatPhysics(
+      {
+        enableSnapToGround: () => (snap = true),
+        disableSnapToGround: () => (snap = false),
+      },
+      root,
+      false,
+    );
+    phys.begin(vault, 0, 1, true);
+    assert.equal(snap, false);
+    let y = 0;
+    let peak = 0;
+    for (let i = 0; i < 60; i += 1) {
+      const u0 = i / 60;
+      const u1 = (i + 1) / 60;
+      const vy = phys.lift(vault, u0, u1, DT);
+      assert.notEqual(vy, null);
+      y += vy * DT;
+      peak = Math.max(peak, y);
+    }
+    assert.ok(Math.abs(peak - vault.stunt.liftM) < 0.05, `peak ${peak}`);
+    assert.ok(Math.abs(y) < 1e-9, `lands level ${y}`);
+    phys.end();
+    assert.equal(snap, true);
+    phys.begin(vault, 0, 1, false);
+    assert.equal(phys.lift(vault, 0, 0.2, DT), null);
+    phys.end();
+
+    // Touchdown and dust are pushed by the controller; guard that the calls stay wired.
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(
+      new URL('../src/player/mainCharacterController.ts', import.meta.url),
+      'utf8',
+    );
+    assert.ok(
+      src.includes("pushGroundBurst(events, 'impact', undefined, undefined, 1)"),
+      'touchdown impact at full power',
+    );
+    assert.ok(src.includes("'impact', -moveDir.x, -moveDir.z"), 'route dust');
   }
   // Kicks connect once per swing, only in the active window, only in the arc.
   {
