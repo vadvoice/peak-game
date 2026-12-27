@@ -39,6 +39,9 @@ export function createBerserkWeapon(opts: {
   sampler: HeightSampler;
 }): BerserkWeapon {
   const { weapon, blade, socket, scene, sampler } = opts;
+  weapon.traverse((o) => {
+    o.userData.skipCameraCollision = true;
+  });
 
   // Home local pose, captured once; restored on every return to the socket.
   const homeMat = new THREE.Matrix4().compose(

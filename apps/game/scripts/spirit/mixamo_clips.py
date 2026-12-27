@@ -1,5 +1,5 @@
 """
-Berserk spirit clips from three Mixamo takes: `taunt`, `swingCombo`, `swingHorizontal`.
+Berserk spirit clips from Mixamo takes: `taunt`, `swingCombo`, `swingHorizontal` (one-shot) and `idle`, `walk`, `walkBack` (seamless loops).
 
 Each take (30 fps, in place, no root motion) is imported next to the spirit rig. Every bone's
 absolute world-space orientation is copied onto the same-named spirit bone (the spirit's arms rest
@@ -28,6 +28,8 @@ TAKES = {
 # the last key. Horizontal root travel is stripped so the spirit stays in place; the vertical bob is kept.
 LOOP_TAKES = {
     "idle": "Standing Idle.fbx",
+    "walk": "Walking.fbx",
+    "walkBack": "Standing Walk Back.fbx",
 }
 SEAM_BONES = ("mixamorig:Hips", "mixamorig:LeftHand", "mixamorig:RightHand", "mixamorig:Head", "mixamorig:LeftFoot", "mixamorig:RightFoot")
 ROOT = "mixamorig:Hips"

@@ -2,7 +2,7 @@
 Berserk spirit: Mixamo warrior -> browser-ready GLB with three Mixamo clips.
 
 Imports the Mixamo Idle FBX (mesh + skeleton, metres, feet on z=0), retargets the Mixamo takes
-`taunt`, `swingCombo`, `swingHorizontal` (plus the looping `idle`) onto it by bone name (mixamo_clips.py), and exports one
+`taunt`, `swingCombo`, `swingHorizontal` (plus the looping `idle`, `walk`, `walkBack`) onto it by bone name (mixamo_clips.py), and exports one
 skinned GLB plus spirit.json (clip durations and strike contact frames). The blade is a rigid child
 of mixamorig:RightHand.
 
@@ -39,7 +39,13 @@ FPS = 30
 
 from mixamo_clips import bake_mixamo_clips  # noqa: E402  (sibling module; needs HERE on sys.path)
 
-EXPECTED_CLIPS = ("taunt", "swingCombo", "swingHorizontal", "idle")
+EXPECTED_CLIPS = ("taunt", "swingCombo", "swingHorizontal", "idle", "walk", "walkBack")
+# Gait of each walk take (measured on the Mixamo source, Blender 5.3.1, one footfall per foot per loop):
+# loopM = metres per loop at the authored pace; footFrac = [left, right] foot contact as a fraction of the loop.
+GAIT = {
+    "walk": {"loopM": 1.753, "footFrac": [0.262, 0.714]},
+    "walkBack": {"loopM": 1.300, "footFrac": [0.268, 0.780]},
+}
 
 
 def fail(msg: str) -> None:
@@ -157,6 +163,7 @@ meta = {"clips": {}}
 for name in EXPECTED_CLIPS:
     info = clips[name]
     entry = {"duration": round(info["frames"] / FPS, 3), "fps": FPS}
+    entry.update(GAIT.get(name, {}))
     if info["loop"]:
         entry["loop"] = True
     elif name != "taunt":

@@ -1,13 +1,13 @@
 import type { ComboMoveId } from '@peak/game-config';
 
 /**
- * Pure pose graph for the berserk spirit: rise (taunt scrubbed by presence) -> idle (loop) ->
- * swing (one-shot per hero move) -> idle. The return sinks it: any pose -> rise, and presence falls
- * through the same taunt in reverse. No three, no DOM, so `check-berserk` can assert it.
- * berserkSpirit.ts owns the clips and calls `stepSpiritPose` once per frame.
+ * Pure pose graph for the berserk spirit: rise (taunt scrubbed by presence) -> loop (the locomotion
+ * blend, spiritLocomotion.ts) -> swing (one-shot per hero move) -> loop. The return sinks it: any
+ * pose -> rise, and presence falls through the same taunt in reverse. No three, no DOM, so
+ * `check-berserk` can assert it. berserkSpirit.ts owns the clips and calls `stepSpiritPose` once per frame.
  */
 
-export type SpiritPose = 'rise' | 'idle' | 'swing';
+export type SpiritPose = 'rise' | 'loop' | 'swing';
 export type SpiritGraph = { pose: SpiritPose; swing: ComboMoveId | null };
 
 export type SpiritPoseEvent = {
@@ -22,30 +22,22 @@ export type SpiritPoseEvent = {
   heroMove: ComboMoveId | null;
 };
 
-export const SPIRIT_IDLE: SpiritGraph = { pose: 'idle', swing: null };
+export const SPIRIT_LOOP: SpiritGraph = { pose: 'loop', swing: null };
 export const SPIRIT_RISE: SpiritGraph = { pose: 'rise', swing: null };
 
 export function stepSpiritPose(g: SpiritGraph, ev: SpiritPoseEvent): SpiritGraph {
-  // Down: hidden and held on idle; the next summon restarts from the rise.
-  if (ev.downed) return SPIRIT_IDLE;
+  // Down: hidden and held on the loop; the next summon restarts from the rise.
+  if (ev.downed) return SPIRIT_LOOP;
   // Return: the taunt runs back down, so a live swing is dropped and no new one starts.
   if (ev.returning) return g.pose === 'rise' ? g : SPIRIT_RISE;
   // A second F during a live swing is dropped: the swing runs to its end.
   if (g.pose === 'swing' && ev.heroMove) return g;
   if (ev.newMove) return { pose: 'swing', swing: ev.newMove };
-  if (g.pose === 'swing') return SPIRIT_IDLE;
+  if (g.pose === 'swing') return SPIRIT_LOOP;
   // Hidden: the next summon starts from the taunt pose at its first frame.
   if (ev.presence <= 0) return SPIRIT_RISE;
-  if (g.pose === 'rise' && ev.presence >= 1) return SPIRIT_IDLE;
-  return g;
-}
-
-/**
- * Crossfade bookkeeping: the clip to fade out, or null. Re-entering the clip that is already the
- * current one must not fade it out, or the repeat fades back to zero weight.
- */
-export function fadeOutTarget<T>(current: T | null, next: T): T | null {
-  return current === next ? null : current;
+  if (g.pose === 'rise' && ev.presence < 1) return g;
+  return g.pose === 'rise' ? SPIRIT_LOOP : g;
 }
 
 /**

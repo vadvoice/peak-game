@@ -6,7 +6,14 @@ import type { ComboMoveId } from '@peak/game-config';
  * `duration`, `fps` and `contactFrame` (0-based, clip-relative; time = frame / fps).
  */
 
-export type ClipMeta = { duration: number; fps: number; contactFrame?: number };
+/** Walk loops: `loopM` metres per loop at the authored pace; `footFrac` [left, right] contact as a loop fraction. */
+export type ClipMeta = {
+  duration: number;
+  fps: number;
+  contactFrame?: number;
+  loopM?: number;
+  footFrac?: [number, number];
+};
 export type ClipSheet = { clips: Record<string, ClipMeta> };
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -23,7 +30,14 @@ export function parseClipSheet(raw: unknown): ClipSheet {
     if (m.contactFrame !== undefined && !(isNum(m.contactFrame) && m.contactFrame >= 0)) {
       throw new Error(`clip sheet: ${name} contactFrame must be >= 0`);
     }
-    out[name] = { duration: m.duration, fps: m.fps, contactFrame: m.contactFrame };
+    if (m.loopM !== undefined && !(isNum(m.loopM) && m.loopM > 0)) {
+      throw new Error(`clip sheet: ${name} loopM must be > 0`);
+    }
+    const ff = m.footFrac;
+    if (ff !== undefined && !(Array.isArray(ff) && ff.length === 2 && ff.every((f) => isNum(f) && f >= 0 && f < 1))) {
+      throw new Error(`clip sheet: ${name} footFrac must be two fractions in [0, 1)`);
+    }
+    out[name] = { duration: m.duration, fps: m.fps, contactFrame: m.contactFrame, loopM: m.loopM, footFrac: ff };
   }
   return { clips: out };
 }

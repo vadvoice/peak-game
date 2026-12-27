@@ -145,6 +145,7 @@ export function createBerserkAura(opts: { hero: THREE.Object3D; scene?: THREE.Ob
     aura.quaternion.copy(src.quaternion);
     aura.scale.copy(src.scale);
     aura.renderOrder = AURA_RENDER_ORDER;
+    aura.userData.skipCameraCollision = true;
     aura.visible = false;
     src.parent?.add(aura);
     meshes.push(aura);

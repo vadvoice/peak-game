@@ -194,7 +194,7 @@
     },
     "license": "Meshy account terms; Mixamo / Adobe terms (not CC0)",
     "ai_generated": true,
-    "notes": "Berserk spirit, full body at COMBAT_TUNING.berserkSpirit.heightMul times human height. One skinned mesh, 6,648 tris, one material, kozak_blade parented to the right hand. Clips: taunt, swingCombo, swingHorizontal, idle (loop) (Mixamo takes, absolute orientation copy). Contact frames in spirit.json. Runtime: feel/berserkSpirit.ts; shared presentation feel/berserkFx.ts. Host playtest pending."
+    "notes": "Berserk spirit, full body at COMBAT_TUNING.berserkSpirit.heightMul times human height. One skinned mesh, 6,648 tris, one material, kozak_blade parented to the right hand. Clips: taunt, swingCombo, swingHorizontal, idle (loop), walk (loop), walkBack (loop) (Mixamo takes, absolute orientation copy). Contact frames in spirit.json. Runtime: feel/berserkSpirit.ts; shared presentation feel/berserkFx.ts. Host playtest pending."
   },
   {
     "id": "shipped-berserk-hero-mixamo-clips",

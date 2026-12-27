@@ -71,6 +71,7 @@ export function createBerserkStrikeFx(scene: THREE.Scene): BerserkStrikeFx {
     mesh.frustumCulled = false;
     mesh.raycast = () => {};
     mesh.renderOrder = 6;
+    mesh.userData.skipCameraCollision = true;
     scene.add(mesh);
     // Dark, zero-scale instances until spawned: invisible under additive blending.
     _m.makeScale(0, 0, 0);

@@ -11,7 +11,7 @@ const vite = await createServer({
 });
 try {
   const S = await vite.ssrLoadModule('/src/player/berserkState.ts');
-  const { createCombatAnimator, pickSeries } = await vite.ssrLoadModule(
+  const { createCombatAnimator } = await vite.ssrLoadModule(
     '/src/player/CombatAnimator.ts',
   );
   const { COMBAT_TUNING, COMBO_MOVES } = await vite.ssrLoadModule('@peak/game-config');
@@ -135,10 +135,6 @@ try {
   assert.equal(S.berserkMove(kick), scaled, 'cached per move');
   assert.equal(kick.hit.damage, COMBO_MOVES.hopakKick.hit.damage, 'source move untouched');
 
-  // Berserk F routes to the spirit swings; off berserk the routing is unchanged.
-  assert.equal(pickSeries(null, false, false, true), 'kicks');
-  assert.equal(pickSeries(COMBO_MOVES.hopakKick, false, false, true), 'kicks');
-  assert.equal(pickSeries(null, false, true), 'kicks', 'default unchanged');
 
   const rig = (random = Math.random) => {
     const clips = [];
@@ -251,11 +247,20 @@ try {
     assert.equal(j.combat.moveId(), null, 'no launcher while berserk');
   }
   {
-    // Berserk off: the saber kick routing is unchanged.
-    const r = rig();
-    r.combat.press('attack');
-    r.tick();
-    assert.equal(r.combat.moveId(), 'hopakKick');
+    // Berserk F routes to the spirit swings; off berserk the opener rolls kick or sword.
+    const bers = rig(() => 0.9);
+    bers.combat.setBerserk(true);
+    bers.combat.press('attack');
+    bers.until(() => bers.combat.active());
+    assert.ok(['spiritSlash', 'spiritSlam'].includes(bers.combat.moveId()), 'berserk F routes to spirit swings');
+    const kick = rig(() => 0.1);
+    kick.combat.press('attack');
+    kick.until(() => kick.combat.active());
+    assert.equal(kick.combat.moveId(), 'hopakKick', 'roll below 0.5 is the kick string');
+    const sword = rig(() => 0.9);
+    sword.combat.press('attack');
+    sword.until(() => sword.combat.active());
+    assert.equal(sword.combat.moveId(), 'saberSlice', 'roll above 0.5 is the sword string');
   }
 
   // Principles: impulse decay, visual-root spring, layer masks, root strip, taunt fit, blend, clip timing.
@@ -421,36 +426,61 @@ try {
     assert.equal(COMBO_MOVES.spiritSlash.impulse, true);
   }
   {
-    // Spirit pose graph: rise -> idle -> swing -> idle, second F dropped, downed -> idle, hidden -> rise.
+    // Spirit pose graph: rise -> loop -> swing -> loop, second F dropped, downed -> loop, hidden -> rise.
     const G = await vite.ssrLoadModule('/src/feel/berserkSpiritGraph.ts');
     const ev = (over = {}) => ({ downed: false, returning: false, presence: 1, newMove: null, heroMove: null, ...over });
     const rise = { pose: 'rise', swing: null };
-    const idle = { pose: 'idle', swing: null };
+    const loop = { pose: 'loop', swing: null };
     assert.deepEqual(G.stepSpiritPose(rise, ev({ presence: 0.5 })), rise, 'rising stays on the taunt');
-    assert.deepEqual(G.stepSpiritPose(rise, ev({ presence: 1 })), idle, 'rise -> idle at full presence');
-    assert.deepEqual(G.stepSpiritPose(idle, ev({ presence: 0.4 })), idle, 'recall fade keeps idle');
-    const swing = G.stepSpiritPose(idle, ev({ newMove: 'spiritSlam', heroMove: 'spiritSlam' }));
-    assert.deepEqual(swing, { pose: 'swing', swing: 'spiritSlam' }, 'idle -> swing on a hero move');
+    assert.deepEqual(G.stepSpiritPose(rise, ev({ presence: 1 })), loop, 'rise -> loop at full presence');
+    assert.deepEqual(G.stepSpiritPose(loop, ev({ presence: 0.4 })), loop, 'recall fade keeps the loop');
+    const swing = G.stepSpiritPose(loop, ev({ newMove: 'spiritSlam', heroMove: 'spiritSlam' }));
+    assert.deepEqual(swing, { pose: 'swing', swing: 'spiritSlam' }, 'loop -> swing on a hero move');
     const cut = G.stepSpiritPose(swing, ev({ newMove: 'spiritSlash', heroMove: 'spiritSlash' }));
     assert.deepEqual(cut, swing, 'second F during a live swing is dropped');
     assert.deepEqual(G.stepSpiritPose(swing, ev({ heroMove: 'spiritSlam' })), swing, 'swing holds while the hero move is live');
-    assert.deepEqual(G.stepSpiritPose(swing, ev({ heroMove: null })), idle, 'swing -> idle when the hero move clears');
-    assert.deepEqual(G.stepSpiritPose(swing, ev({ downed: true })), idle, 'downed -> idle at once');
-    assert.deepEqual(G.stepSpiritPose(idle, ev({ downed: true, presence: 0 })), idle, 'downed holds idle');
-    assert.deepEqual(G.stepSpiritPose(idle, ev({ presence: 0 })), rise, 'hidden -> rise: next summon starts from the taunt');
-    assert.deepEqual(G.stepSpiritPose(idle, ev({ newMove: 'spiritSlash', heroMove: 'spiritSlash' })), { pose: 'swing', swing: 'spiritSlash' }, 'new swing from idle takes the new move');
+    assert.deepEqual(G.stepSpiritPose(swing, ev({ heroMove: null })), loop, 'swing -> loop when the hero move clears');
+    assert.deepEqual(G.stepSpiritPose(swing, ev({ downed: true })), loop, 'downed -> loop at once');
+    assert.deepEqual(G.stepSpiritPose(loop, ev({ downed: true, presence: 0 })), loop, 'downed holds the loop');
+    assert.deepEqual(G.stepSpiritPose(loop, ev({ presence: 0 })), rise, 'hidden -> rise: next summon starts from the taunt');
+    assert.deepEqual(G.stepSpiritPose(loop, ev({ newMove: 'spiritSlash', heroMove: 'spiritSlash' })), { pose: 'swing', swing: 'spiritSlash' }, 'new swing from the loop takes the new move');
     // Return: the spirit sinks back into the taunt from any pose; a live swing is dropped, no new swing starts.
     assert.deepEqual(G.stepSpiritPose(swing, ev({ returning: true, presence: 0.8, heroMove: 'spiritSlam' })), rise, 'return cuts a live swing to the rise');
-    assert.deepEqual(G.stepSpiritPose(idle, ev({ returning: true, presence: 1 })), rise, 'return sinks from idle');
-    assert.deepEqual(G.stepSpiritPose(idle, ev({ returning: true, presence: 0.5, newMove: 'spiritSlam', heroMove: 'spiritSlam' })), rise, 'return starts no new swing');
+    assert.deepEqual(G.stepSpiritPose(loop, ev({ returning: true, presence: 1 })), rise, 'return sinks from the loop');
+    assert.deepEqual(G.stepSpiritPose(loop, ev({ returning: true, presence: 0.5, newMove: 'spiritSlam', heroMove: 'spiritSlam' })), rise, 'return starts no new swing');
     assert.deepEqual(G.stepSpiritPose(rise, ev({ returning: true, presence: 0.5 })), rise, 'return holds the rise while presence falls');
     assert.deepEqual(G.stepSpiritPose(rise, ev({ returning: true, presence: 0 })), rise, 'return ends hidden on the rise');
-    // Same-action fade-out guard: re-entering the current clip fades nothing; a different clip fades the old one.
-    const A = { name: 'a' };
-    const B = { name: 'b' };
-    assert.equal(G.fadeOutTarget(A, A), null, 'same action is not faded out');
-    assert.equal(G.fadeOutTarget(A, B), A, 'different action fades the current one');
-    assert.equal(G.fadeOutTarget(null, B), null);
+    // Locomotion lives in the blend (spiritLocomotion.ts), not the graph: the graph keeps the loop through moves.
+    assert.deepEqual(G.stepSpiritPose(swing, ev({ heroMove: null })), loop, 'swing ends on the loop, the blend picks the walk');
+
+    // Locomotion blend (feel/spiritLocomotion.ts): weights sum to 1, facing picks the walk, strafe blends to idle.
+    const L = await vite.ssrLoadModule('/src/feel/spiritLocomotion.ts');
+    const sum = (b) => b.idle + b.walk + b.walkBack;
+    const fwd = L.locoTarget(3, 1, 3, 2.2);
+    assert.ok(Math.abs(sum(fwd) - 1) < 1e-9 && fwd.walk === 1 && fwd.walkBack === 0, 'forward at walk pace: walk');
+    const back = L.locoTarget(2.2, -1, 3, 2.2);
+    assert.ok(Math.abs(sum(back) - 1) < 1e-9 && back.walkBack === 1 && back.walk === 0, 'back at back pace: walkBack');
+    const strafe = L.locoTarget(3, 0, 3, 2.2);
+    assert.ok(strafe.idle === 1 && strafe.walk === 0 && strafe.walkBack === 0, 'strafe blends to idle, no flip');
+    const slow = L.locoTarget(1.5, 1, 3, 2.2);
+    assert.ok(Math.abs(slow.walk - 0.5) < 1e-9 && Math.abs(sum(slow) - 1) < 1e-9, 'half pace is half walk');
+    let b = L.LOCO_IDLE;
+    for (let i = 0; i < 300; i += 1) {
+      b = L.easeLoco(b, i % 2 ? fwd : back, 1 / 60, 3);
+      assert.ok(Math.abs(sum(b) - 1) < 1e-9 && b.idle >= 0 && b.walk >= 0 && b.walkBack >= 0, 'eased weights stay a blend');
+    }
+    // Shared gait phase: one loop per loopM metres, wraps into [0, 1).
+    assert.ok(Math.abs(L.advanceGait(0, 1.753, 1.753, 1) - 0) < 1e-9, 'one loop of distance wraps to 0');
+    assert.ok(Math.abs(L.advanceGait(0.9, 1, 2, 0.4) - 0.1) < 1e-9, 'phase wraps past 1');
+    assert.equal(L.advanceGait(0.3, 0, 1.7, 1), 0.3, 'standing still holds the phase');
+    assert.ok(Math.abs(L.loopTime(0, 1.4, -0.262) - (1 - 0.262) * 1.4) < 1e-9, 'phase 0 is the left contact');
+    // Footfalls: a contact fires once per crossing, including across the wrap.
+    assert.ok(L.footfallCrossed(0.2, 0.3, 0.25) && !L.footfallCrossed(0.3, 0.4, 0.25), 'crossing fires once');
+    assert.ok(L.footfallCrossed(0.95, 0.05, 0.0) && L.footfallCrossed(0.95, 0.02, 0.01), 'wrap crossing fires');
+    // Heavy body: hips turn toward a strafe (clamped), not on a pure back-step; lean follows acceleration.
+    assert.ok(Math.abs(L.hipYawTarget(1, 0, 0.785) - 0.785) < 1e-9, 'strafe turns the hips to the clamp');
+    assert.equal(L.hipYawTarget(0, -1, 0.785), 0, 'a pure back-step does not turn the hips');
+    assert.ok(L.leanTarget(3, 3, 0.1) > 0.099 && L.leanTarget(-9, 3, 0.1) === -0.1, 'lean is clamped and signed');
     // Impulse kick: opposite the lunge, scaled by gain, zero for non-impulse moves.
     const k = G.impulseKick(true, 0.5, 9, 0.5, 0);
     assert.ok(Math.abs(k.z + 0.5 * 9 * 0.5) < 1e-9 && Math.abs(k.x) < 1e-9, 'kick opposite facing, z at yaw 0');

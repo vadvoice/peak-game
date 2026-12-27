@@ -65,6 +65,7 @@ export function createRitualColumn(color: number): RitualColumn {
   const sprite = new THREE.Sprite(material);
   sprite.center.set(0.5, 0);
   sprite.raycast = () => {};
+  sprite.userData.skipCameraCollision = true;
   sprite.visible = false;
 
   return {
@@ -109,6 +110,7 @@ export function createGroundFlash(scene: THREE.Object3D, color: number): GroundF
   const mesh = new THREE.Mesh(geo, material);
   mesh.renderOrder = 7;
   mesh.raycast = () => {};
+  mesh.userData.skipCameraCollision = true;
   mesh.visible = false;
   scene.add(mesh);
   let life = 0;
@@ -158,6 +160,7 @@ export function createAuraHalo(scene: THREE.Object3D, color: number): AuraHalo {
   const sprite = new THREE.Sprite(material);
   sprite.scale.setScalar(cfg.haloRadiusM * 2);
   sprite.raycast = () => {};
+  sprite.userData.skipCameraCollision = true;
   sprite.visible = false;
   scene.add(sprite);
 

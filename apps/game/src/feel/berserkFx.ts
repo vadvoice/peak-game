@@ -20,7 +20,7 @@ export type BerserkFxDeps = {
   /** HUD root element (the meter lives here). */
   app: HTMLElement;
   hero: MainCharacter;
-  dust: { burst(ev: { force: 'slam'; x: number; y: number; z: number; power: number }): void };
+  dust: { burst(ev: { force: 'slam' | 'sprint'; x: number; y: number; z: number; power: number }): void };
   addTrauma(amount: number, dirX: number, dirZ: number): void;
   /** Hit screen kick (composer's hitScreen.kick, 0..1). Optional: the strike still lands without it. */
   screenKick?: (strength: number) => void;
@@ -33,6 +33,8 @@ export type BerserkFx = {
   updateAfterSync(dt: number): void;
   /** HUD meter. Call once per frame. */
   renderHud(): void;
+  /** Camera framing weight 0..1: eases to 1 while berserk is on (summon through return), back to 0 after. */
+  cameraWeight(dt: number): number;
 };
 
 export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
@@ -72,12 +74,16 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
       deps.addTrauma(tune.strikeTrauma, 0, 1);
       deps.screenKick?.(CONFIG.visualBerserk.strikeKick);
     },
+    onFootfall: (x, y, z) => {
+      dust.burst({ force: 'sprint', x, y, z, power: 0.6 });
+    },
   }).catch((err: unknown) => {
     console.warn('[berserk] spirit disabled:', err);
     return { update: () => {}, risen: () => false, dispose: () => {} };
   });
 
   let prevPhase = hero.berserk.phase;
+  let camW = 0;
   return {
     update(dt) {
       const phase = hero.berserk.phase;
@@ -102,6 +108,11 @@ export async function createBerserkFx(deps: BerserkFxDeps): Promise<BerserkFx> {
       spirit.update(dt);
       // The spirit is the body from its full rise until the return starts. Visibility only: physics is untouched.
       hero.mesh.visible = !heroHidden(hero.berserk.phase, spirit.risen(), hero.downed);
+    },
+    cameraWeight(dt) {
+      const target = hero.berserk.active() ? 1 : 0;
+      camW += (target - camW) * (1 - Math.exp(-dt * CONFIG.visualBerserk.cameraEaseHz));
+      return camW;
     },
     renderHud() {
       meter.render({

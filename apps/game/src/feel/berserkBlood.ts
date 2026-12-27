@@ -74,6 +74,7 @@ export function createBloodFx(opts: { scene: THREE.Scene; reduced: boolean }): B
   });
   const droplets = createParticlePool(dropletGeo, dropletMat, dropletCapacity, true);
   droplets.mesh.renderOrder = 9;
+  droplets.mesh.userData.skipCameraCollision = true;
   scene.add(droplets.mesh);
 
   // Flat discs lie on the ground through the pool's facing quaternion; no spin.
@@ -87,6 +88,7 @@ export function createBloodFx(opts: { scene: THREE.Scene; reduced: boolean }): B
   });
   const splatPool = createParticlePool(splatGeo, splatMat, splatCapacity, true);
   splatPool.mesh.renderOrder = 8;
+  splatPool.mesh.userData.skipCameraCollision = true;
   scene.add(splatPool.mesh);
 
   let dripAcc = 0;

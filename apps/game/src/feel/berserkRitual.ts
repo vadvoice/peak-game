@@ -74,6 +74,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
   const sigil = new THREE.Mesh(sigilGeo, sigilMat);
   sigil.position.y = GROUND_LIFT_M;
   sigil.raycast = () => {};
+  sigil.userData.skipCameraCollision = true;
 
   const emberAngle = new Float32Array(tune.embersCount);
   const emberRadius = new Float32Array(tune.embersCount);
@@ -98,6 +99,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
   const embers = new THREE.Points(emberGeo, emberMat);
   embers.frustumCulled = false;
   embers.raycast = () => {};
+  embers.userData.skipCameraCollision = true;
   embers.visible = !reduced;
 
   const coreGeo = new THREE.SphereGeometry(1, 12, 8);
@@ -111,6 +113,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
   const core = new THREE.Mesh(coreGeo, coreMat);
   core.position.y = tune.coreHeightM;
   core.raycast = () => {};
+  core.userData.skipCameraCollision = true;
 
   group.add(sigil, embers, core);
 
@@ -125,6 +128,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
   const drop = new THREE.Mesh(dropGeo, dropMat);
   drop.scale.set(tune.dropSizeM, tune.dropSizeM * 1.8, tune.dropSizeM);
   drop.raycast = () => {};
+  drop.userData.skipCameraCollision = true;
   drop.visible = false;
   opts.scene.add(drop);
 
@@ -138,6 +142,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
   });
   const splash = new THREE.Mesh(splashGeo, splashMat);
   splash.raycast = () => {};
+  splash.userData.skipCameraCollision = true;
   splash.visible = false;
   opts.scene.add(splash);
 
