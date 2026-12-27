@@ -68,7 +68,7 @@ import { createAtmosphere } from './rendering/atmosphere';
 import { createComposer } from './rendering/createComposer';
 import { createForestAir } from './rendering/forestAir';
 import { createRenderer } from './rendering/createRenderer';
-import { addLights, syncSun } from './rendering/lights';
+import { addLights, createShadowRefresher, syncSun } from './rendering/lights';
 import { projectSunScreenUv } from './rendering/sunScreenRays';
 import {
   applyLighting,
@@ -168,11 +168,14 @@ async function boot(): Promise<void> {
   syncSun(sun, new THREE.Vector3(0, 0, 0));
   const atmosphere = createAtmosphere(scene, sun, renderer);
   const composer = createComposer(renderer, scene, camera);
+  const shadowRefresh = createShadowRefresher(renderer);
   const forestAir = createForestAir(scene);
   shell.setPhase('engine', 0.45);
 
   const physics = await createPhysicsWorld();
-  const debris = createDebrisPool(physics, scene);
+  const debris = createDebrisPool(physics, scene, {
+    rubbleCap: CONFIG.destructionPilot.rubbleCap,
+  });
   const destructibleBudget = createDestructibleBreakBudget();
   const softFoliage = createSoftFoliageSystem();
   shell.setPhase('engine', 1);
@@ -433,10 +436,14 @@ async function boot(): Promise<void> {
     return combatScratch;
   };
 
-  const partyTargets = (): PartyTarget[] => [
-    mainCharacter,
-    ...squad.allies,
-  ];
+  /** Hero + allies for enemy AI; reused array, rebuilt per physics step. */
+  const partyScratch: PartyTarget[] = [];
+  const partyTargets = (): PartyTarget[] => {
+    partyScratch.length = 0;
+    partyScratch.push(mainCharacter);
+    for (const ally of squad.allies) partyScratch.push(ally);
+    return partyScratch;
+  };
 
   const doRespawn = (): void => {
     deathOverlay.hide();
@@ -915,12 +922,9 @@ async function boot(): Promise<void> {
           orders.set(autoOrder);
           actionBar.setOrder(autoOrder);
         }
-        villagePeople.update(step);
-        ambientPeople.update(step);
-        {
-          const ht = mainCharacter.body.translation();
-          fauna.update(step, ht.x, ht.z);
-        }
+        villagePeople.update(step, camera);
+        ambientPeople.update(step, camera);
+        fauna.update(step, t.x, t.z);
         const party = partyTargets();
         for (const enemy of hostiles) {
           if (enemy.recycled) continue;
@@ -1011,9 +1015,9 @@ async function boot(): Promise<void> {
     }
     squad.updateAnim(dt);
     hirePendingAnim?.animator.update(dt, 0);
-    villagePeople.updateAnim(dt);
-    ambientPeople.updateAnim(dt);
-    fauna.updateAnim(dt);
+    villagePeople.updateAnim(dt, camera);
+    ambientPeople.updateAnim(dt, camera);
+    fauna.updateAnim(dt, camera);
     for (const enemy of hostiles) {
       if (enemy.recycled) continue;
       const froze = juice.isFrozen(enemy);
@@ -1094,6 +1098,7 @@ async function boot(): Promise<void> {
     combatJuice.update(dt, mainCharacter.strikeBlade(), hostiles);
     physicsDebug.sync();
 
+    // Hero translation is read once per frame (after the physics steps) and reused below.
     const t = mainCharacter.body.translation();
     target.set(t.x, t.y, t.z);
     strip.nearCover.update(t.x, t.z, getStripHeightSampler());
@@ -1152,18 +1157,18 @@ async function boot(): Promise<void> {
 
     interactPrompt.layout(camera, renderer.domElement);
     if (heroAnimDebug.visible()) {
-      const ht = mainCharacter.body.translation();
       const feetY =
-        ht.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);
+        t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);
       heroAnimDebug.setAnchor(
-        ht.x,
+        t.x,
         feetY + CONFIG.world.humanHeight + 0.28,
-        ht.z,
+        t.z,
       );
       heroAnimDebug.setState(mainCharacter.animator.debugClipState());
       heroAnimDebug.layout(camera, renderer.domElement);
     }
 
+    shadowRefresh.tick(dt);
     input.endFrame();
     composer.render();
   });

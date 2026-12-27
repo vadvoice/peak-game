@@ -7,6 +7,10 @@ export type SceneLights = {
 
 const _keyOffset = new THREE.Vector3();
 const _origin = new THREE.Vector3(0, 0, 0);
+const _snapRight = new THREE.Vector3();
+const _snapUp = new THREE.Vector3();
+const _snapFwd = new THREE.Vector3();
+const _worldUp = new THREE.Vector3(0, 1, 0);
 
 export function addLights(scene: THREE.Scene): SceneLights {
   const { sunColor, sunIntensity, shadowExtentM } = CONFIG.lights;
@@ -54,7 +58,48 @@ export function syncSun(
     -Math.cos(az) * cosE * sunDistanceM,
   );
 
-  sun.target.position.copy(target);
-  sun.position.copy(target).add(_keyOffset);
+  // Snap the shadow frustum center to whole shadow texels in light space, so the
+  // shadow map does not swim when the player moves a sub-texel amount.
+  _snapFwd.copy(_keyOffset).normalize().negate();
+  _snapRight.crossVectors(_snapFwd, _worldUp).normalize();
+  _snapUp.crossVectors(_snapRight, _snapFwd);
+  const texel = (2 * CONFIG.lights.shadowExtentM) / sun.shadow.mapSize.x;
+  const ox = target.dot(_snapRight);
+  const oy = target.dot(_snapUp);
+  const dx = Math.round(ox / texel) * texel - ox;
+  const dy = Math.round(oy / texel) * texel - oy;
+
+  sun.target.position.copy(target).addScaledVector(_snapRight, dx).addScaledVector(_snapUp, dy);
+  sun.position.copy(sun.target.position).add(_keyOffset);
   sun.target.updateMatrixWorld();
+}
+
+/**
+ * Re-renders the sun shadow map on a fixed cadence (and at once on a time-of-day
+ * change) instead of every frame. Dynamic casters still update at the cadence.
+ */
+export function createShadowRefresher(
+  renderer: THREE.WebGLRenderer,
+): { tick: (dt: number) => void } {
+  const periodS = 1 / CONFIG.lights.shadowRefreshHz;
+  let acc = periodS; // first frame always renders the map
+  let lastElev = NaN;
+  let lastAz = NaN;
+  return {
+    tick(dt: number): void {
+      const L = CONFIG.lights;
+      if (L.sunElevationDeg !== lastElev || L.sunAzimuthDeg !== lastAz) {
+        lastElev = L.sunElevationDeg;
+        lastAz = L.sunAzimuthDeg;
+        renderer.shadowMap.needsUpdate = true;
+        acc = 0;
+      }
+      acc += dt;
+      if (acc >= periodS * 0.999) {
+        acc -= periodS;
+        if (acc < 0) acc = 0;
+        renderer.shadowMap.needsUpdate = true;
+      }
+    },
+  };
 }

@@ -23,7 +23,7 @@ import { resolveHeroBodyOptions } from '../player/resolveBodyGlb';
 import { createAtmosphere } from '../rendering/atmosphere';
 import { createComposer } from '../rendering/createComposer';
 import { createRenderer } from '../rendering/createRenderer';
-import { addLights, syncSun } from '../rendering/lights';
+import { addLights, createShadowRefresher, syncSun } from '../rendering/lights';
 import { projectSunScreenUv } from '../rendering/sunScreenRays';
 import {
   applyLighting,
@@ -83,6 +83,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   syncSun(sun, new THREE.Vector3(0, 0, 0));
   const atmosphere = createAtmosphere(scene, sun, renderer);
   const composer = createComposer(renderer, scene, camera);
+  const shadowRefresh = createShadowRefresher(renderer);
   // The stats readout sums every composer pass, so the counter is reset by hand each frame.
   renderer.info.autoReset = false;
 
@@ -479,7 +480,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       }
     }
 
-    coop?.update(dt);
+    coop?.update(dt, camera);
     updateDummies(dummies, dt);
     juice.update(dt);
     if (input.consumeHelpBeacon()) help.startBeacon(helpClock);
@@ -594,6 +595,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     cannonPrompt.layout(camera, renderer.domElement);
     input.endFrame();
     renderer.info.reset();
+    shadowRefresh.tick(dt);
     composer.render();
     const info = renderer.info.render;
     statsHud.set({

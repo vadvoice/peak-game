@@ -44,6 +44,20 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   let hasAnchor = false;
   let lastLeft = NaN;
   let lastTop = NaN;
+  let shown = false; // root starts hidden
+  const setHidden = (hidden: boolean): void => {
+    if (hidden === !shown) return;
+    shown = !hidden;
+    root.hidden = hidden;
+  };
+  // Canvas rect is cached: reading getBoundingClientRect every frame forces layout.
+  let rectCanvas: HTMLCanvasElement | null = null;
+  let rect: DOMRect | null = null;
+  const invalidateRect = (): void => {
+    rect = null;
+  };
+  window.addEventListener('resize', invalidateRect, { passive: true });
+  window.addEventListener('scroll', invalidateRect, { passive: true });
 
   const setAnchor = (x: number, y: number, z: number): void => {
     world.set(x, y, z);
@@ -52,23 +66,26 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
 
   const clearAnchor = (): void => {
     hasAnchor = false;
-    root.hidden = true;
+    setHidden(true);
   };
 
   const layout = (camera: THREE.Camera, canvas: HTMLCanvasElement): void => {
     if (!hasAnchor) {
-      root.hidden = true;
+      setHidden(true);
       return;
     }
 
     camera.updateMatrixWorld();
     ndc.copy(world).project(camera);
     if (ndc.z > 1 || ndc.z < -1) {
-      root.hidden = true;
+      setHidden(true);
       return;
     }
 
-    const rect = canvas.getBoundingClientRect();
+    if (rect === null || rectCanvas !== canvas) {
+      rectCanvas = canvas;
+      rect = canvas.getBoundingClientRect();
+    }
     const px = rect.left + ((ndc.x + 1) / 2) * rect.width;
     const py = rect.top + ((1 - ndc.y) / 2) * rect.height;
 
@@ -80,11 +97,11 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
       py < rect.top + padY ||
       py > rect.bottom - padY
     ) {
-      root.hidden = true;
+      setHidden(true);
       return;
     }
 
-    root.hidden = false;
+    setHidden(false);
     // Position changes are sub-pixel most frames; skip the style write unless the pixel moved.
     const left = Math.round(px * 2) / 2;
     const top = Math.round(py * 2) / 2;

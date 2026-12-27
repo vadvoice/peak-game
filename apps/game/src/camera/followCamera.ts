@@ -35,6 +35,19 @@ export type FollowCamera = {
   ) => void;
 };
 
+/** shortcut: blocker list lags scene edits by up to this many seconds; raise if spawns pop through. */
+const BLOCKER_REFRESH_S = 0.25;
+
+function collectBlockers(scene: THREE.Scene, out: THREE.Object3D[]): void {
+  out.length = 0;
+  scene.traverse((obj) => {
+    // Only objects with a raycast() can ever hit; same set three's recursive raycast would test.
+    if (typeof (obj as THREE.Mesh).raycast === 'function' && !obj.userData?.skipCameraCollision) {
+      out.push(obj);
+    }
+  });
+}
+
 function shortestAngleDelta(from: number, to: number): number {
   let delta = to - from;
   while (delta > Math.PI) delta -= Math.PI * 2;
@@ -62,6 +75,14 @@ export function createFollowCamera(
   const down = new THREE.Vector3();
   const shakeOffset = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
+  /**
+   * Flat list of meshes that can block the camera (no skipCameraCollision on the
+   * object itself). Rebuilt on a timer instead of walking the whole scene graph
+   * every frame; hits are still resolved by three's raycaster in distance order.
+   */
+  let blockerScene: THREE.Scene | null = null;
+  let blockers: THREE.Object3D[] = [];
+  let blockerAge = BLOCKER_REFRESH_S;
   const dashLeadOffset = new THREE.Vector3();
   const fovPunch = new Spring1D(0, COMBAT_TUNING.juice.fovSpringHz * Math.PI * 2);
   let trauma = 0;
@@ -191,7 +212,13 @@ export function createFollowCamera(
       down.normalize();
       raycaster.set(lookAt, down);
       raycaster.far = maxDist;
-      const hits = raycaster.intersectObjects(scene.children, true);
+      blockerAge += dt;
+      if (blockerScene !== scene || blockerAge >= BLOCKER_REFRESH_S) {
+        collectBlockers(scene, blockers);
+        blockerScene = scene;
+        blockerAge = 0;
+      }
+      const hits = raycaster.intersectObjects(blockers, false);
       let blocked = maxDist;
       for (const hit of hits) {
         if (hit.distance < 0.4) continue;

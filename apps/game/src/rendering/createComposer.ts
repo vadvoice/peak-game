@@ -115,6 +115,9 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** MSAA on the scene pass only (canvas AA is moot once the final pass is a fullscreen quad). */
+const SCENE_MSAA_SAMPLES = 4;
+
 function createComposerTarget(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const depthTexture = new THREE.DepthTexture(size.x, size.y);
@@ -123,6 +126,7 @@ function createComposerTarget(renderer: THREE.WebGLRenderer): THREE.WebGLRenderT
   return new THREE.WebGLRenderTarget(size.x, size.y, {
     type: THREE.HalfFloatType,
     depthTexture,
+    samples: SCENE_MSAA_SAMPLES,
   });
 }
 
@@ -148,6 +152,8 @@ export function createComposer(
 
   const reduced = prefersReducedMotion();
   const composer = new EffectComposer(renderer, createComposerTarget(renderer));
+  // Ping-pong buffer for the post passes stays single-sample (only the scene pass needs MSAA).
+  composer.renderTarget2.samples = 0;
   composer.addPass(new RenderPass(scene, camera));
 
   const sunRays = new ShaderPass(SunScreenRaysShader);
@@ -171,18 +177,21 @@ export function createComposer(
   composer.addPass(grade);
 
   const bloom = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2),
     reduced ? 0 : bloomStrength,
     bloomRadius,
     bloomThreshold,
   );
+  // EffectComposer.setSize calls pass.setSize(full); bloom runs its mip chain at half of
+  // that already, so feed it half again. The glow is blurred anyway; cuts bloom fill ~4x.
+  const bloomSetSize = bloom.setSize.bind(bloom);
+  bloom.setSize = (width: number, height: number) => bloomSetSize(width / 2, height / 2);
   composer.addPass(bloom);
 
   composer.addPass(new OutputPass());
 
   const setSize = (width: number, height: number): void => {
     composer.setSize(width, height);
-    bloom.resolution.set(width, height);
     sunRays.uniforms.aspect.value = width / Math.max(1, height);
   };
 

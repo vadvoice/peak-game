@@ -1484,6 +1484,8 @@ export const CONFIG = {
     sunAzimuthDeg: 125,
     sunDistanceM: 48,
     shadowExtentM: 55,
+    /** Sun shadow map re-render cadence; sun/shadow frustum snaps to texels so it does not shimmer. */
+    shadowRefreshHz: 30,
     shadowTint: 0x2e1c12,
     shadowTintAmount: 0.26,
     highlightTintAmount: 0.04,

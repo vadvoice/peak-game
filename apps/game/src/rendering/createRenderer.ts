@@ -6,7 +6,8 @@ export function createRenderer(container: HTMLElement): {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
 } {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  // Scene AA comes from the composer's multisampled target; canvas MSAA would only cost memory.
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -14,6 +15,8 @@ export function createRenderer(container: HTMLElement): {
   renderer.toneMappingExposure = CONFIG.lights.toneMappingExposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // Shadow map is refreshed on demand (see lights.ts syncSun), not every frame.
+  renderer.shadowMap.autoUpdate = false;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();

@@ -2084,6 +2084,7 @@ export function assertGameConfig(config: GameConfig): void {
   }
   if (!(lights.sunDistanceM > 0)) fail('lights.sunDistanceM must be > 0');
   if (!(lights.shadowExtentM > 0)) fail('lights.shadowExtentM must be > 0');
+  if (!(lights.shadowRefreshHz > 0 && lights.shadowRefreshHz <= 60)) fail('lights.shadowRefreshHz must be in (0, 60]');
   if (
     !(lights.shadowTintAmount >= 0 && lights.shadowTintAmount <= 1) ||
     !(lights.highlightTintAmount >= 0 && lights.highlightTintAmount <= 1)

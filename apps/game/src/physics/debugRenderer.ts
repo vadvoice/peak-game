@@ -23,6 +23,8 @@ export function createPhysicsDebugRenderer(
   scene.add(lines);
 
   let on = false;
+  /** Reused position attribute; only reallocated when the vertex count changes. */
+  let posAttr: THREE.BufferAttribute | null = null;
 
   return {
     visible: () => on,
@@ -30,6 +32,7 @@ export function createPhysicsDebugRenderer(
       on = next;
       lines.visible = next;
       if (!next) {
+        posAttr = null;
         geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
       }
     },
@@ -37,11 +40,15 @@ export function createPhysicsDebugRenderer(
       if (!on) return;
       const buffers = physics.world.debugRender();
       const verts = buffers.vertices;
-      const colors = buffers.colors;
-      geom.setAttribute('position', new THREE.BufferAttribute(verts, 3));
       // Rapier also returns colors; keep a single accent for readability.
-      void colors;
-      geom.computeBoundingSphere();
+      if (posAttr && posAttr.array.length === verts.length) {
+        (posAttr.array as Float32Array).set(verts);
+        posAttr.needsUpdate = true;
+      } else {
+        posAttr = new THREE.BufferAttribute(verts, 3);
+        geom.setAttribute('position', posAttr);
+        geom.computeBoundingSphere();
+      }
     },
   };
 }

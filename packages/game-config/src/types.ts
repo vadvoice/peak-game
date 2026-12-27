@@ -1189,6 +1189,7 @@ export type LightsConfig = {
   sunDistanceM: number;
   /** Orthographic shadow half-extent around the player (m). */
   shadowExtentM: number;
+  shadowRefreshHz: number;
   /** Warm-dark split-tone: shadow / mid push color (never cold blue). */
   shadowTint: number;
   /** 0 = off; how hard darks pull toward shadowTint. */

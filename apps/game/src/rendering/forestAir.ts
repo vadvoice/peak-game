@@ -38,6 +38,8 @@ const _up = new THREE.Vector3(0, 1, 0);
 const _shaftPos = new THREE.Vector3();
 const _down = new THREE.Vector3(0, -1, 0);
 const _sunNeg = new THREE.Vector3();
+/** Mote matrix upload cadence (s); see update(). */
+const MOTE_WRITE_S = 1 / 30;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -137,6 +139,9 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
   const slots: MoteSlot[] = [];
   let moteCursor = 0;
   let emitAcc = 0;
+  let moteWriteAcc = 0;
+  /** Last anchor + sun direction the shaft transforms were built for (NaN = never). */
+  const shaftKey = new Float64Array(6).fill(NaN);
   let moteMat: THREE.MeshBasicMaterial | null = null;
   const moteBaseOpacity = 0.5;
   let liveMoteOpacity = 1;
@@ -230,15 +235,24 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
       const px = sun.target.position.x;
       const pz = sun.target.position.z;
       const py = sun.target.position.y;
+      // Transforms depend only on anchor + sun direction; recompute when those move.
+      const poseChanged =
+        px !== shaftKey[0] || py !== shaftKey[1] || pz !== shaftKey[2] ||
+        _sunDir.x !== shaftKey[3] || _sunDir.y !== shaftKey[4] || _sunDir.z !== shaftKey[5];
+      if (poseChanged) {
+        shaftKey.set([px, py, pz, _sunDir.x, _sunDir.y, _sunDir.z]);
+      }
       for (let i = 0; i < shafts.length; i++) {
         const mesh = shafts[i]!;
-        const seed = shaftSeeds[i]!;
-        _shaftPos.set(px + seed.x, py + 12 + (i % 3) * 2.5, pz + seed.z * 0.35);
-        mesh.position.copy(_shaftPos);
-        // Align plane long axis with sun direction (hang from above).
-        _sunNeg.copy(_sunDir).negate();
-        mesh.quaternion.setFromUnitVectors(_down, _sunNeg);
-        mesh.rotateOnAxis(_sunDir, (i * 0.7) % Math.PI);
+        if (poseChanged) {
+          const seed = shaftSeeds[i]!;
+          _shaftPos.set(px + seed.x, py + 12 + (i % 3) * 2.5, pz + seed.z * 0.35);
+          mesh.position.copy(_shaftPos);
+          // Align plane long axis with sun direction (hang from above).
+          _sunNeg.copy(_sunDir).negate();
+          mesh.quaternion.setFromUnitVectors(_down, _sunNeg);
+          mesh.rotateOnAxis(_sunDir, (i * 0.7) % Math.PI);
+        }
         mesh.visible = towardSun > 0.08;
       }
 
@@ -266,23 +280,31 @@ export function createForestAir(scene: THREE.Scene): ForestAir {
         slot.scale = 0.08 + Math.random() * 0.14;
       }
 
+      // Motes integrate every frame (CPU-cheap), but their matrices are only
+      // written and uploaded at MOTE_WRITE_S: they drift ~0.15 m/s, so 30 Hz is invisible.
+      moteWriteAcc += dt;
+      const writeDue = moteWriteAcc >= MOTE_WRITE_S;
+      if (writeDue) moteWriteAcc = 0;
       let dirty = false;
       for (let i = 0; i < slots.length; i++) {
         const slot = slots[i]!;
         if (!slot.active) continue;
         slot.life -= dt;
-        dirty = true;
         if (slot.life <= 0) {
           slot.active = false;
           moteMesh.setMatrixAt(i, _mat.makeScale(0, 0, 0));
+          dirty = true;
           continue;
         }
         const u = 1 - slot.life / slot.maxLife;
         slot.x += slot.vx * dt;
         slot.y += slot.vy * dt;
         slot.z += slot.vz * dt;
-        const fade = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1;
-        writeMote(slot, fade * liveMoteOpacity);
+        if (writeDue) {
+          const fade = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1;
+          writeMote(slot, fade * liveMoteOpacity);
+          dirty = true;
+        }
       }
       if (dirty) moteMesh.instanceMatrix.needsUpdate = true;
     },
