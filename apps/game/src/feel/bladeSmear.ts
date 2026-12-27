@@ -23,6 +23,8 @@ export type BladeSmear = {
   setActive: (on: boolean) => void;
   /** Opacity multiplier, 0..1. Default 1; enemy tells ramp it with the windup. */
   setStrength: (k: number) => void;
+  /** 0..1 finisher emphasis: brighter core, stronger opacity, longer fade. */
+  setEmphasis: (k: number) => void;
   /** Record the current blade pose. Call each strike frame after the mixer. */
   sample: (blade: WeaponBlade | null) => void;
   update: (dt: number) => void;
@@ -45,6 +47,7 @@ type SmearSlot = {
   lastY: number;
   lastZ: number;
   fade: number;
+  fadeLen: number;
   following: boolean;
   active: boolean;
 };
@@ -123,6 +126,7 @@ export function createBladeSmear(
 ): BladeSmear {
   const reduced = prefersReducedMotion();
   const fadeSec = CONFIG.juice.trailFadeMs / 1000;
+  const cfg = CONFIG.visualMelee;
   const cream = new THREE.Color(color);
 
   const slots: SmearSlot[] = [];
@@ -156,12 +160,14 @@ export function createBladeSmear(
       lastY: 0,
       lastZ: 0,
       fade: 0,
+      fadeLen: fadeSec,
       following: false,
       active: false,
     });
   }
 
   let strength = 1;
+  let emphasis = 0;
   let cursor = 0;
   let live: SmearSlot | null = null;
 
@@ -174,6 +180,7 @@ export function createBladeSmear(
     slot.lastY = 0;
     slot.lastZ = 0;
     slot.fade = 0;
+    slot.fadeLen = fadeSec;
     slot.mesh.visible = false;
     slot.mesh.geometry.setDrawRange(0, 0);
     slot.mesh.material.opacity = SMEAR_OPACITY;
@@ -189,6 +196,11 @@ export function createBladeSmear(
     const start =
       (slot.head - slot.count + 1 + SMEAR_SAMPLES) % SMEAR_SAMPLES;
     const last = slot.count - 1;
+    // Finisher: the core mixes toward white, so the blade reads brighter.
+    const core = emphasis * cfg.finisher.coreWhite;
+    const cr = cream.r + (1 - cream.r) * core;
+    const cg = cream.g + (1 - cream.g) * core;
+    const cb = cream.b + (1 - cream.b) * core;
     for (let i = 0; i < slot.count; i++) {
       const h = (start + i) % SMEAR_SAMPLES;
       const v = i * 2;
@@ -201,19 +213,20 @@ export function createBladeSmear(
       slot.pos[p + 5] = slot.tz[h]!;
       const t = last > 0 ? i / last : 1;
       const shade = SMEAR_TAIL + (1 - SMEAR_TAIL) * t;
-      slot.col[p] = cream.r * shade;
-      slot.col[p + 1] = cream.g * shade;
-      slot.col[p + 2] = cream.b * shade;
-      slot.col[p + 3] = cream.r * shade;
-      slot.col[p + 4] = cream.g * shade;
-      slot.col[p + 5] = cream.b * shade;
+      slot.col[p] = cr * shade;
+      slot.col[p + 1] = cg * shade;
+      slot.col[p + 2] = cb * shade;
+      slot.col[p + 3] = cr * shade;
+      slot.col[p + 4] = cg * shade;
+      slot.col[p + 5] = cb * shade;
     }
     const posAttr = slot.mesh.geometry.getAttribute('position');
     const colAttr = slot.mesh.geometry.getAttribute('color');
     posAttr.needsUpdate = true;
     colAttr.needsUpdate = true;
     slot.mesh.geometry.setDrawRange(0, last * 6);
-    slot.mesh.material.opacity = SMEAR_OPACITY * fadeMul * strength;
+    const boost = 1 + emphasis * cfg.finisher.smearBoost;
+    slot.mesh.material.opacity = Math.min(1, SMEAR_OPACITY * boost * fadeMul * strength);
     slot.mesh.visible = fadeMul > 0.02;
   };
 
@@ -261,7 +274,8 @@ export function createBladeSmear(
     }
     if (!live?.following) return;
     live.following = false;
-    live.fade = fadeSec;
+    live.fadeLen = fadeSec * (1 + emphasis * (cfg.finisher.fadeMul - 1));
+    live.fade = live.fadeLen;
     live = null;
   };
 
@@ -291,7 +305,7 @@ export function createBladeSmear(
     for (const slot of slots) {
       if (!slot.active || slot.following) continue;
       slot.fade -= dt;
-      const mul = Math.max(0, slot.fade / fadeSec);
+      const mul = Math.max(0, slot.fade / slot.fadeLen);
       layout(slot, mul);
       if (slot.fade <= 0) hideSlot(slot);
     }
@@ -306,5 +320,9 @@ export function createBladeSmear(
     strength = k;
   };
 
-  return { setActive, setStrength, sample, update, clear };
+  const setEmphasis = (k: number): void => {
+    emphasis = Math.min(1, Math.max(0, k));
+  };
+
+  return { setActive, setStrength, setEmphasis, sample, update, clear };
 }

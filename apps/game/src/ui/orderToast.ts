@@ -13,6 +13,8 @@ export function createOrderToast(parent: HTMLElement): OrderToast {
   parent.appendChild(root);
 
   let hideTimer = 0;
+  // Pulse class is removed when its CSS animation ends; no timer, no per-frame writes.
+  root.addEventListener('animationend', () => root.classList.remove('is-pulse'));
 
   const show = (
     message: string,
@@ -23,6 +25,11 @@ export function createOrderToast(parent: HTMLElement): OrderToast {
     root.replaceChildren(...(icon ? [kenneyIcon(icon), ' '] : []), message);
     root.classList.remove('is-fading');
     root.classList.add('is-visible');
+    // Restart the pulse on every show (reflow in between so the animation replays).
+    root.classList.remove('is-pulse');
+    void root.offsetWidth;
+    root.classList.add('is-pulse');
+    root.style.setProperty('--pulse-ms', `${CONFIG.visualSquad.toastPulseMs}ms`);
     // Stagger: hold then fade (§1.6 UIToast)
     hideTimer = window.setTimeout(() => {
       root.classList.add('is-fading');

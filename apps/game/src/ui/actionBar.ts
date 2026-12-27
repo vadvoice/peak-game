@@ -169,10 +169,19 @@ export function createActionBar(parent: HTMLElement): ActionBar {
   root.append(lockHint, loco, tray);
   parent.appendChild(root);
 
+  let activeOrder: Order | null = null;
   const setOrder = (order: Order): void => {
-    for (const id of ['follow', 'hold', 'charge'] as const) {
-      slots.get(id)?.classList.toggle('is-active', id === order);
+    if (order === activeOrder) return;
+    // Class toggles only when the order actually changes; the pulse itself is pure CSS.
+    if (activeOrder && activeOrder !== 'none') {
+      const prev = slots.get(activeOrder);
+      prev?.classList.remove('is-active', 'order-active');
     }
+    if (order !== 'none') {
+      const next = slots.get(order);
+      next?.classList.add('is-active', 'order-active');
+    }
+    activeOrder = order;
   };
 
   const setCooldown = (

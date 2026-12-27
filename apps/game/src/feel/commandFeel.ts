@@ -32,7 +32,8 @@ export function createCommandFeel(events: CombatEvents): CommandFeel {
       x: p.x,
       y: p.y - feetY,
       z: p.z,
-      count: 1,
+      // Two puffs per ack hop: a visible small kick, still one dust.emit call per ally.
+      count: 2,
     });
   };
 

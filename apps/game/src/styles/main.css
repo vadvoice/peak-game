@@ -398,6 +398,51 @@ canvas {
   opacity: 0;
 }
 
+/* Order toast: one-shot pulse per show (class removed on animationend). */
+#order-toast.is-pulse {
+  animation: order-toast-pulse var(--pulse-ms, 900ms) ease-out 1;
+}
+
+@keyframes order-toast-pulse {
+  0% {
+    transform: translate(-50%, -50%) scale(1.08);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75), 0 0 16px rgba(232, 197, 106, 0.6);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  }
+}
+
+/* Active order slot: slow glow, pure CSS (no JS per frame). */
+.action-slot.order-active {
+  animation: order-active-glow 2.4s ease-in-out infinite;
+}
+
+.action-slot.order-active.is-flash {
+  animation: action-slot-flash 0.28s ease-out;
+}
+
+@keyframes order-active-glow {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 1px rgba(232, 197, 106, 0.15);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(232, 197, 106, 0.5),
+      0 0 10px rgba(232, 197, 106, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #order-toast.is-pulse,
+  .action-slot.order-active,
+  .action-slot.order-active.is-flash {
+    animation: none;
+  }
+}
+
 #objective-hud {
   position: fixed;
   left: 50%;
