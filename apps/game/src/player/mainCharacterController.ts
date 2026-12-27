@@ -9,8 +9,6 @@ import {
   type ComboMoveId,
   type GroundForce,
   type HeroGestureKind,
-  type MeleeCycleStep,
-  type MeleeCycleStepId,
   type WeaponSocketTune,
 } from '@peak/game-config';
 import {
@@ -38,7 +36,7 @@ import {
 import type { InputActions } from '../input/actions';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
-import { createCombatAnimator, pickSeries } from './CombatAnimator';
+import { createCombatAnimator, isSwordMove } from './CombatAnimator';
 import { createHeroBlend } from './heroBlend';
 import { Spring3D } from '../feel/springUtils';
 import {
@@ -74,16 +72,6 @@ import {
 import { createClaySpringRig, type ClaySpringRig } from './ClaySpringRig';
 import { createHeroCommandVerb } from './commandVerb';
 import {
-  createHeroMelee,
-  type HeroMeleeCommit,
-  type HeroMeleeLinkBegin,
-} from './melee';
-import {
-  createComboAnimator,
-  type ComboAnimator,
-  type ComboSwingSide,
-} from './comboAnimator';
-import {
   createCharacterAnimator,
   type ActivityAnimName,
   type CharacterAnimator,
@@ -101,7 +89,6 @@ import {
   type WeaponBlade,
 } from '../units/weapon';
 import { applyWarmRim } from '../rendering/warmRim';
-import type { StrikePhase } from '../combat/strikeClock';
 
 type RestActivity = Extract<
   ActivityAnimName,
@@ -171,7 +158,6 @@ export type MainCharacter = Damageable & CombatHealth & {
   alive: boolean;
   downed: boolean;
   animator: CharacterAnimator;
-  combo: ComboAnimator;
   clayRig: ClaySpringRig;
   locoFeel: () => LocoFeelSample;
   motion: ProceduralMotion;
@@ -204,8 +190,6 @@ export type MainCharacter = Damageable & CombatHealth & {
   equipWeapon: (kind: MainCharacterWeaponKind) => Promise<void>;
   /** Cached live weapon grip/tip; null if the socket mesh is missing. */
   weaponBlade: () => WeaponBlade | null;
-  meleePhase: () => StrikePhase;
-  meleeStepId: () => MeleeCycleStepId | null;
   /** Hopak kick machine (`IDLE` when no kick / vault is live). */
   combatState: () => CombatState;
   /** Live kick move id, null when idle. Berserk spirit mirrors attacks from it. */
@@ -252,7 +236,10 @@ export type MainCharacter = Damageable & CombatHealth & {
   beginCampStandUp: () => void;
   /** Advance stand-up plant (seconds). */
   tickCampStandUp: (dt: number) => void;
-  syncMesh: () => void;
+  /** Place the mesh at the hero position lerped from the previous physics step (alpha 0..1; 1 = latest step). */
+  syncMesh: (alpha?: number) => void;
+  /** Same interpolated hero position as `syncMesh(alpha)`, for the camera target. Returns a new vector. */
+  interpPosition: (alpha: number) => THREE.Vector3;
 };
 
 /** Optional body swap via `?body=` (see `resolveBodyGlb.ts`). */
@@ -364,12 +351,6 @@ export async function createMainCharacter(
   let weaponHoldSec = 0;
   /** Seconds of grip hold left before the aim pose (lead-in after load). */
   let leadInSec = 0;
-  const combo = createComboAnimator({
-    animator,
-    visualRoot,
-    restScale,
-    characterRoot: barbarian,
-  });
   scene.add(mesh);
 
   let rank: CossackRank = DEFAULT_COSSACK_RANK;
@@ -406,7 +387,6 @@ export async function createMainCharacter(
   let berserkState: BerserkState = createBerserkState();
   let plantedAt: { x: number; z: number } | null = null;
   const jump = createHeroJump();
-  const melee = createHeroMelee(() => weaponKind === 'heavy');
   const command = createHeroCommandVerb();
   const combat = createCombatAnimator(animator);
   const heroBlend = createHeroBlend(animator, clips.berserkTaunt.duration);
@@ -415,6 +395,10 @@ export async function createMainCharacter(
    * backwards, so the body visibly lags and settles. The capsule, KCC and hit tests never read it.
    */
   const visualLag = new Spring3D(0, 0, 0, COMBAT_TUNING.visualRoot.omega);
+  /** Body translation before the latest physics step (render interpolation source). */
+  const prevPos = new THREE.Vector3(spawn.x, spawn.y, spawn.z);
+  /** Hysteresis for the berserk walk cap: true while the move reads as backwards. */
+  let berserkReversing = false;
   const combatPhysics = createCombatPhysics(
     controller,
     visualRoot,
@@ -492,56 +476,6 @@ export async function createMainCharacter(
     });
   };
 
-  /** The body eases here during a saber windup; the strike then holds its line. */
-  let swingYaw = 0;
-
-  const swingSide = (side: MeleeCycleStep['side']): ComboSwingSide =>
-    side === 'left' || side === 'right' ? side : 'center';
-
-  const commitLink = (began: HeroMeleeLinkBegin): void => {
-    combo.playLink(began.clip, {
-      startAt: began.startAt,
-      endAt: began.endAt,
-      fadeSec: began.fadeSec,
-      timeScale: began.timeScale,
-      side: swingSide(began.side),
-    });
-  };
-
-  const commitSwing = (
-    began: HeroMeleeCommit,
-    events: CombatEvents,
-    /** World yaw of the held stick; an opener swings that way. Null: keep the hero's current line. */
-    stickYaw: number | null,
-  ): void => {
-    if (began.kind === 'link') {
-      commitLink(began);
-      return;
-    }
-    swingYaw = (began.fromChain ? null : stickYaw) ?? yaw;
-    if (melee.usesCombo()) {
-      combo.playBeat(began.clip, {
-        timeScaleStart: began.timeScale,
-        endAt: began.endAt,
-        recoverAt: began.step.clipRecoverAt,
-        fromChain: began.fromChain,
-        fadeSec: began.fromChain
-          ? CONFIG.combat.meleeCycle.combo.chainFadeSec
-          : undefined,
-        side: swingSide(began.step.side),
-      });
-    } else {
-      combo.reset();
-      melee.playSwing(animator, began);
-    }
-    events.push({
-      kind: 'swing',
-      source: 'mainCharacter',
-      side: began.step.side,
-      role: 'hero',
-    });
-  };
-
   const cancelCombat = (): void => {
     combat.cancel();
     combatPhysics.end();
@@ -553,16 +487,14 @@ export async function createMainCharacter(
     combatPhysics.reset();
   };
 
-  const noteMeleeClip = (): void => {
-    melee.noteClipTime(animator.fullClipTime());
-  };
+  /** Hit-landed bookkeeping for the live swing: a sword whiff plays one miss cue. */
+  let swingHit = false;
+  let swingMissed = false;
 
   /** Q guard shared by the input edge and `berserk.requestPlant`. */
   const busyForPlant = (): boolean =>
     dash.active() ||
     jump.blocksMove() ||
-    melee.active() ||
-    melee.continuing() ||
     command.active() ||
     combat.active() ||
     hitstun > 0;
@@ -608,6 +540,17 @@ export async function createMainCharacter(
       berserkState = { ...berserkState, meter: COMBAT_TUNING.berserk.meterMax };
     },
   };
+
+  /** alpha 1 returns the body translation exactly (no float drift from prevPos). */
+  function interpPosition(alpha: number): THREE.Vector3 {
+    const t = body.translation();
+    const k = 1 - Math.min(1, Math.max(0, alpha));
+    return new THREE.Vector3(
+      t.x + (prevPos.x - t.x) * k,
+      t.y + (prevPos.y - t.y) * k,
+      t.z + (prevPos.z - t.z) * k,
+    );
+  }
 
   const mainCharacter: MainCharacter = {
     team: 'party',
@@ -656,7 +599,6 @@ export async function createMainCharacter(
       downed = v;
     },
     animator,
-    combo,
     clayRig,
     locoFeel: () => loco.sample(),
     flashMaterials,
@@ -691,8 +633,6 @@ export async function createMainCharacter(
         dash.reset();
         jump.reset();
         loco.reset();
-        melee.reset();
-        combo.reset();
         command.interrupt(true);
         resetCombat();
         berserkState = createBerserkState();
@@ -715,11 +655,6 @@ export async function createMainCharacter(
       }
       if (combat.active()) cancelCombat();
       if (jump.active()) jump.reset();
-      if (melee.active()) {
-        melee.reset();
-        combo.reset();
-        animator.releaseFullBodyOneShot(0.1);
-      }
       if (command.active()) {
         command.interrupt(true);
         animator.releaseFullBodyOneShot(0.1);
@@ -729,6 +664,9 @@ export async function createMainCharacter(
       return { hit: true, killed: false, damage: hit.damage };
     },
     update(dt, input, cameraYaw, hostiles, events, frozen = false) {
+      // Body is still at the previous step's translation here; the step below moves it.
+      const stepStart = body.translation();
+      prevPos.set(stepStart.x, stepStart.y, stepStart.z);
       if (downed) {
         horizontalSpeed = 0;
         locoLocalX = 0;
@@ -738,8 +676,6 @@ export async function createMainCharacter(
           motion.setDashOverlay('idle');
         }
         jump.reset();
-        melee.reset();
-        combo.reset();
         command.reset();
         resetCombat();
         loco.reset();
@@ -748,24 +684,8 @@ export async function createMainCharacter(
         return;
       }
 
-      {
-        const stickSample = input.getMove();
-        melee.noteStick(stickSample.x, stickSample.z, dt);
-      }
-
       if (frozen) {
-        noteMeleeClip();
-        if (input.consumeShove() && !dash.active()) {
-          if (isBerserk(berserkState)) {
-            combat.press('attack');
-          } else if (combat.active()) {
-            if (pickSeries(combat.move(), false, false) === 'kicks') {
-              combat.press('attack');
-            }
-          } else {
-            melee.bufferPress();
-          }
-        }
+        if (input.consumeShove() && !dash.active()) combat.press('attack');
         return;
       }
       if (
@@ -783,8 +703,6 @@ export async function createMainCharacter(
         healShown = 0;
       }
 
-      noteMeleeClip();
-
       // Read Q before any early return so a press during sit/stand-up is dropped, not kept stale.
       const berserkEdge = input.consumeBerserk();
       if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) {
@@ -799,7 +717,6 @@ export async function createMainCharacter(
       iFrames = Math.max(0, iFrames - dt);
       hitstun = Math.max(0, hitstun - dt);
       sinceHurt += dt;
-      melee.tickIdle(dt);
       dash.tickIdle(dt);
       const berserkBefore = berserkState.phase;
       berserkState = tickBerserk(berserkState, dt);
@@ -829,6 +746,9 @@ export async function createMainCharacter(
       }
       combat.setBerserk(isBerserk(berserkState));
       const berserkPlanting = berserkState.phase === 'planting' || berserkState.phase === 'summoning';
+      // Berserk hero is a slow giant: no sprint, dash or jump while it is on.
+      const berserkOn = isBerserk(berserkState);
+      const sprintOn = input.sprint && !berserkOn;
 
       // Decay knockback (walls still block via character controller).
       const knockDecay = Math.exp(-8 * dt);
@@ -839,7 +759,9 @@ export async function createMainCharacter(
         knockVz = 0;
       }
 
-      if (combat.active()) {
+      if (berserkOn) {
+        input.consumeDash();
+      } else if (combat.active()) {
         const axes = input.consumeDash();
         if (axes) {
           vaultX = Math.cos(cameraYaw) * axes.x + Math.sin(cameraYaw) * axes.z;
@@ -850,7 +772,6 @@ export async function createMainCharacter(
       } else if (!dash.active()) {
         const canDash =
           dash.cooldownRemaining() <= 0 &&
-          !melee.blocksDash() &&
           !jump.blocksDash() &&
           !command.blocksDash() &&
           controller.computedGrounded();
@@ -863,10 +784,6 @@ export async function createMainCharacter(
               (name) => clips[name].duration,
             );
             if (began) {
-              if (melee.active()) {
-                if (!melee.interruptRecover()) melee.reset();
-                combo.reset();
-              }
               yaw = began.yaw;
               motion.setDashOverlay('windup');
               horizontalSpeed = 0;
@@ -882,7 +799,6 @@ export async function createMainCharacter(
         } else if (
           !controller.computedGrounded() &&
           loco.airDashReady() &&
-          !melee.blocksDash() &&
           !command.blocksDash() &&
           jump.phase() !== 'land'
         ) {
@@ -939,131 +855,8 @@ export async function createMainCharacter(
       }
 
       const stickNow = input.getMove();
-      const stickYaw =
-        stickNow.x * stickNow.x + stickNow.z * stickNow.z > 1e-6
-          ? cameraYaw + Math.atan2(stickNow.x, stickNow.z)
-          : null;
-      const tryCommit = (): void => {
-        if (
-          dash.active() ||
-          jump.blocksMove() ||
-          melee.active() ||
-          command.active() ||
-          combat.active() ||
-          hitstun > 0
-        ) {
-          melee.bufferPress(stickNow.x, stickNow.z);
-          return;
-        }
-        const began = melee.tryBegin(
-          weaponDurationScale,
-          lastMoveX,
-          lastMoveZ,
-          stickNow.x,
-          stickNow.z,
-        );
-        if (began) commitSwing(began, events, stickYaw);
-      };
-
       if (input.consumeShove() && !dash.active() && !berserkPlanting) {
-        const series = pickSeries(
-          combat.move(),
-          melee.active() || melee.continuing(),
-          Math.random() < 0.5,
-          isBerserk(berserkState),
-        );
-        if (series === 'kicks') combat.press('attack');
-        else if (series === 'saber') {
-          if (!melee.active()) tryCommit();
-          else melee.bufferPress(stickNow.x, stickNow.z);
-        }
-      }
-      if (
-        !melee.active() &&
-        melee.clock.buffered() &&
-        !command.active() &&
-        !combat.active() &&
-        hitstun <= 0
-      ) {
-        const began = melee.consumeBufferedBegin(
-          weaponDurationScale,
-          lastMoveX,
-          lastMoveZ,
-          stickNow.x,
-          stickNow.z,
-        );
-        if (began) commitSwing(began, events, stickYaw);
-      }
-
-      const meleeTick = melee.tick(dt, events);
-      if (
-        meleeTick.enteredActive &&
-        melee.currentStep()?.weight === 'heavy' &&
-        controller.computedGrounded()
-      ) {
-        const t = body.translation();
-        const f = facing();
-        events.push({
-          kind: 'groundBurst',
-          force: 'stomp',
-          x: t.x + f.x * capsuleRadius,
-          y: feetY(t.y),
-          z: t.z + f.z * capsuleRadius,
-          dirX: f.x,
-          dirZ: f.z,
-        });
-      }
-      if (meleeTick.hitWindow) {
-        const tHit = body.translation();
-        const fHit = facing();
-        const landedSaber = melee.resolveHits(
-          tHit,
-          fHit.x,
-          fHit.z,
-          hostiles,
-          events,
-          weaponDamageScale * damageMul(berserkState),
-        );
-        berserkState = addHitGain(berserkState, landedSaber);
-      }
-      if (meleeTick.linkBegin) {
-        commitLink(meleeTick.linkBegin);
-      } else if (meleeTick.beatBegin) {
-        commitSwing(meleeTick.beatBegin, events, stickYaw);
-      } else if (meleeTick.enteredSettle) {
-        melee.startSettle();
-        combo.playSettle(CONFIG.combat.meleeCycle.finisherSettleClip);
-      } else if (meleeTick.ended && !melee.settling() && !melee.linking()) {
-        if (melee.usesCombo()) combo.reset();
-        melee.releaseClip(animator);
-        if (melee.clock.buffered()) {
-          const began = melee.consumeBufferedBegin(
-            weaponDurationScale,
-            0,
-            0,
-            stickNow.x,
-            stickNow.z,
-          );
-          if (began) commitSwing(began, events, stickYaw);
-        }
-      }
-
-      if (
-        melee.usesCombo() &&
-        melee.active() &&
-        !melee.linking() &&
-        melee.clipProgress() >= CONFIG.combat.meleeCycle.combo.locoCancelAt
-      ) {
-        const moveNow = input.getMove();
-        if (moveNow.x * moveNow.x + moveNow.z * moveNow.z > 1e-6) {
-          if (melee.interruptRecover()) {
-            combo.reset();
-            melee.releaseClip(
-              animator,
-              CONFIG.combat.meleeCycle.combo.locoFadeSec,
-            );
-          }
-        }
+        combat.press('attack');
       }
 
       const dashing = dash.active();
@@ -1073,6 +866,7 @@ export async function createMainCharacter(
 
       if (
         combat.state() === 'GROUND_COMBO' &&
+        !berserkOn &&
         controller.computedGrounded() &&
         input.consumeJump()
       ) {
@@ -1083,7 +877,6 @@ export async function createMainCharacter(
         berserkState.phase !== 'returning' &&
         !dashing &&
         !airDashing &&
-        !melee.active() &&
         !command.active() &&
         !jump.blocksDash() &&
         hitstun <= 0;
@@ -1096,8 +889,8 @@ export async function createMainCharacter(
       const hopakU = combat.progress();
       if (hopak && combatTick.began) {
         combatSystem.beginSwing();
-        // A saber settle may still be driving the full-body action.
-        if (combo.active()) combo.reset();
+        swingHit = false;
+        swingMissed = false;
         const vaulting = hopak.state === 'VAULT';
         const fx = Math.sin(yaw);
         const fz = Math.cos(yaw);
@@ -1136,8 +929,30 @@ export async function createMainCharacter(
       if (hopak?.slam && combatTick.strikeBegan && !combatCtx.grounded) {
         verticalVelocity = -COMBAT_TUNING.slamVelocity;
       }
+      if (hopak && combatTick.strikeBegan && !isBerserk(berserkState)) {
+        // Strike start: whoosh for every string; heavy blows stomp when grounded.
+        events.push({ kind: 'swing', source: 'mainCharacter', role: 'hero' });
+        // Sword strikes part soft foliage (main.ts), as the saber always did.
+        if (isSwordMove(combat.moveId())) {
+          events.push({ kind: 'slashActive', source: 'mainCharacter' });
+        }
+        if (hopak.hit?.weight === 'heavy' && controller.computedGrounded()) {
+          const t = body.translation();
+          const f = facing();
+          events.push({
+            kind: 'groundBurst',
+            force: 'stomp',
+            x: t.x + f.x * capsuleRadius,
+            y: feetY(t.y),
+            z: t.z + f.z * capsuleRadius,
+            dirX: f.x,
+            dirZ: f.z,
+          });
+        }
+      }
       if (hopak) {
         const at = body.translation();
+        const sword = isSwordMove(combat.moveId());
         const landed = combatSystem.sweep(
           isBerserk(berserkState)
             ? berserkMove(hopak)
@@ -1150,7 +965,14 @@ export async function createMainCharacter(
           yaw,
           hostiles,
           events,
+          // Loot weapon damage applies to the sword strings only; kicks are barefoot.
+          sword ? weaponDamageScale : 1,
         );
+        if (landed > 0) swingHit = true;
+        else if (sword && !swingHit && !swingMissed && hopak.hit && hopakU >= hopak.hit.activeWindow[1]) {
+          swingMissed = true;
+          events.push({ kind: 'miss', source: 'mainCharacter' });
+        }
         berserkState = addHitGain(berserkState, landed);
         if (landed > 0 && hopak.hit?.stall) {
           combatPhysics.stall();
@@ -1158,32 +980,33 @@ export async function createMainCharacter(
         }
       }
       const jumpPlanted = jump.blocksMove();
-      const meleePlanted = melee.blocksMove();
       const commandPlanted = command.blocksMove();
-      const meleeStep = meleePlanted
-        ? melee.displacement(dt, facing().x, facing().z)
-        : { x: 0, z: 0, speed: 0 };
       const move =
         dashing ||
         airDashing ||
         jumpPlanted ||
-        meleePlanted ||
         commandPlanted ||
         berserkPlanting ||
         hitstun > 0 ||
         hopak || drive
           ? { x: 0, z: 0 }
           : input.getMove();
-      const speed =
-        pickHeroSpeed(
-          input.sprint,
-          speedScale,
-          CONFIG.player.sprintSpeed,
-          CONFIG.player.walkSpeed,
-        ) * speedMul(berserkState);
-
       forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+      let speed = pickHeroSpeed(
+        sprintOn,
+        speedScale,
+        CONFIG.player.sprintSpeed,
+        CONFIG.player.walkSpeed,
+      ) * speedMul(berserkState);
+      if (berserkOn) {
+        // Cap from the move's component along facing (sin yaw, cos yaw). Near-zero (strafe) keeps the last pick, so it does not flicker.
+        const mx = -forward.x * move.z + right.x * move.x;
+        const mz = -forward.z * move.z + right.z * move.x;
+        const along = mx * Math.sin(yaw) + mz * Math.cos(yaw);
+        if (Math.abs(along) > 0.25) berserkReversing = along < 0;
+        speed = berserkReversing ? COMBAT_TUNING.berserk.backWalkMps : COMBAT_TUNING.berserk.walkMps;
+      }
       // Body faces camera (strafe/back/dodge read); hold yaw on damage beats.
       if (hopak) {
         // Aim the kick during windup only; the strike commits its line.
@@ -1199,12 +1022,7 @@ export async function createMainCharacter(
             COMBAT_TUNING.turnRate,
           );
         }
-      } else if (melee.linking()) {
-        // A combo link keeps the line it was given: no turning at all.
-      } else if (melee.phase() === 'windup') {
-        // The swing holds the line it began on (held stick, else the current facing).
-        easeYawToward(swingYaw, dt, COMBAT_TUNING.turnRate);
-      } else if (!melee.locksYaw()) {
+      } else {
         easeYawToward(
           Math.atan2(forward.x, forward.z),
           dt,
@@ -1215,7 +1033,7 @@ export async function createMainCharacter(
       if (drive) yaw = drive.yaw;
       let hopakX = 0;
       let hopakZ = 0;
-      if (hopak || airDashing || dashing || meleePlanted || commandPlanted) {
+      if (hopak || airDashing || dashing || commandPlanted) {
         loco.breakSprint();
       }
       if (hopak) {
@@ -1251,7 +1069,7 @@ export async function createMainCharacter(
         locoLocalZ = ad.x * fx + ad.z * fz;
         locoLocalX = ad.x * rx + ad.z * rz;
         forwardAccel = 0;
-      } else if (!dashing && !meleePlanted && !commandPlanted) {
+      } else if (!dashing && !commandPlanted) {
         moveDir.set(0, 0, 0);
         moveDir.addScaledVector(forward, -move.z);
         moveDir.addScaledVector(right, move.x);
@@ -1261,7 +1079,7 @@ export async function createMainCharacter(
           desiredX: moveDir.x,
           desiredZ: moveDir.z,
           maxSpeed: speed,
-          sprint: input.sprint,
+          sprint: sprintOn,
           grounded: controller.computedGrounded(),
           locked: jumpPlanted,
         });
@@ -1300,11 +1118,6 @@ export async function createMainCharacter(
           locoLocalX = 0;
           locoLocalZ = 0;
         }
-      } else if (meleePlanted) {
-        horizontalSpeed = meleeStep.speed;
-        locoLocalX = 0;
-        locoLocalZ = meleeStep.speed > 0.05 ? 1 : 0;
-        moveDir.set(facing().x, 0, facing().z);
       } else if (commandPlanted) {
         horizontalSpeed = 0;
         lastMoveX = 0;
@@ -1323,14 +1136,14 @@ export async function createMainCharacter(
       }
 
       if (
+        !berserkOn &&
         !dashing &&
         !airDashing &&
-        !melee.blocksMove() &&
         !command.blocksMove() &&
         input.consumeJump()
       ) {
         loco.queueJump();
-      } else if (melee.blocksMove() || command.blocksMove()) {
+      } else if (berserkOn || command.blocksMove()) {
         input.consumeJump();
       }
       loco.tickBuffer(dt, jump.phase() === 'land');
@@ -1341,7 +1154,6 @@ export async function createMainCharacter(
       const canGroundJump =
         !dashing &&
         !airDashing &&
-        !melee.active() &&
         !command.active() &&
         !hopak &&
         loco.jumpBuffer() > 0;
@@ -1471,10 +1283,6 @@ export async function createMainCharacter(
         desired.x = knockVx * dt;
         desired.y = verticalVelocity * dt;
         desired.z = knockVz * dt;
-      } else if (meleePlanted) {
-        desired.x = meleeStep.x + knockVx * dt;
-        desired.y = verticalVelocity * dt;
-        desired.z = meleeStep.z + knockVz * dt;
       } else if (commandPlanted) {
         desired.x = knockVx * dt;
         desired.y = verticalVelocity * dt;
@@ -1589,7 +1397,7 @@ export async function createMainCharacter(
         impactSpeed,
       });
 
-      if (jump.phase() === 'air' && !melee.active() && !combat.active()) {
+      if (jump.phase() === 'air' && !combat.active()) {
         animator.setActivity('jumpIdle');
       }
 
@@ -1606,10 +1414,9 @@ export async function createMainCharacter(
           !dashing &&
           !airDashing &&
           !jump.blocksMove() &&
-          !melee.active() &&
           !command.active() &&
           !hopak &&
-          input.sprint &&
+          sprintOn &&
           horizontalSpeed > 0.5,
         stance: 'follow',
         accel: forwardAccel,
@@ -1656,8 +1463,6 @@ export async function createMainCharacter(
     dashCooldownRemaining: () => dash.cooldownRemaining(),
     weaponKind: () => weaponKind,
     weaponBlade: () => weaponBlade,
-    meleePhase: () => melee.phase(),
-    meleeStepId: () => melee.currentStep()?.id ?? null,
     combatState: () => combat.state(),
     combatMoveId: () => combat.moveId(),
     combatProgress: () => combat.progress(),
@@ -1676,7 +1481,7 @@ export async function createMainCharacter(
     beginCommandGesture(kind, onPeak) {
       if (!alive || downed) return false;
       if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) return false;
-      if (dash.active() || melee.active() || jump.active() || command.active() || combat.active()) {
+      if (dash.active() || jump.active() || command.active() || combat.active()) {
         return false;
       }
       if (!controller.computedGrounded()) return false;
@@ -1791,8 +1596,6 @@ export async function createMainCharacter(
     },
     async equipWeapon(kind) {
       weaponKind = kind;
-      melee.reset();
-      combo.reset();
       if (kind === 'light') {
         weaponDamageScale = CONFIG.loot.weapons.light.damageScale;
         weaponDurationScale = CONFIG.loot.weapons.light.durationScale;
@@ -1803,6 +1606,7 @@ export async function createMainCharacter(
         weaponDamageScale = 1;
         weaponDurationScale = 1;
       }
+      combat.setWeapon(kind === 'heavy', weaponDurationScale);
       weaponBlade = cacheWeaponBlade(
         barbarian,
         await equipMainCharacterWeapon(barbarian, kind, weaponSocket),
@@ -1830,8 +1634,6 @@ export async function createMainCharacter(
         jump.reset();
         loco.reset();
         clayRig.reset();
-        melee.reset();
-        combo.reset();
         command.reset();
         resetCombat();
         motion.setDashOverlay('idle');
@@ -1849,12 +1651,14 @@ export async function createMainCharacter(
         true,
       );
       mesh.position.set(spawnPos.x, spawnPos.y, spawnPos.z);
+      prevPos.set(spawnPos.x, spawnPos.y, spawnPos.z);
       visualLag.snap(0, 0, 0);
     },
-    syncMesh() {
-      const t = body.translation();
+    interpPosition,
+    syncMesh(alpha = 1) {
+      const p = interpPosition(alpha);
       const lag = visualLag.value;
-      mesh.position.set(t.x + lag.x, t.y + lag.y, t.z + lag.z);
+      mesh.position.set(p.x + lag.x, p.y + lag.y, p.z + lag.z);
     },
   };
 

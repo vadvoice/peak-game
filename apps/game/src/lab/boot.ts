@@ -10,10 +10,10 @@ import { createFollowCamera } from '../camera/followCamera';
 import { createCombatEvents } from '../combat/events';
 import { emitMeleeOutcome, type Damageable } from '../combat/melee';
 import { createBerserkFx } from '../feel/berserkFx';
-import { createBladeSmear } from '../feel/bladeSmear';
 import { createCombatFeedback } from '../feel/combatFeedback';
-import { createSlashArc } from '../feel/slashArc';
+import { createHitSparks } from '../feel/slashArc';
 import { createHordeFx } from '../feel/hordeFx';
+import { createSupportFx } from '../feel/supportFx';
 import { attachMoveFx } from '../feel/moveFx';
 import { createCombatJuice } from '../feel/CombatJuice';
 import { createDustPool } from '../feel/dustPool';
@@ -147,6 +147,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   const juice = createJuiceSystem(scene);
   const dust = createDustPool(scene);
   const horde = createHordeFx(scene);
+  const supportFx = createSupportFx(scene);
   const moveFxHandle = attachMoveFx(scene, dust);
   const follow = createFollowCamera(camera);
 
@@ -195,7 +196,6 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
   const input = new InputActions(renderer.domElement);
   const toast = createOrderToast(app);
-  const bladeSmear = createBladeSmear(scene);
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
   const statsHud = createLabStatsHud(app);
   const berserkFx = await createBerserkFx({
@@ -223,8 +223,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     dust,
     hpHud,
     hitScreen: composer.hitScreen,
-    slashArc: createSlashArc(scene, camera),
-    bladeSmear,
+    hitSparks: createHitSparks(scene),
     vignette,
     actionBar,
     deathOverlay,
@@ -451,6 +450,16 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
         actionBar.setCooldown('horn', hornCooldown, hornCdMax);
         toast.show('Horn!', undefined, 'signal');
         playHorn();
+        // Same horn visuals as the strip (main.ts): order pulse, blast, aura, buff burst.
+        const hp = mainCharacter.body.translation();
+        const feetY = hp.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);
+        juice.emitOrderPulse(hp.x, feetY, hp.z, 'horn');
+        juice.emitBuffBurst(hp.x, hp.y, hp.z);
+        supportFx.hornBlast(hp.x, feetY, hp.z);
+        supportFx.hornAura(() => {
+          const t = mainCharacter.body.translation();
+          return { x: t.x, y: t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius), z: t.z };
+        }, CONFIG.orders.hornBuffMs / 1000);
         follow.addTrauma(CONFIG.juice.command.hornTrauma, 0, 1);
       });
     }
@@ -494,6 +503,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     coop?.update(dt, camera);
     updateDummies(dummies, dt);
     juice.update(dt);
+    supportFx.update(dt);
     if (input.consumeHelpBeacon()) help.startBeacon(helpClock);
     help.tick(helpClock, dt);
     dust.update(dt);
@@ -533,7 +543,6 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       // The downed hero keeps playing its death clip; only the locomotion inputs stop.
       const frozen = juice.isFrozen(mainCharacter);
       const still = frozen || mainCharacter.downed;
-      mainCharacter.combo.undoBoneOffsets();
       mainCharacter.clayRig.undo();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
@@ -543,16 +552,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       mainCharacter.clayRig.lateUpdate(
         still ? 0 : dt,
         mainCharacter.locoFeel(),
-        mainCharacter.combo.active(),
+        mainCharacter.combatMoveId() !== null,
       );
-      mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt, frozen);
-      if (!mainCharacter.downed && mainCharacter.meleePhase() === 'active') {
-        bladeSmear.setActive(true);
-        bladeSmear.sample(mainCharacter.weaponBlade());
-      } else {
-        bladeSmear.setActive(false);
-      }
-      bladeSmear.update(dt);
     }
     for (const enemy of hostiles) {
       if (enemy.recycled) continue;
@@ -561,22 +562,25 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     }
 
     berserkFx.update(dt);
-    mainCharacter.syncMesh();
+    // Render between fixed steps: the hero mesh and the camera target use the same interpolated point.
+    const alpha = accumulator / step;
+    mainCharacter.syncMesh(alpha);
     // After syncMesh: the ritual lean and the spirit sample the hero's final pose.
     berserkFx.updateAfterSync(dt);
     syncDummies(dummies);
     for (const enemy of hostiles) enemy.syncMesh();
-    combatJuice.update(dt, mainCharacter.strikeBlade(), hostiles);
+    combatJuice.update(dt, mainCharacter.strikeBlade());
     debris.sync();
     physicsDebug.sync();
 
-    const t = mainCharacter.body.translation();
+    const t = mainCharacter.interpPosition(alpha);
     target.set(t.x, t.y, t.z);
     const dashLead = mainCharacter.dashCameraLead();
+    follow.setBerserkWeight(berserkFx.cameraWeight(dt));
     follow.update(dt, input, target, scene, {
       characterYaw: mainCharacter.yaw(),
       // A live swing or kick aims the hero's yaw; the camera must not follow it round.
-      moving: moving && !cannons.driving() && mainCharacter.combatMoveId() === null && mainCharacter.meleePhase() === 'idle',
+      moving: moving && !cannons.driving() && mainCharacter.combatMoveId() === null,
       death: mainCharacter.downed,
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });

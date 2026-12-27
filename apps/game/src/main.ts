@@ -52,7 +52,7 @@ import { createCommandMarkers } from './feel/commandMarkers';
 import { createSupportFx } from './feel/supportFx';
 import { createHordeFx } from './feel/hordeFx';
 import { attachMoveFx } from './feel/moveFx';
-import { createSlashArc } from './feel/slashArc';
+import { createHitSparks } from './feel/slashArc';
 import { createOverlookDirector } from './camera/overlookDirector';
 import { emitMeleeOutcome, type Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
@@ -61,7 +61,6 @@ import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
 import { createCombatFeedback } from './feel/combatFeedback';
 import { createCombatJuice } from './feel/CombatJuice';
-import { createBladeSmear } from './feel/bladeSmear';
 import { createDustPool } from './feel/dustPool';
 import { createJuiceSystem, type OrderPulseKind } from './feel/juice';
 import { createRangedJuice } from './feel/rangedJuice';
@@ -86,12 +85,7 @@ import {
 import { applyStoredTuning, mountDevTools } from './devtools';
 import type { DevToolsSpec } from './devtools/spec';
 import { createActionBar } from './ui/actionBar';
-import {
-  createInteractWorldPrompt,
-  INTERACT_ANCHOR_CHEST_Y,
-  INTERACT_ANCHOR_PICKUP_Y,
-  INTERACT_ANCHOR_VILLAGER_Y,
-} from './ui/interactWorldPrompt';
+import { createInteractWorldPrompt } from './ui/interactWorldPrompt';
 import { createHeroAnimDebug } from './ui/heroAnimDebug';
 import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
@@ -319,7 +313,6 @@ async function boot(): Promise<void> {
   const dust = createDustPool(scene, (x, z, out) =>
     sampleDustGround(x, z, dustSampler, out),
   );
-  const bladeSmear = createBladeSmear(scene);
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
   renderer.compile(scene, camera);
   const events = createCombatEvents();
@@ -362,8 +355,7 @@ async function boot(): Promise<void> {
     dust,
     hpHud,
     hitScreen: composer.hitScreen,
-    slashArc: createSlashArc(scene, camera),
-    bladeSmear,
+    hitSparks: createHitSparks(scene),
     vignette,
     actionBar,
     deathOverlay,
@@ -414,6 +406,50 @@ async function boot(): Promise<void> {
   let hirePendingAnim: { animator: { update: (d: number, s: number) => void } } | null =
     null;
   let interactAvailable = false;
+  /** Seconds E has been held on a villager (hire hold). */
+  let hireHold = 0;
+
+  /** Hire a villager once the E hold completes. */
+  const startHire = (candidate: NonNullable<ReturnType<typeof villagePeople.nearestHireable>>): void => {
+    hireBusy = true;
+    mainCharacter.playInteract();
+    const ht = mainCharacter.body.translation();
+    const vp = candidate.body.translation();
+    const dx = ht.x - vp.x;
+    const dz = ht.z - vp.z;
+    if (dx * dx + dz * dz > 0.04) {
+      candidate.yaw = Math.atan2(dx, dz);
+      candidate.syncMesh();
+    }
+    candidate.animator.playFull('interact', {
+      fadeIn: 0.05,
+      fadeOut: 0.12,
+    });
+    hirePendingAnim = candidate;
+    if (!villagePeople.take(candidate)) {
+      hireBusy = false;
+      hirePendingAnim = null;
+    } else {
+      const commitAfterMs = CONFIG.hub.hireCommitDelayMs;
+      void new Promise<HireResult>((resolve) => {
+        window.setTimeout(() => {
+          void squad.tryHire(candidate).then(resolve);
+        }, commitAfterMs);
+      }).then((result) => {
+        hireBusy = false;
+        hirePendingAnim = null;
+        if (result === 'hired') {
+          actionBar.setSquadVisible(true);
+          toast.show(`Hired! (${squad.allies.length} allies)`, undefined, 'plus');
+          playHireConfirm();
+        } else {
+          // Party full — put them back; they resume activity cycles.
+          villagePeople.restore(candidate);
+          toast.show('Party full', undefined, 'locked');
+        }
+      });
+    }
+  };
 
   const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
     const t = mainCharacter.body.translation();
@@ -789,7 +825,7 @@ async function boot(): Promise<void> {
         const p = nearPickup.root.position;
         interactPrompt.setAnchor(
           p.x,
-          p.y + INTERACT_ANCHOR_PICKUP_Y,
+          p.y + CONFIG.visualSupport.interactTooltip.pickupM,
           p.z,
         );
       } else if (nearChest) {
@@ -797,15 +833,18 @@ async function boot(): Promise<void> {
         const p = nearChest.root.position;
         interactPrompt.setAnchor(
           p.x,
-          p.y + INTERACT_ANCHOR_CHEST_Y,
+          p.y + CONFIG.visualSupport.interactTooltip.chestM,
           p.z,
         );
       } else if (nearVillager) {
         interactAvailable = true;
         const p = nearVillager.body.translation();
+        // Tooltip above the head: ground + body height + gap (the body Y is the capsule centre).
         interactPrompt.setAnchor(
           p.x,
-          p.y + INTERACT_ANCHOR_VILLAGER_Y,
+          sampleHeight(p.x, p.z) +
+            CONFIG.world.humanHeight +
+            CONFIG.visualSupport.interactTooltip.villagerGapM,
           p.z,
         );
       } else {
@@ -814,7 +853,7 @@ async function boot(): Promise<void> {
       actionBar.setInteractAvailable(interactAvailable);
 
       if (input.consumeInteract()) {
-        if (nearPickup || nearChest || (nearVillager && !hireBusy)) {
+        if (nearPickup || nearChest) {
           actionBar.flash('interact');
           interactPrompt.pulse();
         }
@@ -845,46 +884,24 @@ async function boot(): Promise<void> {
             playLootOpen();
             follow.addTrauma(0.12, 0, 1);
           }
-        } else if (nearVillager && !hireBusy) {
-          hireBusy = true;
-          mainCharacter.playInteract();
-          const candidate = nearVillager;
-          const vp = candidate.body.translation();
-          const dx = ht.x - vp.x;
-          const dz = ht.z - vp.z;
-          if (dx * dx + dz * dz > 0.04) {
-            candidate.yaw = Math.atan2(dx, dz);
-            candidate.syncMesh();
-          }
-          candidate.animator.playFull('interact', {
-            fadeIn: 0.05,
-            fadeOut: 0.12,
-          });
-          hirePendingAnim = candidate;
-          if (!villagePeople.take(candidate)) {
-            hireBusy = false;
-            hirePendingAnim = null;
-          } else {
-            const commitAfterMs = CONFIG.hub.hireCommitDelayMs;
-            void new Promise<HireResult>((resolve) => {
-              window.setTimeout(() => {
-                void squad.tryHire(candidate).then(resolve);
-              }, commitAfterMs);
-            }).then((result) => {
-              hireBusy = false;
-              hirePendingAnim = null;
-              if (result === 'hired') {
-                actionBar.setSquadVisible(true);
-                toast.show(`Hired! (${squad.allies.length} allies)`, undefined, 'plus');
-                playHireConfirm();
-              } else {
-                // Party full — put them back; they resume activity cycles.
-                villagePeople.restore(candidate);
-                toast.show('Party full', undefined, 'locked');
-              }
-            });
-          }
         }
+      }
+      // Hire is the hold action: E held for hireHoldSec while a villager is the nearest target.
+      const holdTarget =
+        !nearPickup && !nearChest && nearVillager && !hireBusy ? nearVillager : null;
+      interactPrompt.setText(holdTarget ? 'Hold E' : 'E');
+      if (holdTarget && input.interactHeld()) {
+        hireHold += dt;
+        if (hireHold >= CONFIG.hub.hireHoldSec) {
+          hireHold = 0;
+          interactPrompt.setProgress(null);
+          startHire(holdTarget);
+        } else {
+          interactPrompt.setProgress(hireHold / CONFIG.hub.hireHoldSec);
+        }
+      } else {
+        hireHold = 0;
+        interactPrompt.setProgress(null);
       }
       if (campFollowOnce) {
         if (orders.current !== 'none' || pendingHeroCommand || queuedHeroCommand) {
@@ -1026,7 +1043,6 @@ async function boot(): Promise<void> {
 
     {
       const frozen = juice.isFrozen(mainCharacter);
-      mainCharacter.combo.undoBoneOffsets();
       mainCharacter.clayRig.undo();
       mainCharacter.animator.update(
         frozen ? 0 : dt,
@@ -1036,16 +1052,8 @@ async function boot(): Promise<void> {
       mainCharacter.clayRig.lateUpdate(
         frozen || mainCharacter.downed ? 0 : dt,
         mainCharacter.locoFeel(),
-        mainCharacter.combo.active(),
+        mainCharacter.combatMoveId() !== null,
       );
-      mainCharacter.combo.lateUpdate(mainCharacter.downed ? 0 : dt, frozen);
-      if (!mainCharacter.downed && mainCharacter.meleePhase() === 'active') {
-        bladeSmear.setActive(true);
-        bladeSmear.sample(mainCharacter.weaponBlade());
-      } else {
-        bladeSmear.setActive(false);
-      }
-      bladeSmear.update(dt);
     }
     squad.updateAnim(dt);
     hirePendingAnim?.animator.update(dt, 0);
@@ -1137,7 +1145,7 @@ async function boot(): Promise<void> {
     syncDummies(dummies);
     debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();
-    combatJuice.update(dt, mainCharacter.strikeBlade(), hostiles);
+    combatJuice.update(dt, mainCharacter.strikeBlade());
     physicsDebug.sync();
 
     // Hero translation is read once per frame (after the physics steps) and reused below.
