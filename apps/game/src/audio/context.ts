@@ -1,17 +1,10 @@
-/** Shared Web Audio graph: master → destination; sfx / ambience / music → master. */
+/** Shared Web Audio graph: buses → master → limiter → destination. Gains and limiter live in AUDIO_MIX. */
+
+import { AUDIO_MIX, type MixBusId } from '@peak/game-config';
 
 let ctx: AudioContext | null = null;
 
-type BusId = 'master' | 'sfx' | 'ambience' | 'music' | 'voice' | 'ui';
-
-const DEFAULT_BUS_GAIN: Record<BusId, number> = {
-  master: 1,
-  sfx: 1,
-  ambience: 0.45,
-  music: 0.35,
-  voice: 0.72,
-  ui: 0.52,
-};
+type BusId = MixBusId;
 
 const buses = new Map<BusId, GainNode>();
 
@@ -19,14 +12,22 @@ export function getAudioContext(): AudioContext {
   if (!ctx) {
     ctx = new AudioContext();
     const master = ctx.createGain();
-    master.gain.value = DEFAULT_BUS_GAIN.master;
-    master.connect(ctx.destination);
+    master.gain.value = AUDIO_MIX.bus.master;
+    const L = AUDIO_MIX.limiter;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = L.threshold;
+    limiter.knee.value = L.knee;
+    limiter.ratio.value = L.ratio;
+    limiter.attack.value = L.attackSec;
+    limiter.release.value = L.releaseSec;
+    master.connect(limiter).connect(ctx.destination);
     buses.set('master', master);
 
-    for (const id of ['sfx', 'ambience', 'music', 'voice', 'ui'] as const) {
+    for (const id of ['sfx', 'combat', 'hostile', 'ambience', 'music', 'voice', 'ui'] as const) {
       const g = ctx.createGain();
-      g.gain.value = DEFAULT_BUS_GAIN[id];
-      g.connect(master);
+      g.gain.value = AUDIO_MIX.bus[id];
+      // combat and hostile are sub-buses of sfx, so one sfx gain ducks both.
+      g.connect(id === 'combat' || id === 'hostile' ? buses.get('sfx')! : master);
       buses.set(id, g);
     }
   }
@@ -43,5 +44,3 @@ export function resumeAudio(): void {
   const ac = getAudioContext();
   if (ac.state === 'suspended') void ac.resume();
 }
-
-export { DEFAULT_BUS_GAIN };

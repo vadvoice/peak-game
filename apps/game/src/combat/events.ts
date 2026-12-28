@@ -187,6 +187,8 @@ export type CombatEvent =
       y: number;
       z: number;
       count: 1 | 2;
+      /** Co-op seat for step pitch: 0 = local hero, allies use slotIndex + 1. */
+      seat?: number;
     };
 
 export type CombatEvents = {

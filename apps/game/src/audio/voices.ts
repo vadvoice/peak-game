@@ -1,18 +1,23 @@
 /**
- * Shared one-shot voice pools. Every bus has a fixed number of reusable gain nodes, and the
- * noise chains (filter + gain) are pooled too. Only the AudioBufferSource is created per play,
- * because Web Audio sources are single-use by design.
+ * Shared one-shot voice pools. Each bus has a fixed number of reusable gain nodes (cap per bus in
+ * AUDIO_MIX). The noise chains (filter + gain) are pooled too. Only the AudioBufferSource is created
+ * per play, because Web Audio sources are single-use by design.
  */
 
+import { AUDIO_MIX, type MixBusId } from '@peak/game-config';
 import { getAudioContext, getBus, resumeAudio } from './context';
 
-export type VoiceBus = 'sfx' | 'voice' | 'ui' | 'ambience';
+export type VoiceBus = MixBusId;
 
-/** Concurrent one-shots per bus. Above this, new plays are dropped (same as the sfx bus always did). */
-const VOICE_CAP = 12;
 const NOISE_CAP = 6;
 
-export type Voice = { gain: GainNode; busy: boolean };
+export type Voice = {
+  gain: GainNode;
+  busy: boolean;
+  /** Live buffer source, so a steal can stop it. Cleared when it ends. */
+  src: AudioBufferSourceNode | null;
+  startedAt: number;
+};
 export type NoiseChain = { filter: BiquadFilterNode; gain: GainNode; busy: boolean };
 
 const pools = new Map<VoiceBus, Voice[]>();
@@ -24,24 +29,37 @@ function poolFor(bus: VoiceBus): Voice[] {
   const ac = getAudioContext();
   const out = getBus(bus);
   pool = [];
-  for (let i = 0; i < VOICE_CAP; i++) {
+  for (let i = 0; i < AUDIO_MIX.voiceCap[bus as keyof typeof AUDIO_MIX.voiceCap]; i++) {
     const gain = ac.createGain();
     gain.gain.value = 0;
     gain.connect(out);
-    pool.push({ gain, busy: false });
+    pool.push({ gain, busy: false, src: null, startedAt: 0 });
   }
   pools.set(bus, pool);
   return pool;
 }
 
+/** Free voice on `bus`. A bus listed in `stealOnFull` stops its oldest live voice when full. */
 export function acquireVoice(bus: VoiceBus): Voice | null {
-  for (const v of poolFor(bus)) {
+  const pool = poolFor(bus);
+  for (const v of pool) {
     if (!v.busy) {
       v.busy = true;
       return v;
     }
   }
-  return null;
+  if (!(AUDIO_MIX.stealOnFull as readonly string[]).includes(bus)) return null;
+  let oldest = pool[0]!;
+  for (const v of pool) if (v.startedAt < oldest.startedAt) oldest = v;
+  const stale = oldest.src;
+  oldest.src = null;
+  try {
+    stale?.stop();
+  } catch {
+    // already stopped
+  }
+  oldest.busy = true;
+  return oldest;
 }
 
 /** Pooled filter + gain into the sfx bus, for synthesized noise bursts. */
@@ -79,17 +97,25 @@ export function playOnBus(
   gain: number,
   playbackRate = 1,
 ): boolean {
-  const voice = acquireVoice(bus);
-  if (!voice) return false;
   const ac = getAudioContext();
   resumeAudio();
+  // A source started while suspended never ends, so its voice would stay busy until a gesture.
+  if (ac.state !== 'running') return false;
+  const voice = acquireVoice(bus);
+  if (!voice) return false;
   const src = ac.createBufferSource();
   src.buffer = buf;
   src.playbackRate.value = playbackRate;
   setVoiceGain(voice.gain, gain);
   src.connect(voice.gain);
+  voice.src = src;
+  voice.startedAt = ac.currentTime;
+  // A stolen source also fires onended; the identity check stops it freeing the new owner.
   src.onended = () => {
-    voice.busy = false;
+    if (voice.src === src) {
+      voice.busy = false;
+      voice.src = null;
+    }
   };
   src.start();
   return true;

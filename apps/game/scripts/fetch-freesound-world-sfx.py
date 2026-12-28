@@ -4,38 +4,22 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
 import urllib.parse
 import urllib.request
 
+socket.setdefaulttimeout(60)  # urlretrieve has no timeout of its own
+
 API = "https://freesound.org/apiv2"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 SCRATCH = os.path.join(ROOT, "apps/game/scripts/_audio_scratch")
 # (role_id, rel_path_under_public_audio, freesound_id)
 PICKS: list[tuple[str, str, int]] = [
-    # Hostile melee — paths match apps/game/src/audio/hostileSfx.ts (not hero whoosh_*)
-    ("sfx.hostile.whoosh_light", "sfx/hostile/whoosh_light_01.mp3", 475132),
-    ("sfx.hostile.whoosh_light", "sfx/hostile/whoosh_light_02.mp3", 733888),
-    ("sfx.hostile.whoosh_heavy", "sfx/hostile/whoosh_heavy_01.mp3", 485277),
-    ("sfx.hostile.whoosh_heavy", "sfx/hostile/whoosh_heavy_02.mp3", 475133),
-    ("sfx.hostile.impact_shield", "sfx/hostile/impact_shield_01.mp3", 641896),
-    ("sfx.hostile.impact_shield", "sfx/hostile/impact_shield_02.mp3", 641895),
-    ("sfx.hostile.impact_armor", "sfx/hostile/impact_armor_01.mp3", 326841),
-    ("sfx.hostile.impact_armor", "sfx/hostile/impact_armor_02.mp3", 326787),
-    ("sfx.hostile.block", "sfx/hostile/block_01.mp3", 873756),
-    ("sfx.hostile.block", "sfx/hostile/block_02.mp3", 641895),
-    ("sfx.hostile.windup_telegraph", "sfx/hostile/windup_telegraph_01.mp3", 577620),
-    ("sfx.hostile.windup_telegraph", "sfx/hostile/windup_telegraph_02.mp3", 107590),
-    ("sfx.hostile.windup_telegraph", "sfx/hostile/windup_heavy_01.mp3", 485277),
-    ("sfx.hostile.windup_telegraph", "sfx/hostile/windup_heavy_02.mp3", 59992),
-    ("sfx.hostile.hurt_grunt", "sfx/hostile/hurt_grunt_01.mp3", 547201),
-    ("sfx.hostile.hurt_grunt", "sfx/hostile/hurt_grunt_02.mp3", 547205),
-    ("sfx.hostile.death_fall", "sfx/hostile/death_fall_01.mp3", 614064),
-    ("sfx.hostile.death_fall", "sfx/hostile/death_fall_02.mp3", 346694),
-    ("sfx.hostile.alert_stub", "sfx/hostile/alert_stub_01.mp3", 57204),
-    # Fauna — faunaSfx.ts forest_* / hub_* alert|return pools only
+    # Kept external: Kenney has no animals, voices or ambience. Everything else is Kenney (bake-audio-from-refs.sh).
+    # Fauna alert / return (faunaSfx.ts)
     ("sfx.fauna.forest_alert", "sfx/fauna/forest_alert_01.mp3", 690392),
     ("sfx.fauna.forest_alert", "sfx/fauna/forest_alert_02.mp3", 872635),
     ("sfx.fauna.forest_return", "sfx/fauna/forest_return_01.mp3", 499679),
@@ -44,11 +28,15 @@ PICKS: list[tuple[str, str, int]] = [
     ("sfx.fauna.hub_alert", "sfx/fauna/hub_alert_02.mp3", 475480),
     ("sfx.fauna.hub_return", "sfx/fauna/hub_return_01.mp3", 513557),
     ("sfx.fauna.hub_return", "sfx/fauna/hub_return_02.mp3", 475479),
-    # NPC ambient (voice / POI tint)
+    # Enemy pain grunts and duty alert call (hostileSfx.ts)
+    ("sfx.hostile.hurt_grunt", "sfx/hostile/hurt_grunt_01.mp3", 547201),
+    ("sfx.hostile.hurt_grunt", "sfx/hostile/hurt_grunt_02.mp3", 547205),
+    ("sfx.hostile.alert_stub", "sfx/hostile/alert_stub_01.mp3", 57204),
+    # Village murmur (worldAudio.ts)
     ("sfx.npc.village_murmur", "sfx/npc/poi_village_murmur_02.mp3", 466767),
-    # Beds
+    ("sfx.npc.village_murmur", "sfx/npc/poi_village_murmur_03.mp3", 480808),
+    # Ambience bed (ambience.ts)
     ("amb.dnipro", "ambience/amb_dnipro_a.mp3", 728092),
-    ("amb.forest_steppe", "ambience/amb_forest_steppe_b.mp3", 274498),
 ]
 
 
@@ -81,7 +69,7 @@ def download_preview(sound_id: int, dest: str) -> dict:
 
 
 def normalize_one_shot(src: str, dest: str) -> None:
-    filt = "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=1:stop_threshold=-45dB,loudnorm=I=-24:TP=-1:LRA=11"
+    filt = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=-24:TP=-1:LRA=11"
     subprocess.run(
         [
             "ffmpeg",

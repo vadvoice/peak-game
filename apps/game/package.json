@@ -10,6 +10,7 @@
     "check-types": "tsc --noEmit",
     "check-hopak": "node scripts/check-hopak.mjs",
     "check-hit-feedback": "node scripts/check-hit-feedback.mjs",
+    "check-audio": "node scripts/check-audio.mjs",
     "check-help": "node scripts/check-help.mjs",
     "check-berserk": "node scripts/check-berserk.mjs",
     "check-spirit-sound": "node scripts/check-spirit-sound.mjs",

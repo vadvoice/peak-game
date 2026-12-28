@@ -2,7 +2,7 @@ import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import {
   playHostileDeathFall,
   playHostileHurtGrunt,
-  playHostileMeleeImpact,
+  playHostileBlock,
   playHostileSwingWhoosh,
   playHostileWindupTelegraph,
 } from '../audio/hostileSfx';
@@ -14,6 +14,7 @@ import {
   playDeath,
   playFighterWhoosh,
   playFootDirtWalk,
+  playFootSwamp,
   playHurt,
   playMiss,
   playPropBreak,
@@ -21,6 +22,8 @@ import {
   playWindupCue,
 } from '../audio/sfx';
 import { playHitBody, playHitWood, type HitTier } from '../audio/hitSfx';
+import { playDustCue, playLandCue } from '../audio/moveSfx';
+import { duck } from '../audio/duck';
 import type { FollowCamera } from '../camera/followCamera';
 import type { HitScreen } from '../rendering/hitScreen';
 import type { CombatEvent } from '../combat/events';
@@ -107,16 +110,19 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
   /** Every melee connect gets the body layer; the target type picks the material. */
   const strikeSound = (ev: StruckEvent, prop: boolean): void => {
     const tier = tierOf(ev);
+    const fromHero = ev.source === 'mainCharacter';
+    // The hero's heavy blows and kills dip music and ambience so they read over the crowd.
+    if (fromHero && !prop && (tier === 'heavy' || ev.kind === 'kill')) duck('combat');
     if (prop) {
-      playHitWood(tier);
+      playHitWood(tier, fromHero);
     } else if (ev.target.team === 'hostile' && ev.hostileArchetype) {
-      if (ev.blocked) playHostileMeleeImpact(ev.hostileArchetype, { blocked: true });
-      else playHitBody(ev.blow ?? 'blade', tier, true);
+      if (ev.blocked) playHostileBlock();
+      else playHitBody(ev.blow ?? 'blade', tier, true, fromHero);
       if (ev.kind === 'kill') playHostileDeathFall(ev.hostileArchetype);
       else if (!ev.blocked) playHostileHurtGrunt(ev.hostileArchetype);
     } else if (ev.role === 'archer') playArrowHit();
     else if (ev.role === 'mage') playBoltHit();
-    else playHitBody(ev.blow ?? 'blade', tier, false);
+    else playHitBody(ev.blow ?? 'blade', tier, false, fromHero);
   };
 
   const struck = (ev: StruckEvent): void => {
@@ -297,9 +303,11 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         case 'groundBurst':
           dust.burst(ev);
           combatJuice.groundBurst(ev, nearness(ev));
+          if (ev.force === 'slam') playDustCue();
           break;
         case 'land':
           follow.addTrauma(CONFIG.juice.traumaLand, 0, 1);
+          playLandCue(ev.impactSpeed ?? 0);
           break;
         case 'pivotTurn':
           playFootDirtWalk();
@@ -318,7 +326,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
             Math.hypot(ev.x - p.x, ev.z - p.z) < FOOT_SFX_RADIUS_M
           ) {
             footCooldown = FOOT_SFX_COOLDOWN_SEC;
-            playFootDirtWalk();
+            playFootSwamp(ev.seat ?? 0);
           }
           break;
         }

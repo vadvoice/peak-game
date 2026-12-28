@@ -1,0 +1,174 @@
+/**
+ * Combat sound mapping: every clip file, which material pool a blow or hostile action uses, and the
+ * level and pitch of each. Code names a pool or surface; only this file names clips or paths.
+ *
+ * `gain` is the mix level before the bus. `rate` multiplies the random pitch jitter (1 = unchanged).
+ * Body-hit gains per tier live in COMBAT_TUNING.juice.hitSfxGain.
+ */
+
+import type { ComboMoveId } from './CombatConfig';
+
+/** Clip id → public path. Each id is preloaded once and played by pool name. */
+export const SOUND_FILES = {
+  hit_blunt_01: '/audio/sfx/hit/hit_blunt_01.mp3',
+  hit_blunt_02: '/audio/sfx/hit/hit_blunt_02.mp3',
+  hit_blunt_03: '/audio/sfx/hit/hit_blunt_03.mp3',
+  hit_blade_flesh_01: '/audio/sfx/hit/hit_blade_flesh_01.mp3',
+  hit_blade_flesh_02: '/audio/sfx/hit/hit_blade_flesh_02.mp3',
+  hit_blade_armor_01: '/audio/sfx/hit/hit_blade_armor_01.mp3',
+  hit_blade_armor_02: '/audio/sfx/hit/hit_blade_armor_02.mp3',
+  hit_blade_armor_03: '/audio/sfx/hit/hit_blade_armor_03.mp3',
+  hit_wood_01: '/audio/sfx/hit/hit_wood_01.mp3',
+  hit_wood_02: '/audio/sfx/hit/hit_wood_02.mp3',
+  hit_wood_03: '/audio/sfx/hit/hit_wood_03.mp3',
+  hostile_block_01: '/audio/sfx/hostile/block_01.mp3',
+  hostile_block_02: '/audio/sfx/hostile/block_02.mp3',
+  hostile_hurt_grunt_01: '/audio/sfx/hostile/hurt_grunt_01.mp3',
+  hostile_hurt_grunt_02: '/audio/sfx/hostile/hurt_grunt_02.mp3',
+  hostile_death_fall_01: '/audio/sfx/hostile/death_fall_01.mp3',
+  hostile_death_fall_02: '/audio/sfx/hostile/death_fall_02.mp3',
+  hostile_alert_stub_01: '/audio/sfx/hostile/alert_stub_01.mp3',
+  move_hopakKick: '/audio/sfx/sfx_move_hopakKick.mp3',
+  move_hopakSweep: '/audio/sfx/sfx_move_hopakSweep.mp3',
+  move_spinKick: '/audio/sfx/sfx_move_spinKick.mp3',
+  move_butterflyKick: '/audio/sfx/sfx_move_butterflyKick.mp3',
+  move_launcher: '/audio/sfx/sfx_move_launcher.mp3',
+  move_airKick: '/audio/sfx/sfx_move_airKick.mp3',
+  move_airSpinKick: '/audio/sfx/sfx_move_airSpinKick.mp3',
+  move_airSlam: '/audio/sfx/sfx_move_airSlam.mp3',
+  move_vault: '/audio/sfx/sfx_move_vault.mp3',
+  move_saberSlice: '/audio/sfx/sfx_move_saberSlice.mp3',
+  move_saberSpin: '/audio/sfx/sfx_move_saberSpin.mp3',
+  move_saberChop: '/audio/sfx/sfx_move_saberChop.mp3',
+  move_axeSlice: '/audio/sfx/sfx_move_axeSlice.mp3',
+  move_axeSpin: '/audio/sfx/sfx_move_axeSpin.mp3',
+  move_axeChop: '/audio/sfx/sfx_move_axeChop.mp3',
+  land_heavy_01: '/audio/sfx/sfx_land_heavy_01.mp3',
+  dust_burst_01: '/audio/sfx/sfx_dust_burst_01.mp3',
+  flip_01: '/audio/sfx/sfx_flip_01.mp3',
+} as const;
+
+export type SoundClipId = keyof typeof SOUND_FILES;
+
+/** Hero combat move → its effort-and-swing cue (played on move start). Spirit moves have none. */
+export const MOVE_SFX: Partial<Record<ComboMoveId, SoundClipId>> = {
+  hopakKick: 'move_hopakKick',
+  hopakSweep: 'move_hopakSweep',
+  spinKick: 'move_spinKick',
+  butterflyKick: 'move_butterflyKick',
+  launcher: 'move_launcher',
+  airKick: 'move_airKick',
+  airSpinKick: 'move_airSpinKick',
+  airSlam: 'move_airSlam',
+  vault: 'move_vault',
+  saberSlice: 'move_saberSlice',
+  saberSpin: 'move_saberSpin',
+  saberChop: 'move_saberChop',
+  axeSlice: 'move_axeSlice',
+  axeSpin: 'move_axeSpin',
+  axeChop: 'move_axeChop',
+};
+
+/** Level of the move cue on the combat bus. */
+export const MOVE_SFX_GAIN = 0.32;
+
+/** Heavy landing after an air trick: gain scales with impact speed (m/s) between minScale and full. */
+export const LAND_SFX = { gain: 0.42, fullSpeed: 10, minScale: 0.4 } as const;
+/** Dust puff on a heavy touchdown (ground burst 'slam'). */
+export const DUST_SFX_GAIN = 0.3;
+/** Flip whoosh for moves with a 360 degree stunt (the cue plays on move start, alongside MOVE_SFX). */
+export const FLIP_SFX_GAIN = 0.3;
+export const FLIP_MOVES: readonly ComboMoveId[] = ['spinKick', 'butterflyKick', 'launcher', 'airSpinKick', 'airSlam', 'vault'];
+
+/** A set of interchangeable clips, picked without an immediate repeat. Names are SOUND_FILES keys or root sfx names (e.g. whoosh_a). */
+export type SoundPool = { clips: readonly string[]; gain: number; rate: number };
+
+/**
+ * Material a melee blow lands on. The hit layer picks one per connect: blow kind (blade or blunt)
+ * plus whether the target is armoured. Wood is used for props.
+ */
+export const HIT_SURFACES = {
+  blunt: { clips: ['hit_blunt_01', 'hit_blunt_02', 'hit_blunt_03'], gain: 1, rate: 1 },
+  bladeFlesh: { clips: ['hit_blade_flesh_01', 'hit_blade_flesh_02'], gain: 1, rate: 1 },
+  bladeArmor: { clips: ['hit_blade_armor_01', 'hit_blade_armor_02', 'hit_blade_armor_03'], gain: 1, rate: 1 },
+  wood: { clips: ['hit_wood_01', 'hit_wood_02', 'hit_wood_03'], gain: 0.8, rate: 1 },
+} as const satisfies Record<string, SoundPool>;
+
+export type HitSurfaceId = keyof typeof HIT_SURFACES;
+
+/** Crowd throttle: one body-hit sound per surface within this window. */
+export const HIT_CROWD_WINDOW_MS = 40;
+
+/** Hostile action sounds per archetype (every HostileArchetype has an entry). */
+export type HostileArchetypeSfx = {
+  whoosh: SoundPool;
+  windup: SoundPool;
+  hurt: SoundPool;
+  death: SoundPool;
+};
+
+const HOSTILE_HURT = ['hostile_hurt_grunt_01', 'hostile_hurt_grunt_02'] as const;
+const HOSTILE_DEATH = ['hostile_death_fall_01', 'hostile_death_fall_02'] as const;
+const WHOOSH_LIGHT = ['whoosh_a', 'whoosh_c'] as const;
+const WHOOSH_HEAVY = ['whoosh_b'] as const;
+
+export const HOSTILE_SFX = {
+  shieldGuard: {
+    whoosh: { clips: WHOOSH_LIGHT, gain: 0.3, rate: 1 },
+    windup: { clips: ['windup'], gain: 0.26, rate: 0.95 },
+    hurt: { clips: HOSTILE_HURT, gain: 0.32, rate: 0.96 },
+    death: { clips: HOSTILE_DEATH, gain: 0.4, rate: 0.94 },
+  },
+  lightRaider: {
+    whoosh: { clips: WHOOSH_LIGHT, gain: 0.3, rate: 1.12 },
+    windup: { clips: ['windup'], gain: 0.26, rate: 1.08 },
+    hurt: { clips: HOSTILE_HURT, gain: 0.32, rate: 1.1 },
+    death: { clips: HOSTILE_DEATH, gain: 0.4, rate: 1.05 },
+  },
+  twoHandBrute: {
+    whoosh: { clips: WHOOSH_HEAVY, gain: 0.34, rate: 0.88 },
+    windup: { clips: ['windup'], gain: 0.26, rate: 0.82 },
+    hurt: { clips: HOSTILE_HURT, gain: 0.38, rate: 0.96 },
+    death: { clips: HOSTILE_DEATH, gain: 0.44, rate: 0.94 },
+  },
+} as const satisfies Record<string, HostileArchetypeSfx>;
+
+/** A shield or guard blocked a blow. */
+export const HOSTILE_BLOCK: SoundPool = {
+  clips: ['hostile_block_01', 'hostile_block_02'],
+  gain: 0.36,
+  rate: 1,
+};
+
+/** Short call when a duty guard spots the party (peace → alert). Sent to the voice bus. */
+export const HOSTILE_ALERT: SoundPool = { clips: ['hostile_alert_stub_01'], gain: 0.28, rate: 0.98 };
+
+/**
+ * Bus mix: base gains, per-bus voice caps, duck depths and the master limiter. Presentation only.
+ * Per-clip levels stay in sfx.ts / worldAudio.ts and the pool entries above.
+ */
+export const AUDIO_MIX = {
+  bus: {
+    master: 1,
+    sfx: 1,
+    combat: 1,
+    hostile: 1,
+    ambience: 0.45,
+    music: 0.35,
+    voice: 0.72,
+    ui: 0.52,
+  },
+  /** Concurrent one-shots per bus. A full bus drops new plays, except buses in `stealOnFull`. */
+  voiceCap: { sfx: 12, combat: 8, hostile: 8, voice: 12, ui: 12, ambience: 12 },
+  stealOnFull: ['combat'] as const,
+  /** Duck = music and ambience bus gain dips, then recovers. `music`/`ambience` are gain multipliers. */
+  duck: {
+    voice: { music: 0.35, ambience: 0.8, downSec: 0.08, holdSec: 0.6, upSec: 0.35 },
+    combat: { music: 0.6, ambience: 1, downSec: 0.04, holdSec: 0.3, upSec: 0.35 },
+  },
+  /** Master safety limiter (DynamicsCompressorNode). It only acts on peaks near full scale. */
+  limiter: { threshold: -6, knee: 0, ratio: 20, attackSec: 0.002, releaseSec: 0.15 },
+} as const;
+
+export type MixBusId = keyof typeof AUDIO_MIX.bus;
+export type DuckTrigger = keyof typeof AUDIO_MIX.duck;

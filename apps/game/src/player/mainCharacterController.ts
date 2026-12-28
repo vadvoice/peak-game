@@ -91,6 +91,7 @@ import {
   type WeaponBlade,
 } from '../units/weapon';
 import { applyWarmRim } from '../rendering/warmRim';
+import { playFlipCue, playMoveCue } from '../audio/moveSfx';
 
 type RestActivity = Extract<
   ActivityAnimName,
@@ -929,6 +930,8 @@ export async function createMainCharacter(
       const hopakU = combat.progress();
       if (hopak && combatTick.began) {
         combatSystem.beginSwing();
+        playMoveCue(combatTick.began);
+        playFlipCue(combatTick.began);
         swingHit = false;
         swingMissed = false;
         const vaulting = hopak.state === 'VAULT';
@@ -990,7 +993,8 @@ export async function createMainCharacter(
       }
       if (hopak && combatTick.strikeBegan && !isBerserk(berserkState)) {
         // Strike start: whoosh for every string; heavy blows stomp when grounded.
-        events.push({ kind: 'swing', source: 'mainCharacter', role: 'hero' });
+        // The double-Shift vault has its own move cue; a generic swing whoosh on top would stack swings.
+        if (hopak.state !== 'VAULT') events.push({ kind: 'swing', source: 'mainCharacter', role: 'hero' });
         if (controller.computedGrounded()) {
           // Heavy chops and the double-Shift vault kick full dust; other strings use the tuned power.
           const full = hopak.state === 'VAULT' || hopak.hit?.weight === 'heavy';

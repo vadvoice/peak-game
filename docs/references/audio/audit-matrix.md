@@ -6,8 +6,8 @@ Maps shipped files + `sfx.ts` play functions to [audio-world-strategy.md](../../
 | --- | --- | --- |
 | `whoosh_a/b/c` | `sfx.melee.whoosh` | Replace → Kenney RPG swings |
 | `impact_a/b/c` | `sfx.melee.impact` | Replace → Kenney Impact + RPG |
-| `hurt`, `hurt_b` | `sfx.melee.hurt` | Replace → Kenney VO + impacts |
-| `windup`, `windup_b` | `sfx.melee.windup` | Replace (drop anime) → Kenney |
+| `hurt` | `sfx.melee.hurt` | Replace → Kenney VO + impacts (`hurt_b` removed: byte-identical to `hit_blade_flesh_02`) |
+| `windup` | `sfx.melee.windup` | Replace (drop anime) → Kenney (`windup_b` removed: byte-identical to `whoosh_b`) |
 | `death` | death reaction | Replace (drop goblin) → Kenney fall/VO |
 | `victory` | `mus.victory` stinger | Replace → Kenney jingle or CC0 horn |
 | `horn_a/b` | `sfx.horn` | Re-audit / replace if weak |

@@ -22,6 +22,22 @@ export type {
   HitReaction,
   HitWeight,
 } from './CombatConfig';
+export {
+  AUDIO_MIX,
+  HIT_CROWD_WINDOW_MS,
+  HIT_SURFACES,
+  HOSTILE_ALERT,
+  HOSTILE_BLOCK,
+  HOSTILE_SFX,
+  DUST_SFX_GAIN,
+  FLIP_MOVES,
+  FLIP_SFX_GAIN,
+  LAND_SFX,
+  MOVE_SFX,
+  MOVE_SFX_GAIN,
+  SOUND_FILES,
+} from './AudioConfig';
+export type { DuckTrigger, HitSurfaceId, HostileArchetypeSfx, MixBusId, SoundClipId, SoundPool } from './AudioConfig';
 export { DEV_PORTS, DEV_PORT_RANGE } from './ports';
 export type { DevPortKey } from './ports';
 export { Layers } from './layers';

@@ -2,11 +2,10 @@
 
 import type { HubActivityKind } from '@peak/game-config';
 import { CONFIG } from '@peak/game-config';
-import { getAudioContext } from './context';
-import { duckMusicForSfx } from './music';
-import { playOnBus } from './voices';
+import { loadBuffer } from './buffers';
+import { duck } from './duck';
+import { pitch, playFromPool } from './sfx';
 
-const buffers = new Map<string, AudioBuffer>();
 let loadStarted = false;
 
 const POI_GAIN = 0.32;
@@ -30,31 +29,15 @@ const poiFiles: Array<[string, string]> = [
   ['vo_hire_05', '/audio/sfx/npc/vo_hire_05.mp3'],
 ];
 
-async function tryLoad(name: string, url: string): Promise<void> {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return;
-    const ac = getAudioContext();
-    const raw = await res.arrayBuffer();
-    buffers.set(name, await ac.decodeAudioData(raw.slice(0)));
-  } catch {
-    // soft-fail
-  }
-}
-
 export function preloadWorldAudio(): void {
   if (loadStarted) return;
   loadStarted = true;
-  for (const [name, url] of poiFiles) void tryLoad(name, url);
+  for (const [name, url] of poiFiles) void loadBuffer(name, url);
 }
 
+/** Picks one loaded variant per call, never the same one twice in a row (see playFromPool). */
 function playVoiceOneShot(names: string | string[], gain: number): void {
-  const list = Array.isArray(names) ? names : [names];
-  const name = list.find((n) => buffers.has(n));
-  if (!name) return;
-  const buf = buffers.get(name);
-  if (!buf) return;
-  playOnBus(buf, 'voice', gain);
+  playFromPool(Array.isArray(names) ? names : [names], { gain, playbackRate: pitch(), bus: 'voice' });
 }
 
 const poiCd = new Map<HubActivityKind, number>();
@@ -135,7 +118,7 @@ export function tickHireProximityVo(dt: number, hireTargetInRange: boolean): voi
   if (!hireTargetInRange || hireChatterCd > 0) return;
   if (Math.random() > 0.012) return;
   hireChatterCd = 14 + Math.random() * 10;
-  duckMusicForSfx();
+  duck('voice');
   playVoiceOneShot(
     ['vo_hire_01', 'vo_hire_02', 'vo_hire_03', 'vo_hire_04', 'vo_hire_05'],
     HIRE_VO_GAIN,

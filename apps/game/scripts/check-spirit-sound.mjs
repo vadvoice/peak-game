@@ -78,11 +78,16 @@ async function pollPhase(predicate, timeoutMs) {
 }
 
 /** Audio-node delta across an action, plus the sleep it needs to play out. */
+/** Runs the action, then polls until audio nodes appear or waitMs passes. A fixed sleep flaked when a slow frame applied the cue late. */
 async function step(label, action, waitMs) {
   const before = await nodes();
   await action();
-  await sleep(waitMs);
-  const after = await nodes();
+  const t0 = Date.now();
+  let after = await nodes();
+  while (Date.now() - t0 < waitMs && after.osc + after.src === before.osc + before.src) {
+    await sleep(50);
+    after = await nodes();
+  }
   const delta = (after.osc - before.osc) + (after.src - before.src);
   console.log(`step ${label}: +${delta} audio nodes (osc +${after.osc - before.osc}, src +${after.src - before.src})`);
   return { label, delta };

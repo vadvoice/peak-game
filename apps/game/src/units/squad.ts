@@ -572,6 +572,7 @@ export async function createSquad(
           y: p.y - feet,
           z: p.z,
           count: dust,
+          seat: ally.slotIndex + 1,
         });
       }
     }
