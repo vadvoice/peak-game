@@ -18,7 +18,7 @@ export function createDeathOverlay(parent: HTMLElement): DeathOverlay {
   title.textContent = 'THE HETMAN HAS FALLEN';
 
   const hint = document.createElement('div');
-  hint.className = 'death-hint';
+  hint.className = 'death-hint ui-parchment';
   hint.textContent = 'Press Space to rise';
 
   root.append(title, hint);

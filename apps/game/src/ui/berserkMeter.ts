@@ -32,7 +32,7 @@ export function createBerserkMeter(app: HTMLElement): BerserkMeter {
     flexDirection: 'column',
     alignItems: 'center',
     gap: '4px',
-    color: '#f3e6d0',
+    color: 'var(--ui-text)',
     textShadow: '0 1px 2px rgba(0, 0, 0, 0.65)',
     fontFamily: "'Arsenal SC', 'Georgia', serif",
   });
@@ -42,17 +42,17 @@ export function createBerserkMeter(app: HTMLElement): BerserkMeter {
     fontSize: '0.8rem',
     letterSpacing: '0.08em',
     whiteSpace: 'nowrap',
-    color: '#e8c56a',
+    color: 'var(--ui-gold-soft)',
   });
 
   const track = document.createElement('div');
   Object.assign(track.style, {
     position: 'relative',
     width: '100%',
-    height: '8px',
-    background: 'rgba(20, 8, 8, 0.6)',
-    border: '1px solid rgba(232, 197, 106, 0.5)',
-    borderRadius: '2px',
+    height: 'var(--size-bar-lg)',
+    background: 'var(--ui-well)',
+    border: 'var(--size-stroke) solid var(--ui-gold)',
+    borderRadius: 'var(--radius-pill)',
     overflow: 'hidden',
   });
 
@@ -63,6 +63,7 @@ export function createBerserkMeter(app: HTMLElement): BerserkMeter {
     top: '0',
     bottom: '0',
     width: '0%',
+    borderRadius: 'var(--radius-pill)',
     background: 'linear-gradient(90deg, #7a1420, #c8242e)',
   });
 
@@ -77,7 +78,7 @@ export function createBerserkMeter(app: HTMLElement): BerserkMeter {
     marginTop: '2px',
     fontSize: '0.8rem',
     letterSpacing: '0.08em',
-    color: '#f3e6d0',
+    color: 'var(--ui-text)',
   });
   const keycap = document.createElement('span');
   keycap.textContent = 'Q';
