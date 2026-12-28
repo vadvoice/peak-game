@@ -37,14 +37,12 @@
 ```text
 apps/game/
   package.json
-  index.html
+  strip.html
   vite.config.ts
   tsconfig.json
   public/
     favicon.svg
     apple-touch-icon.png
-    ui/title/campfire-hetman.webp
-    ui/title/og-volya.webp
   src/
     main.ts                 # boot renderer + loop
     config.ts               # speeds, camera clamps, physics constants

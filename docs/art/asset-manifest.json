@@ -183,9 +183,9 @@
     "notes": "Main-hero Barbarian body. Warm-earth recolor at runtime; procedural sash/plume removed. Kit: kaykit-adventurers-2.0-free. Scale: see packages/game-config/src/scale-table.json."
   },
   {
-    "id": "shipped-berserk-spirit",
-    "path": "apps/game/public/models/berserk/spirit.glb",
-    "role": "vfx-berserk-spirit",
+    "id": "shipped-revenge-spirit",
+    "path": "apps/game/public/models/revenge/spirit.glb",
+    "role": "vfx-revenge-spirit",
     "source": {
       "kind": "ai_generated_cleaned",
       "name": "Meshy image-to-3D warrior, rigged in Mixamo; clips are Mixamo takes (Standing Taunt Battlecry, Standing Melee Combo Attack Ver. 2, Standing Melee Attack Horizontal, Standing Idle) baked by apps/game/scripts/spirit/mixamo_clips.py and exported by mixamo_export.py",
@@ -194,21 +194,21 @@
     },
     "license": "Meshy account terms; Mixamo / Adobe terms (not CC0)",
     "ai_generated": true,
-    "notes": "Berserk spirit, full body at COMBAT_TUNING.berserkSpirit.heightMul times human height. One skinned mesh, 6,648 tris, one material, kozak_blade parented to the right hand. Clips: taunt, swingCombo, swingHorizontal, idle (loop), walk (loop), walkBack (loop) (Mixamo takes, absolute orientation copy). Contact frames in spirit.json. Runtime: feel/berserkSpirit.ts; shared presentation feel/berserkFx.ts. Host playtest pending."
+    "notes": "Revenge spirit, full body at COMBAT_TUNING.revengeSpirit.heightMul times human height. One skinned mesh, 6,648 tris, one material, kozak_blade parented to the right hand. Clips: taunt, swingCombo, swingHorizontal, idle (loop), walk (loop), walkBack (loop) (Mixamo takes, absolute orientation copy). Contact frames in spirit.json. Runtime: feel/revengeSpirit.ts; shared presentation feel/revengeFx.ts. Host playtest pending."
   },
   {
-    "id": "shipped-berserk-hero-mixamo-clips",
-    "path": "apps/game/public/models/animations/berserk-mixamo.glb",
-    "role": "anim-berserk-hero",
+    "id": "shipped-revenge-hero-mixamo-clips",
+    "path": "apps/game/public/models/animations/revenge-mixamo.glb",
+    "role": "anim-revenge-hero",
     "source": {
       "kind": "ai_generated_cleaned",
-      "name": "Mixamo takes (Standing Taunt Battlecry, Standing Melee Combo Attack Ver. 2, Standing Melee Attack Horizontal) retargeted to the Rig_Medium hero skeleton by apps/game/scripts/mixamo/retarget_hero.py; sidecar berserk-mixamo.json",
+      "name": "Mixamo takes (Standing Taunt Battlecry, Standing Melee Combo Attack Ver. 2, Standing Melee Attack Horizontal) retargeted to the Rig_Medium hero skeleton by apps/game/scripts/mixamo/retarget_hero.py; sidecar revenge-mixamo.json",
       "url": "https://www.mixamo.com",
       "author": "Mixamo (animation); retarget by the project"
     },
     "license": "Mixamo / Adobe terms (not CC0)",
     "ai_generated": false,
-    "notes": "Armature-only GLB, three hero clips: BerserkTaunt, BerserkComboAttack, BerserkHorizontalAttack. Structural proportion gap vs Mixamo (hero is short-legged); hand-to-chest error about 8-10 cm, absolute error larger. Contact frames in berserk-mixamo.json. Host playtest pending."
+    "notes": "Armature-only GLB, three hero clips: BerserkTaunt, BerserkComboAttack, BerserkHorizontalAttack. Structural proportion gap vs Mixamo (hero is short-legged); hand-to-chest error about 8-10 cm, absolute error larger. Contact frames in revenge-mixamo.json. Host playtest pending."
   },
   {
     "id": "shipped-ally-knight",
@@ -838,7 +838,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/ORM for Stall_*."
+    "notes": "Shared with Normal/ORM for Stall_*. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-props-trim-props-atlas",
@@ -852,7 +852,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/ORM for FarmCrate_Apple / Barrel_Apples."
+    "notes": "Shared with Normal/ORM for FarmCrate_Apple / Barrel_Apples. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-fence-wood-straight",
@@ -1356,7 +1356,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/ORM + metal trim set for Barrel/Crate."
+    "notes": "Shared with Normal/ORM + metal trim set for Barrel/Crate. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-props-wood-trim-atlas",
@@ -1370,7 +1370,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/Roughness for Prop_Wagon."
+    "notes": "Shared with Normal/Roughness for Prop_Wagon. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-sfx-whoosh_a",
@@ -1429,20 +1429,6 @@
     "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
   },
   {
-    "id": "shipped-sfx-hurt",
-    "path": "apps/game/public/audio/sfx/hurt.mp3",
-    "role": "sfx",
-    "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactSoft_medium_000.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
-    },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
-  },
-  {
     "id": "shipped-sfx-windup",
     "path": "apps/game/public/audio/sfx/windup.mp3",
     "role": "sfx",
@@ -1455,20 +1441,6 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Sword swing / windup air layer (windup); replaces the Kenney knife slice that sounded like sharpening. Finished to a common level."
-  },
-  {
-    "id": "shipped-sfx-death",
-    "path": "apps/game/public/audio/sfx/death.mp3",
-    "role": "sfx",
-    "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactSoft_heavy_003.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
-    },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "HQ MP3 preview used as Stage 2c combat placeholder."
   },
   {
     "id": "shipped-sfx-victory",
@@ -1790,7 +1762,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/ORM for Sword_Bronze / Axe_Bronze."
+    "notes": "Shared with Normal/ORM for Sword_Bronze / Axe_Bronze. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-sfx-whoosh_c",
@@ -2022,13 +1994,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Impact Sounds: impactPunch_medium_000 + Freesound CC0 #464495 (kaygrum)",
-      "url": "https://kenney.nl/assets/rpg-audio",
-      "author": "Kenney (kenney.nl); Freesound CC0 authors as listed"
+      "name": "Freesound #59999 (whoosh) + Kenney Impact Sounds: impactPunch_medium_000",
+      "url": "https://freesound.org/s/59999/",
+      "author": "Freesound CC0 (public domain); Kenney (kenney.nl)"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Hero combat move cue for hopakKick: real recordings layered, no shout (body and texture only). Played on move start via playMoveCue(); mapped in MOVE_SFX."
+    "notes": "Hopak kick: whoosh (Freesound #59999) with a light punch; no heavy soft thud body. Built in scripts/bake-audio-from-refs.sh."
   },
   {
     "id": "shipped-sfx-move_hopakSweep",
@@ -2134,13 +2106,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Freesound CC0 #60024 (qubodup, swosh swinging sword 37) + Kenney Impact Sounds: impactSoft_heavy_003 + Kenney RPG Audio: clothBelt2",
-      "url": "https://freesound.org",
-      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+      "name": "Freesound #60024 (whoosh, qubodup)",
+      "url": "https://freesound.org/s/60024/",
+      "author": "qubodup (Freesound CC0)"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Double-shift air throw: a fast swoosh, a strong push and cloth, finished to -3 dBFS. No shout. Played on move start via playMoveCue()."
+    "notes": "Double-Shift vault: clean whoosh only (thud and cloth ending removed). Built in scripts/bake-audio-from-refs.sh."
   },
   {
     "id": "shipped-sfx-land_heavy_01",
@@ -3512,7 +3484,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/ORM for destruction wall pieces."
+    "notes": "Shared with Normal/ORM for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-plaster-normal",
@@ -3526,7 +3498,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with BaseColor/ORM for destruction wall pieces."
+    "notes": "Shared with BaseColor/ORM for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-plaster-orm",
@@ -3540,7 +3512,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-rocktrim-basecolor",
@@ -3554,7 +3526,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/ORM for destruction wall pieces."
+    "notes": "Shared with Normal/ORM for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-rocktrim-normal",
@@ -3568,7 +3540,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with BaseColor/ORM for destruction wall pieces."
+    "notes": "Shared with BaseColor/ORM for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-rocktrim-orm",
@@ -3582,7 +3554,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-unevenbrick-basecolor",
@@ -3596,7 +3568,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/Roughness for destruction wall pieces."
+    "notes": "Shared with Normal/Roughness for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-unevenbrick-normal",
@@ -3610,7 +3582,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with BaseColor/Roughness for destruction wall pieces."
+    "notes": "Shared with BaseColor/Roughness for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-unevenbrick-roughness",
@@ -3624,7 +3596,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-woodtrim-basecolor",
@@ -3638,7 +3610,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with Normal/Roughness for destruction wall pieces."
+    "notes": "Shared with Normal/Roughness for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-woodtrim-normal",
@@ -3652,7 +3624,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with BaseColor/Roughness for destruction wall pieces."
+    "notes": "Shared with BaseColor/Roughness for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-atlas-woodtrim-roughness",
@@ -3666,7 +3638,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Shared with BaseColor/Normal for destruction wall pieces."
+    "notes": "Shared with BaseColor/Normal for destruction wall pieces. Downscaled 2048px to 1024px in the asset minify pass."
   },
   {
     "id": "shipped-wall-door-frame-flat-wood-dark",
@@ -3870,13 +3842,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Impact — impactPlate_heavy_000.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney"
+      "name": "Freesound #741173 (Big Explosion, qubodup) + Synthesised sub and crack (ffmpeg) + Kenney Impact Sounds: impactPlate_heavy_000",
+      "url": "https://freesound.org/s/741173/",
+      "author": "Freesound CC0 (public domain); qubodup; Kenney (kenney.nl)"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Cannon boom: pitched x0.6 at play. Source file: impactPlate_heavy_000.ogg."
+    "notes": "Cannon shot: gunpowder blast with a white-noise crack, a sub boom, a Freesound explosion body (#741173) and an iron plate ring. Played via playCannonEvent at near full speed."
   },
   {
     "id": "shipped-sfx-cannon_boom_02",
@@ -3884,13 +3856,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Impact — impactPlate_heavy_001.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney"
+      "name": "Freesound #741173 (Big Explosion, qubodup) + Synthesised sub and crack (ffmpeg) + Kenney Impact Sounds: impactPlate_heavy_001",
+      "url": "https://freesound.org/s/741173/",
+      "author": "Freesound CC0 (public domain); qubodup; Kenney (kenney.nl)"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Cannon boom: pitched x0.6 at play. Source file: impactPlate_heavy_001.ogg."
+    "notes": "Cannon shot, second variant: same gunpowder blast on a lower sub and the second plate ring."
   },
   {
     "id": "shipped-sfx-cannon_load_thud_01",
@@ -3898,13 +3870,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Impact — impactSoft_heavy_000.ogg",
+      "name": "Kenney Impact Sounds: impactSoft_heavy_001 + Kenney RPG Audio: clothBelt2",
       "url": "https://kenney.nl/assets/impact-sounds",
       "author": "Kenney"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Ball seated thud. Source file: impactSoft_heavy_000.ogg."
+    "notes": "Cannon load: heavy shot set down under a belt rub, redone. Played on the cannon loaded event."
   },
   {
     "id": "shipped-sfx-cannon_ram_01",
@@ -3912,13 +3884,13 @@
     "role": "sfx",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Impact — impactPlank_medium_000.ogg",
+      "name": "Kenney Impact Sounds: impactPlate_heavy_002 + Kenney RPG Audio: clothBelt",
       "url": "https://kenney.nl/assets/impact-sounds",
       "author": "Kenney"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Ramrod wood knock. Source file: impactPlank_medium_000.ogg."
+    "notes": "Cannon ram, redone: plate knock with a short cloth drag. Played on the cannon ram event via cannonAudio RAM pool."
   },
   {
     "id": "shipped-sfx-cannon_pickup_clack_01",
@@ -4355,6 +4327,48 @@
     "notes": "sfx.hostile.alert_stub — normalized preview; passes vibe gate §6."
   },
   {
+    "id": "shipped-sfx-hostile-battle_cry_01",
+    "path": "apps/game/public/audio/sfx/hostile/battle_cry_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #521830 — Middle Ages War Cry (joelcarrsound)",
+      "url": "https://freesound.org/s/521830/",
+      "author": "joelcarrsound"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.battle_cry — normalized; played on some enemy swings via playHostileBattleCry()."
+  },
+  {
+    "id": "shipped-sfx-hostile-battle_cry_02",
+    "path": "apps/game/public/audio/sfx/hostile/battle_cry_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #521832 — Middle Ages War Cry 2 (joelcarrsound)",
+      "url": "https://freesound.org/s/521832/",
+      "author": "joelcarrsound"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.battle_cry — normalized; played on some enemy swings via playHostileBattleCry()."
+  },
+  {
+    "id": "shipped-sfx-hostile-battle_cry_03",
+    "path": "apps/game/public/audio/sfx/hostile/battle_cry_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #621336 — Male Yelling out a War Cry 6 - WITHOUT reverb (WelvynZPorterSamples), cut to 2.2 s",
+      "url": "https://freesound.org/s/621336/",
+      "author": "WelvynZPorterSamples"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "sfx.hostile.battle_cry — normalized; played on some enemy swings via playHostileBattleCry()."
+  },
+  {
     "id": "shipped-sfx-hostile-hurt_grunt_01",
     "path": "apps/game/public/audio/sfx/hostile/hurt_grunt_01.mp3",
     "role": "sfx",
@@ -4409,5 +4423,229 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "sfx.npc.village_murmur — normalized preview; passes vibe gate §6."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_jump_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio: cloth1 + Kenney Impact Sounds: impactSoft_medium_000",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hero jump take-off: cloth lift and a soft foot plant, layered, no shout. Played on the jump event via playJumpCue(); level in JUMP_SFX."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_jump_double_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio: cloth4 + Kenney Impact Sounds: impactGeneric_light_002",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hero double-jump take-off: lighter cloth push with a light body layer. Played via playJumpCue(true); level in JUMP_SFX."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_hero_hurt_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds: impactSoft_medium_003 + Kenney RPG Audio: cloth2",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hero hurt reaction: soft body thump with cloth, layered. Played via playHurt() on mainCharacterHurt."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_hero_hurt_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds: impactSoft_medium_003 + Kenney RPG Audio: clothBelt",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Second hero hurt variant (belt cloth layer), no-repeat pool with _01."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_hero_death_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds: impactSoft_heavy_002 + Kenney RPG Audio: clothBelt2",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Hero down: heavy soft fall with cloth. Played via playDeath() on mainCharacterDown."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_keg_blast_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Synthesised (ffmpeg sine sweep + pink noise) + Kenney Impact Sounds: impactWood_heavy_000 + Freesound #520145 (Wooden-Barrel One-Hit 6, cwmcnutt) + Freesound #855896 (Blow Up Sound, qubodup)",
+      "url": "https://freesound.org/s/520145/",
+      "author": "cwmcnutt, qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Explosive keg blast: low boom, wooden barrel clatter 90 ms later, blast shock layer and wood debris; compressed for more weight. Played via playKegBlast() at gain 1."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_cannon_carry_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio: metalPot3 + clothBelt2",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Cannonball pickup: iron clang under a cloth belt rub. Played on the cannon pickup event via cannonAudio CARRY pool."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_tree_shake_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound #540278 (tree shake, zepurple) + Freesound #728851 (dry leaves moving, TomaszBuga)",
+      "url": "https://freesound.org/s/540278/",
+      "author": "zepurple, TomaszBuga (Freesound CC0)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Oak shake on a non-felling blow: wood strike with dry leaves rustling. Played via playTreeShake() from fellTree onShake."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_tree_shake_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds: impactWood_medium_003 + Freesound #538152 (Game Rustle Leaves, Fupicat)",
+      "url": "https://freesound.org/s/538152/",
+      "author": "Kenney (kenney.nl); Fupicat (Freesound CC0)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Second oak shake variant: wood strike with leaves rustling, no-repeat pool with _01."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_windup_saber_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio: drawKnife2 + Freesound CC0 #59999",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Saber windup: blade draw rasp with a swish, layered. Played on move start via playMoveWindupCue() for saber moves."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_windup_saber_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio: drawKnife3 + Freesound CC0 #59992",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Second saber windup variant, no-repeat pool with _01."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_windup_axe_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio: clothBelt + creak2",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Axe windup: cloth drag with a wood creak. Played on move start for axe moves."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/sfx_windup_axe_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio: cloth3 + creak3",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Second axe windup variant, no-repeat pool with _01."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/hostile/windup_guard_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds: impactPlate_medium_002 + Kenney RPG Audio: clothBelt",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shield guard windup: plate knock with a cloth drag. Played via playHostileWindupTelegraph() for shieldGuard."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/hostile/windup_raider_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney RPG Audio: cloth4 + Kenney Impact Sounds: impactGeneric_light_004",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Light raider windup: quick cloth and light grit. Played for lightRaider."
+  },
+  {
+    "id": "shipped-sfx-flip_01",
+    "path": "apps/game/public/audio/sfx/hostile/windup_brute_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Impact Sounds: impactSoft_heavy_004 + Kenney RPG Audio: clothBelt2",
+      "url": "https://freesound.org",
+      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Two-hand brute windup: heavy soft thud with a cloth layer. Played for twoHandBrute."
   }
 ]
