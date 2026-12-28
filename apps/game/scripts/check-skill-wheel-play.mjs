@@ -4,8 +4,8 @@
  * hold Tab, flick to a slice, release, then trace the constellation with the mouse.
  *   1. horn: full trace -> activation 'horn'
  *   2. beacon: no trace -> MISSED, no activation
- *   3. berserk: fill the meter, full trace -> activation 'berserk'
- * Needs window.__labSkillWheel.activations() and window.__labBerserk.fill() (lab DEV hooks).
+ *   3. revenge: fill the meter, full trace -> activation 'revenge'
+ * Needs window.__labSkillWheel.activations() and window.__labRevenge.ready() (lab DEV hooks).
  * Last line: SKILL-WHEEL-PLAY ok | FAIL. Screenshots: /tmp/skill-wheel-shots/.
  * Usage: node scripts/check-skill-wheel-play.mjs
  */
@@ -86,8 +86,21 @@ const sliceDir = (i) => {
 const activations = () => evalJs('window.__labSkillWheel.activations()');
 const wheelDisplay = () => evalJs('document.getElementById("skill-wheel")?.style.display ?? "missing"');
 
+/** Wait (bounded) until the wheel reaches a phase. Frames here are slow, so a release lands a frame later. */
+async function waitPhase(want, timeoutMs = 1500) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if ((await evalJs('window.__labSkillWheel.phase()')) === want) return true;
+    await sleep(30);
+  }
+  return false;
+}
+
 async function traceSkill(id) {
-  for (const [x, y] of nodePx(id)) await glide(x, y, 8);
+  const t0 = Date.now();
+  for (const [x, y] of nodePx(id)) await glide(x, y, 2);
+  const phase = await evalJs('window.__labSkillWheel.phase()');
+  console.log(`trace ${id}: ${Date.now() - t0} ms, phase now ${phase}, activations ${JSON.stringify(await activations())}`);
 }
 
 async function main() {
@@ -124,6 +137,8 @@ async function main() {
     await sleep(100);
 
     // 1. Horn: hold, flick to the top slice, release, trace.
+    await glide(CX, CY, 4);
+    await sleep(150);
     await keyDown();
     await sleep(120);
     await glide(...sliceDir(0), 8);
@@ -131,8 +146,9 @@ async function main() {
     await shot('horn-selecting');
     const shown = await wheelDisplay();
     await keyUp();
-    await sleep(60);
+    await waitPhase('trace');
     await shot('horn-trace-start');
+    console.log(`phase before trace: ${await evalJs('window.__labSkillWheel.phase()')}`);
     await traceSkill('horn');
     await sleep(200);
     const hornDone = (await activations()).includes('horn');
@@ -140,30 +156,38 @@ async function main() {
 
     // 2. Beacon: select the lower-left slice, release, do nothing. Must miss.
     await sleep(400);
+    await glide(CX, CY, 4);
+    await sleep(150);
     await keyDown();
     await sleep(120);
     await glide(...sliceDir(2), 8);
     await keyUp();
     await sleep(100);
+    console.log(`beacon: phase after release ${await evalJs('window.__labSkillWheel.phase()')}`);
     await shot('beacon-untraced');
     await sleep(T.skills.beacon.traceSec * 1000 + 300);
     const beaconFired = (await activations()).includes('beacon');
     results.push(['beacon untraced misses', !beaconFired, `wheel display after timeout: ${await wheelDisplay()}`]);
 
-    // 3. Berserk: fill the meter, hold, select lower-right slice, release, trace the five nodes.
-    await evalJs('window.__labBerserk.fill()');
+    // 3. Revenge: fill the meter, hold, select lower-right slice, release, trace the five nodes.
+    await evalJs('window.__labRevenge.ready()');
     await sleep(300);
+    console.log(`revenge: phase before open ${await evalJs('window.__labSkillWheel.phase()')}`);
+    await glide(CX, CY, 4);
+    await sleep(150);
     await keyDown();
     await sleep(120);
     await glide(...sliceDir(1), 8);
     await sleep(120);
+    console.log(`revenge: phase while held ${await evalJs('window.__labSkillWheel.phase()')}`);
     await keyUp();
-    await sleep(60);
-    await traceSkill('berserk');
+    await waitPhase('trace');
+    console.log(`revenge: phase after release ${await evalJs('window.__labSkillWheel.phase()')}`);
+    await traceSkill('revenge');
     await sleep(300);
-    const berserkFired = (await activations()).includes('berserk');
-    results.push(['berserk full trace fires', berserkFired, '']);
-    await shot('berserk-after');
+    const revengeFired = (await activations()).includes('revenge');
+    results.push(['revenge full trace fires', revengeFired, '']);
+    await shot('revenge-after');
   } catch (err) {
     results.push(['run', false, err.message ?? String(err)]);
   } finally {

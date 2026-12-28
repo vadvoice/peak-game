@@ -9,7 +9,7 @@ export const SKILL_WHEEL_TUNING = {
   key: 'Tab',
   keyLabel: 'Tab',
   /** Slice order, clockwise from straight up. */
-  order: ['horn', 'berserk', 'beacon'] as const,
+  order: ['horn', 'revenge', 'beacon'] as const,
   wheel: {
     /** Inside this radius the cursor is over the hub: releasing cancels. */
     deadzonePx: 56,
@@ -27,17 +27,46 @@ export const SKILL_WHEEL_TUNING = {
     /** Spring that drives the gum stretch (stiffness, damping). */
     springK: 260,
     springDamp: 14,
-    /** Shake after a snap: peak offset and duration. */
-    shakePx: 6,
-    shakeSec: 0.28,
+    /** Snap flash: how long the ring on a just-reached node lasts. */
+    flashSec: 0.28,
+  },
+  /** Weight: the drawn cursor is a heavy spring that lags the real pointer (k stiffness, damp viscosity). */
+  weight: {
+    cursorK: 150,
+    cursorDamp: 13,
+  },
+  /** Viscosity: the gum's damping rises with stretch (1 + stretchThick at full stretch), so it drags like syrup. */
+  viscosity: {
+    stretchThick: 2,
+  },
+  /** Jelly: a snapped node is kicked outward and wobbles back on a damped spring. */
+  jelly: {
+    k: 420,
+    damp: 9,
+    kickPx: 90,
+  },
+  /** Opening: the wheel grows from 0 with a small overshoot (ease-out-back). */
+  open: {
+    sec: 0.22,
+  },
+  /** Miss: the constellation's nodes drop under gravity and shed embers. */
+  miss: {
+    sec: 0.7,
+    kickPx: 140,
+  },
+  /** Success: a ring blooms from the hub. */
+  bloom: {
+    sec: 0.5,
+    maxPx: 240,
   },
   /** Particle pool size and burst counts. The pool is preallocated; nothing is spawned per frame. */
   particles: {
-    max: 48,
-    snapBurst: 6,
-    activateBurst: 24,
+    max: 64,
+    snapBurst: 8,
+    activateBurst: 28,
     speedPx: 180,
     lifeSec: 0.5,
+    gravityPx: 620,
   },
   /** Constellation nodes in field units (-1..1). Shapes need not be exact; they must be memorable. */
   skills: {
@@ -50,8 +79,8 @@ export const SKILL_WHEEL_TUNING = {
         [0.8, -0.2],
       ],
     },
-    berserk: {
-      label: 'BERSERK',
+    revenge: {
+      label: 'REVENGE',
       traceSec: 2.6,
       nodes: [
         [-0.58, -0.07],

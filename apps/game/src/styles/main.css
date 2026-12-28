@@ -37,7 +37,7 @@
   --radius-pill: 999px;
 
   /* Measurement: bar heights and control sizes. */
-  --size-bar-lg: 18px;          /* HP, berserk and main meters */
+  --size-bar-lg: 18px;          /* HP, revenge and main meters */
   --size-bar-md: 14px;          /* title progress, co-op meters */
   --size-slot: 60px;            /* action bar medallion */
   --size-slot-sm: 52px;         /* small screens */
@@ -742,340 +742,6 @@ canvas {
   opacity: 0.85;
 }
 
-/* —— Title / start shell —— */
-#game-shell {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  pointer-events: auto;
-  transition: opacity 0.55s ease, visibility 0.55s ease;
-}
-
-#game-shell.is-playing {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.title-art {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  background-color: #1a120c;
-}
-
-/* Ken Burns plate — drift toward hearth (~50% 55% of frame; fire pocket lower-mid). */
-.title-art-plate {
-  position: absolute;
-  inset: -6%;
-  background-image: url('/ui/title/campfire-hetman.webp');
-  background-size: cover;
-  background-position: center 35%;
-  background-repeat: no-repeat;
-  transform-origin: var(--hearth-x, 50%) var(--hearth-y, 55%);
-  animation: titleWatchDrift 55s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-@keyframes titleWatchDrift {
-  from {
-    transform: scale(1) translate(0, 0);
-  }
-  to {
-    transform: scale(1.1) translate(-2%, 1.5%);
-  }
-}
-
-/* Campfire ember field — % from bindTitleArtAnchor (cover + image UV). */
-.title-hearth {
-  position: absolute;
-  z-index: 1;
-  left: var(--hearth-x, 50%);
-  top: var(--hearth-y, 55%);
-  width: var(--hearth-w, calc(6 * var(--space-6)));
-  height: var(--hearth-h, calc(var(--size-rail) + var(--space-1)));
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.title-hearth::before {
-  content: '';
-  position: absolute;
-  inset: 30% 20% 10%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 80%,
-    rgba(212, 132, 32, 0.22) 0%,
-    rgba(139, 30, 30, 0.08) 45%,
-    transparent 70%
-  );
-  animation: titleHearthGlow 6s ease-in-out infinite alternate;
-}
-
-@keyframes titleHearthGlow {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 0.75;
-  }
-}
-
-.title-ember {
-  display: block;
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 40% 35%,
-    var(--ui-gold-soft) 0%,
-    #d48420 55%,
-    #c44a18 100%
-  );
-  box-shadow: 0 0 var(--space-1h) var(--size-hairline) rgba(232, 197, 106, 0.65);
-  filter: blur(0.4px);
-  opacity: 0;
-  animation: titleEmberLift 3.6s ease-out infinite;
-}
-
-.title-ember:nth-child(1) {
-  left: 38%;
-  bottom: 18%;
-  width: var(--space-1h);
-  height: var(--space-1h);
-  animation-duration: 3.2s;
-  animation-delay: 0s;
-}
-
-.title-ember:nth-child(2) {
-  left: 52%;
-  bottom: 22%;
-  width: var(--space-1h);
-  height: var(--space-1h);
-  animation-duration: 4.1s;
-  animation-delay: 0.6s;
-}
-
-.title-ember:nth-child(3) {
-  left: 44%;
-  bottom: 14%;
-  width: var(--space-1);
-  height: var(--space-1);
-  animation-duration: 2.8s;
-  animation-delay: 1.1s;
-}
-
-.title-ember:nth-child(4) {
-  left: 58%;
-  bottom: 16%;
-  width: var(--space-1h);
-  height: var(--space-1h);
-  animation-duration: 3.9s;
-  animation-delay: 0.3s;
-}
-
-.title-ember:nth-child(5) {
-  left: 48%;
-  bottom: 20%;
-  width: var(--space-1);
-  height: var(--space-1);
-  animation-duration: 4.5s;
-  animation-delay: 1.8s;
-}
-
-.title-ember:nth-child(6) {
-  left: 35%;
-  bottom: 12%;
-  width: var(--space-1h);
-  height: var(--space-1h);
-  animation-duration: 3.4s;
-  animation-delay: 2.2s;
-}
-
-.title-ember:nth-child(7) {
-  left: 62%;
-  bottom: 20%;
-  width: var(--space-1);
-  height: var(--space-1);
-  animation-duration: 2.6s;
-  animation-delay: 0.9s;
-}
-
-@keyframes titleEmberLift {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.6);
-  }
-  12% {
-    opacity: 0.85;
-  }
-  70% {
-    opacity: 0.35;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--space-2h), calc(-1 * (var(--size-rail) - var(--space-1h)))) scale(0.25);
-  }
-}
-
-.title-ember:nth-child(odd) {
-  animation-name: titleEmberLiftWobble;
-}
-
-@keyframes titleEmberLiftWobble {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.6);
-  }
-  12% {
-    opacity: 0.8;
-  }
-  70% {
-    opacity: 0.3;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-1 * var(--space-3)), calc(-1 * (var(--size-rail) - var(--space-2h) - var(--size-hairline)))) scale(0.2);
-  }
-}
-
-.title-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(
-    180deg,
-    rgba(18, 10, 6, 0.25) 0%,
-    rgba(18, 10, 6, 0.35) 40%,
-    rgba(12, 6, 4, 0.88) 78%,
-    rgba(10, 5, 3, 0.96) 100%
-  );
-  -webkit-mask-image: radial-gradient(
-    ellipse var(--title-fire-rx, 14%) var(--title-fire-ry, 10%) at
-      var(--title-fire-x, 46%) var(--title-fire-y, 54%),
-    transparent 0%,
-    rgba(0, 0, 0, 0.55) 55%,
-    #000 100%
-  );
-  mask-image: radial-gradient(
-    ellipse var(--title-fire-rx, 14%) var(--title-fire-ry, 10%) at
-      var(--title-fire-x, 46%) var(--title-fire-y, 54%),
-    transparent 0%,
-    rgba(0, 0, 0, 0.55) 55%,
-    #000 100%
-  );
-}
-
-.title-panel {
-  position: relative;
-  z-index: 3;
-  width: min(calc(4 * var(--size-rail) - var(--space-4)), calc(100% - var(--space-6) - var(--space-2)));
-  margin-bottom: max(calc(var(--space-6) + var(--space-2)), env(safe-area-inset-bottom));
-  padding: 0 var(--space-2) var(--space-1);
-  text-align: center;
-  color: var(--ui-text);
-}
-
-.title-brand {
-  margin: 0 0 var(--space-1h);
-  font-family: 'Monomakh', 'Times New Roman', serif;
-  font-size: clamp(calc(var(--space-6) + var(--space-2)), 8vw, calc(2 * var(--space-6)));
-  font-weight: 400;
-  letter-spacing: 0.12em;
-  color: var(--ui-text);
-  text-shadow: 0 var(--space-half) var(--space-3) rgba(0, 0, 0, 0.75);
-}
-
-.title-tagline {
-  margin: 0 0 var(--space-5h);
-  font-family: 'Arsenal SC', 'Georgia', serif;
-  font-size: clamp(var(--font-md), 2.4vw, var(--font-lg));
-  letter-spacing: 0.04em;
-  color: rgba(243, 230, 208, 0.88);
-  text-shadow: 0 var(--size-hairline) var(--space-1) rgba(0, 0, 0, 0.7);
-}
-
-.title-play {
-  display: inline-block;
-  min-width: calc(var(--size-rail) + var(--space-6) + var(--space-1));
-  padding: var(--space-3) var(--space-6);
-  border: var(--size-hairline) solid var(--ui-gold);
-  background: linear-gradient(180deg, var(--ui-ribbon-purple) 0%, var(--ui-ink) 100%);
-  color: var(--ui-text);
-  font-family: 'Arsenal SC', 'Georgia', serif;
-  font-size: var(--font-lg);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  text-shadow: 0 var(--size-hairline) var(--space-half) rgba(0, 0, 0, 0.55);
-  transition:
-    transform 0.12s ease,
-    border-color 0.12s ease,
-    opacity 0.12s ease;
-}
-
-.title-play:hover:not(:disabled),
-.title-play:focus-visible:not(:disabled) {
-  border-color: var(--ui-accent);
-  outline: none;
-  transform: translateY(calc(-1 * var(--size-hairline)));
-}
-
-.title-play:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.title-status {
-  margin: var(--space-4) 0 var(--space-2);
-  font-family: 'Arsenal SC', 'Georgia', serif;
-  font-size: var(--font-sm);
-  letter-spacing: 0.03em;
-  color: rgba(232, 197, 106, 0.9);
-  text-shadow: 0 var(--size-hairline) var(--size-stroke-heavy) rgba(0, 0, 0, 0.65);
-  min-height: var(--space-4);
-}
-
-.title-progress-track {
-  height: var(--size-bar-md);
-  background: var(--ui-well);
-  border: var(--size-hairline) solid var(--ui-gold);
-  box-shadow: inset 0 0 0 var(--size-hairline) var(--ui-ink);
-  overflow: hidden;
-}
-
-.title-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, var(--ui-bronze), var(--ui-gold));
-  transition: width 0.2s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #game-shell,
-  .title-play,
-  .title-progress-fill {
-    transition: none;
-  }
-
-  .title-art-plate {
-    animation: none;
-    transform: none;
-  }
-
-  .title-hearth::before {
-    animation: none;
-    opacity: 0;
-  }
-
-  .title-ember {
-    animation: none;
-    opacity: 0;
-  }
-}
 
 .lab-chrome {
   position: fixed;
@@ -1120,4 +786,54 @@ canvas {
   font-family: ui-monospace, monospace;
   color: var(--ui-accent);
   user-select: all;
+}
+
+/* —— Arrival from a memory dive (strip opened from a distress signal) —— */
+body.from-memory canvas {
+  animation: fromMemory 1.6s ease-out both;
+}
+@keyframes fromMemory {
+  from {
+    filter: blur(10px) saturate(0.3) brightness(1.8);
+    opacity: 0.2;
+  }
+  to {
+    filter: none;
+    opacity: 1;
+  }
+}
+
+/* —— Boot loader (strip) —— */
+#boot-loader {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(420px, 80vw);
+  text-align: center;
+  font-family: 'Arsenal SC', system-ui, sans-serif;
+  color: var(--ui-text);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  transition: opacity 0.5s ease;
+}
+#boot-loader.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+.boot-status {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-md);
+}
+.boot-track {
+  height: var(--size-bar-md);
+  border-radius: var(--space-1h);
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.boot-fill {
+  height: 100%;
+  width: 0;
+  background: var(--ui-primary-deep);
+  transition: width 0.25s ease;
 }

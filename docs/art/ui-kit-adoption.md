@@ -34,7 +34,7 @@ Text rules: primary text on dark is parchment (`--ui-text`). Gold is for emphasi
 | Ribbon banner (purple / green) | Order toast (purple), death title (purple), help toast (green) | Built in CSS as clipped swallow-tails, with an original diamond-and-rule ornament (`--ui-ornament`, inline SVG) |
 | Parchment scroll panel | `.ui-parchment` class; death hint card | Built in CSS; applied to the death hint only |
 | Gold progress bar | HP fill and title progress (gold) | Done |
-| Blue progress bar | Berserk meter | Text colours on tokens; bar still red |
+| Blue progress bar | Revenge meter | Text colours on tokens; bar still red |
 | Gold line-art icons | Action slot icons (`ui/icons.ts`) | Existing set; check style match |
 | Title wordmark | `.title-brand` (Monomakh) | Keep |
 
@@ -98,7 +98,7 @@ All values live in the `:root` block of `apps/game/src/styles/main.css`. Docs na
 - **Text:** `--ui-text`, `--ui-text-dim`; surfaces `--ui-parchment`, `--ui-parchment-shade`.
 - **Indents (spacing):** `--space-1` to `--space-6`, one 4px-based scale. New rules use these, not raw px.
 - **Radii:** `--radius-sm`, `--radius-md`, `--radius-pill` (bars and tags use pill).
-- **Measurement:** `--size-bar-lg` (HP, berserk), `--size-bar-md` (title progress), `--size-slot` and `--size-slot-sm` (action medallion), `--size-stroke` (gold trim).
+- **Measurement:** `--size-bar-lg` (HP, revenge), `--size-bar-md` (title progress), `--size-slot` and `--size-slot-sm` (action medallion), `--size-stroke` (gold trim).
 - **Type:** `--font-sm`, `--font-md`, `--font-lg`.
 - **Ribbon:** one recipe for the order toast, death title and help toast. Its tone is set by `--ribbon-top` and `--ribbon-bottom`; the help toast overrides them to green.
 

@@ -5,7 +5,7 @@ export type DevToolsSpec = {
   page: DevToolsPage;
   /** Page title, shown in the dialog header. */
   title: string;
-  hero: { reset: () => void; fillBerserk: () => void; heal: () => void };
+  hero: { reset: () => void; readyRevenge: () => void; heal: () => void };
   enemies?: { spawn: (archetype: HostileArchetypeId, count: number) => void; respawnAll: () => void; defeatAll: () => void };
   lighting: { toggleDayNight: () => void; applyLive: () => void; currentTod: () => string };
   view: {
@@ -34,7 +34,7 @@ const KEYS_COMMON: { keys: string; action: string }[] = [
   { keys: 'Shift+`', action: 'Debug animation chip' },
   { keys: 'N', action: 'Day / night' },
   { keys: '1 / 2 / 3', action: 'Squad orders' },
-  { keys: 'Hold Tab', action: 'Skill wheel: Horn, Berserk, Beacon (trace the shape)' },
+  { keys: 'Hold Tab', action: 'Skill wheel: Horn, Revenge, Beacon (trace the shape)' },
   { keys: 'F', action: 'Shove' },
   { keys: 'Enter', action: 'Respawn' },
   { keys: '?body=kozak', action: 'URL flag: swap hero model' },

@@ -2,25 +2,34 @@
  * Skill wheel: hold the key to open, flick to a slice, release to commit, then trace that
  * skill's constellation before its timer runs out. Runs inside the game loop: never pauses.
  * One overlay canvas, created on first use and hidden while idle. Design: docs/systems/skill-wheel.md.
+ *
+ * Feel (all tunables in SKILL_WHEEL_TUNING): the wheel grows in with an overshoot; the drawn cursor is a
+ * heavy spring behind the real pointer; a snapped node is kicked and wobbles back (jelly); sparks fall
+ * under gravity; a complete trace blooms a ring; a miss drops the constellation and sheds embers.
+ * The logic (snap, timer, clamp) always uses the real cursor, so the weight is visual only.
  */
 
 import { SKILL_WHEEL_TUNING as T, type SkillWheelId } from '@peak/game-config';
 import type { InputActions } from '../input/actions';
+import { createWheelGlow } from './skillWheelGlow';
 import {
   clampRadius,
   createGum,
   createSparkPool,
+  easeOutBack,
   gumTarget,
   sliceAngle,
   sliceIndexAt,
   stepGum,
-  withinSnap,
+  segmentNear,
   type Gum,
 } from './skillWheelMath';
 
 export type SkillWheel = {
   /** Call once per frame with the frame dt (s). Reads input, advances the wheel, draws the overlay. */
   update: (dt: number) => void;
+  /** Current phase, for DEV read-outs and scripts. */
+  phase: () => Phase;
   dispose: () => void;
 };
 
@@ -30,7 +39,7 @@ type WheelInput = Pick<
 >;
 
 type Pt = { x: number; y: number };
-type Phase = 'idle' | 'select' | 'trace';
+export type Phase = 'idle' | 'select' | 'trace';
 
 const TAU = Math.PI * 2;
 const GOLD = '#e7be6f';
@@ -41,6 +50,18 @@ const TEAL = '#3fa98a';
 const TEAL_DEEP = '#1d4640';
 const FONT = "'Arsenal SC', Georgia, serif";
 const FONT_PX = 15;
+/** Springs are stepped in fixed sub-steps: stiff springs go unstable at large dt. */
+const SUB_DT = 1 / 120;
+
+/** Step a spring toward (tx, ty) in fixed sub-steps, so a long frame cannot blow it up. */
+function springStep(g: Gum, tx: number, ty: number, dt: number, k: number, damp: number): void {
+  let left = dt;
+  while (left > 1e-9) {
+    const h = Math.min(SUB_DT, left);
+    stepGum(g, tx, ty, h, k, damp);
+    left -= h;
+  }
+}
 
 export function createSkillWheel(opts: {
   parent: HTMLElement;
@@ -70,8 +91,12 @@ export function createSkillWheel(opts: {
   if (!ctx) throw new Error('skill wheel: 2d canvas unavailable');
 
   const sparks = createSparkPool(T.particles.max);
+  // Sparks are drawn by three.js (additive points) on their own overlay canvas.
+  const glow = createWheelGlow(opts.parent, T.particles.max);
   const tmp: Pt = { x: 0, y: 0 };
   const gum: Gum = createGum();
+  /** Drawn cursor: absolute position, springs toward the real cursor (weight). */
+  const lag: Gum = createGum();
 
   let phase: Phase = 'idle';
   let vw = 0;
@@ -84,13 +109,20 @@ export function createSkillWheel(opts: {
   let hover = -1;
   let skill: SkillWheelId | null = null;
   let nodes: Pt[] = [];
+  /** Per-node jelly springs (offsets from rest). Index matches nodes. */
+  let jelly: Gum[] = [];
+  /** Miss: the dropped constellation, one spring-less falling body per node. */
+  let falls: Gum[] = [];
   let next = 0;
   let timeLeft = 0;
   let flashIdx = -1;
-  let shakeT = 0;
+  let flashT = 0;
+  let fallT = 0;
+  let bloomT = 0;
   let bannerT = 0;
   let bannerText = '';
   let bannerColor = PARCH;
+  let openT = 1;
   let time = 0;
   let visible = false;
 
@@ -102,6 +134,7 @@ export function createSkillWheel(opts: {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
+    glow.resize(vw, vh, dpr);
   };
 
   const setBusy = (busy: boolean): void => input.setSkillWheelBusy(busy);
@@ -115,7 +148,11 @@ export function createSkillWheel(opts: {
     cy = onScreen ? Math.min(vh, Math.max(0, p.y)) : vh / 2;
     cursorX = cx;
     cursorY = cy;
+    lag.ox = cx;
+    lag.oy = cy;
+    lag.vx = lag.vy = 0;
     hover = -1;
+    openT = 0;
     phase = 'select';
     setBusy(true);
   };
@@ -124,6 +161,7 @@ export function createSkillWheel(opts: {
     phase = 'idle';
     skill = null;
     nodes = [];
+    jelly = [];
     setBusy(false);
   };
 
@@ -132,11 +170,12 @@ export function createSkillWheel(opts: {
     const list: readonly (readonly [number, number])[] = s.nodes;
     const f = fieldPx();
     nodes = list.map(([nx, ny]) => ({ x: cx + nx * f, y: cy + ny * f }));
+    jelly = nodes.map(() => createGum());
     skill = id;
     next = 0;
     timeLeft = s.traceSec;
     flashIdx = -1;
-    shakeT = 0;
+    flashT = 0;
     gum.ox = gum.oy = gum.vx = gum.vy = 0;
     phase = 'trace';
     setBusy(true);
@@ -144,8 +183,13 @@ export function createSkillWheel(opts: {
 
   const snap = (node: Pt): void => {
     sparks.emit(node.x, node.y, T.particles.snapBurst, T.particles.speedPx, T.particles.lifeSec);
+    // Kick the node away from the hub; the jelly spring brings it back with a wobble.
+    const j = jelly[next];
+    const d = Math.hypot(node.x - cx, node.y - cy) || 1;
+    j.vx += ((node.x - cx) / d) * T.jelly.kickPx;
+    j.vy += ((node.y - cy) / d) * T.jelly.kickPx;
     flashIdx = next;
-    shakeT = T.trace.shakeSec;
+    flashT = T.trace.flashSec;
     next++;
     gum.ox = gum.oy = gum.vx = gum.vy = 0;
   };
@@ -155,6 +199,7 @@ export function createSkillWheel(opts: {
     bannerText = T.skills[id].label;
     bannerColor = ACCENT;
     bannerT = 0.9;
+    bloomT = T.bloom.sec;
     endTrace();
     opts.onActivate(id);
   };
@@ -163,6 +208,15 @@ export function createSkillWheel(opts: {
     bannerText = 'MISSED';
     bannerColor = EMBER;
     bannerT = 0.6;
+    // The constellation drops: each node flies out a little, then falls under gravity and sheds embers.
+    falls = nodes.map((p, i) => {
+      const d = Math.hypot(p.x - cx, p.y - cy) || 1;
+      const kick = i < next ? T.miss.kickPx * 0.6 : T.miss.kickPx;
+      const f = { ox: p.x, oy: p.y, vx: ((p.x - cx) / d) * kick, vy: ((p.y - cy) / d) * kick };
+      sparks.emit(p.x, p.y, 3, T.particles.speedPx * 0.6, T.particles.lifeSec);
+      return f;
+    });
+    fallT = T.miss.sec;
     endTrace();
   };
 
@@ -183,7 +237,10 @@ export function createSkillWheel(opts: {
   const update = (dt: number): void => {
     time += dt;
     bannerT = Math.max(0, bannerT - dt);
-    shakeT = Math.max(0, shakeT - dt);
+    flashT = Math.max(0, flashT - dt);
+    fallT = Math.max(0, fallT - dt);
+    bloomT = Math.max(0, bloomT - dt);
+    openT = Math.min(1, openT + dt / T.open.sec);
     if (window.innerWidth !== vw || window.innerHeight !== vh) resize();
     const blurred = input.consumeBlur();
 
@@ -205,6 +262,8 @@ export function createSkillWheel(opts: {
         hover = sliceIndexAt(c.x, c.y, count, T.wheel.deadzonePx);
       }
     } else if (phase === 'trace' && skill) {
+      const fromX = cursorX;
+      const fromY = cursorY;
       readCursor();
       cursorX = Math.min(vw, Math.max(0, cursorX));
       cursorY = Math.min(vh, Math.max(0, cursorY));
@@ -216,16 +275,29 @@ export function createSkillWheel(opts: {
       } else {
         const node = nodes[next];
         gumTarget(cursorX, cursorY, node.x, node.y, T.trace.stretchGain, T.trace.stretchMaxPx, tmp);
-        stepGum(gum, tmp.x, tmp.y, dt, T.trace.springK, T.trace.springDamp);
-        if (withinSnap(cursorX, cursorY, node.x, node.y, T.trace.snapPx)) {
+        // Viscosity: the more the gum is stretched, the thicker it is, so it resists and settles slowly.
+        const stretch = Math.min(1, Math.hypot(gum.ox, gum.oy) / T.trace.stretchMaxPx);
+        const damp = T.trace.springDamp * (1 + T.viscosity.stretchThick * stretch);
+        springStep(gum, tmp.x, tmp.y, dt, T.trace.springK, damp);
+        if (segmentNear(fromX, fromY, cursorX, cursorY, node.x, node.y, T.trace.snapPx)) {
           snap(node);
           if (next >= nodes.length) complete(skill);
         }
       }
     }
 
-    sparks.update(dt);
-    const need = phase !== 'idle' || sparks.alive() > 0 || bannerT > 0;
+    // Weight: the drawn cursor trails the real one on a heavy, viscous spring.
+    springStep(lag, cursorX, cursorY, dt, T.weight.cursorK, T.weight.cursorDamp);
+    for (const j of jelly) springStep(j, 0, 0, dt, T.jelly.k, T.jelly.damp);
+    for (const f of falls) {
+      f.vy += T.particles.gravityPx * dt;
+      f.ox += f.vx * dt;
+      f.oy += f.vy * dt;
+    }
+    if (fallT <= 0) falls = [];
+    sparks.update(dt, T.particles.gravityPx);
+
+    const need = phase !== 'idle' || sparks.alive() > 0 || bannerT > 0 || fallT > 0 || bloomT > 0;
     if (need) {
       if (!visible) {
         canvas.style.display = 'block';
@@ -234,6 +306,7 @@ export function createSkillWheel(opts: {
       draw();
     } else if (visible) {
       canvas.style.display = 'none';
+      glow.show(false);
       visible = false;
     }
   };
@@ -241,10 +314,27 @@ export function createSkillWheel(opts: {
   const draw = (): void => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, vw, vh);
-    if (phase === 'select') drawWheel();
-    else if (phase === 'trace') drawTrace();
+    if (phase === 'select') {
+      // Grow-in: the wheel scales up from the hub with a small overshoot.
+      const s = Math.max(0, easeOutBack(openT));
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+      ctx.translate(-cx, -cy);
+      drawWheel();
+      ctx.restore();
+    } else if (phase === 'trace') {
+      drawTrace();
+    }
+    if (bloomT > 0) drawBloom();
+    if (fallT > 0) drawFalls();
     if (phase !== 'idle') drawCursor();
-    sparks.draw(ctx, '#fff8e8');
+    if (sparks.alive() > 0) {
+      glow.show(true);
+      glow.render(sparks, fallT > 0 ? EMBER : '#fff8e8');
+    } else {
+      glow.show(false);
+    }
     if (bannerT > 0) drawBanner();
   };
 
@@ -276,7 +366,9 @@ export function createSkillWheel(opts: {
       const sx = Math.sin(mid);
       const sy = -Math.cos(mid);
       const hot = i === hover;
-      drawConstellation(cx + sx * R * 0.56, cy + sy * R * 0.56, 22, T.skills[id].nodes, hot ? 0.95 : 0.5);
+      // The hovered constellation swells a little (weight), the rest sit still.
+      const scale = hot ? 24 + 3 * Math.sin(time * 6) : 22;
+      drawConstellation(cx + sx * R * 0.56, cy + sy * R * 0.56, scale, T.skills[id].nodes, hot ? 0.95 : 0.5);
       ctx.font = `${FONT_PX}px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -341,7 +433,9 @@ export function createSkillWheel(opts: {
     if (!skill) return;
     const f = fieldPx();
     const frac = Math.max(0, Math.min(1, timeLeft / T.skills[skill].traceSec));
-    ctx.strokeStyle = 'rgba(231, 190, 111, 0.55)';
+    // The timer ring turns amber then red as it runs out.
+    const low = 1 - frac;
+    ctx.strokeStyle = `rgba(${Math.round(231 + 24 * low)}, ${Math.round(190 - 100 * low)}, ${Math.round(111 - 60 * low)}, 0.6)`;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(cx, cy, f * 1.35, -Math.PI / 2, -Math.PI / 2 + TAU * frac);
@@ -362,7 +456,7 @@ export function createSkillWheel(opts: {
     // Gum: the next node is pulled toward the cursor from the last reached node (or the hub).
     if (next < nodes.length) {
       const rest = nodes[next];
-      const anchor: Pt = next > 0 ? nodes[next - 1] : { x: cx, y: cy };
+      const anchor: Pt = next > 0 ? nodePos(next - 1) : { x: cx, y: cy };
       const tx = rest.x + gum.ox;
       const ty = rest.y + gum.oy;
       const stretch = Math.hypot(gum.ox, gum.oy);
@@ -391,6 +485,17 @@ export function createSkillWheel(opts: {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 5, 0, TAU);
         ctx.fill();
+        if (i === flashIdx && flashT > 0) {
+          // Snap flash: a ring that grows and fades as the jelly settles.
+          const k = 1 - flashT / T.trace.flashSec;
+          ctx.globalAlpha = 1 - k;
+          ctx.strokeStyle = GOLD;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 6 + k * 18, 0, TAU);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
       } else if (i === next) {
         const pulse = 2 * Math.sin(time * 8);
         ctx.strokeStyle = GOLD;
@@ -411,19 +516,51 @@ export function createSkillWheel(opts: {
     }
   };
 
-  /** Displayed position of node i: the just-snapped node shakes for shakeSec. */
+  /** Displayed position of node i: reached nodes ride their jelly spring after a snap. */
   const nodePos = (i: number): Pt => {
     const p = nodes[i];
-    if (i !== flashIdx || shakeT <= 0) return p;
-    const amp = T.trace.shakePx * (shakeT / T.trace.shakeSec);
-    const s = Math.sin(shakeT * 60) * amp;
-    return { x: p.x + s * 0.8, y: p.y + s * 0.6 };
+    const j = jelly[i];
+    if (!j) return p;
+    return { x: p.x + j.ox, y: p.y + j.oy };
+  };
+
+  /** Success bloom: a ring grows from the hub and fades. */
+  const drawBloom = (): void => {
+    const k = 1 - bloomT / T.bloom.sec;
+    ctx.globalAlpha = 1 - k;
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 3 * (1 - k) + 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, T.bloom.maxPx * (1 - Math.pow(1 - k, 3)), 0, TAU);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
+
+  /** Miss: the dropped constellation, fading as it falls. */
+  const drawFalls = (): void => {
+    const a = Math.max(0, fallT / T.miss.sec);
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = 'rgba(217, 88, 43, 0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    falls.forEach((f, i) => {
+      if (i === 0) ctx.moveTo(f.ox, f.oy);
+      else ctx.lineTo(f.ox, f.oy);
+    });
+    ctx.stroke();
+    ctx.fillStyle = EMBER;
+    for (const f of falls) {
+      ctx.beginPath();
+      ctx.arc(f.ox, f.oy, 4, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   };
 
   const drawCursor = (): void => {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(cursorX, cursorY, 3, 0, TAU);
+    ctx.arc(lag.ox, lag.oy, 3, 0, TAU);
     ctx.fill();
   };
 
@@ -439,7 +576,9 @@ export function createSkillWheel(opts: {
 
   return {
     update,
+    phase: () => phase,
     dispose() {
+      glow.dispose();
       canvas.remove();
     },
   };

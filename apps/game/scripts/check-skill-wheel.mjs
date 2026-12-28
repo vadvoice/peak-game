@@ -44,6 +44,11 @@ try {
   pool.update(0.3);
   assert.equal(pool.alive(), 0, 'sparks die after their life');
 
+  // Feel: the grow-in starts at zero and ends at full size.
+  assert.ok(Math.abs(M.easeOutBack(1) - 1) < 1e-9, 'grow-in ends at full size');
+  assert.ok(Math.abs(M.easeOutBack(0)) < 1e-9, 'grow-in starts at zero');
+  assert.ok(M.easeOutBack(0.5) > 0.5, 'grow-in leads ahead of linear');
+
   // Tuning sanity: three slices, each constellation is a path of at least three nodes in field range.
   assert.equal(n, 3, 'three slices');
   for (const id of T.order) {

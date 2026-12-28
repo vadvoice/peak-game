@@ -1,4 +1,4 @@
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, SKILL_WHEEL_TUNING } from '@peak/game-config';
 import { changedCount, mountTuningEditor, overridesJson, resetAllTuning } from './tuning';
 import { KEY_HINTS, scenesLinks, type DevToolsSpec, type HostileArchetypeId } from './spec';
 import { kenneyIcon, type KenneyIconName } from '../ui/icons';
@@ -197,7 +197,7 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
           el('h3', 'devtools-h', 'Actions'),
           group(
             button('Full heal', () => spec.hero.heal()),
-            button('Fill berserk meter', () => spec.hero.fillBerserk()),
+            button('Ready Spirit of Revenge', () => spec.hero.readyRevenge()),
           ),
         );
         editorInto(root, HERO_KEYS);
@@ -378,6 +378,11 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
 
   // Keys typed in the panel never reach the game's window listeners.
   dialog.addEventListener('keydown', (e) => {
+    // The skill wheel key must reach the game window, or Tab opens the browser's focus move instead of the wheel.
+    if (e.code === SKILL_WHEEL_TUNING.key) {
+      e.preventDefault();
+      return;
+    }
     e.stopPropagation();
     if (e.key === 'Escape' || (isPToggle(e) && !isTextFocus())) {
       e.preventDefault();

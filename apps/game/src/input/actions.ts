@@ -1,6 +1,6 @@
 import { CONFIG, SKILL_WHEEL_TUNING, type SkillWheelId } from '@peak/game-config';
 
-/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Dash. Skills (horn, berserk, beacon) come from the skill wheel. */
+/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Dash. Skills (horn, Spirit of Revenge, beacon) come from the skill wheel. */
 
 export type MoveAxes = { x: number; z: number };
 
@@ -22,7 +22,7 @@ export class InputActions {
   private orderClearPressed = false;
   private hornPressed = false;
   private helpBeaconPressed = false;
-  private berserkPressed = false;
+  private revengePressed = false;
   private interactPressed = false;
   private debugScaleRulerPressed = false;
   private debugPhysicsPressed = false;
@@ -127,7 +127,7 @@ export class InputActions {
   /** A skill was traced: raise the same edge flag its old key used. */
   activateSkill(id: SkillWheelId): void {
     if (id === 'horn') this.hornPressed = true;
-    else if (id === 'berserk') this.berserkPressed = true;
+    else if (id === 'revenge') this.revengePressed = true;
     else this.helpBeaconPressed = true;
   }
 
@@ -196,10 +196,10 @@ export class InputActions {
     return false;
   }
 
-  /** Edge-consumed Q: plant the saber, or recall it. */
-  consumeBerserk(): boolean {
-    if (this.berserkPressed) {
-      this.berserkPressed = false;
+  /** Edge-consumed: plant the saber, or recall it (chosen on the skill wheel). */
+  consumeRevenge(): boolean {
+    if (this.revengePressed) {
+      this.revengePressed = false;
       return true;
     }
     return false;

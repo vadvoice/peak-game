@@ -67,6 +67,33 @@ export function stepGum(g: Gum, tx: number, ty: number, dt: number, k: number, d
   g.oy += g.vy * dt;
 }
 
+/** True if point P is within r of segment AB: a fast cursor cannot skip a node between frames. */
+export function segmentNear(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  px: number,
+  py: number,
+  r: number,
+): boolean {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 1e-9 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+  const ex = ax + dx * t - px;
+  const ey = ay + dy * t - py;
+  return ex * ex + ey * ey <= r * r;
+}
+
+/** Ease-out with a small overshoot: 0 → 1, passing 1 briefly. Used for the wheel's grow-in. */
+export function easeOutBack(t: number): number {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  const u = t - 1;
+  return 1 + c3 * u * u * u + c1 * u * u;
+}
+
 export function withinSnap(cursorX: number, cursorY: number, nodeX: number, nodeY: number, snapPx: number): boolean {
   const dx = cursorX - nodeX;
   const dy = cursorY - nodeY;
@@ -77,11 +104,15 @@ export function withinSnap(cursorX: number, cursorY: number, nodeX: number, node
 export type SparkPool = {
   /** Spawn n sparks at (x, y), each flying in a random direction at up to speedPx. */
   emit: (x: number, y: number, n: number, speedPx: number, lifeSec: number) => void;
-  update: (dt: number) => void;
+  /** Advance; gravityPx pulls sparks down (screen y), drag thickens the air. */
+  update: (dt: number, gravityPx?: number) => void;
   /** Alive sparks, used to decide whether the overlay still needs drawing. */
   alive: () => number;
-  /** Draw alive sparks as small squares; alpha follows life. Restores globalAlpha. */
-  draw: (ctx: CanvasRenderingContext2D, color: string) => void;
+  /**
+   * Copy alive sparks into pos (x, y per spark) and fade (life / maxLife per spark). Returns the count.
+   * Both arrays must hold at least `max` entries. Nothing is allocated.
+   */
+  write: (pos: Float32Array, fade: Float32Array) => number;
 };
 
 export function createSparkPool(max: number): SparkPool {
@@ -110,7 +141,7 @@ export function createSparkPool(max: number): SparkPool {
       count = 0;
       for (let j = 0; j < max; j++) if (life[j] > 0) count++;
     },
-    update(dt) {
+    update(dt, gravityPx = 0) {
       let alive = 0;
       for (let j = 0; j < max; j++) {
         if (life[j] <= 0) continue;
@@ -119,21 +150,23 @@ export function createSparkPool(max: number): SparkPool {
         alive++;
         const drag = Math.max(0, 1 - 4 * dt);
         vx[j] *= drag;
-        vy[j] *= drag;
+        vy[j] = vy[j] * drag + gravityPx * dt;
         x[j] += vx[j] * dt;
         y[j] += vy[j] * dt;
       }
       count = alive;
     },
     alive: () => count,
-    draw(ctx, color) {
-      ctx.fillStyle = color;
+    write(pos, fade) {
+      let n = 0;
       for (let j = 0; j < max; j++) {
         if (life[j] <= 0) continue;
-        ctx.globalAlpha = life[j] / maxLife[j];
-        ctx.fillRect(x[j] - 1.5, y[j] - 1.5, 3, 3);
+        pos[n * 2] = x[j];
+        pos[n * 2 + 1] = y[j];
+        fade[n] = life[j] / maxLife[j];
+        n++;
       }
-      ctx.globalAlpha = 1;
+      return n;
     },
   };
 }
