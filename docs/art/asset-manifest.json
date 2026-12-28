@@ -1793,6 +1793,34 @@
     "notes": "Phase A variant c — Sword_Clash (39), shorter lighter clash vs shipped impact_a #326862"
   },
   {
+    "id": "shipped-sfx-sfx_dash_slice_01",
+    "path": "apps/game/public/audio/sfx/sfx_dash_slice_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "third_party",
+      "name": "Freesound CC0 #877976 (Qvantor, Swish Swipe Short)",
+      "url": "https://freesound.org/s/877976/",
+      "author": "Qvantor (Freesound CC0)"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Dash stop (playDashSkid): air slice replaces the impact clinks (metal impacts read as bottle clinks on dash end)."
+  },
+  {
+    "id": "shipped-sfx-sfx_stamina_exhale_01",
+    "path": "apps/game/public/audio/sfx/sfx_stamina_exhale_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "procedural",
+      "name": "ffmpeg anoisesrc (pink noise) + bandpass + fade",
+      "url": "",
+      "author": "Peak team"
+    },
+    "license": "project-owned",
+    "ai_generated": false,
+    "notes": "Stamina exhausted (playStaminaExhale): short breath out, 0.8 s."
+  },
+  {
     "id": "shipped-sfx-horn_a",
     "path": "apps/game/public/audio/sfx/horn_a.mp3",
     "role": "sfx",

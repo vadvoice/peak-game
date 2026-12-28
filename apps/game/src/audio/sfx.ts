@@ -8,6 +8,8 @@ import { playOnBus, type VoiceBus } from './voices';
 
 const WHOOSH_POOL = ['whoosh_a', 'whoosh_b', 'whoosh_c'] as const;
 const IMPACT_POOL = ['impact_a', 'impact_b', 'impact_c'] as const;
+const DASH_SLICE_POOL = ['sfx_dash_slice_01'] as const;
+const STAMINA_EXHALE_POOL = ['sfx_stamina_exhale_01'] as const;
 const HURT_POOL = ['sfx_hero_hurt_01', 'sfx_hero_hurt_02'] as const;
 const WINDUP_POOL = ['windup'] as const;
 const BOW_DRAW_POOL = ['sfx_bow_draw_01', 'sfx_bow_draw_02'] as const;
@@ -47,6 +49,8 @@ export function preloadSfx(): void {
     ['impact_a', '/audio/sfx/impact_a.mp3'],
     ['impact_b', '/audio/sfx/impact_b.mp3'],
     ['impact_c', '/audio/sfx/impact_c.mp3'],
+    ['sfx_dash_slice_01', '/audio/sfx/sfx_dash_slice_01.mp3'],
+    ['sfx_stamina_exhale_01', '/audio/sfx/sfx_stamina_exhale_01.mp3'],
     ['sfx_hero_hurt_01', '/audio/sfx/sfx_hero_hurt_01.mp3'],
     ['sfx_hero_hurt_02', '/audio/sfx/sfx_hero_hurt_02.mp3'],
     ['windup', '/audio/sfx/windup.mp3'],
@@ -141,9 +145,14 @@ export function playDashWhoosh(): void {
   playFromPool(WHOOSH_POOL, { gain: 0.38, playbackRate: pitch() * 1.12 });
 }
 
-/** Dash stop / skid. */
+/** Dash stop: a jump-like slice through the air (Freesound CC0 #877976). */
 export function playDashSkid(): void {
-  playFromPool(IMPACT_POOL, { gain: 0.22, playbackRate: pitch() * 0.72 });
+  playFromPool(DASH_SLICE_POOL, { gain: 0.22, playbackRate: pitch() });
+}
+
+/** Stamina hits 0: a short breath out, lower on the way down. */
+export function playStaminaExhale(): void {
+  playFromPool(STAMINA_EXHALE_POOL, { gain: 0.5, playbackRate: pitch() * 0.9 });
 }
 
 /** Soft whoosh on every swing (hit or miss). */
