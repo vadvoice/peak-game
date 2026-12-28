@@ -1,5 +1,7 @@
 # Volya — Game Design
 
+> Pitch and pillars live in [../vision.md](../vision.md).
+
 > **Scope:** core loop, world flow, roster and lore. Feel rules: [feel.md](./feel.md). Stage scope: [../stages.md](../stages.md). Locked decisions: [../decisions/locked-decisions.md](../decisions/locked-decisions.md). Section numbers (§) are stable; code comments cite them.
 
 ## 0. Workspace Snapshot

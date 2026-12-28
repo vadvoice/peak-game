@@ -4,10 +4,10 @@
 
 ## Core Summary
 
-- **Title:** Volya
+- **Title:** Volya. Pitch and pillars: [vision](vision.md).
 - **Platform:** Browser
 - **Engine:** Vite + TypeScript + **three.js r187** + **Rapier3D** ([ADR-001](decisions/ADR-001-tech-stack.md))
-- **Core loop:** Muster a brotherhood, investigate the reason, deliver justice — fight in the fray while barking Form Up / Hold / Charge ([game-design](design/game-design.md) §1, [stages](stages.md) §4.5–4.7).
+- **Core loop:** Pick a liberation signal, fight the robbers and attackers in the fray while barking Form Up / Hold / Charge, free the captives, grow the brotherhood ([game-design](design/game-design.md) §1, [stages](stages.md) §4.5–4.7). Humor, animation and sound carry every fight; co-op with up to 3 friends is the target mode.
 
 ## Feature index
 
