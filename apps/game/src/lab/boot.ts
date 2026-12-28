@@ -212,6 +212,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       playCannonEvent(ev);
       // Muzzle and impact are both loud: peaceful guards turn toward the shot.
       if (ev.kind === 'fire' || ev.kind === 'burst') lureHostiles(hostiles, ev.x, ev.z);
+      // A finished hold (load done, fuse lit) dissolves the prompt ring.
+      if (ev.kind === 'loaded' || ev.kind === 'fuseLit') cannonPrompt.complete();
     },
     await loadGunPostAssets(),
   );
@@ -354,6 +356,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       drawCalls: () => renderer.info.render.calls,
       move: () => mainCharacter.combatMoveId(),
     };
+    // Sprint pose checks: put the hero back on the spawn point between short runs.
+    (window as unknown as { __labRespawn?: () => void }).__labRespawn = () => mainCharacter.respawn(heroSpawn);
     (window as unknown as { __labLantern?: unknown }).__labLantern = {
       focus: (eye: number[] | null, at?: number[]) => {
         cameraFocus = eye && at ? { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at) } : null;
@@ -597,9 +601,10 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     actionBar.setInteractAvailable(cannonHint !== null);
     if (cannonHint) {
       cannonPrompt.setAnchor(cannonHint.x, cannonHint.y, cannonHint.z);
-      cannonPrompt.setText(cannonHint.text);
+      cannonPrompt.setHold(cannonHint.hold);
     } else {
       cannonPrompt.clearAnchor();
+      cannonPrompt.setHold(false);
     }
     cannonPrompt.setProgress(cannons.holdProgress());
 

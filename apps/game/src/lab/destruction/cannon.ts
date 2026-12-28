@@ -39,8 +39,6 @@ const PILE_CENTER = new THREE.Vector3(0, 0.3, 0);
 const GROUND_Y = 0;
 /** Wheel radius (m), for spinning the wheels from the distance rolled. */
 const WHEEL_R = 0.45;
-/** Tooltip anchor above the trunnion (m). */
-const HINT_Y = 2.2;
 /** Carried ball fallback when the hero has no hands point: in front of the chest (m). */
 const CARRY_FWD = 0.7;
 const CARRY_Y = 1.1;
@@ -65,7 +63,8 @@ const GROUND_TOUCH_M = 0.3;
 const MOVING_EPS = 1e-3;
 
 export type Ball = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
-export type CannonHint = { x: number; y: number; z: number; text: string };
+/** `hold`: the E action needs a hold (load, fire), so the chip says HOLD. */
+export type CannonHint = { x: number; y: number; z: number; hold: boolean };
 
 /** One fixed-step ballistic update (semi-implicit Euler). Flight and aim preview both use it. */
 export function stepBall(b: Ball, dt: number): void {
@@ -726,37 +725,33 @@ export function createCannonRig(
         }
       }
 
-      let text: string | null = null;
+      // The chip is the bare E key; a hold action sets `hold` so the chip says HOLD.
+      let hold = false;
       let anchor: { x: number; z: number } | null = null;
       // A lit fuse has no prompt: the shot is already committed.
       if (u && !downed && hand.mode !== 'picking' && hand.mode !== 'fuse') {
         const loaded = u.loaded;
         if (hand.mode === 'loading' || (carrying && near(u.x, u.z) && !loaded)) {
-          text = 'hold E load';
           anchor = u;
+          hold = true;
         } else if (carrying) {
-          if (!near(u.x, u.z)) {
-            text = 'E put ball back';
-            anchor = u.pile;
-          }
+          if (!near(u.x, u.z)) anchor = u.pile;
         } else if (hand.mode === 'grip') {
-          text = 'W push · S pull · A/D turn · E let go';
           anchor = u;
         } else if (hand.mode === 'aim') {
-          text = 'W/S aim · A/D turn · hold E fire';
           anchor = u;
+          hold = true;
         } else if (near(u.pile.x, u.pile.z) && !loaded) {
-          text = 'E pick up';
           anchor = u.pile;
         } else if (rear && near(rear.x, rear.z) && !loaded) {
-          text = 'E grip';
           anchor = u;
         } else if (near(u.x, u.z) && loaded) {
-          text = 'E aim';
           anchor = u;
         }
       }
-      hintOut = text && anchor ? { x: anchor.x, y: GROUND_Y + HINT_Y, z: anchor.z, text } : null;
+      hintOut = anchor
+        ? { x: anchor.x, y: GROUND_Y + CONFIG.visualSupport.interactTooltip.cannonM, z: anchor.z, hold }
+        : null;
     },
     driving: () => hand.mode === 'grip' || hand.mode === 'aim' || hand.mode === 'fuse',
     holdProgress: () =>

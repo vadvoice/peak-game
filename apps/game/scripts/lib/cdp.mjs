@@ -75,9 +75,26 @@ export function launchChrome({ port, winW, winH }) {
       '--mute-audio',
       'about:blank',
     ],
-    { stdio: 'ignore' },
+    // Own process group, so killChrome() also stops the helper processes (GPU, network) the browser spawns.
+    { stdio: 'ignore', detached: true },
   );
+  // A probe that dies on Ctrl+C or exits early must not leave the browser tree running.
+  const stop = () => killChrome(proc);
+  process.once('exit', stop);
+  process.once('SIGINT', () => {
+    stop();
+    process.exit(130);
+  });
   return { proc, profile };
+}
+
+/** Stops the browser and its helper processes (the whole process group). */
+export function killChrome(proc) {
+  try {
+    process.kill(-proc.pid, 'SIGKILL');
+  } catch {
+    /* already gone */
+  }
 }
 
 /** Attach to the first page target of a Chromium started with --remote-debugging-port=port. */

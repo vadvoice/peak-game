@@ -16,7 +16,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Cdp, connectPage, freePort, launchChrome, sleep, startVite, waitHttp } from './lib/cdp.mjs';
+import { Cdp, connectPage, freePort, killChrome, launchChrome, sleep, startVite, waitHttp } from './lib/cdp.mjs';
 
 const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = '/tmp/cannon-shots';
@@ -33,14 +33,15 @@ const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, Space: 32 };
 const KEY = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyE: 'e', Space: ' ' };
 const STEER_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
 
+// The chip is the bare key ('E'); hold actions add the HOLD label ('E hold').
 const TXT = {
-  grip: 'W push · S pull · A/D turn · E let go',
-  aim: 'W/S aim · A/D turn · hold E fire',
-  load: 'hold E load',
-  putBack: 'E put ball back',
-  pick: 'E pick up',
-  gripHint: 'E grip',
-  aimHint: 'E aim',
+  grip: 'E',
+  aim: 'E hold',
+  load: 'E hold',
+  putBack: 'E',
+  pick: 'E',
+  gripHint: 'E',
+  aimHint: 'E',
 };
 
 const rows = [];
@@ -113,13 +114,33 @@ function moveAlong(a, b) {
   return { dist: Math.hypot(dx, dz), along: dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw) };
 }
 
+/** Outline state: held class, fill dash offset (100 = empty, 0 = full), dissolve, computed opacity and running animations. */
+async function barTrace() {
+  return evalJs(`(() => {
+    const r = document.getElementById('interact-world-prompt');
+    const b = r.querySelector('.interact-world-prompt-bar');
+    const f = r.querySelector('.interact-world-prompt-bar-fill');
+    const cs = getComputedStyle(b);
+    return {
+      held: r.classList.contains('is-held'),
+      dissolve: b.classList.contains('is-dissolve'),
+      hidden: b.hasAttribute('hidden'),
+      offset: Number(f.getAttribute('stroke-dashoffset')),
+      opacity: Number(cs.opacity).toFixed(2),
+      scale: cs.transform,
+      anims: b.getAnimations().map((a) => a.animationName + ':' + a.playState + '@' + Math.round(a.currentTime ?? 0)),
+    };
+  })()`);
+}
+
 /** Prompt state: chip text (set by the game even when off-screen) and its on-screen position. */
 async function readPrompt() {
   return evalJs(`(() => {
     const r = document.getElementById('interact-world-prompt');
     if (!r) return null;
     return {
-      text: r.querySelector('.interact-world-prompt-key')?.textContent ?? '',
+      // 'E', or 'E hold' while a hold action shows its outline.
+      text: (r.querySelector('.interact-world-prompt-key')?.textContent ?? '') + (r.querySelector('.interact-world-prompt-bar:not([hidden]):not(.is-dissolve)') ? ' hold' : ''),
       hidden: r.hidden,
       left: parseFloat(r.style.left) || 0,
       top: parseFloat(r.style.top) || 0,
@@ -286,15 +307,29 @@ async function main() {
 
     // 3. Load: hold E until the hook reports loaded (loadSec 1.2 s), then release.
     await keyDown('KeyE');
-    await sleep(600);
-    await shot('load-progress');
+    const holdTrace = [];
     const lt0 = Date.now();
+    let progressShot = false;
     while (Date.now() - lt0 < 4000) {
-      await sleep(100);
+      holdTrace.push(`${Date.now() - lt0}ms:${JSON.stringify(await barTrace())}`);
+      if (!progressShot && holdTrace.length === 3) {
+        progressShot = true;
+        await shot('load-progress');
+      }
       if ((await lab()).cannons[0].loaded) break;
+      await sleep(100);
+    }
+    // Completion: the outline dissolves for ~0.5 s after `loaded`. Sample it before and after the key release.
+    const fadeTrace = [];
+    for (let i = 0; i < 6; i++) {
+      fadeTrace.push(`${i * 100}ms:${JSON.stringify(await barTrace())}`);
+      await sleep(100);
     }
     await keyUp('KeyE');
     await settle();
+    fadeTrace.push(`after-release:${JSON.stringify(await barTrace())}`);
+    rows.push({ step: '3a hold outline over time', expected: 'offset falls 100 -> 0 while held', actual: `${holdTrace.length} samples`, shot: '-', status: 'needs-eye', extra: holdTrace.join(' | ') });
+    rows.push({ step: '3b dissolve over time', expected: 'is-dissolve, anim running, opacity 1 -> 0, then hidden', actual: `${fadeTrace.length} samples`, shot: '-', status: 'needs-eye', extra: fadeTrace.join(' | ') });
     st = await lab();
     await hookRow('3 loaded (E released)', 'loaded=true mode=free', st.cannons[0].loaded && st.mode === 'free', `loaded=${st.cannons[0].loaded} mode=${st.mode} ball=${st.ball}`);
     await step('3 prompt after load', [TXT.aimHint, '(empty)'], 'loaded');
@@ -467,7 +502,7 @@ async function main() {
     } catch {
       /* ignore */
     }
-    chrome.kill('SIGTERM');
+    killChrome(chrome);
     vite.kill('SIGTERM');
     await sleep(1000);
     try {
