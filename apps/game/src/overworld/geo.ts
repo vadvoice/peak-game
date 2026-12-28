@@ -54,15 +54,15 @@ export type DistressSignal = {
 
 /** Glowing distress signals. `id` also names the strip mission (`?mission=<id>`). */
 export const DISTRESS_SIGNALS: readonly DistressSignal[] = [
-  { id: 'lviv', name: 'Lviv', lon: 24.03, lat: 49.84, hot: false, call: 'Horde riders at the western gate.' },
-  { id: 'kamianets', name: 'Kamianets-Podilskyi', lon: 26.58, lat: 48.68, hot: false, call: 'The stone fortress is under siege.' },
-  { id: 'kyiv', name: 'Kyiv', lon: 30.52, lat: 50.45, hot: false, call: 'The Dnipro crossing is burning.' },
-  { id: 'pereiaslav', name: 'Pereiaslav', lon: 31.46, lat: 50.06, hot: false, call: 'The muster ground needs Cossacks.' },
-  { id: 'chernihiv', name: 'Chernihiv', lon: 31.29, lat: 51.49, hot: true, call: 'The northern walls are breaking.' },
-  { id: 'odesa', name: 'Odesa', lon: 30.73, lat: 46.48, hot: true, call: 'Raiders hold the harbour.' },
-  { id: 'sich', name: 'Sich on the Dnipro', lon: 35.14, lat: 47.84, hot: true, call: 'The Sich calls every brother back.' },
-  { id: 'kharkiv', name: 'Kharkiv', lon: 36.23, lat: 50.0, hot: true, call: 'The eastern road is cut.' },
-  { id: 'feodosia', name: 'Feodosia', lon: 35.38, lat: 45.03, hot: true, call: 'The southern port needs relief.' },
+  { id: 'lviv', name: 'Lviv', lon: 24.03, lat: 49.84, hot: false, call: 'Raiders hold the western gate, and captives are locked behind it.' },
+  { id: 'kamianets', name: 'Kamianets-Podilskyi', lon: 26.58, lat: 48.68, hot: false, call: 'Robbers have the stone fortress. Our brothers are chained inside.' },
+  { id: 'kyiv', name: 'Kyiv', lon: 30.52, lat: 50.45, hot: false, call: 'Attackers are burning the Dnipro crossing and taking the ferrymen.' },
+  { id: 'pereiaslav', name: 'Pereiaslav', lon: 31.46, lat: 50.06, hot: false, call: 'Captives wait at the muster ground. Bring a rope and a loud voice.' },
+  { id: 'chernihiv', name: 'Chernihiv', lon: 31.29, lat: 51.49, hot: true, call: 'The northern walls are breaking. Hold the gate.' },
+  { id: 'odesa', name: 'Odesa', lon: 30.73, lat: 46.48, hot: true, call: 'Raiders hold the harbour and the sailors in its hold.' },
+  { id: 'sich', name: 'Sich on the Dnipro', lon: 35.14, lat: 47.84, hot: true, call: 'The Sich calls every brother home. Someone stole the hetman\'s horse.' },
+  { id: 'kharkiv', name: 'Kharkiv', lon: 36.23, lat: 50.0, hot: true, call: 'The eastern road is cut. A caravan of captives is stuck on it.' },
+  { id: 'feodosia', name: 'Feodosia', lon: 35.38, lat: 45.03, hot: true, call: 'Robbers are selling captives off the southern quay. Stop the sale.' },
 ];
 
 const COS0 = Math.cos((MAP_ORIGIN[1] * Math.PI) / 180);
