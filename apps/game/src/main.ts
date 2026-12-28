@@ -917,12 +917,12 @@ async function boot(): Promise<void> {
       // Hire is the hold action: E held for hireHoldSec while a villager is the nearest target.
       const holdTarget =
         !nearPickup && !nearChest && nearVillager && !hireBusy ? nearVillager : null;
-      interactPrompt.setText(holdTarget ? 'Hold E' : 'E');
+      interactPrompt.setHold(holdTarget !== null);
       if (holdTarget && input.interactHeld()) {
         hireHold += dt;
         if (hireHold >= CONFIG.hub.hireHoldSec) {
           hireHold = 0;
-          interactPrompt.setProgress(null);
+          interactPrompt.complete();
           startHire(holdTarget);
         } else {
           interactPrompt.setProgress(hireHold / CONFIG.hub.hireHoldSec);
