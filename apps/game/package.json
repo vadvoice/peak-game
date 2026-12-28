@@ -16,6 +16,7 @@
     "check-overworld": "node scripts/check-overworld.mjs",
     "check-overworld-walk": "node scripts/check-overworld-walk.mjs",
     "check-revenge": "node scripts/check-revenge.mjs",
+    "check-stamina": "node scripts/check-stamina.mjs",
     "check-spirit-sound": "node scripts/check-spirit-sound.mjs",
     "check-cannon-break": "node scripts/check-cannon-break.mjs",
     "check-lantern-house": "node scripts/check-lantern-house.mjs",

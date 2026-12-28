@@ -71,6 +71,7 @@ import {
   type LocoFeelSample,
 } from './StylizedLocomotionController';
 import { createClaySpringRig, type ClaySpringRig } from './ClaySpringRig';
+import { createStamina, type Stamina } from './stamina';
 import { createHeroCommandVerb } from './commandVerb';
 import {
   createCharacterAnimator,
@@ -162,6 +163,8 @@ export type MainCharacter = Damageable & CombatHealth & {
   downed: boolean;
   animator: CharacterAnimator;
   clayRig: ClaySpringRig;
+  /** Sprint stamina pool (read-only view). `exhausted` = no sprint until the pool recovers. */
+  stamina: Pick<Stamina, 'value' | 'exhausted'>;
   locoFeel: () => LocoFeelSample;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
@@ -341,7 +344,7 @@ export async function createMainCharacter(
       }
     : null;
 
-  const rawAnimator = createCharacterAnimator(barbarian, clips);
+  const rawAnimator = createCharacterAnimator(barbarian, clips, { sprint: true });
   const heavy = createHeavyPose(barbarian);
   const airTuck = createAirTuck(barbarian);
   // Layers run after the mixer and are undone before the next one, in reverse order (see heavyPose.ts).
@@ -393,12 +396,20 @@ export async function createMainCharacter(
   let hitstun = 0;
   let knockVx = 0;
   let knockVz = 0;
+  let bumpCooldown = 0;
   let lastMoveX = 0;
   let lastMoveZ = 0;
   let sinceHurt = 999;
   /** Regenerated HP not yet shown as a number. */
   let healShown = 0;
   const dash = createHeroDash();
+  const stamina = createStamina({
+    max: CONFIG.player.staminaMax,
+    drainPerSec: CONFIG.player.staminaDrainPerSec,
+    regenPerSec: CONFIG.player.staminaRegenPerSec,
+    regenDelaySec: CONFIG.player.staminaRegenDelaySec,
+    recoverAt: CONFIG.player.staminaRecoverAt,
+  });
   let revengeState: RevengeState = createRevengeState();
   let plantedAt: { x: number; z: number } | null = null;
   const jump = createHeroJump();
@@ -638,6 +649,7 @@ export async function createMainCharacter(
     },
     animator,
     clayRig,
+    stamina,
     locoFeel: () => loco.sample(),
     flashMaterials,
     position: () => body.translation(),
@@ -786,7 +798,25 @@ export async function createMainCharacter(
       const revengePlanting = revengeState.phase === 'planting' || revengeState.phase === 'summoning';
       // Revenge hero is a slow giant: no sprint, dash or jump while it is on.
       const revengeOn = isRevenge(revengeState);
-      const sprintOn = input.sprint && !revengeOn;
+      const sprintOn = input.sprint && !revengeOn && stamina.sprintAllowed();
+      // Drain only while the sprint is real: a cannon carry or a standing Shift does not cost stamina.
+      const staminaMove = input.getMove();
+      const staminaEvent = stamina.update(
+        dt,
+        sprintOn && speedScale === 1,
+        Math.hypot(staminaMove.x, staminaMove.z) > 0.2,
+      );
+      clayRig.setExhausted(stamina.exhausted);
+      if (staminaEvent) {
+        const at = body.translation();
+        const head = at.y + capsuleHeight / 2;
+        if (staminaEvent === 'exhausted') {
+          events.push({ kind: 'staminaExhausted', x: at.x, y: head, z: at.z });
+        } else {
+          events.push({ kind: 'staminaRecovered', x: at.x, y: head, z: at.z });
+          pushGroundBurst(events, 'jump', undefined, undefined, CONFIG.player.staminaRecoverDustPower);
+        }
+      }
 
       // Decay knockback (walls still block via character controller).
       const knockDecay = Math.exp(-8 * dt);
@@ -1403,6 +1433,22 @@ export async function createMainCharacter(
       desired.z += kick.y;
       controller.computeColliderMovement(collider, desired);
       const mv = controller.computedMovement();
+      // Sprinting into a wall: a bouncy bump. The hero rebounds off the wall, hops, and staggers.
+      bumpCooldown = Math.max(0, bumpCooldown - dt);
+      const wanted = Math.hypot(desired.x, desired.z);
+      const moved = Math.hypot(mv.x, mv.z);
+      const bump = COMBAT_TUNING.sprintBump;
+      if (sprintOn && bumpCooldown <= 0 && hitstun <= 0 && wanted > 0.5 * CONFIG.player.sprintSpeed * dt && moved < wanted * bump.blockedRatio) {
+        const bx = desired.x / wanted;
+        const bz = desired.z / wanted;
+        knockVx = -bx * bump.bounceSpeed;
+        knockVz = -bz * bump.bounceSpeed;
+        if (controller.computedGrounded()) verticalVelocity = bump.hopSpeed;
+        hitstun = Math.max(hitstun, bump.stunSec);
+        bumpCooldown = bump.cooldownSec;
+        animator.playFull('hit', { fadeIn: 0.03, fadeOut: 0.12, endAt: 0.45 });
+        pushGroundBurst(events, 'sprint', -bx, -bz);
+      }
       if (drive) {
         // Legs follow the measured drive, so a blocked hero stops stepping.
         horizontalSpeed = dt > 0 ? Math.hypot(mv.x, mv.z) / dt : 0;
@@ -1727,6 +1773,7 @@ export async function createMainCharacter(
       );
     },
     respawn(spawnPos) {
+      stamina.reset();
       revengeState = createRevengeState();
       plantedAt = null;
       hp = maxHp;

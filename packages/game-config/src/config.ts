@@ -9,6 +9,21 @@ export const CONFIG = {
   player: {
     walkSpeed: 6.8,
     sprintSpeed: 11.5,
+    /** Stamina pool: sprint drains it; EXHAUSTED at 0 until it climbs back to staminaRecoverAt. */
+    staminaMax: 100,
+    staminaDrainPerSec: 22,
+    staminaRegenPerSec: 18,
+    /** Seconds after the last sprint step before regen starts. */
+    staminaRegenDelaySec: 0.8,
+    staminaRecoverAt: 30,
+    /** Exhausted camera breath: amplitude (m) and rate (Hz). */
+    staminaBreathM: 0.03,
+    staminaBreathHz: 0.5,
+    /** Camera trauma on EXHAUSTED and on the second wind (0..1). */
+    staminaExhaustTrauma: 0.2,
+    staminaRecoverTrauma: 0.08,
+    /** Second-wind dust ring strength (0..1). */
+    staminaRecoverDustPower: 0.7,
     jumpVelocity: 7.6,
     yawLerp: 12,
     /** half+radius keep total ≈ world.humanHeight (1.6); thinner radius for gate throats. */
@@ -64,6 +79,26 @@ export const CONFIG = {
       accelPitchMax: 0.16,
       runTimeScaleMin: 0.75,
       runTimeScaleMax: 1.45,
+      /** Sprint only: static torso and head lean back baked into the sprint clip (rad). Overshoot scale too. */
+      sprintLeanRad: 0.14,
+      /** Sprint only: arm swing amplitude multiplier on the run clip's arm motion (1 = run). */
+      sprintArmSwingMul: 1.6,
+      /** Sprint only: arms spread outward, baked into the sprint clip (rad). */
+      sprintArmSpreadRad: 0.12,
+      /** Sprint only: leg stride multiplier on the run clip; longer steps, lower cadence. */
+      sprintLegStrideMul: 1.2,
+      /** Sprint only: upper clamp on the sprint clip playback rate. */
+      sprintTimeScaleMax: 1.8,
+      /** Sprint only: follow-through spring on the sprint blend (Hz, damping zeta). */
+      sprintLagHz: 2.2,
+      sprintLagDamp: 0.35,
+      /** Sprint only: arm overshoot scale from the follow-through spring (rad). */
+      sprintArmLagRad: 0.2,
+      /** Exhausted only: chest and head pitch forward (rad), eased by a spring (Hz, damping zeta). */
+      staminaExhaustLeanRad: 0.3,
+      staminaExhaustHeadRad: 0.35,
+      staminaExhaustHz: 1.4,
+      staminaExhaustDamp: 0.55,
     },
   },
   camera: {
@@ -152,8 +187,9 @@ export const CONFIG = {
     /**
      * Interact tooltip height (m). Pickup and chest: above the item's root. Villager: above
      * the ground, plus `villagerGapM` over `world.humanHeight` (head), not the body centre.
+     * Cannon: above the lab ground (the trunnion).
      */
-    interactTooltip: { pickupM: 0.5, chestM: 0.9, villagerGapM: 0.3 },
+    interactTooltip: { pickupM: 0.5, chestM: 0.9, villagerGapM: 0.3, cannonM: 2.2 },
     beacon: {
       beamHeightM: 26,
       beamRadiusM: 0.4,
@@ -1409,6 +1445,8 @@ export const CONFIG = {
     allyBrake: 24,
     locoWalkSpeed: 0.45,
     locoRunSpeed: 5.78,
+    /** Hero speed at which the run blends into the sprint clip. */
+    locoSprintSpeed: 9.2,
     locoFadeSec: 0.18,
     locoAuthoredWalk: 2.2,
     locoAuthoredRun: 5.5,

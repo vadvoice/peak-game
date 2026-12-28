@@ -90,6 +90,26 @@ export type PlayerTactileConfig = {
   /** Run clip timeScale clamp (anti-slide). */
   runTimeScaleMin: number;
   runTimeScaleMax: number;
+  /** Sprint torso and head lean back baked into the sprint clip (rad). Overshoot scale too. */
+  sprintLeanRad: number;
+  /** Sprint arm swing multiplier on the run clip's arm motion. */
+  sprintArmSwingMul: number;
+  /** Sprint arms spread outward, baked into the sprint clip (rad). */
+  sprintArmSpreadRad: number;
+  /** Sprint leg stride multiplier on the run clip. */
+  sprintLegStrideMul: number;
+  /** Sprint clip playback rate upper clamp. */
+  sprintTimeScaleMax: number;
+  /** Sprint follow-through spring frequency (Hz) and damping ratio. */
+  sprintLagHz: number;
+  sprintLagDamp: number;
+  /** Sprint arm overshoot scale from the follow-through spring (rad). */
+  sprintArmLagRad: number;
+  /** Exhausted pose: chest and head pitch forward (rad), spring rate (Hz) and damping zeta. */
+  staminaExhaustLeanRad: number;
+  staminaExhaustHeadRad: number;
+  staminaExhaustHz: number;
+  staminaExhaustDamp: number;
 };
 
 /** Alias used by the stylized locomotion runtime. */
@@ -103,6 +123,16 @@ export type WeaponSocketTune = {
 export type PlayerConfig = {
   walkSpeed: number;
   sprintSpeed: number;
+  staminaMax: number;
+  staminaDrainPerSec: number;
+  staminaRegenPerSec: number;
+  staminaRegenDelaySec: number;
+  staminaRecoverAt: number;
+  staminaBreathM: number;
+  staminaBreathHz: number;
+  staminaExhaustTrauma: number;
+  staminaRecoverTrauma: number;
+  staminaRecoverDustPower: number;
   jumpVelocity: number;
   yawLerp: number;
   capsuleHalfHeight: number;
@@ -1332,6 +1362,8 @@ export type PartyConfig = {
   locoWalkSpeed: number;
   /** Shared Rig_Medium loco: at/above this → run (m/s). */
   locoRunSpeed: number;
+  /** Main hero only: at/above this → sprint clip (m/s). */
+  locoSprintSpeed: number;
   /** Shared loco gait crossfade duration (s). */
   locoFadeSec: number;
   /** Authored walk / walk-back ground pace for mixer timeScale (m/s). */
@@ -1991,7 +2023,7 @@ export type VisualSupportConfig = {
     bannerLifeSec: number;
     auraRadiusM: number;
   };
-  interactTooltip: { pickupM: number; chestM: number; villagerGapM: number };
+  interactTooltip: { pickupM: number; chestM: number; villagerGapM: number; cannonM: number };
   beacon: {
     beamHeightM: number;
     beamRadiusM: number;

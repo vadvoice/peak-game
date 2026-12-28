@@ -10,6 +10,10 @@ export type HpHud = {
   setRankLabel: (label: string) => void;
   /** Show the regen tick only while actually regenerating. */
   setRegenVisible: (visible: boolean) => void;
+  /** Stamina 0..1 under the HP bar; `exhausted` turns it red. Edge-driven, safe per frame. */
+  setStamina: (fraction: number, exhausted: boolean) => void;
+  /** Second-wind flash on the stamina bar. */
+  pulseStamina: () => void;
   root: HTMLElement;
 };
 
@@ -47,6 +51,18 @@ export function createHpHud(parent: HTMLElement): HpHud {
   regen.textContent = `+${CONFIG.hp.regenPerSec.toFixed(0)}/s`;
   regen.hidden = true;
 
+  // Stamina sits in the middle above the skill tray (mounted lazily in setStamina), not in this panel.
+  const stamina = document.createElement('div');
+  stamina.className = 'hp-stamina';
+  stamina.innerHTML =
+    '<span class="hp-stamina-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></svg></span>';
+  const staminaTrack = document.createElement('div');
+  staminaTrack.className = 'hp-stamina-track';
+  const staminaFill = document.createElement('div');
+  staminaFill.className = 'hp-stamina-fill';
+  staminaTrack.appendChild(staminaFill);
+  stamina.appendChild(staminaTrack);
+
   root.append(accent, row, regen);
   root.style.transition = `opacity ${CONFIG.hp.hudFadeSec}s linear`;
   // Starts faded: at full HP with no damage or regen the bar stays hidden.
@@ -55,6 +71,8 @@ export function createHpHud(parent: HTMLElement): HpHud {
 
   let prevHp: number = CONFIG.hp.max;
   let regenOn = false;
+  /** Stamina below full keeps the panel up (the bar is the readout while sprinting). */
+  let staminaPartial = false;
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** Show the bar now and schedule the fade; regen keeps it up until it stops. */
@@ -65,6 +83,37 @@ export function createHpHud(parent: HTMLElement): HpHud {
       hideTimer = null;
       if (!regenOn) root.classList.add('is-faded');
     }, CONFIG.hp.hudHideDelaySec * 1000);
+  };
+
+  let lastStamW = '';
+  let stamExhausted = false;
+  const setStamina = (fraction: number, exhausted: boolean): void => {
+    if (stamina.parentElement === null) {
+      const bar = document.getElementById('action-bar');
+      bar?.insertBefore(stamina, bar.querySelector('.action-bar-tray'));
+    }
+    const f = Math.max(0, Math.min(1, fraction));
+    const w = `${(f * 100).toFixed(1)}%`;
+    if (w !== lastStamW) {
+      lastStamW = w;
+      staminaFill.style.width = w;
+    }
+    if (exhausted !== stamExhausted) {
+      stamExhausted = exhausted;
+      stamina.classList.toggle('is-exhausted', exhausted);
+    }
+    // Edge-only: the bar shows while stamina is below full.
+    const partial = exhausted || f < 1;
+    if (partial !== staminaPartial) {
+      staminaPartial = partial;
+      stamina.classList.toggle('is-shown', partial);
+    }
+  };
+
+  const pulseStamina = (): void => {
+    stamina.classList.remove('is-pulse');
+    void stamina.offsetWidth;
+    stamina.classList.add('is-pulse');
   };
 
   // Regen calls setHp every frame; write the DOM only when the rounded value moves.
@@ -97,6 +146,8 @@ export function createHpHud(parent: HTMLElement): HpHud {
   setHp(CONFIG.hp.max, CONFIG.hp.max);
   return {
     setHp,
+    setStamina,
+    pulseStamina,
     setRankLabel(label) {
       accent.textContent = label;
     },

@@ -152,6 +152,32 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(player.sprintSpeed >= player.walkSpeed)) {
     fail('player.sprintSpeed must be >= walkSpeed');
   }
+  if (
+    !(
+      player.staminaMax > 0 &&
+      player.staminaDrainPerSec > 0 &&
+      player.staminaRegenPerSec > 0 &&
+      player.staminaRegenDelaySec >= 0 &&
+      player.staminaRecoverAt > 0 &&
+      player.staminaRecoverAt <= player.staminaMax
+    )
+  ) {
+    fail('player.stamina* must be > 0 with 0 < staminaRecoverAt <= staminaMax');
+  }
+  if (
+    !(
+      player.staminaBreathM >= 0 &&
+      player.staminaBreathHz >= 0 &&
+      player.staminaExhaustTrauma >= 0 &&
+      player.staminaExhaustTrauma <= 1 &&
+      player.staminaRecoverTrauma >= 0 &&
+      player.staminaRecoverTrauma <= 1 &&
+      player.staminaRecoverDustPower >= 0 &&
+      player.staminaRecoverDustPower <= 1
+    )
+  ) {
+    fail('player.stamina breath/trauma/dust must be in range');
+  }
   if (!(player.jumpVelocity > 0)) fail('player.jumpVelocity must be > 0');
   if (!(player.jump.plantMs > 0)) fail('player.jump.plantMs must be > 0');
   if (!(player.jump.airGravity < 0)) fail('player.jump.airGravity must be < 0');
@@ -204,6 +230,19 @@ export function assertGameConfig(config: GameConfig): void {
     )
   ) {
     fail('player.tactile run timeScale clamp invalid');
+  }
+  // Pose springs: Hz > 0 and underdamped (zeta in (0, 1)), or they never move or blow up.
+  if (
+    !(
+      tactile.sprintLagHz > 0 &&
+      tactile.sprintLagDamp > 0 &&
+      tactile.sprintLagDamp < 1 &&
+      tactile.staminaExhaustHz > 0 &&
+      tactile.staminaExhaustDamp > 0 &&
+      tactile.staminaExhaustDamp < 1
+    )
+  ) {
+    fail('player.tactile sprint and exhaust spring: Hz > 0, damp in (0, 1)');
   }
   const tactileScaleOk = (v: { x: number; y: number; z: number }): boolean =>
     v.x > 0.5 && v.x < 1.5 && v.y > 0.5 && v.y < 1.5 && v.z > 0.5 && v.z < 1.5;
@@ -1953,6 +1992,9 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('party.locoRunSpeed must be in (locoWalkSpeed, formCatchUp)');
   }
+  if (!(party.locoSprintSpeed > party.locoRunSpeed && party.locoSprintSpeed <= player.sprintSpeed)) {
+    fail('party.locoSprintSpeed must be in (locoRunSpeed, player.sprintSpeed]');
+  }
   if (!(party.locoFadeSec >= 0.08 && party.locoFadeSec <= 0.4)) {
     fail('party.locoFadeSec must be in 0.08..0.4');
   }
@@ -2149,6 +2191,7 @@ export function assertGameConfig(config: GameConfig): void {
   if (!inRange(tip.pickupM, 0, 3)) fail('visualSupport.interactTooltip.pickupM must be in [0, 3]');
   if (!inRange(tip.chestM, 0, 3)) fail('visualSupport.interactTooltip.chestM must be in [0, 3]');
   if (!inRange(tip.villagerGapM, 0, 1)) fail('visualSupport.interactTooltip.villagerGapM must be in [0, 1]');
+  if (!inRange(tip.cannonM, 0, 4)) fail('visualSupport.interactTooltip.cannonM must be in [0, 4]');
   if (!inRange(vsup.beacon.beamHeightM, 4, 60)) fail('visualSupport.beacon.beamHeightM must be in [4, 60]');
   if (!inRange(vsup.beacon.beamRadiusM, 0.05, 2)) fail('visualSupport.beacon.beamRadiusM must be in [0.05, 2]');
   if (!inRange(vsup.beacon.pulseRingMaxM, 1, 12)) fail('visualSupport.beacon.pulseRingMaxM must be in [1, 12]');

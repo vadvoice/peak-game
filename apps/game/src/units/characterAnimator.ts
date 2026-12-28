@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import { loadGltf } from '../assets/loadGltf';
 import { heavyGaitRate } from '../player/heroSpeed';
-import { maskClip, stripHorizontalTranslation } from './clipMask';
+import { deriveSprintClip, maskClip, stripHorizontalTranslation } from './clipMask';
 
 /**
  * Shared Rig_Medium clip pack. Main-hero defaults + Phase A extras:
@@ -14,6 +14,8 @@ export type CharacterClips = {
   idleB: THREE.AnimationClip;
   walk: THREE.AnimationClip;
   run: THREE.AnimationClip;
+  /** Sprint: `Running_B` derived at load (stride, arm swing, lean). See `deriveSprintClip`. */
+  sprint: THREE.AnimationClip;
   /** Archer combat run — `Running_HoldingBow`. */
   runBow: THREE.AnimationClip;
   /** Settled archer hold — `Ranged_Bow_Idle` (hands up; Idle_A hangs the bow). */
@@ -308,6 +310,7 @@ type LocoState =
   | 'idle'
   | 'walk'
   | 'run'
+  | 'sprint'
   | 'runBow'
   | 'walkBack'
   | 'strafeLeft'
@@ -317,6 +320,7 @@ const LOCO_STATES: readonly LocoState[] = [
   'idle',
   'walk',
   'run',
+  'sprint',
   'runBow',
   'walkBack',
   'strafeLeft',
@@ -386,6 +390,13 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     idleB: find(general.animations, 'Idle_B'),
     walk: find(movement.animations, 'Walking_B'),
     run: find(movement.animations, 'Running_B'),
+    sprint: deriveSprintClip(find(movement.animations, 'Running_B'), {
+      name: 'Running_B:sprint',
+      legMul: CONFIG.player.tactile.sprintLegStrideMul,
+      armMul: CONFIG.player.tactile.sprintArmSwingMul,
+      leanRad: CONFIG.player.tactile.sprintLeanRad,
+      spreadRad: CONFIG.player.tactile.sprintArmSpreadRad,
+    }),
     runBow: find(movementAdv.animations, 'Running_HoldingBow'),
     bowIdle: find(ranged.animations, 'Ranged_Bow_Idle'),
     bowAimIdle: find(ranged.animations, 'Ranged_Bow_Aiming_Idle'),
@@ -504,6 +515,8 @@ function makeChannel(): Channel {
 export type CharacterAnimatorOpts = {
   /** Use Idle_B for the idle loco loop. Default Idle_A. */
   idleB?: boolean;
+  /** Main hero only: speeds at or above `party.locoSprintSpeed` use the sprint clip. */
+  sprint?: boolean;
 };
 
 /** Hero-distance LOD bands for ally / hostile animation (XZ metres). */
@@ -535,6 +548,7 @@ export function createCharacterAnimator(
     LOCO_STATES.map((s) => [s, s === 'idle' ? 1 : 0]),
   ) as Record<LocoState, number>;
   let idleB = opts.idleB === true;
+  const sprintOk = opts.sprint === true;
 
   const locoClip = (state: LocoState): THREE.AnimationClip =>
     state === 'idle' && idleB
@@ -580,6 +594,7 @@ export function createCharacterAnimator(
     if (heavyGait) return 'heavy';
     if (speed < party.locoWalkSpeed) return 'idle';
     if (speed < party.locoRunSpeed) return 'walk';
+    if (sprintOk && speed >= party.locoSprintSpeed) return 'sprint';
     return bowGait ? 'runBow' : 'run';
   };
 
@@ -595,7 +610,8 @@ export function createCharacterAnimator(
     const az = Math.abs(localZ);
     if (az * party.locoAxisBias >= ax) {
       if (localZ < 0) return 'walkBack';
-      return speed < party.locoRunSpeed ? 'walk' : 'run';
+      if (speed < party.locoRunSpeed) return 'walk';
+      return sprintOk && speed >= party.locoSprintSpeed ? 'sprint' : 'run';
     }
     // KayKit Barbarian left is +X; localX < 0 is mesh-right.
     return localX < 0 ? 'strafeRight' : 'strafeLeft';
@@ -615,9 +631,15 @@ export function createCharacterAnimator(
       }
       const tactile = CONFIG.player.tactile;
       const min =
-        state === 'run' ? tactile.runTimeScaleMin : party.locoTimeScaleMin;
-      const max =
-        state === 'run' ? tactile.runTimeScaleMax : party.locoTimeScaleMax;
+        state === 'run' || state === 'sprint'
+          ? tactile.runTimeScaleMin
+          : party.locoTimeScaleMin;
+      let max = state === 'run' ? tactile.runTimeScaleMax : party.locoTimeScaleMax;
+      if (state === 'sprint') {
+        // Longer stride at the same clip cadence: rate divides by the leg stretch.
+        authored *= tactile.sprintLegStrideMul;
+        max = tactile.sprintTimeScaleMax;
+      }
       scale = THREE.MathUtils.clamp(speed / authored, min, max);
     }
     lower[state].setEffectiveTimeScale(scale);

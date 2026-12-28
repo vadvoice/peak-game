@@ -41,3 +41,82 @@ export function stripHorizontalTranslation(
   });
   return new THREE.AnimationClip(clip.name, clip.duration, tracks);
 }
+
+export type SprintClipOpts = {
+  name: string;
+  /** Leg rotation multiplier about each track's mean pose (longer stride). */
+  legMul: number;
+  /** Arm swing multiplier about each track's mean pose. */
+  armMul: number;
+  /** Static forward-tilt lean on chest and head, backward (rad). */
+  leanRad: number;
+  /** Arms spread outward (rad). */
+  spreadRad: number;
+};
+
+const _mean = new THREE.Quaternion();
+const _key = new THREE.Quaternion();
+const _ref = new THREE.Quaternion();
+const _delta = new THREE.Quaternion();
+const _id = new THREE.Quaternion();
+const _offset = new THREE.Quaternion();
+const _prev = new THREE.Quaternion();
+
+/** Rebuild a quaternion track, `scale` applied per key; `mul` extrapolates each key's rotation from the track mean. */
+function reshapeQuatTrack(
+  track: THREE.QuaternionKeyframeTrack,
+  mul: number,
+  offset: THREE.Quaternion | null,
+): THREE.QuaternionKeyframeTrack {
+  const v = track.values;
+  const n = track.times.length;
+  _ref.fromArray(v, 0);
+  _mean.set(0, 0, 0, 0);
+  for (let i = 0; i < n; i++) {
+    _key.fromArray(v, i * 4);
+    if (_key.dot(_ref) < 0) _key.set(-_key.x, -_key.y, -_key.z, -_key.w);
+    _mean.set(_mean.x + _key.x, _mean.y + _key.y, _mean.z + _key.z, _mean.w + _key.w);
+  }
+  _mean.normalize();
+  const out: number[] = [];
+  _prev.copy(_ref);
+  for (let i = 0; i < n; i++) {
+    _key.fromArray(v, i * 4);
+    // Delta from the mean pose, scaled about that pose: slerp from identity extrapolates by `mul`.
+    _delta.copy(_mean).invert().multiply(_key);
+    if (_delta.w < 0) _delta.set(-_delta.x, -_delta.y, -_delta.z, -_delta.w);
+    _offset.copy(_id).slerp(_delta, mul);
+    _key.copy(_mean).multiply(_offset);
+    if (offset) _key.multiply(offset);
+    if (_key.dot(_prev) < 0) _key.set(-_key.x, -_key.y, -_key.z, -_key.w);
+    _prev.copy(_key);
+    out.push(_key.x, _key.y, _key.z, _key.w);
+  }
+  return new THREE.QuaternionKeyframeTrack(track.name, Array.from(track.times), out);
+}
+
+/**
+ * Sprint clip from the run clip, at load time. Legs stretch their stride; arms swing wider
+ * and spread; chest and head take a static backward lean. Cadence (and so arm cadence) is
+ * set by the caller's playback rate, which divides by `legMul`.
+ */
+export function deriveSprintClip(clip: THREE.AnimationClip, opts: SprintClipOpts): THREE.AnimationClip {
+  const tracks = clip.tracks.map((t) => {
+    if (!(t instanceof THREE.QuaternionKeyframeTrack)) return t;
+    // Dotted bone names (upperarm.l) keep their dot: strip only the trailing `.quaternion`.
+    const bone = t.name.slice(0, t.name.lastIndexOf('.'));
+    const lean =new THREE.Quaternion().setFromEuler(new THREE.Euler(-opts.leanRad, 0, 0));
+    const leanHead = new THREE.Quaternion().setFromEuler(new THREE.Euler(-opts.leanRad * 0.6, 0, 0));
+    const spreadL = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, opts.spreadRad));
+    const spreadR = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -opts.spreadRad));
+    if (bone.startsWith('upperleg.') || bone.startsWith('lowerleg.')) {
+      return reshapeQuatTrack(t, opts.legMul, null);
+    }
+    if (bone === 'upperarm.l') return reshapeQuatTrack(t, opts.armMul, spreadL);
+    if (bone === 'upperarm.r') return reshapeQuatTrack(t, opts.armMul, spreadR);
+    if (bone === 'chest') return reshapeQuatTrack(t, 1, lean);
+    if (bone === 'head') return reshapeQuatTrack(t, 1, leanHead);
+    return t;
+  });
+  return new THREE.AnimationClip(opts.name, clip.duration, tracks);
+}
