@@ -1,7 +1,7 @@
 import './styles/main.css';
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, OVERWORLD_TUNING } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import {
   createOrderState,
@@ -92,7 +92,9 @@ import { createInteractWorldPrompt } from './ui/interactWorldPrompt';
 import { createHeroAnimDebug } from './ui/heroAnimDebug';
 import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
-import { createGameShell } from './ui/gameShell';
+import { createBootLoader } from './ui/bootLoader';
+import { DISTRESS_SIGNALS } from './overworld/geo';
+import { markLiberated } from './overworld/liberation';
 import { createCombatHud } from './ui/CombatHud';
 import { CombatTextSystem } from './ui/CombatTextSystem';
 import { createHurtVignette } from './ui/hurtVignette';
@@ -157,8 +159,15 @@ async function boot(): Promise<void> {
   const app = document.querySelector<HTMLElement>('#app');
   if (!app) throw new Error('#app missing');
 
-  const shell = createGameShell(app);
-  shell.setPhase('shell', 1);
+  const mission = new URLSearchParams(window.location.search).get('mission');
+  const missionName = mission ? DISTRESS_SIGNALS.find((s) => s.id === mission)?.name : undefined;
+  const shell = createBootLoader(app, missionName);
+  // A distress mission (?mission=<id>) is won when its gate guards fall; then the signal is answered.
+  const missionId = missionName ? mission : null;
+  // Arrive from the memory dive: the picture resolves out of blur (see .from-memory in main.css).
+  if (missionId) document.body.classList.add('from-memory');
+  let missionRecorded = false;
+  let missionReturnAt = 0;
 
   preloadSfx();
   preloadHostileSfx();
@@ -385,6 +394,12 @@ async function boot(): Promise<void> {
     objective,
     toast,
   });
+  if (import.meta.env.DEV && missionId) {
+    // Dev hook for scripts/check-overworld-walk.mjs: wins the encounter without a fight.
+    (window as unknown as { __missionWin: () => void }).__missionWin = () => {
+      for (let i = 0; i < encounter.total; i++) encounter.onKill();
+    };
+  }
 
   // Background dress after Play — nature, edge, ambient life, fauna.
   void (async () => {
@@ -559,7 +574,7 @@ async function boot(): Promise<void> {
     title: 'Volya — strip',
     hero: {
       reset: () => doRespawn(),
-      fillBerserk: () => mainCharacter.berserk.devFillMeter(),
+      readyRevenge: () => mainCharacter.revenge.devReady(),
       heal: () => {
         mainCharacter.hp = mainCharacter.maxHp;
         hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
@@ -1009,6 +1024,12 @@ async function boot(): Promise<void> {
     destructibleBudget.tickBudget(dt);
     debris.update(dt);
     encounter.update(dt);
+    if (missionId && encounter.won && !missionRecorded) {
+      missionRecorded = true;
+      if (markLiberated(missionId)) toast.show('Signal answered. Back to the map…', undefined, 'star');
+      missionReturnAt = OVERWORLD_TUNING.missionReturnDelay;
+    }
+    if (missionReturnAt > 0 && (missionReturnAt -= dt) <= 0) window.location.assign('/');
     juice.update(dt);
     rangedJuice.update(dt);
     commandFeel.update(dt);
