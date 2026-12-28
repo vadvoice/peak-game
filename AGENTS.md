@@ -16,6 +16,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | --- | --- | --- |
 | Stages 1, 2b closed; 2 and 2c playable | Stage 2 acceptance pending playtest | [stages](docs/stages.md) |
 | Hetman locomotion, dash, jump, gestures | Shipped; tuning from host playtest | [game-design](docs/design/game-design.md), [feel](docs/design/feel.md) §1.7, §1.10–1.11 |
+| Hero stamina (sprint pool, EXHAUSTED, second wind) | Built: `player/stamina.ts`, `CONFIG.player.stamina*`; `check-stamina` green; host playtest pending | [phase log](docs/log/phase-log.md) |
 | Hero F / LMB strings (kick and sword) | One move machine on `COMBO_MOVES`; old 1H combo graph removed; host playtest pending | [main-hero matrix](docs/animation/main-hero-animation-matrix.md), [feel](docs/design/feel.md) §1.6 |
 | Combat Hopak kicks and sword strings, juice, combat text | Chunks 1–3 shipped; F rolls kick or sword string; both on the Hopak machine; playtest pending | [combat tuning](packages/game-config/src/CombatConfig.ts), [feel](docs/design/feel.md) §1.6 |
 | Squad orders, roles, allies, animation | Shipped; command smoothness playtest pending | [ally matrix](docs/animation/ally-animation-matrix.md), [stages](docs/stages.md) §4.5 |
@@ -25,7 +26,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | Fauna (forest band, hub livestock) | Shipped | [fauna](docs/systems/fauna-behaviour-rules.md) |
 | Destruction lab: stress scene, house, kegs, rubble, chips | Lab only; host playtest pending | [destruction pilot](docs/destruction/pilot.md) |
 | Loot chests, interact prompt | Shipped | [interact](docs/systems/interact-prompt-rules.md), [design](docs/design/game-design.md) §1.8–1.9 |
-| Overworld landing (3D Greater Ukraine map, distress signals) | Built: walk, aurora border, dark matter, nine signals enter the strip with `?mission=`; a won gate fight records the signal (`volya.liberated`); headless walk check passes; host playtest pending | [design](docs/design/game-design.md) §Engage, `apps/game/src/overworld/` |
+| Overworld landing (3D Greater Ukraine map, distress signals) | Built: walk, aurora border, dark matter, E tooltip over the nearest signal, E opens a mission dialog, E starts, Esc closes; nine signals enter the strip with `?mission=`; a won gate fight records the signal (`volya.liberated`); headless walk check passes; host playtest pending | [design](docs/design/game-design.md) §Engage, `apps/game/src/overworld/` |
 | Lighting, grade, day/night | Shipped; look-core playtest pending | [lighting](docs/art/lighting-and-atmosphere.md) |
 | Quality locks: animation, ground, settlements | Locks; runtime uplift pending where noted | [animation](docs/animation/animation-principles.md), [ground](docs/art/ground-and-vegetation.md), [settlements](docs/architecture/settlement-build-rules.md) |
 | Open-world regions, world-gen contract | Designed; generator later | [regions](docs/architecture/open-world-regions.md), [world-gen](docs/architecture/world-gen-contract.md) |
