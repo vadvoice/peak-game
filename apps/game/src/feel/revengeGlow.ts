@@ -3,10 +3,10 @@ import { CONFIG } from '@peak/game-config';
 import { softPuffTexture } from './softSprites';
 
 /**
- * Shared glow pieces for the berserk look: a rising light column (summon ritual) and a halo sprite
+ * Shared glow pieces for the revenge look: a rising light column (summon ritual) and a halo sprite
  * around the hero (aura). Each is one additive draw.
  * Textures are painted once from canvas (pattern in softSprites.ts). Visual only; tunables in
- * CONFIG.visualBerserk.
+ * CONFIG.visualRevenge.
  */
 
 const COLUMN_W = 64;
@@ -53,7 +53,7 @@ export type RitualColumn = {
  * out of the sigil and tightens (narrows) as the charge completes.
  */
 export function createRitualColumn(color: number): RitualColumn {
-  const cfg = CONFIG.visualBerserk;
+  const cfg = CONFIG.visualRevenge;
   const material = new THREE.SpriteMaterial({
     map: columnGlowTexture(),
     color,
@@ -96,7 +96,7 @@ export type AuraHalo = {
 
 /** One soft sprite behind the hero's body. A single draw, no per-frame allocation. */
 export function createAuraHalo(scene: THREE.Object3D, color: number): AuraHalo {
-  const cfg = CONFIG.visualBerserk;
+  const cfg = CONFIG.visualRevenge;
   const material = new THREE.SpriteMaterial({
     map: softPuffTexture(),
     color,

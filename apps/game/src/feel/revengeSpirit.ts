@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { COMBO_MOVES, CONFIG, COMBAT_TUNING, type ComboMoveId } from '@peak/game-config';
 import { cloneGltfScene, loadGltf } from '../assets/loadGltf';
-import type { BerserkPhase } from '../player/berserkState';
-import { createBerserkMaterial } from './berserkAura';
-import { clipTime, contactSec, parseClipSheet, type ClipMeta } from './berserkClipTiming';
-import { impulseKick, stepSpiritPose, SPIRIT_RISE, type SpiritGraph } from './berserkSpiritGraph';
+import type { RevengePhase } from '../player/revengeState';
+import { createRevengeMaterial } from './revengeAura';
+import { clipTime, contactSec, parseClipSheet, type ClipMeta } from './revengeClipTiming';
+import { impulseKick, stepSpiritPose, SPIRIT_RISE, type SpiritGraph } from './revengeSpiritGraph';
 import {
   advanceGait,
   easeLoco,
@@ -19,8 +19,8 @@ import {
 import { Spring1D, Spring3D } from './springUtils';
 
 /**
- * Berserk spirit: a giant Mixamo warrior (head top at `heightMul` × the hero's height) that stands in
- * for the hero while berserk. Clips are baked into spirit.glb (scripts/spirit): `taunt` (the rise: its
+ * Revenge spirit: a giant Mixamo warrior (head top at `heightMul` × the hero's height) that stands in
+ * for the hero while revenge. Clips are baked into spirit.glb (scripts/spirit): `taunt` (the rise: its
  * pose follows presence and holds at `tauntHoldSec`), `idle`, `walk` and `walkBack` (in-place loops),
  * `swingCombo` (spiritSlam) and `swingHorizontal` (spiritSlash). Timing sidecar: spirit.json.
  *
@@ -32,11 +32,11 @@ import { Spring1D, Spring3D } from './springUtils';
  *
  * Visual only: the spirit stands on the hero's interpolated position with a small kick spring for the
  * hero's launch impulse. It never writes to the body. The return (phase `returning`) runs the rise
- * backwards. The pose graph is berserkSpiritGraph.ts.
+ * backwards. The pose graph is revengeSpiritGraph.ts.
  */
 
-const SPIRIT_URL = '/models/berserk/spirit.glb';
-const SPIRIT_SHEET_URL = '/models/berserk/spirit.json';
+const SPIRIT_URL = '/models/revenge/spirit.glb';
+const SPIRIT_SHEET_URL = '/models/revenge/spirit.json';
 const TAUNT_CLIP = 'taunt';
 /** Hero sword move → spirit clip. */
 const MOVE_CLIPS: ReadonlyArray<readonly [ComboMoveId, string]> = [
@@ -54,7 +54,7 @@ const _axisZ = new THREE.Vector3(0, 0, 1);
 export type SpiritHero = {
   mesh: THREE.Object3D;
   yaw(): number;
-  berserk: { readonly phase: BerserkPhase };
+  revenge: { readonly phase: RevengePhase };
   combatMoveId(): ComboMoveId | null;
   /** 0..1 through the live move (combat progress). */
   combatProgress(): number;
@@ -65,14 +65,14 @@ export type SpiritHero = {
   downed: boolean;
 };
 
-export type BerserkSpirit = {
+export type RevengeSpirit = {
   update(dt: number): void;
   /** Presence past `heroHidePresence`: the hero's model hides behind the spirit. False while hidden or downed. */
   risen(): boolean;
   dispose(): void;
 };
 
-export type BerserkSpiritOpts = {
+export type RevengeSpiritOpts = {
   scene: THREE.Scene;
   hero: SpiritHero;
   /** A swing lands: hero feet, plus the move's reach and blow radius (m). */
@@ -83,9 +83,9 @@ export type BerserkSpiritOpts = {
   canEmerge?: () => boolean;
 };
 
-export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<BerserkSpirit> {
-  const tune = COMBAT_TUNING.berserkSpirit;
-  const berserk = COMBAT_TUNING.berserk;
+export async function createRevengeSpirit(opts: RevengeSpiritOpts): Promise<RevengeSpirit> {
+  const tune = COMBAT_TUNING.revengeSpirit;
+  const revenge = COMBAT_TUNING.revenge;
   const reduced =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -103,13 +103,13 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
 
   const clipNamed = (name: string): THREE.AnimationClip => {
     const c = gltf.animations.find((a) => a.name === name);
-    if (!c) throw new Error(`berserkSpirit: clip ${name} missing from ${SPIRIT_URL}`);
+    if (!c) throw new Error(`revengeSpirit: clip ${name} missing from ${SPIRIT_URL}`);
     return c;
   };
   /** A walk loop's gait sidecar: loopM and footFrac are required for the blend. */
   const gaitMeta = (name: string): ClipMeta & { loopM: number; footFrac: [number, number] } => {
     const m = sheet.clips[name];
-    if (!m?.loopM || !m.footFrac) throw new Error(`berserkSpirit: ${name} needs loopM and footFrac in ${SPIRIT_SHEET_URL}`);
+    if (!m?.loopM || !m.footFrac) throw new Error(`revengeSpirit: ${name} needs loopM and footFrac in ${SPIRIT_SHEET_URL}`);
     return m as ClipMeta & { loopM: number; footFrac: [number, number] };
   };
   const walkMeta = gaitMeta('walk');
@@ -149,7 +149,7 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
     action.setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = true;
     const meta = sheet.clips[clipName];
-    if (!meta) throw new Error(`berserkSpirit: ${clipName} missing from ${SPIRIT_SHEET_URL}`);
+    if (!meta) throw new Error(`revengeSpirit: ${clipName} missing from ${SPIRIT_SHEET_URL}`);
     swings.set(moveId, {
       action,
       strikeU: COMBO_MOVES[moveId].hit?.activeWindow[0] ?? 0.5,
@@ -159,7 +159,7 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
     });
   }
 
-  // Pose graph (berserkSpiritGraph.ts). The overlay (rise or swing) fades in over the loops.
+  // Pose graph (revengeSpiritGraph.ts). The overlay (rise or swing) fades in over the loops.
   let graph: SpiritGraph = SPIRIT_RISE;
   let overlay: THREE.AnimationAction = taunt;
   let overlayW = 1;
@@ -214,7 +214,7 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
   const fade = { bottomY: bounds.min.y, height: nativeHeight * tune.ghostFadeFrac };
 
   // Crimson body everywhere. The Mixamo export has one material, so the eyes do not glow yet.
-  const body = createBerserkMaterial({ inflate: 0, fade, wobble: tune.flameWobble });
+  const body = createRevengeMaterial({ inflate: 0, fade, wobble: tune.flameWobble });
   clone.traverse((o) => {
     // The camera ray must not hit the giant: the hero's own marks do not reach this clone.
     o.userData.skipCameraCollision = true;
@@ -225,7 +225,7 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
     o.receiveShadow = false;
     o.frustumCulled = false;
   });
-  // One sword in berserk: the hero's saber is the one that gets planted. The spirit's baked blade
+  // One sword in revenge: the hero's saber is the one that gets planted. The spirit's baked blade
   // (kozak_blade in spirit.glb, parented to its right hand) would be a second sword, so it is hidden.
   const bakedBlade = clone.getObjectByName('kozak_blade');
   if (bakedBlade) bakedBlade.visible = false;
@@ -254,7 +254,7 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
       lastMove = hero.downed ? null : moveId;
       lastU = u;
 
-      const phase = hero.berserk.phase;
+      const phase = hero.revenge.phase;
       // Death or respawn: presence drops to zero, so the spirit is hidden and the follow snaps.
       if (hero.downed) {
         presence = 0;
@@ -272,7 +272,7 @@ export async function createBerserkSpirit(opts: BerserkSpiritOpts): Promise<Bers
       const rel = hero.locoRelative();
       blend = easeLoco(
         blend,
-        locoTarget(speed, rel.localZ, berserk.walkMps, berserk.backWalkMps),
+        locoTarget(speed, rel.localZ, revenge.walkMps, revenge.backWalkMps),
         dt,
         1 / tune.idleCrossFadeSec,
       );

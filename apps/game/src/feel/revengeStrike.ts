@@ -4,11 +4,11 @@ import { CONFIG } from '@peak/game-config';
 /**
  * Blade smear of each spirit swing: a hot flat arc at chest height that sweeps across the strike.
  * It is an instanced pool, one draw. Brightness is the per-instance colour (additive, so black =
- * invisible). Dust, shake and the screen kick are the caller's job (berserkFx). The flat ground ring
+ * invisible). Dust, shake and the screen kick are the caller's job (revengeFx). The flat ground ring
  * was removed.
  */
 
-export type BerserkStrikeFx = {
+export type RevengeStrikeFx = {
   /** `yawRad` is the hero's facing; the smear sweeps across it. */
   spawn(x: number, y: number, z: number, yawRad?: number): void;
   update(dt: number): void;
@@ -19,7 +19,7 @@ const SMEAR_COLOR = 0xffd6a0;
 const SMEAR_HDR = 2.2; // the smear is pushed past 1 so bloom catches its core
 const SMEAR_INNER = 0.7;
 const SMEAR_SEGMENTS = 24;
-// Reach of the sword smear (m). Matches the berserk sword swings' radius (CombatConfig); no config key for it yet.
+// Reach of the sword smear (m). Matches the revenge sword swings' radius (CombatConfig); no config key for it yet.
 const SMEAR_RADIUS_M = 7;
 
 const _m = new THREE.Matrix4();
@@ -33,8 +33,8 @@ type Slot = { life: number; radius: number; x: number; y: number; z: number; yaw
 
 const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
 
-export function createBerserkStrikeFx(scene: THREE.Scene): BerserkStrikeFx {
-  const cfg = CONFIG.visualBerserk;
+export function createRevengeStrikeFx(scene: THREE.Scene): RevengeStrikeFx {
+  const cfg = CONFIG.visualRevenge;
   const smearCount = cfg.smearPool;
 
   // Flat arc (a crescent at chest height) centred on +X; rotated to face the hero's yaw per spawn.

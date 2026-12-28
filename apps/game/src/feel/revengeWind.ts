@@ -2,27 +2,27 @@ import * as THREE from 'three';
 import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 
 /**
- * Wind burst of the berserk giant. Charge: over the summon, a glowing sphere at chest height grows
+ * Wind burst of the revenge giant. Charge: over the summon, a glowing sphere at chest height grows
  * and wind streaks spiral inward to it. Burst (at the saber slam): a core flash, two counter-rotating
  * HDR shells that expand to the burst radius, outward wind ribbons and sparks. Presentation only; the
  * push on enemies and props is the caller's job. Pooled, no allocation per frame.
  *
  * `y` in charge() and burst() is the hero's feet height. Effects sit at chest height
- * (COMBAT_TUNING.berserkRitual.coreHeightM) and the shells and ribbons are clipped at the feet.
+ * (COMBAT_TUNING.revengeRitual.coreHeightM) and the shells and ribbons are clipped at the feet.
  * Reduced motion: the burst is skipped entirely, the charge is a static sphere without streaks.
  */
 
-export type BerserkWind = {
+export type RevengeWind = {
   /** p 0..1 over the summon. p = 0 hides it; it also hides itself if not called for a moment. */
   charge(p: number, x: number, y: number, z: number, reduced: boolean): void;
-  /** Starts the burst at the slam; lasts CONFIG.visualBerserk.windBurstSec. */
+  /** Starts the burst at the slam; lasts CONFIG.visualRevenge.windBurstSec. */
   burst(x: number, y: number, z: number): void;
   update(dt: number): void;
   dispose(): void;
 };
 
 const TAU = Math.PI * 2;
-const CHEST_M = COMBAT_TUNING.berserkRitual.coreHeightM;
+const CHEST_M = COMBAT_TUNING.revengeRitual.coreHeightM;
 const CHARGE_START_M = 2.4;
 const CHARGE_HOLD_S = 0.2;
 const FLASH_SEC = 0.3;
@@ -76,9 +76,9 @@ const SHELL_FRAG = /* glsl */ `
   }
 `;
 
-export function createBerserkWind(scene: THREE.Scene): BerserkWind {
-  const cfg = CONFIG.visualBerserk;
-  const burstR = COMBAT_TUNING.berserk.burstRadiusM;
+export function createRevengeWind(scene: THREE.Scene): RevengeWind {
+  const cfg = CONFIG.visualRevenge;
+  const burstR = COMBAT_TUNING.revenge.burstRadiusM;
   const reducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;

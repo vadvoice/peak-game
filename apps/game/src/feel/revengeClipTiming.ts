@@ -1,8 +1,8 @@
 import type { ComboMoveId } from '@peak/game-config';
 
 /**
- * Pure clip timing for the berserk spirit and the hero's swing choice. No three, no DOM, so
- * `check-berserk` can assert it. The sidecar is `public/models/berserk/spirit.json`: per clip
+ * Pure clip timing for the revenge spirit and the hero's swing choice. No three, no DOM, so
+ * `check-revenge` can assert it. The sidecar is `public/models/revenge/spirit.json`: per clip
  * `duration`, `fps` and `contactFrame` (0-based, clip-relative; time = frame / fps).
  */
 

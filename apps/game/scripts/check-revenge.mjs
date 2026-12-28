@@ -1,4 +1,4 @@
-// Self-check for berserk state, meter, guards and berserk kick routing: `pnpm --filter @peak/game check-berserk`.
+// Self-check for Spirit of Revenge state (timeouts and cooldown), guards and kick routing: `pnpm --filter @peak/game check-revenge`.
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 import fs from 'node:fs';
@@ -10,77 +10,78 @@ const vite = await createServer({
   logLevel: 'error',
 });
 try {
-  const S = await vite.ssrLoadModule('/src/player/berserkState.ts');
+  const S = await vite.ssrLoadModule('/src/player/revengeState.ts');
   const { createCombatAnimator } = await vite.ssrLoadModule(
     '/src/player/CombatAnimator.ts',
   );
   const { COMBAT_TUNING, COMBO_MOVES, CONFIG } = await vite.ssrLoadModule('@peak/game-config');
-  const B = COMBAT_TUNING.berserk;
+  const B = COMBAT_TUNING.revenge;
   const DT = 1 / 60;
   const ticks = (s, sec) => {
     let out = s;
-    for (let t = 0; t < sec; t += DT) out = S.tickBerserk(out, DT);
+    for (let t = 0; t < sec; t += DT) out = S.tickRevenge(out, DT);
     return out;
   };
-  const full = (phase = 'armed') => ({ phase, meter: B.meterMax, timer: 0 });
+  const ready = (phase = 'armed') => ({ phase, timer: 0, cooldown: 0 });
 
-  // Fresh state is armed, empty, and not berserk.
-  const fresh = S.createBerserkState();
-  assert.deepEqual(fresh, { phase: 'armed', meter: 0, timer: 0 });
-  assert.equal(S.isBerserk(fresh), false);
+  // Fresh state is armed, ready (no cooldown), and not revenge.
+  const fresh = S.createRevengeState();
+  assert.deepEqual(fresh, { phase: 'armed', timer: 0, cooldown: 0 });
+  assert.equal(S.isRevenge(fresh), false);
   assert.equal(S.damageMul(fresh), 1);
   assert.equal(S.speedMul(fresh), 1);
 
-  // R2 plant guard: needs armed, grounded, free, and a full meter.
-  assert.equal(S.canPlant(fresh, true, false), false, 'empty meter');
-  assert.equal(S.canPlant(full(), true, false), true);
-  assert.equal(S.canPlant(full(), false, false), false, 'airborne');
-  assert.equal(S.canPlant(full(), true, true), false, 'committed move live');
-  assert.equal(S.canPlant(full('unarmed'), true, false), false, 'already berserk');
-  assert.equal(S.canPlant(full('planting'), true, false), false, 'mid plant');
+  // Summon guard: armed, off cooldown, grounded, free. No meter.
+  assert.equal(S.canPlant(fresh, true, false), true, 'ready at start');
+  assert.equal(S.canPlant(fresh, false, false), false, 'airborne');
+  assert.equal(S.canPlant(fresh, true, true), false, 'committed move live');
+  assert.equal(S.canPlant({ ...ready(), cooldown: 0.5 }, true, false), false, 'on cooldown');
+  assert.equal(S.canPlant(ready('unarmed'), true, false), false, 'already revenge');
+  assert.equal(S.canPlant(ready('planting'), true, false), false, 'mid plant');
 
-  // Summon: Q starts the ritual; the meter is not spent yet and the saber is not planted.
-  const summoning = S.startPlant(full());
+  // Summon: the ritual starts; nothing is planted yet and the cooldown is untouched.
+  const summoning = S.startPlant(ready());
   assert.equal(summoning.phase, 'summoning');
-  assert.equal(summoning.meter, B.meterMax, 'no spend at Q');
-  assert.equal(S.isBerserk(summoning), false);
+  assert.equal(S.isRevenge(summoning), false);
   assert.equal(ticks(summoning, B.summonSec * 0.5).phase, 'summoning');
   const summonEnd = ticks(summoning, B.summonSec + 0.01);
   assert.equal(summonEnd.phase, 'planting', 'summon hands over to the plant');
-  assert.equal(summonEnd.meter, B.meterMax, 'still no spend after the summon');
-  assert.equal(S.canPlant(summoning, true, false), false, 'no second Q during summon');
+  assert.equal(S.canPlant(summoning, true, false), false, 'no second summon during the summon');
   assert.equal(S.interruptPlant(summoning).phase, 'armed', 'hit cancels the summon');
-  assert.equal(S.interruptPlant(summoning).meter, B.meterMax, 'summon cancel keeps meter');
+  assert.equal(S.interruptPlant(summoning).cooldown, 0, 'cancelled summon spends no cooldown');
 
-  // Plant: planting holds the meter, completion spends exactly meterMax.
-  const planting = S.tickBerserk(summoning, B.summonSec + 0.01);
+  // Plant: planting completes into unarmed (spirit on).
+  const planting = S.tickRevenge(summoning, B.summonSec + 0.01);
   assert.equal(planting.phase, 'planting');
-  assert.equal(planting.meter, B.meterMax, 'no spend at Q');
-  assert.equal(S.isBerserk(planting), false);
-  const mid = ticks(planting, B.plantSec * 0.5);
-  assert.equal(mid.phase, 'planting');
+  assert.equal(S.isRevenge(planting), false);
+  assert.equal(ticks(planting, B.plantSec * 0.5).phase, 'planting');
   const done = ticks(planting, B.plantSec + 0.05);
   assert.equal(done.phase, 'unarmed');
-  assert.equal(done.meter, 0, 'spend at meterMax');
-  assert.equal(S.isBerserk(done), true);
+  assert.equal(S.isRevenge(done), true);
   assert.equal(S.damageMul(done), B.damageMul);
   assert.equal(S.speedMul(done), B.speedMul);
 
-  // Interrupt: hit during planting goes back to armed, keeps the meter, no spend.
-  const cut = S.interruptPlant(S.startPlant(full()));
-  assert.deepEqual(cut, { phase: 'armed', meter: B.meterMax, timer: 0 });
-  assert.equal(S.interruptPlant(full('unarmed')).phase, 'unarmed', 'hits do not end berserk');
+  // Interrupt: a hit during planting goes back to armed with no cooldown; hits do not end revenge.
+  assert.deepEqual(S.interruptPlant(S.startPlant(ready())), { phase: 'armed', timer: 0, cooldown: 0 });
+  assert.equal(S.interruptPlant(ready('unarmed')).phase, 'unarmed', 'hits do not end revenge');
   assert.equal(S.interruptPlant(fresh), fresh);
 
-  // Berserk timer: unarmed -> returning -> armed, all timed by revertSec.
+  // Timeline: unarmed ends into the return; the return ends armed with the cooldown started.
   const unarmedEnd = ticks(done, B.durationSec + 0.05);
   assert.equal(unarmedEnd.phase, 'returning', 'duration ends into the return');
-  assert.equal(unarmedEnd.timer > 0, true, 'return timer runs');
-  assert.equal(S.isBerserk(unarmedEnd), false);
+  assert.equal(S.isRevenge(unarmedEnd), false);
   assert.equal(ticks(unarmedEnd, B.revertSec * 0.5).phase, 'returning', 'return holds until revertSec');
   const armedAgain = ticks(unarmedEnd, B.revertSec + 0.05);
   assert.equal(armedAgain.phase, 'armed');
-  assert.equal(armedAgain.meter, 0);
+  assert.ok(armedAgain.cooldown > B.cooldownSec - 0.2 && armedAgain.cooldown <= B.cooldownSec, 'cooldown starts when the return ends');
+  assert.equal(S.canPlant(armedAgain, true, false), false, 'no summon during cooldown');
+
+  // Cooldown: ticks only while armed, reaches 0, then the summon is allowed again.
+  assert.equal(ticks(armedAgain, B.cooldownSec + 0.1).cooldown, 0, 'cooldown runs out');
+  assert.equal(S.canPlant(ticks(armedAgain, B.cooldownSec + 0.1), true, false), true, 'ready after cooldown');
+  const mid = S.startPlant(ready());
+  assert.equal(S.tickRevenge({ ...mid, cooldown: 5 }, 1).cooldown, 5, 'cooldown does not tick during the summon');
+  assert.equal(S.tickRevenge({ phase: 'unarmed', timer: 9, cooldown: 5 }, 1).cooldown, 5, 'cooldown does not tick while revenge');
 
   // Recall guard: unarmed, planted known, inside radius.
   assert.equal(S.canRecall(done, 0), true);
@@ -88,11 +89,10 @@ try {
   assert.equal(S.canRecall(done, B.recallRadiusM + 0.01), false, 'outside radius');
   assert.equal(S.canRecall(done, null), false, 'unknown plant spot');
   assert.equal(S.canRecall(fresh, 0), false, 'armed cannot recall');
-  assert.equal(S.canRecall(S.startPlant(full()), 0), false, 'planting cannot recall');
+  assert.equal(S.canRecall(S.startPlant(ready()), 0), false, 'planting cannot recall');
   const returning = S.startReturn(done);
   assert.equal(returning.phase, 'returning');
   assert.equal(returning.timer, B.revertSec, 'return timer is revertSec');
-  assert.equal(ticks(returning, B.revertSec + 0.05).phase, 'armed');
   assert.equal(S.canRecall(returning, 0), false, 'returning cannot be re-recalled');
   assert.equal(S.canPlant(returning, true, false), false, 'returning cannot plant');
   assert.equal(S.interruptPlant(returning), returning, 'hits do not cut the return');
@@ -101,38 +101,18 @@ try {
   assert.equal(S.heroHidden('summoning', false, false), false, 'hero visible until the spirit has risen');
   assert.equal(S.heroHidden('summoning', true, false), true, 'hidden once the spirit has risen');
   assert.equal(S.heroHidden('planting', true, false), true);
-  assert.equal(S.heroHidden('unarmed', true, false), true, 'hidden for the whole berserk window');
+  assert.equal(S.heroHidden('unarmed', true, false), true, 'hidden for the whole revenge window');
   assert.equal(S.heroHidden('returning', true, false), false, 'revealed on the return');
   assert.equal(S.heroHidden('armed', true, false), false);
-  assert.equal(S.heroHidden(S.interruptPlant(S.startPlant(full())).phase, true, false), false, 'interrupt reveals');
+  assert.equal(S.heroHidden(S.interruptPlant(S.startPlant(ready())).phase, true, false), false, 'interrupt reveals');
   assert.equal(S.heroHidden('unarmed', true, true), false, 'downed reveals');
   assert.equal(S.heroHidden('planting', true, true), false, 'downed reveals mid plant');
 
-  // R3 meter: gain on hits, capped, only while armed, never negative.
-  let m = S.createBerserkState();
-  m = S.addHitGain(m, 1);
-  assert.equal(m.meter, B.hitGain);
-  m = S.addHitGain(m, 0);
-  assert.equal(m.meter, B.hitGain, 'zero landed is no gain');
-  m = S.addHitGain(m, 1000);
-  assert.equal(m.meter, B.meterMax, 'capped');
-  assert.equal(S.addHitGain(done, 5).meter, 0, 'no gain while berserk');
-  assert.equal(S.addHitGain(planting, 5).meter, B.meterMax, 'no gain while planting');
-  assert.equal(S.addHitGain(summoning, 5).meter, B.meterMax, 'no gain while summoning');
-  for (const phase of ['armed', 'summoning', 'planting', 'unarmed', 'returning']) {
-    for (const s of [full(phase), { phase, meter: 0, timer: 0.01 }]) {
-      const after = S.tickBerserk(s, 1);
-      assert.ok(after.meter >= 0, `meter never negative in ${phase}`);
-    }
-  }
-  // Plant from a barely-full meter still spends to zero, not below.
-  assert.equal(S.tickBerserk({ phase: 'planting', meter: B.meterMax, timer: 0.001 }, 0.01).meter, 0);
-
-  // Damage on berserk kicks scales by damageMul; the source move is untouched and the result is cached.
+  // Damage on revenge kicks scales by damageMul; the source move is untouched and the result is cached.
   const kick = COMBO_MOVES.hopakKick;
-  const scaled = S.berserkMove(kick);
+  const scaled = S.revengeMove(kick);
   assert.equal(scaled.hit.damage, kick.hit.damage * B.damageMul);
-  assert.equal(S.berserkMove(kick), scaled, 'cached per move');
+  assert.equal(S.revengeMove(kick), scaled, 'cached per move');
   assert.equal(kick.hit.damage, COMBO_MOVES.hopakKick.hit.damage, 'source move untouched');
 
 
@@ -161,14 +141,14 @@ try {
     };
   };
 
-  // Berserk F rolls one swing per press: random < horizontalChance → spiritSlash (cut), else spiritSlam (combo).
+  // Revenge F rolls one swing per press: random < horizontalChance → spiritSlash (cut), else spiritSlam (combo).
   const seq = (values) => {
     let i = 0;
     return () => values[i++ % values.length];
   };
-  const H = COMBAT_TUNING.berserkSpirit.horizontalChance;
+  const H = COMBAT_TUNING.revengeSpirit.horizontalChance;
   {
-    const { pickSwingMove } = await vite.ssrLoadModule('/src/feel/berserkClipTiming.ts');
+    const { pickSwingMove } = await vite.ssrLoadModule('/src/feel/revengeClipTiming.ts');
     assert.equal(pickSwingMove(() => 0, H), 'spiritSlash', 'roll below chance is the cut');
     assert.equal(pickSwingMove(() => 0.999999, H), 'spiritSlam', 'roll above chance is the combo');
     assert.equal(pickSwingMove(() => 0.5, 1), 'spiritSlash', 'chance 1 is always the cut');
@@ -177,7 +157,7 @@ try {
   {
     // Forced rolls: each press follows the roll, and the hero's own clip follows the same pick.
     const r = rig(seq([0.1, 0.9, 0.2, 0.7]));
-    r.combat.setBerserk(true);
+    r.combat.setRevenge(true);
     const picks = [];
     for (let i = 0; i < 4; i += 1) {
       r.combat.press('attack');
@@ -188,7 +168,7 @@ try {
     assert.deepEqual(picks, ['spiritSlash', 'spiritSlam', 'spiritSlash', 'spiritSlam']);
     assert.deepEqual(
       r.clips,
-      ['berserkHorizontalAttack', 'berserkComboAttack', 'berserkHorizontalAttack', 'berserkComboAttack'],
+      ['revengeHorizontalAttack', 'revengeComboAttack', 'revengeHorizontalAttack', 'revengeComboAttack'],
       'hero clip rides the same roll as the spirit',
     );
   }
@@ -197,7 +177,7 @@ try {
     assert.equal(COMBO_MOVES.spiritSlash.next, undefined, 'no chain on the cut');
     assert.equal(COMBO_MOVES.spiritSlam.next, undefined, 'no chain on the combo');
     const r = rig(seq([0.1]));
-    r.combat.setBerserk(true);
+    r.combat.setRevenge(true);
     const seen = [];
     r.combat.press('attack');
     let pressed = false;
@@ -223,7 +203,7 @@ try {
     const N = 1000;
     for (let i = 0; i < N; i += 1) {
       const r = rig(lcg);
-      r.combat.setBerserk(true);
+      r.combat.setRevenge(true);
       r.combat.press('attack');
       r.tick();
       if (r.combat.moveId() === 'spiritSlash') cut += 1;
@@ -234,25 +214,25 @@ try {
     assert.ok(cut > 0 && cut < N, 'both branches reachable');
   }
   {
-    // Berserk kicks stay on the ground: no air start and no launcher while berserk is on.
+    // Revenge kicks stay on the ground: no air start and no launcher while revenge is on.
     const r = rig();
-    r.combat.setBerserk(true);
+    r.combat.setRevenge(true);
     r.combat.press('attack');
     r.tick(true);
-    assert.equal(r.combat.moveId(), null, 'no air swing while berserk');
+    assert.equal(r.combat.moveId(), null, 'no air swing while revenge');
     const j = rig();
-    j.combat.setBerserk(true);
+    j.combat.setRevenge(true);
     j.combat.press('jump');
     j.tick();
-    assert.equal(j.combat.moveId(), null, 'no launcher while berserk');
+    assert.equal(j.combat.moveId(), null, 'no launcher while revenge');
   }
   {
-    // Berserk F routes to the spirit swings; off berserk the opener rolls kick or sword.
-    const bers = rig(() => 0.9);
-    bers.combat.setBerserk(true);
-    bers.combat.press('attack');
-    bers.until(() => bers.combat.active());
-    assert.ok(['spiritSlash', 'spiritSlam'].includes(bers.combat.moveId()), 'berserk F routes to spirit swings');
+    // Revenge F routes to the spirit swings; off revenge the opener rolls kick or sword.
+    const rv = rig(() => 0.9);
+    rv.combat.setRevenge(true);
+    rv.combat.press('attack');
+    rv.until(() => rv.combat.active());
+    assert.ok(['spiritSlash', 'spiritSlam'].includes(rv.combat.moveId()), 'revenge F routes to spirit swings');
     const kick = rig(() => 0.1);
     kick.combat.press('attack');
     kick.until(() => kick.combat.active());
@@ -270,7 +250,7 @@ try {
   const CM = await vite.ssrLoadModule('/src/units/clipMask.ts');
   const CA = await vite.ssrLoadModule('/src/units/characterAnimator.ts');
   const { createHeroBlend } = await vite.ssrLoadModule('/src/player/heroBlend.ts');
-  const CT = await vite.ssrLoadModule('/src/feel/berserkClipTiming.ts');
+  const CT = await vite.ssrLoadModule('/src/feel/revengeClipTiming.ts');
   {
     // Impulse: launch speed is lungeM·k, decay is monotonic, total reach equals lungeM, and it settles to zero.
     const cp = Lp.createCombatPhysics(
@@ -342,7 +322,7 @@ try {
   {
     // Real retargeted GLB: after the strip the hips carry no horizontal motion.
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-    const buf = fs.readFileSync(new URL('../public/models/animations/berserk-mixamo.glb', import.meta.url));
+    const buf = fs.readFileSync(new URL('../public/models/animations/revenge-mixamo.glb', import.meta.url));
     const gltf = await new Promise((res, rej) =>
       new GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '', res, rej),
     );
@@ -360,7 +340,7 @@ try {
     }
     // Taunt fits the summon window at its playback rate.
     const taunt = gltf.animations.find((a) => a.name === 'BerserkTaunt');
-    assert.ok(taunt.duration / COMBAT_TUNING.berserk.tauntTimeScale <= COMBAT_TUNING.berserk.summonSec + 1e-6, 'taunt fits summonSec');
+    assert.ok(taunt.duration / COMBAT_TUNING.revenge.tauntTimeScale <= COMBAT_TUNING.revenge.summonSec + 1e-6, 'taunt fits summonSec');
     tauntClipSec = taunt.duration;
   }
   {
@@ -370,8 +350,8 @@ try {
     assert.equal(blend.state(), 'idle');
     blend.enterTaunt();
     assert.equal(blend.state(), 'taunt');
-    assert.equal(calls[0][0], 'berserkTaunt');
-    assert.equal(calls[0][1].timeScale, COMBAT_TUNING.berserk.tauntTimeScale);
+    assert.equal(calls[0][0], 'revengeTaunt');
+    assert.equal(calls[0][1].timeScale, COMBAT_TUNING.revenge.tauntTimeScale);
     assert.equal(calls[0][1].hold, true, 'taunt holds until the plant replaces it');
     blend.noteAttack();
     assert.equal(blend.state(), 'attack');
@@ -388,7 +368,7 @@ try {
     }, tauntSec);
     blendBack.enterReturn();
     assert.equal(blendBack.state(), 'return');
-    assert.equal(ret[0][0], 'berserkTaunt');
+    assert.equal(ret[0][0], 'revengeTaunt');
     assert.ok(ret[0][1].timeScale < 0, 'reverse timeScale is negative');
     assert.equal(ret[0][1].startAt, tauntSec, 'reverse starts at the clip end');
     assert.equal(ret[0][1].hold, true, 'reverse is released by the state, never by the forward end');
@@ -410,7 +390,7 @@ try {
     assert.equal(actR.paused, true, 'clamped, not looped');
 
     // Spirit timing: sidecar parses, contact frame maps to strike time, sheet validation rejects bad input.
-    const sheet = CT.parseClipSheet(JSON.parse(fs.readFileSync(new URL('../public/models/berserk/spirit.json', import.meta.url), 'utf8')));
+    const sheet = CT.parseClipSheet(JSON.parse(fs.readFileSync(new URL('../public/models/revenge/spirit.json', import.meta.url), 'utf8')));
     assert.ok(sheet.clips.taunt && sheet.clips.swingCombo && sheet.clips.swingHorizontal, 'spirit clip names');
     const h = sheet.clips.swingHorizontal;
     const contact = CT.contactSec(h);
@@ -421,13 +401,13 @@ try {
     assert.ok(Math.abs(CT.clipTime(1, strikeU, contact, h.duration) - h.duration) < 1e-9);
     assert.throws(() => CT.parseClipSheet({ clips: { x: { duration: 0, fps: 30 } } }));
     assert.throws(() => CT.contactSec({ duration: 1, fps: 30 }));
-    assert.equal(COMBO_MOVES.spiritSlash.clip, 'berserkHorizontalAttack');
-    assert.equal(COMBO_MOVES.spiritSlam.clip, 'berserkComboAttack');
+    assert.equal(COMBO_MOVES.spiritSlash.clip, 'revengeHorizontalAttack');
+    assert.equal(COMBO_MOVES.spiritSlam.clip, 'revengeComboAttack');
     assert.equal(COMBO_MOVES.spiritSlash.impulse, true);
   }
   {
     // Spirit pose graph: rise -> loop -> swing -> loop, second F dropped, downed -> loop, hidden -> rise.
-    const G = await vite.ssrLoadModule('/src/feel/berserkSpiritGraph.ts');
+    const G = await vite.ssrLoadModule('/src/feel/revengeSpiritGraph.ts');
     const ev = (over = {}) => ({ downed: false, returning: false, presence: 1, newMove: null, heroMove: null, ...over });
     const rise = { pose: 'rise', swing: null };
     const loop = { pose: 'loop', swing: null };
@@ -479,8 +459,8 @@ try {
     assert.ok(L.footfallCrossed(0.95, 0.05, 0.0) && L.footfallCrossed(0.95, 0.02, 0.01), 'wrap crossing fires');
     // Stride in world metres: the walk loop (model metres, spirit.json) times the rig scale must be a plausible
     // giant stride. A missing rig scale ran the legs ~1.7x too fast in round 1.
-    const sheet = JSON.parse(fs.readFileSync(new URL('../public/models/berserk/spirit.json', import.meta.url), 'utf8'));
-    const rigScale = (COMBAT_TUNING.berserkSpirit.heightMul * CONFIG.world.humanHeight) / 1.899;
+    const sheet = JSON.parse(fs.readFileSync(new URL('../public/models/revenge/spirit.json', import.meta.url), 'utf8'));
+    const rigScale = (COMBAT_TUNING.revengeSpirit.heightMul * CONFIG.world.humanHeight) / 1.899;
     const worldLoopM = sheet.clips.walk.loopM * rigScale;
     assert.ok(worldLoopM > 2.5 && worldLoopM < 3.4, `walk loop ${worldLoopM.toFixed(2)} m in world units is a plausible giant stride`);
     assert.ok(sheet.clips.walkBack.loopM * rigScale > 1.8, 'walk-back loop is a stride too');
@@ -496,7 +476,7 @@ try {
   {
     // Spirit follow spring: a launch kick lags, settles onto the anchor, and a snap clears it at once.
     const { Spring3D } = await vite.ssrLoadModule('/src/feel/springUtils.ts');
-    const f = new Spring3D(0, 0, 0, COMBAT_TUNING.berserkSpirit.followOmega);
+    const f = new Spring3D(0, 0, 0, COMBAT_TUNING.revengeSpirit.followOmega);
     f.setTarget(0, 0, 0);
     f.velocity.z = -2;
     let peak = 0;
@@ -510,14 +490,14 @@ try {
     f.update(DT_);
     f.snap(3, 0, 4);
     assert.deepEqual([f.value.x, f.value.z, f.velocity.z], [3, 4, 0], 'snap clears offset and velocity');
-    assert.ok(COMBAT_TUNING.berserkSpirit.idleCrossFadeSec > 0 && COMBAT_TUNING.berserkSpirit.impulseGain >= 0);
+    assert.ok(COMBAT_TUNING.revengeSpirit.idleCrossFadeSec > 0 && COMBAT_TUNING.revengeSpirit.impulseGain >= 0);
   }
   {
     // Idle loops: the sheet says so, and the GLB carries the clip with the sidecar duration.
-    const sheetIdle = JSON.parse(fs.readFileSync(new URL('../public/models/berserk/spirit.json', import.meta.url), 'utf8')).clips.idle;
+    const sheetIdle = JSON.parse(fs.readFileSync(new URL('../public/models/revenge/spirit.json', import.meta.url), 'utf8')).clips.idle;
     assert.equal(sheetIdle.loop, true, 'idle.loop true in spirit.json');
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-    const buf = fs.readFileSync(new URL('../public/models/berserk/spirit.glb', import.meta.url));
+    const buf = fs.readFileSync(new URL('../public/models/revenge/spirit.glb', import.meta.url));
     const gltf = await new Promise((res, rej) =>
       new GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '', res, rej),
     );
@@ -527,10 +507,10 @@ try {
   }
 
   {
-    // Summon blood (berserkBlood.ts): config-driven capacity, two pools, spray lifetime and recycle,
+    // Summon blood (revengeBlood.ts): config-driven capacity, two pools, spray lifetime and recycle,
     // reduced motion keeps only splats, and the splash ends before the hide.
-    const R = COMBAT_TUNING.berserkRitual;
-    const { createBloodFx } = await vite.ssrLoadModule('/src/feel/berserkBlood.ts');
+    const R = COMBAT_TUNING.revengeRitual;
+    const { createBloodFx } = await vite.ssrLoadModule('/src/feel/revengeBlood.ts');
     const scene = new THREE.Scene();
     const blood = createBloodFx({ scene, reduced: false });
     const cap = blood.counts();
@@ -562,11 +542,11 @@ try {
     // The blood lands inside the summon, so the spirit's emerge gate opens before the hide.
     assert.ok(
       R.dropStartSec + R.dropFallSec <= B.summonSec,
-      'blood lands inside summonSec (COMBAT_TUNING.berserkRitual.dropStartSec + dropFallSec)',
+      'blood lands inside summonSec (COMBAT_TUNING.revengeRitual.dropStartSec + dropFallSec)',
     );
   }
 
-  console.log('check-berserk: all assertions passed');
+  console.log('check-revenge: all assertions passed');
 } finally {
   await vite.close();
 }

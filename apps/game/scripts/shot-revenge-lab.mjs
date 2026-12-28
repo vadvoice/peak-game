@@ -1,31 +1,32 @@
 #!/usr/bin/env node
 /**
- * Headless check that the berserk sword swing breaks props in the destruction lab (dev only).
+ * Headless check that the revenge sword swing breaks props in the destruction lab (dev only).
  *
  * Starts Vite, opens /lab.html in headless Chromium over CDP, and drives the game with real CDP key
  * presses (same input path as the player). Needs two DEV hooks on the lab:
- *   window.__labBerserk = { fill(), phase(), meter() }   (fill, phase, meter)
+ *   window.__labRevenge = { fill(), phase(), meter() }   (fill, phase, meter)
  *   window.__labProps   = { alive(), aimAtCluster() }    alive(): count of live breakable props;
  *                                                        aimAtCluster(): turns/places the hero to face
  *                                                        the densest prop cluster
  * Without them the script still boots the lab, takes a baseline shot, presses F once as a smoke test,
- * reports exceptions, and exits 2 with SHOT-BERSERK-LAB BLOCKED (no fake numbers).
+ * reports exceptions, and exits 2 with SHOT-REVENGE-LAB BLOCKED (no fake numbers).
  *
- * Saves screenshots to /tmp/berserk-lab-shots/. Last line: SHOT-BERSERK-LAB ok | FAIL | BLOCKED.
- * Usage: node scripts/shot-berserk-lab.mjs
+ * Saves screenshots to /tmp/revenge-lab-shots/. Last line: SHOT-REVENGE-LAB ok | FAIL | BLOCKED.
+ * Usage: node scripts/shot-revenge-lab.mjs
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Cdp, connectPage, freePort, launchChrome, sleep, startVite, waitHttp } from './lib/cdp.mjs';
+import { loadWheelTuning, makeWheelCaster } from './lib/wheel.mjs';
 
 const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = '/tmp/berserk-lab-shots';
+const OUT = '/tmp/revenge-lab-shots';
 const WIN_W = 1280;
 const WIN_H = 800;
 const VK_Q = 81;
 const VK_F = 70;
-const SWINGS = 4; // F presses while berserk is on: alternates spiritSlash / spiritSlam
+const SWINGS = 4; // F presses while revenge is on: alternates spiritSlash / spiritSlam
 
 const exceptions = [];
 const shots = [];
@@ -39,7 +40,7 @@ async function evalJs(expression, awaitPromise = false) {
   return r.result.value;
 }
 
-const hook = (name) => evalJs(`window.__labBerserk.${name}()`);
+const hook = (name) => evalJs(`window.__labRevenge.${name}()`);
 const propsHook = (name) => evalJs(`window.__labProps.${name}()`);
 
 async function settle() {
@@ -65,10 +66,13 @@ async function pressKey(code, key, vk) {
   await sleep(90);
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
 }
-const pressQ = () => pressKey('KeyQ', 'q', VK_Q);
+let caster;
+/** Summon or recall: a real Tab-wheel cast (flick to the Spirit of Revenge slice, release, trace). */
+const castRevenge = () => caster('revenge');
+const pressQ = () => castRevenge();
 const pressF = () => pressKey('KeyF', 'f', VK_F);
 
-async function pollBerserk(predicate, timeoutMs) {
+async function pollRevenge(predicate, timeoutMs) {
   const t0 = Date.now();
   let phase = await hook('phase');
   while (Date.now() - t0 < timeoutMs) {
@@ -88,11 +92,12 @@ async function main() {
   const vite = startVite(GAME_DIR, viteHttp);
   const { proc: chrome, profile } = launchChrome({ port: chromeDebug, winW: WIN_W, winH: WIN_H });
 
-  let message = 'SHOT-BERSERK-LAB FAIL: unknown';
+  let message = 'SHOT-REVENGE-LAB FAIL: unknown';
   let exitCode = 1;
   try {
     await waitHttp(`http://localhost:${viteHttp}/lab.html`, 90000, (t) => t.length > 0);
     cdp = await connectPage(chromeDebug);
+    caster = makeWheelCaster({ cdp, evalJs, T: await loadWheelTuning(GAME_DIR), width: WIN_W, height: WIN_H });
     cdp.on((m) => {
       if (m.method === 'Runtime.exceptionThrown') {
         const d = m.params.exceptionDetails;
@@ -114,15 +119,15 @@ async function main() {
     await sleep(2500);
     await shot('lab-loaded');
 
-    const hasBerserk = await evalJs('!!window.__labBerserk');
+    const hasRevenge = await evalJs('!!window.__labRevenge');
     const hasProps = await evalJs('!!window.__labProps');
-    if (!hasBerserk || !hasProps) {
-      // Smoke test only: plain hero melee, no berserk and no prop count.
+    if (!hasRevenge || !hasProps) {
+      // Smoke test only: plain hero melee, no revenge and no prop count.
       await pressF();
       await sleep(400);
       await shot('melee-smoke');
-      const missing = [!hasBerserk && '__labBerserk', !hasProps && '__labProps'].filter(Boolean).join(', ');
-      message = `SHOT-BERSERK-LAB BLOCKED: missing DEV hook(s) ${missing}; cannot fill meter or count props`;
+      const missing = [!hasRevenge && '__labRevenge', !hasProps && '__labProps'].filter(Boolean).join(', ');
+      message = `SHOT-REVENGE-LAB BLOCKED: missing DEV hook(s) ${missing}; cannot fill meter or count props`;
       exitCode = 2;
     } else {
       const before = await propsHook('alive');
@@ -134,21 +139,21 @@ async function main() {
       // Fill the meter, then Q starts the plant. Retry fill + Q if a hit cancels it.
       let unarmed = false;
       for (let attempt = 1; attempt <= 3 && !unarmed; attempt++) {
-        await hook('fill');
+        await hook('ready');
         await sleep(150);
         await pressQ();
-        const phase = await pollBerserk((p) => p === 'planting' || p === 'unarmed', 3000);
+        const phase = await pollRevenge((p) => p === 'planting' || p === 'unarmed', 3000);
         if (phase === 'planting') {
-          unarmed = (await pollBerserk((p) => p === 'unarmed', 10000)) === 'unarmed';
+          unarmed = (await pollRevenge((p) => p === 'unarmed', 10000)) === 'unarmed';
         } else if (phase === 'unarmed') {
           unarmed = true;
         } else {
           console.log(`attempt ${attempt}: still ${phase}, refill and retry Q`);
         }
       }
-      if (!unarmed) throw new Error('berserk phase never reached unarmed after Q');
+      if (!unarmed) throw new Error('revenge phase never reached unarmed after Q');
       await sleep(400);
-      await shot('berserk-ready');
+      await shot('revenge-ready');
 
       // Alternating heavy swings: capture a frame during each swing.
       for (let i = 0; i < SWINGS; i++) {
@@ -163,11 +168,12 @@ async function main() {
       const after = await propsHook('alive');
       const broke = before - after;
       console.log(`props alive after swings: ${after} (broke ${broke} of ${before})`);
-      message = broke > 0 ? `SHOT-BERSERK-LAB ok: ${broke} prop(s) broke` : 'SHOT-BERSERK-LAB FAIL: no props broke';
+      message = broke > 0 ? `SHOT-REVENGE-LAB ok: ${broke} prop(s) broke` : 'SHOT-REVENGE-LAB FAIL: no props broke';
       exitCode = broke > 0 ? 0 : 1;
     }
   } catch (err) {
-    message = `SHOT-BERSERK-LAB FAIL: ${err.message ?? err}`;
+    console.log(err.stack ?? err);
+    message = `SHOT-REVENGE-LAB FAIL: ${err.message ?? err}`;
     exitCode = 1;
   } finally {
     try {
@@ -189,7 +195,7 @@ async function main() {
   console.log(`uncaught exceptions (${exceptions.length}):`);
   for (const e of exceptions) console.log(`  - ${e}`);
   if (exceptions.length > 0 && exitCode === 0) {
-    message = `SHOT-BERSERK-LAB FAIL: ${exceptions.length} uncaught page exception(s)`;
+    message = `SHOT-REVENGE-LAB FAIL: ${exceptions.length} uncaught page exception(s)`;
     exitCode = 1;
   }
   console.log(message);
@@ -197,6 +203,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.log(`SHOT-BERSERK-LAB FAIL: ${err.message ?? err}`);
+  console.log(`SHOT-REVENGE-LAB FAIL: ${err.message ?? err}`);
   process.exitCode = 1;
 });

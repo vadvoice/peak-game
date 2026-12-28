@@ -1,10 +1,10 @@
 import type { ComboMoveId } from '@peak/game-config';
 
 /**
- * Pure pose graph for the berserk spirit: rise (taunt scrubbed by presence) -> loop (the locomotion
+ * Pure pose graph for the revenge spirit: rise (taunt scrubbed by presence) -> loop (the locomotion
  * blend, spiritLocomotion.ts) -> swing (one-shot per hero move) -> loop. The return sinks it: any
  * pose -> rise, and presence falls through the same taunt in reverse. No three, no DOM, so
- * `check-berserk` can assert it. berserkSpirit.ts owns the clips and calls `stepSpiritPose` once per frame.
+ * `check-revenge` can assert it. revengeSpirit.ts owns the clips and calls `stepSpiritPose` once per frame.
  */
 
 export type SpiritPose = 'rise' | 'loop' | 'swing';

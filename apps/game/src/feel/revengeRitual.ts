@@ -1,26 +1,26 @@
 import * as THREE from 'three';
 import { CONFIG, COMBAT_TUNING } from '@peak/game-config';
-import type { BerserkPhase } from '../player/berserkState';
-import { createBloodFx, type BloodStream } from './berserkBlood';
-import { createRitualColumn, type RitualColumn } from './berserkGlow';
+import type { RevengePhase } from '../player/revengeState';
+import { createBloodFx, type BloodStream } from './revengeBlood';
+import { createRitualColumn, type RitualColumn } from './revengeGlow';
 import { currentGroundDecals } from './groundDecals';
 
 /**
- * Berserk summon ritual (Q), presentation only. Shares its look with the G kindling ritual
+ * Spirit of Revenge summon ritual, presentation only. Shares its look with the G kindling ritual
  * (helpVisuals.ts): embers spiral in, a core grows, a light column rises. A blood drop
- * falls onto his head during the taunt raise, and the blood (berserkBlood.ts) sprays at the laugh
+ * falls onto his head during the taunt raise, and the blood (revengeBlood.ts) sprays at the laugh
  * peak and on landing, drips during the raise, mists at the feet and splats the ground. The spirit
- * may rise once the drop lands (`spiritReady`). Timing and gameplay stay in berserkState.ts.
+ * may rise once the drop lands (`spiritReady`). Timing and gameplay stay in revengeState.ts.
  *
- * The hero's pose comes from the BerserkTaunt clip (player/mainCharacterController.ts). This module
+ * The hero's pose comes from the RevengeTaunt clip (player/mainCharacterController.ts). This module
  * writes no bones: a procedural lean would fight the clip, so it was removed.
  *
  * Reduced motion: embers and drop are hidden and blood keeps only the ground splats.
  * The core and column still fade in (static scale and opacity).
  */
 
-export type BerserkRitual = {
-  update(dt: number, phase: BerserkPhase): void;
+export type RevengeRitual = {
+  update(dt: number, phase: RevengePhase): void;
   /** True once the blood has landed during a live summon. */
   spiritReady(): boolean;
   dispose(): void;
@@ -39,9 +39,9 @@ const GROUND_LIFT_M = 0.02;
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
-export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero }): BerserkRitual {
-  const tune = COMBAT_TUNING.berserkRitual;
-  const summonSec = COMBAT_TUNING.berserk.summonSec;
+export function createRevengeRitual(opts: { scene: THREE.Scene; hero: RitualHero }): RevengeRitual {
+  const tune = COMBAT_TUNING.revengeRitual;
+  const summonSec = COMBAT_TUNING.revenge.summonSec;
   const reduced =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -97,7 +97,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
 
   group.add(embers, core);
 
-  // Light column rising from the feet (glow piece in berserkGlow.ts).
+  // Light column rising from the feet (glow piece in revengeGlow.ts).
   const column: RitualColumn = createRitualColumn(CORE_COLOR);
   group.add(column.sprite);
 
@@ -191,7 +191,7 @@ export function createBerserkRitual(opts: { scene: THREE.Scene; hero: RitualHero
       if (!sprayedLanding && t >= landAt) {
         sprayedLanding = true;
         // Landing: a scorch mark (blood-pool decal pool, scaled up).
-        currentGroundDecals()?.spawn(hx, hz, CONFIG.visualBerserk.scorchScale);
+        currentGroundDecals()?.spawn(hx, hz, CONFIG.visualRevenge.scorchScale);
         blood.spray(hx, feetY + tune.headM, hz);
         blood.splats(hx, feetY + GROUND_LIFT_M, hz);
       }

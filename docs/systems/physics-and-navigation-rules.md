@@ -21,7 +21,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
   - `FIXED_DT = CONFIG.physics.timestep` (currently `1 / 60`)
   - Frame delta clamped to ≤ `0.1` s (spiral-of-death guard)
   - Gameplay + `world.step()` run inside `while (accumulator >= FIXED_DT)`; render path runs once per frame
-- **LAW:** Berserk hero motion is KCC-only. Mixamo clips carry no horizontal root motion (stripped at load). Impulse moves add their velocity to the KCC desired movement (`CombatPhysics.stepImpulse`), never to `mesh.position`. The decoupled visual root is a mesh offset that the capsule and KCC never read.
+- **LAW:** Revenge hero motion is KCC-only. Mixamo clips carry no horizontal root motion (stripped at load). Impulse moves add their velocity to the KCC desired movement (`CombatPhysics.stepImpulse`), never to `mesh.position`. The decoupled visual root is a mesh offset that the capsule and KCC never read.
 - **TARGET:** Visual pose interpolation for kinematic agents between fixed states (`alpha = accumulator / FIXED_DT`). Polish only — not required for correctness when render ≈ 60 Hz.
 
 ---

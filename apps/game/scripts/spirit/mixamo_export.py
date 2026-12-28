@@ -1,5 +1,5 @@
 """
-Berserk spirit: Mixamo warrior -> browser-ready GLB with three Mixamo clips.
+Revenge spirit: Mixamo warrior -> browser-ready GLB with three Mixamo clips.
 
 Imports the Mixamo Idle FBX (mesh + skeleton, metres, feet on z=0), retargets the Mixamo takes
 `taunt`, `swingCombo`, `swingHorizontal` (plus the looping `idle`, `walk`, `walkBack`) onto it by bone name (mixamo_clips.py), and exports one
@@ -10,7 +10,7 @@ Run (from the repo root):
   apps/game/scripts/blender-cli.sh -b --factory-startup --python apps/game/scripts/spirit/mixamo_export.py
 
 Env (optional):
-  SPIRIT_OUT   output .glb (default apps/game/public/models/berserk/spirit.glb); spirit.json is written beside it
+  SPIRIT_OUT   output .glb (default apps/game/public/models/revenge/spirit.glb); spirit.json is written beside it
 
 Exit 2 = a QA gate failed; nothing is written.
 """
@@ -33,7 +33,7 @@ IDLE = os.path.join(
     "refs/assets/Meshy_AI_ArmoredFieryWarrior_20261223_animated_mixamo_Idle",
     "Meshy_AI_ArmoredFieryWarrior_20261223_animated_mixamo_Idle.fbx",
 )
-OUT = os.environ.get("SPIRIT_OUT", os.path.join(REPO, "apps/game/public/models/berserk/spirit.glb"))
+OUT = os.environ.get("SPIRIT_OUT", os.path.join(REPO, "apps/game/public/models/revenge/spirit.glb"))
 TARGET_TRIS = 7000
 FPS = 30
 

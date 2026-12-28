@@ -108,12 +108,12 @@ export type CharacterClips = {
   magicCast: THREE.AnimationClip;
   magicCastLong: THREE.AnimationClip;
   magicShoot: THREE.AnimationClip;
-  /** Berserk summon: Standing Taunt Battlecry (full body, root translation stripped). */
-  berserkTaunt: THREE.AnimationClip;
-  /** Berserk overhead combo (spiritSlam); root translation stripped. */
-  berserkComboAttack: THREE.AnimationClip;
-  /** Berserk horizontal cut (spiritSlash); root translation stripped. */
-  berserkHorizontalAttack: THREE.AnimationClip;
+  /** Revenge summon: Standing Taunt Battlecry (full body, root translation stripped). */
+  revengeTaunt: THREE.AnimationClip;
+  /** Revenge overhead combo (spiritSlam); root translation stripped. */
+  revengeComboAttack: THREE.AnimationClip;
+  /** Revenge horizontal cut (spiritSlash); root translation stripped. */
+  revengeHorizontalAttack: THREE.AnimationClip;
 };
 
 /** Upper-body brace loops (legs stay on locomotion). */
@@ -169,9 +169,9 @@ export type OneShotName =
   | 'magicCast'
   | 'magicCastLong'
   | 'magicShoot'
-  | 'berserkTaunt'
-  | 'berserkComboAttack'
-  | 'berserkHorizontalAttack';
+  | 'revengeTaunt'
+  | 'revengeComboAttack'
+  | 'revengeHorizontalAttack';
 
 export type ActivityAnimName =
   | 'sitIdle'
@@ -351,7 +351,7 @@ let cachedClips: CharacterClips | null = null;
 export async function loadCharacterClips(): Promise<CharacterClips> {
   if (cachedClips) return cachedClips;
 
-  const [movement, movementAdv, general, melee, tools, simulation, ranged, berserk] =
+  const [movement, movementAdv, general, melee, tools, simulation, ranged, revenge] =
     await Promise.all([
       loadGltf('/models/animations/Rig_Medium_MovementBasic.glb'),
       loadGltf('/models/animations/Rig_Medium_MovementAdvanced.glb'),
@@ -360,7 +360,7 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
       loadGltf('/models/animations/Rig_Medium_Tools.glb'),
       loadGltf('/models/animations/Rig_Medium_Simulation.glb'),
       loadGltf('/models/animations/Rig_Medium_CombatRanged.glb'),
-      loadGltf('/models/animations/berserk-mixamo.glb'),
+      loadGltf('/models/animations/revenge-mixamo.glb'),
     ]);
 
   const find = (
@@ -374,14 +374,14 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     return clip;
   };
 
-  /** Mixamo berserk clips: the hips' horizontal lunge is removed; motion comes from the controller. */
-  const berserkClip = (name: string): THREE.AnimationClip =>
-    stripHorizontalTranslation(find(berserk.animations, name), 'hips');
+  /** Mixamo revenge clips: the hips' horizontal lunge is removed; motion comes from the controller. */
+  const revengeClip = (name: string): THREE.AnimationClip =>
+    stripHorizontalTranslation(find(revenge.animations, name), 'hips');
 
   cachedClips = {
-    berserkTaunt: berserkClip('BerserkTaunt'),
-    berserkComboAttack: berserkClip('BerserkComboAttack'),
-    berserkHorizontalAttack: berserkClip('BerserkHorizontalAttack'),
+    revengeTaunt: revengeClip('BerserkTaunt'),
+    revengeComboAttack: revengeClip('BerserkComboAttack'),
+    revengeHorizontalAttack: revengeClip('BerserkHorizontalAttack'),
     idle: find(general.animations, 'Idle_A'),
     idleB: find(general.animations, 'Idle_B'),
     walk: find(movement.animations, 'Walking_B'),

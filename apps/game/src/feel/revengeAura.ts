@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { COMBAT_TUNING } from '@peak/game-config';
-import { createAuraHalo, type AuraHalo } from './berserkGlow';
+import { createAuraHalo, type AuraHalo } from './revengeGlow';
 
 /**
- * Berserk spectral aura: additive fresnel shell over the hero.
+ * Revenge spectral aura: additive fresnel shell over the hero.
  * Shares the hero's Skeleton (no SkeletonUtils clone) so it animates with the body.
  * Rim = silhouette via FrontSide + view-normal fresnel; interior stays ~12% of rim.
  * Renders after opaque (renderOrder above the body), depthWrite off, no sorting pass.
  *
- * Opt-in ghost options (createBerserkMaterial, used by the berserk spirit). Defaults are off,
+ * Opt-in ghost options (createRevengeMaterial, used by the revenge spirit). Defaults are off,
  * so the hero aura's output is unchanged:
  *   opts.fade   { bottomY, height }  alpha ramps 0 -> 1 over bind-pose y in [bottomY, bottomY + height]
  *   opts.wobble number               silhouette flame flicker amplitude, scrolls upward (0 = off)
@@ -71,7 +71,7 @@ void main() {
 }
 `;
 
-export type BerserkMaterialOpts = {
+export type RevengeMaterialOpts = {
   inflate?: number;
   tint?: THREE.Color;
   /** Ghost bottom fade in bind-pose y (see the file header). */
@@ -81,12 +81,12 @@ export type BerserkMaterialOpts = {
 };
 
 /**
- * Crimson fresnel ShaderMaterial shared by the hero aura and the berserk spirit.
+ * Crimson fresnel ShaderMaterial shared by the hero aura and the revenge spirit.
  * Additive, depthWrite off, FrontSide. `inflate` offsets along the skinned normal (0 = none).
  * Uniforms: uActive (fade), uStrength (alpha ceiling), uTint (colour multiplier),
  * uFadeBottom / uFadeHeight (ghost fade, height 0 = off), uWobble (flicker, 0 = off).
  */
-export function createBerserkMaterial(opts: BerserkMaterialOpts = {}): THREE.ShaderMaterial {
+export function createRevengeMaterial(opts: RevengeMaterialOpts = {}): THREE.ShaderMaterial {
   const reduced =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -111,8 +111,8 @@ export function createBerserkMaterial(opts: BerserkMaterialOpts = {}): THREE.Sha
   });
 }
 
-export type BerserkAura = {
-  /** Fades in or out over COMBAT_TUNING.berserk.auraFadeSec. */
+export type RevengeAura = {
+  /** Fades in or out over COMBAT_TUNING.revenge.auraFadeSec. */
   setActive(on: boolean): void;
   /** 0..1, clamped; scales alpha. */
   setStrength(k: number): void;
@@ -124,13 +124,13 @@ export type BerserkAura = {
 const HALO_COLOR = 0xff3040;
 
 /** `scene` hosts the halo sprite (kept out of the hero's transform, so squash never scales it). */
-export function createBerserkAura(opts: { hero: THREE.Object3D; scene?: THREE.Object3D }): BerserkAura {
-  const fadeSec = COMBAT_TUNING.berserk.auraFadeSec;
+export function createRevengeAura(opts: { hero: THREE.Object3D; scene?: THREE.Object3D }): RevengeAura {
+  const fadeSec = COMBAT_TUNING.revenge.auraFadeSec;
   const reduced =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const material = createBerserkMaterial();
+  const material = createRevengeMaterial();
   const { uActive, uStrength, uTime } = material.uniforms;
 
   const meshes: THREE.SkinnedMesh[] = [];

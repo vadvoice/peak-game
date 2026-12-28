@@ -1,5 +1,5 @@
 """
-Berserk spirit armor, built locally (no generator). See docs/design/berserk-art-pass.md.
+Revenge spirit armor, built locally (no generator). See docs/design/spirit-of-revenge-art-pass.md.
 
 Method (no bone heat, no retarget):
   1. Shell: copies of the Barbarian's own skinned body parts (body, head, arms, legs),

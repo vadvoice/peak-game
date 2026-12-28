@@ -4,7 +4,7 @@ import type { WeaponBlade } from '../units/weapon';
 import type { HeightSampler } from '../world/types';
 
 /**
- * Berserk saber plant / recall. Visual only: no state rules (those live in the
+ * Revenge saber plant / recall. Visual only: no state rules (those live in the
  * controller), no collider. Plant drives the blade tip into sampled ground with the
  * grip straight up; recall flies it back to the hand socket and restores its home local pose.
  */
@@ -14,7 +14,7 @@ const _dir = new THREE.Vector3();
 const _tip = new THREE.Vector3();
 const _align = new THREE.Quaternion();
 
-export type BerserkWeapon = {
+export type RevengeWeapon = {
   readonly phase: 'hand' | 'planting' | 'planted' | 'recalling';
   /** Call when Q plants. Only valid in 'hand'; otherwise a no-op. */
   plant(x: number, z: number, yawRad: number): void;
@@ -31,13 +31,13 @@ const reducedMotion = (): boolean =>
   typeof window !== 'undefined' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function createBerserkWeapon(opts: {
+export function createRevengeWeapon(opts: {
   weapon: THREE.Object3D;
   blade: WeaponBlade;
   socket: THREE.Object3D;
   scene: THREE.Object3D;
   sampler: HeightSampler;
-}): BerserkWeapon {
+}): RevengeWeapon {
   const { weapon, blade, socket, scene, sampler } = opts;
   weapon.traverse((o) => {
     o.userData.skipCameraCollision = true;
@@ -53,7 +53,7 @@ export function createBerserkWeapon(opts: {
   const homeQuat = weapon.quaternion.clone();
   const homeScale = weapon.scale.clone();
 
-  let phase: BerserkWeapon['phase'] = 'hand';
+  let phase: RevengeWeapon['phase'] = 'hand';
   let elapsed = 0;
   let plantX = 0;
   let plantZ = 0;
@@ -145,7 +145,7 @@ export function createBerserkWeapon(opts: {
     update(dt) {
       if (phase === 'planting') {
         elapsed += dt;
-        const t = Math.min(1, elapsed / COMBAT_TUNING.berserk.plantSec);
+        const t = Math.min(1, elapsed / COMBAT_TUNING.revenge.plantSec);
         outPos.lerpVectors(fromPos, toPos, t);
         outQuat.slerpQuaternions(fromQuat, toQuat, t);
         setWorld(outPos, outQuat, fromScale);
@@ -155,7 +155,7 @@ export function createBerserkWeapon(opts: {
         }
       } else if (phase === 'recalling') {
         elapsed += dt;
-        const t = Math.min(1, elapsed / COMBAT_TUNING.berserk.recallSec);
+        const t = Math.min(1, elapsed / COMBAT_TUNING.revenge.recallSec);
         if (t >= 1) {
           finishRecall();
           return;

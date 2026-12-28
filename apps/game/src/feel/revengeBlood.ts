@@ -3,10 +3,10 @@ import { COMBAT_TUNING } from '@peak/game-config';
 import { createParticlePool } from './CombatJuice';
 
 /**
- * Berserk summon blood, presentation only. Spray bursts at the laugh peak and on the drop landing,
+ * Revenge summon blood, presentation only. Spray bursts at the laugh peak and on the drop landing,
  * a drip from the head and shoulders during the raise, mist at the feet, and ground splats on
  * landing. Two instanced pools, one draw each: droplets (spray, drip, mist share one colored pool)
- * and flat splats. Reduced motion keeps only the splats (see berserkRitual.ts for the rest).
+ * and flat splats. Reduced motion keeps only the splats (see revengeRitual.ts for the rest).
  */
 
 export type BloodStream = { x: number; y: number; z: number; drip: boolean };
@@ -26,7 +26,7 @@ const TAU = Math.PI * 2;
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const FLAT = new THREE.Quaternion().setFromAxisAngle(X_AXIS, -Math.PI / 2);
 
-// Presentation shape constants. Amounts and rates live in COMBAT_TUNING.berserkRitual.
+// Presentation shape constants. Amounts and rates live in COMBAT_TUNING.revengeRitual.
 const DROPLET_SEGMENTS = { w: 8, h: 6 };
 const SPLAT_SEGMENTS = 16;
 const SPLAT_CAPACITY_MUL = 2;
@@ -54,7 +54,7 @@ const SPLAT_ANGLE_JITTER = 0.6;
 const LIFE_FROM_PARTICLE = (sec: number): number => sec * (LIFE_JITTER_MIN + Math.random() * LIFE_JITTER_RANGE);
 
 export function createBloodFx(opts: { scene: THREE.Scene; reduced: boolean }): BloodFx {
-  const tune = COMBAT_TUNING.berserkRitual;
+  const tune = COMBAT_TUNING.revengeRitual;
   const { scene, reduced } = opts;
 
   // Capacity from the rates: bursts + live drip and mist. The pool recycles when full.
