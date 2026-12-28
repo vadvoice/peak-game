@@ -505,6 +505,10 @@ export async function createEnemy(
   let stuckSec = 0;
   let hopCd = 0;
   let chaseTarget: PartyTarget | null = null;
+  // Where the hero was last seen while engaged; a guard that loses them searches here before giving up.
+  let lastSeen: { x: number; z: number } | null = null;
+  // Seconds left before this attacker may claim a token again after its last string (pressure rotates).
+  let restLeft = 0;
   // Animation LOD by distance to the nearest party member; re-measured on a slow, id-staggered timer.
   let lodLeft = ((id * 0.337) % 1) * ENEMY_RETARGET_SEC;
   // Phase-staggered by id so enemies do not all rescan the same frame.
@@ -601,7 +605,8 @@ export async function createEnemy(
       Math.max(fling.launchVy, hit.reaction?.launchVy ?? 0),
       hit.dirZ * fling.knockback,
     );
-    animator.playFull('death', { hold: true, fadeIn: 0.1 });
+    // Two shipped death clips, split by id so a pile of corpses does not fall the same way.
+    animator.playFull(id % 2 === 0 ? 'deathB' : 'death', { hold: true, fadeIn: 0.1 });
   };
 
   const enemy: Enemy = {
@@ -809,6 +814,7 @@ export async function createEnemy(
 
       const t = body.translation();
       const homeDist = distXZ(t.x, t.z, brain.homeX, brain.homeZ);
+      restLeft = Math.max(0, restLeft - dt);
       brain.engagedSec = partyInRadius(t.x, t.z, party, awarenessContactM())
         ? CONFIG.enemy.pursuit.lostSec
         : Math.max(0, brain.engagedSec - dt);
@@ -888,9 +894,7 @@ export async function createEnemy(
           if (focus) {
             const p = focus.position();
             const dist = distXZ(t.x, t.z, p.x, p.z);
-            if (dist <= cfg.attackRange * 0.95) {
-              beginString(focus, tokens, events);
-            }
+            if (dist <= cfg.attackRange * 0.95) restLeft = cfg.stringRestSec;
           }
         }
         return;
@@ -950,9 +954,23 @@ export async function createEnemy(
       const target = chaseTarget;
       if (!target) {
         tokens.release(id);
+        if (brain.engagedSec > 0 && lastSeen) {
+          const sx = lastSeen.x - t.x;
+          const sz = lastSeen.z - t.z;
+          const sd = Math.hypot(sx, sz);
+          if (sd > 1) {
+            faceToward(lastSeen.x, lastSeen.z, dt);
+            const sp = profile.moveSpeed * 0.8;
+            rampChase((sx / sd) * sp, (sz / sd) * sp, dt, sd);
+            return;
+          }
+        }
+        // Lost for good, or searched the spot: stand and look.
+        lastSeen = null;
         brakeChase(dt);
         return;
       }
+      lastSeen = { x: target.position().x, z: target.position().z };
 
       brain.phase = 'chase';
       const p = target.position();
@@ -966,7 +984,7 @@ export async function createEnemy(
         (target.knockedDown ? cfg.knockdownReachMult : target.openToStrike ? cfg.openReachMult : 1);
       if (dist <= reach) {
         stuckSec = 0;
-        if (beginString(target, tokens, events)) {
+        if (restLeft <= 0 && beginString(target, tokens, events)) {
           setLinvelXZ(0, 0);
           horizontalSpeed = 0;
         } else {
@@ -988,7 +1006,10 @@ export async function createEnemy(
             desiredX += (dx / slotDist) * profile.moveSpeed * 0.7;
             desiredZ += (dz / slotDist) * profile.moveSpeed * 0.7;
           }
-          const err = dist - cfg.ringRadius;
+          // A badly hurt hostile without a token hangs back, so the pack presses the healthy and you must chase the wounded.
+          const hurt = hp / profile.maxHp < cfg.hurtHpFrac;
+          const ring = hurt ? cfg.ringRadius * cfg.hurtRingMult : cfg.ringRadius;
+          const err = dist - ring;
           desiredX += (radialX / radialLen) * THREE.MathUtils.clamp(err * 2.4, -profile.moveSpeed, profile.moveSpeed);
           desiredZ += (radialZ / radialLen) * THREE.MathUtils.clamp(err * 2.4, -profile.moveSpeed, profile.moveSpeed);
           const mag = Math.hypot(desiredX, desiredZ) || 1;
@@ -1067,6 +1088,8 @@ export async function createEnemy(
       brain.timer = 0;
       brain.focus = null;
       brain.engagedSec = 0;
+      restLeft = 0;
+      lastSeen = null;
       endLunge();
       stuckSec = 0;
       stuckPrevX = brain.homeX;
@@ -1100,6 +1123,8 @@ export async function createEnemy(
       brain.timer = 0;
       brain.focus = null;
       brain.engagedSec = 0;
+      restLeft = 0;
+      lastSeen = null;
       chaseVx = 0;
       chaseVz = 0;
       body.wakeUp();

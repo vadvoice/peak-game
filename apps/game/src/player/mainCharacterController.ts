@@ -385,6 +385,8 @@ export async function createMainCharacter(
   let prevYaw = 0;
   let wasGrounded = true;
   let verticalVelocity = 0;
+  /** Last grounded spot: where a fall off the map (a sprint past an edge) puts the hero back. */
+  let safeSpot: { x: number; y: number; z: number } | null = null;
   let jumpCutArmed = false;
   /** Set while a combo or stunt is airborne; the next touchdown reads as a heavy landing. */
   let comboFlight = false;
@@ -1032,6 +1034,16 @@ export async function createMainCharacter(
         combat.press('jump');
       }
       combatCtx.grounded = controller.computedGrounded();
+      const fallen = body.translation();
+      if (combatCtx.grounded) {
+        safeSpot = { x: fallen.x, y: fallen.y, z: fallen.z };
+      } else if (fallen.y < CONFIG.player.voidY && safeSpot) {
+        // shortcut: returns to the last grounded spot, which can be the edge itself; a sprint still aimed at the void falls again.
+        body.setTranslation({ x: safeSpot.x, y: safeSpot.y + 0.5, z: safeSpot.z }, true);
+        verticalVelocity = 0;
+        knockVx = 0;
+        knockVz = 0;
+      }
       combatCtx.canStart =
         revengeState.phase !== 'returning' &&
         !dashing &&

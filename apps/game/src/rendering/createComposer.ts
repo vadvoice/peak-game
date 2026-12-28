@@ -8,13 +8,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { createHitScreen, type HitScreen } from './hitScreen';
 import { nearestLanternBulbs, syncLanternBulbs } from './lanternLights';
 
+/** Who lifts the bloom. Each source keeps its own level; the composer shows the strongest. */
+export type BloomPulseSource = 'dance' | 'revenge' | 'cannon';
+
 export type GameComposer = {
   render: () => void;
   setSize: (width: number, height: number) => void;
   /** Re-read split-tone + bloom from live `CONFIG.lights` (TOD swap). */
   applyLightsGrade: () => void;
-  /** Revenge burst bloom pulse: k 0..1 lerps bloom toward the burst values; 0 = the lights grade. */
-  setBloomPulse: (k: number) => void;
+  /** Bloom pulse k 0..1 lerps bloom toward the burst values; 0 = the lights grade. One level per source, so writers do not overwrite each other. */
+  setBloomPulse: (source: BloomPulseSource, k: number) => void;
   /** Depth-masked radial streaks from the sky sun UV. */
   setSunScreenRays: (sunUv: THREE.Vector2, active: boolean) => void;
   /** Heavy-hit screen kick (chroma, shockwave, vignette). Advance with update(dt). */
@@ -276,16 +279,16 @@ export function createComposer(
   // Bloom base values from the lights grade; the revenge pulse lerps from these, never the other way.
   let bloomBaseStrength = reduced ? 0 : bloomStrength;
   let bloomBaseThreshold = bloomThreshold;
-  let bloomPulseK = 0;
+  const pulseBySource: Record<BloomPulseSource, number> = { dance: 0, revenge: 0, cannon: 0 };
   const applyBloom = (): void => {
     const cfg = CONFIG.visualRevenge;
-    const k = bloomPulseK;
+    const k = Math.max(pulseBySource.dance, pulseBySource.revenge, pulseBySource.cannon);
     bloom.strength = THREE.MathUtils.lerp(bloomBaseStrength, reduced ? 0 : cfg.burstBloomStrength, k);
     bloom.threshold = THREE.MathUtils.lerp(bloomBaseThreshold, cfg.burstBloomThreshold, k);
   };
 
-  const setBloomPulse = (k: number): void => {
-    bloomPulseK = Math.min(1, Math.max(0, k));
+  const setBloomPulse = (source: BloomPulseSource, k: number): void => {
+    pulseBySource[source] = Math.min(1, Math.max(0, k));
     applyBloom();
   };
 

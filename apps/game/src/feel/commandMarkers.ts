@@ -172,6 +172,8 @@ export function createCommandMarkers(scene: THREE.Scene): CommandMarkers {
       }
       if (active === null) return;
       age += dt;
+      // Pop-in multiplier: eases from popScale to 1 over popSec (hold and follow; charge flares itself).
+      const pop = age < cfg.popSec ? 1 + (cfg.popScale - 1) * (1 - age / cfg.popSec) ** 2 : 1;
 
       if (active === 'follow') {
         // Centroid of the live squad, so the ring visibly rides with the allies.
@@ -190,10 +192,11 @@ export function createCommandMarkers(scene: THREE.Scene): CommandMarkers {
         fy += (cy / n - CONFIG.party.capsuleHalfHeight - CONFIG.party.capsuleRadius - fy) * k;
         fz += (cz / n - fz) * k;
         ring.mesh.position.set(fx, fy + LIFT, fz);
+        ring.mesh.scale.setScalar(cfg.followDiameterM * pop);
       } else if (active === 'hold') {
         const phase = (age * Math.PI * 2) / cfg.holdPulseSec;
         const s = 1 + cfg.holdPulseAmp * Math.sin(phase);
-        planted.mesh.scale.setScalar(cfg.holdDiameterM * s);
+        planted.mesh.scale.setScalar(cfg.holdDiameterM * s * pop);
         planted.material.opacity = 0.7 + 0.25 * Math.sin(phase);
       } else {
         // Charge: flare once at issue, then fade out. Not a persistent marker.

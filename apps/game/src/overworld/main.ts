@@ -56,15 +56,12 @@ app.insertBefore(renderer.domElement, hud);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 700);
 
-// Lights: a sky and sun that drift between aurora tints, and a lantern light that takes the
-// colour of the nearest beacon, so the hero is lit by the signals he is walking toward.
+// Lights: a sky and sun that drift between aurora tints. No point light: the beacons carry the glow.
 const hemi = new THREE.HemisphereLight(0x9fb8ff, 0x1a1020, 1.7);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xcfe4ff, 1.4);
 sun.position.set(-8, 14, 6);
 scene.add(sun);
-const lantern = new THREE.PointLight(0xffffff, 0, 28, 1.5);
-scene.add(lantern);
 const SKY_A = new THREE.Color(0x7fa6ff);
 const SKY_B = new THREE.Color(0x9bffd9);
 const SUN_A = new THREE.Color(0xb7a6ff);
@@ -354,29 +351,12 @@ function updatePrompt(): void {
   else prompt.clearAnchor();
 }
 
-/** Sky and sun drift between aurora tints; the lantern light follows the nearest beacon. */
-function updateLights(t: number, dt: number): void {
+/** Sky and sun drift between aurora tints. */
+function updateLights(t: number): void {
   const drift = 0.5 + 0.5 * Math.sin(t * 0.05);
   hemi.color.copy(tint.copy(SKY_A).lerp(SKY_B, drift));
   sun.color.copy(tint.copy(SUN_A).lerp(SUN_B, 1 - drift));
   sun.intensity = 1.2 + 0.25 * Math.sin(t * 0.4);
-
-  let best: BeaconHandle | null = null;
-  let bestD = Infinity;
-  for (const b of beacons.handles) {
-    const d = Math.hypot(b.position.x - heroPos.x, b.position.z - heroPos.z);
-    if (d < bestD) {
-      bestD = d;
-      best = b;
-    }
-  }
-  if (best) {
-    lantern.position.set(best.position.x, 3.5, best.position.z);
-    lantern.color.lerp(best.color, Math.min(1, dt * 3));
-    // Full strength within 4 units of a beacon, fading to nothing by 22.
-    const want = THREE.MathUtils.clamp(1 - (bestD - 4) / 18, 0, 1) * 8;
-    lantern.intensity += (want - lantern.intensity) * Math.min(1, dt * 4);
-  }
 }
 
 // Frame loop.
@@ -392,7 +372,7 @@ const tick = (timestamp?: number): void => {
   if (!updateDive(t)) updateCamera();
   updatePrompt();
   updateFrontSound(dt);
-  updateLights(t, dt);
+  updateLights(t);
   ripples.update(t);
   (stars.material as THREE.ShaderMaterial).uniforms.uTime!.value = t;
   darkMatter.update(t);

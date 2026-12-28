@@ -125,6 +125,7 @@ export function billboardInstanced(material: THREE.Material, frames = false): vo
       vec2 bbQ = vec2(bbR.x * position.x - bbR.y * position.y, bbR.y * position.x + bbR.x * position.y) * bbS;
       vec4 bbMv = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
       bbMv.xy += bbQ;
+      vec4 mvPosition = bbMv; // fog_vertex reads mvPosition after this replaces project_vertex
       gl_Position = projectionMatrix * bbMv;`,
     );
     if (frames) {

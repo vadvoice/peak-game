@@ -1,7 +1,7 @@
 import './styles/main.css';
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { CONFIG, OVERWORLD_TUNING } from '@peak/game-config';
+import { CONFIG, OVERWORLD_TUNING, partyHireableMax } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import {
   createOrderState,
@@ -15,6 +15,7 @@ import {
   updateStripAmbience,
 } from './audio/ambience';
 import {
+  playHostileAlertCry,
   playHostileAlertStub,
   preloadHostileSfx,
 } from './audio/hostileSfx';
@@ -88,6 +89,9 @@ import { applyStoredTuning, mountDevTools } from './devtools';
 import type { DevToolsSpec } from './devtools/spec';
 import { createActionBar } from './ui/actionBar';
 import { createSkillWheel } from './ui/skillWheel';
+import { createSkillDance } from './ui/skillDance';
+import { createDanceVisuals } from './ui/skillDanceVisuals';
+import { createDanceSfx } from './audio/danceSfx';
 import { createInteractWorldPrompt } from './ui/interactWorldPrompt';
 import { createThreatTooltips } from './ui/threatTooltip';
 import { createHeroAnimDebug } from './ui/heroAnimDebug';
@@ -105,6 +109,7 @@ import { kenneyIcon } from './ui/icons';
 import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies, createEnemy } from './units/enemy';
 import { createSquad, type HireResult } from './units/squad';
+import { playAllyJoin } from './audio/allySfx';
 import { createFauna, type FaunaSystem } from './life/fauna';
 import {
   createAmbientPeople,
@@ -363,12 +368,42 @@ async function boot(): Promise<void> {
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
   actionBar.setSquadVisible(squad.allies.length > 0);
+  const danceSfx = createDanceSfx();
+  const heroAt = new THREE.Vector3();
+  const danceVisuals = createDanceVisuals({
+    parent: app,
+    scene,
+    camera,
+    composer,
+    heroPosition: () => {
+      const p = mainCharacter.position();
+      return heroAt.set(p.x, p.y, p.z);
+    },
+  });
+  const skillDance = createSkillDance({
+    input,
+    isDown: () => mainCharacter.downed,
+    onActivate: (id) => input.activateSkill(id),
+    listeners: [danceVisuals.events, danceSfx.events],
+  });
   const skillWheel = createSkillWheel({
     parent: app,
     input,
     canOpen: () => !mainCharacter.downed,
-    onActivate: (id) => input.activateSkill(id),
+    onOpen: () => skillDance.cancel(),
+    onSelect: (id) => skillDance.start(id),
   });
+  // Page teardown: release the wheel, the dance visuals and the sound nodes.
+  window.addEventListener(
+    'pagehide',
+    () => {
+      skillWheel.dispose();
+      skillDance.cancel();
+      danceVisuals.dispose();
+      danceSfx.dispose();
+    },
+    { once: true },
+  );
   const feedback = createCombatFeedback({
     hero: mainCharacter,
     juice,
@@ -471,6 +506,7 @@ async function boot(): Promise<void> {
           actionBar.setSquadVisible(true);
           toast.show(`Hired! (${squad.allies.length} allies)`, undefined, 'plus');
           playHireConfirm();
+          playAllyJoin();
         } else {
           // Party full — put them back; they resume activity cycles.
           villagePeople.restore(candidate);
@@ -478,6 +514,26 @@ async function boot(): Promise<void> {
         }
       });
     }
+  };
+
+  /** Beacon skill: a random hireable villager steps out of the hire hub fire, no E hold. */
+  const beaconHire = (): void => {
+    if (hireBusy) return;
+    const pool = villagePeople.villagers;
+    if (pool.length === 0) {
+      toast.show('No one to call');
+      return;
+    }
+    if (squad.allies.length >= partyHireableMax()) {
+      toast.show('Party full', undefined, 'locked');
+      return;
+    }
+    const pick = pool[Math.floor(Math.random() * pool.length)]!;
+    const { x, z } = hireHub.center;
+    const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
+    pick.setTranslation(x, sampleHeight(x, z) + capsuleHalfHeight + capsuleRadius, z);
+    pick.syncMesh();
+    startHire(pick);
   };
 
   const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
@@ -771,6 +827,8 @@ async function boot(): Promise<void> {
     hornBuffRemaining = Math.max(0, hornBuffRemaining - dt);
     feedback.update(dt);
     skillWheel.update(dt);
+    skillDance.update(dt);
+    danceVisuals.update(dt);
     composer.hitScreen.update(dt);
     groundDecals.update(dt);
 
@@ -916,6 +974,7 @@ async function boot(): Promise<void> {
           }
         }
       }
+      if (input.consumeHelpBeacon()) beaconHire();
       // Hire is the hold action: E held for hireHoldSec while a villager is the nearest target.
       const holdTarget =
         !nearPickup && !nearChest && nearVillager && !hireBusy ? nearVillager : null;
@@ -1147,9 +1206,12 @@ async function boot(): Promise<void> {
             if (parted > 0) playSoftFoliagePart();
           }
           break;
-        case 'hostileAlert':
+        case 'hostileAlert': {
           playHostileAlertStub();
+          const h = mainCharacter.position();
+          playHostileAlertCry(ev.hostileArchetype, Math.hypot(ev.x - h.x, ev.z - h.z));
           break;
+        }
         case 'dashStart':
           if (softFoliage.partNear(ev.x, ev.z, 1.4) > 0) playSoftFoliagePart();
           break;

@@ -74,6 +74,8 @@ export function createFollowCamera(
   let yaw = 0;
   let pitch: number = cfg.pitchDefault;
   let distance: number = cfg.distance;
+  /** Death tip-down and pull-in weight (0..1). An output blend, so the stored orbit and zoom are never touched. */
+  let deathK = 0;
   /** Director-driven mix into overlook pitch/distance/height/FOV (0..1). */
   let overlookWeight = 0;
   let revengeWeight = 0;
@@ -163,12 +165,9 @@ export function createFollowCamera(
 
       distance += input.zoomDelta * cfg.zoomSensitivity;
       distance = THREE.MathUtils.clamp(distance, cfg.zoomMin, cfg.zoomMax);
-    } else {
-      // Tip down + pull in toward the fallen body (§1.5 death beat lite).
-      const alpha = 1 - Math.exp(-4 * dt);
-      pitch += (cfg.pitchMax - pitch) * alpha;
-      distance += (cfg.zoomMin + 0.8 - distance) * alpha;
     }
+    // Tip down + pull in toward the fallen body (§1.5 death beat lite). Eases back out after respawn.
+    deathK += ((death ? 1 : 0) - deathK) * (1 - Math.exp(-4 * dt));
 
     // §1.5: soft recenter behind facing when moving without mouse orbit.
     // Camera offset uses the same yaw basis as character forward, so "behind"
@@ -197,6 +196,11 @@ export function createFollowCamera(
       const distHi = Math.max(cfg.zoomMax, overlookCfg.distance);
       usePitch = THREE.MathUtils.clamp(usePitch, cfg.pitchMin, pitchHi);
       useDistance = THREE.MathUtils.clamp(useDistance, cfg.zoomMin, distHi);
+    }
+
+    if (deathK > 1e-4) {
+      usePitch = THREE.MathUtils.lerp(usePitch, cfg.pitchMax, deathK);
+      useDistance = THREE.MathUtils.lerp(useDistance, cfg.zoomMin + 0.8, deathK);
     }
 
     // Revenge giant framing: additive distance (zoom still applies on top), lerped height and look-at.
@@ -280,9 +284,10 @@ export function createFollowCamera(
       const amp = trauma * trauma * CONFIG.juice.shakeMaxM;
       const n = Math.sin(performance.now() * 0.09) * amp;
       shakeOffset.set(traumaDirX * n, n * 0.35, traumaDirZ * n);
-      currentPos.add(shakeOffset);
     }
+    // Shake goes on the output only: added to currentPos it leaked into the follow state and piled up.
     camera.position.copy(currentPos);
+    if (trauma > 0) camera.position.add(shakeOffset);
     camera.position.x += kickX.update(Math.min(dt, 1 / 30));
     camera.position.z += kickZ.update(Math.min(dt, 1 / 30));
     breathK += ((breathOn ? 1 : 0) - breathK) * (1 - Math.exp(-3 * dt));

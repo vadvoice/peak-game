@@ -7,6 +7,7 @@ import {
   playHostileWindupTelegraph,
   playHostileBattleCry,
 } from '../audio/hostileSfx';
+import { playHostileBlockClang, playHostileDeathThud, playHostileWindupGrowl } from '../audio/hostileSfxExtra';
 import {
   playArrowHit,
   playBoltHit,
@@ -26,6 +27,7 @@ import {
 import { playHitBody, playHitWood, type HitTier } from '../audio/hitSfx';
 import { playDustCue, playJumpCue, playLandCue } from '../audio/moveSfx';
 import { duck } from '../audio/duck';
+import { playSecondWind } from '../audio/heroSfx';
 import type { FollowCamera } from '../camera/followCamera';
 import type { HitScreen } from '../rendering/hitScreen';
 import type { CombatEvent } from '../combat/events';
@@ -123,9 +125,15 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     if (prop) {
       playHitWood(tier, fromHero);
     } else if (ev.target.team === 'hostile' && ev.hostileArchetype) {
-      if (ev.blocked) playHostileBlock();
+      if (ev.blocked) {
+        playHostileBlock();
+        playHostileBlockClang();
+      }
       else playHitBody(ev.blow ?? 'blade', tier, true, fromHero);
-      if (ev.kind === 'kill') playHostileDeathFall(ev.hostileArchetype);
+      if (ev.kind === 'kill') {
+        playHostileDeathFall(ev.hostileArchetype);
+        playHostileDeathThud();
+      }
       else if (!ev.blocked) playHostileHurtGrunt(ev.hostileArchetype);
     } else if (ev.role === 'archer') playArrowHit();
     else if (ev.role === 'mage') playBoltHit();
@@ -273,6 +281,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         case 'windup':
           if (ev.source === 'enemy' && ev.hostileArchetype) {
             playHostileWindupTelegraph(ev.hostileArchetype);
+            playHostileWindupGrowl(ev.hostileArchetype);
           } else {
             playWindupCue();
           }
@@ -333,6 +342,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
           follow.addTrauma(CONFIG.player.staminaExhaustTrauma);
           break;
         case 'staminaRecovered':
+          playSecondWind();
           hpHud.pulseStamina();
           follow.addTrauma(CONFIG.player.staminaRecoverTrauma);
           break;

@@ -7,11 +7,13 @@ import { preloadHostileSfx } from '../audio/hostileSfx';
 import { preloadHitSfx } from '../audio/hitSfx';
 import { preloadMoveSfx } from '../audio/moveSfx';
 import { playHeroClearAreaLine, playHorn, playKegBlast, playKegTickTock, preloadSfx } from '../audio/sfx';
-import { createAttackTokens } from '../ai/enemyBrain';
+import { createAttackTokens, type PartyTarget } from '../ai/enemyBrain';
 import { lureHostiles } from '../ai/enemyPeace';
 import { createFollowCamera } from '../camera/followCamera';
+import { createProjectilePool } from '../combat/projectilePool';
 import { createCombatEvents } from '../combat/events';
 import { emitMeleeOutcome, type Damageable } from '../combat/melee';
+import { createRangedJuice } from '../feel/rangedJuice';
 import { createRevengeFx } from '../feel/revengeFx';
 import { createCombatFeedback } from '../feel/combatFeedback';
 import { createHitSparks } from '../feel/slashArc';
@@ -40,6 +42,9 @@ import {
 } from '../rendering/timeOfDay';
 import { createActionBar } from '../ui/actionBar';
 import { createSkillWheel } from '../ui/skillWheel';
+import { createSkillDance } from '../ui/skillDance';
+import { createDanceVisuals } from '../ui/skillDanceVisuals';
+import { createDanceSfx } from '../audio/danceSfx';
 import { createDeathOverlay } from '../ui/deathOverlay';
 import { createHeroAnimDebug } from '../ui/heroAnimDebug';
 import { createCombatHud } from '../ui/CombatHud';
@@ -51,6 +56,7 @@ import { createOrderToast } from '../ui/orderToast';
 import { kenneyIcon } from '../ui/icons';
 import { loadCharacterClips } from '../units/characterAnimator';
 import { createEnemy, createEnemiesAt } from '../units/enemy';
+import { createSquad } from '../units/squad';
 import { createDebrisPool } from '../world/debrisPool';
 import { shoveBlast } from '../world/chaosBudget';
 import { createDummiesAt, syncDummies, updateDummies } from '../world/dummies';
@@ -153,6 +159,12 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   mainCharacter.setYaw(layout.hero.yaw);
   if (layout.hostilesAggroOnSpawn) primeHostiles(hostiles);
 
+  // Squad and hire pool: the strip's own factories, so a beacon hire is the same ally.
+  const rangedJuice = createRangedJuice(scene, { camera });
+  const projectiles = await createProjectilePool(scene, rangedJuice);
+  // The lab starts with no squad members (0 allies).
+  const squad = await createSquad(physics, scene, heroSpawn, clips, projectiles, rangedJuice, 0);
+
   const debris = createDebrisPool(physics, scene, {
     poolSize: CONFIG.destructionPilot.maxActiveDebris,
     rubbleCap: CONFIG.destructionPilot.rubbleCap,
@@ -209,7 +221,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       dust,
       juice,
       addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
-      bloomPulse: (k) => composer.setBloomPulse(k),
+      bloomPulse: (k) => composer.setBloomPulse('cannon', k),
     },
     CONFIG.cannon,
   );
@@ -245,19 +257,59 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
   const input = new InputActions(renderer.domElement);
   const wheelActivations: string[] = [];
-  const skillWheel = createSkillWheel({
+  const danceSfx = createDanceSfx();
+  const heroAt = new THREE.Vector3();
+  const danceVisuals = createDanceVisuals({
     parent: app,
+    scene,
+    camera,
+    composer,
+    heroPosition: () => {
+      const p = mainCharacter.position();
+      return heroAt.set(p.x, p.y, p.z);
+    },
+  });
+  const skillDance = createSkillDance({
     input,
-    canOpen: () => !mainCharacter.downed,
+    isDown: () => mainCharacter.downed,
     onActivate: (id) => {
       wheelActivations.push(id);
       input.activateSkill(id);
     },
+    listeners: [danceVisuals.events, danceSfx.events],
   });
-  // DEV read-out for scripts/check-skill-wheel-play.mjs.
+  const skillWheel = createSkillWheel({
+    parent: app,
+    input,
+    canOpen: () => !mainCharacter.downed,
+    onOpen: () => skillDance.cancel(),
+    onSelect: (id) => skillDance.start(id),
+  });
+  // Page teardown: release the wheel, the dance visuals and the sound nodes.
+  window.addEventListener(
+    'pagehide',
+    () => {
+      skillWheel.dispose();
+      skillDance.cancel();
+      danceVisuals.dispose();
+      danceSfx.dispose();
+    },
+    { once: true },
+  );
+  // DEV read-out and hero controls for scripts/check-skill-dance-play.mjs.
+  (window as unknown as { __labHero?: unknown }).__labHero = {
+    pos: () => mainCharacter.position(),
+    cam: () => ({ fov: camera.fov, x: camera.position.x, y: camera.position.y, z: camera.position.z }),
+    /** Lethal or partial blow from the lab's own check; goes through takeHit like a real strike. */
+    hurt: (damage: number) => mainCharacter.takeHit({ damage, dirX: 0, dirZ: 1, impulse: 0, stagger: false }),
+    setDowned: (v: boolean) => {
+      mainCharacter.downed = v;
+    },
+  };
   (window as unknown as { __labSkillWheel?: unknown }).__labSkillWheel = {
     activations: () => wheelActivations.slice(),
-    phase: () => skillWheel.phase(),
+    phase: () => (skillDance.state().id ? 'dance' : skillWheel.phase()),
+    state: () => ({ ...skillDance.state() }),
   };
   const toast = createOrderToast(app);
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
@@ -274,7 +326,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       pushAllTargets(targets);
       shoveBlast(targets, x, z, COMBAT_TUNING.revenge.burstRadiusM, COMBAT_TUNING.revenge.burstImpulse);
     },
-    bloomPulse: (k) => composer.setBloomPulse(k),
+    bloomPulse: (k) => composer.setBloomPulse('revenge', k),
   });
   const events = createCombatEvents();
   const tokens = createAttackTokens();
@@ -316,7 +368,10 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   let hornCooldown = 0;
   let lastRafMs = performance.now();
 
-  const party = [mainCharacter];
+  const party: PartyTarget[] = [mainCharacter];
+  // Reused every step: the squad's pose and Horn-buff input, so the loop does not allocate.
+  const squadPose = { x: 0, y: 0, z: 0, yaw: 0 };
+  const squadOpts = { hornBuffRemaining: 0 };
 
   // Respawn order: props clear their debris first, then every prop, cannon and combatant is restored.
   const resetLab = (): void => {
@@ -383,6 +438,13 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       heal: () => {
         mainCharacter.hp = mainCharacter.maxHp;
       },
+      // Distance up from the hero to the first solid (m), capped at maxM: a canopy or roof over the hop shows here.
+      headroom: (maxM: number): number => {
+        const t = mainCharacter.body.translation();
+        const ray = new physics.rapier.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: 1, z: 0 });
+        const hit = physics.world.castRay(ray, maxM, true, undefined, undefined, undefined, mainCharacter.body);
+        return hit ? hit.timeOfImpact : maxM;
+      },
       place: (x: number, z: number) => {
         const t = mainCharacter.body.translation();
         mainCharacter.body.setTranslation({ x, y: t.y, z }, true);
@@ -397,6 +459,25 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     };
     (window as unknown as { __labRevenge?: unknown }).__labRevenge = {
       ready: () => mainCharacter.revenge.devReady(),
+      plant: () => mainCharacter.revenge.requestPlant(),
+      camDist: () => { const p = camera.position; const h = mainCharacter.position(); return Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z); },
+      camBlocker: () => {
+        const p = camera.position;
+        const h = mainCharacter.position();
+        const from = new THREE.Vector3(h.x, h.y + 1.05, h.z);
+        const dir = new THREE.Vector3().subVectors(p, from);
+        const len = dir.length();
+        const rc = new THREE.Raycaster(from, dir.normalize(), 0, len);
+        const blockers: THREE.Object3D[] = [];
+        scene.traverse((o) => { if (typeof (o as THREE.Mesh).raycast === "function" && !o.userData?.skipCameraCollision) blockers.push(o); });
+        const hit = rc.intersectObjects(blockers, false).find((x) => x.distance >= 0.4);
+        if (!hit) return "none";
+        const o = hit.object as THREE.Mesh;
+        return [o.type, o.name, hit.distance.toFixed(2), (o.material as THREE.Material | undefined)?.type, o.parent?.type, o.parent?.name, o.parent?.parent?.name].join(" | ");
+      },
+      defeatHostiles: () => {
+        for (const e of hostiles) if (e.alive) e.takeHit({ damage: e.hp, dirX: 0, dirZ: 0, impulse: 0, stagger: false });
+      },
       phase: () => mainCharacter.revenge.phase,
       cooldown: () => mainCharacter.revenge.cooldown,
       hp: () => mainCharacter.hp,
@@ -544,6 +625,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
     helpClock += dt;
     skillWheel.update(dt);
+    skillDance.update(dt);
+    danceVisuals.update(dt);
+    composer.hitScreen.update(dt);
 
     if (input.consumeDebugPhysics()) {
       physicsDebug.setVisible(!physicsDebug.visible());
@@ -609,6 +693,15 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
           events,
           juice.isFrozen(mainCharacter),
         );
+        const hp = mainCharacter.body.translation();
+        squadPose.x = hp.x;
+        squadPose.y = hp.y;
+        squadPose.z = hp.z;
+        squadPose.yaw = mainCharacter.yaw();
+        squad.update(step, 'follow', squadPose, combatScratch, events, squadOpts);
+        party.length = 0;
+        party.push(mainCharacter);
+        for (const ally of squad.allies) party.push(ally);
         for (const enemy of hostiles) {
           if (enemy.recycled) continue;
           enemy.update(step, party, tokens, events, juice.isFrozen(enemy));
@@ -623,7 +716,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     updateDummies(dummies, dt);
     juice.update(dt);
     supportFx.update(dt);
-    if (input.consumeHelpBeacon()) help.startBeacon(helpClock);
+    if (input.consumeHelpBeacon()) {
+      help.startBeacon(helpClock);
+    }
     help.tick(helpClock, dt);
     dust.update(dt);
     horde.update(dt, camera.quaternion);
@@ -684,10 +779,12 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       enemy.animator.update(froze ? 0 : dt, froze ? 0 : enemy.horizontalSpeed);
     }
 
+    squad.updateAnim(dt);
     revengeFx.update(dt);
     // Render between fixed steps: the hero mesh and the camera target use the same interpolated point.
     const alpha = accumulator / step;
     mainCharacter.syncMesh(alpha);
+    squad.sync();
     // After syncMesh: the ritual lean and the spirit sample the hero's final pose.
     revengeFx.updateAfterSync(dt);
     syncDummies(dummies);
