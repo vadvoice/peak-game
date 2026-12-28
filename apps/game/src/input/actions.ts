@@ -1,12 +1,24 @@
-import { CONFIG, SKILL_WHEEL_TUNING, type SkillWheelId } from '@peak/game-config';
+import { CONFIG, SKILL_WHEEL_TUNING, type DanceStep, type SkillWheelId } from '@peak/game-config';
 
-/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Dash. Skills (horn, Spirit of Revenge, beacon) come from the skill wheel. */
+/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Dash. Skills (horn, Spirit of Revenge, beacon) come from the skill wheel and its ritual dance. */
 
 export type MoveAxes = { x: number; z: number };
 
 function isShiftKey(code: string): boolean {
   return code === 'ShiftLeft' || code === 'ShiftRight';
 }
+
+/** Movement keys double as dance steps. */
+const DANCE_KEYS: Record<string, DanceStep> = {
+  KeyW: 'F',
+  ArrowUp: 'F',
+  KeyS: 'B',
+  ArrowDown: 'B',
+  KeyA: 'L',
+  ArrowLeft: 'L',
+  KeyD: 'R',
+  ArrowRight: 'R',
+};
 
 export class InputActions {
   private readonly keys = new Set<string>();
@@ -31,8 +43,11 @@ export class InputActions {
   private lastShiftUpTime = 0;
   private dashQueued = false;
   private dashQueuedAt = 0;
-  /** Skill wheel is selecting or tracing: mouse drives the wheel, not the camera or melee. */
-  private skillWheelBusy = false;
+  /** Ring open: the mouse drives it, not the camera or melee. */
+  private wheelBusy = false;
+  /** Ritual dance: movement keys are steps; the hero does not walk, jump or attack. */
+  private dancing = false;
+  private readonly stepQueue: DanceStep[] = [];
   private blurred = false;
   private pointerClientX = 0;
   private pointerClientY = 0;
@@ -71,6 +86,8 @@ export class InputActions {
   }
 
   getMove(): MoveAxes {
+    // The ring and the dance are menus: the hero stands still while either is up.
+    if (this.dancing || this.wheelBusy) return { x: 0, z: 0 };
     let x = 0;
     let z = 0;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) z -= 1;
@@ -108,8 +125,24 @@ export class InputActions {
   }
 
   /** The skill wheel key is held. */
-  skillKeyHeld(): boolean {
+  get wheelKeyHeld(): boolean {
     return this.keys.has(SKILL_WHEEL_TUNING.key);
+  }
+
+  setWheelBusy(busy: boolean): void {
+    this.wheelBusy = busy;
+  }
+
+  setDancing(on: boolean): void {
+    this.dancing = on;
+    this.stepQueue.length = 0;
+    // A step key still held when the dance ends must not turn into a walk: forget it until pressed again.
+    if (!on) for (const code in DANCE_KEYS) this.keys.delete(code);
+  }
+
+  /** The oldest dance step not yet read, or undefined. */
+  takeDanceStep(): DanceStep | undefined {
+    return this.stepQueue.shift();
   }
 
   /** Window lost focus since the last call. */
@@ -119,12 +152,7 @@ export class InputActions {
     return b;
   }
 
-  /** While busy, the mouse does not look around and LMB does not swing. */
-  setSkillWheelBusy(busy: boolean): void {
-    this.skillWheelBusy = busy;
-  }
-
-  /** A skill was traced: raise the same edge flag its old key used. */
+  /** A ritual dance completed: raise the same edge flag its old key used. */
   activateSkill(id: SkillWheelId): void {
     if (id === 'horn') this.hornPressed = true;
     else if (id === 'revenge') this.revengePressed = true;
@@ -187,7 +215,7 @@ export class InputActions {
     return false;
   }
 
-  /** Edge-triggered G: light a fihury beacon at the hero's feet. */
+  /** Edge-triggered beacon skill: main game hires from the hub fire; lab lights a practice beacon. */
   consumeHelpBeacon(): boolean {
     if (this.helpBeaconPressed) {
       this.helpBeaconPressed = false;
@@ -313,6 +341,8 @@ export class InputActions {
   }
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
+    // Tab is the wheel key: stop the browser's focus move on every press, auto-repeat included.
+    if (e.code === SKILL_WHEEL_TUNING.key) e.preventDefault();
     if (e.repeat) return;
     this.keys.add(e.code);
     if (isShiftKey(e.code)) {
@@ -321,12 +351,15 @@ export class InputActions {
         this.lastShiftUpTime > 0 &&
         now - this.lastShiftUpTime <= CONFIG.player.dash.tapWindowMs
       ) {
-        this.dashQueued = true;
-        this.dashQueuedAt = now;
+        // A double tap while the ring or a dance is up is not a dash: those keys belong to the wheel.
         this.lastShiftUpTime = 0;
+        if (!this.dancing && !this.wheelBusy) {
+          this.dashQueued = true;
+          this.dashQueuedAt = now;
+        }
       }
     }
-    if (e.code === 'KeyF') this.shovePressed = true;
+    if (e.code === 'KeyF' && !this.dancing && !this.wheelBusy) this.shovePressed = true;
     if (e.code === 'Digit1' || e.code === 'Numpad1') {
       this.orderFollowPressed = true;
     }
@@ -350,11 +383,15 @@ export class InputActions {
       this.restartPressed = true;
     }
     if (e.code === 'Space') {
-      this.jumpPressed = true;
+      if (!this.dancing) this.jumpPressed = true;
       e.preventDefault();
     }
-    // Tab opens the skill wheel; stop the browser moving focus.
-    if (e.code === SKILL_WHEEL_TUNING.key) e.preventDefault();
+    const step = DANCE_KEYS[e.code];
+    if (step) {
+      // Arrows would scroll the page.
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+      if (this.dancing) this.stepQueue.push(step);
+    }
   };
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
@@ -375,7 +412,7 @@ export class InputActions {
   };
 
   private readonly onMouseDown = (e: MouseEvent): void => {
-    if (!this.pointerLocked || this.skillWheelBusy) return;
+    if (!this.pointerLocked || this.wheelBusy || this.dancing) return;
     if (e.button === 0) this.shovePressed = true;
   };
 
@@ -388,19 +425,22 @@ export class InputActions {
     this.pointerClientY = e.clientY;
     this.pointerDx += e.movementX;
     this.pointerDy += e.movementY;
-    if (!this.pointerLocked || this.skillWheelBusy) return;
+    if (!this.pointerLocked || this.wheelBusy) return;
     this.lookDeltaX += e.movementX;
     this.lookDeltaY += e.movementY;
   };
 
   private readonly onWheel = (e: WheelEvent): void => {
     e.preventDefault();
+    // Scroll while the ring or the dance is up is dropped: it must not zoom the camera.
+    if (this.wheelBusy || this.dancing) return;
     this.zoomDelta += e.deltaY;
   };
 
   private readonly onBlur = (): void => {
     this.blurred = true;
     this.keys.clear();
+    this.stepQueue.length = 0;
     this.lastShiftUpTime = 0;
     this.dashQueued = false;
   };

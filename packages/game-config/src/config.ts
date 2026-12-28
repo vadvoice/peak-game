@@ -11,6 +11,8 @@ export const CONFIG = {
     awarenessRingM: 10,
     walkSpeed: 6.8,
     sprintSpeed: 11.5,
+    /** Below this height the hero fell off the map: respawn at the last grounded spot. */
+    voidY: -8,
     /** Stamina pool: sprint drains it; EXHAUSTED at 0 until it climbs back to staminaRecoverAt. */
     staminaMax: 100,
     staminaDrainPerSec: 22,
@@ -401,6 +403,11 @@ export const CONFIG = {
     },
     allyPlantMs: 90,
     allyPlantSpeed: 0.55,
+    /** Planted ally swing: blend from loco into the full-body clip, and back out after recover. */
+    allyStrikeFadeIn: 0.08,
+    allyStrikeFadeOut: 0.16,
+    /** Ally hit reaction blend-in: short so the flinch lands on the hit frame. */
+    allyHitFadeIn: 0.02,
     archerSteps: [
       {
         id: 'bowFlat',
@@ -556,6 +563,7 @@ export const CONFIG = {
     threatTip: { headM: 0.45, maxShown: 8 },
     leashRadius: 16,
     pursuit: { extraRadiusM: 8, lostSec: 3 },
+    stringRestSec: 0.5,
     noiseLure: { radiusM: 12, sec: 4, speedMps: 2.4 },
     attackRange: 1.5,
     attackConeDot: 0.3,
@@ -575,6 +583,8 @@ export const CONFIG = {
     knockdownReachMult: 1.5,
     openReachMult: 1.25,
     ringRadius: 2.8,
+    hurtHpFrac: 0.35,
+    hurtRingMult: 1.7,
     mainCharacterTargetBias: 0.75,
     allyPushback: 3.5,
     corpseSinkStartSec: 2.5,
@@ -1573,6 +1583,9 @@ export const CONFIG = {
     chevronFlareSec: 0.22,
     chevronFadeSec: 1.1,
     toastPulseMs: 900,
+    /** Order marker pops in: scale starts at popScale and eases to 1 over popSec. */
+    popSec: 0.2,
+    popScale: 1.35,
   },
   orders: {
     barkDurationMs: 1400,

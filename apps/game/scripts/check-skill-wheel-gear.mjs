@@ -61,6 +61,9 @@ async function main() {
     let steady = 0;
     while (Date.now() - tw < 30000 && steady < 8) steady = await evalJs(measure, true);
     console.log(`loop steady: ${steady} frames per 500ms`);
+    // Lab hostiles can knock the hero down during the warm-up, and a downed hero gets no wheel: step clear first.
+    await evalJs('window.__labRespawn(); (() => { const p = window.__labHero.pos(); window.__labPack.place(p.x - 30, p.z + 30); })()');
+    await sleep(1500);
     await evalJs('document.querySelector(".devtools-gear").click()');
     const dialogOpen = await evalJs('document.getElementById("devtools-dialog").open');
     if (!dialogOpen) throw new Error('gear dialog did not open');
@@ -73,7 +76,7 @@ async function main() {
     if (exceptions.length) console.log(`exceptions: ${exceptions.slice(0, 3).join(' | ')}`);
     await tabUp();
     // Release commits a slice (or cancels over the hub): either way the wheel leaves select mode.
-    const left = await waitPhase('trace') || await waitPhase('idle');
+    const left = await waitPhase('dance') || await waitPhase('idle');
     ok = dialogOpen && opened && left;
     note = `dialog open ${dialogOpen}, wheel opened ${opened}, left select on release ${left}`;
   } catch (err) {

@@ -125,6 +125,7 @@ export type PlayerConfig = {
   awarenessRingM: number;
   walkSpeed: number;
   sprintSpeed: number;
+  voidY: number;
   staminaMax: number;
   staminaDrainPerSec: number;
   staminaRegenPerSec: number;
@@ -336,6 +337,11 @@ export type CombatConfig = {
   allyPlantMs: number;
   /** Speed at/below which an in-range ally plants for `playFull` (m/s). */
   allyPlantSpeed: number;
+  /** Planted ally swing blend-in / blend-out (s). */
+  allyStrikeFadeIn: number;
+  allyStrikeFadeOut: number;
+  /** Ally hit reaction blend-in (s). */
+  allyHitFadeIn: number;
   archerSteps: readonly RangedCycleStep[];
   mageSteps: readonly RangedCycleStep[];
   squadRoles: Record<SquadRole, SquadRoleCombat>;
@@ -439,6 +445,8 @@ export type EnemyConfig = {
   leashRadius: number;
   /** Once engaged (contact or a hit), a hostile keeps pursuing for lostSec after the hero leaves contact, out to contact + extraRadiusM. The leash widens by extraRadiusM while engaged. */
   pursuit: { extraRadiusM: number; lostSec: number };
+  /** After a string, an attacker steps off for this long so the next waiting member takes the attack. */
+  stringRestSec: number;
   /** A loud blast pulls peaceful hostiles inside radiusM toward it for up to sec, at speedMps. */
   noiseLure: { radiusM: number; sec: number; speedMps: number };
   attackRange: number;
@@ -463,6 +471,9 @@ export type EnemyConfig = {
   openReachMult: number;
   /** Distance enemies without a token keep from their target. */
   ringRadius: number;
+  /** A hostile below this share of its max HP, without a token, hangs back at ringRadius × hurtRingMult. */
+  hurtHpFrac: number;
+  hurtRingMult: number;
   /** Distance multiplier for the MainCharacter when picking a target (< 1 = preferred). */
   mainCharacterTargetBias: number;
   /** Pushback speed an ally receives when struck (m/s, decays). */
@@ -1551,6 +1562,9 @@ export type VisualSquadConfig = {
   chevronFadeSec: number;
   /** Order toast pulse on each show (ms). */
   toastPulseMs: number;
+  /** Order marker pop-in duration (s) and starting scale multiplier. */
+  popSec: number;
+  popScale: number;
 };
 
 export type OrdersConfig = {

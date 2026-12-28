@@ -151,7 +151,9 @@ const WHOOSH_LIGHT = ['whoosh_a', 'whoosh_c'] as const;
 const WHOOSH_HEAVY = ['whoosh_b'] as const;
 
 /** Share of enemy swings that also shout a battle cry. */
-export const HOSTILE_CRY_CHANCE = 0.12;
+export const HOSTILE_CRY_CHANCE = 0.04;
+/** Alarm cry when a guard spots the hero: audible across the yard. Gain falls from full at nearM to silent at hearM; one alarm cry per cooldownSec at most. */
+export const HOSTILE_ALERT_CRY = { nearM: 5, hearM: 45, cooldownSec: 1.5 } as const;
 
 export const HOSTILE_SFX = {
   shieldGuard: {
@@ -216,3 +218,59 @@ export const AUDIO_MIX = {
 
 export type MixBusId = keyof typeof AUDIO_MIX.bus;
 export type DuckTrigger = keyof typeof AUDIO_MIX.duck;
+
+/**
+ * Squad ally one-shots (apps/game/src/audio/allySfx.ts). Procedural WebAudio, no clips.
+ * Gains are the level before the bus; Hz pairs are [start, end] sweeps; *Sec are durations.
+ */
+export const ALLY_SFX = {
+  noiseSec: 0.5,
+  /** Random pitch spread per play (± fraction). */
+  pitchJitter: 0.06,
+  /** Order acknowledged by one ally: soft tick. Throttled so a squad hop does not stack. */
+  ackGain: 0.2,
+  ackHz: [1100, 1500],
+  ackSec: 0.05,
+  ackGapSec: 0.12,
+  /** Ally swing: noise swoosh sweeping down through a bandpass. */
+  swingGain: 0.2,
+  swingHz: [1900, 600],
+  swingSec: 0.16,
+  swingQ: 1.4,
+  /** Ally struck: short sawtooth grunt over a breath of noise. */
+  hurtGain: 0.26,
+  hurtHz: [300, 170],
+  hurtSec: 0.16,
+  hurtNoiseGain: 0.12,
+  /** Ally down: falling sine thud with a low rumble. */
+  downGain: 0.34,
+  downHz: [150, 48],
+  downSec: 0.38,
+  downRumbleGain: 0.2,
+  /** Ally recovered: two rising notes. */
+  recoverGain: 0.2,
+  recoverHz: [392, 523],
+  recoverNoteSec: 0.09,
+  recoverGapSec: 0.09,
+  /** Ally joins the party: three-note arpeggio. */
+  joinGain: 0.2,
+  joinHz: [523, 659, 784],
+  joinNoteSec: 0.14,
+  joinGapSec: 0.07,
+} as const;
+
+/** Hero procedural cues (audio/heroSfx.ts). Oscillators only, no clips. */
+export const HERO_SFX = {
+  /** Second wind: stamina back past the recover mark. Two rising notes, a fifth apart. */
+  secondWind: { hz: 523, fifthRatio: 1.5, delaySec: 0.09, noteSec: 0.3, gain: 0.2 },
+} as const;
+
+/** Hostile procedural cues (audio/hostileSfxExtra.ts). Oscillators and noise, layered on the shipped clips. */
+export const HOSTILE_SFX_EXTRA = {
+  /** Shield or guard blocked: inharmonic metal partials that ring out. Layers over HOSTILE_BLOCK. */
+  blockClang: { partialsHz: [1480, 2230, 3710], decaySec: 0.22, gain: 0.16 },
+  /** Windup growl: low sawtooth sweep through a lowpass, a little under the coil clip. */
+  windupGrowl: { startHz: 88, endHz: 132, lowpassHz: 360, sec: 0.26, gain: 0.08 },
+  /** Body hitting the ground: sine drop under the death fall. */
+  deathThud: { startHz: 150, endHz: 42, sec: 0.32, gain: 0.22 },
+} as const;

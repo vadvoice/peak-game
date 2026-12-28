@@ -8,6 +8,7 @@
 import {
   HOSTILE_ALERT,
   HOSTILE_BLOCK,
+  HOSTILE_ALERT_CRY,
   HOSTILE_CRY_CHANCE,
   HOSTILE_SFX,
   SOUND_FILES,
@@ -46,6 +47,20 @@ export function playHostileSwingWhoosh(archetype: HostileArchetype, heavy = fals
 export function playHostileBattleCry(archetype: HostileArchetype): void {
   if (Math.random() >= HOSTILE_CRY_CHANCE) return;
   play(sfxOf(archetype).cry, `hostile-cry-${archetype}`);
+}
+
+/** A guard spotted the hero: one shout, quieter with distance, rate-limited so a pack does not stack. */
+let lastAlertCryMs = -Infinity;
+export function playHostileAlertCry(archetype: HostileArchetype, distM: number): void {
+  const now = performance.now();
+  if (now - lastAlertCryMs < HOSTILE_ALERT_CRY.cooldownSec * 1000) return;
+  const span = HOSTILE_ALERT_CRY.hearM - HOSTILE_ALERT_CRY.nearM;
+  const fall = 1 - (distM - HOSTILE_ALERT_CRY.nearM) / span;
+  const falloff = Math.min(1, Math.max(0, fall));
+  if (falloff <= 0) return;
+  lastAlertCryMs = now;
+  const pool = sfxOf(archetype).cry;
+  play({ ...pool, gain: pool.gain * falloff }, `hostile-alert-cry-`);
 }
 
 export function playHostileWindupTelegraph(archetype: HostileArchetype): void {

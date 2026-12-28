@@ -2,7 +2,7 @@
   "name": "peak-game",
   "private": true,
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "pnpm -r --parallel --filter @peak/game --filter @peak/api run dev",
     "build": "turbo run build",
     "check-types": "turbo run check-types"
   },

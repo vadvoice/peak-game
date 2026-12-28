@@ -34,7 +34,7 @@ const KEYS_COMMON: { keys: string; action: string }[] = [
   { keys: 'Shift+`', action: 'Debug animation chip' },
   { keys: 'N', action: 'Day / night' },
   { keys: '1 / 2 / 3', action: 'Squad orders' },
-  { keys: 'Hold Tab', action: 'Skill wheel: Horn, Revenge, Beacon (trace the shape)' },
+  { keys: 'Hold Tab', action: 'Skill wheel: Horn, Revenge, Beacon; then dance its steps with WASD / arrows' },
   { keys: 'F', action: 'Shove' },
   { keys: 'Enter', action: 'Respawn' },
   { keys: '?body=kozak', action: 'URL flag: swap hero model' },

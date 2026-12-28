@@ -1,55 +1,39 @@
 /**
- * Skill wheel: hold the key to open, flick to a slice, release to commit, then trace that
- * skill's constellation before its timer runs out. Runs inside the game loop: never pauses.
- * One overlay canvas, created on first use and hidden while idle. Design: docs/systems/skill-wheel.md.
- *
- * Feel (all tunables in SKILL_WHEEL_TUNING): the wheel grows in with an overshoot; the drawn cursor is a
- * heavy spring behind the real pointer; a snapped node is kicked and wobbles back (jelly); sparks fall
- * under gravity; a complete trace blooms a ring; a miss drops the constellation and sheds embers.
- * The logic (snap, timer, clamp) always uses the real cursor, so the weight is visual only.
+ * Skill wheel: hold Tab to open the ring, flick to a slice, release to commit. The chosen slice jellies
+ * out, and the skill's ritual dance starts (skillDance.ts). Releasing over the hub picks nothing. Never pauses.
+ * One overlay canvas, hidden while idle. Design: docs/systems/skill-wheel.md.
  */
 
 import { SKILL_WHEEL_TUNING as T, type SkillWheelId } from '@peak/game-config';
 import type { InputActions } from '../input/actions';
-import { createWheelGlow } from './skillWheelGlow';
-import {
-  clampRadius,
-  createGum,
-  createSparkPool,
-  easeOutBack,
-  gumTarget,
-  sliceAngle,
-  sliceIndexAt,
-  stepGum,
-  segmentNear,
-  type Gum,
-} from './skillWheelMath';
+import { playWheelOpen, playWheelPick, playWheelTick } from '../audio/danceSfx';
+import { clampRadius, createGum, easeOutBack, easeOutCubic, sliceAngle, sliceIndexAt, stepGum, type Gum } from './skillWheelMath';
 
 export type SkillWheel = {
-  /** Call once per frame with the frame dt (s). Reads input, advances the wheel, draws the overlay. */
+  /** Call once per frame with the frame dt (s). */
   update: (dt: number) => void;
-  /** Current phase, for DEV read-outs and scripts. */
   phase: () => Phase;
   dispose: () => void;
 };
 
 type WheelInput = Pick<
   InputActions,
-  'skillKeyHeld' | 'consumeBlur' | 'pointerLockedActive' | 'pointerClient' | 'takePointerDelta' | 'setSkillWheelBusy'
+  'wheelKeyHeld' | 'consumeBlur' | 'pointerLockedActive' | 'pointerClient' | 'takePointerDelta' | 'setWheelBusy'
 >;
 
-type Pt = { x: number; y: number };
-export type Phase = 'idle' | 'select' | 'trace';
+/** select: the ring follows the cursor. pick: the chosen slice jellies, then the ring closes. */
+export type Phase = 'idle' | 'select' | 'pick';
 
 const TAU = Math.PI * 2;
+/** Game palette: ink, engraved gold, parchment, and the ember accent used for the sun emblem. */
+const INK = 'rgba(14, 12, 20, 0.78)';
+const INK_HOVER = 'rgba(231, 190, 111, 0.2)';
+const INK_PICK = 'rgba(255, 181, 71, 0.38)';
 const GOLD = '#e7be6f';
 const ACCENT = '#ffb547';
 const PARCH = '#fbe3bf';
 const EMBER = '#d9582b';
-const TEAL = '#3fa98a';
-const TEAL_DEEP = '#1d4640';
 const FONT = "'Arsenal SC', Georgia, serif";
-const FONT_PX = 15;
 /** Springs are stepped in fixed sub-steps: stiff springs go unstable at large dt. */
 const SUB_DT = 1 / 120;
 
@@ -67,7 +51,8 @@ export function createSkillWheel(opts: {
   parent: HTMLElement;
   input: WheelInput;
   canOpen: () => boolean;
-  onActivate: (id: SkillWheelId) => void;
+  onOpen: () => void;
+  onSelect: (id: SkillWheelId) => void;
 }): SkillWheel {
   const { input } = opts;
   const order = T.order;
@@ -90,15 +75,12 @@ export function createSkillWheel(opts: {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('skill wheel: 2d canvas unavailable');
 
-  const sparks = createSparkPool(T.particles.max);
-  // Sparks are drawn by three.js (additive points) on their own overlay canvas.
-  const glow = createWheelGlow(opts.parent, T.particles.max);
-  const tmp: Pt = { x: 0, y: 0 };
-  const gum: Gum = createGum();
-  /** Drawn cursor: absolute position, springs toward the real cursor (weight). */
+  /** Drawn cursor: springs toward the real one (weight). */
   const lag: Gum = createGum();
 
   let phase: Phase = 'idle';
+  /** Pointer-lock state when the ring opened; a change mid-select closes it (the cursor would jump). */
+  let openedLocked = false;
   let vw = 0;
   let vh = 0;
   let dpr = 1;
@@ -107,26 +89,12 @@ export function createSkillWheel(opts: {
   let cursorX = 0;
   let cursorY = 0;
   let hover = -1;
-  let skill: SkillWheelId | null = null;
-  let nodes: Pt[] = [];
-  /** Per-node jelly springs (offsets from rest). Index matches nodes. */
-  let jelly: Gum[] = [];
-  /** Miss: the dropped constellation, one spring-less falling body per node. */
-  let falls: Gum[] = [];
-  let next = 0;
-  let timeLeft = 0;
-  let flashIdx = -1;
-  let flashT = 0;
-  let fallT = 0;
-  let bloomT = 0;
-  let bannerT = 0;
-  let bannerText = '';
-  let bannerColor = PARCH;
+  /** Eased hover per slice (0..1): drives the lift and glow. Preallocated. */
+  const hoverK = new Float32Array(count);
+  let picked = -1;
+  let pickT = 0;
   let openT = 1;
   let time = 0;
-  let visible = false;
-
-  const fieldPx = (): number => Math.min(vw, vh) * T.trace.fieldFrac;
 
   const resize = (): void => {
     vw = window.innerWidth;
@@ -134,10 +102,7 @@ export function createSkillWheel(opts: {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
-    glow.resize(vw, vh, dpr);
   };
-
-  const setBusy = (busy: boolean): void => input.setSkillWheelBusy(busy);
 
   const open = (): void => {
     resize();
@@ -152,72 +117,21 @@ export function createSkillWheel(opts: {
     lag.oy = cy;
     lag.vx = lag.vy = 0;
     hover = -1;
+    hoverK.fill(0);
+    picked = -1;
     openT = 0;
+    openedLocked = input.pointerLockedActive;
     phase = 'select';
-    setBusy(true);
+    input.setWheelBusy(true);
+    canvas.style.display = 'block';
+    playWheelOpen();
+    opts.onOpen();
   };
 
-  const endTrace = (): void => {
+  const close = (): void => {
     phase = 'idle';
-    skill = null;
-    nodes = [];
-    jelly = [];
-    setBusy(false);
-  };
-
-  const startTrace = (id: SkillWheelId): void => {
-    const s = T.skills[id];
-    const list: readonly (readonly [number, number])[] = s.nodes;
-    const f = fieldPx();
-    nodes = list.map(([nx, ny]) => ({ x: cx + nx * f, y: cy + ny * f }));
-    jelly = nodes.map(() => createGum());
-    skill = id;
-    next = 0;
-    timeLeft = s.traceSec;
-    flashIdx = -1;
-    flashT = 0;
-    gum.ox = gum.oy = gum.vx = gum.vy = 0;
-    phase = 'trace';
-    setBusy(true);
-  };
-
-  const snap = (node: Pt): void => {
-    sparks.emit(node.x, node.y, T.particles.snapBurst, T.particles.speedPx, T.particles.lifeSec);
-    // Kick the node away from the hub; the jelly spring brings it back with a wobble.
-    const j = jelly[next];
-    const d = Math.hypot(node.x - cx, node.y - cy) || 1;
-    j.vx += ((node.x - cx) / d) * T.jelly.kickPx;
-    j.vy += ((node.y - cy) / d) * T.jelly.kickPx;
-    flashIdx = next;
-    flashT = T.trace.flashSec;
-    next++;
-    gum.ox = gum.oy = gum.vx = gum.vy = 0;
-  };
-
-  const complete = (id: SkillWheelId): void => {
-    sparks.emit(cx, cy, T.particles.activateBurst, T.particles.speedPx * 1.4, T.particles.lifeSec * 1.2);
-    bannerText = T.skills[id].label;
-    bannerColor = ACCENT;
-    bannerT = 0.9;
-    bloomT = T.bloom.sec;
-    endTrace();
-    opts.onActivate(id);
-  };
-
-  const fail = (): void => {
-    bannerText = 'MISSED';
-    bannerColor = EMBER;
-    bannerT = 0.6;
-    // The constellation drops: each node flies out a little, then falls under gravity and sheds embers.
-    falls = nodes.map((p, i) => {
-      const d = Math.hypot(p.x - cx, p.y - cy) || 1;
-      const kick = i < next ? T.miss.kickPx * 0.6 : T.miss.kickPx;
-      const f = { ox: p.x, oy: p.y, vx: ((p.x - cx) / d) * kick, vy: ((p.y - cy) / d) * kick };
-      sparks.emit(p.x, p.y, 3, T.particles.speedPx * 0.6, T.particles.lifeSec);
-      return f;
-    });
-    fallT = T.miss.sec;
-    endTrace();
+    input.setWheelBusy(false);
+    canvas.style.display = 'none';
   };
 
   /** Read the cursor: locked pointer moves a virtual cursor by its deltas; unlocked uses the real one. */
@@ -235,172 +149,196 @@ export function createSkillWheel(opts: {
   };
 
   const update = (dt: number): void => {
-    time += dt;
-    bannerT = Math.max(0, bannerT - dt);
-    flashT = Math.max(0, flashT - dt);
-    fallT = Math.max(0, fallT - dt);
-    bloomT = Math.max(0, bloomT - dt);
-    openT = Math.min(1, openT + dt / T.open.sec);
-    if (window.innerWidth !== vw || window.innerHeight !== vh) resize();
+    const held = input.wheelKeyHeld;
+    // Drained every frame, so an old blur cannot shut the next ring.
     const blurred = input.consumeBlur();
 
     if (phase === 'idle') {
       input.takePointerDelta();
-      if (input.skillKeyHeld() && opts.canOpen() && !blurred) open();
-    } else if (phase === 'select') {
-      readCursor();
-      if (blurred) {
-        endTrace();
-      } else if (!input.skillKeyHeld()) {
-        const idx = sliceIndexAt(cursorX - cx, cursorY - cy, count, T.wheel.deadzonePx);
-        if (idx >= 0) startTrace(order[idx]);
-        else endTrace();
-      } else {
-        const c = clampRadius(cursorX - cx, cursorY - cy, T.wheel.ringPx);
-        cursorX = cx + c.x;
-        cursorY = cy + c.y;
-        hover = sliceIndexAt(c.x, c.y, count, T.wheel.deadzonePx);
-      }
-    } else if (phase === 'trace' && skill) {
-      const fromX = cursorX;
-      const fromY = cursorY;
-      readCursor();
-      cursorX = Math.min(vw, Math.max(0, cursorX));
-      cursorY = Math.min(vh, Math.max(0, cursorY));
-      timeLeft -= dt;
-      if (blurred) {
-        endTrace();
-      } else if (timeLeft <= 0) {
-        fail();
-      } else {
-        const node = nodes[next];
-        gumTarget(cursorX, cursorY, node.x, node.y, T.trace.stretchGain, T.trace.stretchMaxPx, tmp);
-        // Viscosity: the more the gum is stretched, the thicker it is, so it resists and settles slowly.
-        const stretch = Math.min(1, Math.hypot(gum.ox, gum.oy) / T.trace.stretchMaxPx);
-        const damp = T.trace.springDamp * (1 + T.viscosity.stretchThick * stretch);
-        springStep(gum, tmp.x, tmp.y, dt, T.trace.springK, damp);
-        if (segmentNear(fromX, fromY, cursorX, cursorY, node.x, node.y, T.trace.snapPx)) {
-          snap(node);
-          if (next >= nodes.length) complete(skill);
-        }
-      }
+      if (held && !blurred && opts.canOpen()) open();
+      return;
     }
-
-    // Weight: the drawn cursor trails the real one on a heavy, viscous spring.
+    time += dt;
+    if (window.innerWidth !== vw || window.innerHeight !== vh) resize();
+    if (phase === 'pick') {
+      input.takePointerDelta();
+      pickT += dt;
+      if (pickT >= T.pick.sec) close();
+      else draw();
+      return;
+    }
+    openT = Math.min(1, openT + dt / T.open.sec);
+    readCursor();
+    if (blurred || !opts.canOpen() || input.pointerLockedActive !== openedLocked) return close();
+    if (!held) {
+      const idx = sliceIndexAt(cursorX - cx, cursorY - cy, count, T.wheel.deadzonePx);
+      if (idx < 0) return close();
+      // The chosen slice jellies while the dance starts; the ring closes when it settles.
+      phase = 'pick';
+      picked = idx;
+      pickT = 0;
+      input.setWheelBusy(false);
+      playWheelPick();
+      opts.onSelect(order[idx]);
+      return;
+    }
+    const c = clampRadius(cursorX - cx, cursorY - cy, T.wheel.ringPx);
+    cursorX = cx + c.x;
+    cursorY = cy + c.y;
+    const prevHover = hover;
+    hover = sliceIndexAt(c.x, c.y, count, T.wheel.deadzonePx);
+    if (hover !== prevHover && hover >= 0) playWheelTick();
+    const ease = 1 - Math.exp(-T.wheel.hoverEase * dt);
+    for (let i = 0; i < count; i++) hoverK[i] += ((i === hover ? 1 : 0) - hoverK[i]) * ease;
     springStep(lag, cursorX, cursorY, dt, T.weight.cursorK, T.weight.cursorDamp);
-    for (const j of jelly) springStep(j, 0, 0, dt, T.jelly.k, T.jelly.damp);
-    for (const f of falls) {
-      f.vy += T.particles.gravityPx * dt;
-      f.ox += f.vx * dt;
-      f.oy += f.vy * dt;
-    }
-    if (fallT <= 0) falls = [];
-    sparks.update(dt, T.particles.gravityPx);
+    draw();
+  };
 
-    const need = phase !== 'idle' || sparks.alive() > 0 || bannerT > 0 || fallT > 0 || bloomT > 0;
-    if (need) {
-      if (!visible) {
-        canvas.style.display = 'block';
-        visible = true;
-      }
-      draw();
-    } else if (visible) {
-      canvas.style.display = 'none';
-      glow.show(false);
-      visible = false;
-    }
+  /** Jelly for the chosen slice: a damped wobble of its radial stretch, 0 at rest. */
+  const pickJelly = (): number => {
+    const d = Math.max(0, pickT);
+    return T.pick.stretch * Math.exp(-T.pick.decay * d) * Math.sin(TAU * T.pick.freqHz * d);
+  };
+
+  /** Stretch the canvas along the slice's radius (by j) and squash it across (by j/2), about the hub. */
+  const jellyOn = (mid: number, j: number): void => {
+    const th = mid - Math.PI / 2;
+    ctx.translate(cx, cy);
+    ctx.rotate(th);
+    ctx.scale(1 + j, 1 - j * 0.5);
+    ctx.rotate(-th);
+    ctx.translate(-cx, -cy);
   };
 
   const draw = (): void => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, vw, vh);
+    // Wind-up: the ring starts small, overshoots to full size, and its rotation settles to rest.
+    const s = T.open.fromScale + (1 - T.open.fromScale) * easeOutBack(openT);
+    const spin = T.open.spinRad * (1 - easeOutCubic(openT));
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(spin);
+    ctx.scale(Math.max(0, s), Math.max(0, s));
+    ctx.translate(-cx, -cy);
+    drawRing();
+    ctx.restore();
     if (phase === 'select') {
-      // Grow-in: the wheel scales up from the hub with a small overshoot.
-      const s = Math.max(0, easeOutBack(openT));
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(s, s);
-      ctx.translate(-cx, -cy);
-      drawWheel();
-      ctx.restore();
-    } else if (phase === 'trace') {
-      drawTrace();
-    }
-    if (bloomT > 0) drawBloom();
-    if (fallT > 0) drawFalls();
-    if (phase !== 'idle') drawCursor();
-    if (sparks.alive() > 0) {
-      glow.show(true);
-      glow.render(sparks, fallT > 0 ? EMBER : '#fff8e8');
-    } else {
-      glow.show(false);
-    }
-    if (bannerT > 0) drawBanner();
-  };
-
-  const drawWheel = (): void => {
-    const R = T.wheel.ringPx;
-    for (let i = 0; i < count; i++) {
-      const a0 = sliceAngle(i, count) - sector / 2 - Math.PI / 2;
+      ctx.fillStyle = PARCH;
       ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, R, a0, a0 + sector);
-      ctx.closePath();
-      ctx.fillStyle = i === hover ? 'rgba(255, 181, 71, 0.28)' : 'rgba(18, 16, 26, 0.62)';
+      ctx.arc(lag.ox, lag.oy, 3, 0, TAU);
       ctx.fill();
     }
+  };
+
+  const drawRing = (): void => {
+    const R = T.wheel.ringPx;
+    const pickK = phase === 'pick' ? Math.min(1, pickT / T.pick.sec) : 0;
+    const jelly = phase === 'pick' ? pickJelly() : 0;
+
+    // Slices: ink wedges, the hovered one lit gold, the picked one lit ember-gold and jellied.
+    for (let i = 0; i < count; i++) {
+      const mid = sliceAngle(i, count);
+      const a0 = mid - sector / 2 - Math.PI / 2;
+      const isPick = i === picked;
+      const glow = isPick ? 1 : hoverK[i];
+      const lift = isPick ? 0 : glow * T.wheel.hoverLiftPx;
+      const ox = cx + Math.sin(mid) * lift;
+      const oy = cy - Math.cos(mid) * lift;
+      ctx.save();
+      if (isPick) jellyOn(mid, jelly);
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.arc(ox, oy, R, a0, a0 + sector);
+      ctx.closePath();
+      ctx.globalAlpha = phase === 'pick' && !isPick ? 1 - pickK * 0.85 : 1;
+      ctx.fillStyle = isPick ? INK_PICK : i === hover ? INK_HOVER : INK;
+      if (glow > 0.01) {
+        ctx.shadowColor = ACCENT;
+        ctx.shadowBlur = T.wheel.hoverGlowPx * glow;
+      }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = isPick || i === hover ? ACCENT : 'rgba(231, 190, 111, 0.45)';
+      ctx.lineWidth = isPick || i === hover ? 2.5 : 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    // Engraved rim: a thick gold ring, a hairline outside it and small ticks between.
     ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, TAU);
-    for (let i = 0; i < count; i++) {
-      const a = sliceAngle(i, count) - sector / 2 - Math.PI / 2;
-      ctx.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
-      ctx.lineTo(cx, cy);
-    }
     ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(231, 190, 111, 0.6)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 7, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = GOLD;
+    for (let t = 0; t < 36; t++) {
+      const a = (t / 36) * TAU;
+      const r0 = R + 7;
+      const r1 = t % 3 === 0 ? R + 15 : R + 11;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.stroke();
+    }
 
     for (let i = 0; i < count; i++) {
       const id = order[i];
       const mid = sliceAngle(i, count);
       const sx = Math.sin(mid);
       const sy = -Math.cos(mid);
-      const hot = i === hover;
-      // The hovered constellation swells a little (weight), the rest sit still.
-      const scale = hot ? 24 + 3 * Math.sin(time * 6) : 22;
-      drawConstellation(cx + sx * R * 0.56, cy + sy * R * 0.56, scale, T.skills[id].nodes, hot ? 0.95 : 0.5);
-      ctx.font = `${FONT_PX}px ${FONT}`;
+      const isPick = i === picked;
+      const hot = i === hover || isPick;
+      const lift = isPick ? 0 : hoverK[i] * T.wheel.hoverLiftPx;
+      const px = cx + sx * (R * 0.6 + lift);
+      const py = cy + sy * (R * 0.6 + lift);
+      const alpha = phase === 'pick' && !isPick ? 1 - pickK * 0.85 : 1;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (isPick) jellyOn(mid, jelly);
+      const side = R * (hot ? 0.2 : 0.17);
+      drawConstellation(px, py, side, T.skills[id].nodes, hot ? 1 : 0.6);
+      ctx.font = `${Math.round(R * 0.085)}px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = hot ? ACCENT : PARCH;
       ctx.fillText(T.skills[id].label, cx + sx * R * 0.86, cy + sy * R * 0.86);
+      ctx.restore();
     }
 
     drawHub(T.wheel.deadzonePx);
   };
 
-  /** Faceted teal planet at the hub with a white orbit arc, as in the galaxy reference. */
+  /** The hub: a dark disc with a gold rim and an ember sun star, the Cossack emblem of the ring. */
   const drawHub = (r: number): void => {
-    ctx.fillStyle = TEAL_DEEP;
+    ctx.fillStyle = INK;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.9, 0, TAU);
+    ctx.arc(cx, cy, r, 0, TAU);
     ctx.fill();
-    const shades = [TEAL, '#2e8c72', '#27705d', '#34a085', '#2a7c66', '#1f5c4d'];
-    for (let i = 0; i < shades.length; i++) {
-      const a0 = (i / shades.length) * TAU + 0.2;
-      const a1 = ((i + 1) / shades.length) * TAU + 0.2;
-      ctx.fillStyle = shades[i];
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a0) * r * 0.9, cy + Math.sin(a0) * r * 0.9);
-      ctx.lineTo(cx + Math.cos(a1) * r * 0.9, cy + Math.sin(a1) * r * 0.9);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    const spin = time * 0.6;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.15, -0.6, 2.2);
+    for (let k = 0; k < 16; k++) {
+      const a = spin + (k / 16) * TAU;
+      const rr = k % 2 === 0 ? r * 0.62 : r * 0.28;
+      const x = cx + Math.cos(a) * rr;
+      const y = cy + Math.sin(a) * rr;
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = EMBER;
+    ctx.fill();
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   };
 
@@ -411,8 +349,8 @@ export function createSkillWheel(opts: {
     list: readonly (readonly [number, number])[],
     alpha: number,
   ): void => {
-    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.5})`;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(251, 227, 191, ${alpha * 0.55})`;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     list.forEach(([nx, ny], i) => {
       const x = ox + nx * scale;
@@ -421,164 +359,19 @@ export function createSkillWheel(opts: {
       else ctx.lineTo(x, y);
     });
     ctx.stroke();
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+    ctx.fillStyle = `rgba(255, 248, 232, ${alpha})`;
     for (const [nx, ny] of list) {
       ctx.beginPath();
-      ctx.arc(ox + nx * scale, oy + ny * scale, 2.2, 0, TAU);
+      ctx.arc(ox + nx * scale, oy + ny * scale, 2.6, 0, TAU);
       ctx.fill();
     }
-  };
-
-  const drawTrace = (): void => {
-    if (!skill) return;
-    const f = fieldPx();
-    const frac = Math.max(0, Math.min(1, timeLeft / T.skills[skill].traceSec));
-    // The timer ring turns amber then red as it runs out.
-    const low = 1 - frac;
-    ctx.strokeStyle = `rgba(${Math.round(231 + 24 * low)}, ${Math.round(190 - 100 * low)}, ${Math.round(111 - 60 * low)}, 0.6)`;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, f * 1.35, -Math.PI / 2, -Math.PI / 2 + TAU * frac);
-    ctx.stroke();
-
-    // Traced path so far: bright white segments between reached nodes.
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i = 1; i < next; i++) {
-      const a = nodePos(i - 1);
-      const b = nodePos(i);
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-    }
-    ctx.stroke();
-
-    // Gum: the next node is pulled toward the cursor from the last reached node (or the hub).
-    if (next < nodes.length) {
-      const rest = nodes[next];
-      const anchor: Pt = next > 0 ? nodePos(next - 1) : { x: cx, y: cy };
-      const tx = rest.x + gum.ox;
-      const ty = rest.y + gum.oy;
-      const stretch = Math.hypot(gum.ox, gum.oy);
-      const mx = (anchor.x + tx) / 2;
-      const my = (anchor.y + ty) / 2;
-      const len = Math.hypot(tx - anchor.x, ty - anchor.y) || 1;
-      const wobble = stretch * 0.15;
-      ctx.strokeStyle = TEAL;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(anchor.x, anchor.y);
-      ctx.quadraticCurveTo(
-        mx - ((ty - anchor.y) / len) * wobble,
-        my + ((tx - anchor.x) / len) * wobble,
-        tx,
-        ty,
-      );
-      ctx.stroke();
-    }
-
-    // Nodes: reached (bright), next (pulled, pulsing ring), upcoming (dim).
-    for (let i = 0; i < nodes.length; i++) {
-      const p = nodePos(i);
-      if (i < next) {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 5, 0, TAU);
-        ctx.fill();
-        if (i === flashIdx && flashT > 0) {
-          // Snap flash: a ring that grows and fades as the jelly settles.
-          const k = 1 - flashT / T.trace.flashSec;
-          ctx.globalAlpha = 1 - k;
-          ctx.strokeStyle = GOLD;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 6 + k * 18, 0, TAU);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
-      } else if (i === next) {
-        const pulse = 2 * Math.sin(time * 8);
-        ctx.strokeStyle = GOLD;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(nodes[i].x + gum.ox, nodes[i].y + gum.oy, 12 + pulse, 0, TAU);
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(nodes[i].x + gum.ox, nodes[i].y + gum.oy, 7, 0, TAU);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 4, 0, TAU);
-        ctx.fill();
-      }
-    }
-  };
-
-  /** Displayed position of node i: reached nodes ride their jelly spring after a snap. */
-  const nodePos = (i: number): Pt => {
-    const p = nodes[i];
-    const j = jelly[i];
-    if (!j) return p;
-    return { x: p.x + j.ox, y: p.y + j.oy };
-  };
-
-  /** Success bloom: a ring grows from the hub and fades. */
-  const drawBloom = (): void => {
-    const k = 1 - bloomT / T.bloom.sec;
-    ctx.globalAlpha = 1 - k;
-    ctx.strokeStyle = ACCENT;
-    ctx.lineWidth = 3 * (1 - k) + 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, T.bloom.maxPx * (1 - Math.pow(1 - k, 3)), 0, TAU);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  };
-
-  /** Miss: the dropped constellation, fading as it falls. */
-  const drawFalls = (): void => {
-    const a = Math.max(0, fallT / T.miss.sec);
-    ctx.globalAlpha = a;
-    ctx.strokeStyle = 'rgba(217, 88, 43, 0.9)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    falls.forEach((f, i) => {
-      if (i === 0) ctx.moveTo(f.ox, f.oy);
-      else ctx.lineTo(f.ox, f.oy);
-    });
-    ctx.stroke();
-    ctx.fillStyle = EMBER;
-    for (const f of falls) {
-      ctx.beginPath();
-      ctx.arc(f.ox, f.oy, 4, 0, TAU);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  };
-
-  const drawCursor = (): void => {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(lag.ox, lag.oy, 3, 0, TAU);
-    ctx.fill();
-  };
-
-  const drawBanner = (): void => {
-    ctx.globalAlpha = Math.min(1, bannerT * 3);
-    ctx.font = `22px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = bannerColor;
-    ctx.fillText(bannerText, cx, Math.min(vh - 40, cy + fieldPx() * 1.5));
-    ctx.globalAlpha = 1;
   };
 
   return {
     update,
     phase: () => phase,
     dispose() {
-      glow.dispose();
+      close();
       canvas.remove();
     },
   };
