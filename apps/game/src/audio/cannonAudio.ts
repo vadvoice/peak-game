@@ -13,6 +13,7 @@ const BOOM: string[] = ['cannon_boom_01', 'cannon_boom_02'];
 const LOAD: string[] = ['cannon_load_thud_01'];
 const RAM: string[] = ['cannon_ram_01'];
 const CLACK: string[] = ['cannon_pickup_clack_01'];
+const CARRY: string[] = ['cannon_carry_01'];
 const IMPACT: string[] = ['cannon_impact_thud_01'];
 
 /** Wheel retrigger distance (m). Presentation-only tuning, not a gameplay value. */
@@ -31,6 +32,7 @@ export function preloadCannonAudio(): void {
     ['cannon_load_thud_01', '/audio/sfx/cannon_load_thud_01.mp3'],
     ['cannon_ram_01', '/audio/sfx/cannon_ram_01.mp3'],
     ['cannon_pickup_clack_01', '/audio/sfx/cannon_pickup_clack_01.mp3'],
+    ['cannon_carry_01', '/audio/sfx/sfx_cannon_carry_01.mp3'],
     ['cannon_impact_thud_01', '/audio/sfx/cannon_impact_thud_01.mp3'],
   ]);
 }
@@ -78,7 +80,7 @@ function noiseBurst(
 export function playCannonEvent(ev: CannonEvent): void {
   switch (ev.kind) {
     case 'pickup':
-      playFromPool(CLACK, { gain: 0.35, playbackRate: pitch() }, 'cannon-clack');
+      playFromPool(CARRY, { gain: 0.35, playbackRate: pitch() }, 'cannon-carry');
       return;
     case 'putBack':
       playFromPool(CLACK, { gain: 0.28, playbackRate: pitch() * 0.8 }, 'cannon-clack');
@@ -94,8 +96,8 @@ export function playCannonEvent(ev: CannonEvent): void {
       noiseBurst('highpass', 4000, 0.9, 0.1, 0.05);
       return;
     case 'fire':
-      // Heavy plate impact pitched down for the boom body.
-      playFromPool(BOOM, { gain: 0.5, playbackRate: pitch() * 0.6 }, 'cannon-boom');
+      // Gunpowder blast (bake in scripts/bake-audio-from-refs.sh); near full speed so the tail stays short.
+      playFromPool(BOOM, { gain: 0.75, playbackRate: pitch() * 0.9 }, 'cannon-boom');
       return;
     case 'roll':
       rollAccumM += ev.distM;
@@ -109,8 +111,8 @@ export function playCannonEvent(ev: CannonEvent): void {
       playFromPool(IMPACT, { gain: 0.3, playbackRate: pitch() * 1.5 }, 'cannon-pierce');
       return;
     case 'burst':
-      // Layered heavy boom: plate body, low thud, then a noise tail.
-      playFromPool(BOOM, { gain: 0.7, playbackRate: pitch() * 0.5 }, 'cannon-boom');
+      // Layered heavy boom: gunpowder blast, low thud, then a noise tail.
+      playFromPool(BOOM, { gain: 0.9, playbackRate: pitch() * 0.9 }, 'cannon-boom');
       playFromPool(IMPACT, { gain: 0.45, playbackRate: pitch() * 0.6 }, 'cannon-impact');
       noiseBurst('lowpass', 300, 1.1, 0.35, 0.01);
       return;

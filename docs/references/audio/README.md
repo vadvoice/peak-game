@@ -14,6 +14,17 @@ Every effect comes from Kenney CC0 (`refs/assets/audio/`), baked by one script. 
 
 Known stand-ins (accepted): fire bolts use cloth and metal-pot clips, arrows a knife slice, the war horn bells, the bow a knife draw and metal latch.
 
+## General rules for any environment
+
+Apply these to every region, hub, POI and lab scene. They restate the vibe gate above as things to check per scene.
+
+1. **One bed per place.** Each environment has one ambience bed (`ambience/`) on the `ambience` bus, crossfaded through its loop layer. Do not stack a second bed of the same kind.
+2. **Surfaces decide footsteps and impacts.** Pick the cue by the surface under the foot or the target (wood, cloth, grass, swamp, metal), not by the place name. Footsteps stay in the 0.2 to 0.6 s range.
+3. **Props answer the hit.** A breakable plays its material clip (`hit_wood_*`, `sfx_prop_break_*`); a keg or cannon plays its own blast. Do not reuse one prop clip for every object.
+4. **Cues are short and trimmed.** Trim silence at both ends, peak near -3 dBFS, and keep the start on the first sample. Long tails cost voices.
+5. **Music and ambience duck, never fight.** Heavy voices and blows duck the music and ambience bus gains (`AUDIO_MIX.duck`), not the loop itself.
+6. **Every clip has a row.** Each new environment clip gets a manifest row and passes `pnpm --filter @peak/game check-audio`.
+
 ## Scripts
 
 | Script | Purpose |

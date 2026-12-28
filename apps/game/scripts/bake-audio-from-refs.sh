@@ -82,6 +82,7 @@ VO="$REFS/voiceover-pack/Male"
 VF="$REFS/voiceover-fighter/Audio"
 IF="$REFS/interface-sounds/Audio"
 MJ="$REFS/music-jingles/Audio"
+FSX="$REFS/freesound-sfx"
 
 echo "Hero combat + loco"
 bake "$REFS/freesound-combat/60004.mp3" whoosh_a.mp3
@@ -90,9 +91,7 @@ bake "$REFS/freesound-combat/60024.mp3" whoosh_c.mp3
 bake "$IMP/impactMetal_medium_001.ogg" impact_a.mp3
 bake "$IMP/impactMetal_light_002.ogg" impact_b.mp3
 bake "$IMP/impactWood_medium_001.ogg" impact_c.mp3
-bake "$IMP/impactSoft_medium_000.ogg" hurt.mp3
 bake "$REFS/freesound-combat/59999.mp3" windup.mp3
-bake "$IMP/impactSoft_heavy_003.ogg" death.mp3
 bake "$MJ/Pizzicato jingles/jingles_PIZZI05.ogg" victory.mp3
 bake "$IMP/impactBell_heavy_001.ogg" horn_a.mp3
 bake "$IMP/impactBell_heavy_003.ogg" horn_b.mp3
@@ -104,7 +103,7 @@ bake "$RPG/footstep06.ogg" sfx_foot_hero_b_02.mp3
 bake "$RPG/footstep09.ogg" sfx_foot_hero_b_03.mp3
 # Hero combat move cues: real recordings. Body + texture (Kenney), voice or sword swing (Freesound CC0, freesound-combat/).
 FS="$REFS/freesound-combat"
-bake_layer "$IMP/impactPunch_medium_000.ogg" "$IMP/impactSoft_heavy_000.ogg" sfx_move_hopakKick.mp3
+bake_layer "$FS/59999.mp3" "$IMP/impactPunch_medium_000.ogg" sfx_move_hopakKick.mp3 "1|0.35"
 bake_layer "$FS/59992.mp3" "$IMP/impactSoft_medium_000.ogg" sfx_move_hopakSweep.mp3
 bake_layer "$FS/60024.mp3" "$IMP/impactPunch_medium_001.ogg" sfx_move_spinKick.mp3
 bake_voiced "$IMP/impactPunch_heavy_000.ogg" "$IMP/impactSoft_heavy_001.ogg" "$FS/464495.mp3" sfx_move_butterflyKick.mp3
@@ -112,7 +111,8 @@ bake_layer "$IMP/impactPunch_medium_002.ogg" "$RPG/clothBelt.ogg" sfx_move_launc
 bake_layer "$IMP/impactPunch_medium_003.ogg" "$IMP/impactGeneric_light_000.ogg" sfx_move_airKick.mp3
 bake_layer "$FS/59999.mp3" "$IMP/impactPunch_heavy_001.ogg" sfx_move_airSpinKick.mp3
 bake_voiced "$IMP/impactPlank_medium_002.ogg" "$IMP/impactWood_heavy_000.ogg" "$FS/661242.mp3" sfx_move_airSlam.mp3
-bake_voiced "$FS/60024.mp3" "$IMP/impactSoft_heavy_003.ogg" "$RPG/clothBelt2.ogg" sfx_move_vault.mp3
+# Double-Shift vault: a clean whoosh only; the thud and cloth ending were removed.
+bake "$FS/60024.mp3" sfx_move_vault.mp3
 bake_layer "$FS/60004.mp3" "$FS/59992.mp3" sfx_move_saberSlice.mp3
 bake_layer "$FS/60024.mp3" "$FS/59999.mp3" sfx_move_saberSpin.mp3
 bake_voiced "$FS/60004.mp3" "$FS/840715.mp3" "$FS/661242.mp3" sfx_move_saberChop.mp3
@@ -124,6 +124,67 @@ bake_layer "$FS/536766.mp3" "$IMP/impactWood_heavy_002.ogg" sfx_land_heavy_01.mp
 bake_layer "$IMP/impactSoft_heavy_002.ogg" "$RPG/clothBelt2.ogg" sfx_dust_burst_01.mp3
 # Flip: quick swoosh with a cloth layer, for 360 degree stunts.
 bake_layer "$FS/59999.mp3" "$RPG/clothBelt.ogg" sfx_flip_01.mp3
+
+# Keg blast: synthesised low boom and noise burst, a wooden barrel clatter 90 ms later, a blast shock layer (Freesound CC0), and Kenney wood debris.
+tmp_keg="$(mktemp /tmp/bake-keg.XXXXXX.wav)"
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i "aevalsrc=0.9*sin(2*PI*(38+70*exp(-9*t))*t)*exp(-4.5*t):s=44100:d=1.2" -f lavfi -i "anoisesrc=d=1.2:c=pink:a=0.6:s=44100" -i "$IMP/impactWood_heavy_000.ogg" -i "$FSX/520145.mp3" -i "$FSX/855896.mp3" -filter_complex "[1:a]lowpass=f=1100,aeval=val(0)*exp(-5*t)[n];[2:a]adelay=70|70[d];[3:a]atrim=0:1.6,asetpts=PTS-STARTPTS,adelay=90|90[c];[4:a]atrim=0:1.6,asetpts=PTS-STARTPTS[s];[0:a][n][d][c][s]amix=inputs=5:weights=1.2|0.7|0.8|1.3|1.0:duration=longest,acompressor=threshold=0.125:ratio=4:attack=5:release=80:makeup=2[o]" -map "[o]" -ar 44100 "$tmp_keg"
+finish_peak "$tmp_keg" sfx_keg_blast_01.mp3
+rm -f "$tmp_keg"
+echo "  sfx_keg_blast_01.mp3 (synth boom + barrel clatter + shock + debris)"
+# Cannonball pickup: a heavy iron lift, pot clang under a cloth belt rub.
+bake_layer "$RPG/metalPot3.ogg" "$RPG/clothBelt2.ogg" sfx_cannon_carry_01.mp3
+
+# Tree shake on a blow that does not fell the oak: wood strike with leaves rustling down, two variants (Freesound CC0 + Kenney wood thump).
+bake_layer "$FSX/540278.mp3" "$FSX/728851.mp3" sfx_tree_shake_01.mp3
+bake_layer "$IMP/impactWood_medium_003.ogg" "$FSX/538152.mp3" sfx_tree_shake_02.mp3
+# Enemy battle cries (Freesound CC0, male war cries). Trimmed to one shout each; the dry take is cut to 2.2 s.
+bake "$FSX/521830.mp3" hostile/battle_cry_01.mp3
+bake "$FSX/521832.mp3" hostile/battle_cry_02.mp3
+tmp_cry="$(mktemp /tmp/bake-cry.XXXXXX.wav)"
+ffmpeg -hide_banner -loglevel error -y -i "$FSX/621336.mp3" -t 2.2 "$tmp_cry"
+bake "$tmp_cry" hostile/battle_cry_03.mp3
+rm -f "$tmp_cry"
+# Cannon shot (two variants): a gunpowder blast. White-noise crack on the first frames, a deep sub boom, a pink-noise tail,
+# the Freesound CC0 explosion body (Big Explosion, 741173) and an iron plate ring from Kenney, then loudness-finished.
+cannon_boom() {
+  local base="$1" plate="$2" dest="$3" tmp
+  tmp="$(mktemp /tmp/bake-cboom.XXXXXX.wav)"
+  ffmpeg -hide_banner -loglevel error -y -f lavfi -i "aevalsrc=0.9*sin(2*PI*($base+70*exp(-10*t))*t)*exp(-2.4*t):s=44100:d=1.8" -f lavfi -i "anoisesrc=d=1.8:c=pink:a=0.8:s=44100" -f lavfi -i "anoisesrc=d=0.08:c=white:a=0.9:s=44100" -i "$FSX/741173.mp3" -i "$IMP/$plate" -filter_complex "[1:a]lowpass=f=800,aeval=val(0)*exp(-2.2*t)[n];[2:a]highpass=f=1200,aeval=val(0)*exp(-45*t)[c];[3:a]atrim=0:1.8,asetpts=PTS-STARTPTS[e];[4:a]adelay=15|15[p];[0:a][n][c][e][p]amix=inputs=5:weights=1|0.7|0.9|0.8|0.6:duration=longest,acompressor=threshold=0.125:ratio=3:attack=3:release=100:makeup=2[o]" -map "[o]" -ar 44100 "$tmp"
+  finish_peak "$tmp" "$dest"
+  rm -f "$tmp"
+  echo "  $dest (gunpowder blast: crack, sub, explosion body, plate)"
+}
+cannon_boom 30 impactPlate_heavy_000.ogg cannon_boom_01.mp3
+cannon_boom 24 impactPlate_heavy_001.ogg cannon_boom_02.mp3
+# Cannon load: a heavy shot set down on wood, under a belt rub.
+bake_layer "$IMP/impactSoft_heavy_001.ogg" "$RPG/clothBelt2.ogg" cannon_load_thud_01.mp3
+
+# Cannon ram: a plate knock with a short cloth drag, redone.
+bake_layer "$IMP/impactPlate_heavy_002.ogg" "$RPG/clothBelt.ogg" cannon_ram_01.mp3
+
+# Hero weapon windups, played on move start under the swing cue: saber = blade draw (Kenney) + Freesound swish; axe = cloth + wood creak.
+bake_layer "$RPG/drawKnife2.ogg" "$FS/59999.mp3" sfx_windup_saber_01.mp3
+bake_layer "$RPG/drawKnife3.ogg" "$FS/59992.mp3" sfx_windup_saber_02.mp3
+bake_layer "$RPG/clothBelt.ogg" "$RPG/creak2.ogg" sfx_windup_axe_01.mp3
+bake_layer "$RPG/cloth3.ogg" "$RPG/creak3.ogg" sfx_windup_axe_02.mp3
+
+# Hostile windups per archetype: guard = plate and cloth, raider = light and quick, brute = heavy thud and cloth.
+bake_layer "$IMP/impactPlate_medium_002.ogg" "$RPG/clothBelt.ogg" hostile/windup_guard_01.mp3
+bake_layer "$RPG/cloth4.ogg" "$IMP/impactGeneric_light_004.ogg" hostile/windup_raider_01.mp3
+bake_layer "$IMP/impactSoft_heavy_004.ogg" "$RPG/clothBelt2.ogg" hostile/windup_brute_01.mp3
+
+# Hero hurt and death: a soft body thump with a cloth layer, and a heavier fall.
+bake_layer "$IMP/impactSoft_medium_003.ogg" "$RPG/cloth2.ogg" sfx_hero_hurt_01.mp3
+bake_layer "$IMP/impactSoft_medium_003.ogg" "$RPG/clothBelt.ogg" sfx_hero_hurt_02.mp3
+bake_layer "$IMP/impactSoft_heavy_002.ogg" "$RPG/clothBelt2.ogg" sfx_hero_death_01.mp3
+# Jump take-off: cloth lift + soft foot plant; the double jump is a lighter, airier push (cloth + light body).
+bake_layer "$RPG/cloth1.ogg" "$IMP/impactSoft_medium_000.ogg" sfx_jump_01.mp3
+# Double jump: layered, then trimmed to a short fade-out so the impact layer tail does not trail.
+tmp_dj="$(mktemp /tmp/bake-dj.XXXXXX.wav)"
+ffmpeg -hide_banner -loglevel error -y -i "$RPG/cloth4.ogg" -i "$IMP/impactGeneric_light_002.ogg" -filter_complex "[0:a][1:a]amix=inputs=2:weights=1|0.6:duration=longest[o]" -map "[o]" -ar 44100 "$tmp_dj"
+finish_peak "$tmp_dj" sfx_jump_double_01.mp3 ",atrim=0:0.24,afade=t=out:st=0.12:d=0.12"
+rm -f "$tmp_dj"
+echo "  sfx_jump_double_01.mp3 (layered, trimmed)"
 
 # Hero combat move cues (real foley, layered): body + texture.
 bake_deep "$IMP/impactSoft_medium_001.ogg" sfx_foot_bounce_01.mp3

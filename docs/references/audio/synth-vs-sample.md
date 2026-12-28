@@ -30,7 +30,7 @@ Ambience and music are about 78% of the audio download. Generating every effect 
 
 ## Where synthesis fits in Peak
 
-Already synthesized (`audio/spiritSfx.ts`): the berserk summon swell, the blood-landing boom, slam thud, footfall thumps, return tone and ready chime. These use oscillators and filtered noise, with no file.
+Already synthesized (`audio/spiritSfx.ts`): the revenge summon swell, the blood-landing boom, slam thud, footfall thumps, return tone and ready chime. These use oscillators and filtered noise, with no file.
 
 Good candidates to keep synthesized or move to synthesis (not decided):
 - UI blips and confirms.

@@ -8,7 +8,7 @@ import { playOnBus, type VoiceBus } from './voices';
 
 const WHOOSH_POOL = ['whoosh_a', 'whoosh_b', 'whoosh_c'] as const;
 const IMPACT_POOL = ['impact_a', 'impact_b', 'impact_c'] as const;
-const HURT_POOL = ['hurt'] as const;
+const HURT_POOL = ['sfx_hero_hurt_01', 'sfx_hero_hurt_02'] as const;
 const WINDUP_POOL = ['windup'] as const;
 const BOW_DRAW_POOL = ['sfx_bow_draw_01', 'sfx_bow_draw_02'] as const;
 const BOW_STRING_POOL = ['sfx_bow_string_01', 'sfx_bow_string_02'] as const;
@@ -47,11 +47,12 @@ export function preloadSfx(): void {
     ['impact_a', '/audio/sfx/impact_a.mp3'],
     ['impact_b', '/audio/sfx/impact_b.mp3'],
     ['impact_c', '/audio/sfx/impact_c.mp3'],
-    ['hurt', '/audio/sfx/hurt.mp3'],
+    ['sfx_hero_hurt_01', '/audio/sfx/sfx_hero_hurt_01.mp3'],
+    ['sfx_hero_hurt_02', '/audio/sfx/sfx_hero_hurt_02.mp3'],
     ['windup', '/audio/sfx/windup.mp3'],
     ['horn_a', '/audio/sfx/horn_a.mp3'],
     ['horn_b', '/audio/sfx/horn_b.mp3'],
-    ['death', '/audio/sfx/death.mp3'],
+    ['sfx_hero_death_01', '/audio/sfx/sfx_hero_death_01.mp3'],
     ['victory', '/audio/sfx/victory.mp3'],
     ['sfx_foot_dirt_walk_01', '/audio/sfx/sfx_foot_dirt_walk_01.mp3'],
     ['sfx_foot_dirt_walk_02', '/audio/sfx/sfx_foot_dirt_walk_02.mp3'],
@@ -67,6 +68,9 @@ export function preloadSfx(): void {
     ['sfx_foot_swamp_03', '/audio/sfx/sfx_foot_swamp_03.mp3'],
     ['sfx_prop_break_01', '/audio/sfx/sfx_prop_break_01.mp3'],
     ['sfx_prop_break_02', '/audio/sfx/sfx_prop_break_02.mp3'],
+    ['sfx_keg_blast_01', '/audio/sfx/sfx_keg_blast_01.mp3'],
+    ['sfx_tree_shake_01', '/audio/sfx/sfx_tree_shake_01.mp3'],
+    ['sfx_tree_shake_02', '/audio/sfx/sfx_tree_shake_02.mp3'],
     ['sfx_bow_draw_01', '/audio/sfx/sfx_bow_draw_01.mp3'],
     ['sfx_bow_draw_02', '/audio/sfx/sfx_bow_draw_02.mp3'],
     ['sfx_bow_string_01', '/audio/sfx/sfx_bow_string_01.mp3'],
@@ -206,7 +210,7 @@ export function playWindupCue(gain = 0.38): void {
 }
 
 export function playDeath(): void {
-  playFromPool(['death'], { gain: 0.45, playbackRate: pitch() });
+  playFromPool(['sfx_hero_death_01'], { gain: 0.45, playbackRate: pitch() });
 }
 
 export function playVictory(): void {
@@ -267,6 +271,16 @@ export function playPropBreak(): void {
     gain: 0.35,
     playbackRate: pitch(),
   });
+}
+
+/** Explosive keg blast: synthesised boom, barrel clatter, shock layer and wood debris (bake in scripts/bake-audio-from-refs.sh). */
+export function playKegBlast(): void {
+  playFromPool(['sfx_keg_blast_01'], { gain: 1, playbackRate: pitch() });
+}
+
+/** Oak takes a blow and shakes but does not fall: wood strike with leaves rustling, no-repeat pool. */
+export function playTreeShake(): void {
+  playFromPool(['sfx_tree_shake_01', 'sfx_tree_shake_02'], { gain: 0.4, playbackRate: pitch() });
 }
 
 /** Soft crop/grass part (leaf rustle via whoosh pool). */

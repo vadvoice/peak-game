@@ -28,6 +28,12 @@ export const SOUND_FILES = {
   hostile_death_fall_01: '/audio/sfx/hostile/death_fall_01.mp3',
   hostile_death_fall_02: '/audio/sfx/hostile/death_fall_02.mp3',
   hostile_alert_stub_01: '/audio/sfx/hostile/alert_stub_01.mp3',
+  hostile_battle_cry_01: '/audio/sfx/hostile/battle_cry_01.mp3',
+  hostile_battle_cry_02: '/audio/sfx/hostile/battle_cry_02.mp3',
+  hostile_battle_cry_03: '/audio/sfx/hostile/battle_cry_03.mp3',
+  hostile_windup_guard_01: '/audio/sfx/hostile/windup_guard_01.mp3',
+  hostile_windup_raider_01: '/audio/sfx/hostile/windup_raider_01.mp3',
+  hostile_windup_brute_01: '/audio/sfx/hostile/windup_brute_01.mp3',
   move_hopakKick: '/audio/sfx/sfx_move_hopakKick.mp3',
   move_hopakSweep: '/audio/sfx/sfx_move_hopakSweep.mp3',
   move_spinKick: '/audio/sfx/sfx_move_spinKick.mp3',
@@ -46,6 +52,12 @@ export const SOUND_FILES = {
   land_heavy_01: '/audio/sfx/sfx_land_heavy_01.mp3',
   dust_burst_01: '/audio/sfx/sfx_dust_burst_01.mp3',
   flip_01: '/audio/sfx/sfx_flip_01.mp3',
+  jump_01: '/audio/sfx/sfx_jump_01.mp3',
+  jump_double_01: '/audio/sfx/sfx_jump_double_01.mp3',
+  windup_saber_01: '/audio/sfx/sfx_windup_saber_01.mp3',
+  windup_saber_02: '/audio/sfx/sfx_windup_saber_02.mp3',
+  windup_axe_01: '/audio/sfx/sfx_windup_axe_01.mp3',
+  windup_axe_02: '/audio/sfx/sfx_windup_axe_02.mp3',
 } as const;
 
 export type SoundClipId = keyof typeof SOUND_FILES;
@@ -79,6 +91,29 @@ export const DUST_SFX_GAIN = 0.3;
 /** Flip whoosh for moves with a 360 degree stunt (the cue plays on move start, alongside MOVE_SFX). */
 export const FLIP_SFX_GAIN = 0.3;
 export const FLIP_MOVES: readonly ComboMoveId[] = ['spinKick', 'butterflyKick', 'launcher', 'airSpinKick', 'airSlam', 'vault'];
+/** Weapon windup: a quiet draw or grip layer on move start, under the swing cue. Saber draws a blade, axe a cloth and creak. */
+export const WINDUP_SFX_GAIN = 0.22;
+export const WINDUP_MOVE_SFX: Partial<Record<ComboMoveId, readonly SoundClipId[]>> = {
+  saberSlice: ['windup_saber_01', 'windup_saber_02'],
+  saberSpin: ['windup_saber_01', 'windup_saber_02'],
+  saberChop: ['windup_saber_01', 'windup_saber_02'],
+  axeSlice: ['windup_axe_01', 'windup_axe_02'],
+  axeSpin: ['windup_axe_01', 'windup_axe_02'],
+  axeChop: ['windup_axe_01', 'windup_axe_02'],
+};
+
+/** Landing map sound: footsteps, distant clashes at burning fronts, the answer chime. */
+export const MAP_SFX = {
+  stepGain: 0.26,
+  clashGain: 0.2,
+  clashRangeM: 16,
+  clashMinSec: 2.5,
+  clashJitterSec: 3,
+  confirmGain: 0.6,
+} as const;
+
+/** Take-off cue on a jump; the double jump has its own, lighter clip. */
+export const JUMP_SFX = { gain: 0.3, doubleGain: 0.26 } as const;
 
 /** A set of interchangeable clips, picked without an immediate repeat. Names are SOUND_FILES keys or root sfx names (e.g. whoosh_a). */
 export type SoundPool = { clips: readonly string[]; gain: number; rate: number };
@@ -105,31 +140,40 @@ export type HostileArchetypeSfx = {
   windup: SoundPool;
   hurt: SoundPool;
   death: SoundPool;
+  /** Battle cry shouted with some swings (see HOSTILE_CRY_CHANCE). */
+  cry: SoundPool;
 };
 
 const HOSTILE_HURT = ['hostile_hurt_grunt_01', 'hostile_hurt_grunt_02'] as const;
 const HOSTILE_DEATH = ['hostile_death_fall_01', 'hostile_death_fall_02'] as const;
+const HOSTILE_CRY = ['hostile_battle_cry_01', 'hostile_battle_cry_02', 'hostile_battle_cry_03'] as const;
 const WHOOSH_LIGHT = ['whoosh_a', 'whoosh_c'] as const;
 const WHOOSH_HEAVY = ['whoosh_b'] as const;
+
+/** Share of enemy swings that also shout a battle cry. */
+export const HOSTILE_CRY_CHANCE = 0.35;
 
 export const HOSTILE_SFX = {
   shieldGuard: {
     whoosh: { clips: WHOOSH_LIGHT, gain: 0.3, rate: 1 },
-    windup: { clips: ['windup'], gain: 0.26, rate: 0.95 },
+    windup: { clips: ['hostile_windup_guard_01'], gain: 0.26, rate: 0.95 },
     hurt: { clips: HOSTILE_HURT, gain: 0.32, rate: 0.96 },
     death: { clips: HOSTILE_DEATH, gain: 0.4, rate: 0.94 },
+    cry: { clips: HOSTILE_CRY, gain: 0.4, rate: 0.9 },
   },
   lightRaider: {
     whoosh: { clips: WHOOSH_LIGHT, gain: 0.3, rate: 1.12 },
-    windup: { clips: ['windup'], gain: 0.26, rate: 1.08 },
+    windup: { clips: ['hostile_windup_raider_01'], gain: 0.26, rate: 1.08 },
     hurt: { clips: HOSTILE_HURT, gain: 0.32, rate: 1.1 },
     death: { clips: HOSTILE_DEATH, gain: 0.4, rate: 1.05 },
+    cry: { clips: HOSTILE_CRY, gain: 0.4, rate: 1.15 },
   },
   twoHandBrute: {
     whoosh: { clips: WHOOSH_HEAVY, gain: 0.34, rate: 0.88 },
-    windup: { clips: ['windup'], gain: 0.26, rate: 0.82 },
+    windup: { clips: ['hostile_windup_brute_01'], gain: 0.26, rate: 0.82 },
     hurt: { clips: HOSTILE_HURT, gain: 0.38, rate: 0.96 },
     death: { clips: HOSTILE_DEATH, gain: 0.44, rate: 0.94 },
+    cry: { clips: HOSTILE_CRY, gain: 0.46, rate: 0.8 },
   },
 } as const satisfies Record<string, HostileArchetypeSfx>;
 

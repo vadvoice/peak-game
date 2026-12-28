@@ -9,7 +9,10 @@ import {
   DUST_SFX_GAIN,
   FLIP_MOVES,
   FLIP_SFX_GAIN,
+  JUMP_SFX,
   LAND_SFX,
+  WINDUP_MOVE_SFX,
+  WINDUP_SFX_GAIN,
   MOVE_SFX,
   MOVE_SFX_GAIN,
   SOUND_FILES,
@@ -22,7 +25,7 @@ export function preloadMoveSfx(): void {
   if (loadStarted) return;
   loadStarted = true;
   preloadExtraSfx(
-    Object.entries(SOUND_FILES).filter(([name]) => /^(move|land|dust|flip)_/.test(name)),
+    Object.entries(SOUND_FILES).filter(([name]) => /^(move|land|dust|flip|jump|windup)_/.test(name)),
   );
 }
 
@@ -49,4 +52,20 @@ export function playDustCue(): void {
 export function playFlipCue(move: ComboMoveId): void {
   if (!FLIP_MOVES.includes(move)) return;
   playFromPool(['flip_01'], { gain: FLIP_SFX_GAIN, playbackRate: pitch(), bus: 'combat' });
+}
+
+/** Take-off cue for a jump; the double jump uses its own lighter clip. */
+export function playJumpCue(isDoubleJump: boolean): void {
+  playFromPool([isDoubleJump ? 'jump_double_01' : 'jump_01'], {
+    gain: isDoubleJump ? JUMP_SFX.doubleGain : JUMP_SFX.gain,
+    playbackRate: pitch(),
+    bus: 'combat',
+  });
+}
+
+/** Weapon windup layer on move start (saber draw or axe cloth and creak); moves without one play nothing. */
+export function playMoveWindupCue(move: ComboMoveId): void {
+  const clips = WINDUP_MOVE_SFX[move];
+  if (!clips) return;
+  playFromPool(clips, { gain: WINDUP_SFX_GAIN, playbackRate: pitch(), bus: 'combat' }, `windup-${move}`);
 }

@@ -8,6 +8,7 @@
 import {
   HOSTILE_ALERT,
   HOSTILE_BLOCK,
+  HOSTILE_CRY_CHANCE,
   HOSTILE_SFX,
   SOUND_FILES,
   type HostileArchetype,
@@ -36,6 +37,12 @@ function sfxOf(archetype: HostileArchetype): HostileArchetypeSfx {
 
 export function playHostileSwingWhoosh(archetype: HostileArchetype): void {
   play(sfxOf(archetype).whoosh, `hostile-whoosh-${archetype}`);
+}
+
+/** Some swings shout a battle cry on top of the whoosh (chance per swing, not every one). */
+export function playHostileBattleCry(archetype: HostileArchetype): void {
+  if (Math.random() >= HOSTILE_CRY_CHANCE) return;
+  play(sfxOf(archetype).cry, `hostile-cry-${archetype}`);
 }
 
 export function playHostileWindupTelegraph(archetype: HostileArchetype): void {
