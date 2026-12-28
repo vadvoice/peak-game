@@ -1,3 +1,4 @@
+import { SKILL_WHEEL_TUNING } from '@peak/game-config';
 import type { Order } from '../ai/orders';
 import { kenneyIcon, kenneyIconUrl } from './icons';
 
@@ -72,7 +73,7 @@ const SLOTS: readonly SlotDef[] = [
   },
   {
     id: 'horn',
-    key: 'R',
+    key: SKILL_WHEEL_TUNING.keyLabel,
     label: 'Horn',
     icon: '/ui/icons/horn.svg',
     group: 'combat',

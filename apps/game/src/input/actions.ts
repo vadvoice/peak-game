@@ -1,6 +1,6 @@
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, SKILL_WHEEL_TUNING, type SkillWheelId } from '@peak/game-config';
 
-/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Horn, Dash. */
+/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Dash. Skills (horn, berserk, beacon) come from the skill wheel. */
 
 export type MoveAxes = { x: number; z: number };
 
@@ -31,6 +31,13 @@ export class InputActions {
   private lastShiftUpTime = 0;
   private dashQueued = false;
   private dashQueuedAt = 0;
+  /** Skill wheel is selecting or tracing: mouse drives the wheel, not the camera or melee. */
+  private skillWheelBusy = false;
+  private blurred = false;
+  private pointerClientX = 0;
+  private pointerClientY = 0;
+  private pointerDx = 0;
+  private pointerDy = 0;
 
   constructor(private readonly canvas: HTMLElement) {
     window.addEventListener('keydown', this.onKeyDown);
@@ -85,6 +92,43 @@ export class InputActions {
   /** True while the game canvas holds pointer lock. */
   get pointerLockedActive(): boolean {
     return this.pointerLocked;
+  }
+
+  /** Last real pointer position in client px (used when the pointer is not locked). */
+  pointerClient(): { x: number; y: number } {
+    return { x: this.pointerClientX, y: this.pointerClientY };
+  }
+
+  /** Mouse movement since the last call (locked-pointer deltas). Always drain it once per frame. */
+  takePointerDelta(): { x: number; y: number } {
+    const d = { x: this.pointerDx, y: this.pointerDy };
+    this.pointerDx = 0;
+    this.pointerDy = 0;
+    return d;
+  }
+
+  /** The skill wheel key is held. */
+  skillKeyHeld(): boolean {
+    return this.keys.has(SKILL_WHEEL_TUNING.key);
+  }
+
+  /** Window lost focus since the last call. */
+  consumeBlur(): boolean {
+    const b = this.blurred;
+    this.blurred = false;
+    return b;
+  }
+
+  /** While busy, the mouse does not look around and LMB does not swing. */
+  setSkillWheelBusy(busy: boolean): void {
+    this.skillWheelBusy = busy;
+  }
+
+  /** A skill was traced: raise the same edge flag its old key used. */
+  activateSkill(id: SkillWheelId): void {
+    if (id === 'horn') this.hornPressed = true;
+    else if (id === 'berserk') this.berserkPressed = true;
+    else this.helpBeaconPressed = true;
   }
 
   /** Edge-triggered jump (Space down this frame). */
@@ -296,9 +340,6 @@ export class InputActions {
       this.orderClearPressed = true;
       e.preventDefault();
     }
-    if (e.code === 'KeyR') this.hornPressed = true;
-    if (e.code === 'KeyG' && !e.repeat) this.helpBeaconPressed = true;
-    if (e.code === 'KeyQ' && !e.repeat) this.berserkPressed = true;
     if (e.code === 'KeyE') this.interactPressed = true;
     if (e.code === 'Backquote') {
       if (e.shiftKey) this.debugPhysicsPressed = true;
@@ -312,6 +353,8 @@ export class InputActions {
       this.jumpPressed = true;
       e.preventDefault();
     }
+    // Tab opens the skill wheel; stop the browser moving focus.
+    if (e.code === SKILL_WHEEL_TUNING.key) e.preventDefault();
   };
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
@@ -332,7 +375,7 @@ export class InputActions {
   };
 
   private readonly onMouseDown = (e: MouseEvent): void => {
-    if (!this.pointerLocked) return;
+    if (!this.pointerLocked || this.skillWheelBusy) return;
     if (e.button === 0) this.shovePressed = true;
   };
 
@@ -341,7 +384,11 @@ export class InputActions {
   };
 
   private readonly onMouseMove = (e: MouseEvent): void => {
-    if (!this.pointerLocked) return;
+    this.pointerClientX = e.clientX;
+    this.pointerClientY = e.clientY;
+    this.pointerDx += e.movementX;
+    this.pointerDy += e.movementY;
+    if (!this.pointerLocked || this.skillWheelBusy) return;
     this.lookDeltaX += e.movementX;
     this.lookDeltaY += e.movementY;
   };
@@ -352,6 +399,7 @@ export class InputActions {
   };
 
   private readonly onBlur = (): void => {
+    this.blurred = true;
     this.keys.clear();
     this.lastShiftUpTime = 0;
     this.dashQueued = false;

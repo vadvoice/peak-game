@@ -7,6 +7,8 @@ assertComboMoves();
 
 export { CONFIG, partyHireableMax } from './config';
 export { COMBAT_TUNING, COMBO_MOVES } from './CombatConfig';
+export { SKILL_WHEEL_TUNING } from './SkillWheelConfig';
+export type { SkillWheelId } from './SkillWheelConfig';
 export type {
   CombatAction,
   CombatContext,

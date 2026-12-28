@@ -34,8 +34,7 @@ const KEYS_COMMON: { keys: string; action: string }[] = [
   { keys: 'Shift+`', action: 'Debug animation chip' },
   { keys: 'N', action: 'Day / night' },
   { keys: '1 / 2 / 3', action: 'Squad orders' },
-  { keys: 'R', action: 'Horn' },
-  { keys: 'Q', action: 'Berserk' },
+  { keys: 'Hold Tab', action: 'Skill wheel: Horn, Berserk, Beacon (trace the shape)' },
   { keys: 'F', action: 'Shove' },
   { keys: 'Enter', action: 'Respawn' },
   { keys: '?body=kozak', action: 'URL flag: swap hero model' },
@@ -44,12 +43,10 @@ const KEYS_COMMON: { keys: string; action: string }[] = [
 const KEYS_BY_PAGE: Record<DevToolsPage, { keys: string; action: string }[]> = {
   strip: [
     { keys: '`', action: 'Scale ruler' },
-    { keys: 'G', action: 'Help beacon' },
     { keys: 'E', action: 'Interact' },
     ...KEYS_COMMON,
   ],
   lab: [
-    { keys: 'G', action: 'Help beacon' },
     { keys: 'B', action: 'Break all' },
     { keys: 'Backspace', action: 'Reset' },
     { keys: 'E', action: 'Pick up / load / push / aim' },

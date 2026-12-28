@@ -5,6 +5,7 @@ import { resumeAudio } from '../audio/context';
 import { playCannonEvent, preloadCannonAudio } from '../audio/cannonAudio';
 import { preloadHostileSfx } from '../audio/hostileSfx';
 import { preloadHitSfx } from '../audio/hitSfx';
+import { preloadMoveSfx } from '../audio/moveSfx';
 import { playHorn, playPropBreak, preloadSfx } from '../audio/sfx';
 import { createAttackTokens } from '../ai/enemyBrain';
 import { createFollowCamera } from '../camera/followCamera';
@@ -37,6 +38,7 @@ import {
   type TimeOfDayContext,
 } from '../rendering/timeOfDay';
 import { createActionBar } from '../ui/actionBar';
+import { createSkillWheel } from '../ui/skillWheel';
 import { createDeathOverlay } from '../ui/deathOverlay';
 import { createHeroAnimDebug } from '../ui/heroAnimDebug';
 import { createCombatHud } from '../ui/CombatHud';
@@ -85,6 +87,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   preloadSfx();
   preloadHostileSfx();
   preloadHitSfx();
+  preloadMoveSfx();
   preloadCannonAudio();
 
   const { renderer, scene, camera } = createRenderer(app);
@@ -214,6 +217,20 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
 
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
   const input = new InputActions(renderer.domElement);
+  const wheelActivations: string[] = [];
+  const skillWheel = createSkillWheel({
+    parent: app,
+    input,
+    canOpen: () => !mainCharacter.downed,
+    onActivate: (id) => {
+      wheelActivations.push(id);
+      input.activateSkill(id);
+    },
+  });
+  // DEV read-out for scripts/check-skill-wheel-play.mjs.
+  (window as unknown as { __labSkillWheel?: unknown }).__labSkillWheel = {
+    activations: () => wheelActivations.slice(),
+  };
   const toast = createOrderToast(app);
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
   const statsHud = createLabStatsHud(app);
@@ -461,6 +478,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
     helpClock += dt;
+    skillWheel.update(dt);
 
     if (input.consumeDebugPhysics()) {
       physicsDebug.setVisible(!physicsDebug.visible());

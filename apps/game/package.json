@@ -12,6 +12,7 @@
     "check-hit-feedback": "node scripts/check-hit-feedback.mjs",
     "check-audio": "node scripts/check-audio.mjs",
     "check-help": "node scripts/check-help.mjs",
+    "check-skill-wheel": "node scripts/check-skill-wheel.mjs",
     "check-berserk": "node scripts/check-berserk.mjs",
     "check-spirit-sound": "node scripts/check-spirit-sound.mjs",
     "check-cannon-break": "node scripts/check-cannon-break.mjs",

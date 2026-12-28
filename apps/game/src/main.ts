@@ -19,6 +19,7 @@ import {
   preloadHostileSfx,
 } from './audio/hostileSfx';
 import { preloadHitSfx } from './audio/hitSfx';
+import { preloadMoveSfx } from './audio/moveSfx';
 import { preloadFaunaSfx } from './audio/faunaSfx';
 import {
   preloadWorldAudio,
@@ -86,6 +87,7 @@ import {
 import { applyStoredTuning, mountDevTools } from './devtools';
 import type { DevToolsSpec } from './devtools/spec';
 import { createActionBar } from './ui/actionBar';
+import { createSkillWheel } from './ui/skillWheel';
 import { createInteractWorldPrompt } from './ui/interactWorldPrompt';
 import { createHeroAnimDebug } from './ui/heroAnimDebug';
 import { resumeAudio } from './audio/context';
@@ -161,6 +163,7 @@ async function boot(): Promise<void> {
   preloadSfx();
   preloadHostileSfx();
   preloadHitSfx();
+  preloadMoveSfx();
   preloadFaunaSfx();
   preloadWorldAudio();
   shell.setPhase('engine', 0.05);
@@ -350,6 +353,12 @@ async function boot(): Promise<void> {
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
   actionBar.setSquadVisible(squad.allies.length > 0);
+  const skillWheel = createSkillWheel({
+    parent: app,
+    input,
+    canOpen: () => !mainCharacter.downed,
+    onActivate: (id) => input.activateSkill(id),
+  });
   const feedback = createCombatFeedback({
     hero: mainCharacter,
     juice,
@@ -744,6 +753,7 @@ async function boot(): Promise<void> {
     hornCooldown = Math.max(0, hornCooldown - dt);
     hornBuffRemaining = Math.max(0, hornBuffRemaining - dt);
     feedback.update(dt);
+    skillWheel.update(dt);
     composer.hitScreen.update(dt);
     groundDecals.update(dt);
 
