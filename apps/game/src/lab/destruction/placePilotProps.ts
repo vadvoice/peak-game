@@ -3,6 +3,7 @@ import {
   CONFIG,
   SCALE_TABLE,
   targetHeightFor,
+  type HitReaction,
   type SupportGraphJson,
 } from '@peak/game-config';
 import {
@@ -18,6 +19,7 @@ import {
   type MeleeHit,
   type SmashBounds,
 } from '../../combat/melee';
+
 import { PropRock } from '../../feel/propRock';
 import { groups, Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
@@ -62,6 +64,11 @@ export type DestructionPilotHandles = {
   update: (dt: number, viewerX: number, viewerZ: number) => void;
   /** Queue a killing blow on every prop through the shared budget. */
   breakAll: () => void;
+  /**
+   * Hold E beside an intact keg to light its fuse. Returns the prompt anchor and hold
+   * progress (0..1) while a keg is in reach, else null.
+   */
+  kegIgnite: (dt: number, hero: { x: number; z: number }, held: boolean) => { x: number; z: number; progress: number } | null;
   pushCombatTargets: (out: Damageable[]) => void;
   /** Shared break queue; cannon impacts go through it too. */
   budget: ChaosBudget;
@@ -73,7 +80,20 @@ export type PlacePilotPropsOptions = {
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
   onBlast: (x: number, z: number) => void;
+  /** Live hero and hostiles: a blast hits them with knockdown or launch, not the prop damage. */
+  people?: () => Damageable[];
+  /** A keg's fuse was lit at this point. */
+  onLit?: (x: number, z: number) => void;
 };
+
+const kegCfg = CONFIG.destructionPilot.keg;
+const PERSON_REACTION: HitReaction = {
+  hitstunSec: kegCfg.personHitstunSec,
+  knockback: kegCfg.personKnockback,
+  launchVy: kegCfg.personLaunchVy,
+};
+/** Kills a keg outright: its break runs the blast through `onBreak`. */
+const KEG_BURST: MeleeHit = { damage: Infinity, dirX: 0, dirZ: -1, impulse: kegCfg.impulse, stagger: false };
 
 /** Oaks, shatter barrels, collapse walls and houses at the scene's layout points. */
 export async function placePilotProps(
@@ -81,10 +101,16 @@ export async function placePilotProps(
   scene: THREE.Scene,
   opts: PlacePilotPropsOptions,
 ): Promise<DestructionPilotHandles> {
-  const { layout, debris, juice, onBlast } = opts;
+  const { layout, debris, juice, onBlast, people, onLit } = opts;
   const budget = createChaosBudget();
   const chips = createChipField(scene);
   const fuses: { x: number; z: number; sec: number }[] = [];
+  /** Lit kegs and their seconds left to burn. */
+  const lit = new Map<ShatterBarrel, number>();
+  let igniting: ShatterBarrel | null = null;
+  let igniteSec = 0;
+  /** Hold E after a light: the hold must be let go before the next keg takes it. */
+  let spent = false;
 
   /** Every spawned chunk sheds chips; far ones shed only chips. */
   const debrisWithChips = (kind: ChipKind, perChunk: number): DebrisPool => ({
@@ -184,6 +210,20 @@ export async function placePilotProps(
       while (fuses.length > 0 && fuses[0]!.sec <= 0) {
         const { x, z } = fuses.shift()!;
         blast(budget, aliveTargets(), x, z);
+        if (people) {
+          blast(budget, people(), x, z, {
+            damage: kegCfg.personDamage,
+            knockdown: true,
+            reaction: PERSON_REACTION,
+          });
+        }
+      }
+      for (const [keg, sec] of lit) {
+        if (!keg.alive) lit.delete(keg);
+        else if (sec <= dt) {
+          lit.delete(keg);
+          keg.takeHit(KEG_BURST);
+        } else lit.set(keg, sec - dt);
       }
       budget.update(dt, viewerX, viewerZ);
       updateFellTrees(oaks, dt);
@@ -191,6 +231,45 @@ export async function placePilotProps(
       for (const keg of kegs) keg.update(dt);
       for (const wall of walls) wall.update(dt);
       chips.update(dt);
+    },
+    kegIgnite(dt, hero, held) {
+      let best: ShatterBarrel | null = null;
+      let bestD = kegCfg.igniteReachM;
+      for (const keg of kegs) {
+        if (!keg.alive || lit.has(keg)) continue;
+        const p = keg.position();
+        const d = Math.hypot(p.x - hero.x, p.z - hero.z);
+        if (d <= bestD) {
+          best = keg;
+          bestD = d;
+        }
+      }
+      if (!best) {
+        igniting = null;
+        igniteSec = 0;
+        return null;
+      }
+      if (best !== igniting) {
+        igniting = best;
+        igniteSec = 0;
+      }
+      if (!held) {
+        igniteSec = 0;
+        spent = false;
+      } else if (!spent) {
+        igniteSec += dt;
+        if (igniteSec >= kegCfg.lightHoldSec) {
+          const p = best.position();
+          lit.set(best, kegCfg.burnSec);
+          onLit?.(p.x, p.z);
+          igniting = null;
+          igniteSec = 0;
+          spent = true;
+        }
+      }
+      if (spent && held) return null;
+      const p = best.position();
+      return { x: p.x, z: p.z, progress: igniteSec / kegCfg.lightHoldSec };
     },
     breakAll() {
       const hit = { damage: Infinity, dirX: 0, dirZ: -1, impulse: 6, stagger: false };
@@ -205,6 +284,10 @@ export async function placePilotProps(
       // Caller clears debris first; then restore every prop.
       budget.clear();
       fuses.length = 0;
+      lit.clear();
+      igniting = null;
+      igniteSec = 0;
+      spent = false;
       chips.clear();
       for (const oak of oaks) oak.reset();
       for (const barrel of barrels) barrel.reset();

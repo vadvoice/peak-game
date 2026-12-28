@@ -97,6 +97,22 @@ export function killChrome(proc) {
   }
 }
 
+/** Stop the Vite dev server started by startVite (SIGTERM, then SIGKILL if it lingers). */
+export function killVite(proc) {
+  try {
+    proc.kill('SIGTERM');
+  } catch {
+    /* already gone */
+  }
+  setTimeout(() => {
+    try {
+      proc.kill('SIGKILL');
+    } catch {
+      /* already gone */
+    }
+  }, 1500).unref();
+}
+
 /** Attach to the first page target of a Chromium started with --remote-debugging-port=port. */
 export async function connectPage(port) {
   await waitHttp(`http://127.0.0.1:${port}/json/version`, 30000);

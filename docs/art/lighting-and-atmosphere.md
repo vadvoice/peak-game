@@ -15,7 +15,7 @@
 | Amber haze depth | Valley → ridge | `FogExp2` + mild sun-linked tint |
 | Warm-dark shadows, soft highlights | Full frame | Split-tone `ShaderPass` before bloom |
 | Warm character rim | Hetman / allies / hostiles | Static Fresnel on `MeshStandardMaterial` (`warmRim`) |
-| Orange chimney glow | Hub izbas + fort roofs | Emissive spheres + strict bloom |
+| Orange chimney glow | Fort roofs; hub izbas retired (legacy-house rule) | Emissive spheres + strict bloom |
 | God light (beams + dust) | Mid-strip + sky | Soft shaft quads + depth-masked screen streaks + amber motes (`forestAir`) — **no** radial luma/depth blur |
 
 **HUD / UI** (unchanged by this pass): screen-space only — HP, orders, interact `E` chip, action bar, hurt vignette (CSS). No world lights or post tied to HUD.

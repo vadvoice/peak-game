@@ -6,7 +6,7 @@ import { playCannonEvent, preloadCannonAudio } from '../audio/cannonAudio';
 import { preloadHostileSfx } from '../audio/hostileSfx';
 import { preloadHitSfx } from '../audio/hitSfx';
 import { preloadMoveSfx } from '../audio/moveSfx';
-import { playHorn, playKegBlast, preloadSfx } from '../audio/sfx';
+import { playHeroClearAreaLine, playHorn, playKegBlast, playKegTickTock, preloadSfx } from '../audio/sfx';
 import { createAttackTokens } from '../ai/enemyBrain';
 import { lureHostiles } from '../ai/enemyPeace';
 import { createFollowCamera } from '../camera/followCamera';
@@ -46,6 +46,7 @@ import { createCombatHud } from '../ui/CombatHud';
 import { CombatTextSystem } from '../ui/CombatTextSystem';
 import { createHurtVignette } from '../ui/hurtVignette';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
+import { createThreatTooltips } from '../ui/threatTooltip';
 import { createOrderToast } from '../ui/orderToast';
 import { kenneyIcon } from '../ui/icons';
 import { loadCharacterClips } from '../units/characterAnimator';
@@ -65,6 +66,8 @@ import { loadGunPostAssets } from './destruction/gunPost';
 import { loadCannonTextures } from './destruction/cannonModel';
 import { createCannonFx } from './destruction/cannonFx';
 import { placePilotProps } from './destruction/placePilotProps';
+import { placeLabTown } from './placeLabTown';
+import { placeDecor } from './placeDecor';
 import { createLabStatsHud } from './destruction/statsHud';
 
 /** Dev-tools spawn cap; matches the strip. */
@@ -164,6 +167,18 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   const pilot = await placePilotProps(physics, scene, {
     layout,
     debris,
+    people() {
+      const out: Damageable[] = [mainCharacter];
+      for (const enemy of hostiles) if (enemy.alive) out.push(enemy);
+      for (const d of dummies) if (d.alive) out.push(d);
+      return out;
+    },
+    onLit(x, z) {
+      juice.emitSmokePuff(x, 0.6, z);
+      playKegTickTock();
+      playHeroClearAreaLine();
+      cannonPrompt.complete();
+    },
     onBlast(x, z) {
       juice.emitSmokePuff(x, 0.6, z);
       dust.burst({ force: 'slam', x, y: 0, z });
@@ -182,6 +197,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       },
     },
   });
+
+  await Promise.all([
+    layout.town ? placeLabTown(physics, scene, layout.town) : null,
+    layout.decor ? placeDecor(physics, scene, layout.decor) : null,
+  ]);
 
   const cannonFx = createCannonFx(
     scene,
@@ -218,6 +238,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     await loadGunPostAssets(),
   );
   const cannonPrompt = createInteractWorldPrompt(app);
+  const threatTips = createThreatTooltips(app);
 
   resumeAudio();
 
@@ -344,6 +365,36 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
     };
     (window as unknown as { __labCannonHit?: unknown }).__labCannonHit = cannons.hitPart;
+    // Pack probe for scripts/check-pack-lab.mjs: hero and foe state, a heal, and a place.
+    (window as unknown as { __labPack?: unknown }).__labPack = {
+      hero: () => {
+        const t = mainCharacter.body.translation();
+        return {
+          x: t.x,
+          y: t.y,
+          z: t.z,
+          yaw: mainCharacter.yaw(),
+          hp: mainCharacter.hp,
+          knockedDown: mainCharacter.knockedDown,
+          knockAge: mainCharacter.knockAge,
+          openToStrike: mainCharacter.openToStrike,
+        };
+      },
+      heal: () => {
+        mainCharacter.hp = mainCharacter.maxHp;
+      },
+      place: (x: number, z: number) => {
+        const t = mainCharacter.body.translation();
+        mainCharacter.body.setTranslation({ x, y: t.y, z }, true);
+      },
+      foes: () =>
+        hostiles
+          .filter((e) => e.alive)
+          .map((e) => {
+            const p = e.position();
+            return { archetype: e.archetype, phase: e.brain.phase, x: p.x, z: p.z };
+          }),
+    };
     (window as unknown as { __labRevenge?: unknown }).__labRevenge = {
       ready: () => mainCharacter.revenge.devReady(),
       phase: () => mainCharacter.revenge.phase,
@@ -598,15 +649,18 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     actionBar.setCooldown('horn', hornCooldown, hornCdMax);
     actionBar.setPointerLockHint(!input.pointerLockedActive);
     const cannonHint = cannons.hint();
-    actionBar.setInteractAvailable(cannonHint !== null);
-    if (cannonHint) {
-      cannonPrompt.setAnchor(cannonHint.x, cannonHint.y, cannonHint.z);
-      cannonPrompt.setHold(cannonHint.hold);
+    // Hold E beside an intact keg lights it; the cannon's prompt wins when both are in reach.
+    const kegHint = pilot.kegIgnite(dt, mainCharacter.position(), input.interactHeld() && !mainCharacter.downed);
+    const hint = cannonHint ?? (kegHint ? { x: kegHint.x, y: CONFIG.visualSupport.interactTooltip.cannonM, z: kegHint.z, hold: true } : null);
+    actionBar.setInteractAvailable(hint !== null);
+    if (hint) {
+      cannonPrompt.setAnchor(hint.x, hint.y, hint.z);
+      cannonPrompt.setHold(hint.hold);
     } else {
       cannonPrompt.clearAnchor();
       cannonPrompt.setHold(false);
     }
-    cannonPrompt.setProgress(cannons.holdProgress());
+    cannonPrompt.setProgress(cannonHint ? cannons.holdProgress() : (kegHint?.progress ?? null));
 
     {
       // The downed hero keeps playing its death clip; only the locomotion inputs stop.
@@ -680,6 +734,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     }
 
     cannonPrompt.layout(camera, renderer.domElement);
+    threatTips.update(camera, renderer.domElement, hostiles, mainCharacter.body.translation());
     input.endFrame();
     renderer.info.reset();
     shadowRefresh.tick(dt);

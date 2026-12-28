@@ -19,7 +19,7 @@ Live hub→fort strip (`composeStrip` → `dressChunk` → `buildStripChunk` / `
 | --- | --- |
 | `villages/hireHub.ts` | `hub_building`, `hub_well`, `hub_market`, `hub_lumbermill`, `hub_farm`, `hub_yard_fence`, `hub_crop`, `hub_prop` |
 | `life/fauna.ts` | `fauna_forest`, `fauna_hub` |
-| `villages/fortYard.ts` → `createFortYard` | `fort_palisade`, fort yard izbas (reuse `hub_building`), `fort_tower`, fort yard well (reuse `hub_well`) |
+| `villages/fortYard.ts` → `createFortYard` | `fort_palisade`, `fort_tower`, fort yard well (reuse `hub_well`). No izbas: the legacy-house rule retires `hub_building` from villages |
 | `dressing.ts` → `addPathVerge` | `path_verge`, `prop_verge` (+ wagon) |
 | `foliage.ts` → `addGrassClumps` / `addNatureKitProps` | `grass`, `tree`, `rock`, bank fill for `river_edge` |
 | `riverWater.ts` | `river_edge` water surface (**code mesh**, no glTF) |
@@ -59,7 +59,7 @@ Paths are repo paths; load URL = strip `apps/game/public/` → `/…`.
 
 | Role | Asset path / manifest id | Notes |
 | --- | --- | --- |
-| `hub_building` | `apps/game/public/models/environment/house.glb` · `shipped-house` | KayKit Builder; ~5 izbas at hub khutir. Fort yard cabins reuse same mesh. |
+| `hub_building` | `apps/game/public/models/environment/house.glb` · `shipped-house` | **Retired from villages** (legacy-house rule). Still placed in code by `villages/hireHub.ts` and `villages/fortYard.ts` until the change lands. The lab's breakable house is the only house. |
 | `hub_well` | `apps/game/public/models/environment/well.glb` · `shipped-well` | KayKit Builder; fort yard well reuses same mesh. |
 | `hub_market` | `…/market.glb` · `shipped-market` | KayKit Builder maidan. |
 | `hub_lumbermill` | `…/lumbermill.glb` · `shipped-lumbermill` | KayKit Builder west-edge workshop. |

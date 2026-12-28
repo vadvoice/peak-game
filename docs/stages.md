@@ -142,7 +142,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 
 | ID | Requirement |
 | --- | --- |
-| P4-01 | ~80×160 strip; hub clearing = well + ~5 izbas (`house.glb`) + market/lumbermill/farm/yard dress; N wander hireable Rogue villagers (no hire ring) |
+| P4-01 | ~80×160 strip; hub clearing = well + market/lumbermill/farm/yard dress (no izbas: legacy houses are retired from villages); N wander hireable Rogue villagers (no hire ring) |
 | P4-02 | `E` on nearest villager in `hub.interactRadius` promotes them while `allies.length < partyHireableMax()`; toast Hired / Party full |
 | P4-03 | Dirt path continuous hub → fort gate; spawn at the south-meadow camp sit; same scale table |
 | P4-04 | Streaming / WorldGraph / minimap **out of scope** (next: open-world-regions W1) |
@@ -273,7 +273,7 @@ Tunables: `CONFIG.party.loose*` / `keepUp*` / `form*` / `hold*` / `chargeJog*` /
 | SP-02 | `mountSolid` / `solidify` at every solid place site. Upright props sit on the height sample under the support band (lowest ~12 cm of the mesh) plus ~4 cm. Long palisade, wagon, and path-verge rails use `conform`; rocks use `embed` (pitch when long, then centroid-neighborhood plant ~0.45 m + ~1 cm — not full-AABB max-lift). Keep rock heights near `world.rockHeight` (flat Kenney meshes explode XZ when over-scaled). Palisade and gate stay `Layers.GROUND`; other solids stay `Layers.PROP` |
 | SP-03 | Grass/bushes/distance proxies = no collider. Rocks/crates = visible AABB; **houses** = `building` (Stone/White/Metal meshes); **market/lumbermill** = `workshop`; **hub crops** = visible + soft candy; **fences** = `rail`+cap; **wagon** = `shell`; **trees** = trunk |
 | SP-04 | Hetman, allies, and hostiles already filter `GROUND \| PROP`. A hidden door mesh is omitted from the gate box so the throat stays open |
-| SP-05 | Hire-hub houses, both wells, fort buildings, verge rails, and loot chests use the same helper. A new blocking kit that only calls `placeProp` is a hole |
+| SP-05 | Hire-hub wells, fort buildings, verge rails, and loot chests use the same helper. A new blocking kit that only calls `placeProp` is a hole. Village houses are retired (legacy-house rule) |
 
 #### Acceptance criteria
 

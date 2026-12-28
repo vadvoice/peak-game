@@ -23,9 +23,6 @@ const OUT = '/tmp/cannon-shots';
 const WIN_W = 1280;
 const WIN_H = 800;
 const TOTAL_MS = 300000;
-// Layout from src/lab/config.ts (cannons[0]): cannon home and its ball pile.
-const CANNON_HOME = { x: -2.5, z: -7.5 };
-const PILE = { x: 1.5, z: -7.5 };
 const STOP_M = 2.0; // inside the game's 3.0 m reach with margin
 const REAR_OFFSET_M = 1.5;
 
@@ -283,6 +280,9 @@ async function main() {
     }
     await sleep(2500);
     deadline = Date.now() + TOTAL_MS;
+    // Cannon home and its ball pile, read from the live layout (cannons[0]).
+    const { x: homeX, z: homeZ, pile: PILE } = (await lab()).cannons[0];
+    const CANNON_HOME = { x: homeX, z: homeZ };
 
     // 1. Walk to the pile from spawn (closed loop on hero x,z; stop inside reach).
     const toPile = await steerTo(PILE, STOP_M, 40000);

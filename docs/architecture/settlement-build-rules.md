@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | Land + stamps | Heightfield, river carve, hub/fort/path flats | WORLD-GEN L1–L7 |
 | Road | Hub → fort corridor (`pathHalfWidthM` 2.25 → ~4.5 m play width) | WORLD-GEN L6 / live `pathMinZ`…`pathMaxZ` |
-| Hire khutir | Well + ~5 izbas + market / lumbermill / west crofts / plank rings; south-meadow camp | `villages/hireHub.ts` · `CONFIG.hub` · `campfire.ts` |
+| Hire khutir | Well + market / lumbermill / west crofts / plank rings; south-meadow camp. No izbas (see the legacy-house rule below) | `villages/hireHub.ts` · `CONFIG.hub` · `campfire.ts` |
 | Fort yard | Closed Hexagon palisade rectangle + open gate + cabins / tower / well | `villages/fortYard.ts` · `CONFIG.fort` |
 | Verge | Kenney rails + barrels / crates / wagon near settlements | `dressing.ts` · `settlement.ts` |
 | Ecology | Grass / trees / rocks, man→wild | WORLD-GEN L8 · `foliage.ts` |
@@ -27,7 +27,7 @@ A settlement reads as a demo when kits scatter in wild fill, houses ignore the r
 
 Cheap tells on the live strip:
 
-1. Izbas sit on authored `CONFIG.hub.houses` XYZ, not on lots that touch a lane or the maidan.
+1. Village house lots are not placed. A legacy house (`house.glb`) never comes back to a village; the lab house is the only house.
 2. Play opens at the south-meadow camp; hub mouth is still an open clearing; the fort gate is the only entry aligned to the road.
 3. River has a ribbon, re-carve after L7, and a bank bias, but no crossing lined up with a settlement entry and no dock mesh.
 4. West-croft plank rings ship in `CONFIG.hub.fences`; they are authored rails, not seed lots.
@@ -48,7 +48,9 @@ The reel is a city-builder lecture. Peak maps the **process**, not the orthogona
 
 ## Game adaptation (do not paste the city builder)
 
-Peak is commander-in-the-fray on a compact stylized map. Villages stay **irregular khutir** lots: well + clustered izbas facing the lane or the well. Fort stays a palisade yard with a gate on the road.
+Peak is commander-in-the-fray on a compact stylized map. Villages stay **irregular khutir** lots: well, market and crofts facing the lane or the well. Fort stays a palisade yard with a gate on the road.
+
+**Legacy-house rule:** real villages (hire khutir and fort yard) carry **no legacy house**. The KayKit izba `house.glb` is not placed in any village. The breakable house of the lab (`pilot.md` Stage 4d) is the only house in the game. Village house lots have no shipped brick yet; choose a replacement before any village gets houses again.
 
 | Keep from the reel | Drop from the reel |
 | --- | --- |
@@ -89,11 +91,11 @@ Rebuild-from-scratch uses **Tier A** (shipped). Name a **Tier B** candidate only
 | --- | --- | --- | --- |
 | `entry` | Opens where the road arrives | Fort: Hexagon `fence_wood_straight_gate` on the corridor. Hub: open mouth on the same road (no palisade) | — |
 | `lane` | Dirt inside the AP; houses face it | Heightfield stamp + Kenney verge rails near settlement | Kenney `path_*` tiles are **Tier C** (second ground) |
-| `izba lot` | Irregular cluster; face lane or well | KayKit Builder `house.glb` | Hexagon `building_home_*` / Quaternius walls — only after a ship; do not mix as co-equal hero architecture |
+| `izba lot` | Retired from villages (legacy-house rule). Lab house only | None. `house.glb` is not used in villages | Hexagon `building_home_*` / Quaternius walls — only after a ship; choose before any village gets houses |
 | `maidan` | Open yard at well | `well.glb` + `market.glb` + stalls / bench | — |
 | `croft` | Farm beds off the combat pad | `farm_plot.glb` + shipped Kenney crops | Extra Kenney crop stages unshipped |
 | `workshop` | Edge of hub, off corridor | `lumbermill.glb` | Builder `mill` / `watermill`; Hexagon blacksmith |
-| `fort yard` | Flat combat pad behind gate | Palisade + `house` + `watchtower` + well | Hexagon church / tavern / stone wall — later, after ship |
+| `fort yard` | Flat combat pad behind gate | Palisade + `watchtower` + well (no house) | Hexagon church / tavern / stone wall — later, after ship |
 | `river bank` | Walk the bank; dress with shipped clutter | Code ribbon + grass / tree / rock + barrels / crates / wagon | Dock mesh — none shipped |
 | `crossing` | On the road, lined up with entry | Ford on carved channel (`ford` stamp) | Kenney `bridge_wood*` or Builder `bridge` |
 | `verge` | Settlement-scoped, along the road | Kenney `fence_simple*` + Quaternius barrels / crates / wagon | Extra Kenney fence corners / gates |
@@ -118,7 +120,7 @@ Same grammar. Region IDs change height / density / bank bias ([WORLD-GEN §7](./
 | Road | Authored ±Z corridor `pathMinZ` −40 … `pathMaxZ` 58 | Not graph-routed |
 | Hub entry | South-meadow camp sit (`CONFIG.camp.fire` (−9, 68)); village / well north | Mouth not scored against road arrival |
 | Fort entry | Open gate on the corridor at `CONFIG.fort.entryGate` `(0, −24)`; rear **backdoor** gap at `(0, −36.5)` (~2.4 m); yard `±13.25 × 10.5 m` on stamp inner 18 m | Keep gate↔road lock + one flank exit; no stacked palisade |
-| Izba lots | `CONFIG.hub.houses` XYZ + fort cabins in `CONFIG.fort.buildings` | Seed lots on lanes / maidan (Phase 3) |
+| Izba lots | Retired: `CONFIG.hub.houses` and fort cabins in `CONFIG.fort.buildings` still place `house.glb` in code until the legacy-house change lands | Seed lots on lanes / maidan once a replacement is chosen |
 | Maidan / croft / workshop | Authored `CONFIG.hub` well, landmarks, west farmPlots, crops, props | Same kits; rule-place later |
 | Yard fences | West-croft Kenney plank rings in `CONFIG.hub.fences` | Generator-placed rings later |
 | Crossing | River re-carve after L7 + code ribbon; no bridge mesh | Ford stamp; ship a bridge before placing one |
@@ -130,8 +132,8 @@ Basement compose is the live instance, not a generator close. Checkable when a g
 
 1. Required APs connected by the road **before** any settlement kit is placed.
 2. Fort gate (and hub mouth) sits on that road arrival; party-of-10 can walk the throat.
-3. Every izba / workshop / croft lot touches a lane or the maidan; none sit in L8 wild_fill.
-4. Houses face the lane or the well; cluster stays irregular khutir, not a street grid.
+3. Every workshop / croft lot (and any future house lot) touches a lane or the maidan; none sit in L8 wild_fill.
+4. Any house, once a replacement exists, faces the lane or the well; cluster stays irregular khutir, not a street grid.
 5. River crossing, if the road crosses water, lines up with the settlement entry. Live default = ford.
 6. Combat yards and the path corridor stay clear of trees and blocking kits.
 7. Every placed brick is Tier A (public + manifest + scale-table), or a named Tier B ship landed first.

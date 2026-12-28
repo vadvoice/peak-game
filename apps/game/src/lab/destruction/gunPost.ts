@@ -6,9 +6,9 @@ import { BALL_GEOM, BALL_MAT, BALL_R, markNoCollide } from './cannonModel';
 /**
  * Gun post emplacement, built only from existing models: Kenney Castle wall, rock and log pieces (all
  * share Textures/colormap.png beside them), and the shipped Quaternius barrel and bucket (Kenney has
- * neither). Built in
- * cannon-local space: the cannon's home is the origin, the barrel points along +Z. The returned group
- * sits at `at` with rotation `yaw`, so pass the cannon's home x/z and yaw 0 from the wiring. Keep the
+ * neither). Built in cannon-local space: the cannon's home is the origin, the barrel points along +Z. The
+ * returned group sits at `at` with rotation `yaw`, so pass the cannon's home x/z and its rest yaw (the
+ * flanks then frame the barrel). Keep the
  * rear stand point (0, 0, -1.5) clear: nothing within 1.2 m of it, and the muzzle lane (|x| < 1.2 at
  * z > 0) open.
  *

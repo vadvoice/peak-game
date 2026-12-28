@@ -18,7 +18,8 @@ Fort-yard peace loop for Stage 2c gate guards. Binding for agents — do not con
 
 - **LAW:** Hostiles on duty are **people at the fort** before aggro — not idle statues at spawn XZ.
 - **LAW:** Peace brain phases: **`duty`** (travel/act cycle) and **`alert`** (face threat, optional shield brace). Combat phases (`chase` → windup → strike…) unchanged for acceptance.
-- **LAW:** **Duty only when no party member is inside `aggroRadius`.** Entering aggro interrupts duty; clearing leash or disengage resumes **home post** travel (not spawn freeze).
+- **LAW:** **Duty only when no party member's awareness ring touches the hostile's.** Contact = `enemy.awarenessRingM` + `player.awarenessRingM` (centre distance). Contact interrupts duty into `alert` (yellow tip); clearing leash or disengage resumes **home post** travel (not spawn freeze).
+- **LAW:** Threat tips are indicators only, anchored above the hostile (`enemy.threatTip`): yellow `!` in `alert`, red flash in `windup`. None during `strike`, `recover`, `stagger`, or when the hostile is dead.
 - **LAW:** Per-spawn **loadout** drives silhouette (shield variant, 2H axe vs 2H sword, hooded dual-wield). Archetype still owns combat knobs.
 
 ## 2. Placement
@@ -28,6 +29,7 @@ Fort-yard peace loop for Stage 2c gate guards. Binding for agents — do not con
 - **LAW:** `CONFIG.encounter.hostiles[]` — home XZ + optional `loadout`, `duty`, `schedule`, `homePostId`, `followPatrolRoute`. Spawn XZ must match the `homePostId` post.
 - **LAW:** `CONFIG.enemy.duty.posts[]` — fort POI ids (`gate_throat_l`, `yard_front`, `patrol_sw`, `patrol_backdoor`, …). Y from heightfield at runtime; keep XZ on the walkable inset inside the palisade, outside solid throat spam and cabin colliders.
 - **LAW:** Exclusive posts use the shared slot book (one guard per id), mirroring hub `activities`.
+- **LAW:** A spawn may carry its own `posts` and `patrolRoute` (`HostileSpawn`). Missing fields fall back to `CONFIG.enemy.duty`. The lab town uses this so its guards patrol the town, not the fort. The `followPatrolRoute` flag still decides whether a guard walks the route.
 
 ## 3. Locomotion & collision
 
@@ -54,7 +56,7 @@ stateDiagram-v2
 | Alert | Stand, face nearest threat | idle; shield **brace** optional |
 | Chase+ | Unchanged S2c | archetype verbs |
 
-- **LAW:** Neighbour hit/aggro inside `alertRadius` sets **`alert`** (not instant sprint).
+- **LAW:** Contact on the awareness ring or being hit sets **`alert`** (not instant sprint). No neighbour wake: one hostile's alarm does not alert the others.
 - **LAW:** `alertLingerSec` must elapse before **`chase`** — face/brace read only.
 - **LAW:** Stuck travel abort mirrors hub activity cycle (~1.6 s no progress → skip POI).
 

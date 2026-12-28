@@ -32,6 +32,7 @@ Do not use `house.glb` for C. It is one merged mesh, so it has no pieces to put 
 10. **Rendering starts with plain meshes.** `BatchedMesh` is a separate, measured stage. Hide with `setVisibleAt(id, false)` only; no zero-scale matrices.
 11. **Break logic is separate from presentation.** State is `id, hp, state, fallDir, seed`, so a server could own it later.
 12. **Tunables** live in `packages/game-config/src/config.ts`. HP lives in `scale-table.json`. Every new shipped file gets an `asset-manifest.json` row.
+13. **Cannon gun post placement.** The gun post is built at the cannon's rest yaw (`cannons[].yaw` in `apps/game/src/lab/config.ts`) and stays fixed while the barrel traverses. The flanks frame the muzzle lane, so the barrel's rest direction runs between them. Flank and lane offsets live in `apps/game/src/lab/destruction/gunPost.ts` (`buildGunPost`), not in `CONFIG`.
 
 ### Known traps in the current code
 
@@ -119,7 +120,7 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - **Rubble:** `world/rubble.ts` + `debrisPool.ts` (`rubbleCap`). Up to 240 moving pieces; landed ones drop their body and stay as `BatchedMesh` rubble (cap 400, oldest recycled, no collision).
 - **Chips:** `world/chipField.ts`. Up to 800 instanced splinters / stones / leaves, no physics. Flat ground only. Off with reduced motion.
 - **Chaos budget:** `world/chaosBudget.ts`. Blast hits, `B`, and wall releases share `collapseReleasesPerFrame` (6). Saber breaks stay immediate. Breaks past `chaos.farM` shed chips only.
-- **Kegs:** red barrels explode and chain (`destructionPilot.keg`). They do not hurt the hero yet.
+- **Kegs:** red barrels explode and chain (`destructionPilot.keg`). Blasts hurt and launch the hero and hostiles (`personDamage`, `personLaunchVy`): the hero goes down, a hostile lands after the launch. Hold E beside an intact keg to light its fuse; it burns `burnSec`, then goes off (`lightHoldSec`, `igniteReachM`).
 - **Hitch cause:** 45.7 ms of the old 53.5 ms break frame was first-use texture upload, not mesh cloning. Rubble batches now load those at boot.
 - **Break-all, 225 pieces moving, vsync off:** frame p95 3.2-3.4 ms, draws peak 1287, then 507 once settled.
 - **Known limits:** at most 3 trees fall at once, so felling 100 takes about 45 s. Strip `spawnBurst` planks still ignore their impulse (zero mass until the next step); fixed only in rubble mode.
@@ -141,6 +142,10 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - **Falling:** unsupported pieces drop and topple over their thin side (`CONFIG.destructionPilot.collapseDrop`). A straight drop left panels standing upright.
 - **Known limits:** pieces fall whole, with no smaller fragments. Falling pieces hurt nobody. Landed rubble has no collision. Debris ignores standing pieces, so a fallen roof section can poke through a wall that still stands.
 - Check: `pnpm --filter @peak/game check-support-graph` (also validates every `*.support.json`).
+
+**Lab town and patrol (2026-12-28): lab only**
+
+- The `destruction` scene includes a town of library buildings and cover props around a well, with three town guards on a four-corner patrol. Duty posts and the route are per spawn (`HostileSpawn.posts`, `patrolRoute`). Host playtest pending.
 - **Floor:** six grounded `floor_*` tiles (2 m kit panel) cover the 4 x 6 m interior. They never collapse.
 - **Furniture:** `house.furniture.json` lists the interior. Solid items (bed, table, chairs, stool, cabinet, bookcase, barrel, crate) get a PROP collider; decor (candles on the table) does not. Heights come from the `*Height` keys in `CONFIG.world`, via `scale-table.json`. Furniture is not part of the support graph and does not break.
 - **Layout rule:** keep a 1 m walkway from the door to the room centre. `check-house-layout` fails if a solid item enters it, leaves the room, or overlaps another solid item.

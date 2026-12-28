@@ -26,6 +26,15 @@ Wind-up tell is the KayKit coil plus weapon-tip glint. There is no ground attack
 
 Token waiters circle at `ringRadius`. Guards bias the target front, brutes the center, raiders the rear/side. After a string they re-chase at once if still in range. Tokens release on string end, stagger, death, leash, and peace.
 
+## Pack tactics and combos
+
+- **Strings:** shield guard 3 beats (`chop` → `sliceH` → `stab1h`), brute 3 (`stab2h` → `slice2h` → `chop2h`), raider 4 (`dualSlice` → `kick` → `dualChop` → `dualStab`). Each beat's weight is `damageScale`; the sum stays near 1 (`validate.ts`).
+- **Knockdown:** a step with `knockdown` (the brute's `chop2h`) puts a hero down. A knocked hero is not dead. The fall is dynamic: the blow launches a short hop and slides the hero on the blow's knockback, through the normal collision-aware move. The fall is quick (`heroKnockdown.fallGravityMul`, `fallTimeScale`). On touchdown the hero squashes and a land event fires, and the get-up plays on that spot: later blows during the lie do not slide them. Then they lie for `COMBAT_TUNING.heroKnockdown.lieSec` from touchdown (no input or attacks), and get up fast (`getUpTimeScale`). Blows still damage. Knockdown does not stack while down.
+- **Open target:** a knocked-down hero gets `enemy.knockdownAttackerBonus` extra tokens and strikes from `enemy.knockdownReachMult` × reach. A hero in a combat move's recovery is open too, at `enemy.openReachMult`.
+- **Flanking:** token-less attackers take different bearings around the hero (`AttackTokens.flankBearing`), each archetype preferring its own side (`flankBearingDeg`: guards flank, brutes angle, raiders go behind). Two members do not share a side.
+- **Sound:** every beat plays the swing cue. A finisher swings heavier. The hero's fall plays a heavy body impact, and the get-up a breath.
+- Checks: `pnpm check-pack-tactics` (logic) and `pnpm check-pack-lab` (headless lab run). Host playtest pending.
+
 ### Loadouts (`HostileLoadoutId`)
 
 | Loadout | Archetype | Visual |

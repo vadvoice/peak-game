@@ -260,7 +260,7 @@ export type CannonRig = {
   debugState(): {
     mode: string;
     ball: boolean;
-    cannons: { x: number; z: number; yaw: number; elevDeg: number; loaded: boolean; postsAlive: boolean[] }[];
+    cannons: { x: number; z: number; yaw: number; elevDeg: number; loaded: boolean; postsAlive: boolean[]; pile: { x: number; z: number } }[];
   };
   reset(): void;
 };
@@ -302,15 +302,22 @@ export function createCannonRig(
       new THREE.Quaternion(),
     );
     addBodyCuboid(physics, pileBody, PILE_HALF, PILE_CENTER, Layers.PROP);
-    // The gun post is fixed at the home spot; its walls break together as one part.
-    const post = buildGunPost(at, 0, postAssets);
+    // The gun post is fixed at the home spot, facing the cannon's rest yaw; its walls break together as one part.
+    const yaw = at.yaw ?? 0;
+    const post = buildGunPost(at, yaw, postAssets);
     scene.add(post.group);
     markNoCollide(post.group);
-    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
+    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)));
     const posts = post.elements.map((e) => {
       const col = addBodyCuboid(physics, postBody, e.halfExtents, e.center, Layers.PROP);
       const hp = e.kind === 'wall' ? tune.postWallHp : tune.postPropHp;
-      const centre = () => ({ x: at.x + e.center.x, y: GROUND_Y + e.center.y, z: at.z + e.center.z });
+      const c = Math.cos(yaw);
+      const s = Math.sin(yaw);
+      const centre = () => ({
+        x: at.x + e.center.x * c + e.center.z * s,
+        y: GROUND_Y + e.center.y,
+        z: at.z - e.center.x * s + e.center.z * c,
+      });
       return cannonPart(hp, [col], [e.root], centre, e.halfExtents);
     });
     const body = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
@@ -320,7 +327,7 @@ export function createCannonRig(
       pile: { x: at.pile.x, z: at.pile.z },
       x: at.x,
       z: at.z,
-      yaw: 0,
+      yaw: at.yaw ?? 0,
       elevDeg: tune.elevationDefaultDeg,
       elevVel: 0,
       yawVel: 0,
@@ -776,6 +783,7 @@ export function createCannonRig(
           elevDeg: u.elevDeg,
           loaded: u.loaded,
           postsAlive: u.posts.map((p) => p.alive),
+          pile: { x: u.pile.x, z: u.pile.z },
         })),
       };
     },
