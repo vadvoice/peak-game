@@ -4,10 +4,10 @@
  * key, waits for the frame to settle, and saves one PNG. Reports uncaught page exceptions.
  *
  * Saves to /tmp/night-shots/. Last line: SHOT-NIGHT ok | FAIL.
- * Usage: node scripts/shot-night.mjs   (PAGE=index.html for the strip)
+ * Usage: node scripts/shot-night.mjs   (PAGE=strip.html for the strip, index.html for the overworld)
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-/** Page to shoot: lab.html (default) or index.html for the strip, which has the campfire. */
+/** Page to shoot: lab.html (default), strip.html for the strip (campfire), index.html for the overworld. */
 const PAGE = process.env.PAGE ?? 'lab.html';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

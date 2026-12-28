@@ -105,8 +105,25 @@ export function tickEnemyLeashReturn(deps: EnemyPeaceDeps): void {
 export function tickEnemyPeace(deps: EnemyPeaceDeps): boolean {
   const cfg = CONFIG.enemy;
   const aggro = partyInRadius(deps.x, deps.z, deps.party, cfg.aggroRadius);
+  if (aggro) deps.brain.lure = null;
 
   if (!aggro) {
+    const lure = deps.brain.lure;
+    if (lure) {
+      // Walks toward the noise until the timer runs out or it arrives; the party wins over a lure.
+      const dx = lure.x - deps.x;
+      const dz = lure.z - deps.z;
+      const d = Math.hypot(dx, dz);
+      lure.timer -= deps.dt;
+      if (lure.timer > 0 && d > 0.8) {
+        const v = cfg.noiseLure.speedMps;
+        deps.setLinvelSteered((dx / d) * v, (dz / d) * v, 2);
+        deps.faceToward(lure.x, lure.z, deps.dt);
+        deps.horizontalSpeedOut.value = v;
+        return true;
+      }
+      deps.brain.lure = null;
+    }
     deps.brain.phase = 'duty';
     deps.brain.focus = null;
     deps.tokens.release(deps.ownerId);
@@ -180,6 +197,25 @@ function releaseDutyTravel(deps: EnemyPeaceDeps): void {
     deps.duty.activityId = null;
   }
   deps.duty.phase = 'travel';
+}
+
+/** A loud blast at (x, z) pulls every peaceful hostile inside noiseLure.radiusM toward it. */
+export function lureHostiles(
+  enemies: ReadonlyArray<{
+    alive: boolean;
+    brain: EnemyBrainState;
+    position(): { x: number; y: number; z: number };
+  }>,
+  x: number,
+  z: number,
+): void {
+  const { radiusM, sec } = CONFIG.enemy.noiseLure;
+  for (const e of enemies) {
+    if (!e.alive || e.brain.phase !== 'duty') continue;
+    const p = e.position();
+    if (Math.hypot(p.x - x, p.z - z) > radiusM) continue;
+    e.brain.lure = { x, z, timer: sec };
+  }
 }
 
 /** Neighbour wake — alert before chase. */

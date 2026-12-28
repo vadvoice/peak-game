@@ -13,7 +13,7 @@ export type GameComposer = {
   setSize: (width: number, height: number) => void;
   /** Re-read split-tone + bloom from live `CONFIG.lights` (TOD swap). */
   applyLightsGrade: () => void;
-  /** Berserk burst bloom pulse: k 0..1 lerps bloom toward the burst values; 0 = the lights grade. */
+  /** Revenge burst bloom pulse: k 0..1 lerps bloom toward the burst values; 0 = the lights grade. */
   setBloomPulse: (k: number) => void;
   /** Depth-masked radial streaks from the sky sun UV. */
   setSunScreenRays: (sunUv: THREE.Vector2, active: boolean) => void;
@@ -273,12 +273,12 @@ export function createComposer(
   };
   window.addEventListener('resize', onResize);
 
-  // Bloom base values from the lights grade; the berserk pulse lerps from these, never the other way.
+  // Bloom base values from the lights grade; the revenge pulse lerps from these, never the other way.
   let bloomBaseStrength = reduced ? 0 : bloomStrength;
   let bloomBaseThreshold = bloomThreshold;
   let bloomPulseK = 0;
   const applyBloom = (): void => {
-    const cfg = CONFIG.visualBerserk;
+    const cfg = CONFIG.visualRevenge;
     const k = bloomPulseK;
     bloom.strength = THREE.MathUtils.lerp(bloomBaseStrength, reduced ? 0 : cfg.burstBloomStrength, k);
     bloom.threshold = THREE.MathUtils.lerp(bloomBaseThreshold, cfg.burstBloomThreshold, k);

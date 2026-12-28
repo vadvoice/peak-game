@@ -38,6 +38,7 @@ import {
   loadBarrelShatterAssets,
 } from '../../world/shatterProp';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
+import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 
@@ -100,6 +101,7 @@ export async function placePilotProps(
   const stoneDebris = debrisWithChips('stone', 12);
   const oakJuice: FellTreeJuiceDeps = {
     ...juice,
+    onShake: playTreeShake,
     onLand(info) {
       juice.onLand?.(info);
       const { x, z, dirX, dirZ } = info;

@@ -6,12 +6,13 @@ import { playCannonEvent, preloadCannonAudio } from '../audio/cannonAudio';
 import { preloadHostileSfx } from '../audio/hostileSfx';
 import { preloadHitSfx } from '../audio/hitSfx';
 import { preloadMoveSfx } from '../audio/moveSfx';
-import { playHorn, playPropBreak, preloadSfx } from '../audio/sfx';
+import { playHorn, playKegBlast, preloadSfx } from '../audio/sfx';
 import { createAttackTokens } from '../ai/enemyBrain';
+import { lureHostiles } from '../ai/enemyPeace';
 import { createFollowCamera } from '../camera/followCamera';
 import { createCombatEvents } from '../combat/events';
 import { emitMeleeOutcome, type Damageable } from '../combat/melee';
-import { createBerserkFx } from '../feel/berserkFx';
+import { createRevengeFx } from '../feel/revengeFx';
 import { createCombatFeedback } from '../feel/combatFeedback';
 import { createHitSparks } from '../feel/slashArc';
 import { createHordeFx } from '../feel/hordeFx';
@@ -166,7 +167,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     onBlast(x, z) {
       juice.emitSmokePuff(x, 0.6, z);
       dust.burst({ force: 'slam', x, y: 0, z });
-      playPropBreak();
+      playKegBlast();
+      lureHostiles(hostiles, x, z);
       const hero = mainCharacter.body.translation();
       const dx = x - hero.x;
       const dz = z - hero.z;
@@ -208,6 +210,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     (ev) => {
       cannonFx.handle(ev);
       playCannonEvent(ev);
+      // Muzzle and impact are both loud: peaceful guards turn toward the shot.
+      if (ev.kind === 'fire' || ev.kind === 'burst') lureHostiles(hostiles, ev.x, ev.z);
     },
     await loadGunPostAssets(),
   );
@@ -230,11 +234,12 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   // DEV read-out for scripts/check-skill-wheel-play.mjs.
   (window as unknown as { __labSkillWheel?: unknown }).__labSkillWheel = {
     activations: () => wheelActivations.slice(),
+    phase: () => skillWheel.phase(),
   };
   const toast = createOrderToast(app);
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
   const statsHud = createLabStatsHud(app);
-  const berserkFx = await createBerserkFx({
+  const revengeFx = await createRevengeFx({
     scene,
     app,
     hero: mainCharacter,
@@ -244,7 +249,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     burstShove: (x, z) => {
       const targets: Damageable[] = [];
       pushAllTargets(targets);
-      shoveBlast(targets, x, z, COMBAT_TUNING.berserk.burstRadiusM, COMBAT_TUNING.berserk.burstImpulse);
+      shoveBlast(targets, x, z, COMBAT_TUNING.revenge.burstRadiusM, COMBAT_TUNING.revenge.burstImpulse);
     },
     bloomPulse: (k) => composer.setBloomPulse(k),
   });
@@ -337,10 +342,15 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
     };
     (window as unknown as { __labCannonHit?: unknown }).__labCannonHit = cannons.hitPart;
-    (window as unknown as { __labBerserk?: unknown }).__labBerserk = {
-      fill: () => mainCharacter.berserk.devFillMeter(),
-      phase: () => mainCharacter.berserk.phase,
-      meter: () => mainCharacter.berserk.meter,
+    (window as unknown as { __labRevenge?: unknown }).__labRevenge = {
+      ready: () => mainCharacter.revenge.devReady(),
+      phase: () => mainCharacter.revenge.phase,
+      cooldown: () => mainCharacter.revenge.cooldown,
+      hp: () => mainCharacter.hp,
+      heal: () => {
+        mainCharacter.hp = mainCharacter.maxHp;
+        hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+      },
       drawCalls: () => renderer.info.render.calls,
       move: () => mainCharacter.combatMoveId(),
     };
@@ -401,7 +411,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     title: layout.chromeTitle,
     hero: {
       reset: () => resetLab(),
-      fillBerserk: () => mainCharacter.berserk.devFillMeter(),
+      readyRevenge: () => mainCharacter.revenge.devReady(),
       heal: () => {
         mainCharacter.hp = mainCharacter.maxHp;
         hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
@@ -615,12 +625,12 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       enemy.animator.update(froze ? 0 : dt, froze ? 0 : enemy.horizontalSpeed);
     }
 
-    berserkFx.update(dt);
+    revengeFx.update(dt);
     // Render between fixed steps: the hero mesh and the camera target use the same interpolated point.
     const alpha = accumulator / step;
     mainCharacter.syncMesh(alpha);
     // After syncMesh: the ritual lean and the spirit sample the hero's final pose.
-    berserkFx.updateAfterSync(dt);
+    revengeFx.updateAfterSync(dt);
     syncDummies(dummies);
     for (const enemy of hostiles) enemy.syncMesh();
     combatJuice.update(dt, mainCharacter.strikeBlade());
@@ -630,7 +640,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     const t = mainCharacter.interpPosition(alpha);
     target.set(t.x, t.y, t.z);
     const dashLead = mainCharacter.dashCameraLead();
-    follow.setBerserkWeight(berserkFx.cameraWeight(dt));
+    follow.setRevengeWeight(revengeFx.cameraWeight(dt));
     follow.update(dt, input, target, scene, {
       characterYaw: mainCharacter.yaw(),
       // A live swing or kick aims the hero's yaw; the camera must not follow it round.
@@ -640,7 +650,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     });
     combatText.update(dt, camera);
     hpHud.render(camera);
-    berserkFx.renderHud();
+    revengeFx.renderHud();
     syncSun(sun, target);
     atmosphere.update(dt);
     composer.setSunScreenRays(

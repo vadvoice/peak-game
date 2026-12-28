@@ -1,6 +1,6 @@
 /**
  * Shared dev-script helpers: free ports, Vite and headless Chromium launch, CDP client.
- * Used by play-cannon.mjs and shot-berserk.mjs. Dev tooling only; not shipped.
+ * Used by play-cannon.mjs and shot-revenge.mjs. Dev tooling only; not shipped.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync } from 'node:fs';

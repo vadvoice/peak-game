@@ -1,8 +1,8 @@
 /**
- * Pure locomotion for the berserk giant: a 1D blend of idle / walk / walkBack on the hero's
+ * Pure locomotion for the revenge giant: a 1D blend of idle / walk / walkBack on the hero's
  * ground motion, one shared gait phase that drives both walk loops, and the targets for the
  * heavy body (hip turn on strafe, forward lean on acceleration). No three, no DOM, so
- * `check-berserk` can assert it. berserkSpirit.ts owns the clips and the springs.
+ * `check-revenge` can assert it. revengeSpirit.ts owns the clips and the springs.
  */
 
 export type LocoBlend = { idle: number; walk: number; walkBack: number };

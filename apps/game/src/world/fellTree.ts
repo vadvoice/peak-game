@@ -69,6 +69,8 @@ export type FellTreeJuiceDeps = {
   dust?: { emit: (x: number, y: number, z: number, count: 1 | 2) => void };
   juice?: { emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void };
   onLand?: (info: FellTreeLandInfo) => void;
+  /** A blow landed that did not fell the tree. */
+  onShake?: () => void;
 };
 
 export type CreateFellTreeOptions = {
@@ -441,6 +443,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
         state = 'damaged';
         syncPiece();
         rock.kick(...normalizeFallDir(hit.dirX, hit.dirZ));
+        juiceDeps?.onShake?.();
         if (debris) {
           debris.spawnBurst(
             smashCenter.x,

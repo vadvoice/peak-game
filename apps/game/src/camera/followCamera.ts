@@ -28,8 +28,8 @@ export type FollowCamera = {
    * Orbit/zoom/death/trauma stay owned by update(); bias is additive on framing.
    */
   setOverlookWeight: (weight: number) => void;
-  /** 0 = hero framing, 1 = berserk giant framing (CONFIG.camera.berserk). Additive like overlook; zoom and orbit stay live. */
-  setBerserkWeight: (weight: number) => void;
+  /** 0 = hero framing, 1 = revenge giant framing (CONFIG.camera.revenge). Additive like overlook; zoom and orbit stay live. */
+  setRevengeWeight: (weight: number) => void;
   update: (
     dt: number,
     input: InputActions,
@@ -74,7 +74,7 @@ export function createFollowCamera(
   let distance: number = cfg.distance;
   /** Director-driven mix into overlook pitch/distance/height/FOV (0..1). */
   let overlookWeight = 0;
-  let berserkWeight = 0;
+  let revengeWeight = 0;
 
   const desiredPos = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
@@ -131,8 +131,8 @@ export function createFollowCamera(
     overlookWeight = THREE.MathUtils.clamp(weight, 0, 1);
   };
 
-  const setBerserkWeight = (weight: number): void => {
-    berserkWeight = THREE.MathUtils.clamp(weight, 0, 1);
+  const setRevengeWeight = (weight: number): void => {
+    revengeWeight = THREE.MathUtils.clamp(weight, 0, 1);
   };
 
   const update = (
@@ -190,14 +190,14 @@ export function createFollowCamera(
       useDistance = THREE.MathUtils.clamp(useDistance, cfg.zoomMin, distHi);
     }
 
-    // Berserk giant framing: additive distance (zoom still applies on top), lerped height and look-at.
-    const bw = death ? 0 : berserkWeight;
-    const berserkCfg = cfg.berserk;
+    // Revenge giant framing: additive distance (zoom still applies on top), lerped height and look-at.
+    const bw = death ? 0 : revengeWeight;
+    const revengeCfg = cfg.revenge;
     let useLookH: number = cfg.lookAtHeight;
     if (bw > 1e-4) {
-      useDistance += (berserkCfg.distance - cfg.distance) * bw;
-      useHeight = THREE.MathUtils.lerp(useHeight, berserkCfg.height, bw);
-      useLookH = THREE.MathUtils.lerp(cfg.lookAtHeight, berserkCfg.lookAtHeight, bw);
+      useDistance += (revengeCfg.distance - cfg.distance) * bw;
+      useHeight = THREE.MathUtils.lerp(useHeight, revengeCfg.height, bw);
+      useLookH = THREE.MathUtils.lerp(cfg.lookAtHeight, revengeCfg.lookAtHeight, bw);
     }
 
     useFov += fovPunch.updateUnderdamped(
@@ -288,7 +288,7 @@ export function createFollowCamera(
     kick,
     punchFov,
     setOverlookWeight,
-    setBerserkWeight,
+    setRevengeWeight,
     update,
   };
 }

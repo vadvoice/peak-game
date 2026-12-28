@@ -146,7 +146,7 @@ function makeBreakable(
     // Explosion push: slides a fraction of the max, scaled by the blast impulse. No damage.
     shove(dirX: number, dirZ: number, impulse: number) {
       if (!alive) return;
-      const d = tune.shoveSlideM * Math.min(1, impulse / COMBAT_TUNING.berserk.burstImpulse);
+      const d = tune.shoveSlideM * Math.min(1, impulse / COMBAT_TUNING.revenge.burstImpulse);
       if (d >= 0.01) slideBy(dirX * d, dirZ * d);
     },
     takeHit(hit: MeleeHit): HitResult {

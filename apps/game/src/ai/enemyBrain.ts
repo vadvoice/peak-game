@@ -28,6 +28,8 @@ export type EnemyBrainState = {
   focus: PartyTarget | null;
   /** True once the strike cone has resolved this windup. */
   strikeDone: boolean;
+  /** Noise point this peaceful hostile walks to (set by lureHostiles); null when not lured. */
+  lure: { x: number; z: number; timer: number } | null;
 };
 
 export function createBrainState(homeX: number, homeZ: number): EnemyBrainState {
@@ -38,6 +40,7 @@ export function createBrainState(homeX: number, homeZ: number): EnemyBrainState 
     timer: 0,
     focus: null,
     strikeDone: false,
+    lure: null,
   };
 }
 

@@ -5,6 +5,7 @@ import {
   playHostileBlock,
   playHostileSwingWhoosh,
   playHostileWindupTelegraph,
+  playHostileBattleCry,
 } from '../audio/hostileSfx';
 import {
   playArrowHit,
@@ -22,7 +23,7 @@ import {
   playWindupCue,
 } from '../audio/sfx';
 import { playHitBody, playHitWood, type HitTier } from '../audio/hitSfx';
-import { playDustCue, playLandCue } from '../audio/moveSfx';
+import { playDustCue, playJumpCue, playLandCue } from '../audio/moveSfx';
 import { duck } from '../audio/duck';
 import type { FollowCamera } from '../camera/followCamera';
 import type { HitScreen } from '../rendering/hitScreen';
@@ -222,6 +223,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         case 'swing':
           if (ev.source === 'enemy' && ev.hostileArchetype) {
             playHostileSwingWhoosh(ev.hostileArchetype);
+            playHostileBattleCry(ev.hostileArchetype);
           } else if (ev.source === 'mainCharacter') {
             playSwingWhoosh();
             deps.actionBar.flash('saber');
@@ -308,6 +310,9 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         case 'land':
           follow.addTrauma(CONFIG.juice.traumaLand, 0, 1);
           playLandCue(ev.impactSpeed ?? 0);
+          break;
+        case 'jump':
+          playJumpCue(ev.isDoubleJump);
           break;
         case 'pivotTurn':
           playFootDirtWalk();
