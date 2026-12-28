@@ -12,8 +12,8 @@ The loop: **armed → summon → plant → revenge (giant spirit; the hero model
 
 | Decision | v1 choice | Why | Flip if |
 | --- | --- | --- | --- |
-| Input | Skill wheel (Tab), the same chooser as horn and beacon | One input path for every skill | Wheel feel is untested in play |
-| Trigger | Trace the Spirit of Revenge shape on the skill wheel (Tab) while armed, off cooldown, grounded, and not mid-committed move | Deliberate entry, no accidental plant | Cooldown feels too long to matter |
+| Input | Picked on the skill wheel (hold Tab), then danced; the same chooser as horn and beacon | One input path for every skill | Dance feel is untested in play |
+| Trigger | Dance the Spirit of Revenge steps while armed, off cooldown, grounded, and not mid-committed move | Deliberate entry, no accidental plant | Cooldown feels too long to matter |
 | Plant | Choosing the shape starts a summon ritual (`revenge.summonSec`: laugh, blood drop, a wind sphere charging at the chest; the spirit rises after the blood lands). Then the hero's overhead slam drives the saber into the ground in front (`revenge.plantForwardM`), grip up, until recalled. The slam fires a wind burst and a push (`feel/revengeWind.ts`, `revenge.burstRadiusM`, `burstImpulse`). The spirit carries no blade of its own: the planted saber is the only sword on screen | The planted saber is the readable cost | Slam anim is too slow for combat |
 | Call to action | The status line reads SPIRIT OF REVENGE · READY when armed and off cooldown, and a countdown while cooling down | The player sees the timeout | A text-only readout may be too quiet |
 | Entry gate | Cooldown (`COMBAT_TUNING.revenge.cooldownSec`). It starts when the spirit returns and runs only while armed. No meter: landed hits do not charge anything | Timeouts keep it balanced without a bar to fill | Cooldown too long or too short; tune the key |

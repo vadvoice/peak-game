@@ -34,7 +34,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | Open-world regions, world-gen contract | Designed; generator later | [regions](docs/architecture/open-world-regions.md), [world-gen](docs/architecture/world-gen-contract.md) |
 | Multiplayer | Invite co-op lab spike (move/jump only, `lab.html?coop=new`); LAN playtest pending | [future-multiplayer](docs/architecture/future-multiplayer.md) |
 | Agent art / visual skills | Out-of-band tools; runtime is the browser tab only | [model pipeline](docs/art/model-creation-pipeline.md) |
-| Skill wheel (hold Tab, constellation trace) | Built: horn, Spirit of Revenge and beacon chosen from one wheel; R/Q/G keys removed; host playtest pending | [skill wheel](docs/systems/skill-wheel.md) |
+| Skill wheel + ritual dance (Tab ring, then WASD / arrow steps) | Built: constellation above the hero lights per step, a wrong step ends the dance (cast again with Tab); browser checks pass; host playtest pending | [skill wheel](docs/systems/skill-wheel.md) |
 | Developer tools panel | Gear top left on all pages; dialog with tunables, spawns, lights; playtest pending | [dev tools](docs/systems/dev-tools.md) |
 | UI kit adoption | Partial: tokens and HUD action slots, order toast, title button, interact prompt restyled; help, devtools, co-op panel, revenge meter, HP, objective not yet | [ui-kit adoption](docs/art/ui-kit-adoption.md) |
 

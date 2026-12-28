@@ -43,10 +43,10 @@ Fort-yard peace loop for Stage 2c gate guards. Binding for agents — do not con
 ```mermaid
 stateDiagram-v2
   [*] --> Duty
-  Duty --> Alert: party_in_aggro_or_neighbour_wake
+  Duty --> Alert: hero_in_contact_ring
   Alert --> Chase: alert_linger_elapsed
-  Chase --> Duty: leash_or_no_targets
-  Alert --> Duty: target_left_aggro
+  Chase --> Duty: pursuit_lost_or_leash_home
+  Alert --> Duty: hero_gone_and_not_engaged
 ```
 
 | Phase | Motion | Clip |
@@ -57,8 +57,13 @@ stateDiagram-v2
 | Chase+ | Unchanged S2c | archetype verbs |
 
 - **LAW:** Contact on the awareness ring or being hit sets **`alert`** (not instant sprint). No neighbour wake: one hostile's alarm does not alert the others.
+- **LAW:** A guard that spots the hero shouts once (`playHostileAlertCry`), audible across the yard. Its gain falls with distance (`HOSTILE_ALERT_CRY`), and a short cooldown stops a pack stacking. Ordinary swing cries are rarer (`HOSTILE_CRY_CHANCE`).
 - **LAW:** `alertLingerSec` must elapse before **`chase`** — face/brace read only.
 - **LAW:** Stuck travel abort mirrors hub activity cycle (~1.6 s no progress → skip POI).
+- **LAW:** Pursuit memory (`CONFIG.enemy.pursuit`). Contact or a hit **engages** a hostile. An engaged hostile keeps chasing after the hero leaves the contact ring, for `pursuit.lostSec`, within `pursuitContactM()` (contact ring + `pursuit.extraRadiusM`). Duty resumes only when that timer runs out. Chase and give-up never share one boundary, so guards do not flicker between chase and duty at the edge.
+- **LAW:** The leash widens by `pursuit.extraRadiusM` while engaged. A guard chasing a hero just past the leash does not walk home mid-fight. It returns home only when the leash is exceeded beyond that, or when the pursuit runs out.
+- **LAW:** Lost track: an engaged hostile with no target in pursuit range walks to where the hero was last seen, then stands and looks. It gives up only when the pursuit timer runs out.
+- **LAW:** A badly hurt hostile without an attack token hangs back at a wider ring (`enemy.hurtHpFrac`, `enemy.hurtRingMult`), so the healthy members press in and the wounded one must be chased.
 
 ## 5. Loadouts
 
