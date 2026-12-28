@@ -12,12 +12,10 @@ import {
   createHostileDutyState,
   type HostileDutyState,
 } from '../ai/hostileDuty';
+import { partyInRadius, tickEnemyLeashReturn, tickEnemyPeace } from '../ai/enemyPeace';
 import {
-  tickEnemyLeashReturn,
-  tickEnemyPeace,
-  wakeHostileToAlert,
-} from '../ai/enemyPeace';
-import {
+  awarenessContactM,
+  pursuitContactM,
   createBrainState,
   distXZ,
   pickTarget,
@@ -197,7 +195,7 @@ export async function createEnemy(
   const archetype = hostileArchetypeFromSpawn(home);
   const profile = resolveHostileProfile(home);
   const homePost = home.homePostId
-    ? CONFIG.enemy.duty.posts.find((p) => p.id === home.homePostId)
+    ? (home.posts ?? CONFIG.enemy.duty.posts).find((p) => p.id === home.homePostId)
     : undefined;
   const spawnX = homePost?.x ?? home.x;
   const spawnZ = homePost?.z ?? home.z;
@@ -535,28 +533,22 @@ export async function createEnemy(
     return 'ok';
   };
 
+  /** Token-less ring slot: the pack spreads around the target, raiders go behind, guards to the flanks. */
   const flankSlot = (
     target: PartyTarget,
     tx: number,
     tz: number,
     fromX: number,
     fromZ: number,
+    tokens: AttackTokens,
   ): { x: number; z: number } => {
-    const facing = targetFacingYaw(target);
-    const approachYaw = Math.atan2(fromX - tx, fromZ - tz);
-    let slotYaw = approachYaw;
-    if (archetype === 'lightRaider') {
-      slotYaw = (facing ?? approachYaw) + Math.PI;
-    } else if (archetype === 'shieldGuard') {
-      slotYaw = facing ?? approachYaw;
-    } else {
-      slotYaw = facing ?? approachYaw;
-    }
+    const facing = targetFacingYaw(target) ?? Math.atan2(fromX - tx, fromZ - tz);
     const side = id % 2 === 0 ? 1 : -1;
-    if (archetype === 'twoHandBrute') slotYaw += side * 0.18;
+    const rel = tokens.flankBearing(id, target, side * (profile.flankBearingDeg * Math.PI) / 180);
+    const yaw = facing + rel;
     return {
-      x: tx + Math.sin(slotYaw) * cfg.ringRadius,
-      z: tz + Math.cos(slotYaw) * cfg.ringRadius,
+      x: tx + Math.sin(yaw) * cfg.ringRadius,
+      z: tz + Math.cos(yaw) * cfg.ringRadius,
     };
   };
 
@@ -582,12 +574,6 @@ export async function createEnemy(
     if (!lunging) return;
     lunging = false;
     currentHordeFx()?.lunge(id, 0, 0, 0, 0, 0, false);
-  };
-
-  /** Visual only: exclamation marker at the moment duty turns to alert. */
-  const noticed = (): void => {
-    const p = body.translation();
-    currentHordeFx()?.alert(p.x, p.y - capsuleHeight / 2, p.z);
   };
 
   const killEnemy = (hit: MeleeHit): void => {
@@ -668,6 +654,7 @@ export async function createEnemy(
     },
     takeHit(hit: MeleeHit): HitResult {
       if (!alive || hit.damage <= 0 || invulnLeft > 0) return NO_HIT;
+      brain.engagedSec = CONFIG.enemy.pursuit.lostSec;
       const reaction = hit.reaction;
       const fx = Math.sin(yaw);
       const fz = Math.cos(yaw);
@@ -707,7 +694,6 @@ export async function createEnemy(
         );
         stallLeft = reaction.stall ? COMBAT_TUNING.hoverStallSec : 0;
       }
-      alertNeighbours?.(enemy);
       if (hit.stagger || brain.phase === 'windup') {
         setBlocking(false);
         cancelHostileMelee(meleeHost);
@@ -739,7 +725,6 @@ export async function createEnemy(
       ) {
         setBlocking(false);
         if (brain.phase === 'duty' || brain.phase === 'alert') {
-          if (brain.phase === 'duty') noticed();
           brain.phase = 'alert';
           brain.timer = CONFIG.enemy.duty.alertLingerSec;
         } else {
@@ -824,6 +809,9 @@ export async function createEnemy(
 
       const t = body.translation();
       const homeDist = distXZ(t.x, t.z, brain.homeX, brain.homeZ);
+      brain.engagedSec = partyInRadius(t.x, t.z, party, awarenessContactM())
+        ? CONFIG.enemy.pursuit.lostSec
+        : Math.max(0, brain.engagedSec - dt);
 
       if (brain.phase === 'stagger') {
         setBlocking(false);
@@ -896,7 +884,7 @@ export async function createEnemy(
           tokens.release(id);
           tell = 0;
           brain.phase = 'chase';
-          const focus = pickTarget(t.x, t.z, party, cfg.aggroRadius);
+          const focus = pickTarget(t.x, t.z, party, pursuitContactM());
           if (focus) {
             const p = focus.position();
             const dist = distXZ(t.x, t.z, p.x, p.z);
@@ -926,7 +914,6 @@ export async function createEnemy(
         setBlocking,
         horizontalSpeedOut: { value: horizontalSpeed },
         emitHostileAlert: () => {
-          noticed();
           const p = body.translation();
           events.push({
             kind: 'hostileAlert',
@@ -938,7 +925,8 @@ export async function createEnemy(
         },
       };
 
-      if (homeDist > cfg.leashRadius) {
+      const leash = cfg.leashRadius + (brain.engagedSec > 0 ? cfg.pursuit.extraRadiusM : 0);
+      if (homeDist > leash) {
         cancelHostileMelee(meleeHost);
         tickEnemyLeashReturn(peaceDeps);
         chaseVx = 0;
@@ -956,7 +944,7 @@ export async function createEnemy(
 
       retargetLeft -= dt;
       if (retargetLeft <= 0 || (chaseTarget && !chaseTarget.alive)) {
-        chaseTarget = pickTarget(t.x, t.z, party, cfg.aggroRadius);
+        chaseTarget = pickTarget(t.x, t.z, party, pursuitContactM());
         retargetLeft = ENEMY_RETARGET_SEC;
       }
       const target = chaseTarget;
@@ -971,14 +959,19 @@ export async function createEnemy(
       const dist = distXZ(t.x, t.z, p.x, p.z);
       faceToward(p.x, p.z, dt);
 
-      if (dist <= cfg.attackRange * 0.95) {
+      // An open hero (knocked down or in a move's recovery) is a window: the pack strikes from further out.
+      const reach =
+        cfg.attackRange *
+        0.95 *
+        (target.knockedDown ? cfg.knockdownReachMult : target.openToStrike ? cfg.openReachMult : 1);
+      if (dist <= reach) {
         stuckSec = 0;
         if (beginString(target, tokens, events)) {
           setLinvelXZ(0, 0);
           horizontalSpeed = 0;
         } else {
           // No token — circle / flank at ring distance.
-          const slot = flankSlot(target, p.x, p.z, t.x, t.z);
+          const slot = flankSlot(target, p.x, p.z, t.x, t.z, tokens);
           const dx = slot.x - t.x;
           const dz = slot.z - t.z;
           const slotDist = Math.hypot(dx, dz);
@@ -1073,6 +1066,7 @@ export async function createEnemy(
       brain.phase = 'duty';
       brain.timer = 0;
       brain.focus = null;
+      brain.engagedSec = 0;
       endLunge();
       stuckSec = 0;
       stuckPrevX = brain.homeX;
@@ -1105,6 +1099,7 @@ export async function createEnemy(
       brain.phase = 'duty';
       brain.timer = 0;
       brain.focus = null;
+      brain.engagedSec = 0;
       chaseVx = 0;
       chaseVz = 0;
       body.wakeUp();
@@ -1124,8 +1119,6 @@ export async function createEnemy(
   return enemy;
 }
 
-let alertNeighbours: ((src: Enemy) => void) | null = null;
-
 export async function createEnemiesAt(
   physics: PhysicsWorld,
   scene: THREE.Scene,
@@ -1136,28 +1129,6 @@ export async function createEnemiesAt(
   for (const home of homes) {
     list.push(await createEnemy(physics, scene, home, clips));
   }
-  alertNeighbours = (src) => {
-    if (!src.alive) return;
-    const p = src.position();
-    const r = CONFIG.enemy.alertRadius;
-    for (const other of list) {
-      if (other === src || !other.alive) continue;
-      if (
-        other.brain.phase !== 'duty' &&
-        other.brain.phase !== 'alert'
-      ) {
-        continue;
-      }
-      const o = other.position();
-      if (Math.hypot(o.x - p.x, o.z - p.z) <= r) {
-        if (other.brain.phase === 'duty') {
-          const feetOff = CONFIG.enemy.capsuleHalfHeight + CONFIG.enemy.capsuleRadius;
-          currentHordeFx()?.alert(o.x, o.y - feetOff, o.z);
-        }
-        wakeHostileToAlert(other.brain);
-      }
-    }
-  };
   return list;
 }
 

@@ -351,6 +351,18 @@ export const COMBAT_TUNING = {
   /** Hostile blow before archetype and per-beat scales. */
   enemyDamage: 12,
   heroHitstunSec: 0.18,
+  /** Knockdown: a hop and slide, touchdown with a squash, a short lie, then a fast get-up. Knocked hero takes damage but cannot act. */
+  heroKnockdown: {
+    launchVy: 7,
+    slideMul: 1.8,
+    /** Fall gravity multiplier: a quick drop, not a float. */
+    fallGravityMul: 2.4,
+    /** Fall clip speed, matched to the get-up. */
+    fallTimeScale: 1.9,
+    lieSec: 0.45,
+    getUpTimeScale: 1.9,
+    maxFallSec: 3,
+  },
   /** Sprinting into a wall: the hero rebounds, hops and staggers. `blockedRatio` = moved / intended step. */
   sprintBump: { blockedRatio: 0.35, bounceSpeed: 6, hopSpeed: 3.4, stunSec: 0.32, cooldownSec: 0.9 },
   heroInvulnMs: 350,

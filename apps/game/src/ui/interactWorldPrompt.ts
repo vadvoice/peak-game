@@ -4,16 +4,22 @@ const EDGE_PAD = 0.08;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Corner radius of the outline (px), matching the chip's rounded corners. */
 const CORNER = 6;
+/** Half the chip's border (px): the outline runs along the border's centre line. */
+const INSET = 1;
 /** Tooltip outline in a w x h box from the top centre, clockwise (SVG y is down, so the top edge going right is clockwise). */
 function outlineD(w: number, h: number): string {
   const r = CORNER;
+  const x0 = INSET;
+  const y0 = INSET;
+  const x1 = w - INSET;
+  const y1 = h - INSET;
   const cx = w / 2;
   return [
-    `M ${cx} 0 H ${w - r}`,
-    `A ${r} ${r} 0 0 1 ${w} ${r} V ${h - r}`,
-    `A ${r} ${r} 0 0 1 ${w - r} ${h} H ${r}`,
-    `A ${r} ${r} 0 0 1 0 ${h - r} V ${r}`,
-    `A ${r} ${r} 0 0 1 ${r} 0 H ${cx}`,
+    `M ${cx} ${y0} H ${x1 - r}`,
+    `A ${r} ${r} 0 0 1 ${x1} ${y0 + r} V ${y1 - r}`,
+    `A ${r} ${r} 0 0 1 ${x1 - r} ${y1} H ${x0 + r}`,
+    `A ${r} ${r} 0 0 1 ${x0} ${y1 - r} V ${y0 + r}`,
+    `A ${r} ${r} 0 0 1 ${x0 + r} ${y0} H ${cx}`,
   ].join(' ');
 }
 
@@ -79,18 +85,18 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   window.addEventListener('resize', invalidateRect, { passive: true });
   window.addEventListener('scroll', invalidateRect, { passive: true });
 
-  // The outline matches the chip's measured box in px. Measured once when it first shows (the chip's size is fixed after boot).
-  let barW = 0;
+  // Outline box = the chip's border box. Observed, so a later size change (font load, text) never leaves it stale.
   const sizeBar = (): void => {
-    barW = root.offsetWidth;
+    const w = root.offsetWidth;
     const h = root.offsetHeight;
-    bar.setAttribute('viewBox', `0 0 ${barW} ${h}`);
-    bar.setAttribute('width', String(barW));
+    bar.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    bar.setAttribute('width', String(w));
     bar.setAttribute('height', String(h));
-    const d = outlineD(barW, h);
+    const d = outlineD(w, h);
     track.setAttribute('d', d);
     fill.setAttribute('d', d);
   };
+  new ResizeObserver(sizeBar).observe(root);
 
   const setAnchor = (x: number, y: number, z: number): void => {
     world.set(x, y, z);
@@ -135,7 +141,6 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
     }
 
     setHidden(false);
-    if (barW === 0) sizeBar();
     // Position changes are sub-pixel most frames; skip the style write unless the pixel moved.
     const left = Math.round(px * 2) / 2;
     const top = Math.round(py * 2) / 2;

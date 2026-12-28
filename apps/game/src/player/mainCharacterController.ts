@@ -59,7 +59,7 @@ import { pickHeroSpeed } from './heroSpeed';
 import { CANNON_BLEND_SEC, CANNON_LEAD_IN_SEC, cannonGait, createHeavyPose } from './heavyPose';
 import { createAirTuck } from './airTuck';
 import { createVaultGhosts } from '../feel/vaultGhosts';
-import type { CannonPose, HeroDrive } from '../lab/destruction/cannonContract';
+import type { CannonPose, HeroDrive } from './heroCarry';
 import {
   createHeroDash,
   dodgeClipForDash,
@@ -161,6 +161,12 @@ export type MainCharacter = Damageable & CombatHealth & {
   maxHp: number;
   alive: boolean;
   downed: boolean;
+  /** Knocked down by a finisher: cannot act until back on the feet (not death). */
+  knockedDown: boolean;
+  /** Game seconds since the knockdown began (fall, lie). */
+  knockAge: number;
+  /** Pack opening: knocked down, or in the recovery of a combat move. */
+  openToStrike: boolean;
   animator: CharacterAnimator;
   clayRig: ClaySpringRig;
   /** Sprint stamina pool (read-only view). `exhausted` = no sprint until the pool recovers. */
@@ -392,6 +398,11 @@ export async function createMainCharacter(
   const maxHp: number = CONFIG.hp.max;
   let alive = true;
   let downed = false;
+  let knockedDown = false;
+  let knockLeft = 0;
+  let knockLanded = false;
+  let fallPeak = 0;
+  let knockAge = 0;
   let iFrames = 0;
   let hitstun = 0;
   let knockVx = 0;
@@ -644,6 +655,16 @@ export async function createMainCharacter(
     get downed() {
       return downed;
     },
+    get knockedDown() {
+      return knockedDown;
+    },
+    get knockAge() {
+      return knockAge;
+    },
+    get openToStrike() {
+      const move = combat.move();
+      return knockedDown || (!!move && combat.progress() >= move.strikeEnd);
+    },
     set downed(v: boolean) {
       downed = v;
     },
@@ -664,18 +685,27 @@ export async function createMainCharacter(
       iFrames = CONFIG.combat.mainCharacterIFramesMs / 1000;
       hitstun = COMBAT_TUNING.heroHitstunSec;
       sinceHurt = 0;
-      const speed = CONFIG.combat.mainCharacterKnockback;
+      // A knockdown blow, or any blow landing while already down, slides the hero further.
+      // Once landed the hero lies where they fell: no slide until they are back up.
+      const slide = knockedDown
+        ? (knockLanded ? 0 : COMBAT_TUNING.heroKnockdown.slideMul)
+        : hit.knockdown ? COMBAT_TUNING.heroKnockdown.slideMul : 1;
+      const speed = CONFIG.combat.mainCharacterKnockback * slide;
       knockVx = hit.dirX * speed;
       knockVz = hit.dirZ * speed;
       const heavy = hit.damage >= CONFIG.combat.saberDamage * 0.85;
-      animator.playFull(heavy ? 'hitHeavy' : 'hit', {
-        fadeIn: 0.04,
-        fadeOut: 0.12,
-        endAt: heavy ? 0.55 : 0.45,
-      });
+      if (!knockedDown) {
+        animator.playFull(heavy ? 'hitHeavy' : 'hit', {
+          fadeIn: 0.04,
+          fadeOut: 0.12,
+          endAt: heavy ? 0.55 : 0.45,
+        });
+      }
       if (hp <= 0) {
         alive = false;
         downed = true;
+        knockedDown = false;
+        knockLeft = 0;
         hp = 0;
         restActivity = null;
         campStandUpLeft = 0;
@@ -711,12 +741,73 @@ export async function createMainCharacter(
       }
       // Last: the resets above rewrite the `visualRoot` pose.
       motion.impulseRecoil(hit.dirX, hit.dirZ, yaw);
-      return { hit: true, killed: false, damage: hit.damage };
+      const fell = hit.knockdown === true && !knockedDown;
+      if (fell) {
+        const kd = COMBAT_TUNING.heroKnockdown;
+        knockedDown = true;
+        knockLanded = false;
+        fallPeak = 0;
+        knockAge = 0;
+        knockLeft = kd.lieSec;
+        verticalVelocity = Math.max(verticalVelocity, kd.launchVy);
+        animator.playFull('lieDown', { hold: true, fadeIn: 0.08, timeScale: kd.fallTimeScale });
+      }
+      return { hit: true, killed: false, damage: hit.damage, knockedDown: fell };
     },
     update(dt, input, cameraYaw, hostiles, events, frozen = false) {
       // Body is still at the previous step's translation here; the step below moves it.
       const stepStart = body.translation();
       prevPos.set(stepStart.x, stepStart.y, stepStart.z);
+      if (knockedDown) {
+        // Knocked down: no input, no attacks. The body flies on the blow's slide until it lands,
+        // squashes on touchdown, lies for a short beat, then gets up fast.
+        horizontalSpeed = 0;
+        locoLocalX = 0;
+        locoLocalZ = 0;
+        jump.reset();
+        command.reset();
+        resetCombat();
+        loco.reset();
+        clayRig.reset();
+        visualLag.snap(0, 0, 0);
+        if (!frozen) {
+          knockAge += dt;
+          const decay = Math.exp(-8 * dt);
+          knockVx *= decay;
+          knockVz *= decay;
+          // A fall that never grounds (void, ledge) still ends: force the touchdown after a cap.
+          if (!knockLanded && knockAge > COMBAT_TUNING.heroKnockdown.maxFallSec) knockLanded = true;
+          if (!knockLanded) {
+            verticalVelocity += CONFIG.physics.gravity * COMBAT_TUNING.heroKnockdown.fallGravityMul * dt;
+            fallPeak = Math.max(fallPeak, -verticalVelocity);
+          }
+          const fallStep = { x: knockVx * dt, y: verticalVelocity * dt, z: knockVz * dt };
+          controller.computeColliderMovement(collider, fallStep);
+          const mv = controller.computedMovement();
+          const p = body.translation();
+          body.setNextKinematicTranslation({ x: p.x + mv.x, y: p.y + mv.y, z: p.z + mv.z });
+          if (!knockLanded && controller.computedGrounded()) {
+            knockLanded = true;
+            verticalVelocity = 0;
+            // Touchdown stops the slide dead: no ice skate, and the get-up happens where the hero landed.
+            knockVx = 0;
+            knockVz = 0;
+            motion.impulseLand(fallPeak);
+            events.push({ kind: 'land', impactSpeed: fallPeak });
+          }
+          if (knockLanded) knockLeft -= dt;
+          if (knockLanded && knockLeft <= 0) {
+            knockedDown = false;
+            animator.playFull('lieStandUp', {
+              fadeIn: 0.04,
+              fadeOut: 0.14,
+              timeScale: COMBAT_TUNING.heroKnockdown.getUpTimeScale,
+            });
+            events.push({ kind: 'mainCharacterGetUp' });
+          }
+        }
+        return;
+      }
       if (downed) {
         horizontalSpeed = 0;
         locoLocalX = 0;

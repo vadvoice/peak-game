@@ -230,7 +230,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
       switch (ev.kind) {
         case 'swing':
           if (ev.source === 'enemy' && ev.hostileArchetype) {
-            playHostileSwingWhoosh(ev.hostileArchetype);
+            playHostileSwingWhoosh(ev.hostileArchetype, ev.heavy);
             playHostileBattleCry(ev.hostileArchetype);
           } else if (ev.source === 'mainCharacter') {
             playSwingWhoosh();
@@ -276,6 +276,15 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
           } else {
             playWindupCue();
           }
+          break;
+        case 'mainCharacterKnockdown':
+          // The hero hits the ground: heavy body impact, dust, a hard shake.
+          playHitBody('blunt', 'heavy', false, false);
+          dust.burst({ force: 'thud', x: ev.x, y: ev.y - 0.2, z: ev.z });
+          follow.addTrauma(traumaFromAmp(CONFIG.juice.shakeHurtAmp), 0, 0);
+          break;
+        case 'mainCharacterGetUp':
+          playStaminaExhale();
           break;
         case 'mainCharacterHurt':
           hpHud.setHp(hero.hp, hero.maxHp);

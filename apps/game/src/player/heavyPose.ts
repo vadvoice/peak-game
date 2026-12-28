@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
-import type { CannonPose } from '../lab/destruction/cannonContract';
+import type { CannonPose } from './heroCarry';
 
 /**
  * Torso and arm layer for the lab cannon poses (carry, load, push, pull, grip, pickup).

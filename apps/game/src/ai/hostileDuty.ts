@@ -28,6 +28,9 @@ export type HostileDutyState = {
   homePostId: string;
   followPatrolRoute: boolean;
   patrolRouteIndex: number;
+  /** This guard's duty POIs (strip `CONFIG` list unless the spawn sets its own). */
+  pois: readonly HostileDutyPoi[];
+  route: readonly string[];
 };
 
 const ARRIVE_R = 0.55;
@@ -43,25 +46,8 @@ export function fortDutyBook(): ActivitySlotBook {
   return fortBook;
 }
 
-function posts(): readonly HostileDutyPoi[] {
-  return CONFIG.enemy.duty.posts;
-}
-
-/** Per-kind POI lists; rebuilt only if the posts array identity changes. Callers must not mutate. */
-let poiSource: readonly HostileDutyPoi[] | null = null;
-const poiByKind = new Map<HostileDutyKind, HostileDutyPoi[]>();
-function poisOf(kind: HostileDutyKind): readonly HostileDutyPoi[] {
-  const src = posts();
-  if (src !== poiSource) {
-    poiSource = src;
-    poiByKind.clear();
-  }
-  let list = poiByKind.get(kind);
-  if (!list) {
-    list = src.filter((p) => p.kind === kind);
-    poiByKind.set(kind, list);
-  }
-  return list;
+function poisOf(pois: readonly HostileDutyPoi[], kind: HostileDutyKind): HostileDutyPoi[] {
+  return pois.filter((p) => p.kind === kind);
 }
 
 function pickDuration(poi: HostileDutyPoi): number {
@@ -70,19 +56,20 @@ function pickDuration(poi: HostileDutyPoi): number {
 }
 
 function pickPoi(
+  state: HostileDutyState,
   kind: HostileDutyKind,
   owner: number,
   book: ActivitySlotBook,
   preferId?: string,
 ): HostileDutyPoi | null {
   if (preferId) {
-    const fixed = posts().find((p) => p.id === preferId && p.kind === kind);
+    const fixed = state.pois.find((p) => p.id === preferId && p.kind === kind);
     if (fixed) {
       if (fixed.exclusive && !book.tryReserve(fixed.id, owner)) return null;
       return fixed;
     }
   }
-  const list = poisOf(kind);
+  const list = poisOf(state.pois, kind);
   if (list.length === 0) return null;
   const order = list.slice();
   for (let i = order.length - 1; i > 0; i--) {
@@ -100,12 +87,7 @@ function pickPoi(
   return null;
 }
 
-function patrolRoute(): readonly string[] {
-  return CONFIG.enemy.duty.patrolRoute;
-}
-
-function nextRouteIndex(homePostId: string): number {
-  const route = patrolRoute();
+function nextRouteIndex(route: readonly string[], homePostId: string): number {
   if (route.length === 0) return 0;
   const i = route.indexOf(homePostId);
   return i < 0 ? 0 : (i + 1) % route.length;
@@ -116,12 +98,12 @@ function pickPatrolRoutePoi(
   owner: number,
   book: ActivitySlotBook,
 ): HostileDutyPoi | null {
-  const route = patrolRoute();
+  const route = state.route;
   if (route.length === 0) return null;
   for (let n = 0; n < route.length; n++) {
     const id = route[state.patrolRouteIndex % route.length]!;
     state.patrolRouteIndex = (state.patrolRouteIndex + 1) % route.length;
-    const poi = posts().find((p) => p.id === id);
+    const poi = state.pois.find((p) => p.id === id);
     if (!poi) continue;
     if (poi.exclusive && !book.tryReserve(poi.id, owner)) continue;
     return poi;
@@ -129,10 +111,10 @@ function pickPatrolRoutePoi(
   return null;
 }
 
-function nearestPostId(homeX: number, homeZ: number): string {
-  let best = posts()[0]?.id ?? 'yard_front';
+function nearestPostId(pois: readonly HostileDutyPoi[], homeX: number, homeZ: number): string {
+  let best = pois[0]?.id ?? 'yard_front';
   let bestD = Infinity;
-  for (const p of posts()) {
+  for (const p of pois) {
     const d = Math.hypot(p.x - homeX, p.z - homeZ);
     if (d < bestD) {
       bestD = d;
@@ -154,11 +136,14 @@ export function createHostileDutyState(
   ownerIndex: number,
 ): HostileDutyState {
   const schedule = defaultSchedule(spawn);
-  const homePostId =
-    spawn.homePostId ?? nearestPostId(spawn.x, spawn.z);
-  const homePoi = posts().find((p) => p.id === homePostId);
+  const pois = spawn.posts ?? CONFIG.enemy.duty.posts;
+  const route = spawn.patrolRoute ?? CONFIG.enemy.duty.patrolRoute;
+  const homePostId = spawn.homePostId ?? nearestPostId(pois, spawn.x, spawn.z);
+  const homePoi = pois.find((p) => p.id === homePostId);
   const followPatrolRoute = spawn.followPatrolRoute === true;
   return {
+    pois,
+    route,
     phase: 'travel',
     schedule,
     scheduleIndex: 0,
@@ -173,7 +158,7 @@ export function createHostileDutyState(
     lastZ: spawn.z,
     homePostId,
     followPatrolRoute,
-    patrolRouteIndex: followPatrolRoute ? nextRouteIndex(homePostId) : 0,
+    patrolRouteIndex: followPatrolRoute ? nextRouteIndex(route, homePostId) : 0,
   };
 }
 
@@ -223,6 +208,7 @@ function tryAssignNext(
     kind === 'patrol' && state.followPatrolRoute && !preferHome
       ? pickPatrolRoutePoi(state, owner, book)
       : pickPoi(
+          state,
           kind,
           owner,
           book,
@@ -230,7 +216,7 @@ function tryAssignNext(
         );
   if (!poi) {
     abandonCurrent(state, owner, book);
-    const patrol = poisOf('patrol');
+    const patrol = poisOf(state.pois, 'patrol');
     if (patrol.length > 0) {
       const w = patrol[Math.floor(Math.random() * patrol.length)]!;
       state.goalX = w.x;
@@ -255,13 +241,13 @@ export function resumeHostileDutyHome(
   state.phase = 'travel';
   state.stuckSec = 0;
   state.timer = TRAVEL_TIMEOUT;
-  const home = posts().find((p) => p.id === state.homePostId);
+  const home = state.pois.find((p) => p.id === state.homePostId);
   if (home) {
     if (home.exclusive) book.tryReserve(home.id, owner);
     beginTravelTo(state, home);
     state.actKind = home.kind;
     if (state.followPatrolRoute) {
-      state.patrolRouteIndex = nextRouteIndex(state.homePostId);
+      state.patrolRouteIndex = nextRouteIndex(state.route, state.homePostId);
     }
     return;
   }
@@ -337,7 +323,7 @@ export function stepHostileDuty(
     const travel = travelSpeed(state.actKind);
 
     if (state.activityId && (dist <= ARRIVE_R || state.timer <= 0)) {
-      const poi = posts().find((p) => p.id === state.activityId);
+      const poi = state.pois.find((p) => p.id === state.activityId);
       if (poi) {
         state.phase = 'act';
         state.timer = pickDuration(poi);

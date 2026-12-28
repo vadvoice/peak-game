@@ -44,6 +44,7 @@ export type ResolvedHostileProfile = {
   canBlock: boolean;
   guardDamageScale: number;
   guardBlockDot: number;
+  flankBearingDeg: number;
   maxHp: number;
   moveSpeed: number;
   windupMs: number;
@@ -70,6 +71,7 @@ export function resolveHostileProfile(
     canBlock: row.canBlock,
     guardDamageScale: row.guardDamageScale,
     guardBlockDot: row.guardBlockDot,
+    flankBearingDeg: row.flankBearingDeg,
     maxHp: base.maxHp * row.maxHpMult,
     moveSpeed: base.moveSpeed * row.moveSpeedMult,
     windupMs: row.meleeSteps[0]?.windupMs ?? base.windupMs,

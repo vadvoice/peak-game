@@ -1,4 +1,4 @@
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, type HitReaction } from '@peak/game-config';
 import { smashSamplePoint, type Damageable } from '../combat/melee';
 
 export type ChaosBudget = {
@@ -91,7 +91,15 @@ export function createChaosBudget(): ChaosBudget {
 }
 
 /** Blast overrides; omitted fields take the keg values. */
-export type BlastOverride = { radiusM?: number; damage?: number; impulse?: number };
+export type BlastOverride = {
+  radiusM?: number;
+  damage?: number;
+  impulse?: number;
+  /** Hero blows: a hit that drops a hero to the ground. */
+  knockdown?: boolean;
+  /** Hostile launch: lifts a hostile off the ground so it falls back down. */
+  reaction?: HitReaction;
+};
 
 /** Queue keg damage on every alive target in range; a keg that dies may call this again. */
 export function blast(
@@ -121,6 +129,8 @@ export function blast(
       dirZ: len > 1e-3 ? dz / len : 0,
       impulse: impulse * share,
       stagger: true,
+      knockdown: over.knockdown,
+      reaction: over.reaction,
     };
     budget.request(near.x, near.z, () => target.takeHit(hit), () => target.alive);
   }

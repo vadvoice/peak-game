@@ -89,6 +89,7 @@ import type { DevToolsSpec } from './devtools/spec';
 import { createActionBar } from './ui/actionBar';
 import { createSkillWheel } from './ui/skillWheel';
 import { createInteractWorldPrompt } from './ui/interactWorldPrompt';
+import { createThreatTooltips } from './ui/threatTooltip';
 import { createHeroAnimDebug } from './ui/heroAnimDebug';
 import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
@@ -383,6 +384,7 @@ async function boot(): Promise<void> {
     combatText,
   });
   const interactPrompt = createInteractWorldPrompt(app);
+  const threatTips = createThreatTooltips(app);
   const heroAnimDebug = createHeroAnimDebug(app);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
   const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
@@ -1241,6 +1243,7 @@ async function boot(): Promise<void> {
     );
 
     interactPrompt.layout(camera, renderer.domElement);
+    threatTips.update(camera, renderer.domElement, hostiles, t);
     if (heroAnimDebug.visible()) {
       const feetY =
         t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);

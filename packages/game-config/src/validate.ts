@@ -149,6 +149,7 @@ export function assertGameConfig(config: GameConfig): void {
     Number.isInteger(c) && c >= 0 && c <= 0xffffff;
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
+  if (!(player.awarenessRingM > 0)) fail('player.awarenessRingM must be > 0');
   if (!(player.sprintSpeed >= player.walkSpeed)) {
     fail('player.sprintSpeed must be >= walkSpeed');
   }
@@ -565,10 +566,10 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(enemy.chainFadeSec > 0 && enemy.chainFadeSec <= 0.2)) {
     fail('enemy.chainFadeSec must be in (0, 0.2]');
   }
-  if (!(enemy.aggroRadius > 0 && enemy.leashRadius > enemy.aggroRadius)) {
-    fail('enemy.leashRadius must exceed aggroRadius');
+  if (!(enemy.awarenessRingM > 0)) fail('enemy.awarenessRingM must be > 0');
+  if (!(enemy.threatTip.maxShown >= 1 && enemy.threatTip.headM >= 0)) {
+    fail('enemy.threatTip needs maxShown >= 1 and headM >= 0');
   }
-  if (!(enemy.alertRadius >= 0)) fail('enemy.alertRadius must be >= 0');
   if (!(enemy.attackRange > 0 && enemy.attackConeDot >= -1 && enemy.attackConeDot <= 1)) {
     fail('enemy attackRange/attackConeDot invalid');
   }
@@ -631,16 +632,20 @@ export function assertGameConfig(config: GameConfig): void {
   const hostileClips = new Set([
     'chop',
     'sliceH',
+    'sliceD',
+    'stab1h',
     'stab2h',
+    'slice2h',
     'chop2h',
+    'kick',
     'dualSlice',
     'dualChop',
     'dualStab',
   ]);
   const expectedSteps: Record<(typeof kinds)[number], number> = {
-    shieldGuard: 2,
-    twoHandBrute: 2,
-    lightRaider: 3,
+    shieldGuard: 3,
+    twoHandBrute: 3,
+    lightRaider: 4,
   };
   for (const kind of kinds) {
     const a = archetypes[kind];
@@ -1157,7 +1162,21 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(chaos.farM > 0 && chaos.maxDelaySec > 0 && chaos.maxDelaySec <= 2)) {
     fail('destructionPilot.chaos invalid');
   }
-  if (!(keg.radiusM > 0 && keg.damage > 0 && keg.impulse >= 0 && keg.fuseSec >= 0)) {
+  if (
+    !(
+      keg.radiusM > 0 &&
+      keg.damage > 0 &&
+      keg.impulse >= 0 &&
+      keg.fuseSec >= 0 &&
+      keg.burnSec > 0 &&
+      keg.lightHoldSec > 0 &&
+      keg.igniteReachM > 0 &&
+      keg.personDamage >= 0 &&
+      keg.personHitstunSec >= 0 &&
+      keg.personKnockback >= 0 &&
+      keg.personLaunchVy >= 0
+    )
+  ) {
     fail('destructionPilot.keg invalid');
   }
   // PropRock substeps at 1/120 s; omega past 40 loses accuracy there.
@@ -1785,7 +1804,6 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(visualRanged.killKick >= 0 && visualRanged.killKick <= 1)) fail('visualRanged.killKick must be in [0, 1]');
   if (!(visualRanged.arrowMarkScale > 0 && visualRanged.arrowMarkScale <= 2)) fail('visualRanged.arrowMarkScale must be in (0, 2]');
   if (!(visualHorde.maxLiveFx >= 1 && visualHorde.maxLiveFx <= 512)) fail('visualHorde.maxLiveFx must be in [1, 512]');
-  if (!(visualHorde.alertShareOfCap >= 0 && visualHorde.alertShareOfCap <= 1)) fail('visualHorde.alertShareOfCap must be in [0, 1]');
   if (!(visualHorde.fleckShareOfCap >= 0 && visualHorde.fleckShareOfCap <= 1)) fail('visualHorde.fleckShareOfCap must be in [0, 1]');
   if (!(visualHorde.deathPuffs >= 0 && visualHorde.deathPuffs <= 32)) fail('visualHorde.deathPuffs must be in [0, 32]');
   if (!(visualHorde.deathPuffSizeM > 0)) fail('visualHorde.deathPuffSizeM must be > 0');
@@ -1794,9 +1812,6 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(visualHorde.fleckSizeM > 0)) fail('visualHorde.fleckSizeM must be > 0');
   if (!(visualHorde.fleckLifeSec > 0)) fail('visualHorde.fleckLifeSec must be > 0');
   if (!(visualHorde.allyDownPuffs >= 0 && visualHorde.allyDownPuffs <= 16)) fail('visualHorde.allyDownPuffs must be in [0, 16]');
-  if (!(visualHorde.alertSizeM > 0)) fail('visualHorde.alertSizeM must be > 0');
-  if (!(visualHorde.alertHeightM >= 0)) fail('visualHorde.alertHeightM must be >= 0');
-  if (!(visualHorde.alertLifeSec > 0)) fail('visualHorde.alertLifeSec must be > 0');
   if (!(visualHorde.chargeStreakMax >= 0 && visualHorde.chargeStreakMax <= 32)) fail('visualHorde.chargeStreakMax must be in [0, 32]');
   if (!(visualHorde.chargeStreakLenM > 0)) fail('visualHorde.chargeStreakLenM must be > 0');
   if (!(visualHorde.chargeStreakWidthM > 0)) fail('visualHorde.chargeStreakWidthM must be > 0');

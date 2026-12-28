@@ -672,6 +672,7 @@ canvas {
   color: var(--ui-text);
   text-shadow: 0 var(--size-hairline) var(--size-stroke-heavy) rgba(0, 0, 0, 0.85);
   letter-spacing: 0.02em;
+  transition: transform 90ms ease-out;
 }
 
 /* While the hold outline shows, it stands in for the amber border. */
@@ -679,9 +680,10 @@ canvas {
   border-color: transparent;
 }
 
+/* Covers the border box: absolute children sit in the padding box, which the border would otherwise offset. */
 .interact-world-prompt-bar {
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--size-stroke));
   overflow: visible;
   pointer-events: none;
 }
@@ -703,10 +705,6 @@ canvas {
 .interact-world-prompt-bar-fill {
   stroke: #fff3d6;
   filter: drop-shadow(0 0 var(--size-stroke-heavy) var(--ui-accent-glow));
-}
-
-.interact-world-prompt-key {
-  transition: transform 90ms ease-out;
 }
 
 /* Hold: the key presses down while E is held. */
@@ -750,6 +748,46 @@ canvas {
   color: var(--ui-text);
   text-shadow: 0 var(--size-hairline) var(--size-stroke-heavy) rgba(0, 0, 0, 0.85);
   animation: none;
+}
+
+/* Hostile threat chip: yellow `!` on alarm; a red flash on its windup. Indicator only. */
+.threat-tip {
+  position: fixed;
+  z-index: 15;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-size: var(--font-lg);
+  font-weight: 700;
+  line-height: 1;
+  color: #ffd45a;
+  background: #2a2110;
+  border: var(--size-stroke) solid #ffd45a;
+  box-shadow: 0 0 var(--space-2h) rgba(255, 212, 90, 0.45);
+}
+
+.threat-tip[hidden] {
+  display: none;
+}
+
+.threat-tip.is-danger {
+  color: #ffe3df;
+  background: #3a0d0b;
+  border-color: #ff3b30;
+  box-shadow: 0 0 var(--space-3h) #ff3b30;
+  animation: threat-flash 0.12s steps(2, end) 3;
+}
+
+@keyframes threat-flash {
+  50% {
+    background: #ff3b30;
+    box-shadow: 0 0 var(--space-3h) #ff3b30;
+  }
 }
 
 .interact-world-prompt.is-pulse {

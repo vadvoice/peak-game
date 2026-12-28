@@ -121,6 +121,8 @@ export type WeaponSocketTune = {
 };
 
 export type PlayerConfig = {
+  /** Invisible awareness ring radius (m). */
+  awarenessRingM: number;
   walkSpeed: number;
   sprintSpeed: number;
   staminaMax: number;
@@ -356,6 +358,16 @@ export type CombatConfig = {
   mainCharacterIFramesMs: number;
   /** MainCharacter knockback start speed when hit (m/s, decays). */
   mainCharacterKnockback: number;
+  /** Knockdown: hop speed (m/s), slide multiplier on the blow's knockback, lie time after touchdown (s), get-up clip speed. */
+  heroKnockdown: {
+    launchVy: number;
+    slideMul: number;
+    fallGravityMul: number;
+    fallTimeScale: number;
+    lieSec: number;
+    getUpTimeScale: number;
+    maxFallSec: number;
+  };
 };
 
 export type DummyConfig = {
@@ -375,8 +387,12 @@ export type EnemyAttackClipConfig = {
 export type HostileAttackClipKey =
   | 'chop'
   | 'sliceH'
+  | 'sliceD'
+  | 'stab1h'
   | 'stab2h'
+  | 'slice2h'
   | 'chop2h'
+  | 'kick'
   | 'dualSlice'
   | 'dualChop'
   | 'dualStab';
@@ -392,6 +408,8 @@ export type HostileMeleeStep = {
   stepDistanceM: number;
   /** Multiplier on the archetype hit damage. String scales should sum near 1. */
   damageScale: number;
+  /** Finisher: a hit knocks the hero down. */
+  knockdown?: boolean;
   /** Clip time where windup ends (s), played from t=0. */
   clipStrikeAt: number;
   /** Clip time when plant/settle has read (s). */
@@ -413,12 +431,14 @@ export type EnemyConfig = {
   plantMs: number;
   /** Crossfade between string beats (s). */
   chainFadeSec: number;
-  /** Guard notices a party member inside this radius. */
-  aggroRadius: number;
-  /** A guard that aggros or is hit wakes neighbours inside this radius. */
-  alertRadius: number;
+  /** Invisible awareness ring radius; contact = this + the hero's ring (PlayerConfig.awarenessRingM). */
+  awarenessRingM: number;
+  /** World tooltip above a hostile: `headM` above the capsule top, at most `maxShown` at once. */
+  threatTip: { headM: number; maxShown: number };
   /** Max distance from home before giving up the chase. */
   leashRadius: number;
+  /** Once engaged (contact or a hit), a hostile keeps pursuing for lostSec after the hero leaves contact, out to contact + extraRadiusM. The leash widens by extraRadiusM while engaged. */
+  pursuit: { extraRadiusM: number; lostSec: number };
   /** A loud blast pulls peaceful hostiles inside radiusM toward it for up to sec, at speedMps. */
   noiseLure: { radiusM: number; sec: number; speedMps: number };
   attackRange: number;
@@ -435,6 +455,12 @@ export type EnemyConfig = {
   /** Attack tokens: simultaneous attackers allowed on the MainCharacter. */
   maxAttackersOnMainCharacter: number;
   maxAttackersOnAlly: number;
+  /** Extra attack tokens on a knocked-down hero (the pack piles on). */
+  knockdownAttackerBonus: number;
+  /** Strike reach multiplier on a knocked-down hero (open opportunity). */
+  knockdownReachMult: number;
+  /** Strike reach multiplier while the hero is in a combat move's recovery. */
+  openReachMult: number;
   /** Distance enemies without a token keep from their target. */
   ringRadius: number;
   /** Distance multiplier for the MainCharacter when picking a target (< 1 = preferred). */
@@ -580,7 +606,22 @@ export type DestructionPilotConfig = {
   /** Shared break queue (cap = collapseReleasesPerFrame). */
   chaos: { farM: number; maxDelaySec: number };
   /** Explosive barrel; `fuseSec` delays the damage so chains ripple. */
-  keg: { radiusM: number; damage: number; impulse: number; fuseSec: number };
+  keg: {
+    radiusM: number;
+    damage: number;
+    impulse: number;
+    fuseSec: number;
+    /** Lit fuse before the keg goes off (s). */
+    burnSec: number;
+    /** Hold E this long beside an intact keg to light it (s). */
+    lightHoldSec: number;
+    igniteReachM: number;
+    /** Blast damage, hitstun and launch for hero and hostiles, at the centre. */
+    personDamage: number;
+    personHitstunSec: number;
+    personKnockback: number;
+    personLaunchVy: number;
+  };
   furniture: { hp: number; planks: number; /** Max slide (m) of a solid piece on a full-strength push. */ shoveSlideM: number };
   /** Non-breaking hits: peak lean (rad), spring speed (rad/s), damping ratio 0–1, barrel shove (m). */
   rock: {
@@ -834,7 +875,7 @@ export type HostileDutyConfig = {
   postSpeed: number;
   /** Patrol / pace / skirmish leg speed (m/s). */
   patrolSpeed: number;
-  /** Face threat before chase after alert or neighbour wake. */
+  /** Face threat before chase after alert. */
   alertLingerSec: number;
   posts: readonly HostileDutyPoi[];
   /** Clockwise perimeter patrol ids; used when a spawn sets `followPatrolRoute`. */
@@ -849,6 +890,8 @@ export type HostileArchetypeConfig = {
   shield: boolean;
   /** Right-hand weapon loadout. */
   weaponKind: 'sword1h' | 'axe2h';
+  /** Preferred bearing from the target's facing when flanking without a token (deg; sign = side). */
+  flankBearingDeg: number;
   attackClip: HostileAttackClipKey;
   /** Ordered melee string. Runtime uses this instead of the single attackClip. */
   meleeSteps: readonly HostileMeleeStep[];
@@ -873,6 +916,10 @@ export type HostileSpawn = Vec2XZ & {
   homePostId?: string;
   /** Walk `enemy.duty.patrolRoute` in order instead of picking a random patrol POI. */
   followPatrolRoute?: boolean;
+  /** Duty POIs this guard uses; defaults to `enemy.duty.posts`. The lab's town sets its own. */
+  posts?: readonly HostileDutyPoi[];
+  /** Route order for `followPatrolRoute`; defaults to `enemy.duty.patrolRoute`. */
+  patrolRoute?: readonly string[];
 };
 
 /** Stage 2c gate skirmish layout (one objective on the hub→fort strip). */
@@ -1163,10 +1210,8 @@ export type VisualRangedConfig = {
 
 /** Hostile and ally feedback (apps/game feel/hordeFx.ts). Visual only: no combat rule reads these. */
 export type VisualHordeConfig = {
-  /** Shared cap on live horde puffs, blood flecks and alert markers. */
+  /** Shared cap on live horde puffs and blood flecks. */
   maxLiveFx: number;
-  /** Alert markers are skipped once live effects pass this share of the cap. */
-  alertShareOfCap: number;
   /** Blood flecks are skipped once live effects pass this share of the cap. */
   fleckShareOfCap: number;
   /** Dust puffs in the death ring around the feet. */
@@ -1179,10 +1224,6 @@ export type VisualHordeConfig = {
   fleckLifeSec: number;
   /** Soft dust puffs when an ally goes down. */
   allyDownPuffs: number;
-  /** Exclamation marker above a hostile that notices the party. */
-  alertSizeM: number;
-  alertHeightM: number;
-  alertLifeSec: number;
   /** Red ground streak in front of a lunging hostile. */
   chargeStreakMax: number;
   chargeStreakLenM: number;

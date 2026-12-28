@@ -9,17 +9,14 @@ import { softPuffTexture } from './softSprites';
 import { sampleWeaponBladeWorld, type WeaponBlade } from '../units/weapon';
 
 /**
- * Horde feedback: hostile death (dust ring and blood flecks), the alert marker when a hostile
- * notices the party, the red lunge streak, the steel strike arc on a hostile blade, and the ally
- * downed puff. Every effect is a slot in a
+ * Horde feedback: hostile death (dust ring and blood flecks), the red lunge streak, the steel
+ * strike arc on a hostile blade, and the ally downed puff. Every effect is a slot in a
  * fixed pool created at boot; nothing allocates per hit. One shared cap (`maxLiveFx`) decides
- * what gets skipped in a big fight: alert markers go first, then flecks, then the death ring.
+ * what gets skipped in a big fight: flecks go first, then the death ring.
  */
 export type HordeFx = {
   /** Hostile killed: `y` is the feet. `dirX/dirZ` is the blow direction (unit XZ). */
   death: (x: number, y: number, z: number, dirX: number, dirZ: number) => void;
-  /** Hostile went duty → alert (the party was noticed). `y` is the feet. */
-  alert: (x: number, y: number, z: number) => void;
   /** Ally went down (feet position). */
   allyDown: (x: number, y: number, z: number) => void;
   /** Call every frame while a hostile lunges (on = true), and once with on = false when it stops. */
@@ -35,12 +32,10 @@ export type HordeFx = {
 const DUST = new THREE.Color(0xb8a68a);
 const BLOOD_DARK = new THREE.Color(0x6e0c0c);
 const BLOOD_BRIGHT = new THREE.Color(0xa61b1b);
-const ALERT = new THREE.Color(0xffb84a);
 
 const PUFF_DRAG = 3;
 const FLECK_DRAG = 1.2;
 const FLECK_GRAVITY = 9;
-const MARK_DRAG = 4;
 
 // Scratch for the strike arcs: no allocation per frame.
 const _grip = new THREE.Vector3();
@@ -67,29 +62,6 @@ let current: HordeFx | null = null;
 /** The live horde FX, or null before bootstrap / after dispose. Call sites use `?.`. */
 export function currentHordeFx(): HordeFx | null {
   return current;
-}
-
-/** White "!" with a dark outline, drawn once. The pool tints it. */
-function alertTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d')!;
-  // Outline pass first (wider), then the white glyph on top.
-  const glyph = (stroke: boolean): void => {
-    ctx.fillStyle = stroke ? 'rgba(40,12,0,0.9)' : '#ffffff';
-    const w = stroke ? 14 : 8;
-    const top = stroke ? 6 : 10;
-    ctx.fillRect(32 - w / 2, top, w, stroke ? 40 : 36);
-    ctx.beginPath();
-    ctx.arc(32, 52, stroke ? 7 : 5, 0, Math.PI * 2);
-    ctx.fill();
-  };
-  glyph(true);
-  glyph(false);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
 }
 
 /** Red streak: transparent at the back (v=1), strongest at the front (v=0), soft at the sides. */
@@ -136,15 +108,9 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
     transparent: true,
     depthWrite: false,
   });
-  const markMat = new THREE.MeshBasicMaterial({
-    map: alertTexture(),
-    transparent: true,
-    depthWrite: false,
-  });
   const puffs = createParticlePool(quad, puffMat, cap, true);
   const flecks = createParticlePool(quad, fleckMat, cap, true);
-  const marks = createParticlePool(quad, markMat, cap, true);
-  for (const p of [puffs, flecks, marks]) {
+  for (const p of [puffs, flecks]) {
     p.mesh.renderOrder = 2;
     scene.add(p.mesh);
   }
@@ -217,7 +183,7 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
     s.mesh.visible = false;
   };
 
-  const total = (): number => puffs.live() + flecks.live() + marks.live();
+  const total = (): number => puffs.live() + flecks.live();
 
   const api: HordeFx = {
     death(x, y, z, dirX, dirZ) {
@@ -262,22 +228,6 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
         p.life = cfg.fleckLifeSec * (0.8 + Math.random() * 0.4);
         p.color.copy(Math.random() < 0.5 ? BLOOD_DARK : BLOOD_BRIGHT);
       }
-    },
-    alert(x, y, z) {
-      if (off || total() >= cap * cfg.alertShareOfCap) return;
-      const p = marks.take();
-      p.x = x;
-      p.y = y + cfg.alertHeightM;
-      p.z = z;
-      p.vx = 0;
-      p.vy = 0.5;
-      p.vz = 0;
-      p.spin = 0;
-      p.spinRate = 0;
-      p.size = cfg.alertSizeM;
-      p.age = 0;
-      p.life = cfg.alertLifeSec;
-      p.color.copy(ALERT);
     },
     allyDown(x, y, z) {
       if (off || total() >= cap) return;
@@ -361,7 +311,6 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
       }
       puffs.update(dt, PUFF_DRAG, 0, facing);
       flecks.update(dt, FLECK_DRAG, FLECK_GRAVITY, facing);
-      marks.update(dt, MARK_DRAG, 0, facing);
       // The streak sweeps out from the hostile, then holds full length while the lunge lasts.
       for (let i = 0; i < streaks.length; i++) {
         if (!streakUsed[i]) continue;
@@ -374,14 +323,13 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
     clear() {
       puffs.clear();
       flecks.clear();
-      marks.clear();
       for (const m of streaks) m.visible = false;
       streakUsed.fill(false);
       streakOwner.clear();
       for (const s of strikes) hideStrike(s);
     },
     dispose() {
-      for (const p of [puffs, flecks, marks]) {
+      for (const p of [puffs, flecks]) {
         scene.remove(p.mesh);
         p.mesh.dispose();
       }
@@ -399,8 +347,6 @@ export function createHordeFx(scene: THREE.Scene): HordeFx {
       // The soft puff texture is shared with other effects; only our own canvases are freed.
       puffMat.dispose();
       fleckMat.dispose();
-      markMat.map?.dispose();
-      markMat.dispose();
       streakMat.map?.dispose();
       streakMat.dispose();
       if (current === api) current = null;

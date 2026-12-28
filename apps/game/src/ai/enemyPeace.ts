@@ -2,7 +2,7 @@ import { CONFIG, type HostileDutyKind } from '@peak/game-config';
 import type { CharacterAnimator } from '../units/characterAnimator';
 import type { ResolvedHostileProfile } from '../units/hostileArchetype';
 import { beginHostileAlert, stepHostileAlert } from './hostileAlert';
-import type { AttackTokens, EnemyBrainState, PartyTarget } from './enemyBrain';
+import { awarenessContactM, type AttackTokens, type EnemyBrainState, type PartyTarget } from './enemyBrain';
 import {
   fortDutyBook,
   resumeHostileDutyHome,
@@ -30,7 +30,7 @@ export type EnemyPeaceDeps = {
   emitHostileAlert?: () => void;
 };
 
-function partyInRadius(
+export function partyInRadius(
   x: number,
   z: number,
   party: readonly PartyTarget[],
@@ -104,8 +104,10 @@ export function tickEnemyLeashReturn(deps: EnemyPeaceDeps): void {
  */
 export function tickEnemyPeace(deps: EnemyPeaceDeps): boolean {
   const cfg = CONFIG.enemy;
-  const aggro = partyInRadius(deps.x, deps.z, deps.party, cfg.aggroRadius);
+  const aggro = partyInRadius(deps.x, deps.z, deps.party, awarenessContactM());
   if (aggro) deps.brain.lure = null;
+  // Still engaged after the hero stepped out of the ring: keep the chase, do not drop to duty at the boundary.
+  if (!aggro && deps.brain.engagedSec > 0) return false;
 
   if (!aggro) {
     const lure = deps.brain.lure;
@@ -215,16 +217,5 @@ export function lureHostiles(
     const p = e.position();
     if (Math.hypot(p.x - x, p.z - z) > radiusM) continue;
     e.brain.lure = { x, z, timer: sec };
-  }
-}
-
-/** Neighbour wake — alert before chase. */
-export function wakeHostileToAlert(brain: EnemyBrainState): void {
-  if (
-    brain.phase === 'duty' ||
-    brain.phase === 'alert'
-  ) {
-    brain.phase = 'alert';
-    brain.timer = beginHostileAlert();
   }
 }

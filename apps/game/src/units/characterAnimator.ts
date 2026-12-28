@@ -446,9 +446,10 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     sneaking: find(movementAdv.animations, 'Sneaking'),
     crouching: find(movementAdv.animations, 'Crouching'),
     crawling: find(movementAdv.animations, 'Crawling'),
-    lieDown: find(simulation.animations, 'Lie_Down'),
+    // Lie clips stay in place: the hips' horizontal drift is removed, the controller owns position.
+    lieDown: stripHorizontalTranslation(find(simulation.animations, 'Lie_Down'), 'hips'),
     lieIdle: find(simulation.animations, 'Lie_Idle'),
-    lieStandUp: find(simulation.animations, 'Lie_StandUp'),
+    lieStandUp: stripHorizontalTranslation(find(simulation.animations, 'Lie_StandUp'), 'hips'),
     block: find(melee.animations, 'Melee_Block'),
     blocking: find(melee.animations, 'Melee_Blocking'),
     blockAttack: find(melee.animations, 'Melee_Block_Attack'),

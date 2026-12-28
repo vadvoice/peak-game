@@ -24,6 +24,8 @@ export type CombatEvent =
       side?: SaberComboSide;
       role?: CombatRoleTag;
       hostileArchetype?: HostileArchetype;
+      /** Finisher swing: heavier whoosh. */
+      heavy?: boolean;
     }
   /** Main-hero sword strike started (soft foliage part). */
   | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
@@ -159,6 +161,10 @@ export type CombatEvent =
     }
   | { kind: 'heal'; amount: number; x: number; y: number; z: number }
   | { kind: 'mainCharacterDown' }
+  /** Hero knocked down by a finisher blow. */
+  | { kind: 'mainCharacterKnockdown'; x: number; y: number; z: number }
+  /** Hero back on their feet after a knockdown. */
+  | { kind: 'mainCharacterGetUp' }
   | {
       kind: 'propBreak';
       source: CombatSource;
