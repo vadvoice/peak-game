@@ -30,6 +30,8 @@ export type FollowCamera = {
   setOverlookWeight: (weight: number) => void;
   /** 0 = hero framing, 1 = revenge giant framing (CONFIG.camera.revenge). Additive like overlook; zoom and orbit stay live. */
   setRevengeWeight: (weight: number) => void;
+  /** Exhausted: a slow vertical breath on the framing (CONFIG.player.staminaBreath*), eased in and out. */
+  setBreathing: (on: boolean) => void;
   update: (
     dt: number,
     input: InputActions,
@@ -96,6 +98,9 @@ export function createFollowCamera(
   const kickX = new Spring1D(0, kickOmega);
   const kickZ = new Spring1D(0, kickOmega);
   let trauma = 0;
+  let breathOn = false;
+  let breathK = 0;
+  let breathT = 0;
   let traumaDirX = 0;
   let traumaDirZ = 1;
   const reduced =
@@ -110,6 +115,10 @@ export function createFollowCamera(
       traumaDirX = dirX / len;
       traumaDirZ = dirZ / len;
     }
+  };
+
+  const setBreathing = (on: boolean): void => {
+    breathOn = on && !reduced;
   };
 
   const kick = (dirX: number, dirZ: number, meters: number): void => {
@@ -276,6 +285,14 @@ export function createFollowCamera(
     camera.position.copy(currentPos);
     camera.position.x += kickX.update(Math.min(dt, 1 / 30));
     camera.position.z += kickZ.update(Math.min(dt, 1 / 30));
+    breathK += ((breathOn ? 1 : 0) - breathK) * (1 - Math.exp(-3 * dt));
+    breathT += dt;
+    if (breathK > 1e-3) {
+      camera.position.y +=
+        Math.sin(breathT * Math.PI * 2 * CONFIG.player.staminaBreathHz) *
+        CONFIG.player.staminaBreathM *
+        breathK;
+    }
     camera.lookAt(lookAt);
   };
 
@@ -289,6 +306,7 @@ export function createFollowCamera(
     punchFov,
     setOverlookWeight,
     setRevengeWeight,
+    setBreathing,
     update,
   };
 }

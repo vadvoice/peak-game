@@ -29,6 +29,10 @@ export type CombatEvent =
   | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
   /** Hard landing (camera trauma). */
   | { kind: 'land'; impactSpeed?: number }
+  /** Hero stamina hit 0 (breath sound, trauma). x/y/z is the head. */
+  | { kind: 'staminaExhausted'; x: number; y: number; z: number }
+  /** Hero stamina climbed back past the recover mark (second wind). x/y/z is the head. */
+  | { kind: 'staminaRecovered'; x: number; y: number; z: number }
   /** Alternating gait plant. */
   | { kind: 'footstep'; foot: 'L' | 'R'; speedRatio: number }
   /** Reverse pivot snap. */

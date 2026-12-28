@@ -70,7 +70,7 @@ export interface HitReaction {
 export type HitWeight = 'light' | 'medium' | 'heavy';
 
 /** Floating number style: plain, boosted, resisted, healing. */
-export type CombatTextType = 'normal' | 'weak' | 'resist' | 'heal';
+export type CombatTextType = 'normal' | 'weak' | 'resist' | 'heal' | 'stamina';
 
 /** Moments that throw a ring of dust off the ground. */
 export type GroundForce =
@@ -351,6 +351,8 @@ export const COMBAT_TUNING = {
   /** Hostile blow before archetype and per-beat scales. */
   enemyDamage: 12,
   heroHitstunSec: 0.18,
+  /** Sprinting into a wall: the hero rebounds, hops and staggers. `blockedRatio` = moved / intended step. */
+  sprintBump: { blockedRatio: 0.35, bounceSpeed: 6, hopSpeed: 3.4, stunSec: 0.32, cooldownSec: 0.9 },
   heroInvulnMs: 350,
   heroKnockback: 5,
   /** Stagger from blows that carry no `HitReaction` (keg blasts). */
@@ -506,6 +508,7 @@ export const COMBAT_TUNING = {
       weak: { color: '#FFD84D', scale: 1.3 },
       resist: { color: '#9AA0A6', scale: 0.85 },
       heal: { color: '#5CE65C', scale: 1 },
+      stamina: { color: '#FF9A3D', scale: 1.15 },
     } satisfies Record<CombatTextType, { color: string; scale: number }>,
   },
   hud: {

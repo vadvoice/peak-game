@@ -19,6 +19,7 @@ import {
   playHurt,
   playMiss,
   playPropBreak,
+  playStaminaExhale,
   playSwingWhoosh,
   playWindupCue,
 } from '../audio/sfx';
@@ -68,6 +69,9 @@ export type CombatFeedback = {
 };
 
 const FOOT_SFX_COOLDOWN_SEC = 0.28;
+/** Sprint: the same swamp step, fired at the faster stride cadence. */
+const FOOT_SFX_SPRINT_COOLDOWN_SEC = 0.12;
+const SPRINT_STEP_RATIO = (CONFIG.player.walkSpeed * 1.02) / CONFIG.player.sprintSpeed;
 /** Dust farther than this from the hero is an ally's step. */
 const FOOT_SFX_RADIUS_M = 0.45;
 
@@ -85,6 +89,8 @@ function traumaFromAmp(amp: number): number {
 export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
   const { hero, juice, combatJuice, follow, dust, hpHud } = deps;
   let footCooldown = 0;
+  /** Speed ratio of the hero's latest stride (set by the footstep event, read by footDust). */
+  let lastStrideRatio = 0;
   /** Crowd rule: one camera kick per rendered frame, however many bodies the swing hits. */
   let kickedThisFrame = false;
 
@@ -217,6 +223,8 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
       footCooldown = Math.max(0, footCooldown - dt);
       deps.hitSparks?.update(dt);
       kickedThisFrame = false;
+      hpHud.setStamina(hero.stamina.value / CONFIG.player.staminaMax, hero.stamina.exhausted);
+      follow.setBreathing(hero.stamina.exhausted);
     },
     handle(ev) {
       switch (ev.kind) {
@@ -311,6 +319,14 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
           follow.addTrauma(CONFIG.juice.traumaLand, 0, 1);
           playLandCue(ev.impactSpeed ?? 0);
           break;
+        case 'staminaExhausted':
+          playStaminaExhale();
+          follow.addTrauma(CONFIG.player.staminaExhaustTrauma);
+          break;
+        case 'staminaRecovered':
+          hpHud.pulseStamina();
+          follow.addTrauma(CONFIG.player.staminaRecoverTrauma);
+          break;
         case 'jump':
           playJumpCue(ev.isDoubleJump);
           break;
@@ -323,6 +339,9 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         case 'dashEnd':
           playDashSkid();
           break;
+        case 'footstep':
+          lastStrideRatio = ev.speedRatio;
+          break;
         case 'footDust': {
           dust.emit(ev.x, ev.y, ev.z, ev.count);
           const p = hero.position();
@@ -330,7 +349,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
             footCooldown <= 0 &&
             Math.hypot(ev.x - p.x, ev.z - p.z) < FOOT_SFX_RADIUS_M
           ) {
-            footCooldown = FOOT_SFX_COOLDOWN_SEC;
+            footCooldown = lastStrideRatio > SPRINT_STEP_RATIO ? FOOT_SFX_SPRINT_COOLDOWN_SEC : FOOT_SFX_COOLDOWN_SEC;
             playFootSwamp(ev.seat ?? 0);
           }
           break;

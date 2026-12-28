@@ -6,6 +6,8 @@ export type CombatTextSpawn = {
   position: { x: number; y: number; z: number };
   amount: number;
   type: CombatTextType;
+  /** Word shown instead of the number (e.g. EXHAUSTED); `amount` is ignored then. */
+  label?: string;
 };
 
 type Slot = {
@@ -79,8 +81,8 @@ export class CombatTextSystem {
     window.addEventListener('resize', this.onResize);
   }
 
-  spawn({ position, amount, type }: CombatTextSpawn): void {
-    if (!(amount > 0)) return;
+  spawn({ position, amount, type, label }: CombatTextSpawn): void {
+    if (label === undefined && !(amount > 0)) return;
     const cfg = COMBAT_TUNING.text;
     // A free slot, else the oldest number on screen.
     let slot = this.slots[0]!;
@@ -102,7 +104,7 @@ export class CombatTextSystem {
     this.side = -this.side;
     slot.jitterX = this.side * (0.5 + Math.random() * 0.5) * cfg.jitterPx;
     slot.scale = style.scale;
-    slot.el.textContent = String(Math.max(1, Math.round(amount)));
+    slot.el.textContent = label ?? String(Math.max(1, Math.round(amount)));
     slot.el.style.color = style.color;
   }
 
