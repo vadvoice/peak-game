@@ -35,8 +35,11 @@ function sfxOf(archetype: HostileArchetype): HostileArchetypeSfx {
   return HOSTILE_SFX[archetype];
 }
 
-export function playHostileSwingWhoosh(archetype: HostileArchetype): void {
-  play(sfxOf(archetype).whoosh, `hostile-whoosh-${archetype}`);
+/** A finisher (`heavy`) is the same whoosh pool, heavier and lower. */
+export function playHostileSwingWhoosh(archetype: HostileArchetype, heavy = false): void {
+  const pool = sfxOf(archetype).whoosh;
+  if (heavy) play({ ...pool, gain: pool.gain * 1.6, rate: pool.rate * 0.8 }, `hostile-heavy-${archetype}`);
+  else play(pool, `hostile-whoosh-${archetype}`);
 }
 
 /** Some swings shout a battle cry on top of the whoosh (chance per swing, not every one). */

@@ -73,6 +73,9 @@ export function preloadSfx(): void {
     ['sfx_prop_break_01', '/audio/sfx/sfx_prop_break_01.mp3'],
     ['sfx_prop_break_02', '/audio/sfx/sfx_prop_break_02.mp3'],
     ['sfx_keg_blast_01', '/audio/sfx/sfx_keg_blast_01.mp3'],
+    ['sfx_keg_blast_02', '/audio/sfx/sfx_keg_blast_02.mp3'],
+    ['sfx_keg_tick_tock_01', '/audio/sfx/sfx_keg_tick_tock_01.mp3'],
+    ['vo_hero_clear_area_01', '/audio/sfx/vo_hero_clear_area_01.mp3'],
     ['sfx_tree_shake_01', '/audio/sfx/sfx_tree_shake_01.mp3'],
     ['sfx_tree_shake_02', '/audio/sfx/sfx_tree_shake_02.mp3'],
     ['sfx_bow_draw_01', '/audio/sfx/sfx_bow_draw_01.mp3'],
@@ -282,9 +285,19 @@ export function playPropBreak(): void {
   });
 }
 
-/** Explosive keg blast: synthesised boom, barrel clatter, shock layer and wood debris (bake in scripts/bake-audio-from-refs.sh). */
+/** Explosive keg blast: two from-scratch takes (scripts/gen-sfx-mirli.py keg), picked at random so repeats do not sound the same. */
 export function playKegBlast(): void {
-  playFromPool(['sfx_keg_blast_01'], { gain: 1, playbackRate: pitch() });
+  playFromPool(['sfx_keg_blast_01', 'sfx_keg_blast_02'], { gain: 1, playbackRate: pitch() });
+}
+
+/** A lit keg: a comedic tick-tock countdown for the burn (the burn is 3 s, the clip is 3 s). */
+export function playKegTickTock(): void {
+  playFromPool(['sfx_keg_tick_tock_01'], { gain: 0.5, playbackRate: pitch() }, 'keg-tick-tock');
+}
+
+/** A lit keg: the hero calls "Clear the area." */
+export function playHeroClearAreaLine(): void {
+  playFromPool(['vo_hero_clear_area_01'], { gain: 0.9, bus: 'voice' }, 'hero-clear-area');
 }
 
 /** Oak takes a blow and shakes but does not fall: wood strike with leaves rustling, no-repeat pool. */

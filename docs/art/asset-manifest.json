@@ -3856,97 +3856,139 @@
     "role": "greybox-prop",
     "source": {
       "kind": "procedural",
-      "name": "Lab cannon ball pile and gun post (Three.js primitives, canvas wicker texture)",
+      "name": "Lab cannon ball pile (Three.js primitives)",
       "url": "",
       "author": "Peak Game"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Destruction-lab ball pile, carried ball and gun post (wattle gabions, keg, bucket, rammer): primitives built in code in cannonModel.ts and gunPost.ts. No model file."
+    "notes": "Destruction-lab ball pile and carried ball: primitives built in code in cannonModel.ts. No model file. The gun post is not here: it is built from the Kenney Castle, Quaternius and Kenney Nature rows (gunPost.ts)."
   },
   {
     "id": "shipped-sfx-cannon_boom_01",
     "path": "apps/game/public/audio/sfx/cannon_boom_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Freesound #741173 (Big Explosion, qubodup) + Synthesised sub and crack (ffmpeg) + Kenney Impact Sounds: impactPlate_heavy_000",
-      "url": "https://freesound.org/s/741173/",
-      "author": "Freesound CC0 (public domain); qubodup; Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Cannon shot: gunpowder blast with a white-noise crack, a sub boom, a Freesound explosion body (#741173) and an iron plate ring. Played via playCannonEvent at near full speed."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers."
   },
   {
     "id": "shipped-sfx-cannon_boom_02",
     "path": "apps/game/public/audio/sfx/cannon_boom_02.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Freesound #741173 (Big Explosion, qubodup) + Synthesised sub and crack (ffmpeg) + Kenney Impact Sounds: impactPlate_heavy_001",
-      "url": "https://freesound.org/s/741173/",
-      "author": "Freesound CC0 (public domain); qubodup; Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Cannon shot, second variant: same gunpowder blast on a lower sub and the second plate ring."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers."
   },
   {
     "id": "shipped-sfx-cannon_load_thud_01",
     "path": "apps/game/public/audio/sfx/cannon_load_thud_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact Sounds: impactSoft_heavy_001 + Kenney RPG Audio: clothBelt2",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Cannon load: heavy shot set down under a belt rub, redone. Played on the cannon loaded event."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers."
   },
   {
     "id": "shipped-sfx-cannon_ram_01",
     "path": "apps/game/public/audio/sfx/cannon_ram_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact Sounds: impactPlate_heavy_002 + Kenney RPG Audio: clothBelt",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Cannon ram, redone: plate knock with a short cloth drag. Played on the cannon ram event via cannonAudio RAM pool."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers."
   },
   {
     "id": "shipped-sfx-cannon_pickup_clack_01",
     "path": "apps/game/public/audio/sfx/cannon_pickup_clack_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactWood_light_000.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Ball pickup clack; putBack uses it at x0.8. Source file: impactWood_light_000.ogg."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers."
   },
   {
     "id": "shipped-sfx-cannon_impact_thud_01",
     "path": "apps/game/public/audio/sfx/cannon_impact_thud_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactWood_heavy_000.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Ball impact on break. Source file: impactWood_heavy_000.ogg."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers."
+  },
+  {
+    "id": "shipped-sfx-cannon_detent_01",
+    "path": "apps/game/public/audio/sfx/cannon_detent_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers. Aim ratchet click (was a synth noise burst)."
+  },
+  {
+    "id": "shipped-sfx-cannon_fuse_hiss_01",
+    "path": "apps/game/public/audio/sfx/cannon_fuse_hiss_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers. Fuse hiss (was a synth noise burst)."
+  },
+  {
+    "id": "shipped-sfx-cannon_wheel_roll_01",
+    "path": "apps/game/public/audio/sfx/cannon_wheel_roll_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers. Wheel rumble (was a synth noise burst)."
   },
   {
     "id": "procedural-contact-blob-radial",
@@ -4079,42 +4121,42 @@
     "path": "apps/game/public/audio/sfx/hit/hit_blunt_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactPunch_heavy_000.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-audio-from-refs.sh."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Melee hit layer (audio/hitSfx.ts). Generated locally by scripts/gen-sfx-mirli.py (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney clip."
   },
   {
     "id": "shipped-sfx-hit-blunt-02",
     "path": "apps/game/public/audio/sfx/hit/hit_blunt_02.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactPunch_medium_001.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-audio-from-refs.sh."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Melee hit layer (audio/hitSfx.ts). Generated locally by scripts/gen-sfx-mirli.py (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney clip."
   },
   {
     "id": "shipped-sfx-hit-blunt-03",
     "path": "apps/game/public/audio/sfx/hit/hit_blunt_03.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactPunch_heavy_002.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-audio-from-refs.sh."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Melee hit layer (audio/hitSfx.ts). Generated locally by scripts/gen-sfx-mirli.py (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney clip."
   },
   {
     "id": "shipped-sfx-hit-blade-flesh-01",
@@ -4135,14 +4177,14 @@
     "path": "apps/game/public/audio/sfx/hit/hit_blade_flesh_02.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactSoft_medium_002.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Hit layer (audio/hitSfx.ts); baked by scripts/bake-audio-from-refs.sh."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Melee hit layer (audio/hitSfx.ts). Generated locally by scripts/gen-sfx-mirli.py (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney clip."
   },
   {
     "id": "shipped-sfx-hit-blade-armor-01",
@@ -4191,42 +4233,42 @@
     "path": "apps/game/public/audio/sfx/hit/hit_wood_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactWood_heavy_001.ogg + impactPlank_medium_000.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Two layers pitched down ~3 semitones (scripts/bake-audio-from-refs.sh bake_layer_deep). Wood/wall hit layer, gain 0.8 (AudioConfig HIT_SURFACES)."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Melee hit layer (audio/hitSfx.ts). Generated locally by scripts/gen-sfx-mirli.py (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney clip."
   },
   {
     "id": "shipped-sfx-hit-wood-02",
     "path": "apps/game/public/audio/sfx/hit/hit_wood_02.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactWood_heavy_002.ogg + impactPlank_medium_002.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Two layers pitched down ~3 semitones (bake_layer_deep). Wood/wall hit layer."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Melee hit layer (audio/hitSfx.ts). Generated locally by scripts/gen-sfx-mirli.py (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney clip."
   },
   {
     "id": "shipped-sfx-hit-wood-03",
     "path": "apps/game/public/audio/sfx/hit/hit_wood_03.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactWood_heavy_004.ogg + impactPlank_medium_003.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Two layers pitched down ~3 semitones (bake_layer_deep). Wood/wall hit layer."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Melee hit layer (audio/hitSfx.ts). Generated locally by scripts/gen-sfx-mirli.py (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney clip."
   },
   {
     "id": "shipped-sfx-fauna-forest-alert-01",
@@ -4527,28 +4569,70 @@
     "path": "apps/game/public/audio/sfx/sfx_keg_blast_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Synthesised (ffmpeg sine sweep + pink noise) + Kenney Impact Sounds: impactWood_heavy_000 + Freesound #520145 (Wooden-Barrel One-Hit 6, cwmcnutt) + Freesound #855896 (Blow Up Sound, qubodup)",
-      "url": "https://freesound.org/s/520145/",
-      "author": "cwmcnutt, qubodup (Freesound CC0); Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (keg set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Explosive keg blast: low boom, wooden barrel clatter 90 ms later, blast shock layer and wood debris; compressed for more weight. Played via playKegBlast() at gain 1."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Explosive keg blast, from scratch (no Kenney or synth layers). Generated locally by scripts/gen-sfx-mirli.py keg (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Picked at random with _02 in playKegBlast (sfx.ts)."
   },
   {
-    "id": "shipped-sfx-flip_01",
-    "path": "apps/game/public/audio/sfx/sfx_cannon_carry_01.mp3",
+    "id": "shipped-sfx-keg-blast-02",
+    "path": "apps/game/public/audio/sfx/sfx_keg_blast_02.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney RPG Audio: metalPot3 + clothBelt2",
-      "url": "https://freesound.org",
-      "author": "qubodup (Freesound CC0); Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (keg set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Explosive keg blast, from scratch (no Kenney or synth layers). Generated locally by scripts/gen-sfx-mirli.py keg (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Picked at random with _02 in playKegBlast (sfx.ts)."
+  },
+  {
+    "id": "shipped-sfx-keg_tick_tock_01",
+    "path": "apps/game/public/audio/sfx/sfx_keg_tick_tock_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "procedural",
+      "name": "ffmpeg aevalsrc: two sine clicks per second (1800 Hz tick, 1100 Hz tock), exponential decay, 3 s; normalised to -3 dBFS peak. Expression is in this entry's notes; no external service.",
+      "url": "https://ffmpeg.org/",
+      "author": "Project (ffmpeg synthesis, 2026-12-28)"
+    },
+    "license": "Project-authored synthesis; no third-party material",
     "ai_generated": false,
-    "notes": "Cannonball pickup: iron clang under a cloth belt rub. Played on the cannon pickup event via cannonAudio CARRY pool."
+    "notes": "Lit-keg burn countdown (playKegTickTock in sfx.ts). Expression: 0.55*sin(2*PI*1800*mod(t,1))*exp(-90*mod(t,1))*lt(mod(t,1),0.06) + 0.42*sin(2*PI*1100*mod(t+0.5,1))*exp(-90*mod(t+0.5,1))*lt(mod(t+0.5,1),0.06), 44.1 kHz mono."
+  },
+  {
+    "id": "shipped-sfx-vo_hero_clear_area_01",
+    "path": "apps/game/public/audio/sfx/vo_hero_clear_area_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "ElevenLabs text-to-speech, premade voice Adam (pNInz6obpgDQGcFmaJgB), model eleven_multilingual_v2, text 'Clear the area.', generated 2026-12-28",
+      "url": "https://elevenlabs.io/docs/api-reference/text-to-speech",
+      "author": "ElevenLabs (voice and model)"
+    },
+    "license": "ElevenLabs free tier, not commercial: move to a paid plan before this enters a shipped build (see docs/art/audio-world-strategy.md 4.3)",
+    "ai_generated": true,
+    "notes": "Hero line on keg ignition, every time (playHeroClearAreaLine in sfx.ts). Silence trimmed at -30 dB, peak -1.5 dBFS. Premade voice used; not auditioned by ear in the game yet."
+  },
+  {
+    "id": "shipped-sfx-cannon_carry_01",
+    "path": "apps/game/public/audio/sfx/cannon_carry_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3.0 SFX (audio.cpp GGUF) via local Mirli server, prompt in apps/game/scripts/gen-sfx-mirli.py (cannon set)",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Cannon, from scratch. Generated locally by scripts/gen-sfx-mirli.py cannon (3 takes, longest kept), trimmed at -30 dB, -3 dBFS peak. Replaces the Kenney or Freesound layers."
   },
   {
     "id": "shipped-sfx-flip_01",

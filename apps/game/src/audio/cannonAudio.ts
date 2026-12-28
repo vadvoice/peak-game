@@ -1,6 +1,7 @@
 /**
- * Cannon one-shots: sampled cues from /audio/sfx/cannon_*.mp3 (CC0, Kenney), plus WebAudio
- * noise for the fuse hiss and wheel rumble. Reuses the sfx pool helpers; no per-frame allocation.
+ * Cannon one-shots: sampled cues from /audio/sfx/cannon_*.mp3 (generated from scratch, see
+ * scripts/gen-sfx-mirli.py cannon). WebAudio noise is only left for the gunpowder tail in the burst.
+ * Reuses the sfx pool helpers; no per-frame allocation.
  */
 
 import type { CannonEvent } from '../lab/destruction/cannonContract';
@@ -15,6 +16,9 @@ const RAM: string[] = ['cannon_ram_01'];
 const CLACK: string[] = ['cannon_pickup_clack_01'];
 const CARRY: string[] = ['cannon_carry_01'];
 const IMPACT: string[] = ['cannon_impact_thud_01'];
+const DETENT: string[] = ['cannon_detent_01'];
+const FUSE: string[] = ['cannon_fuse_hiss_01'];
+const ROLL: string[] = ['cannon_wheel_roll_01'];
 
 /** Wheel retrigger distance (m). Presentation-only tuning, not a gameplay value. */
 const ROLL_STEP_M = 0.5;
@@ -32,8 +36,11 @@ export function preloadCannonAudio(): void {
     ['cannon_load_thud_01', '/audio/sfx/cannon_load_thud_01.mp3'],
     ['cannon_ram_01', '/audio/sfx/cannon_ram_01.mp3'],
     ['cannon_pickup_clack_01', '/audio/sfx/cannon_pickup_clack_01.mp3'],
-    ['cannon_carry_01', '/audio/sfx/sfx_cannon_carry_01.mp3'],
+    ['cannon_carry_01', '/audio/sfx/cannon_carry_01.mp3'],
     ['cannon_impact_thud_01', '/audio/sfx/cannon_impact_thud_01.mp3'],
+    ['cannon_detent_01', '/audio/sfx/cannon_detent_01.mp3'],
+    ['cannon_fuse_hiss_01', '/audio/sfx/cannon_fuse_hiss_01.mp3'],
+    ['cannon_wheel_roll_01', '/audio/sfx/cannon_wheel_roll_01.mp3'],
   ]);
 }
 
@@ -92,19 +99,18 @@ export function playCannonEvent(ev: CannonEvent): void {
       playFromPool(RAM, { gain: 0.4, playbackRate: pitch() }, 'cannon-ram');
       return;
     case 'fuseLit':
-      // Hiss: high-passed noise, fades out over the burn.
-      noiseBurst('highpass', 4000, 0.9, 0.1, 0.05);
+      playFromPool(FUSE, { gain: 0.35, playbackRate: pitch() }, 'cannon-fuse');
       return;
     case 'fire':
-      // Gunpowder blast (bake in scripts/bake-audio-from-refs.sh); near full speed so the tail stays short.
+      // Gunpowder blast (generated in scripts/gen-sfx-mirli.py cannon); near full speed so the tail stays short.
       playFromPool(BOOM, { gain: 0.75, playbackRate: pitch() * 0.9 }, 'cannon-boom');
       return;
     case 'roll':
       rollAccumM += ev.distM;
       if (rollAccumM < ROLL_STEP_M) return;
       rollAccumM = 0;
-      // Wheel rumble: low-passed noise, retriggered per ROLL_STEP_M of travel.
-      noiseBurst('lowpass', 220, 0.22, 0.25, 0.03);
+      // Wheel rumble sample, retriggered per ROLL_STEP_M of travel.
+      playFromPool(ROLL, { gain: 0.3, playbackRate: pitch() }, 'cannon-roll');
       return;
     case 'pierce':
       // Short wood crack: the thud sample pitched up and quiet.
@@ -117,8 +123,8 @@ export function playCannonEvent(ev: CannonEvent): void {
       noiseBurst('lowpass', 300, 1.1, 0.35, 0.01);
       return;
     case 'detent':
-      // 3 ms click from white noise.
-      noiseBurst('highpass', 3500, 0.003, 0.25, 0.0005);
+      // Aim ratchet click.
+      playFromPool(DETENT, { gain: 0.3, playbackRate: pitch() }, 'cannon-detent');
       return;
   }
 }

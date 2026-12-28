@@ -151,7 +151,7 @@ const WHOOSH_LIGHT = ['whoosh_a', 'whoosh_c'] as const;
 const WHOOSH_HEAVY = ['whoosh_b'] as const;
 
 /** Share of enemy swings that also shout a battle cry. */
-export const HOSTILE_CRY_CHANCE = 0.35;
+export const HOSTILE_CRY_CHANCE = 0.12;
 
 export const HOSTILE_SFX = {
   shieldGuard: {
