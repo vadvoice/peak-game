@@ -136,8 +136,8 @@ export type CameraConfig = {
   dashLookLeadM: number;
   /** How fast dash camera lead decays after burst (ms). */
   dashLeadDecayMs: number;
-  /** Framing while the berserk giant is up (metres). */
-  berserk: { distance: number; height: number; lookAtHeight: number };
+  /** Framing while the revenge giant is up (metres). */
+  revenge: { distance: number; height: number; lookAtHeight: number };
 };
 
 export type PhysicsConfig = {
@@ -389,6 +389,8 @@ export type EnemyConfig = {
   alertRadius: number;
   /** Max distance from home before giving up the chase. */
   leashRadius: number;
+  /** A loud blast pulls peaceful hostiles inside radiusM toward it for up to sec, at speedMps. */
+  noiseLure: { radiusM: number; sec: number; speedMps: number };
   attackRange: number;
   attackConeDot: number;
   attackDamage: number;
@@ -1166,8 +1168,8 @@ export type VisualHordeConfig = {
   strikeArcColor: number;
 };
 
-/** Berserk presentation (apps/game feel/berserk*.ts). Visual only: no berserk rule reads these. */
-export type VisualBerserkConfig = {
+/** Revenge presentation (apps/game feel/revenge*.ts). Visual only: no revenge rule reads these. */
+export type VisualRevengeConfig = {
   /** Camera framing weight ease rate (1/s). */
   cameraEaseHz: number;
   /** Summon ritual: light column over the sigil (height m, radius m, peak opacity). Rises over the charge. */
@@ -1191,7 +1193,7 @@ export type VisualBerserkConfig = {
   smearSec: number;
   smearLiftM: number;
   smearPool: number;
-  /** Wind burst at the slam (feel/berserkWind.ts): charge radius (m), burst life (s), shell peak opacity, ribbon and spark counts, bloom pulse. */
+  /** Wind burst at the slam (feel/revengeWind.ts): charge radius (m), burst life (s), shell peak opacity, ribbon and spark counts, bloom pulse. */
   windChargeRadiusM: number;
   windBurstSec: number;
   windShellOpacity: number;
@@ -2041,7 +2043,7 @@ export type GameConfig = {
   visualMove: VisualMoveConfig;
   visualRanged: VisualRangedConfig;
   visualHorde: VisualHordeConfig;
-  visualBerserk: VisualBerserkConfig;
+  visualRevenge: VisualRevengeConfig;
   party: PartyConfig;
   orders: OrdersConfig;
   visualSquad: VisualSquadConfig;

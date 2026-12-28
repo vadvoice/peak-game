@@ -84,8 +84,8 @@ export const CONFIG = {
     collisionPadding: 0.4,
     dashLookLeadM: 1.1,
     dashLeadDecayMs: 150,
-    /** Framing while the berserk giant is up (blended in over the transformation, out on return). */
-    berserk: { distance: 16, height: 9, lookAtHeight: 2.4 },
+    /** Framing while the revenge giant is up (blended in over the transformation, out on return). */
+    revenge: { distance: 16, height: 9, lookAtHeight: 2.4 },
   },
   net: {
     /** Heroes per co-op room. */
@@ -514,6 +514,7 @@ export const CONFIG = {
     aggroRadius: 9,
     alertRadius: 7,
     leashRadius: 16,
+    noiseLure: { radiusM: 12, sec: 4, speedMps: 2.4 },
     attackRange: 1.5,
     attackConeDot: 0.3,
     attackDamage: COMBAT_TUNING.enemyDamage,
@@ -1236,7 +1237,7 @@ export const CONFIG = {
     /** Red blade trail, tied to the weapon: the enemy's swing identifier. Additive. */
     strikeArcColor: 0xff3324,
   },
-  visualBerserk: {
+  visualRevenge: {
     ritualColumnHeightM: 3.4,
     ritualColumnRadiusM: 0.55,
     ritualColumnOpacity: 0.5,
@@ -1246,7 +1247,7 @@ export const CONFIG = {
     haloOpacity: 0.4,
     haloPulseHz: 1.2,
     strikeKick: 0.5,
-    /** Camera framing weight ease rate (1/s) toward the berserk framing and back. */
+    /** Camera framing weight ease rate (1/s) toward the revenge framing and back. */
     cameraEaseHz: 2.5,
     smearSpanRad: 2.1,
     smearSweepRad: 1.4,

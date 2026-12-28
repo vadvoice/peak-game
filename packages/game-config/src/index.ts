@@ -7,6 +7,7 @@ assertComboMoves();
 
 export { CONFIG, partyHireableMax } from './config';
 export { COMBAT_TUNING, COMBO_MOVES } from './CombatConfig';
+export { OVERWORLD_TUNING } from './OverworldConfig';
 export { SKILL_WHEEL_TUNING } from './SkillWheelConfig';
 export type { SkillWheelId } from './SkillWheelConfig';
 export type {
@@ -30,10 +31,15 @@ export {
   HIT_SURFACES,
   HOSTILE_ALERT,
   HOSTILE_BLOCK,
+  HOSTILE_CRY_CHANCE,
   HOSTILE_SFX,
   DUST_SFX_GAIN,
   FLIP_MOVES,
   FLIP_SFX_GAIN,
+  JUMP_SFX,
+  MAP_SFX,
+  WINDUP_MOVE_SFX,
+  WINDUP_SFX_GAIN,
   LAND_SFX,
   MOVE_SFX,
   MOVE_SFX_GAIN,
