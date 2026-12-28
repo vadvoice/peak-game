@@ -9,7 +9,7 @@ export type PlanePoint = { x: number; z: number };
 /** Map centre (lon, lat) → world origin. */
 export const MAP_ORIGIN: LonLat = [31.5, 48.1];
 /** World units per degree of latitude. Longitude is scaled by cos(lat). */
-export const MAP_SCALE = 2.2;
+export const MAP_SCALE = 5.2;
 
 /** Main body: Carpathians clockwise to the Black Sea coast and Danube. */
 const MAIN_BODY: LonLat[] = [

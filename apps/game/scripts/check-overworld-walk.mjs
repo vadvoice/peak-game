@@ -98,7 +98,9 @@ async function main() {
     const lviv = await evalJs("window.__overworld.signal('lviv')");
     if (!lviv) throw new Error('lviv signal not found');
     await evalJs(`window.__overworld.place(${lviv.x + 1.2}, ${lviv.z})`);
-    await waitFor("!document.querySelector('.ow-prompt').hidden", 5000, 'the answer prompt');
+    await waitFor("!document.getElementById('interact-world-prompt').hidden", 5000, 'the E tooltip');
+    await keyHold('KeyE', 120);
+    await waitFor("!document.querySelector('.ow-dialog').hidden", 5000, 'the mission dialog');
     await keyHold('KeyE', 120);
     // Mid-dive frame, so the memory dive can be seen.
     await sleep(900);

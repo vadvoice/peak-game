@@ -5,6 +5,15 @@ import { NOISE_GLSL } from './shaders';
 
 type Uniforms = Record<string, THREE.IUniform>;
 
+/** World-space vertex shader: passes the world position to the fragment stage. */
+const WORLD_VERT = /* glsl */ `
+  varying vec3 vW;
+  void main() {
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vW = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+
 /** Shape in XY from plane points; rotating -90° about X maps shape y to world -z, so we feed -z. */
 function ringShape(pts: readonly PlanePoint[]): THREE.Shape {
   const shape = new THREE.Shape();
@@ -110,7 +119,7 @@ function surroundingLands(ink: THREE.Texture): THREE.Mesh {
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uRadius: { value: r }, uInk: { value: ink } },
+    uniforms: { uRadius: { value: r }, uInk: { value: ink }, uTime: { value: 0 } },
     vertexShader: /* glsl */ `
       varying vec3 vW;
       void main() {
@@ -121,14 +130,15 @@ function surroundingLands(ink: THREE.Texture): THREE.Mesh {
     fragmentShader: /* glsl */ `
       ${NOISE_GLSL}
       uniform float uRadius;
+      uniform float uTime;
       uniform sampler2D uInk;
       varying vec3 vW;
       void main() {
-        // Diagonal engraved hatching, broken up by noise so it reads as steppe, not a grid.
-        float n = fbm(vW.xz * 0.35);
-        float h = abs(fract((vW.x + vW.z) * 1.6 + n * 2.0) - 0.5);
-        float line = smoothstep(0.42, 0.5, h);
-        vec3 col = mix(vec3(0.15, 0.16, 0.21), vec3(0.34, 0.37, 0.46), line * (0.35 + 0.65 * n));
+        // Random black terrain in shades, with a slow ink churn drifting through it.
+        float n = fbm(vW.xz * 0.3 + vec2(uTime * 0.05, -uTime * 0.03));
+        float veins = fbm(vW.xz * 0.9 - vec2(uTime * 0.09, uTime * 0.07));
+        vec3 col = mix(vec3(0.0, 0.0, 0.01), vec3(0.18, 0.18, 0.21), n * n);
+        col += vec3(0.06) * smoothstep(0.55, 0.8, veins);
         // Ink stains around the border, painted in createInkTexture.
         vec2 iuv = vec2((vW.x + uRadius) / (2.0 * uRadius), (uRadius - vW.z) / (2.0 * uRadius));
         float ink = texture2D(uInk, iuv).a;
@@ -140,6 +150,95 @@ function surroundingLands(ink: THREE.Texture): THREE.Mesh {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = 0;
   return mesh;
+}
+
+/**
+ * Inkblot land around Greater Ukraine: a mask of its outline, spread outward by stacked strokes,
+ * then warped by drifting noise so the edge churns like wet ink on paper.
+ */
+function inkLands(): { mesh: THREE.Mesh; uniforms: Uniforms } {
+  const pad = 16;
+  const all = GREATER_UKRAINE.flatMap((ring) => projectRing(ring));
+  const minX = Math.min(...all.map((p) => p.x)) - pad;
+  const maxX = Math.max(...all.map((p) => p.x)) + pad;
+  const minZ = Math.min(...all.map((p) => p.z)) - pad;
+  const maxZ = Math.max(...all.map((p) => p.z)) + pad;
+  const sx = maxX - minX;
+  const sz = maxZ - minZ;
+
+  const W = 512;
+  const H = Math.round((W * sz) / sx);
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, W, H);
+  const toPx = (p: PlanePoint): [number, number] => [((p.x - minX) / sx) * W, ((p.z - minZ) / sz) * H];
+  const traced = (ring: readonly PlanePoint[]): void => {
+    g.beginPath();
+    ring.forEach((p, i) => {
+      const [x, y] = toPx(p);
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    });
+    g.closePath();
+  };
+  // Stacked strokes of growing width: alpha builds up near the border and falls away outward.
+  for (const ring of GREATER_UKRAINE) {
+    const pts = projectRing(ring);
+    for (let k = 0; k < 8; k++) {
+      g.strokeStyle = 'rgba(255,255,255,0.16)';
+      g.lineWidth = 4 + k * 7;
+      traced(pts);
+      g.stroke();
+    }
+    g.fillStyle = '#fff';
+    traced(pts);
+    g.fill();
+  }
+  const mask = new THREE.CanvasTexture(c);
+  mask.flipY = false;
+
+  const uniforms: Uniforms = {
+    uTime: { value: 0 },
+    uMask: { value: mask },
+    uMin: { value: new THREE.Vector2(minX, minZ) },
+    uSize: { value: new THREE.Vector2(sx, sz) },
+  };
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms,
+    vertexShader: WORLD_VERT,
+    fragmentShader: /* glsl */ `
+      ${NOISE_GLSL}
+      uniform float uTime;
+      uniform sampler2D uMask;
+      uniform vec2 uMin;
+      uniform vec2 uSize;
+      varying vec3 vW;
+      void main() {
+        vec2 p = vW.xz;
+        float m = texture2D(uMask, (p - uMin) / uSize).r;
+        // Domain warp: the edge swells, pinches and slides, always moving.
+        vec2 q = p * 0.34 + vec2(uTime * 0.25, -uTime * 0.2);
+        float w = fbm(q + fbm(q * 1.7 + uTime * 0.3) * 1.8) * 2.0 - 1.0;
+        float field = m + w * 0.6;
+        // Dense ink body with a crisp edge, grain inside it, and a fibrous bleed where it soaks into paper.
+        float grain = vnoise(p * 4.0);
+        float body = smoothstep(0.2, 0.23, field);
+        float fibre = vnoise(p * vec2(9.0, 3.0) + uTime * 0.4);
+        float bleed = smoothstep(0.08, 0.2, field) * (1.0 - body) * (0.4 + 0.6 * fibre);
+        vec3 ink = vec3(0.0, 0.0, 0.01) + grain * 0.025;
+        vec3 soak = vec3(0.12, 0.12, 0.16);
+        vec3 col = mix(soak, ink, body / max(body + bleed, 0.001));
+        gl_FragColor = vec4(col, clamp(body + bleed * 0.8, 0.0, 1.0));
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2), mat);
+  mesh.position.set((minX + maxX) / 2, 0.025, (minZ + maxZ) / 2);
+  return { mesh, uniforms };
 }
 
 export type MapHandle = {
@@ -155,7 +254,9 @@ export function createMap(): MapHandle {
   const group = new THREE.Group();
   const timeUniforms: Uniforms[] = [];
 
-  group.add(surroundingLands(createInkTexture()));
+  const surround = surroundingLands(createInkTexture());
+  timeUniforms.push((surround.material as THREE.ShaderMaterial).uniforms);
+  group.add(surround);
 
   // Black Sea: slow dotted swell, deeper than the land.
   const seaMat = new THREE.ShaderMaterial({
@@ -212,6 +313,11 @@ export function createMap(): MapHandle {
   for (const ring of GREATER_UKRAINE) {
     group.add(flatShape(projectRing(ring), 0.03, landMat));
   }
+
+  // Inkblot land hugging Ukraine's border, drawn above the realms and below the Ukrainian fill.
+  const ink = inkLands();
+  timeUniforms.push(ink.uniforms);
+  group.add(ink.mesh);
 
   // Border: a bright thin core and a wide faint halo, both additive, colour cycling along length.
   const borderMat = (alpha: number): THREE.ShaderMaterial => {

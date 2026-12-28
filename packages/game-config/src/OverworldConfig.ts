@@ -6,9 +6,9 @@
 export const OVERWORLD_TUNING = {
   map: {
     /** The hero may roam this far from the map origin; beyond it lies the dark matter. */
-    worldRadius: 40,
+    worldRadius: 94,
     /** Radius of the textured surrounding-lands disc. */
-    surroundRadius: 46,
+    surroundRadius: 108,
   },
   hero: {
     /** Standing height of the hero model on the map. */

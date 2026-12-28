@@ -11,6 +11,7 @@ import { playAnswerChime, playFrontClash, playMapStep, preloadMapSfx, frontClash
 import { resumeAudio } from '../audio/context';
 import { createRipples } from './ripples';
 import { createDarkMatter, createMotes, createStarfield } from './sky';
+import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
 
 const app = document.getElementById('app')!;
 preloadMapSfx();
@@ -23,13 +24,21 @@ hud.innerHTML = `
     <p class="ow-count" aria-live="polite"></p>
     <p class="ow-fronts" aria-live="polite"></p>
   </header>
-  <p class="ow-prompt" role="status" aria-live="polite" hidden></p>
-  <p class="ow-help">WASD move · Shift ride · drag orbit · wheel zoom · E answer a signal</p>
+  <section class="ow-dialog" role="dialog" aria-modal="true" aria-labelledby="ow-dialog-title" hidden>
+    <h2 id="ow-dialog-title" class="ow-dialog-title"></h2>
+    <p class="ow-dialog-call"></p>
+    <p class="ow-dialog-status"></p>
+    <p class="ow-dialog-keys">E start · Esc close</p>
+  </section>
+  <p class="ow-help">WASD move · Shift ride · drag orbit · wheel zoom · E open a signal</p>
   <p class="ow-loading">Raising the map…</p>
   <div class="ow-dive" aria-hidden="true"><p class="ow-dive-text"></p></div>
 `;
 app.appendChild(hud);
-const promptEl = hud.querySelector<HTMLElement>('.ow-prompt')!;
+const dialogEl = hud.querySelector<HTMLElement>('.ow-dialog')!;
+const dialogTitle = hud.querySelector<HTMLElement>('.ow-dialog-title')!;
+const dialogCall = hud.querySelector<HTMLElement>('.ow-dialog-call')!;
+const dialogStatus = hud.querySelector<HTMLElement>('.ow-dialog-status')!;
 const countEl = hud.querySelector<HTMLElement>('.ow-count')!;
 const frontsEl = hud.querySelector<HTMLElement>('.ow-fronts')!;
 const loadingEl = hud.querySelector<HTMLElement>('.ow-loading')!;
@@ -79,6 +88,8 @@ for (const b of beacons.handles) {
 }
 const ripples = createRipples();
 scene.add(ripples.mesh);
+/** Same E chip as the strip's interact prompt, floating above the nearest signal. */
+const prompt = createInteractWorldPrompt(app);
 
 const updatePixelRatio = (): void => {
   const pr = renderer.getPixelRatio();
@@ -113,7 +124,12 @@ const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown
 window.addEventListener('keydown', (e) => {
   resumeAudio();
   if (MOVE_KEYS.has(e.code) || e.code === 'Space') e.preventDefault();
-  if (e.code === 'KeyE' && nearest) answer(nearest.signal.id);
+  if (dialogId) {
+    if (e.code === 'Escape') closeDialog();
+    else if (e.code === 'KeyE' && !e.repeat) answer(dialogId);
+  } else if (e.code === 'KeyE' && !e.repeat && nearest) {
+    openDialog(nearest.signal.id);
+  }
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -150,8 +166,26 @@ const heroVel = new THREE.Vector3();
 let heroYaw = 0;
 let stride = 0;
 let footSide = 1;
-let nearest: { signal: BeaconHandle['signal']; distance: number } | null = null;
+type Nearest = { signal: BeaconHandle['signal']; distance: number; at: THREE.Vector3 };
+let nearest: Nearest | null = null;
 let leaving = false;
+/** Mission dialog: the signal id it shows, or null when closed. Freezes movement while open. */
+let dialogId: string | null = null;
+
+function openDialog(id: string): void {
+  const s = DISTRESS_SIGNALS.find((d) => d.id === id);
+  if (!s) return;
+  dialogId = id;
+  dialogTitle.textContent = s.name;
+  dialogCall.textContent = `${s.call}${s.hot ? ' The hardest fight on this front.' : ''}`;
+  dialogStatus.textContent = liberated.has(id) ? 'Already free. Ride back into the battle.' : 'Not yet answered.';
+  dialogEl.hidden = false;
+}
+
+function closeDialog(): void {
+  dialogId = null;
+  dialogEl.hidden = true;
+}
 
 /** Dive into a signal: the camera drops into its beacon, memory ink rises, then the battle loads. */
 const dive = { active: false, t0: 0, dur: 0, id: '', name: '', rings: 0 };
@@ -161,6 +195,7 @@ const diveFrom = new THREE.Vector3();
 function answer(id: string): void {
   if (leaving) return;
   leaving = true;
+  closeDialog();
   playAnswerChime();
   const handle = beacons.handles.find((h) => h.signal.id === id);
   const signal = DISTRESS_SIGNALS.find((s) => s.id === id);
@@ -209,12 +244,12 @@ function updateDive(t: number): boolean {
   return true;
 }
 
-function nearestSignal(): { signal: BeaconHandle['signal']; distance: number } | null {
-  let best: { signal: BeaconHandle['signal']; distance: number } | null = null;
+function nearestSignal(): Nearest | null {
+  let best: Nearest | null = null;
   for (const b of beacons.handles) {
     const d = Math.hypot(b.position.x - heroPos.x, b.position.z - heroPos.z);
     if (d <= OVERWORLD_TUNING.answerRange && (!best || d < best.distance)) {
-      best = { signal: b.signal, distance: d };
+      best = { signal: b.signal, distance: d, at: b.position };
     }
   }
   return best;
@@ -234,7 +269,8 @@ function updateHeroMotion(dt: number): void {
   if (keys.has('KeyS') || keys.has('ArrowDown')) { ix -= fx; iz -= fz; }
   if (keys.has('KeyD') || keys.has('ArrowRight')) { ix += rx; iz += rz; }
   if (keys.has('KeyA') || keys.has('ArrowLeft')) { ix -= rx; iz -= rz; }
-  const len = Math.hypot(ix, iz);
+  // The mission dialog holds the hero still.
+  const len = dialogId ? 0 : Math.hypot(ix, iz);
   const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
   const speed = len > 0 ? (sprint ? sprintSpeed : walkSpeed) : 0;
   if (len > 0) {
@@ -293,9 +329,16 @@ function wrapAngle(a: number): number {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 
+/** Dev only: straight-down view for checking map shapes. */
+let topDown = false;
 function updateCamera(): void {
   const { height } = OVERWORLD_TUNING.camera;
   const target = new THREE.Vector3(heroPos.x, 1.2, heroPos.z);
+  if (topDown) {
+    camera.position.set(heroPos.x, 260, heroPos.z + 0.001);
+    camera.lookAt(heroPos.x, 0, heroPos.z);
+    return;
+  }
   camera.position.set(
     target.x + Math.sin(yaw) * dist,
     target.y + height,
@@ -304,18 +347,11 @@ function updateCamera(): void {
   camera.lookAt(target);
 }
 
+/** Tooltip chip over the nearest signal; hidden while the dialog is open or a dive runs. */
 function updatePrompt(): void {
   nearest = nearestSignal();
-  if (nearest) {
-    const s = nearest.signal;
-    const liberatedNow = liberated.has(s.id);
-    promptEl.hidden = false;
-    promptEl.textContent = liberatedNow
-      ? `${s.name}: already free. Press E to ride back into the battle.`
-      : `${s.name}. ${s.call}${s.hot ? ' The hardest fight on this front.' : ''} Press E to answer.`;
-  } else {
-    promptEl.hidden = true;
-  }
+  if (nearest && !dialogId && !leaving) prompt.setAnchor(nearest.at.x, 2.4, nearest.at.z);
+  else prompt.clearAnchor();
 }
 
 /** Sky and sun drift between aurora tints; the lantern light follows the nearest beacon. */
@@ -363,6 +399,7 @@ const tick = (timestamp?: number): void => {
   motes.update(t);
   map.update(t);
   beacons.update(t);
+  prompt.layout(camera, renderer.domElement);
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 };
@@ -381,6 +418,9 @@ if (import.meta.env.DEV) {
   (window as unknown as { __overworld: unknown }).__overworld = {
     hero: () => ({ x: heroPos.x, z: heroPos.z }),
     place: (x: number, z: number) => heroPos.set(x, 0, z),
+    top: (on: boolean) => {
+      topDown = on;
+    },
     signal: (id: string) => {
       const b = beacons.handles.find((h) => h.signal.id === id);
       return b ? { x: b.position.x, z: b.position.z } : null;

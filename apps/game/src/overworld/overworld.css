@@ -48,22 +48,43 @@ body {
 .ow-count {
   color: var(--ui-accent);
 }
-.ow-prompt {
+/* Mission dialog: opened by E on a signal, closed by Esc; E inside starts the mission. */
+.ow-dialog {
   position: absolute;
   left: 50%;
-  bottom: 18%;
-  transform: translateX(-50%);
-  margin: 0;
-  max-width: min(560px, 90vw);
-  padding: var(--space-2) var(--space-4);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, 90vw);
+  padding: var(--space-4);
   text-align: center;
-  font-size: var(--font-md);
-  background: rgba(8, 10, 22, 0.7);
+  background: rgba(8, 10, 22, 0.86);
   border: 1px solid var(--ui-primary-deep);
   border-radius: var(--space-1h);
 }
-.ow-prompt[hidden] {
+.ow-dialog[hidden] {
   display: none;
+}
+.ow-dialog-title {
+  margin: 0;
+  font-family: 'Monomakh', 'Arsenal SC', serif;
+  font-weight: 400;
+  font-size: 1.8rem;
+  color: var(--ui-primary);
+}
+.ow-dialog-call,
+.ow-dialog-status {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-md);
+}
+.ow-dialog-status {
+  color: var(--ui-accent);
+}
+.ow-dialog-keys {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-sm);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.8;
 }
 .ow-help {
   position: absolute;
