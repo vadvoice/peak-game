@@ -205,6 +205,7 @@ export class CoopRoom extends Room {
       records: this.state.breakables,
       makeRecord: () => new Breakable(),
       poseOf: (sessionId) => this.state.players.get(sessionId),
+      onBroken: (id) => this.hostiles.dropNav(id),
     });
     this.onMessage(COOP_BREAK_MESSAGE, (client, message) => {
       const reason = this.breakables.hit(client.sessionId, message);

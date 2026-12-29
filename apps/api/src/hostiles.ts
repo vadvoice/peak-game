@@ -65,8 +65,11 @@ export function hostileProfileFor(archetype: string): HostileProfile {
   };
 }
 
+/** A nav box; `id` names the shared breakable whose break drops it (see `dropNav`). */
+export type TaggedNavBox = NavBox & { id?: string };
+
 /** Axis-aligned box of a scale-table collider placed at (x, z) with heading `rotY`; the rotated footprint's AABB. */
-function halfBox(id: string, x: number, z: number, out: NavBox[], rotY = 0): void {
+function halfBox(id: string, x: number, z: number, out: TaggedNavBox[], rotY = 0, tag?: string): void {
   const e = SCALE_TABLE.colliders[id];
   if (!e?.halfExtents) throw new Error(`hostiles: no box for ${id}`);
   const [hx, , hz] = e.halfExtents;
@@ -77,7 +80,7 @@ function halfBox(id: string, x: number, z: number, out: NavBox[], rotY = 0): voi
   const cz = z - px * s + pz * c;
   const ex = Math.abs(hx * c) + Math.abs(hz * s);
   const ez = Math.abs(hx * s) + Math.abs(hz * c);
-  out.push({ minX: cx - ex, maxX: cx + ex, minZ: cz - ez, maxZ: cz + ez });
+  out.push({ id: tag, minX: cx - ex, maxX: cx + ex, minZ: cz - ez, maxZ: cz + ez });
 }
 
 /** Measured lab colliders (town, walls, cannon): `scripts/gen-lab-nav.mjs` writes it from the browser's collider code. */
@@ -103,12 +106,14 @@ function yawedAabb(b: LabNavBox, out: NavBox[]): void {
  * footprint's AABB. Ground is y = 0. Town, walls and cannon come from `lab-nav.json` (the destruction layout only).
  * shortcut: houses and towers still use the reference mesh box; measure them into lab-nav.json when their nav matters.
  */
-export function labNavBoxes(scene: LabSceneConfig = LAB_SCENES.destruction): NavBox[] {
-  const out: NavBox[] = [];
+export function labNavBoxes(scene: LabSceneConfig = LAB_SCENES.destruction): TaggedNavBox[] {
+  const out: TaggedNavBox[] = [];
   const oakR = SCALE_TABLE.colliders[OAK_COLLIDER]?.capsuleRadius ?? 0;
-  for (const o of scene.oaks) out.push({ minX: o.x - oakR, maxX: o.x + oakR, minZ: o.z - oakR, maxZ: o.z + oakR });
-  for (const p of [...scene.barrels, ...(scene.kegs ?? [])]) halfBox(BARREL_COLLIDER, p.x, p.z, out);
-  for (const p of scene.shatterProps) halfBox(SHATTER_COLLIDER[p.kind]!, p.x, p.z, out, p.rotY ?? 0);
+  // Tags match the shared breakable ids (`breakableId` in @peak/sim). Kegs and cannon are not shared, so they stay untagged.
+  scene.oaks.forEach((o, i) => out.push({ id: `oak:${i}`, minX: o.x - oakR, maxX: o.x + oakR, minZ: o.z - oakR, maxZ: o.z + oakR }));
+  scene.barrels.forEach((p, i) => halfBox(BARREL_COLLIDER, p.x, p.z, out, 0, `barrel:${i}`));
+  for (const p of scene.kegs ?? []) halfBox(BARREL_COLLIDER, p.x, p.z, out);
+  scene.shatterProps.forEach((p, i) => halfBox(SHATTER_COLLIDER[p.kind]!, p.x, p.z, out, p.rotY ?? 0, `shatter:${i}`));
   for (const p of scene.houses) halfBox('prop-house', p.x, p.z, out);
   for (const p of scene.towers) halfBox('prop-destruction-watchtower-section', p.x, p.z, out);
   if (scene === LAB_SCENES.destruction) {
@@ -213,6 +218,8 @@ export type HostileService = {
   strike(hostileId: string, damage: number, dirX: number, dirZ: number, attacker: SimHero, nowMs: number): void;
   /** Back to the spawn layout: full HP, idle, no tokens or knock state. Wired to the room's shared reset message. */
   reset(): void;
+  /** A shared breakable broke: its nav boxes stop blocking hostiles. `reset()` puts them back. */
+  dropNav(id: string): void;
   /** True while a heavy hostile blow keeps this hero down (the solo knockedDown state). */
   isKnockedDown(heroId: string, nowMs: number): boolean;
 };
@@ -242,7 +249,9 @@ export function createHostileService(opts: {
   allies?: AllyLink;
 }): HostileService {
   const spawns = opts.spawns ?? LAB_SCENES.destruction.hostiles;
-  const nav = opts.nav ?? labNavBoxes();
+  // Copied so dropNav can splice it; the world holds this same array by reference.
+  const nav: TaggedNavBox[] = [...(opts.nav ?? labNavBoxes())];
+  const dropped = new Map<string, TaggedNavBox[]>();
   const bodyAt = (i: number, nowMs: number): HostileBody => {
     const s = spawns[i]!;
     return makeHostileBody({
@@ -377,7 +386,17 @@ export function createHostileService(opts: {
     isKnockedDown(heroId, nowMs) {
       return (knockUntil.get(heroId) ?? 0) > nowMs;
     },
+    dropNav(id) {
+      if (dropped.has(id)) return;
+      const gone: TaggedNavBox[] = [];
+      for (let i = nav.length - 1; i >= 0; i--) {
+        if (nav[i]!.id === id) gone.push(...nav.splice(i, 1));
+      }
+      if (gone.length > 0) dropped.set(id, gone);
+    },
     reset() {
+      for (const boxes of dropped.values()) nav.push(...boxes);
+      dropped.clear();
       for (let i = 0; i < bodies.length; i++) bodies[i] = bodyAt(i, nowLast);
       world.tokens.clear();
       knockUntil.clear();
