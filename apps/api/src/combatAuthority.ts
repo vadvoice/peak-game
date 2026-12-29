@@ -247,7 +247,7 @@ export function createCombatAuthority(
       }
     },
 
-    damageHero(heroId, amount, sourceId, nowMs) {
+    damageHero(heroId, amount, _sourceId, nowMs) {
       const hero = players.get(heroId);
       if (!hero?.ready || hero.downed || !(amount > 0)) return false;
       hero.hp = Math.max(0, hero.hp - amount);
