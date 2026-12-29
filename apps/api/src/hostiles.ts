@@ -1,5 +1,5 @@
-import { CONFIG, SCALE_TABLE, type HostileSpawn } from '@peak/game-config';
-import type { CoopHostile, CoopPlayer } from '@peak/contracts';
+import { COMBAT_TUNING, COMBO_MOVES, CONFIG, SCALE_TABLE, type ComboMove, type ComboMoveId, type HostileSpawn } from '@peak/game-config';
+import { COOP_ACTIONS, type CoopHostile, type CoopPlayer } from '@peak/contracts';
 import {
   BARREL_COLLIDER,
   OAK_COLLIDER,
@@ -8,6 +8,8 @@ import {
   createHostileWorld,
   makeHostileBody,
   hostileTakeHit,
+  knockSlide,
+  smoothstep,
   stepHostileWorld,
   type DutyPoi,
   type DutyState,
@@ -42,9 +44,11 @@ export function hostileProfileFor(archetype: string): HostileProfile {
     beats: row.meleeSteps.map((step) => ({
       windows: { windupMs: step.windupMs, activeMs: step.activeMs, recoverMs: step.recoverMs },
       damage: base.attackDamage * row.attackDamageMult * step.damageScale,
+      knockdown: (step as { knockdown?: boolean }).knockdown === true,
     })),
     stringRestSec: base.stringRestSec,
     staggerSec: base.staggerMs / 1000,
+    impulseDampPerSec: COMBAT_TUNING.impulseDampPerSec,
     flankBearingRad: (row.flankBearingDeg * Math.PI) / 180,
     awarenessM,
     pursuitM: awarenessM + base.pursuit.extraRadiusM,
@@ -142,6 +146,57 @@ function dutyFor(s: HostileSpawn): DutyState {
   });
 }
 
+/** Wall ms from a move's start to its strike end and to its end, on the client's move clock. */
+const moveClockCache = new Map<string, { strikeEndMs: number; endMs: number }>();
+const CLOCK_STEP_SEC = 1 / 120;
+
+/**
+ * Mirrors comboTimeScale (apps/game/src/player/CombatAnimator.ts) and advanceMove (net/remoteAction.ts),
+ * which import three.js and cannot load here. shortcut: a copy of the client's move curve, so a change there must be made here too; upgrade by moving the curve into game-config.
+ */
+function comboTimeScale(move: ComboMove, u: number): number {
+  const { windup, strike, recovery } = move.timeScale;
+  if (u < move.anticipationEnd) {
+    return windup * (1 + (COMBAT_TUNING.windupHang - 1) * smoothstep(u / move.anticipationEnd, 0, 1));
+  }
+  if (u < move.strikeEnd) return strike;
+  const contact = COMBAT_TUNING.contactScale;
+  return contact + (recovery - contact) * smoothstep((u - move.strikeEnd) / (1 - move.strikeEnd), 0, 1);
+}
+
+function moveClock(id: ComboMoveId): { strikeEndMs: number; endMs: number } {
+  const cached = moveClockCache.get(id);
+  if (cached) return cached;
+  const move = COMBO_MOVES[id];
+  const span = move.endAt - move.startAt;
+  let u = 0;
+  let sec = 0;
+  let strikeEndSec = 0;
+  while (u < 1) {
+    u = Math.min(1, u + (CLOCK_STEP_SEC * comboTimeScale(move, u)) / span);
+    sec += CLOCK_STEP_SEC;
+    if (strikeEndSec === 0 && u >= move.strikeEnd) strikeEndSec = sec;
+  }
+  const out = { strikeEndMs: strikeEndSec * 1000, endMs: sec * 1000 };
+  moveClockCache.set(id, out);
+  return out;
+}
+
+/**
+ * True while a hero's replicated combo move is in its recovery (past strike end, not yet over):
+ * the solo `openToStrike` rule. Dash, sit and none never open a hero.
+ */
+export function heroOpenToStrike(p: Pick<CoopPlayer, 'action' | 'actionTick'>, nowMs: number): boolean {
+  const name = (COOP_ACTIONS as readonly string[])[p.action];
+  if (!name || !(name in COMBO_MOVES)) return false;
+  const clock = moveClock(name as ComboMoveId);
+  const elapsed = Math.max(0, nowMs - p.actionTick);
+  return elapsed >= clock.strikeEndMs && elapsed < clock.endMs;
+}
+
+/** How long a knocked-down hero stays down on the server: the solo lie time only (fall and get-up are client-side). shortcut: the fall and get-up clips are not on the server. */
+const KNOCK_LIE_MS = COMBAT_TUNING.heroKnockdown.lieSec * 1000;
+
 /** Where the hostile body's centre sits above ground: the capsule half height plus radius. */
 const BODY_Y = CONFIG.enemy.capsuleHalfHeight + CONFIG.enemy.capsuleRadius;
 
@@ -156,6 +211,10 @@ export type HostileService = {
   foes(): { id: string; x: number; z: number }[];
   /** An ally's blow on a hostile: the same hostileTakeHit path as a hero's. */
   strike(hostileId: string, damage: number, dirX: number, dirZ: number, attacker: SimHero, nowMs: number): void;
+  /** Back to the spawn layout: full HP, idle, no tokens or knock state. Wired to the room's shared reset message. */
+  reset(): void;
+  /** True while a heavy hostile blow keeps this hero down (the solo knockedDown state). */
+  isKnockedDown(heroId: string, nowMs: number): boolean;
 };
 
 /** Co-op allies as hostile targets and hit receivers (apps/api allies.ts). */
@@ -173,7 +232,7 @@ export type AllyLink = {
 export function createHostileService(opts: {
   records: { get(id: string): HostileRecord | undefined; set(id: string, record: HostileRecord): unknown };
   makeRecord: () => HostileRecord;
-  players: () => Iterable<[string, Pick<CoopPlayer, 'x' | 'z' | 'yaw' | 'ready' | 'connected' | 'downed'>]>;
+  players: () => Iterable<[string, Pick<CoopPlayer, 'x' | 'z' | 'yaw' | 'ready' | 'connected' | 'downed' | 'action' | 'actionTick'>]>;
   spawns?: readonly HostileSpawnLike[];
   nav?: readonly NavBox[];
   /** Hero damage from a hostile; the room's combat authority decides (`applyHeroDamage`). */
@@ -184,8 +243,9 @@ export function createHostileService(opts: {
 }): HostileService {
   const spawns = opts.spawns ?? LAB_SCENES.destruction.hostiles;
   const nav = opts.nav ?? labNavBoxes();
-  const bodies: HostileBody[] = spawns.map((s, i) =>
-    makeHostileBody({
+  const bodyAt = (i: number, nowMs: number): HostileBody => {
+    const s = spawns[i]!;
+    return makeHostileBody({
       id: `hostile:${i}`,
       index: i + 1,
       archetype: s.archetype,
@@ -193,9 +253,11 @@ export function createHostileService(opts: {
       duty: dutyFor(s),
       x: s.x,
       z: s.z,
-      nowMs: 0,
-    }),
-  );
+      nowMs,
+    });
+  };
+  // Bodies live in one array the world shares; reset() swaps entries in place, so targets look them up by index.
+  const bodies: HostileBody[] = spawns.map((_, i) => bodyAt(i, 0));
   const world: HostileWorld = createHostileWorld({
     hostiles: bodies,
     nav,
@@ -208,6 +270,8 @@ export function createHostileService(opts: {
   const heroes = new Map<string, SimHero>();
   const heroDamage = new Map<string, number>();
   const last = new Map<string, string>();
+  // hero id -> ms until which the hero is knocked down (a heavy hostile blow).
+  const knockUntil = new Map<string, number>();
   let nowLast = 0;
 
   const writeRecords = (): void => {
@@ -230,25 +294,39 @@ export function createHostileService(opts: {
       opts.records.set(b.id, rec);
     }
   };
-  for (const b of bodies) {
-    opts.combat?.registerTarget(b.id, {
-      radiusM: b.profile.radiusM,
+  bodies.forEach((first, i) => {
+    const cur = (): HostileBody => bodies[i]!;
+    opts.combat?.registerTarget(first.id, {
+      radiusM: first.profile.radiusM,
       get hp() {
-        return b.hp;
+        return cur().hp;
       },
       set hp(v: number) {
-        b.hp = v;
+        cur().hp = v;
       },
       // Hero melee always staggers (CombatSystem passes stagger: true), so the reel is decided here.
-      takeHit: (damage, dirX, dirZ, attackerId) =>
+      takeHit: (damage, dirX, dirZ, attackerId, reaction) =>
         void hostileTakeHit(
           world,
-          b,
-          { damage, stagger: true, dirX, dirZ, attacker: heroes.get(attackerId) ?? null },
+          cur(),
+          {
+            damage,
+            stagger: true,
+            dirX,
+            dirZ,
+            attacker: heroes.get(attackerId) ?? null,
+            hitstunSec: reaction?.hitstunSec,
+            knockback: reaction?.knockback,
+          },
           nowLast,
         ),
+      // Burst push: a slide only, no reel (solo shove is an impulse with no stagger).
+      shove: (dirX, dirZ, impulse) => {
+        const b = cur();
+        if (b.phase !== 'dead') knockSlide(b, dirX, dirZ, impulse);
+      },
     });
-  }
+  });
   writeRecords();
 
   return {
@@ -267,7 +345,10 @@ export function createHostileService(opts: {
         h.x = p.x;
         h.z = p.z;
         h.yaw = p.yaw;
-        h.knockedDown = p.downed;
+        // Downed (0 HP) heroes are not targets and take no token; a knocked-down hero is a live target with the knockdown reach.
+        h.alive = !p.downed;
+        h.knockedDown = (knockUntil.get(id) ?? 0) > nowMs;
+        h.openToStrike = heroOpenToStrike(p, nowMs);
         live.push(h);
       }
       const hits: HitEvent[] = [];
@@ -277,6 +358,8 @@ export function createHostileService(opts: {
         if (opts.allies?.hurt(hit.heroId, hit.damage, nowMs)) continue;
         if (opts.hurt(hit.heroId, hit.damage, hit.hostileId, nowMs)) {
           heroDamage.set(hit.heroId, (heroDamage.get(hit.heroId) ?? 0) + hit.damage);
+          // As the solo hero: a heavy blow knocks down only a hero who is standing.
+          if (hit.knockdown && (knockUntil.get(hit.heroId) ?? 0) <= nowMs) knockUntil.set(hit.heroId, nowMs + KNOCK_LIE_MS);
         }
       }
       for (const b of bodies) opts.combat?.record(b.id, { x: b.x, y: BODY_Y, z: b.z, yaw: b.yaw }, nowMs);
@@ -290,6 +373,16 @@ export function createHostileService(opts: {
       if (!b || b.phase === 'dead') return;
       nowLast = nowMs;
       hostileTakeHit(world, b, { damage, stagger: true, dirX, dirZ, attacker }, nowMs);
+    },
+    isKnockedDown(heroId, nowMs) {
+      return (knockUntil.get(heroId) ?? 0) > nowMs;
+    },
+    reset() {
+      for (let i = 0; i < bodies.length; i++) bodies[i] = bodyAt(i, nowLast);
+      world.tokens.clear();
+      knockUntil.clear();
+      last.clear();
+      writeRecords();
     },
   };
 }

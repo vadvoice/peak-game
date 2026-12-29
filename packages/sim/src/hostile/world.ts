@@ -34,7 +34,7 @@ export type SimHero = TokenTarget & {
 export type HostilePhase = 'idle' | 'chase' | 'windup' | 'active' | 'recover' | 'dead';
 
 /** One beat of a string (`meleeSteps` in CONFIG.enemy.archetypes): its own windows and damage. */
-export type HostileBeat = { windows: StrikeWindows; damage: number };
+export type HostileBeat = { windows: StrikeWindows; damage: number; /** Heavy beat: a landed hit knocks the hero down. */ knockdown?: boolean };
 
 /** A duty point as the lab layout writes it (`HostileDutyPoi` from game-config fits this shape). */
 export type DutyPoi = {
@@ -75,6 +75,8 @@ export type HostileProfile = {
   stringRestSec: number;
   /** Reel time after a stagger (hero blows always stagger). */
   staggerSec: number;
+  /** Exponential decay (1/s) of a knock slide's velocity (COMBAT_TUNING.impulseDampPerSec). */
+  impulseDampPerSec: number;
   flankBearingRad: number;
   /** Contact distance that wakes an idle hostile. */
   awarenessM: number;
@@ -117,6 +119,9 @@ export type HostileBody = {
   /** Index into `profile.beats` of the swing in progress. */
   beat: number;
   duty: DutyState;
+  /** Knock slide velocity (m/s) from a blow or a burst; decays by `profile.impulseDampPerSec`. */
+  slideVx: number;
+  slideVz: number;
   /** Where the focus was last seen; a chase that loses it walks here first. */
   lastSeen: { x: number; z: number } | null;
   staggerLeft: number;
@@ -125,7 +130,7 @@ export type HostileBody = {
   routeStart: number;
 };
 
-export type HitEvent = { hostileId: string; heroId: string; damage: number };
+export type HitEvent = { hostileId: string; heroId: string; damage: number; /** The beat knocks the hero down. */ knockdown?: boolean };
 
 /** A blow on a hostile. `dirX/dirZ` is the blow's travel direction; `attacker` is the hero who landed it. */
 export type HostileBlow = {
@@ -134,6 +139,10 @@ export type HostileBlow = {
   dirX?: number;
   dirZ?: number;
   attacker?: SimHero | null;
+  /** Reel length of the blow's move (`ComboHit.hitstunSec`); default is the archetype's stagger. */
+  hitstunSec?: number;
+  /** Horizontal knock speed (m/s) of the blow's move (`ComboHit.knockback`). */
+  knockback?: number;
 };
 
 export type HostileWorld = {
@@ -214,6 +223,8 @@ export function makeHostileBody(o: {
     beat: 0,
     duty: o.duty,
     lastSeen: null,
+    slideVx: 0,
+    slideVz: 0,
     staggerLeft: 0,
     route: 'none',
     routeStart: 0,
@@ -337,7 +348,7 @@ function stepStrike(w: HostileWorld, h: HostileBody, nowMs: number, dt: number, 
   // The swing lands only on a hero still inside its reach; one who stepped away takes no blow.
   const inReach = focus !== null && distXZ(h.x, h.z, focus.x, focus.z) <= strikeReach(h.profile, focus);
   if (t.hitWindow && focus && focus.alive && inReach && h.clock.claimHit(focus)) {
-    hits.push({ hostileId: h.id, heroId: focus.id, damage: beat.damage });
+    hits.push({ hostileId: h.id, heroId: focus.id, damage: beat.damage, knockdown: beat.knockdown === true });
   }
   if (t.ended) {
     // The next beat keeps the token: a string is one committed attack.
@@ -433,6 +444,12 @@ function stepChase(w: HostileWorld, h: HostileBody, heroes: readonly SimHero[], 
   moveNav(w, h, want.x * dt, want.z * dt);
 }
 
+/** Adds a knock velocity (m/s) away from (dirX, dirZ). The slide is a nav walk, so walls still stop it. */
+export function knockSlide(h: HostileBody, dirX: number, dirZ: number, speed: number): void {
+  h.slideVx += dirX * speed;
+  h.slideVz += dirZ * speed;
+}
+
 /**
  * A blow that lands on a hostile. The sim routes it (counter, reel, death) with decideHit and
  * returns the decision; the caller reads the damage and the route from the record.
@@ -464,18 +481,33 @@ export function hostileTakeHit(w: HostileWorld, h: HostileBody, blow: HostileBlo
     setPhase(h, 'dead', nowMs);
     return decision;
   }
+  if (blow.knockback && blow.knockback > 0 && blow.dirX !== undefined && blow.dirZ !== undefined) {
+    knockSlide(h, blow.dirX, blow.dirZ, blow.knockback);
+  }
   if (h.phase === 'idle' && blow.attacker?.alive) wake(h, blow.attacker, nowMs);
   if (decision.route === 'stagger') {
     // A reel cancels the swing in progress and releases the token; the hostile re-picks after the reel.
     if (striking) h.clock.reset();
     w.tokens.release(h.index);
     h.beat = 0;
-    h.staggerLeft = p.staggerSec;
+    h.staggerLeft = blow.hitstunSec ?? p.staggerSec;
     h.focus = null;
     h.retargetLeft = 0;
     setPhase(h, 'chase', nowMs);
   }
   return decision;
+}
+
+/** Walks the knock slide and decays it; a speed under 0.05 m/s stops it. */
+function stepSlide(w: HostileWorld, h: HostileBody, dt: number): void {
+  moveNav(w, h, h.slideVx * dt, h.slideVz * dt);
+  const k = Math.exp(-h.profile.impulseDampPerSec * dt);
+  h.slideVx *= k;
+  h.slideVz *= k;
+  if (Math.hypot(h.slideVx, h.slideVz) < 0.05) {
+    h.slideVx = 0;
+    h.slideVz = 0;
+  }
 }
 
 /** One fixed step for every hostile. Hits go into `hits`; the caller applies them. */
@@ -488,6 +520,7 @@ export function stepHostileWorld(
 ): void {
   for (const h of w.hostiles) {
     if (h.phase === 'dead') continue;
+    if (h.slideVx !== 0 || h.slideVz !== 0) stepSlide(w, h, dt);
     h.restLeft = Math.max(0, h.restLeft - dt);
     if (h.staggerLeft > 0) {
       h.staggerLeft = Math.max(0, h.staggerLeft - dt);

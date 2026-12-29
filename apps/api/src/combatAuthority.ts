@@ -21,7 +21,7 @@ export type HitTarget = {
   radiusM: number;
   hp: number;
   /** Takes an accepted blow and sets `hp`. Without it the authority subtracts the move's damage. Direction is attacker to target; hostiles use it and the attacker id. */
-  takeHit?(damage: number, dirX: number, dirZ: number, attackerId: string): void;
+  takeHit?(damage: number, dirX: number, dirZ: number, attackerId: string, reaction?: { knockback: number; hitstunSec: number }): void;
   /** Slam burst push (no damage): horizontal unit direction away from the hero, and the impulse (m/s). */
   shove?(dirX: number, dirZ: number, impulse: number): void;
 };
@@ -185,7 +185,12 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       if (swing.targets.has(msg.targetId)) return fail('swing already hit target');
       swing.targets.add(msg.targetId);
 
-      if (target.takeHit) target.takeHit(msg.damage, dist > 1e-3 ? dx / dist : fx, dist > 1e-3 ? dz / dist : fz, attackerId);
+      if (target.takeHit) {
+        target.takeHit(msg.damage, dist > 1e-3 ? dx / dist : fx, dist > 1e-3 ? dz / dist : fz, attackerId, {
+          knockback: hit.knockback,
+          hitstunSec: hit.hitstunSec,
+        });
+      }
       else target.hp -= msg.damage;
       return { ok: true, killed: target.hp <= 0 };
     },
