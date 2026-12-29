@@ -1,7 +1,7 @@
 import './styles/main.css';
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, OVERWORLD_TUNING, partyHireableMax } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import {
   createOrderState,
@@ -15,10 +15,12 @@ import {
   updateStripAmbience,
 } from './audio/ambience';
 import {
+  playHostileAlertCry,
   playHostileAlertStub,
   preloadHostileSfx,
 } from './audio/hostileSfx';
 import { preloadHitSfx } from './audio/hitSfx';
+import { preloadMoveSfx } from './audio/moveSfx';
 import { preloadFaunaSfx } from './audio/faunaSfx';
 import {
   preloadWorldAudio,
@@ -58,7 +60,6 @@ import { createOverlookDirector } from './camera/overlookDirector';
 import { emitMeleeOutcome, type Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
 import { createProjectilePool } from './combat/projectilePool';
-import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
 import { createCombatFeedback } from './feel/combatFeedback';
 import { createCombatJuice } from './feel/CombatJuice';
@@ -86,11 +87,18 @@ import {
 import { applyStoredTuning, mountDevTools } from './devtools';
 import type { DevToolsSpec } from './devtools/spec';
 import { createActionBar } from './ui/actionBar';
+import { createSkillWheel } from './ui/skillWheel';
+import { createSkillDance } from './ui/skillDance';
+import { createDanceVisuals } from './ui/skillDanceVisuals';
+import { createDanceSfx } from './audio/danceSfx';
 import { createInteractWorldPrompt } from './ui/interactWorldPrompt';
+import { createThreatTooltips } from './ui/threatTooltip';
 import { createHeroAnimDebug } from './ui/heroAnimDebug';
 import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
-import { createGameShell } from './ui/gameShell';
+import { createBootLoader } from './ui/bootLoader';
+import { DISTRESS_SIGNALS } from './overworld/geo';
+import { markLiberated } from './overworld/liberation';
 import { createCombatHud } from './ui/CombatHud';
 import { CombatTextSystem } from './ui/CombatTextSystem';
 import { createHurtVignette } from './ui/hurtVignette';
@@ -100,6 +108,7 @@ import { kenneyIcon } from './ui/icons';
 import { loadCharacterClips } from './units/characterAnimator';
 import { createEnemies, createEnemy } from './units/enemy';
 import { createSquad, type HireResult } from './units/squad';
+import { playAllyJoin } from './audio/allySfx';
 import { createFauna, type FaunaSystem } from './life/fauna';
 import {
   createAmbientPeople,
@@ -155,12 +164,18 @@ async function boot(): Promise<void> {
   const app = document.querySelector<HTMLElement>('#app');
   if (!app) throw new Error('#app missing');
 
-  const shell = createGameShell(app);
-  shell.setPhase('shell', 1);
+  const mission = new URLSearchParams(window.location.search).get('mission');
+  const missionName = mission ? DISTRESS_SIGNALS.find((s) => s.id === mission)?.name : undefined;
+  const shell = createBootLoader(app, missionName);
+  // A distress mission (?mission=<id>) is won when its gate guards fall; then the signal is answered.
+  const missionId = missionName ? mission : null;
+  let missionRecorded = false;
+  let missionReturnAt = 0;
 
   preloadSfx();
   preloadHostileSfx();
   preloadHitSfx();
+  preloadMoveSfx();
   preloadFaunaSfx();
   preloadWorldAudio();
   shell.setPhase('engine', 0.05);
@@ -300,10 +315,6 @@ async function boot(): Promise<void> {
   await shell.waitForPlay();
   resumeAudio();
 
-  const scaleRuler = createScaleRuler(
-    scene,
-    new THREE.Vector3(spawn.x + 2.5, spawnFeetY, spawn.z - 2),
-  );
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
   const follow = createFollowCamera(camera);
   const overlook = createOverlookDirector(follow);
@@ -350,6 +361,42 @@ async function boot(): Promise<void> {
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
   actionBar.setSquadVisible(squad.allies.length > 0);
+  const danceSfx = createDanceSfx();
+  const heroAt = new THREE.Vector3();
+  const danceVisuals = createDanceVisuals({
+    parent: app,
+    scene,
+    camera,
+    composer,
+    heroPosition: () => {
+      const p = mainCharacter.position();
+      return heroAt.set(p.x, p.y, p.z);
+    },
+  });
+  const skillDance = createSkillDance({
+    input,
+    isDown: () => mainCharacter.downed,
+    onActivate: (id) => input.activateSkill(id),
+    listeners: [danceVisuals.events, danceSfx.events],
+  });
+  const skillWheel = createSkillWheel({
+    parent: app,
+    input,
+    canOpen: () => !mainCharacter.downed,
+    onOpen: () => skillDance.cancel(),
+    onSelect: (id) => skillDance.start(id),
+  });
+  // Page teardown: release the wheel, the dance visuals and the sound nodes.
+  window.addEventListener(
+    'pagehide',
+    () => {
+      skillWheel.dispose();
+      skillDance.cancel();
+      danceVisuals.dispose();
+      danceSfx.dispose();
+    },
+    { once: true },
+  );
   const feedback = createCombatFeedback({
     hero: mainCharacter,
     juice,
@@ -365,6 +412,7 @@ async function boot(): Promise<void> {
     combatText,
   });
   const interactPrompt = createInteractWorldPrompt(app);
+  const threatTips = createThreatTooltips(app);
   const heroAnimDebug = createHeroAnimDebug(app);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
   const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
@@ -376,6 +424,12 @@ async function boot(): Promise<void> {
     objective,
     toast,
   });
+  if (import.meta.env.DEV && missionId) {
+    // Dev hook for scripts/check-overworld-walk.mjs: wins the encounter without a fight.
+    (window as unknown as { __missionWin: () => void }).__missionWin = () => {
+      for (let i = 0; i < encounter.total; i++) encounter.onKill();
+    };
+  }
 
   // Background dress after Play — nature, edge, ambient life, fauna.
   void (async () => {
@@ -445,6 +499,7 @@ async function boot(): Promise<void> {
           actionBar.setSquadVisible(true);
           toast.show(`Hired! (${squad.allies.length} allies)`, undefined, 'plus');
           playHireConfirm();
+          playAllyJoin();
         } else {
           // Party full — put them back; they resume activity cycles.
           villagePeople.restore(candidate);
@@ -452,6 +507,26 @@ async function boot(): Promise<void> {
         }
       });
     }
+  };
+
+  /** Beacon skill: a random hireable villager steps out of the hire hub fire, no E hold. */
+  const beaconHire = (): void => {
+    if (hireBusy) return;
+    const pool = villagePeople.villagers;
+    if (pool.length === 0) {
+      toast.show('No one to call');
+      return;
+    }
+    if (squad.allies.length >= partyHireableMax()) {
+      toast.show('Party full', undefined, 'locked');
+      return;
+    }
+    const pick = pool[Math.floor(Math.random() * pool.length)]!;
+    const { x, z } = hireHub.center;
+    const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
+    pick.setTranslation(x, sampleHeight(x, z) + capsuleHalfHeight + capsuleRadius, z);
+    pick.syncMesh();
+    startHire(pick);
   };
 
   const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
@@ -550,7 +625,7 @@ async function boot(): Promise<void> {
     title: 'Volya — strip',
     hero: {
       reset: () => doRespawn(),
-      fillBerserk: () => mainCharacter.berserk.devFillMeter(),
+      readyRevenge: () => mainCharacter.revenge.devReady(),
       heal: () => {
         mainCharacter.hp = mainCharacter.maxHp;
         hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
@@ -594,9 +669,6 @@ async function boot(): Promise<void> {
         heroAnimDebug.setVisible(physicsDebug.visible());
       },
       isPhysicsWire: () => physicsDebug.visible(),
-      toggleScaleRuler: () => {
-        scaleRuler.visible = !scaleRuler.visible;
-      },
     },
   };
   void mountDevTools(app, devSpec);
@@ -744,6 +816,9 @@ async function boot(): Promise<void> {
     hornCooldown = Math.max(0, hornCooldown - dt);
     hornBuffRemaining = Math.max(0, hornBuffRemaining - dt);
     feedback.update(dt);
+    skillWheel.update(dt);
+    skillDance.update(dt);
+    danceVisuals.update(dt);
     composer.hitScreen.update(dt);
     groundDecals.update(dt);
 
@@ -889,15 +964,16 @@ async function boot(): Promise<void> {
           }
         }
       }
+      if (input.consumeHelpBeacon()) beaconHire();
       // Hire is the hold action: E held for hireHoldSec while a villager is the nearest target.
       const holdTarget =
         !nearPickup && !nearChest && nearVillager && !hireBusy ? nearVillager : null;
-      interactPrompt.setText(holdTarget ? 'Hold E' : 'E');
+      interactPrompt.setHold(holdTarget !== null);
       if (holdTarget && input.interactHeld()) {
         hireHold += dt;
         if (hireHold >= CONFIG.hub.hireHoldSec) {
           hireHold = 0;
-          interactPrompt.setProgress(null);
+          interactPrompt.complete();
           startHire(holdTarget);
         } else {
           interactPrompt.setProgress(hireHold / CONFIG.hub.hireHoldSec);
@@ -931,9 +1007,6 @@ async function boot(): Promise<void> {
       }
     }
 
-    if (input.consumeDebugScaleRuler()) {
-      scaleRuler.visible = !scaleRuler.visible;
-    }
     if (input.consumeDebugPhysics()) {
       physicsDebug.setVisible(!physicsDebug.visible());
       heroAnimDebug.setVisible(physicsDebug.visible());
@@ -999,6 +1072,12 @@ async function boot(): Promise<void> {
     destructibleBudget.tickBudget(dt);
     debris.update(dt);
     encounter.update(dt);
+    if (missionId && encounter.won && !missionRecorded) {
+      missionRecorded = true;
+      if (markLiberated(missionId)) toast.show('Signal answered. Back to the map…', undefined, 'star');
+      missionReturnAt = OVERWORLD_TUNING.missionReturnDelay;
+    }
+    if (missionReturnAt > 0 && (missionReturnAt -= dt) <= 0) window.location.assign('/');
     juice.update(dt);
     rangedJuice.update(dt);
     commandFeel.update(dt);
@@ -1011,7 +1090,7 @@ async function boot(): Promise<void> {
     pinpricks.update(dt);
     lanterns.update();
     campfire.update(dt);
-    projectiles.update(dt);
+    projectiles.update(dt, hostiles);
     vignette.update(dt);
 
     lootPickups.update(dt);
@@ -1114,9 +1193,12 @@ async function boot(): Promise<void> {
             if (parted > 0) playSoftFoliagePart();
           }
           break;
-        case 'hostileAlert':
+        case 'hostileAlert': {
           playHostileAlertStub();
+          const h = mainCharacter.position();
+          playHostileAlertCry(ev.hostileArchetype, Math.hypot(ev.x - h.x, ev.z - h.z));
           break;
+        }
         case 'dashStart':
           if (softFoliage.partNear(ev.x, ev.z, 1.4) > 0) playSoftFoliagePart();
           break;
@@ -1210,6 +1292,7 @@ async function boot(): Promise<void> {
     );
 
     interactPrompt.layout(camera, renderer.domElement);
+    threatTips.update(camera, renderer.domElement, hostiles, t);
     if (heroAnimDebug.visible()) {
       const feetY =
         t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);

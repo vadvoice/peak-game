@@ -10,14 +10,22 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "check-types": "tsc --noEmit -p tsconfig.json",
-    "check": "tsx src/coopRoom.check.ts"
+    "check": "tsx src/coopRoom.check.ts",
+    "check-coop-spawn": "tsx src/coopRoom.spawn.check.ts",
+    "check-coop-spawn-two-client": "tsx src/coopRoom.spawn.twoClient.check.ts",
+    "check-hostiles-server": "tsx src/hostiles.check.ts",
+    "check-hostiles-two-client": "tsx src/hostiles.twoClient.check.ts",
+    "check-combat-authority": "tsx src/combatAuthority.check.ts",
+    "check-spirit": "tsx src/spirit.check.ts",
+    "check-allies": "tsx src/allies.check.ts"
   },
   "dependencies": {
     "@colyseus/core": "0.18.30",
     "@colyseus/schema": "5.0.53",
     "@colyseus/ws-transport": "0.18.5",
     "@peak/contracts": "workspace:*",
-    "@peak/game-config": "workspace:*"
+    "@peak/game-config": "workspace:*",
+    "@peak/sim": "workspace:*"
   },
   "devDependencies": {
     "@colyseus/sdk": "0.18.10",

@@ -7,8 +7,27 @@ import type { GameConfig } from './types';
  */
 export const CONFIG = {
   player: {
+    /** Invisible awareness ring; hostiles touch it with their own ring (see enemy.awarenessRingM). */
+    awarenessRingM: 10,
     walkSpeed: 6.8,
     sprintSpeed: 11.5,
+    /** Below this height the hero fell off the map: respawn at the last grounded spot. */
+    voidY: -8,
+    /** Stamina pool: sprint drains it; EXHAUSTED at 0 until it climbs back to staminaRecoverAt. */
+    staminaMax: 100,
+    staminaDrainPerSec: 22,
+    staminaRegenPerSec: 18,
+    /** Seconds after the last sprint step before regen starts. */
+    staminaRegenDelaySec: 0.8,
+    staminaRecoverAt: 30,
+    /** Exhausted camera breath: amplitude (m) and rate (Hz). */
+    staminaBreathM: 0.03,
+    staminaBreathHz: 0.5,
+    /** Camera trauma on EXHAUSTED and on the second wind (0..1). */
+    staminaExhaustTrauma: 0.2,
+    staminaRecoverTrauma: 0.08,
+    /** Second-wind dust ring strength (0..1). */
+    staminaRecoverDustPower: 0.7,
     jumpVelocity: 7.6,
     yawLerp: 12,
     /** half+radius keep total ≈ world.humanHeight (1.6); thinner radius for gate throats. */
@@ -64,6 +83,26 @@ export const CONFIG = {
       accelPitchMax: 0.16,
       runTimeScaleMin: 0.75,
       runTimeScaleMax: 1.45,
+      /** Sprint only: static torso and head lean back baked into the sprint clip (rad). Overshoot scale too. */
+      sprintLeanRad: 0.14,
+      /** Sprint only: arm swing amplitude multiplier on the run clip's arm motion (1 = run). */
+      sprintArmSwingMul: 1.6,
+      /** Sprint only: arms spread outward, baked into the sprint clip (rad). */
+      sprintArmSpreadRad: 0.12,
+      /** Sprint only: leg stride multiplier on the run clip; longer steps, lower cadence. */
+      sprintLegStrideMul: 1.2,
+      /** Sprint only: upper clamp on the sprint clip playback rate. */
+      sprintTimeScaleMax: 1.8,
+      /** Sprint only: follow-through spring on the sprint blend (Hz, damping zeta). */
+      sprintLagHz: 2.2,
+      sprintLagDamp: 0.35,
+      /** Sprint only: arm overshoot scale from the follow-through spring (rad). */
+      sprintArmLagRad: 0.2,
+      /** Exhausted only: chest and head pitch forward (rad), eased by a spring (Hz, damping zeta). */
+      staminaExhaustLeanRad: 0.3,
+      staminaExhaustHeadRad: 0.35,
+      staminaExhaustHz: 1.4,
+      staminaExhaustDamp: 0.55,
     },
   },
   camera: {
@@ -84,8 +123,8 @@ export const CONFIG = {
     collisionPadding: 0.4,
     dashLookLeadM: 1.1,
     dashLeadDecayMs: 150,
-    /** Framing while the berserk giant is up (blended in over the transformation, out on return). */
-    berserk: { distance: 16, height: 9, lookAtHeight: 2.4 },
+    /** Framing while the revenge giant is up (blended in over the transformation, out on return). */
+    revenge: { distance: 16, height: 9, lookAtHeight: 2.4 },
   },
   net: {
     /** Heroes per co-op room. */
@@ -109,6 +148,22 @@ export const CONFIG = {
       { x: -1.6, z: 0 },
       { x: 3.2, z: 0 },
     ],
+    /** Recent ping samples the clock keeps; the best round trip among them wins. */
+    clockSamples: 8,
+    clockPingMs: 1000,
+    /** Server range for a client's hit on a shared breakable: hero to prop centre, plus the prop's slack. */
+    breakReachM: 3,
+    /** Server keeps each hero's poses this long, and rewinds a hit's attack tick within it. */
+    poseHistoryMs: 500,
+    /** A hit's attack tick may not run this far ahead of the server clock (clock error). */
+    hitClockSlackMs: 150,
+    /** Reach slack on a server-checked melee hit (latency between the hero and the rewound pose). */
+    hitSlackM: 0.6,
+    /** A teammate holds revive this long, within reviveReachM of the downed hero. */
+    reviveHoldSec: 2,
+    reviveReachM: 2.5,
+    /** Share of max HP a revived hero gets back. */
+    reviveHpFrac: 0.5,
   },
   /** Help requests: fihury beacon, sworn and toloka answers. The H decree is parked. Design: docs/design/help-requests.md. */
   help: {
@@ -152,8 +207,9 @@ export const CONFIG = {
     /**
      * Interact tooltip height (m). Pickup and chest: above the item's root. Villager: above
      * the ground, plus `villagerGapM` over `world.humanHeight` (head), not the body centre.
+     * Cannon: above the lab ground (the trunnion).
      */
-    interactTooltip: { pickupM: 0.5, chestM: 0.9, villagerGapM: 0.3 },
+    interactTooltip: { pickupM: 0.5, chestM: 0.9, villagerGapM: 0.3, cannonM: 2.2, seatM: 1.1 },
     beacon: {
       beamHeightM: 26,
       beamRadiusM: 0.4,
@@ -363,6 +419,11 @@ export const CONFIG = {
     },
     allyPlantMs: 90,
     allyPlantSpeed: 0.55,
+    /** Planted ally swing: blend from loco into the full-body clip, and back out after recover. */
+    allyStrikeFadeIn: 0.08,
+    allyStrikeFadeOut: 0.16,
+    /** Ally hit reaction blend-in: short so the flinch lands on the hit frame. */
+    allyHitFadeIn: 0.02,
     archerSteps: [
       {
         id: 'bowFlat',
@@ -487,6 +548,7 @@ export const CONFIG = {
     allyGuardDamageScale: 0.35,
     mainCharacterIFramesMs: COMBAT_TUNING.heroInvulnMs,
     mainCharacterKnockback: COMBAT_TUNING.heroKnockback,
+    heroKnockdown: COMBAT_TUNING.heroKnockdown,
     /**
      * Bow long axis is native Z. Identity keeps limbs on handslot +Z, which
      * is world-up in Running_HoldingBow / Draw / Release. z=π flips the −X
@@ -511,9 +573,14 @@ export const CONFIG = {
     brake: 22,
     plantMs: 80,
     chainFadeSec: 0.1,
-    aggroRadius: 9,
-    alertRadius: 7,
+    /** Invisible awareness ring. Two rings touch (centres within the sum of both radii) → the hostile goes on alarm. */
+    awarenessRingM: 10,
+    /** Indicator above a hostile: yellow `!` on alarm, red flash on its windup. Off during strike, recover and stagger. */
+    threatTip: { headM: 0.45, maxShown: 8 },
     leashRadius: 16,
+    pursuit: { extraRadiusM: 8, lostSec: 3 },
+    stringRestSec: 0.5,
+    noiseLure: { radiusM: 12, sec: 4, speedMps: 2.4 },
     attackRange: 1.5,
     attackConeDot: 0.3,
     attackDamage: COMBAT_TUNING.enemyDamage,
@@ -528,7 +595,12 @@ export const CONFIG = {
     staggerMs: COMBAT_TUNING.enemyStaggerMs,
     maxAttackersOnMainCharacter: 2,
     maxAttackersOnAlly: 1,
+    knockdownAttackerBonus: 1,
+    knockdownReachMult: 1.5,
+    openReachMult: 1.25,
     ringRadius: 2.8,
+    hurtHpFrac: 0.35,
+    hurtRingMult: 1.7,
     mainCharacterTargetBias: 0.75,
     allyPushback: 3.5,
     corpseSinkStartSec: 2.5,
@@ -543,6 +615,7 @@ export const CONFIG = {
         characterMesh: 'knight',
         shield: true,
         weaponKind: 'sword1h',
+        flankBearingDeg: 90,
         attackClip: 'chop',
         canBlock: true,
         guardDamageScale: 0.35,
@@ -559,7 +632,7 @@ export const CONFIG = {
             activeMs: 90,
             recoverMs: 160,
             stepDistanceM: 0.22,
-            damageScale: 0.55,
+            damageScale: 0.4,
             clipStrikeAt: 0.583,
             clipRecoverAt: 0.967,
             clipTimeScale: 1.943,
@@ -571,10 +644,22 @@ export const CONFIG = {
             activeMs: 90,
             recoverMs: 380,
             stepDistanceM: 0.2,
-            damageScale: 0.45,
+            damageScale: 0.3,
             clipStrikeAt: 0.267,
             clipRecoverAt: 0.967,
             clipTimeScale: 1.068,
+          },
+          {
+            id: 'stab1h',
+            clip: 'stab1h',
+            windupMs: 250,
+            activeMs: 90,
+            recoverMs: 420,
+            stepDistanceM: 0.3,
+            damageScale: 0.3,
+            clipStrikeAt: 0.383,
+            clipRecoverAt: 1.35,
+            clipTimeScale: 1.532,
           },
         ],
       },
@@ -582,6 +667,7 @@ export const CONFIG = {
         characterMesh: 'knight',
         shield: false,
         weaponKind: 'axe2h',
+        flankBearingDeg: 150,
         attackClip: 'stab2h',
         canBlock: false,
         guardDamageScale: 1,
@@ -598,10 +684,22 @@ export const CONFIG = {
             activeMs: 90,
             recoverMs: 160,
             stepDistanceM: 0.28,
-            damageScale: 0.58,
+            damageScale: 0.35,
             clipStrikeAt: 0.383,
             clipRecoverAt: 1.2,
             clipTimeScale: 0.958,
+          },
+          {
+            id: 'slice2h',
+            clip: 'slice2h',
+            windupMs: 300,
+            activeMs: 90,
+            recoverMs: 200,
+            stepDistanceM: 0.24,
+            damageScale: 0.25,
+            clipStrikeAt: 0.37,
+            clipRecoverAt: 0.983,
+            clipTimeScale: 1.233,
           },
           {
             id: 'chop2h',
@@ -610,10 +708,11 @@ export const CONFIG = {
             activeMs: 90,
             recoverMs: 420,
             stepDistanceM: 0.26,
-            damageScale: 0.42,
+            damageScale: 0.4,
             clipStrikeAt: 0.717,
             clipRecoverAt: 1.417,
             clipTimeScale: 2.39,
+            knockdown: true,
           },
         ],
       },
@@ -621,6 +720,7 @@ export const CONFIG = {
         characterMesh: 'rogue',
         shield: false,
         weaponKind: 'sword1h',
+        flankBearingDeg: 180,
         attackClip: 'dualSlice',
         canBlock: false,
         guardDamageScale: 1,
@@ -637,10 +737,22 @@ export const CONFIG = {
             activeMs: 90,
             recoverMs: 160,
             stepDistanceM: 0.18,
-            damageScale: 0.38,
+            damageScale: 0.3,
             clipStrikeAt: 0.767,
             clipRecoverAt: 1.05,
             clipTimeScale: 2.95,
+          },
+          {
+            id: 'kick',
+            clip: 'kick',
+            windupMs: 260,
+            activeMs: 90,
+            recoverMs: 220,
+            stepDistanceM: 0.22,
+            damageScale: 0.2,
+            clipStrikeAt: 0.333,
+            clipRecoverAt: 0.9,
+            clipTimeScale: 1.281,
           },
           {
             id: 'dualChop',
@@ -649,7 +761,7 @@ export const CONFIG = {
             activeMs: 90,
             recoverMs: 160,
             stepDistanceM: 0.16,
-            damageScale: 0.34,
+            damageScale: 0.25,
             clipStrikeAt: 0.5,
             clipRecoverAt: 1.08,
             clipTimeScale: 2,
@@ -661,7 +773,7 @@ export const CONFIG = {
             activeMs: 90,
             recoverMs: 320,
             stepDistanceM: 0.2,
-            damageScale: 0.28,
+            damageScale: 0.25,
             clipStrikeAt: 0.4,
             clipRecoverAt: 1.36,
             clipTimeScale: 1.6,
@@ -879,6 +991,18 @@ export const CONFIG = {
     breakSquashMs: 50,
     breakSquashY: 0.72,
     breakSquashXz: 1.18,
+    /** Blow-axis squash depth on a non-fatal hit (fraction of rest scale). */
+    hitSquashShare: 0.12,
+    /** Perpendicular bulge as share of the blow-axis squash. */
+    hitBulgeShare: 0.5,
+    /** Settle spring omega (rad/s): higher returns to rest faster. */
+    hitSettleOmega: 18,
+    hitWobbleSec: 0.28,
+    hitWobbleAmp: 0.12,
+    /** Damage stage: colour lerp toward `damageTintColor` at hp 0 (scaled by lost hp). */
+    damageTintMix: 0.45,
+    /** Dirty, darkened tone (wood soot / dust) for the damage stage. */
+    damageTintColor: 0x3a2f24,
   },
   /** Lab destruction pilot — docs/destruction/pilot.md budgets. */
   destructionPilot: {
@@ -896,7 +1020,22 @@ export const CONFIG = {
     chips: { capacity: 800, lifeSec: 1.6 },
     /** Breaks farther than `farM` from the hero get chips only, no debris bodies. */
     chaos: { farM: 45, maxDelaySec: 0.3 },
-    keg: { radiusM: 5, damage: 200, impulse: 12, fuseSec: 0.12 },
+    /** `fuseSec`: delay from a break to the blast. `burnSec`: a lit fuse before it breaks. People take `personDamage` and a launch that drops them back down. */
+    keg: {
+      radiusM: 5,
+      damage: 200,
+      impulse: 12,
+      fuseSec: 0.12,
+      burnSec: 3,
+      lightHoldSec: 0.6,
+      igniteReachM: 1.8,
+      personDamage: 45,
+      personHitstunSec: 0.6,
+      personKnockback: 7,
+      personLaunchVy: 5,
+    },
+    /** Modelled lab cannon: hits to wreck. Twice the barrel's 84: a solid iron and wood mass, six saber hits (28 each). */
+    cannonHp: 168,
     /** Solid house furniture: hits to break, wood planks spawned on the break. */
     furniture: { hp: 60, planks: 6, shoveSlideM: 0.5 },
     rock: {
@@ -913,7 +1052,6 @@ export const CONFIG = {
     loadSec: 1.2,
     reachM: 3.0,
     postWallHp: 240,
-    postPropHp: 60,
     /** Hero speed multiplier while carrying a ball in both hands. */
     carrySpeedMul: 0.35,
     /** Cannon slide speed while pushing (W) along the barrel (m/s). */
@@ -1205,7 +1343,6 @@ export const CONFIG = {
   },
   visualHorde: {
     maxLiveFx: 90,
-    alertShareOfCap: 0.5,
     fleckShareOfCap: 0.75,
     deathPuffs: 7,
     deathPuffSizeM: 0.55,
@@ -1214,9 +1351,6 @@ export const CONFIG = {
     fleckSizeM: 0.1,
     fleckLifeSec: 0.7,
     allyDownPuffs: 3,
-    alertSizeM: 0.32,
-    alertHeightM: 2.3,
-    alertLifeSec: 0.7,
     /** 0 = off: the ground streak sat at the feet, so it never tracked the weapon swing. */
     chargeStreakMax: 0,
     chargeStreakLenM: 2.2,
@@ -1236,7 +1370,7 @@ export const CONFIG = {
     /** Red blade trail, tied to the weapon: the enemy's swing identifier. Additive. */
     strikeArcColor: 0xff3324,
   },
-  visualBerserk: {
+  visualRevenge: {
     ritualColumnHeightM: 3.4,
     ritualColumnRadiusM: 0.55,
     ritualColumnOpacity: 0.5,
@@ -1246,7 +1380,7 @@ export const CONFIG = {
     haloOpacity: 0.4,
     haloPulseHz: 1.2,
     strikeKick: 0.5,
-    /** Camera framing weight ease rate (1/s) toward the berserk framing and back. */
+    /** Camera framing weight ease rate (1/s) toward the revenge framing and back. */
     cameraEaseHz: 2.5,
     smearSpanRad: 2.1,
     smearSweepRad: 1.4,
@@ -1408,6 +1542,8 @@ export const CONFIG = {
     allyBrake: 24,
     locoWalkSpeed: 0.45,
     locoRunSpeed: 5.78,
+    /** Hero speed at which the run blends into the sprint clip. */
+    locoSprintSpeed: 9.2,
     locoFadeSec: 0.18,
     locoAuthoredWalk: 2.2,
     locoAuthoredRun: 5.5,
@@ -1476,6 +1612,9 @@ export const CONFIG = {
     chevronFlareSec: 0.22,
     chevronFadeSec: 1.1,
     toastPulseMs: 900,
+    /** Order marker pops in: scale starts at popScale and eases to 1 over popSec. */
+    popSec: 0.2,
+    popScale: 1.35,
   },
   orders: {
     barkDurationMs: 1400,
@@ -1597,6 +1736,14 @@ export const CONFIG = {
    * House centers ≥12 m apart. Path |x| ≲ 3.5 stays open.
    * East crofts dropped: river bank at hub z failed the channel test.
    */
+  /** Sit on a lab chair or stool: hold E beside it. `forwardM` shifts the sitter toward the seat front; `liftM` lifts the mesh above the floor (0: the sit clip carries the hips down). Tune both by eye. */
+  seat: {
+    holdSec: 0.6,
+    reachM: 1.2,
+    blendSec: 0.25,
+    chair: { forwardM: 0.05, liftM: 0 },
+    stool: { forwardM: 0, liftM: 0 },
+  },
   hub: {
     well: { x: 0.6, z: 53.2 },
     houses: [

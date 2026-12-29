@@ -15,7 +15,7 @@ Canonical names. Use these words in docs, code comments and commits; do not inve
 | **Hostile archetype** | `shieldGuard`, `twoHandBrute`, `lightRaider`. | [hostile archetypes](systems/hostile-archetype-matrix.md) |
 | **Fort duty** | Peace-time hostile posts and patrols (`duty` / `alert`). | [hostile duty](systems/hostile-duty-rules.md) |
 | **Strip** | The single authored play path from hub to fort. | [stages](stages.md) §4.4, [world-gen](architecture/world-gen-contract.md) |
-| **Hub / hire clearing / khutir** | The village at the south end of the strip; khutir = its irregular house lots. | [settlements](architecture/settlement-build-rules.md) |
+| **Hub / hire clearing / khutir** | The village at the south end of the strip; khutir = its irregular lots. Villages carry no legacy house; the lab house is the only house. | [settlements](architecture/settlement-build-rules.md) |
 | **Maidan** | The open square in the hub's camp-to-fort walk. | [stages](stages.md) §4.4e |
 | **Stage** | A build milestone with acceptance criteria (Stage 1, 2, 2b, 2c, 3a …). | [stages](stages.md) |
 | **Phase (P0–P4)** | A named pass on the strip (scale, dress, identity, hub). Not the same as main-hero "Phase A/B" animation work. | [stages](stages.md) §4.4–4.4e |

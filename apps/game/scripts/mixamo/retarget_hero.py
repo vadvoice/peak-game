@@ -1,4 +1,4 @@
-"""Retarget three Mixamo berserk clips onto the hero skeleton (Rig_Medium_CombatMelee).
+"""Retarget three Mixamo revenge clips onto the hero skeleton (Rig_Medium_CombatMelee).
 
 Run from the repo root (Blender 5.x, headless):
   apps/game/scripts/blender-cli.sh -b --factory-startup --python apps/game/scripts/mixamo/retarget_hero.py
@@ -6,8 +6,8 @@ Run from the repo root (Blender 5.x, headless):
 
 Inputs:  refs/assets/animations/maximo/*.fbx (Mixamo, gitignored payload)
          apps/game/public/models/animations/Rig_Medium_CombatMelee.glb (skeleton reference)
-Outputs: apps/game/public/models/animations/berserk-mixamo.glb  (armature + 3 actions, no mesh)
-         apps/game/public/models/animations/berserk-mixamo.json (durations, contact frames)
+Outputs: apps/game/public/models/animations/revenge-mixamo.glb  (armature + 3 actions, no mesh)
+         apps/game/public/models/animations/revenge-mixamo.json (durations, contact frames)
 
 Method: per mapped bone, the source world rotation delta from its rest pose is
 applied to the target rest orientation (both in Blender world/armature space), so
@@ -26,8 +26,8 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 ANIM_DIR = os.path.join(REPO, "apps", "game", "public", "models", "animations")
 TARGET_GLB = os.path.join(ANIM_DIR, "Rig_Medium_CombatMelee.glb")
 SRC_DIR = os.path.join(REPO, "refs", "assets", "animations", "maximo")
-OUT_GLB = os.path.join(ANIM_DIR, "berserk-mixamo.glb")
-OUT_JSON = os.path.join(ANIM_DIR, "berserk-mixamo.json")
+OUT_GLB = os.path.join(ANIM_DIR, "revenge-mixamo.glb")
+OUT_JSON = os.path.join(ANIM_DIR, "revenge-mixamo.json")
 FPS = 30
 
 # (clip name, FBX file, first frame, last frame, strike hand for contact)

@@ -41,8 +41,8 @@ export type ComboClip =
   | 'chop2h'
   | 'chop'
   | 'dodgeForward'
-  | 'berserkComboAttack'
-  | 'berserkHorizontalAttack';
+  | 'revengeComboAttack'
+  | 'revengeHorizontalAttack';
 
 /** Read-only combat vitals shared by the hero and hostiles. */
 export interface CombatHealth {
@@ -70,7 +70,7 @@ export interface HitReaction {
 export type HitWeight = 'light' | 'medium' | 'heavy';
 
 /** Floating number style: plain, boosted, resisted, healing. */
-export type CombatTextType = 'normal' | 'weak' | 'resist' | 'heal';
+export type CombatTextType = 'normal' | 'weak' | 'resist' | 'heal' | 'stamina';
 
 /** Moments that throw a ring of dust off the ground. */
 export type GroundForce =
@@ -181,14 +181,14 @@ export const COMBAT_TUNING = {
   bufferSec: 0.15,
   /** Normalized progress where a buffered press cancels into the next move. */
   cancelWindow: { from: 0.55, to: 0.85 },
-  /** Berserk: plant the saber, fight bare-handed. See docs/design/berserk-slice.md. */
-  berserk: {
-    meterMax: 100,
-    hitGain: 10,
+  /** Spirit of Revenge: summon the spirit, plant the saber, fight bare-handed. Timed, no meter. See docs/design/spirit-of-revenge.md. */
+  revenge: {
+    /** Cooldown after the spirit returns (s). Ticks only while armed; it is the only gate on a new summon. */
+    cooldownSec: 25,
     plantSec: 0.6,
     /** Saber flight back into the hand on recall (s). Feel only: the blade, not the hero's state. */
     recallSec: 0.35,
-    /** Q recall inside recallRadiusM, or the berserk timeout: the hero's reverse taunt plays for this long (s). Phase `returning`. Must be >= berserkSpirit.fadeSec so the spirit is gone before the hero's return completes. */
+    /** Q recall inside recallRadiusM, or the revenge timeout: the hero's reverse taunt plays for this long (s). Phase `returning`. Must be >= revengeSpirit.fadeSec so the spirit is gone before the hero's return completes. */
     revertSec: 1.8,
     /** Visual shove away from the spirit on return (m/s, into the visual lag spring; peak offset ~ speed / (omega * e)). */
     returnShoveMps: 4,
@@ -198,7 +198,7 @@ export const COMBAT_TUNING = {
     durationSec: 12,
     damageMul: 1.6,
     speedMul: 1.15,
-    /** Heavy giant pace while berserk (m/s): forward, and backward (no sprint, dash or jump). */
+    /** Heavy giant pace while revenge (m/s): forward, and backward (no sprint, dash or jump). */
     walkMps: 2.4,
     backWalkMps: 1.7,
     /** Wind burst at the slam (planting): push radius (m) and impulse at the centre. No damage. */
@@ -207,12 +207,12 @@ export const COMBAT_TUNING = {
     auraFadeSec: 0.25,
     /** Summon ritual before the plant: laugh, blood drop, spirit emerges (s). Phase `summoning`. */
     summonSec: 3.2,
-    /** Playback rate of the hero's BerserkTaunt clip, so the full raise fits `summonSec`. */
-    /** Taunt clip duration / tauntTimeScale must stay <= summonSec (check-berserk). The return plays the same clip reversed over revertSec. */
+    /** Playback rate of the hero's RevengeTaunt clip, so the full raise fits `summonSec`. */
+    /** Taunt clip duration / tauntTimeScale must stay <= summonSec (check-revenge). The return plays the same clip reversed over revertSec. */
     tauntTimeScale: 1,
   },
-  /** Berserk summon ritual, presentation only (feel/berserkRitual.ts). Times in s, distances in m. */
-  berserkRitual: {
+  /** Revenge summon ritual, presentation only (feel/revengeRitual.ts). Times in s, distances in m. */
+  revengeRitual: {
     /** Blood drop: when it starts falling (s into the summon), fall time (s), start height above the head (m). Lands inside the taunt raise. */
     dropStartSec: 0.05,
     dropFallSec: 0.15,
@@ -230,7 +230,7 @@ export const COMBAT_TUNING = {
     coreHeightM: 1.1,
     /** Release after the summon ends, while the plant starts (s). */
     releaseSec: 0.2,
-    /** Blood (feel/berserkBlood.ts). Laugh peak: the chest sprays (s into the summon). Landing sprays from the head. */
+    /** Blood (feel/revengeBlood.ts). Laugh peak: the chest sprays (s into the summon). Landing sprays from the head. */
     sprayLaughSec: 0.5,
     /** Droplets per spray burst; launch speed (m/s), gravity (m/s^2), drag (1/s), life (s). */
     sprayCount: 36,
@@ -258,8 +258,8 @@ export const COMBAT_TUNING = {
     splatColor: 0x4a0303,
     particleOpacity: 0.9,
   },
-  /** Berserk spirit: Mixamo warrior with its own mixer; kicks follow the hero's Hopak chain (feel/berserkSpirit.ts). */
-  berserkSpirit: {
+  /** Revenge spirit: Mixamo warrior with its own mixer; kicks follow the hero's Hopak chain (feel/revengeSpirit.ts). */
+  revengeSpirit: {
     /** Head-top height as a multiple of the hero's human height. 2 = Susanoo scale (art ref). */
     heightMul: 2,
     /** How far the spirit sits from the feet along the facing vector (m); from the follow cam this is behind the hero. */
@@ -278,7 +278,7 @@ export const COMBAT_TUNING = {
     followOmega: 10,
     /** Share of the hero's launch velocity kicked into the follow spring, opposite the lunge (0 = off). */
     impulseGain: 0.5,
-    /** Chance an F press during berserk swings horizontal (spiritSlash); otherwise the overhead combo (spiritSlam). */
+    /** Chance an F press during revenge swings horizontal (spiritSlash); otherwise the overhead combo (spiritSlam). */
     horizontalChance: 0.5,
     /** Clip time (s) of the taunt pose the spirit holds; the raise plays up to it as it rises. */
     tauntHoldSec: 2.8,
@@ -292,7 +292,7 @@ export const COMBAT_TUNING = {
     riseDropM: 1,
     /** Fade in during planting (s). */
     riseSec: 2.6,
-    /** Sink and fade out when the berserk returns (presence falls over this, s). The hero's reverse taunt (berserk.revertSec) must be at least this long. */
+    /** Sink and fade out when the revenge returns (presence falls over this, s). The hero's reverse taunt (revenge.revertSec) must be at least this long. */
     fadeSec: 1.6,
     /** Interior alpha ceiling (uStrength on the shared shader). */
     opacity: 0.85,
@@ -351,6 +351,20 @@ export const COMBAT_TUNING = {
   /** Hostile blow before archetype and per-beat scales. */
   enemyDamage: 12,
   heroHitstunSec: 0.18,
+  /** Knockdown: a hop and slide, touchdown with a squash, a short lie, then a fast get-up. Knocked hero takes damage but cannot act. */
+  heroKnockdown: {
+    launchVy: 7.5,
+    slideMul: 1.8,
+    /** Fall gravity multiplier: a quick drop, not a float. */
+    fallGravityMul: 2.4,
+    /** Fall clip speed, matched to the get-up. */
+    fallTimeScale: 1.9,
+    lieSec: 0.45,
+    getUpTimeScale: 1.9,
+    maxFallSec: 3,
+  },
+  /** Sprinting into a wall: the hero rebounds, hops and staggers. `blockedRatio` = moved / intended step. */
+  sprintBump: { blockedRatio: 0.35, bounceSpeed: 6, hopSpeed: 3.4, stunSec: 0.32, cooldownSec: 0.9 },
   heroInvulnMs: 350,
   heroKnockback: 5,
   /** Stagger from blows that carry no `HitReaction` (keg blasts). */
@@ -409,12 +423,25 @@ export const COMBAT_TUNING = {
     >,
     /** Props take this share of the weight's hit-stop and trauma. */
     propScale: 0.8,
+    /** Prop hit flash: emissive colour by break profile, and how a hero blow's weight scales it. */
+    propFlash: {
+      /** Emissive per break profile: amber on dark wood; cool, dusty pale for leaf and cloth. */
+      palette: { wood: 0xffa040, soft: 0x9fc0d8 },
+      /** Emissive intensity of a flash at weight scale 1. */
+      intensity: 1.4,
+      /** Emissive ceiling after weight scaling, so bloom cannot blow out. */
+      intensityMax: 2,
+      /** Flash length and spark count multiplier per hero blow weight. Breaks carry no weight, so they use 1. */
+      weightScale: { light: 0.8, medium: 1, heavy: 1.3 },
+      /** Flash length ceiling (ms) after weight scaling. */
+      maxFlashMs: 110,
+    },
     /** Camera kick (metres) on a hero blow by tier, and on a hero hurt; settles in camKickSettleSec. */
     camKickM: { ally: 0, light: 0.05, medium: 0.08, heavy: 0.12, hurt: 0.1 },
     camKickSettleSec: 0.14,
     /** Body-hit sound gain per tier (audio/hitSfx.ts). */
     hitSfxGain: { ally: 0.22, light: 0.3, medium: 0.38, heavy: 0.46 },
-    /** Impact plume power (0..1) when a grounded combo strike starts; berserk swings excluded. */
+    /** Impact plume power (0..1) when a grounded combo strike starts; revenge swings excluded. */
     strikeDustPower: 0.5,
     ground: {
       jump: { puffs: 8, reachM: 0.7, arcDeg: 360, size: 1, trauma: 0, fovDeg: 0, bits: 6 },
@@ -506,6 +533,7 @@ export const COMBAT_TUNING = {
       weak: { color: '#FFD84D', scale: 1.3 },
       resist: { color: '#9AA0A6', scale: 0.85 },
       heal: { color: '#5CE65C', scale: 1 },
+      stamina: { color: '#FF9A3D', scale: 1.15 },
     } satisfies Record<CombatTextType, { color: string; scale: number }>,
   },
   hud: {
@@ -771,10 +799,10 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
       arcDot: 0,
     },
   },
-  /** Berserk sword swings: wide cut (front half circle, ~7 m) then overhead slam (narrow line, ~7 m). Heavy: they break oaks, furniture and walls in one hit. */
+  /** Revenge sword swings: wide cut (front half circle, ~7 m) then overhead slam (narrow line, ~7 m). Heavy: they break oaks, furniture and walls in one hit. */
   spiritSlash: {
     state: 'GROUND_COMBO',
-    clip: 'berserkHorizontalAttack',
+    clip: 'revengeHorizontalAttack',
     startAt: 0,
     endAt: 1.2,
     anticipationEnd: 0.3,
@@ -797,7 +825,7 @@ export const COMBO_MOVES: Record<ComboMoveId, ComboMove> = {
   },
   spiritSlam: {
     state: 'GROUND_COMBO',
-    clip: 'berserkComboAttack',
+    clip: 'revengeComboAttack',
     startAt: 0,
     endAt: 1,
     anticipationEnd: 0.35,
@@ -955,6 +983,16 @@ export function assertComboMoves(): void {
       throw new Error(`COMBAT_TUNING.juice.weights.${id}: hitstop 0..134 ms, trauma 0..1`);
     }
   }
+  const pf = COMBAT_TUNING.juice.propFlash;
+  if (!(pf.intensity > 0 && pf.intensity <= pf.intensityMax && pf.intensityMax <= 4)) {
+    throw new Error('COMBAT_TUNING.juice.propFlash: 0 < intensity <= intensityMax <= 4');
+  }
+  if (!(pf.maxFlashMs >= COMBAT_TUNING.hitFlashMs)) {
+    throw new Error('COMBAT_TUNING.juice.propFlash.maxFlashMs must be >= hitFlashMs');
+  }
+  for (const [id, s] of Object.entries(pf.weightScale)) {
+    if (!(s > 0 && s <= 1.5)) throw new Error(`COMBAT_TUNING.juice.propFlash.weightScale.${id}: 0..1.5`);
+  }
   const { ground, sprintCue, strikeDustPower, vault } = COMBAT_TUNING.juice;
   if (!(strikeDustPower > 0 && strikeDustPower <= 1)) {
     throw new Error('COMBAT_TUNING.juice.strikeDustPower must be in (0, 1]');
@@ -980,30 +1018,30 @@ export function assertComboMoves(): void {
   if (!(from > 0 && from < to && to <= 1)) {
     throw new Error('COMBAT_TUNING.cancelWindow must be ordered inside 0..1');
   }
-  const b = COMBAT_TUNING.berserk;
-  const positive = [b.meterMax, b.hitGain, b.plantSec, b.recallSec, b.revertSec, b.recallRadiusM, b.plantForwardM, b.durationSec, b.damageMul, b.speedMul, b.auraFadeSec, b.tauntTimeScale, b.walkMps, b.backWalkMps];
+  const b = COMBAT_TUNING.revenge;
+  const positive = [b.cooldownSec, b.plantSec, b.recallSec, b.revertSec, b.recallRadiusM, b.plantForwardM, b.durationSec, b.damageMul, b.speedMul, b.auraFadeSec, b.tauntTimeScale, b.walkMps, b.backWalkMps];
   if (!positive.every((v) => v > 0)) {
-    throw new Error('COMBAT_TUNING.berserk: every value must be > 0');
+    throw new Error('COMBAT_TUNING.revenge: every value must be > 0');
   }
-  const r = COMBAT_TUNING.berserkRitual;
+  const r = COMBAT_TUNING.revengeRitual;
   const ritualPositive = [r.dropFallSec, r.dropHeightM, r.dropSizeM, r.sprayCount, r.sprayFlightMs, r.sprayLifeSec, r.sprayGravityMs2, r.dropletSizeM, r.dripPerSec, r.dripLifeSec, r.mistPerSec, r.mistLifeSec, r.mistSizeM, r.splatCount, r.splatRadiusM, r.splatLifeSec, r.particleOpacity];
   const landAt = r.dropStartSec + r.dropFallSec;
   const hexColor = (c: number): boolean => Number.isInteger(c) && c >= 0 && c <= 0xffffff;
   if (
     !ritualPositive.every((v) => v > 0) ||
     !(r.particleOpacity <= 1 && r.sprayDrag >= 0 && r.mistRiseMs >= 0) ||
-    !(r.sprayLaughSec < COMBAT_TUNING.berserk.summonSec && landAt < COMBAT_TUNING.berserk.summonSec) ||
+    !(r.sprayLaughSec < COMBAT_TUNING.revenge.summonSec && landAt < COMBAT_TUNING.revenge.summonSec) ||
     ![r.sprayColor, r.mistColor, r.splatColor].every(hexColor)
   ) {
-    throw new Error('COMBAT_TUNING.berserkRitual: blood counts, lives, sizes > 0; spray and landing inside summonSec; splash ends before the hide; colours 0xRRGGBB');
+    throw new Error('COMBAT_TUNING.revengeRitual: blood counts, lives, sizes > 0; spray and landing inside summonSec; splash ends before the hide; colours 0xRRGGBB');
   }
-  const s = COMBAT_TUNING.berserkSpirit;
+  const s = COMBAT_TUNING.revengeSpirit;
   if (!(b.revertSec >= s.fadeSec && b.returnShoveMps >= 0)) {
-    throw new Error('COMBAT_TUNING.berserk: revertSec must cover berserkSpirit.fadeSec; returnShoveMps >= 0');
+    throw new Error('COMBAT_TUNING.revenge: revertSec must cover revengeSpirit.fadeSec; returnShoveMps >= 0');
   }
   const spiritPositive = [s.heightMul, s.crossFadeSec, s.idleCrossFadeSec, s.followOmega, s.riseSec, s.fadeSec, s.opacity, s.tauntHoldSec];
   if (!spiritPositive.every((v) => v > 0) || !(s.backOffsetM >= 0 && s.riseDropM >= 0 && s.liftM >= 0 && s.impulseGain >= 0 && s.strafeYawMaxRad >= 0 && s.leanMaxRad >= 0 && s.leanAccelMps2 > 0 && s.heavyOmega > 0 && s.heroHidePresence > 0 && s.heroHidePresence <= 1 && s.opacity <= 1 && s.ghostFadeFrac >= 0 && s.ghostFadeFrac <= 1 && s.flameWobble >= 0 && s.horizontalChance >= 0 && s.horizontalChance <= 1)) {
-    throw new Error('COMBAT_TUNING.berserkSpirit: scale, crossFade, idle fade, follow, rise, fade, opacity, hold > 0; back offset, drop, lift and impulse gain >= 0; opacity and chance in 0..1');
+    throw new Error('COMBAT_TUNING.revengeSpirit: scale, crossFade, idle fade, follow, rise, fade, opacity, hold > 0; back offset, drop, lift and impulse gain >= 0; opacity and chance in 0..1');
   }
   const v = COMBAT_TUNING.visualRoot;
   if (!(COMBAT_TUNING.impulseDampPerSec > 0 && v.omega > 0 && v.impulseLagGain >= 0)) {

@@ -10,9 +10,15 @@ import type { PhysicsWorld } from '../../physics/world';
 import { blast, type ChaosBudget } from '../../world/chaosBudget';
 import { addBodyCuboid, createFixedBody } from '../../world/staticColliders';
 import type { LabCannonPoint } from '../config';
-import type { CannonEventSink, CannonModelParts, CannonPose } from './cannonContract';
-import { BALL_GEOM, BALL_MAT, MUZZLE_Z, TRUNNION_Y, buildCannonModel, markNoCollide } from './cannonModel';
+import type { CannonEventSink, CannonPose } from './cannonContract';
+import { BALL_GEOM, BALL_MAT, TRUNNION_Y, cloneCannonRoot, createBallMesh, markNoCollide, type CannonAssets } from './cannonModel';
+import { enableShadows } from '../../assets/loadGltf';
+import { PropRock } from '../../feel/propRock';
+import type { DebrisPool } from '../../world/debrisPool';
+import { createShatterProp, type ShatterProp } from '../../world/shatterProp';
 import { buildGunPost, type GunPostAssets } from './gunPost';
+import { GUN_POST_PIECES, breakableId, pieceBreakableId } from '@peak/sim';
+import { collectFlashMaterials } from '../../world/hitPresentation';
 import {
   createHandState,
   driveFor,
@@ -39,8 +45,13 @@ const PILE_CENTER = new THREE.Vector3(0, 0.3, 0);
 const GROUND_Y = 0;
 /** Wheel radius (m), for spinning the wheels from the distance rolled. */
 const WHEEL_R = 0.45;
-/** Tooltip anchor above the trunnion (m). */
-const HINT_Y = 2.2;
+/** Loaded ball sits in the bore this far down the barrel from the trunnion (m). */
+const LOADED_BALL_Z = 1.2;
+/** Cannon body's break centre height (m), and its smash box half-size from that centre (m). */
+const BODY_CENTRE_Y = 0.55;
+const BODY_SMASH_HALF = new THREE.Vector3(1.5, 1.1, 1.5);
+/** Intact cannon parts that get a solid collider. The trail is left open: the hero stands behind the breech. */
+const SOLID_PARTS = ['cannon_carriage', 'cannon_barrel', 'cannon_cheek_l', 'cannon_cheek_r', 'cannon_wheel_l', 'cannon_wheel_r'] as const;
 /** Carried ball fallback when the hero has no hands point: in front of the chest (m). */
 const CARRY_FWD = 0.7;
 const CARRY_Y = 1.1;
@@ -65,7 +76,8 @@ const GROUND_TOUCH_M = 0.3;
 const MOVING_EPS = 1e-3;
 
 export type Ball = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
-export type CannonHint = { x: number; y: number; z: number; text: string };
+/** `hold`: the E action needs a hold (load, fire), so the chip says HOLD. */
+export type CannonHint = { x: number; y: number; z: number; hold: boolean };
 
 /** One fixed-step ballistic update (semi-implicit Euler). Flight and aim preview both use it. */
 export function stepBall(b: Ball, dt: number): void {
@@ -138,6 +150,14 @@ function buildPile(): THREE.Group {
 }
 
 const yawQuat = (a: number) => ({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) });
+const _muzzle = new THREE.Vector3();
+
+/** A named node of the cannon glTF; a missing one is a broken asset, not a runtime case. */
+function named(root: THREE.Object3D, name: string): THREE.Object3D {
+  const node = root.getObjectByName(name);
+  if (!node) throw new Error(`cannon.gltf has no ${name} node`);
+  return node;
+}
 
 type Unit = {
   home: { x: number; z: number };
@@ -154,32 +174,48 @@ type Unit = {
   recoilLeft: number;
   /** Total metres rolled, push or recoil: drives the wheel spin. */
   wheelRollM: number;
-  root: THREE.Group;
-  pivot: THREE.Group;
+  root: THREE.Object3D;
   loadedBall: THREE.Mesh;
   wheels: THREE.Object3D[];
-  wedge: THREE.Object3D;
+  /** Fixed body the cannon's solid parts sit on (follows x/z/yaw). */
   body: ReturnType<typeof createFixedBody>;
-  collider: ReturnType<typeof addBodyCuboid>;
-  /** The gun post's elements, each its own breakable part. The carriage and its cannonballs are not destructible. */
+  /** The solid part colliders, and their handles (a flight never hits its own cannon). */
+  parts: RAPIER.Collider[];
+  own: Set<number>;
+  /** Intact-cannon nodes: barrel (origin at trunnion, rotate x for elevation) and muzzle (barrel tip). */
+  barrel: THREE.Object3D;
+  muzzle: THREE.Object3D;
+  /** The whole cannon as one breakable target; its break spawns the chunk set. */
+  target: CannonPart;
+  shatter: ShatterProp;
+  /** The gun post's pieces, each its own breakable part, and each piece's wobble (index-aligned). The cannonballs are not destructible. */
   posts: CannonPart[];
+  postRocks: PropRock[];
+  /** Wobble on non-lethal hits and blast pushes, like the other props (rock sits on the parts' group). */
+  rock: PropRock;
 };
 
 /** A breakable cannon part: a combat target with its own HP. Breaking it disables its colliders and hides its meshes. */
 type CannonPart = Damageable & { handles: number[]; reset(): void };
 
-function cannonPart(
+/**
+ * A breakable part (the cannon body, or one gun post piece): its last hit spawns its chunk set through the
+ * shatter path and disables its colliders. `halfM` is its smash box half size from `center`.
+ */
+function breakablePart(
   maxHp: number,
   colliders: RAPIER.Collider[],
-  meshes: THREE.Object3D[],
+  shatter: ShatterProp,
   center: () => { x: number; y: number; z: number },
   halfM: THREE.Vector3,
+  onWreck: () => void,
+  onKick: (dirX: number, dirZ: number) => void,
+  flashMaterials: readonly THREE.MeshStandardMaterial[],
 ): CannonPart {
   let hp = maxHp;
   let alive = true;
   const setLive = (on: boolean): void => {
     for (const c of colliders) c.setEnabled(on);
-    for (const m of meshes) m.visible = on;
   };
   return {
     team: 'neutral',
@@ -187,8 +223,7 @@ function cannonPart(
       return alive;
     },
     collider: null,
-    // shortcut: no impact blink yet (flashMaterials empty), add the part's materials when the hit look is tuned.
-    flashMaterials: [],
+    flashMaterials,
     handles: colliders.map((c) => c.handle),
     position: center,
     smashBounds() {
@@ -206,15 +241,25 @@ function cannonPart(
     takeHit(hit: MeleeHit): HitResult {
       if (hit.damage <= 0 || !alive) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
-      if (hp > 0) return { hit: true, killed: false };
+      if (hp > 0) {
+        onKick(hit.dirX, hit.dirZ);
+        return { hit: true, killed: false };
+      }
       alive = false;
       setLive(false);
+      onWreck();
+      shatter.shatter(hit.dirX, hit.dirZ, hit.impulse);
       return { hit: true, killed: true, propBreak: true };
+    },
+    // Explosion push: the same wobble as a non-lethal hit, no damage.
+    shove(dirX: number, dirZ: number) {
+      if (alive) onKick(dirX, dirZ);
     },
     reset() {
       hp = maxHp;
       alive = true;
       setLive(true);
+      shatter.reset();
     },
   };
 }
@@ -222,7 +267,7 @@ function cannonPart(
 type Flight = Ball & {
   age: number;
   mesh: THREE.Mesh;
-  self: Unit['collider'];
+  self: RAPIER.Collider;
   /** Props ploughed through so far. */
   pierces: number;
   /** Colliders already pierced: the ray skips them. */
@@ -255,16 +300,24 @@ export type CannonRig = {
   dropHand(): void;
   /** The live breakable parts, for the hero's and the ball's hit lists. */
   pushTargets(out: Damageable[]): void;
+  /** A gun post piece by its break id (`post:0/flank-left-rear`), unwrapped. */
+  targetOf(id: string): Damageable | undefined;
   /** DEV: a hit on one part of one cannon's gun post, through the same takeHit as a sword blow. Returns whether it landed. */
   hitPart(cannon: number, part: number, damage: number): boolean;
+  /** DEV: a hit on the cannon body itself (a lethal one wrecks it). Returns whether it landed. */
+  hitBody(cannon: number, damage: number): boolean;
   /** Read-only snapshot for the dev debug hook and the play gate. */
   debugState(): {
     mode: string;
     ball: boolean;
-    cannons: { x: number; z: number; yaw: number; elevDeg: number; loaded: boolean; postsAlive: boolean[] }[];
+    cannons: { x: number; z: number; yaw: number; elevDeg: number; loaded: boolean; wrecked: boolean; postsAlive: boolean[]; pile: { x: number; z: number } }[];
   };
   reset(): void;
 };
+
+/** Break id of gun post piece `k` of cannon `i`: `post:0/flank-left-rear`. */
+const postBreakId = (i: number, k: number): string =>
+  pieceBreakableId(breakableId('post', i), GUN_POST_PIECES[k]!.name);
 
 export function createCannonRig(
   scene: THREE.Scene,
@@ -272,6 +325,9 @@ export function createCannonRig(
   layout: readonly LabCannonPoint[],
   sink: CannonEventSink,
   postAssets: GunPostAssets,
+  cannonAssets: CannonAssets,
+  debris: DebrisPool,
+  wrapTarget?: (id: string, target: Damageable) => Damageable,
 ): CannonRig {
   const tune = CONFIG.cannon;
   const reach = tune.reachM;
@@ -287,15 +343,44 @@ export function createCannonRig(
   let hintOut: CannonHint | null = null;
   const heroShape = new physics.rapier.Ball(HERO_R);
 
+  /** A wrecked cannon loses its load, its shot and its barrel motion. Its pieces are the chunks. */
+  const wreck = (u: Unit): void => {
+    u.loaded = false;
+    u.loadedBall.visible = false;
+    u.elevVel = 0;
+    u.yawVel = 0;
+    u.recoilLeft = 0;
+  };
+
   const units: Unit[] = layout.map((at) => {
-    const model: CannonModelParts & { wheels: THREE.Object3D[] } = buildCannonModel();
-    const { root, pivot, loadedBall, wheels, wedge } = model;
+    const root = cloneCannonRoot(cannonAssets);
+    const bodyFlash = collectFlashMaterials(root, { distinct: true });
+    root.updateMatrixWorld(true);
+    const barrel = named(root, 'cannon_barrel');
+    const muzzle = named(root, 'cannon_muzzle');
+    const wheels = [named(root, 'cannon_wheel_l'), named(root, 'cannon_wheel_r')];
+    // Solid boxes sized from each part's own bounds at rest (before the loaded ball joins the barrel).
+    const body = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
+    const parts = SOLID_PARTS.map((name) => {
+      const box = new THREE.Box3().setFromObject(named(root, name));
+      return addBodyCuboid(physics, body, box.getSize(new THREE.Vector3()).multiplyScalar(0.5), box.getCenter(new THREE.Vector3()), Layers.PROP);
+    });
     root.position.set(at.x, GROUND_Y, at.z);
+    // The parts sit in a wobble group under the root: the root takes position and yaw, the wobble takes the tilt.
+    const wobble = new THREE.Group();
+    wobble.name = 'cannonWobble';
+    for (const child of [...root.children]) wobble.add(child);
+    root.add(wobble);
     scene.add(root);
+    enableShadows(root);
+    const loadedBall = createBallMesh();
+    loadedBall.position.z = LOADED_BALL_Z;
+    loadedBall.visible = false;
+    barrel.add(loadedBall);
+    markNoCollide(root);
     const pileGroup = buildPile();
     pileGroup.position.set(at.pile.x, GROUND_Y, at.pile.z);
     scene.add(pileGroup);
-    markNoCollide(root);
     markNoCollide(pileGroup);
     const pileBody = createFixedBody(
       physics,
@@ -303,25 +388,43 @@ export function createCannonRig(
       new THREE.Quaternion(),
     );
     addBodyCuboid(physics, pileBody, PILE_HALF, PILE_CENTER, Layers.PROP);
-    // The gun post is fixed at the home spot; its walls break together as one part.
-    const post = buildGunPost(at, 0, postAssets);
+    // The gun post is fixed at the home spot, facing the cannon's rest yaw; its walls break together as one part.
+    const yaw = at.yaw ?? 0;
+    const post = buildGunPost(at, yaw, postAssets);
     scene.add(post.group);
     markNoCollide(post.group);
-    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
-    const posts = post.elements.map((e) => {
+    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)));
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const pieces = post.elements.map((e) => {
       const col = addBodyCuboid(physics, postBody, e.halfExtents, e.center, Layers.PROP);
-      const hp = e.kind === 'wall' ? tune.postWallHp : tune.postPropHp;
-      const centre = () => ({ x: at.x + e.center.x, y: GROUND_Y + e.center.y, z: at.z + e.center.z });
-      return cannonPart(hp, [col], [e.root], centre, e.halfExtents);
+      const centre = () => ({
+        x: at.x + e.center.x * c + e.center.z * s,
+        y: GROUND_Y + e.center.y,
+        z: at.z - e.center.x * s + e.center.z * c,
+      });
+      const pieceShatter = createShatterProp({
+        debris,
+        intact: e.root,
+        chunkSet: e.chunks.chunkSet,
+        chunksRoot: e.chunks.chunksRoot,
+      });
+      const rock = new PropRock(e.pivot, CONFIG.destructionPilot.rock.wall);
+      const part = breakablePart(tune.postWallHp, [col], pieceShatter, centre, e.halfExtents, () => {}, (dx, dz) => rock.kick(dx, dz), e.flashMaterials);
+      return { part, rock };
     });
-    const body = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
-    const collider = addBodyCuboid(physics, body, BODY_HALF, BODY_CENTER, Layers.PROP);
+    const shatter = createShatterProp({
+      debris,
+      intact: root,
+      chunkSet: cannonAssets.chunkSet,
+      chunksRoot: cannonAssets.chunksRoot,
+    });
     const u: Unit = {
       home: { x: at.x, z: at.z },
       pile: { x: at.pile.x, z: at.pile.z },
       x: at.x,
       z: at.z,
-      yaw: 0,
+      yaw: at.yaw ?? 0,
       elevDeg: tune.elevationDefaultDeg,
       elevVel: 0,
       yawVel: 0,
@@ -329,14 +432,29 @@ export function createCannonRig(
       recoilLeft: 0,
       wheelRollM: 0,
       root,
-      pivot,
       loadedBall,
       wheels,
-      wedge,
       body,
-      collider,
-      posts,
+      parts,
+      own: new Set(parts.map((c) => c.handle)),
+      barrel,
+      muzzle,
+      shatter,
+      target: null!,
+      posts: pieces.map((p) => p.part),
+      postRocks: pieces.map((p) => p.rock),
+      rock: new PropRock(wobble, CONFIG.destructionPilot.rock.barrel),
     };
+    u.target = breakablePart(
+      CONFIG.destructionPilot.cannonHp,
+      parts,
+      shatter,
+      () => ({ x: u.x, y: BODY_CENTRE_Y, z: u.z }),
+      BODY_SMASH_HALF,
+      () => wreck(u),
+      (dx, dz) => u.rock.kick(dx, dz),
+      bodyFlash,
+    );
     return u;
   });
 
@@ -345,29 +463,31 @@ export function createCannonRig(
   scene.add(carryMesh);
   markNoCollide(carryMesh);
 
-  // Fixed body follows x/z/yaw (wakeUp=false, the hero is the only mover).
+  // Fixed body follows x/z/yaw (wakeUp=false, the hero is the only mover). The barrel turns about its own origin (the trunnion).
   const syncUnit = (u: Unit): void => {
     u.body.setTranslation({ x: u.x, y: GROUND_Y, z: u.z }, false);
     u.body.setRotation(yawQuat(u.yaw), false);
     physics.world.propagateModifiedBodyPositionsToColliders();
     u.root.position.set(u.x, GROUND_Y, u.z);
     u.root.rotation.y = u.yaw;
-    u.pivot.rotation.x = -u.elevDeg * DEG;
+    u.barrel.rotation.x = -u.elevDeg * DEG;
     const spin = u.wheelRollM / WHEEL_R;
     for (const w of u.wheels) w.rotation.x = spin;
-    // The elevation wedge slides fore and aft under the breech as the barrel rises.
-    u.wedge.position.z = -0.3 - (u.elevDeg - tune.elevationDefaultDeg) * 0.01;
   };
 
-  /** True if the cannon box at (cx, cz, yaw) would touch a prop (not the hero, not itself). */
+  /** The cannon's footprint for movement checks: a query shape only, its own parts are excluded by body. */
+  const footprint = new physics.rapier.Cuboid(BODY_HALF.x, BODY_HALF.y, BODY_HALF.z);
+
+  /** True if the cannon footprint at (cx, cz, yaw) would touch a prop (not the hero, not itself). */
   const overlapsAt = (u: Unit, cx: number, cz: number, yaw: number): boolean =>
     physics.world.intersectionWithShape(
       { x: cx + BODY_CENTER.x, y: BODY_CENTER.y, z: cz + BODY_CENTER.z },
       yawQuat(yaw),
-      u.collider.shape,
+      footprint,
       undefined,
       PROP_ONLY,
-      u.collider,
+      undefined,
+      u.body,
     ) !== null;
 
   /** True if the hero's body at the rear point for (cx, cz, yaw) would touch a prop. */
@@ -380,7 +500,8 @@ export function createCannonRig(
         heroShape,
         undefined,
         PROP_ONLY,
-        u.collider,
+        undefined,
+        u.body,
       ) !== null
     );
   };
@@ -403,14 +524,12 @@ export function createCannonRig(
   scene.add(preview);
   markNoCollide(preview);
 
+  /** Muzzle from the glTF muzzle node (world), launch direction from the same yaw and elevation. */
   const aimOf = (u: Unit) => {
     const dir = barrelDir(u.yaw, u.elevDeg * DEG);
+    u.muzzle.getWorldPosition(_muzzle);
     return {
-      muzzle: {
-        x: u.x + dir.x * MUZZLE_Z,
-        y: GROUND_Y + TRUNNION_Y + dir.y * MUZZLE_Z,
-        z: u.z + dir.z * MUZZLE_Z,
-      },
+      muzzle: { x: _muzzle.x, y: _muzzle.y, z: _muzzle.z },
       vel: { x: dir.x * tune.muzzleSpeed, y: dir.y * tune.muzzleSpeed, z: dir.z * tune.muzzleSpeed },
     };
   };
@@ -425,7 +544,7 @@ export function createCannonRig(
     for (let i = 0; i < tune.previewSteps; i += 1) {
       const from = { x: b.x, y: b.y, z: b.z };
       for (let s = 0; s < sub; s += 1) stepBall(b, CONFIG.physics.timestep);
-      const hit = segmentHit(physics, from, b, u.collider);
+      const hit = segmentHit(physics, from, b, u.parts[0]!, u.own);
       const p = hit ?? b;
       previewPts.set([p.x, p.y, p.z], n * 3);
       n += 1;
@@ -448,9 +567,10 @@ export function createCannonRig(
       vz: vel.z,
       age: 0,
       mesh,
-      self: u.collider,
+      self: u.parts[0]!,
       pierces: 0,
-      passed: new Set<number>(),
+      // A shell never hits the cannon that fired it.
+      passed: new Set<number>(u.own),
     });
     scene.add(mesh);
   };
@@ -479,15 +599,38 @@ export function createCannonRig(
 
   return {
     pushTargets(out) {
-      for (const u of units) for (const p of u.posts) if (p.alive) out.push(p);
+      units.forEach((u, i) => {
+        if (u.target.alive) out.push(u.target);
+        u.posts.forEach((p, k) => {
+          if (p.alive) out.push(wrapTarget ? wrapTarget(postBreakId(i, k), p) : p);
+        });
+      });
+    },
+    targetOf(id) {
+      for (const [i, u] of units.entries()) {
+        for (const [k, p] of u.posts.entries()) if (postBreakId(i, k) === id) return p;
+      }
+      return undefined;
     },
     update(dt, hero, input, horn, pilotTargets, physics, budget) {
+      for (const u of units) {
+        u.rock.update(dt);
+        for (const r of u.postRocks) r.update(dt);
+      }
       const at = hero.body.translation();
       const downed = hero.downed;
       if (hand.mode === 'free') handCannon = candidate(at.x, at.z);
       const u = handCannon >= 0 ? units[handCannon]! : null;
+      // A wrecked cannon takes no aim, load or shot. Its pile stays usable.
+      const live = !!u && u.target.alive;
+      // A lit fuse is committed while the cannon stands; a wreck during the fuse cancels the shot.
+      if (u && !live && hand.mode === 'fuse') {
+        hand.mode = 'free';
+        hand.t = 0;
+      }
       const near = (px: number, pz: number): boolean => Math.hypot(at.x - px, at.z - pz) <= reach;
-      const rear = u ? rearPoint(u.x, u.z, u.yaw, REAR_OFFSET) : null;
+      const rear = u && live ? rearPoint(u.x, u.z, u.yaw, REAR_OFFSET) : null;
+      const cannonNear = !!u && live && near(u.x, u.z);
       const m = input.getMove();
       // W is -z in the action map: +1 pushes forward, -1 pulls back.
       const fwd = m.z < -1e-6 ? 1 : m.z > 1e-6 ? -1 : 0;
@@ -510,7 +653,7 @@ export function createCannonRig(
         moving,
         fwd,
         nearPile: !!u && near(u.pile.x, u.pile.z),
-        nearCannon: !!u && near(u.x, u.z),
+        nearCannon: cannonNear,
         nearRear: !!rear && near(rear.x, rear.z),
         loaded: !!u && u.loaded,
         downed,
@@ -726,37 +869,33 @@ export function createCannonRig(
         }
       }
 
-      let text: string | null = null;
+      // The chip is the bare E key; a hold action sets `hold` so the chip says HOLD.
+      let hold = false;
       let anchor: { x: number; z: number } | null = null;
       // A lit fuse has no prompt: the shot is already committed.
       if (u && !downed && hand.mode !== 'picking' && hand.mode !== 'fuse') {
         const loaded = u.loaded;
-        if (hand.mode === 'loading' || (carrying && near(u.x, u.z) && !loaded)) {
-          text = 'hold E load';
+        if (hand.mode === 'loading' || (carrying && cannonNear && !loaded)) {
           anchor = u;
+          hold = true;
         } else if (carrying) {
-          if (!near(u.x, u.z)) {
-            text = 'E put ball back';
-            anchor = u.pile;
-          }
+          if (!cannonNear) anchor = u.pile;
         } else if (hand.mode === 'grip') {
-          text = 'W push · S pull · A/D turn · E let go';
           anchor = u;
         } else if (hand.mode === 'aim') {
-          text = 'W/S aim · A/D turn · hold E fire';
           anchor = u;
+          hold = true;
         } else if (near(u.pile.x, u.pile.z) && !loaded) {
-          text = 'E pick up';
           anchor = u.pile;
         } else if (rear && near(rear.x, rear.z) && !loaded) {
-          text = 'E grip';
           anchor = u;
-        } else if (near(u.x, u.z) && loaded) {
-          text = 'E aim';
+        } else if (cannonNear && loaded) {
           anchor = u;
         }
       }
-      hintOut = text && anchor ? { x: anchor.x, y: GROUND_Y + HINT_Y, z: anchor.z, text } : null;
+      hintOut = anchor
+        ? { x: anchor.x, y: GROUND_Y + CONFIG.visualSupport.interactTooltip.cannonM, z: anchor.z, hold }
+        : null;
     },
     driving: () => hand.mode === 'grip' || hand.mode === 'aim' || hand.mode === 'fuse',
     holdProgress: () =>
@@ -780,12 +919,17 @@ export function createCannonRig(
           yaw: u.yaw,
           elevDeg: u.elevDeg,
           loaded: u.loaded,
+          wrecked: !u.target.alive,
           postsAlive: u.posts.map((p) => p.alive),
+          pile: { x: u.pile.x, z: u.pile.z },
         })),
       };
     },
     hitPart(cannon, part, damage) {
       return units[cannon]!.posts[part]!.takeHit({ damage, dirX: 1, dirZ: 0, impulse: 4, stagger: true }).hit;
+    },
+    hitBody(cannon, damage) {
+      return units[cannon]!.target.takeHit({ damage, dirX: 1, dirZ: 0, impulse: 4, stagger: true }).hit;
     },
     dropHand() {
       hintOut = null;
@@ -800,6 +944,9 @@ export function createCannonRig(
       flinchLeft = 0;
       for (const u of units) {
         for (const p of u.posts) p.reset();
+        u.target.reset();
+        u.rock.settle();
+        for (const r of u.postRocks) r.settle();
         u.x = u.home.x;
         u.z = u.home.z;
         u.yaw = 0;

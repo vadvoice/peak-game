@@ -1,5 +1,7 @@
 # Volya — Game Design
 
+> Pitch and pillars live in [../vision.md](../vision.md).
+
 > **Scope:** core loop, world flow, roster and lore. Feel rules: [feel.md](./feel.md). Stage scope: [../stages.md](../stages.md). Locked decisions: [../decisions/locked-decisions.md](../decisions/locked-decisions.md). Section numbers (§) are stable; code comments cite them.
 
 ## 0. Workspace Snapshot
@@ -195,9 +197,9 @@ type LootBoxOutcome = 'gold' | 'weapon_light' | 'weapon_heavy';
 
 > In-app start screen (same Vite URL). Not a separate marketing site. Pause/settings deferred.
 
-**Screen stack:** `title` → `playing` (death overlay stays under playing). Title mounts before heavy awaits so brand paints early.
+**Screen stack:** overworld landing (`/`, 3D map) → strip (`/strip.html`, entered from a distress signal with `?mission=<id>`). The strip shows a boot loader and starts at once; the title shell was removed.
 
-**Engage:** DOM chrome — Monomakh **Volya**, Arsenal tagline (*Muster the brotherhood. Seek the reason. Deliver justice.*) + **Play**, full-bleed campfire key art (`public/ui/title/campfire-hetman.webp`), OG still `og-volya.webp`, favicon mark. Play disabled until critical path finishes; click (or Enter/Space) unlocks Web Audio and enters play.
+**Engage:** the overworld landing is a 3D walk across the stylised Greater Ukraine (`src/overworld/`): aurora border, textured surrounding lands, dark matter beyond, distress beacons at signal sites. E at a signal starts that strip mission.
 
 **Critical path (gates Play):** renderer/lights/atmosphere → Rapier → strip midground **without** nature kit + edge cliffs → hire hub + loot → character clips → village hireables + Hetman + squad + hostiles + banner.
 
@@ -205,7 +207,7 @@ type LootBoxOutcome = 'gold' | 'weapon_light' | 'weapon_heavy';
 
 **Art:** Title still = quiet campfire rest tableau (dignified Kozak kit, warm amber). Typography/mood per art brief. No third-party game names in UI or committed prompts.
 
-**Motion (CSS polish):** Slow Ken Burns drift on the still (`titleWatchDrift`, hearth-centered origin); hearth-zone embers + soft coal glow from the plate fire pocket. No WebGL on title. `prefers-reduced-motion` → static plate, embers off.
+**Motion:** Retired with the title shell (Ken Burns still, hearth embers). The overworld uses shader motion: starfield twinkle, dark-matter wobble, aurora border.
 
 ### Intensity tiers
 

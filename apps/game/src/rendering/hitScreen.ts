@@ -94,7 +94,9 @@ export function createHitScreen(
   const kick = (s: number): void => {
     if (reduced) return;
     const next = Math.min(1, Math.max(0, s));
-    level = Math.max(strength, next);
+    // A weaker kick during the decay is ignored: restarting would re-expand the ring from the centre.
+    if (next <= strength) return;
+    level = next;
     age = 0;
   };
 

@@ -16,6 +16,8 @@ export type MeleeHit = {
   impulse: number;
   /** Heavy blows interrupt a windup and stun; ally ticks do not. */
   stagger: boolean;
+  /** Finisher blow: a hero target goes down and must get up. */
+  knockdown?: boolean;
   /** Launch / hitstun of a hero blow; units use it over `impulse`. */
   reaction?: HitReaction;
 };
@@ -31,6 +33,8 @@ export type HitResult = {
   damage?: number;
   /** Landed while the target was winding up. */
   counter?: boolean;
+  /** The blow put a hero down (knockdown). */
+  knockedDown?: boolean;
 };
 
 export const NO_HIT: HitResult = Object.freeze({ hit: false, killed: false });

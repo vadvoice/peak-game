@@ -23,8 +23,8 @@ export function playAllyMeleeStep(
   const optsPlay = {
     startAt: 0,
     timeScale: scale,
-    fadeIn: 0.05,
-    fadeOut: 0.12,
+    fadeIn: opts.planted ? CONFIG.combat.allyStrikeFadeIn : 0.05,
+    fadeOut: opts.planted ? CONFIG.combat.allyStrikeFadeOut : 0.12,
     endAt: step.clipRecoverAt,
   };
   // Leap lives on hips/legs; planted swings commit the body like the hero.
@@ -101,7 +101,7 @@ export function playAllyHit(
   const clip: OneShotName = heavy ? 'hitHeavy' : 'hit';
   const endAt = heavy ? 0.55 : 0.45;
   const opts = {
-    fadeIn: 0.04,
+    fadeIn: CONFIG.combat.allyHitFadeIn,
     fadeOut: 0.12,
     endAt,
   };

@@ -1,9 +1,9 @@
 /**
- * Berserk spirit sound, synthesized in WebAudio (no sample, so no asset-manifest row).
- * Summon (Q): a sub swell and wind build through the taunt raise. Blood lands: a boom and a crack,
+ * Revenge spirit sound, synthesized in WebAudio (no sample, so no asset-manifest row).
+ * Summon: a sub swell and wind build through the taunt raise. Blood lands: a boom and a crack,
  * then the spirit rises under a choir-like pad and rising wind for `riseSec`. A hit during the summon
  * fades the swell out. The slam (plant ends) thuds, each spirit swing and footfall get a low layer,
- * the recall sinks, and a meter that fills to max rings a chime.
+ * the recall sinks, and the cooldown clearing rings a chime.
  * Durations come from COMBAT_TUNING so the sound tracks the visual timing.
  */
 
@@ -120,9 +120,9 @@ let summonVoice: Voice | null = null;
 let summonChain: NoiseChain | null = null;
 let summonEndAt = 0;
 
-/** Summon start (Q): a sub swell and wind build through the taunt raise. */
+/** Summon start: a sub swell and wind build through the taunt raise. */
 export function playSpiritSummon(): void {
-  const sec = COMBAT_TUNING.berserk.summonSec;
+  const sec = COMBAT_TUNING.revenge.summonSec;
   summonVoice = sweep('sine', 48, 96, sec, 0.45, 0.8);
   summonChain = acquireNoiseChain();
   if (summonChain) noiseSwell(summonChain, 'bandpass', 220, 900, sec, 0.16, 1.2);
@@ -146,7 +146,7 @@ export function cancelSpiritSummon(): void {
 
 /** Blood lands: a boom and a crack, then the spirit rises under the pad and rising wind. */
 export function playSpiritEmerge(): void {
-  const rise = COMBAT_TUNING.berserkSpirit.riseSec;
+  const rise = COMBAT_TUNING.revengeSpirit.riseSec;
   sweep('sine', 110, 36, 1.4, 0.8, 0.02);
   const crack = acquireNoiseChain();
   if (crack) noiseSwell(crack, 'highpass', 3000, 1200, 0.3, 0.4, 0.005);
@@ -178,14 +178,14 @@ export function playSpiritStep(): void {
 
 /** Recall: the spirit sinks over its fade, a falling tone and wind drain away. */
 export function playSpiritRecall(): void {
-  const sec = COMBAT_TUNING.berserkSpirit.fadeSec;
+  const sec = COMBAT_TUNING.revengeSpirit.fadeSec;
   sweep('sine', 260, 70, sec, 0.3, 0.05);
   const wind = acquireNoiseChain();
   if (wind) noiseSwell(wind, 'lowpass', 2000, 200, sec, 0.15, 0.1);
 }
 
-/** Meter reaches max: a short rising fifth, so the player knows the Q is ready. */
-export function playBerserkReady(): void {
+/** Armed and off cooldown: a short rising fifth, so the player knows the spirit can be summoned. */
+export function playRevengeReady(): void {
   sweep('triangle', 330, 660, 0.35, 0.18, 0.02);
   sweep('sine', 495, 990, 0.35, 0.1, 0.02);
 }

@@ -63,13 +63,20 @@ export type JuiceSystem = {
   clear: () => void;
 };
 
-const FLASH_HIT = new THREE.Color(0xffe8c8);
+const FLASH_BY_PROFILE = {
+  wood: new THREE.Color(COMBAT_TUNING.juice.propFlash.palette.wood),
+  soft: new THREE.Color(COMBAT_TUNING.juice.propFlash.palette.soft),
+} as const;
 const SPLAT_WARM = new THREE.Color(0xd98a2e);
 const SPLAT_HURT = new THREE.Color(0xb3261e);
 const SPLAT_WOOD = new THREE.Color(0xc4a06a);
 const SPARK_COLOR = new THREE.Color(0xffe6a0);
 const RING_COLOR = new THREE.Color(0xfff0c0);
 const HORN_GOLD = new THREE.Color(0xffd56a);
+/** Props carry their break profile; anything else reads as wood. */
+const breakProfileOf = (target: Damageable): 'wood' | 'soft' =>
+  (target as { breakProfile?: string }).breakProfile === 'soft' ? 'soft' : 'wood';
+
 const BLACK = new THREE.Color(0x000000);
 const WHITE = new THREE.Color(0xffffff);
 
@@ -89,6 +96,8 @@ type PendingAftermath = {
   dirX: number;
   dirZ: number;
   tier: ImpactTier;
+  /** Hero weight scale (1 when none); sizes the break spark count. */
+  scale: number;
 };
 
 /** Instance slot in a pool. `index` is the InstancedMesh instance id. */
@@ -583,12 +592,15 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     }
   };
 
-  const flashTarget = (target: Damageable, color: THREE.Color): void => {
+  const flashTarget = (target: Damageable, color: THREE.Color, scale: number): void => {
+    const pf = COMBAT_TUNING.juice.propFlash;
+    const intensity = Math.min(pf.intensity * scale, pf.intensityMax);
+    const ms = Math.min(COMBAT_TUNING.hitFlashMs * scale, pf.maxFlashMs);
     for (const mat of target.flashMaterials) {
       mat.emissive.copy(color);
-      mat.emissiveIntensity = 1.4;
+      mat.emissiveIntensity = intensity;
     }
-    flashes.set(target, COMBAT_TUNING.hitFlashMs / 1000);
+    flashes.set(target, ms / 1000);
   };
 
   const spawnAftermath = (ev: PendingAftermath): void => {
@@ -607,7 +619,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
         ev.x,
         ev.y,
         ev.z,
-        Math.max(4, Math.floor(j.sparkCount * 0.55)),
+        Math.max(4, Math.floor(j.sparkCount * 0.55 * ev.scale)),
         0.9,
         ev.dirX,
         ev.dirZ,
@@ -666,8 +678,9 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
     }
 
     // Only props blink; characters show the hit through recoil and sparks.
+    const scale = ev.weight ? COMBAT_TUNING.juice.propFlash.weightScale[ev.weight] : 1;
     if (ev.target && (ev.tier === 'prop' || ev.tier === 'propHit')) {
-      flashTarget(ev.target, FLASH_HIT);
+      flashTarget(ev.target, FLASH_BY_PROFILE[breakProfileOf(ev.target)], scale);
     }
 
     if (ev.weight && ev.tier !== 'propHit') return;
@@ -681,6 +694,7 @@ export function createJuiceSystem(scene: THREE.Scene): JuiceSystem {
       dirX: ev.dirX,
       dirZ: ev.dirZ,
       tier: ev.tier,
+      scale,
     });
   };
 

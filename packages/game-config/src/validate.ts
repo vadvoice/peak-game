@@ -130,13 +130,14 @@ export function assertGameConfig(config: GameConfig): void {
     visualMove,
     visualRanged,
     visualHorde,
-    visualBerserk,
+    visualRevenge,
     party,
     orders,
     visualSquad,
     visualSupport,
     spawn,
     hub,
+    seat,
     fort,
     camp,
     groundPaint,
@@ -149,8 +150,35 @@ export function assertGameConfig(config: GameConfig): void {
     Number.isInteger(c) && c >= 0 && c <= 0xffffff;
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
+  if (!(player.awarenessRingM > 0)) fail('player.awarenessRingM must be > 0');
   if (!(player.sprintSpeed >= player.walkSpeed)) {
     fail('player.sprintSpeed must be >= walkSpeed');
+  }
+  if (
+    !(
+      player.staminaMax > 0 &&
+      player.staminaDrainPerSec > 0 &&
+      player.staminaRegenPerSec > 0 &&
+      player.staminaRegenDelaySec >= 0 &&
+      player.staminaRecoverAt > 0 &&
+      player.staminaRecoverAt <= player.staminaMax
+    )
+  ) {
+    fail('player.stamina* must be > 0 with 0 < staminaRecoverAt <= staminaMax');
+  }
+  if (
+    !(
+      player.staminaBreathM >= 0 &&
+      player.staminaBreathHz >= 0 &&
+      player.staminaExhaustTrauma >= 0 &&
+      player.staminaExhaustTrauma <= 1 &&
+      player.staminaRecoverTrauma >= 0 &&
+      player.staminaRecoverTrauma <= 1 &&
+      player.staminaRecoverDustPower >= 0 &&
+      player.staminaRecoverDustPower <= 1
+    )
+  ) {
+    fail('player.stamina breath/trauma/dust must be in range');
   }
   if (!(player.jumpVelocity > 0)) fail('player.jumpVelocity must be > 0');
   if (!(player.jump.plantMs > 0)) fail('player.jump.plantMs must be > 0');
@@ -204,6 +232,19 @@ export function assertGameConfig(config: GameConfig): void {
     )
   ) {
     fail('player.tactile run timeScale clamp invalid');
+  }
+  // Pose springs: Hz > 0 and underdamped (zeta in (0, 1)), or they never move or blow up.
+  if (
+    !(
+      tactile.sprintLagHz > 0 &&
+      tactile.sprintLagDamp > 0 &&
+      tactile.sprintLagDamp < 1 &&
+      tactile.staminaExhaustHz > 0 &&
+      tactile.staminaExhaustDamp > 0 &&
+      tactile.staminaExhaustDamp < 1
+    )
+  ) {
+    fail('player.tactile sprint and exhaust spring: Hz > 0, damp in (0, 1)');
   }
   const tactileScaleOk = (v: { x: number; y: number; z: number }): boolean =>
     v.x > 0.5 && v.x < 1.5 && v.y > 0.5 && v.y < 1.5 && v.z > 0.5 && v.z < 1.5;
@@ -526,10 +567,10 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(enemy.chainFadeSec > 0 && enemy.chainFadeSec <= 0.2)) {
     fail('enemy.chainFadeSec must be in (0, 0.2]');
   }
-  if (!(enemy.aggroRadius > 0 && enemy.leashRadius > enemy.aggroRadius)) {
-    fail('enemy.leashRadius must exceed aggroRadius');
+  if (!(enemy.awarenessRingM > 0)) fail('enemy.awarenessRingM must be > 0');
+  if (!(enemy.threatTip.maxShown >= 1 && enemy.threatTip.headM >= 0)) {
+    fail('enemy.threatTip needs maxShown >= 1 and headM >= 0');
   }
-  if (!(enemy.alertRadius >= 0)) fail('enemy.alertRadius must be >= 0');
   if (!(enemy.attackRange > 0 && enemy.attackConeDot >= -1 && enemy.attackConeDot <= 1)) {
     fail('enemy attackRange/attackConeDot invalid');
   }
@@ -592,16 +633,20 @@ export function assertGameConfig(config: GameConfig): void {
   const hostileClips = new Set([
     'chop',
     'sliceH',
+    'sliceD',
+    'stab1h',
     'stab2h',
+    'slice2h',
     'chop2h',
+    'kick',
     'dualSlice',
     'dualChop',
     'dualStab',
   ]);
   const expectedSteps: Record<(typeof kinds)[number], number> = {
-    shieldGuard: 2,
-    twoHandBrute: 2,
-    lightRaider: 3,
+    shieldGuard: 3,
+    twoHandBrute: 3,
+    lightRaider: 4,
   };
   for (const kind of kinds) {
     const a = archetypes[kind];
@@ -1018,6 +1063,30 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('destructibles break squash scale invalid');
   }
+  if (!(destructibles.hitSquashShare >= 0 && destructibles.hitSquashShare <= 0.4)) {
+    fail('destructibles.hitSquashShare must be in 0..0.4');
+  }
+  if (!(destructibles.hitBulgeShare >= 0 && destructibles.hitBulgeShare <= 1)) {
+    fail('destructibles.hitBulgeShare must be in 0..1');
+  }
+  if (!(destructibles.hitSettleOmega > 0)) {
+    fail('destructibles.hitSettleOmega must be > 0');
+  }
+  if (!(destructibles.hitWobbleSec > 0 && destructibles.hitWobbleAmp >= 0)) {
+    fail('destructibles hit wobble sec/amp invalid');
+  }
+  if (!(destructibles.damageTintMix >= 0 && destructibles.damageTintMix <= 1)) {
+    fail('destructibles.damageTintMix must be in 0..1');
+  }
+  if (
+    !(
+      Number.isInteger(destructibles.damageTintColor) &&
+      destructibles.damageTintColor >= 0 &&
+      destructibles.damageTintColor <= 0xffffff
+    )
+  ) {
+    fail('destructibles.damageTintColor must be a 0xRRGGBB integer');
+  }
 
   const c = config.cannon;
   if (
@@ -1118,7 +1187,21 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(chaos.farM > 0 && chaos.maxDelaySec > 0 && chaos.maxDelaySec <= 2)) {
     fail('destructionPilot.chaos invalid');
   }
-  if (!(keg.radiusM > 0 && keg.damage > 0 && keg.impulse >= 0 && keg.fuseSec >= 0)) {
+  if (
+    !(
+      keg.radiusM > 0 &&
+      keg.damage > 0 &&
+      keg.impulse >= 0 &&
+      keg.fuseSec >= 0 &&
+      keg.burnSec > 0 &&
+      keg.lightHoldSec > 0 &&
+      keg.igniteReachM > 0 &&
+      keg.personDamage >= 0 &&
+      keg.personHitstunSec >= 0 &&
+      keg.personKnockback >= 0 &&
+      keg.personLaunchVy >= 0
+    )
+  ) {
     fail('destructionPilot.keg invalid');
   }
   // PropRock substeps at 1/120 s; omega past 40 loses accuracy there.
@@ -1746,7 +1829,6 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(visualRanged.killKick >= 0 && visualRanged.killKick <= 1)) fail('visualRanged.killKick must be in [0, 1]');
   if (!(visualRanged.arrowMarkScale > 0 && visualRanged.arrowMarkScale <= 2)) fail('visualRanged.arrowMarkScale must be in (0, 2]');
   if (!(visualHorde.maxLiveFx >= 1 && visualHorde.maxLiveFx <= 512)) fail('visualHorde.maxLiveFx must be in [1, 512]');
-  if (!(visualHorde.alertShareOfCap >= 0 && visualHorde.alertShareOfCap <= 1)) fail('visualHorde.alertShareOfCap must be in [0, 1]');
   if (!(visualHorde.fleckShareOfCap >= 0 && visualHorde.fleckShareOfCap <= 1)) fail('visualHorde.fleckShareOfCap must be in [0, 1]');
   if (!(visualHorde.deathPuffs >= 0 && visualHorde.deathPuffs <= 32)) fail('visualHorde.deathPuffs must be in [0, 32]');
   if (!(visualHorde.deathPuffSizeM > 0)) fail('visualHorde.deathPuffSizeM must be > 0');
@@ -1755,9 +1837,6 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(visualHorde.fleckSizeM > 0)) fail('visualHorde.fleckSizeM must be > 0');
   if (!(visualHorde.fleckLifeSec > 0)) fail('visualHorde.fleckLifeSec must be > 0');
   if (!(visualHorde.allyDownPuffs >= 0 && visualHorde.allyDownPuffs <= 16)) fail('visualHorde.allyDownPuffs must be in [0, 16]');
-  if (!(visualHorde.alertSizeM > 0)) fail('visualHorde.alertSizeM must be > 0');
-  if (!(visualHorde.alertHeightM >= 0)) fail('visualHorde.alertHeightM must be >= 0');
-  if (!(visualHorde.alertLifeSec > 0)) fail('visualHorde.alertLifeSec must be > 0');
   if (!(visualHorde.chargeStreakMax >= 0 && visualHorde.chargeStreakMax <= 32)) fail('visualHorde.chargeStreakMax must be in [0, 32]');
   if (!(visualHorde.chargeStreakLenM > 0)) fail('visualHorde.chargeStreakLenM must be > 0');
   if (!(visualHorde.chargeStreakWidthM > 0)) fail('visualHorde.chargeStreakWidthM must be > 0');
@@ -1768,17 +1847,17 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(visualHorde.strikeArcSizeM > 0)) fail('visualHorde.strikeArcSizeM must be > 0');
   if (!(visualHorde.strikeArcLifeSec > 0)) fail('visualHorde.strikeArcLifeSec must be > 0');
   if (!(visualHorde.strikeArcOpacity >= 0 && visualHorde.strikeArcOpacity <= 1)) fail('visualHorde.strikeArcOpacity must be in [0, 1]');
-  const vb = visualBerserk;
+  const vb = visualRevenge;
   const vbPositive = [vb.ritualColumnHeightM, vb.ritualColumnRadiusM, vb.windBurstSec, vb.windChargeRadiusM, vb.scorchScale, vb.haloRadiusM, vb.smearSpanRad, vb.smearSweepRad, vb.smearSec];
-  if (!vbPositive.every((v) => v > 0)) fail('visualBerserk: column, flash, scorch, halo, smear sizes and times must be > 0');
+  if (!vbPositive.every((v) => v > 0)) fail('visualRevenge: column, flash, scorch, halo, smear sizes and times must be > 0');
   if (!(vb.ritualColumnOpacity >= 0 && vb.ritualColumnOpacity <= 1 && vb.windShellOpacity >= 0 && vb.windShellOpacity <= 1 && vb.haloOpacity >= 0 && vb.haloOpacity <= 1 && vb.strikeKick >= 0 && vb.strikeKick <= 1)) {
-    fail('visualBerserk: opacity and strikeKick must be in [0, 1]');
+    fail('visualRevenge: opacity and strikeKick must be in [0, 1]');
   }
-  if (!(vb.ritualPulseHz >= 0 && vb.ritualPulseHz <= 20 && vb.haloPulseHz >= 0 && vb.haloPulseHz <= 20)) fail('visualBerserk: pulse rates must be in [0, 20] Hz');
-  if (!(vb.smearSpanRad <= Math.PI * 2 && vb.smearSweepRad <= Math.PI * 2 && vb.smearLiftM >= 0)) fail('visualBerserk: smear span and sweep <= 2 PI, lift >= 0');
-  if (!(Number.isInteger(vb.smearPool) && vb.smearPool >= 1 && vb.smearPool <= 16)) fail('visualBerserk.smearPool must be an integer in [1, 16]');
+  if (!(vb.ritualPulseHz >= 0 && vb.ritualPulseHz <= 20 && vb.haloPulseHz >= 0 && vb.haloPulseHz <= 20)) fail('visualRevenge: pulse rates must be in [0, 20] Hz');
+  if (!(vb.smearSpanRad <= Math.PI * 2 && vb.smearSweepRad <= Math.PI * 2 && vb.smearLiftM >= 0)) fail('visualRevenge: smear span and sweep <= 2 PI, lift >= 0');
+  if (!(Number.isInteger(vb.smearPool) && vb.smearPool >= 1 && vb.smearPool <= 16)) fail('visualRevenge.smearPool must be an integer in [1, 16]');
   if (!(Number.isInteger(vb.windRibbons) && vb.windRibbons >= 1 && vb.windRibbons <= 64 && Number.isInteger(vb.windSparks) && vb.windSparks >= 1 && vb.windSparks <= 128)) {
-    fail('visualBerserk: windRibbons in [1, 64] and windSparks in [1, 128] (integers)');
+    fail('visualRevenge: windRibbons in [1, 64] and windSparks in [1, 128] (integers)');
   }
   if (
     !(lights.shadowTintAmount >= 0 && lights.shadowTintAmount <= 1) ||
@@ -1952,6 +2031,9 @@ export function assertGameConfig(config: GameConfig): void {
     )
   ) {
     fail('party.locoRunSpeed must be in (locoWalkSpeed, formCatchUp)');
+  }
+  if (!(party.locoSprintSpeed > party.locoRunSpeed && party.locoSprintSpeed <= player.sprintSpeed)) {
+    fail('party.locoSprintSpeed must be in (locoRunSpeed, player.sprintSpeed]');
   }
   if (!(party.locoFadeSec >= 0.08 && party.locoFadeSec <= 0.4)) {
     fail('party.locoFadeSec must be in 0.08..0.4');
@@ -2149,6 +2231,8 @@ export function assertGameConfig(config: GameConfig): void {
   if (!inRange(tip.pickupM, 0, 3)) fail('visualSupport.interactTooltip.pickupM must be in [0, 3]');
   if (!inRange(tip.chestM, 0, 3)) fail('visualSupport.interactTooltip.chestM must be in [0, 3]');
   if (!inRange(tip.villagerGapM, 0, 1)) fail('visualSupport.interactTooltip.villagerGapM must be in [0, 1]');
+  if (!inRange(tip.cannonM, 0, 4)) fail('visualSupport.interactTooltip.cannonM must be in [0, 4]');
+  if (!inRange(tip.seatM, 0, 3)) fail('visualSupport.interactTooltip.seatM must be in [0, 3]');
   if (!inRange(vsup.beacon.beamHeightM, 4, 60)) fail('visualSupport.beacon.beamHeightM must be in [4, 60]');
   if (!inRange(vsup.beacon.beamRadiusM, 0.05, 2)) fail('visualSupport.beacon.beamRadiusM must be in [0.05, 2]');
   if (!inRange(vsup.beacon.pulseRingMaxM, 1, 12)) fail('visualSupport.beacon.pulseRingMaxM must be in [1, 12]');
@@ -2337,6 +2421,13 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('hub.hireCommitDelayMs must be an integer in [200, 3000]');
   if (!(hub.hireHoldSec > 0 && hub.hireHoldSec <= 3)) fail('hub.hireHoldSec must be in (0, 3]');
+  }
+  if (!(seat.holdSec > 0 && seat.holdSec <= 3)) fail('seat.holdSec must be in (0, 3]');
+  if (!(seat.reachM > 0 && seat.reachM <= 4)) fail('seat.reachM must be in (0, 4]');
+  if (!(seat.blendSec > 0 && seat.blendSec <= 2)) fail('seat.blendSec must be in (0, 2]');
+  for (const [name, s] of [['chair', seat.chair], ['stool', seat.stool]] as const) {
+    if (!inRange(s.liftM, 0, 1.2)) fail(`seat.${name}.liftM must be in [0, 1.2]`);
+    if (!inRange(s.forwardM, -0.5, 0.5)) fail(`seat.${name}.forwardM must be in [-0.5, 0.5]`);
   }
   if (!(hub.walkSpeed > 0.4 && hub.walkSpeed <= 3)) {
     fail('hub.walkSpeed must be in (0.4, 3]');

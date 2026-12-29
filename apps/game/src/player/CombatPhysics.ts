@@ -11,7 +11,7 @@ import {
  * displacements/velocities fed to the character controller, which keeps wall
  * and ground collision. Flips only ever touch `visualRoot`.
  *
- * Impulse moves (`ComboMove.impulse`, the berserk spirit swings) do not curve-displace:
+ * Impulse moves (`ComboMove.impulse`, the revenge spirit swings) do not curve-displace:
  * `launchImpulse` sets a horizontal velocity that decays exponentially (`stepImpulse`).
  * The controller adds it to the KCC's desired movement each tick.
  */

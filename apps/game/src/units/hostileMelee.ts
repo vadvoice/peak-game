@@ -190,7 +190,10 @@ function resolveSweep(
       z: t.z,
       facingX: fx,
       facingZ: fz,
-      range: CONFIG.enemy.attackRange,
+      // Same reach the string started on: an open or knocked-down hero is struck from further out.
+      range:
+        CONFIG.enemy.attackRange *
+        (focus.knockedDown ? CONFIG.enemy.knockdownReachMult : focus.openToStrike ? CONFIG.enemy.openReachMult : 1),
       coneDot: CONFIG.enemy.attackConeDot,
       maxDy: CONFIG.combat.meleeMaxDy,
     },
@@ -207,10 +210,14 @@ function resolveSweep(
       dirZ: fz,
       impulse: 8,
       stagger: false,
+      knockdown: step.knockdown === true,
     });
     if (!result.hit) continue;
     rt.connected = true;
     emitMeleeOutcome(events, 'enemy', target, p, fx, fz, result, false);
+    if (result.knockedDown) {
+      events.push({ kind: 'mainCharacterKnockdown', x: p.x, y: p.y, z: p.z });
+    }
     if ((target as PartyTarget).isMainCharacter) {
       events.push({
         kind: 'mainCharacterHurt',
@@ -267,7 +274,12 @@ export function tickHostileMelee(
   // The cue and arc go out once, on the first frame the blade is live.
   if (rt.clock.phase() === 'active' && !rt.swung) {
     rt.swung = true;
-    events.push({ kind: 'swing', source: 'enemy', hostileArchetype: host.archetype });
+    events.push({
+      kind: 'swing',
+      source: 'enemy',
+      hostileArchetype: host.archetype,
+      heavy: rt.step?.knockdown === true,
+    });
     if (host.tellBlade) {
       currentHordeFx()?.strike(
         host.archetype === 'twoHandBrute' ? 'chop' : 'slash',

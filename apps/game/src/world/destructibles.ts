@@ -1,7 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG, Layers, SCALE_TABLE } from '@peak/game-config';
-import { captureRestScale } from '../assets/loadGltf';
 import {
   NO_HIT,
   type Damageable,
@@ -9,9 +8,9 @@ import {
   type MeleeHit,
   type SmashBounds,
 } from '../combat/melee';
-import { shareTintedMaterial } from '../units/weapon';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from './debrisPool';
+import { createHitPresentation, collectFlashMaterials, type HitPresentation } from './hitPresentation';
 import { worldVisibleBounds } from './seatBounds';
 import {
   solidify,
@@ -31,6 +30,7 @@ export type DestructibleProp = Damageable & {
   collider: RAPIER.Collider;
   hp: number;
   maxHp: number;
+  presentation: HitPresentation;
 };
 
 const _smashBox = new THREE.Box3();
@@ -61,30 +61,6 @@ export function createDestructibleBreakBudget(): DestructibleBreakBudget {
   };
 }
 
-/** Ensure every mesh uses a shared MeshStandardMaterial for juice flash. */
-function ensurePropFlashMaterials(root: THREE.Object3D): THREE.MeshStandardMaterial[] {
-  let mats = shareTintedMaterial(root, 0.1);
-  if (mats.length > 0) return mats;
-
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const src = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-    const color =
-      src && 'color' in src && src.color instanceof THREE.Color
-        ? src.color.clone()
-        : new THREE.Color(0x8b6914);
-    const mat = new THREE.MeshStandardMaterial({
-      color,
-      roughness: 0.85,
-      metalness: 0.05,
-    });
-    mat.emissive = new THREE.Color(0x000000);
-    obj.material = mat;
-  });
-  mats = shareTintedMaterial(root, 0.1);
-  return mats.length > 0 ? mats : [new THREE.MeshStandardMaterial({ color: 0x8b6914 })];
-}
-
 function shardHalfExtents(colliderId: string, scale: number): THREE.Vector3 {
   const entry = SCALE_TABLE.colliders[colliderId];
   if (!entry) return new THREE.Vector3(0.2, 0.2, 0.2);
@@ -104,76 +80,15 @@ function randomShardCount(): number {
   return shardCountMin + Math.floor(Math.random() * span);
 }
 
-const WOBBLE_DURATION = 0.28;
-const WOBBLE_AMP = 0.12;
-const _wobbleEuler = new THREE.Euler(0, 0, 0, 'XYZ');
-const _wobbleQuat = new THREE.Quaternion();
-
-function restQuaternion(root: THREE.Object3D): THREE.Quaternion {
-  const stored = root.userData.restQuaternion as THREE.Quaternion | undefined;
-  if (stored) return stored;
-  const q = root.quaternion.clone();
-  root.userData.restQuaternion = q;
-  return q;
-}
-
-type PendingBreak = {
-  hit: MeleeHit;
-  remaining: number;
-};
-
-/** Props with a live squash-break or hit wobble; the rest are skipped each frame. */
+/** Props with a live hit presentation or break squash; the rest are skipped each frame. */
 const activeProps = new Set<DestructibleProp>();
 
 // Ignores the list argument: only props registered in `activeProps` tick.
 export function updateDestructibles(_destructibles: DestructibleProp[], dt: number): void {
   if (activeProps.size === 0) return;
-  const t = performance.now() * 0.001;
-  const cfg = CONFIG.destructibles;
   for (const prop of activeProps) {
-    const pending = prop.root.userData.pendingBreak as PendingBreak | undefined;
-    if (pending) {
-      pending.remaining -= dt;
-      const rest = (prop.root.userData.restScale as THREE.Vector3) ?? captureRestScale(prop.root);
-      const u = Math.max(0, pending.remaining / Math.max(1e-3, cfg.breakSquashMs / 1000));
-      const squash = 1 - u;
-      prop.root.scale.set(
-        rest.x * (1 + (cfg.breakSquashXz - 1) * squash),
-        rest.y * (1 + (cfg.breakSquashY - 1) * squash),
-        rest.z * (1 + (cfg.breakSquashXz - 1) * squash),
-      );
-      if (pending.remaining <= 0) {
-        const finish = prop.root.userData.finishBreak as
-          | ((hit: MeleeHit) => void)
-          | undefined;
-        finish?.(pending.hit);
-        activeProps.delete(prop);
-      }
-      continue;
-    }
-
-    const wobble = (prop.root.userData.hitWobble as number | undefined) ?? 0;
-    if (wobble <= 0 || !prop.alive) {
-      activeProps.delete(prop);
-      continue;
-    }
-    const next = Math.max(0, wobble - dt);
-    prop.root.userData.hitWobble = next;
-    const rest = restQuaternion(prop.root);
-    if (next <= 0) {
-      prop.root.quaternion.copy(rest);
-      activeProps.delete(prop);
-      continue;
-    }
-    const fade = next / WOBBLE_DURATION;
-    const phase = t * 42;
-    _wobbleEuler.set(
-      Math.sin(phase) * WOBBLE_AMP * fade,
-      0,
-      Math.cos(phase * 1.3) * WOBBLE_AMP * 0.85 * fade,
-    );
-    _wobbleQuat.setFromEuler(_wobbleEuler);
-    prop.root.quaternion.copy(rest).multiply(_wobbleQuat);
+    prop.presentation.update(dt);
+    if (!prop.presentation.isActive()) activeProps.delete(prop);
   }
 }
 
@@ -242,18 +157,15 @@ export function createDestructibleProp(
   let breaking = false;
   let hp = maxHp;
   let bodyRemoved = false;
-  const flashMaterials = ensurePropFlashMaterials(root);
-  const restScale = captureRestScale(root);
-  root.userData.restScale = restScale;
+  const flashMaterials = collectFlashMaterials(root);
+  const presentation = createHitPresentation({ root, flashMaterials, wobble: true });
 
   const finishBreak = (hit: MeleeHit): void => {
     if (!alive && bodyRemoved && !root.visible) return;
     alive = false;
     breaking = false;
     hp = 0;
-    root.userData.hitWobble = 0;
-    root.userData.pendingBreak = undefined;
-    root.scale.copy(restScale);
+    presentation.reset();
     root.visible = false;
     if (!bodyRemoved) {
       removePropBody(physics, tracked.body);
@@ -273,7 +185,6 @@ export function createDestructibleProp(
       );
     }
   };
-  root.userData.finishBreak = finishBreak;
 
   const beginBreak = (hit: MeleeHit): void => {
     if (breaking || !alive) return;
@@ -288,7 +199,7 @@ export function createDestructibleProp(
       finishBreak(hit);
       return;
     }
-    root.userData.pendingBreak = { hit, remaining: squashSec } satisfies PendingBreak;
+    presentation.breakSquash(squashSec, () => finishBreak(hit));
     activeProps.add(prop);
   };
 
@@ -311,6 +222,7 @@ export function createDestructibleProp(
       return alive && !breaking;
     },
     flashMaterials,
+    presentation,
     position: () => smashCenter,
     smashBounds: () => smash,
     takeHit(hit: MeleeHit): HitResult {
@@ -319,7 +231,7 @@ export function createDestructibleProp(
       if (!alive) return NO_HIT;
       hp = Math.max(0, hp - hit.damage);
       if (hp > 0) {
-        root.userData.hitWobble = WOBBLE_DURATION;
+        presentation.hit({ dirX: hit.dirX, dirZ: hit.dirZ, hp, maxHp });
         activeProps.add(prop);
         return { hit: true, killed: false };
       }

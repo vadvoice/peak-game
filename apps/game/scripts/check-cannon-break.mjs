@@ -2,11 +2,14 @@
 /**
  * Headless check of the lab cannon's breakable parts (dev only).
  *
- * Boots /lab.html and reads the first cannon's gun post parts through the `__labCannon` DEV hook. Every
- * element is its own part: a small hit on the rear-left flank (part 0) must not break it; a lethal hit
- * must break that flank only (part 1 stays up); a lethal hit on the keg (part 6) must break the keg only.
- * Through `__labCannonHit(cannon, part, damage)` the same takeHit as a sword blow is used. The carriage
- * and the loaded cannonball are not destructible.
+ * Boots /lab.html and reads the first cannon's gun post parts through the `__labCannon` DEV hook. The post is
+ * six pieces: 0-3 flank walls, 4-5 rear corner stones. Every piece is its own part: a small hit on the
+ * rear-left flank (part 0) must not break it; a lethal hit must break that flank only (part 1 stays up); a
+ * lethal hit on the rear-left corner stone (part 4) must break that stone only.
+ * Through `__labCannonHit(cannon, part, damage)` the same takeHit as a sword blow is used. The modelled
+ * cannon body is breakable too: a lethal `__labCannonBodyHit(cannon, damage)` wrecks it (cannon.wrecked),
+ * a wrecked body takes no hit, and the Backspace reset restores body, posts and firing. The loaded cannonball
+ * is not destructible.
  * Last line: CHECK-CANNON-BREAK ok | FAIL.
  * Usage: node scripts/check-cannon-break.mjs
  */
@@ -29,7 +32,7 @@ async function evalJs(expression) {
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.text ?? 'eval failed');
   return r.result.value;
 }
-const KEG = 6;
+const STONE = 4;
 const postsAlive = async () => (await evalJs('window.__labCannon()')).cannons[0].postsAlive;
 const hitPart = (part, damage) => evalJs(`window.__labCannonHit(0, ${part}, ${damage})`);
 
@@ -68,7 +71,7 @@ async function main() {
     await sleep(1000);
 
     const up = await postsAlive();
-    if (!Array.isArray(up) || up.length < 8 || !up.every(Boolean)) failures.push('posts not all alive at boot');
+    if (!Array.isArray(up) || up.length !== 6 || !up.every(Boolean)) failures.push('posts not all alive at boot');
     if (!(await hitPart(0, 1))) failures.push('wall: a 1-damage hit did not land');
     if ((await postsAlive())[0] !== true) failures.push('wall: broke on a 1-damage hit');
     await hitPart(0, 99999);
@@ -77,10 +80,25 @@ async function main() {
     if (afterWall[1] !== true) failures.push('wall: the neighbouring flank broke with it');
     // A broken part takes no further hits.
     if (await hitPart(0, 99999)) failures.push('wall: a dead part still took a hit');
-    await hitPart(KEG, 99999);
-    const afterKeg = await postsAlive();
-    if (afterKeg[KEG] !== false) failures.push('keg: still alive after a lethal hit');
-    if (afterKeg[1] !== true || afterKeg[5] !== true) failures.push('keg: a separate element broke with it');
+    await hitPart(STONE, 99999);
+    const afterStone = await postsAlive();
+    if (afterStone[STONE] !== false) failures.push('stone: still alive after a lethal hit');
+    if (afterStone[1] !== true || afterStone[5] !== true) failures.push('stone: a separate element broke with it');
+    // Cannon body: a 1-damage hit lands and does not wreck; a lethal hit wrecks; a wrecked body takes no hit.
+    const wrecked = async () => (await evalJs('window.__labCannon()')).cannons[0].wrecked;
+    if (await wrecked()) failures.push('body: wrecked before any body hit');
+    if (!(await evalJs('window.__labCannonBodyHit(0, 1)'))) failures.push('body: a 1-damage hit did not land');
+    if (await wrecked()) failures.push('body: wrecked by a 1-damage hit');
+    await evalJs('window.__labCannonBodyHit(0, 99999)');
+    await sleep(300);
+    if (!(await wrecked())) failures.push('body: a lethal hit did not wreck the cannon');
+    if (await evalJs('window.__labCannonBodyHit(0, 1)')) failures.push('body: a wrecked cannon took a hit');
+    // Reset (Backspace) restores the cannon whole: body, posts, and a hit lands again.
+    await evalJs("window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Backspace' }))");
+    await sleep(500);
+    if (await wrecked()) failures.push('reset: the cannon stayed wrecked');
+    if ((await postsAlive()).some((a) => !a)) failures.push('reset: a gun post stayed broken');
+    if (!(await evalJs('window.__labCannonBodyHit(0, 1)'))) failures.push('reset: the cannon body does not take hits');
   } catch (err) {
     failures.push(err.message ?? String(err));
   } finally {

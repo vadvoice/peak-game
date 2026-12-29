@@ -32,6 +32,9 @@ Do not use `house.glb` for C. It is one merged mesh, so it has no pieces to put 
 10. **Rendering starts with plain meshes.** `BatchedMesh` is a separate, measured stage. Hide with `setVisibleAt(id, false)` only; no zero-scale matrices.
 11. **Break logic is separate from presentation.** State is `id, hp, state, fallDir, seed`, so a server could own it later.
 12. **Tunables** live in `packages/game-config/src/config.ts`. HP lives in `scale-table.json`. Every new shipped file gets an `asset-manifest.json` row.
+13. **Cannon gun post placement.** The gun post is built at the cannon's rest yaw (`cannons[].yaw` in `apps/game/src/lab/config.ts`) and stays fixed while the barrel traverses. The flanks frame the muzzle lane, so the barrel's rest direction runs between them. Flank and lane offsets live in `apps/game/src/lab/destruction/gunPost.ts` (`buildGunPost`), not in `CONFIG`.
+14. **Modelled cannon (lab).** The cannon is `public/models/destruction/cannon/cannon.gltf`, built by `scripts/blender-peak-cannon.py` (iron and bronze roughness 0.55, metal 0: a deliberate deviation from the art brief's 0.7 rule). `cannonModel.ts` loads it; `cannon.ts` aims and fires from the `cannon_barrel` node (origin at the trunnion) and the `cannon_muzzle` node. Solid boxes per part (carriage, barrel, cheeks, wheels) sit on the cannon's fixed body; the trail is left open so the hero can stand at the rear point. Wreck rule: the cannon is a combat target with `CONFIG.destructionPilot.cannonHp`; its lethal hit spawns the `cannon.chunks.json` set through the shatter path, and a wrecked cannon takes no aim, load or shot (a lit fuse is cancelled). Its gun post and ball pile stay as they were. Reset restores the body, colliders and firing. Shortcut: the barrel's collider stays level at the default elevation while the barrel elevates. Not verified in game. Host playtest pending.
+15. **Gun post (lab): stones and walls only.** The post is six breakable pieces: four wall pieces (flanks, `post/wall-narrow.glb`) and two corner stones (`post/rocks-large.glb`). The keg, bucket, rammer and ball stack are gone. Each piece is a breakable part through the same `breakablePart` as the cannon body: a hit below its HP wobbles it (`PropRock` on its base-centre pivot, `CONFIG.destructionPilot.rock.wall`), a lethal hit spawns its own chunk set (`post/wall_chunks.glb` for walls, `post/rock_chunks.glb` for stones) and disables its colliders. Placement: two flank walls per side of the carriage, the front pair beside the muzzle lane (open), the rear pair beside the carriage and clear of the cannonball pile, and the two stones behind at the rear, clear of the rear stand point (positions in `gunPost.ts`). Each piece's Damageable carries its own mesh materials as `flashMaterials` (collected like the house walls), so a hit blinks that piece; the cannon body flashes its own glTF materials the same way. Reset restores every piece and settles its wobble. HP: `CONFIG.cannon.postWallHp` for every piece. Not verified in game. Host playtest pending.
 
 ### Known traps in the current code
 
@@ -119,7 +122,7 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - **Rubble:** `world/rubble.ts` + `debrisPool.ts` (`rubbleCap`). Up to 240 moving pieces; landed ones drop their body and stay as `BatchedMesh` rubble (cap 400, oldest recycled, no collision).
 - **Chips:** `world/chipField.ts`. Up to 800 instanced splinters / stones / leaves, no physics. Flat ground only. Off with reduced motion.
 - **Chaos budget:** `world/chaosBudget.ts`. Blast hits, `B`, and wall releases share `collapseReleasesPerFrame` (6). Saber breaks stay immediate. Breaks past `chaos.farM` shed chips only.
-- **Kegs:** red barrels explode and chain (`destructionPilot.keg`). They do not hurt the hero yet.
+- **Kegs:** red barrels explode and chain (`destructionPilot.keg`). Blasts hurt and launch the hero and hostiles (`personDamage`, `personLaunchVy`): the hero goes down, a hostile lands after the launch. Hold E beside an intact keg to light its fuse; it burns `burnSec`, then goes off (`lightHoldSec`, `igniteReachM`).
 - **Hitch cause:** 45.7 ms of the old 53.5 ms break frame was first-use texture upload, not mesh cloning. Rubble batches now load those at boot.
 - **Break-all, 225 pieces moving, vsync off:** frame p95 3.2-3.4 ms, draws peak 1287, then 507 once settled.
 - **Known limits:** at most 3 trees fall at once, so felling 100 takes about 45 s. Strip `spawnBurst` planks still ignore their impulse (zero mass until the next step); fixed only in rubble mode.
@@ -141,6 +144,10 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - **Falling:** unsupported pieces drop and topple over their thin side (`CONFIG.destructionPilot.collapseDrop`). A straight drop left panels standing upright.
 - **Known limits:** pieces fall whole, with no smaller fragments. Falling pieces hurt nobody. Landed rubble has no collision. Debris ignores standing pieces, so a fallen roof section can poke through a wall that still stands.
 - Check: `pnpm --filter @peak/game check-support-graph` (also validates every `*.support.json`).
+
+**Lab town and patrol (2026-12-28): lab only**
+
+- The `destruction` scene includes a town of library buildings and cover props around a well, with three town guards on a four-corner patrol. Duty posts and the route are per spawn (`HostileSpawn.posts`, `patrolRoute`). Host playtest pending.
 - **Floor:** six grounded `floor_*` tiles (2 m kit panel) cover the 4 x 6 m interior. They never collapse.
 - **Furniture:** `house.furniture.json` lists the interior. Solid items (bed, table, chairs, stool, cabinet, bookcase, barrel, crate) get a PROP collider; decor (candles on the table) does not. Heights come from the `*Height` keys in `CONFIG.world`, via `scale-table.json`. Furniture is not part of the support graph and does not break.
 - **Layout rule:** keep a 1 m walkway from the door to the room centre. `check-house-layout` fails if a solid item enters it, leaves the room, or overlaps another solid item.
@@ -168,3 +175,28 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - Shut down the dev server and any automation browser you started.
 
 Start with stage 0. Report the gate 0 numbers before launching any subagent.
+
+## Watchtower (lab)
+
+
+
+- Sectioned tower: 12 wall blocks (3 tiers x 4 wedges) plus the parapet piece. Each wall block is a closed 4-facet annular wedge, 0.55 m thick, cut ends and top/underside in StoneDark; source shaft shell is replaced, source details stay on their wedge.
+
+- Load rule: one base wedge gone holds; two adjacent base wedges drop their stacks and the parapet; all four drop all 13 pieces. Checked in `check-support-graph`.
+
+- Generator: `apps/game/scripts/blender-peak-chunk-tower.py`; wall thickness is one constant (`WALL_THICK_M`).
+
+## Shatter props (lab)
+
+- Destruction scene places crates, the apple barrel, a stool, a chair, a table, the town stall, the stall cart and a wagon as shatter props (`shatterProps` in `apps/game/src/lab/config.ts`). They break, reset and take blasts through the same barrel path (`placeShatterProp` in `placePilotProps.ts`); the stress scene has none.
+- Each set is one intact glTF, one chunk JSON and one chunk GLB, cut offline by `apps/game/scripts/blender-peak-chunk-prop.py`. The stool, chair and table cut forces the Z up axis (`PEAK_CHUNK_UP_AXIS=z`); the script header lists the exact env for each set.
+- Collider and break HP rows: `prop-destruction-crate`, `-barrel-apples`, `-stool`, `-chair`, `-table`, `-stall`, `-stall-cart`, `-wagon` in `scale-table.json`. Height targets are the `CONFIG.world` keys named there.
+- Town stall, stall cart and wagon take explicit heights (2.4, 1.5, 1.5 m) in `SHATTER_PROP_SPECS` (`height`), not `propHeight`, so they match their decor heights; their collider rows are sized to match. Other shatter props use the `CONFIG.world` key.
+- Held, not wired: bench, farm crate and bucket. Their native shortest axis is the up axis, so the lab scale would make them far too big. Their chunk sets exist under `public/data/destruction/` but no layout uses them.
+
+## Lumbermill (lab)
+
+- Lab-town lumbermill is a 13-piece collapse structure: four generated hollow walls, two lean-to posts, a split roof (cabin half, shed half), a tower with its cap, and loose logs, saw and bench. Load rules are in `lumbermill.support.json` and checked by `check-support-graph`.
+- Stone base is a static visual, not in the graph, and never breaks. Placement is in the lab config (`mills`); the town no longer lists the lumbermill as a static building.
+- Generator: `apps/game/scripts/blender-peak-chunk-lumbermill.py`. Height and yaw are baked into the export, not set at runtime.
+- Host playtest pending.

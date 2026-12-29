@@ -1,6 +1,6 @@
 /**
  * Shared dev-script helpers: free ports, Vite and headless Chromium launch, CDP client.
- * Used by play-cannon.mjs and shot-berserk.mjs. Dev tooling only; not shipped.
+ * Used by play-cannon.mjs and shot-revenge.mjs. Dev tooling only; not shipped.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
@@ -75,9 +75,42 @@ export function launchChrome({ port, winW, winH }) {
       '--mute-audio',
       'about:blank',
     ],
-    { stdio: 'ignore' },
+    // Own process group, so killChrome() also stops the helper processes (GPU, network) the browser spawns.
+    { stdio: 'ignore', detached: true },
   );
+  // A probe that dies on Ctrl+C or exits early must not leave the browser tree running.
+  const stop = () => killChrome(proc);
+  process.once('exit', stop);
+  process.once('SIGINT', () => {
+    stop();
+    process.exit(130);
+  });
   return { proc, profile };
+}
+
+/** Stops the browser and its helper processes (the whole process group). */
+export function killChrome(proc) {
+  try {
+    process.kill(-proc.pid, 'SIGKILL');
+  } catch {
+    /* already gone */
+  }
+}
+
+/** Stop the Vite dev server started by startVite (SIGTERM, then SIGKILL if it lingers). */
+export function killVite(proc) {
+  try {
+    proc.kill('SIGTERM');
+  } catch {
+    /* already gone */
+  }
+  setTimeout(() => {
+    try {
+      proc.kill('SIGKILL');
+    } catch {
+      /* already gone */
+    }
+  }, 1500).unref();
 }
 
 /** Attach to the first page target of a Chromium started with --remote-debugging-port=port. */

@@ -4,7 +4,7 @@ Short entry point for agents. Doc map and where each kind of fact lives: [docs/R
 
 ## Start here
 
-- **Dev pads:** `/` = strip · `/lab.html` = the one test pad: hero combat, hostiles, dummies, cannon, destruction and the house (`?scene=stress` for the 100-oak test; `?coop=new` = co-op room; `pnpm dev` also starts the server). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
+- **Dev pads:** `/` = overworld map (landing; walk Greater Ukraine, answer signals) · `/strip.html` = the strip battle (`?mission=<id>` from a signal) · `/lab.html` = the one test pad: hero combat, hostiles, dummies, cannon, destruction and the house (`?scene=stress` for the 100-oak test; `?coop=new` = co-op room; `pnpm dev` also starts the server; `pnpm check-lab` is the smoke check). `?body=kozak` swaps the hero model on any entry. Ports: [ports](docs/architecture/ports.md).
 - **Feature status:** [docs/GDD.md](docs/GDD.md). **Stage scope and acceptance:** [docs/stages.md](docs/stages.md).
 - **Glossary** (Hetman vs Kozak, orders, archetypes): [docs/GLOSSARY.md](docs/GLOSSARY.md).
 
@@ -16,26 +16,33 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | --- | --- | --- |
 | Stages 1, 2b closed; 2 and 2c playable | Stage 2 acceptance pending playtest | [stages](docs/stages.md) |
 | Hetman locomotion, dash, jump, gestures | Shipped; tuning from host playtest | [game-design](docs/design/game-design.md), [feel](docs/design/feel.md) §1.7, §1.10–1.11 |
+| Lab sit on chairs and stools (hold E beside a seat; any move or action stands) | Built: `lab/seatHold.ts`, `lab/seats.ts`, `CONFIG.seat`; `check-sit` green; sit pose and height untuned, host playtest pending | [interact](docs/systems/interact-prompt-rules.md) §8 |
+| Hero stamina (sprint pool, EXHAUSTED, second wind) | Built: `player/stamina.ts`, `CONFIG.player.stamina*`; `check-stamina` green; host playtest pending | [phase log](docs/log/phase-log.md) |
 | Hero F / LMB strings (kick and sword) | One move machine on `COMBO_MOVES`; old 1H combo graph removed; host playtest pending | [main-hero matrix](docs/animation/main-hero-animation-matrix.md), [feel](docs/design/feel.md) §1.6 |
 | Combat Hopak kicks and sword strings, juice, combat text | Chunks 1–3 shipped; F rolls kick or sword string; both on the Hopak machine; playtest pending | [combat tuning](packages/game-config/src/CombatConfig.ts), [feel](docs/design/feel.md) §1.6 |
 | Squad orders, roles, allies, animation | Shipped; command smoothness playtest pending | [ally matrix](docs/animation/ally-animation-matrix.md), [stages](docs/stages.md) §4.5 |
-| Berserk slice (summon, plant saber, giant spirit swings, slam wind burst) | Built in the lab; Mixamo taunt, 50/50 swing roll and wind burst push wired; host playtest pending | [berserk](docs/design/berserk-slice.md), [phase log](docs/log/phase-log.md) |
+| Spirit of Revenge (summon, plant saber, giant spirit swings, slam wind burst) | Built in the lab; Timed, no meter: a cooldown after the return; chosen on the skill wheel; host playtest pending | [spirit of revenge](docs/design/spirit-of-revenge.md), [phase log](docs/log/phase-log.md) |
+| Awareness rings, threat tips (alarm `!`, windup flash) | Built; type check green; host playtest pending | [duty](docs/systems/hostile-duty-rules.md), [phase log](docs/log/phase-log.md) |
 | Hostiles: archetypes, fort duty, fort yard | Shipped | [archetypes](docs/systems/hostile-archetype-matrix.md), [duty](docs/systems/hostile-duty-rules.md) |
+| Hostile pack: flanking, combos, hero knockdown and get-up | Built; `check-pack-tactics` and headless `check-pack-lab` green; host playtest pending | [archetypes](docs/systems/hostile-archetype-matrix.md) §Pack tactics |
 | World: strip, hub, khutir, solids, breakables | Shipped | [stages](docs/stages.md) §4.4–4.8, [physics](docs/systems/physics-and-navigation-rules.md) |
 | Fauna (forest band, hub livestock) | Shipped | [fauna](docs/systems/fauna-behaviour-rules.md) |
-| Destruction lab: stress scene, house, kegs, rubble, chips | Lab only; host playtest pending | [destruction pilot](docs/destruction/pilot.md) |
-| Loot chests, interact prompt, title shell | Shipped | [interact](docs/systems/interact-prompt-rules.md), [design](docs/design/game-design.md) §1.8–1.9 |
+| Destruction lab: stress scene, house, kegs, rubble, chips, watchtower (solid wall blocks), lab-town lumbermill | Lab only; cannon and house playtest passed; lumbermill host playtest pending | [destruction pilot](docs/destruction/pilot.md) |
+| Loot chests, interact prompt | Shipped | [interact](docs/systems/interact-prompt-rules.md), [design](docs/design/game-design.md) §1.8–1.9 |
+| Overworld landing (3D Greater Ukraine map, distress signals) | Built: walk, aurora border, dark matter, E tooltip over the nearest signal, E opens a mission dialog, E starts, Esc closes; nine signals enter the strip with `?mission=`; a won gate fight records the signal (`volya.liberated`); headless walk check passes; host playtest pending | [design](docs/design/game-design.md) §Engage, `apps/game/src/overworld/` |
 | Lighting, grade, day/night | Shipped; look-core playtest pending | [lighting](docs/art/lighting-and-atmosphere.md) |
 | Quality locks: animation, ground, settlements | Locks; runtime uplift pending where noted | [animation](docs/animation/animation-principles.md), [ground](docs/art/ground-and-vegetation.md), [settlements](docs/architecture/settlement-build-rules.md) |
 | Open-world regions, world-gen contract | Designed; generator later | [regions](docs/architecture/open-world-regions.md), [world-gen](docs/architecture/world-gen-contract.md) |
 | Multiplayer | Invite co-op lab spike (move/jump only, `lab.html?coop=new`); LAN playtest pending | [future-multiplayer](docs/architecture/future-multiplayer.md) |
 | Agent art / visual skills | Out-of-band tools; runtime is the browser tab only | [model pipeline](docs/art/model-creation-pipeline.md) |
+| Skill wheel + ritual dance (Tab ring, then WASD / arrow steps) | Built: constellation above the hero lights per step, a wrong step ends the dance (cast again with Tab); browser checks pass; host playtest pending | [skill wheel](docs/systems/skill-wheel.md) |
 | Developer tools panel | Gear top left on all pages; dialog with tunables, spawns, lights; playtest pending | [dev tools](docs/systems/dev-tools.md) |
+| UI kit adoption | Partial: tokens and HUD action slots, order toast, title button, interact prompt restyled; help, devtools, co-op panel, revenge meter, HP, objective not yet | [ui-kit adoption](docs/art/ui-kit-adoption.md) |
 
 ## Repository Layout
 
 - Root — pnpm workspace + Turborepo orchestration only (`package.json`, `pnpm-workspace.yaml`, `turbo.json`). No runtime source here.
-- `apps/game/` — Runnable browser game (`@peak/game`). Entries: `index.html` (strip), `lab.html` (combat, destruction, cannon, dev pad). `apps/api/` — Colyseus co-op server (`@peak/api`).
+- `apps/game/` — Runnable browser game (`@peak/game`). Entries: `index.html` (overworld landing, `src/overworld/`), `strip.html` (strip), `lab.html` (combat, destruction, cannon, dev pad). `apps/api/` — Colyseus co-op server (`@peak/api`).
 - `packages/` — Shared libraries: `@peak/game-config` (tunables / types / layers), `@peak/contracts` (Zod wire/API schemas), `@peak/typescript-config` (tooling).
 - `docs/` — Documentation. Start at [docs/README.md](docs/README.md).
 - `.agents/skills/` — Game router + `threejs-*`, `create-game-assets`, `dream-loop`, `mcp-for-blender`, `trellis-2` (canonical). `.claude/skills/*` = symlinks into `.agents/skills/` for Claude/Cursor.

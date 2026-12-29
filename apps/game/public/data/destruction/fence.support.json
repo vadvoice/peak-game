@@ -1,0 +1,124 @@
+{
+  "id": "fence_pilot",
+  "pieces": [
+    {
+      "id": "fence_post_0",
+      "grounded": true,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_post_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "fence_post_1",
+      "grounded": true,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_post_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "fence_post_2",
+      "grounded": true,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_post_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "fence_post_3",
+      "grounded": true,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_post_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "fence_post_4",
+      "grounded": true,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_post_4",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "fence_panel_0",
+      "grounded": false,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_panel_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "fence_post_0",
+        "fence_post_1"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "fence_panel_1",
+      "grounded": false,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_panel_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "fence_post_1",
+        "fence_post_2"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "fence_panel_2",
+      "grounded": false,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_panel_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "fence_post_2",
+        "fence_post_3"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "fence_panel_3",
+      "grounded": false,
+      "asset": "/models/destruction/fence/Fence_Sections.gltf",
+      "node": "fence_panel_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "fence_post_3",
+        "fence_post_4"
+      ],
+      "minSupports": 2
+    }
+  ]
+}

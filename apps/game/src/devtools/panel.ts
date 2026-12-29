@@ -1,13 +1,13 @@
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, SKILL_WHEEL_TUNING } from '@peak/game-config';
 import { changedCount, mountTuningEditor, overridesJson, resetAllTuning } from './tuning';
 import { KEY_HINTS, scenesLinks, type DevToolsSpec, type HostileArchetypeId } from './spec';
 import { kenneyIcon, type KenneyIconName } from '../ui/icons';
 import './devtools.css';
 
-const HERO_KEYS = ['player', 'camera', 'combat', 'COMBAT_TUNING', 'hp'] as const;
+const HERO_KEYS = ['player', 'camera', 'combat', 'hp'] as const;
 const ENEMY_KEYS = ['enemy', 'dummy', 'encounter'] as const;
 const LIGHT_KEYS = ['lights', 'atmosphere', 'fog'] as const;
-const MORE_KEYS = ['world', 'physics', 'landform', 'juice', 'destructionPilot', 'destructibles', 'cannon'] as const;
+const MORE_KEYS = ['COMBAT_TUNING', 'world', 'physics', 'landform', 'juice', 'destructionPilot', 'destructibles', 'cannon'] as const;
 const ARCHETYPES: [HostileArchetypeId, string][] = [
   ['shieldGuard', 'Shield guard'],
   ['twoHandBrute', 'Two-hand brute'],
@@ -171,7 +171,7 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
       applies: true,
       build: (root) => {
         const links = el('div', 'devtools-group');
-        for (const s of scenesLinks(spec.page)) links.append(link(s.label, s.href));
+        for (const s of scenesLinks(location.pathname + location.search)) links.append(link(s.label, s.href));
         if (spec.page === 'lab') {
           const inCoop = new URLSearchParams(location.search).has('coop');
           links.append(
@@ -197,7 +197,7 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
           el('h3', 'devtools-h', 'Actions'),
           group(
             button('Full heal', () => spec.hero.heal()),
-            button('Fill berserk meter', () => spec.hero.fillBerserk()),
+            button('Ready Spirit of Revenge', () => spec.hero.readyRevenge()),
           ),
         );
         editorInto(root, HERO_KEYS);
@@ -268,7 +268,6 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
         syncWire();
         const extras: HTMLButtonElement[] = [];
         const optional: [string, (() => void) | undefined][] = [
-          ['Scale ruler', v.toggleScaleRuler],
           ['Perf readout', v.togglePerfReadout],
           ['Break all', v.breakAll],
         ];
@@ -378,6 +377,11 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
 
   // Keys typed in the panel never reach the game's window listeners.
   dialog.addEventListener('keydown', (e) => {
+    // The skill wheel key must reach the game window, or Tab opens the browser's focus move instead of the wheel.
+    if (e.code === SKILL_WHEEL_TUNING.key) {
+      e.preventDefault();
+      return;
+    }
     e.stopPropagation();
     if (e.key === 'Escape' || (isPToggle(e) && !isTextFocus())) {
       e.preventDefault();

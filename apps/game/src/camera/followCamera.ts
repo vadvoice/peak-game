@@ -28,8 +28,10 @@ export type FollowCamera = {
    * Orbit/zoom/death/trauma stay owned by update(); bias is additive on framing.
    */
   setOverlookWeight: (weight: number) => void;
-  /** 0 = hero framing, 1 = berserk giant framing (CONFIG.camera.berserk). Additive like overlook; zoom and orbit stay live. */
-  setBerserkWeight: (weight: number) => void;
+  /** 0 = hero framing, 1 = revenge giant framing (CONFIG.camera.revenge). Additive like overlook; zoom and orbit stay live. */
+  setRevengeWeight: (weight: number) => void;
+  /** Exhausted: a slow vertical breath on the framing (CONFIG.player.staminaBreath*), eased in and out. */
+  setBreathing: (on: boolean) => void;
   update: (
     dt: number,
     input: InputActions,
@@ -72,9 +74,11 @@ export function createFollowCamera(
   let yaw = 0;
   let pitch: number = cfg.pitchDefault;
   let distance: number = cfg.distance;
+  /** Death tip-down and pull-in weight (0..1). An output blend, so the stored orbit and zoom are never touched. */
+  let deathK = 0;
   /** Director-driven mix into overlook pitch/distance/height/FOV (0..1). */
   let overlookWeight = 0;
-  let berserkWeight = 0;
+  let revengeWeight = 0;
 
   const desiredPos = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
@@ -96,6 +100,9 @@ export function createFollowCamera(
   const kickX = new Spring1D(0, kickOmega);
   const kickZ = new Spring1D(0, kickOmega);
   let trauma = 0;
+  let breathOn = false;
+  let breathK = 0;
+  let breathT = 0;
   let traumaDirX = 0;
   let traumaDirZ = 1;
   const reduced =
@@ -110,6 +117,10 @@ export function createFollowCamera(
       traumaDirX = dirX / len;
       traumaDirZ = dirZ / len;
     }
+  };
+
+  const setBreathing = (on: boolean): void => {
+    breathOn = on && !reduced;
   };
 
   const kick = (dirX: number, dirZ: number, meters: number): void => {
@@ -131,8 +142,8 @@ export function createFollowCamera(
     overlookWeight = THREE.MathUtils.clamp(weight, 0, 1);
   };
 
-  const setBerserkWeight = (weight: number): void => {
-    berserkWeight = THREE.MathUtils.clamp(weight, 0, 1);
+  const setRevengeWeight = (weight: number): void => {
+    revengeWeight = THREE.MathUtils.clamp(weight, 0, 1);
   };
 
   const update = (
@@ -154,12 +165,9 @@ export function createFollowCamera(
 
       distance += input.zoomDelta * cfg.zoomSensitivity;
       distance = THREE.MathUtils.clamp(distance, cfg.zoomMin, cfg.zoomMax);
-    } else {
-      // Tip down + pull in toward the fallen body (§1.5 death beat lite).
-      const alpha = 1 - Math.exp(-4 * dt);
-      pitch += (cfg.pitchMax - pitch) * alpha;
-      distance += (cfg.zoomMin + 0.8 - distance) * alpha;
     }
+    // Tip down + pull in toward the fallen body (§1.5 death beat lite). Eases back out after respawn.
+    deathK += ((death ? 1 : 0) - deathK) * (1 - Math.exp(-4 * dt));
 
     // §1.5: soft recenter behind facing when moving without mouse orbit.
     // Camera offset uses the same yaw basis as character forward, so "behind"
@@ -190,14 +198,19 @@ export function createFollowCamera(
       useDistance = THREE.MathUtils.clamp(useDistance, cfg.zoomMin, distHi);
     }
 
-    // Berserk giant framing: additive distance (zoom still applies on top), lerped height and look-at.
-    const bw = death ? 0 : berserkWeight;
-    const berserkCfg = cfg.berserk;
+    if (deathK > 1e-4) {
+      usePitch = THREE.MathUtils.lerp(usePitch, cfg.pitchMax, deathK);
+      useDistance = THREE.MathUtils.lerp(useDistance, cfg.zoomMin + 0.8, deathK);
+    }
+
+    // Revenge giant framing: additive distance (zoom still applies on top), lerped height and look-at.
+    const bw = death ? 0 : revengeWeight;
+    const revengeCfg = cfg.revenge;
     let useLookH: number = cfg.lookAtHeight;
     if (bw > 1e-4) {
-      useDistance += (berserkCfg.distance - cfg.distance) * bw;
-      useHeight = THREE.MathUtils.lerp(useHeight, berserkCfg.height, bw);
-      useLookH = THREE.MathUtils.lerp(cfg.lookAtHeight, berserkCfg.lookAtHeight, bw);
+      useDistance += (revengeCfg.distance - cfg.distance) * bw;
+      useHeight = THREE.MathUtils.lerp(useHeight, revengeCfg.height, bw);
+      useLookH = THREE.MathUtils.lerp(cfg.lookAtHeight, revengeCfg.lookAtHeight, bw);
     }
 
     useFov += fovPunch.updateUnderdamped(
@@ -271,11 +284,20 @@ export function createFollowCamera(
       const amp = trauma * trauma * CONFIG.juice.shakeMaxM;
       const n = Math.sin(performance.now() * 0.09) * amp;
       shakeOffset.set(traumaDirX * n, n * 0.35, traumaDirZ * n);
-      currentPos.add(shakeOffset);
     }
+    // Shake goes on the output only: added to currentPos it leaked into the follow state and piled up.
     camera.position.copy(currentPos);
+    if (trauma > 0) camera.position.add(shakeOffset);
     camera.position.x += kickX.update(Math.min(dt, 1 / 30));
     camera.position.z += kickZ.update(Math.min(dt, 1 / 30));
+    breathK += ((breathOn ? 1 : 0) - breathK) * (1 - Math.exp(-3 * dt));
+    breathT += dt;
+    if (breathK > 1e-3) {
+      camera.position.y +=
+        Math.sin(breathT * Math.PI * 2 * CONFIG.player.staminaBreathHz) *
+        CONFIG.player.staminaBreathM *
+        breathK;
+    }
     camera.lookAt(lookAt);
   };
 
@@ -288,7 +310,8 @@ export function createFollowCamera(
     kick,
     punchFov,
     setOverlookWeight,
-    setBerserkWeight,
+    setRevengeWeight,
+    setBreathing,
     update,
   };
 }

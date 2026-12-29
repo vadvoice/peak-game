@@ -21,7 +21,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
   - `FIXED_DT = CONFIG.physics.timestep` (currently `1 / 60`)
   - Frame delta clamped to ≤ `0.1` s (spiral-of-death guard)
   - Gameplay + `world.step()` run inside `while (accumulator >= FIXED_DT)`; render path runs once per frame
-- **LAW:** Berserk hero motion is KCC-only. Mixamo clips carry no horizontal root motion (stripped at load). Impulse moves add their velocity to the KCC desired movement (`CombatPhysics.stepImpulse`), never to `mesh.position`. The decoupled visual root is a mesh offset that the capsule and KCC never read.
+- **LAW:** Revenge hero motion is KCC-only. Mixamo clips carry no horizontal root motion (stripped at load). Impulse moves add their velocity to the KCC desired movement (`CombatPhysics.stepImpulse`), never to `mesh.position`. The decoupled visual root is a mesh offset that the capsule and KCC never read.
 - **TARGET:** Visual pose interpolation for kinematic agents between fixed states (`alpha = accumulator / FIXED_DT`). Polish only — not required for correctness when render ≈ 60 Hz.
 
 ---
@@ -84,6 +84,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 - **LAW:** Melee hit resolution = cone / range queries, not contact manifolds. Destructibles take damage only from saber / ally melee / Charge body-contact via the same `takeHit` HP path (§4.8c) — walk/dash contact does not drain HP.
 - **LAW:** Impulse moves are velocity, not displacement: the KCC still resolves walls and ground for each tick's step. Other combat moves keep their curve lunge.
 - **TARGET:** When `PROJECTILE` Dynamics exist, use CCD or short substeps so fast bodies do not tunnel thin obstacles.
+- **LAW:** Pooled ally projectiles (arrows, bolts) are kinematic and do not use Rapier CCD. Each frame's travel segment is a `castRay` (`sweepProjectile`): the first living hostile takes the hit, ground or a prop stops it, and dummies, corpses and allies are passed through.
 
 ---
 
@@ -104,7 +105,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 ## 6. Debugging & Verification Standard
 
-- **LAW:** Toggleable Rapier debug wireframe — `apps/game/src/physics/debugRenderer.ts` via `world.debugRender()` → `THREE.LineSegments`; off by default; **Shift+Backquote** (scale ruler stays plain Backquote). The same toggle shows the hero KayKit clip chip (`apps/game/src/ui/heroAnimDebug.ts`).
+- **LAW:** Toggleable Rapier debug wireframe — `apps/game/src/physics/debugRenderer.ts` via `world.debugRender()` → `THREE.LineSegments`; off by default; **Shift+Backquote**. The same toggle shows the hero KayKit clip chip (`apps/game/src/ui/heroAnimDebug.ts`).
 - **TARGET (after NavMesh exists):** NavMesh debug overlay so walkable polygons can be checked against solids.
 - **LAW:** Verify collider intent with the wireframe toggle plus playtest (Hetman blocked by PROP/GROUND; grass non-solid; debris does not stop KCC; izba stop at stone not sand/roof).
 

@@ -2,10 +2,12 @@ import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import {
   playHostileDeathFall,
   playHostileHurtGrunt,
-  playHostileMeleeImpact,
+  playHostileBlock,
   playHostileSwingWhoosh,
   playHostileWindupTelegraph,
+  playHostileBattleCry,
 } from '../audio/hostileSfx';
+import { playHostileBlockClang, playHostileDeathThud, playHostileWindupGrowl } from '../audio/hostileSfxExtra';
 import {
   playArrowHit,
   playBoltHit,
@@ -14,13 +16,18 @@ import {
   playDeath,
   playFighterWhoosh,
   playFootDirtWalk,
+  playFootSwamp,
   playHurt,
   playMiss,
   playPropBreak,
+  playStaminaExhale,
   playSwingWhoosh,
   playWindupCue,
 } from '../audio/sfx';
 import { playHitBody, playHitWood, type HitTier } from '../audio/hitSfx';
+import { playDustCue, playJumpCue, playLandCue } from '../audio/moveSfx';
+import { duck } from '../audio/duck';
+import { playSecondWind } from '../audio/heroSfx';
 import type { FollowCamera } from '../camera/followCamera';
 import type { HitScreen } from '../rendering/hitScreen';
 import type { CombatEvent } from '../combat/events';
@@ -64,6 +71,9 @@ export type CombatFeedback = {
 };
 
 const FOOT_SFX_COOLDOWN_SEC = 0.28;
+/** Sprint: the same swamp step, fired at the faster stride cadence. */
+const FOOT_SFX_SPRINT_COOLDOWN_SEC = 0.12;
+const SPRINT_STEP_RATIO = (CONFIG.player.walkSpeed * 1.02) / CONFIG.player.sprintSpeed;
 /** Dust farther than this from the hero is an ally's step. */
 const FOOT_SFX_RADIUS_M = 0.45;
 
@@ -81,6 +91,8 @@ function traumaFromAmp(amp: number): number {
 export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
   const { hero, juice, combatJuice, follow, dust, hpHud } = deps;
   let footCooldown = 0;
+  /** Speed ratio of the hero's latest stride (set by the footstep event, read by footDust). */
+  let lastStrideRatio = 0;
   /** Crowd rule: one camera kick per rendered frame, however many bodies the swing hits. */
   let kickedThisFrame = false;
 
@@ -107,16 +119,25 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
   /** Every melee connect gets the body layer; the target type picks the material. */
   const strikeSound = (ev: StruckEvent, prop: boolean): void => {
     const tier = tierOf(ev);
+    const fromHero = ev.source === 'mainCharacter';
+    // The hero's heavy blows and kills dip music and ambience so they read over the crowd.
+    if (fromHero && !prop && (tier === 'heavy' || ev.kind === 'kill')) duck('combat');
     if (prop) {
-      playHitWood(tier);
+      playHitWood(tier, fromHero);
     } else if (ev.target.team === 'hostile' && ev.hostileArchetype) {
-      if (ev.blocked) playHostileMeleeImpact(ev.hostileArchetype, { blocked: true });
-      else playHitBody(ev.blow ?? 'blade', tier, true);
-      if (ev.kind === 'kill') playHostileDeathFall(ev.hostileArchetype);
+      if (ev.blocked) {
+        playHostileBlock();
+        playHostileBlockClang();
+      }
+      else playHitBody(ev.blow ?? 'blade', tier, true, fromHero);
+      if (ev.kind === 'kill') {
+        playHostileDeathFall(ev.hostileArchetype);
+        playHostileDeathThud();
+      }
       else if (!ev.blocked) playHostileHurtGrunt(ev.hostileArchetype);
     } else if (ev.role === 'archer') playArrowHit();
     else if (ev.role === 'mage') playBoltHit();
-    else playHitBody(ev.blow ?? 'blade', tier, false);
+    else playHitBody(ev.blow ?? 'blade', tier, false, fromHero);
   };
 
   const struck = (ev: StruckEvent): void => {
@@ -210,12 +231,15 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
       footCooldown = Math.max(0, footCooldown - dt);
       deps.hitSparks?.update(dt);
       kickedThisFrame = false;
+      hpHud.setStamina(hero.stamina.value / CONFIG.player.staminaMax, hero.stamina.exhausted);
+      follow.setBreathing(hero.stamina.exhausted);
     },
     handle(ev) {
       switch (ev.kind) {
         case 'swing':
           if (ev.source === 'enemy' && ev.hostileArchetype) {
-            playHostileSwingWhoosh(ev.hostileArchetype);
+            playHostileSwingWhoosh(ev.hostileArchetype, ev.heavy);
+            playHostileBattleCry(ev.hostileArchetype);
           } else if (ev.source === 'mainCharacter') {
             playSwingWhoosh();
             deps.actionBar.flash('saber');
@@ -257,9 +281,19 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         case 'windup':
           if (ev.source === 'enemy' && ev.hostileArchetype) {
             playHostileWindupTelegraph(ev.hostileArchetype);
+            playHostileWindupGrowl(ev.hostileArchetype);
           } else {
             playWindupCue();
           }
+          break;
+        case 'mainCharacterKnockdown':
+          // The hero hits the ground: heavy body impact, dust, a hard shake.
+          playHitBody('blunt', 'heavy', false, false);
+          dust.burst({ force: 'thud', x: ev.x, y: ev.y - 0.2, z: ev.z });
+          follow.addTrauma(traumaFromAmp(CONFIG.juice.shakeHurtAmp), 0, 0);
+          break;
+        case 'mainCharacterGetUp':
+          playStaminaExhale();
           break;
         case 'mainCharacterHurt':
           hpHud.setHp(hero.hp, hero.maxHp);
@@ -297,9 +331,23 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         case 'groundBurst':
           dust.burst(ev);
           combatJuice.groundBurst(ev, nearness(ev));
+          if (ev.force === 'slam') playDustCue();
           break;
         case 'land':
           follow.addTrauma(CONFIG.juice.traumaLand, 0, 1);
+          playLandCue(ev.impactSpeed ?? 0);
+          break;
+        case 'staminaExhausted':
+          playStaminaExhale();
+          follow.addTrauma(CONFIG.player.staminaExhaustTrauma);
+          break;
+        case 'staminaRecovered':
+          playSecondWind();
+          hpHud.pulseStamina();
+          follow.addTrauma(CONFIG.player.staminaRecoverTrauma);
+          break;
+        case 'jump':
+          playJumpCue(ev.isDoubleJump);
           break;
         case 'pivotTurn':
           playFootDirtWalk();
@@ -310,6 +358,9 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
         case 'dashEnd':
           playDashSkid();
           break;
+        case 'footstep':
+          lastStrideRatio = ev.speedRatio;
+          break;
         case 'footDust': {
           dust.emit(ev.x, ev.y, ev.z, ev.count);
           const p = hero.position();
@@ -317,8 +368,8 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
             footCooldown <= 0 &&
             Math.hypot(ev.x - p.x, ev.z - p.z) < FOOT_SFX_RADIUS_M
           ) {
-            footCooldown = FOOT_SFX_COOLDOWN_SEC;
-            playFootDirtWalk();
+            footCooldown = lastStrideRatio > SPRINT_STEP_RATIO ? FOOT_SFX_SPRINT_COOLDOWN_SEC : FOOT_SFX_COOLDOWN_SEC;
+            playFootSwamp(ev.seat ?? 0);
           }
           break;
         }

@@ -7,6 +7,9 @@ assertComboMoves();
 
 export { CONFIG, partyHireableMax } from './config';
 export { COMBAT_TUNING, COMBO_MOVES } from './CombatConfig';
+export { OVERWORLD_TUNING } from './OverworldConfig';
+export { SKILL_WHEEL_TUNING } from './SkillWheelConfig';
+export type { DanceStep, SkillWheelId } from './SkillWheelConfig';
 export type {
   CombatAction,
   CombatContext,
@@ -22,6 +25,31 @@ export type {
   HitReaction,
   HitWeight,
 } from './CombatConfig';
+export {
+  ALLY_SFX,
+  AUDIO_MIX,
+  HIT_CROWD_WINDOW_MS,
+  HIT_SURFACES,
+  HERO_SFX,
+  HOSTILE_ALERT,
+  HOSTILE_BLOCK,
+  HOSTILE_ALERT_CRY,
+  HOSTILE_CRY_CHANCE,
+  HOSTILE_SFX,
+  HOSTILE_SFX_EXTRA,
+  DUST_SFX_GAIN,
+  FLIP_MOVES,
+  FLIP_SFX_GAIN,
+  JUMP_SFX,
+  MAP_SFX,
+  WINDUP_MOVE_SFX,
+  WINDUP_SFX_GAIN,
+  LAND_SFX,
+  MOVE_SFX,
+  MOVE_SFX_GAIN,
+  SOUND_FILES,
+} from './AudioConfig';
+export type { DuckTrigger, HitSurfaceId, HostileArchetypeSfx, MixBusId, SoundClipId, SoundPool } from './AudioConfig';
 export { DEV_PORTS, DEV_PORT_RANGE } from './ports';
 export type { DevPortKey } from './ports';
 export { Layers } from './layers';

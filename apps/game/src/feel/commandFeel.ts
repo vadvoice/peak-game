@@ -34,6 +34,7 @@ export function createCommandFeel(events: CombatEvents): CommandFeel {
       z: p.z,
       // Two puffs per ack hop: a visible small kick, still one dust.emit call per ally.
       count: 2,
+      seat: ally.slotIndex + 1,
     });
   };
 

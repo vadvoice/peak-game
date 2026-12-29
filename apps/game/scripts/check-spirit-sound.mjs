@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Headless runtime check that every berserk sound cue fires in the lab (dev only).
+ * Headless runtime check that every revenge sound cue fires in the lab (dev only).
  *
  * Patches AudioContext's oscillator and buffer-source factories before the page loads, then drives the
- * hero with real CDP key presses through the lab's DEV hook (`window.__labBerserk`). Between steps it
+ * hero with real CDP key presses through the lab's DEV hook (`window.__labRevenge`). Between steps it
  * reads the counters and reports which actions created audio nodes. It does not judge how the sound
  * sounds: headless Chromium produces no audible output, so this proves the cues run, not that they
  * are good. Counts can also rise from other sounds (hero footsteps, hits), so each step's delta is
@@ -19,6 +19,7 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Cdp, connectPage, freePort, launchChrome, sleep, startVite, waitHttp } from './lib/cdp.mjs';
+import { loadWheelTuning, makeWheelCaster } from './lib/wheel.mjs';
 
 const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WIN_W = 1280;
@@ -54,7 +55,7 @@ async function evalJs(expression, awaitPromise = false) {
   return r.result.value;
 }
 
-const hook = (name) => evalJs(`window.__labBerserk.${name}()`);
+const hook = (name) => evalJs(`window.__labRevenge.${name}()`);
 const nodes = () => evalJs('({ ...window.__audioNodes })');
 
 async function pressKey(code, key, vk) {
@@ -63,7 +64,10 @@ async function pressKey(code, key, vk) {
   await sleep(90);
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
 }
-const pressQ = () => pressKey('KeyQ', 'q', VK_Q);
+let caster;
+/** Summon or recall: a real Tab-wheel cast (flick to the Spirit of Revenge slice, release, trace). */
+const castRevenge = () => caster('revenge');
+const pressQ = () => castRevenge();
 const pressF = () => pressKey('KeyF', 'f', VK_F);
 
 async function pollPhase(predicate, timeoutMs) {
@@ -78,11 +82,16 @@ async function pollPhase(predicate, timeoutMs) {
 }
 
 /** Audio-node delta across an action, plus the sleep it needs to play out. */
+/** Runs the action, then polls until audio nodes appear or waitMs passes. A fixed sleep flaked when a slow frame applied the cue late. */
 async function step(label, action, waitMs) {
   const before = await nodes();
   await action();
-  await sleep(waitMs);
-  const after = await nodes();
+  const t0 = Date.now();
+  let after = await nodes();
+  while (Date.now() - t0 < waitMs && after.osc + after.src === before.osc + before.src) {
+    await sleep(50);
+    after = await nodes();
+  }
   const delta = (after.osc - before.osc) + (after.src - before.src);
   console.log(`step ${label}: +${delta} audio nodes (osc +${after.osc - before.osc}, src +${after.src - before.src})`);
   return { label, delta };
@@ -101,6 +110,7 @@ async function main() {
   try {
     await waitHttp(`http://localhost:${viteHttp}/lab.html`, 90000, (t) => t.length > 0);
     cdp = await connectPage(chromeDebug);
+    caster = makeWheelCaster({ cdp, evalJs, T: await loadWheelTuning(GAME_DIR), width: WIN_W, height: WIN_H });
     cdp.on((m) => {
       if (m.method === 'Runtime.exceptionThrown') {
         const d = m.params.exceptionDetails;
@@ -115,16 +125,13 @@ async function main() {
 
     const t0 = Date.now();
     while (Date.now() - t0 < 60000) {
-      if (await evalJs('!!window.__labBerserk && !!window.__labCannon')) break;
+      if (await evalJs('!!window.__labRevenge && !!window.__labCannon')) break;
       await sleep(500);
     }
-    if (!(await evalJs('!!window.__labBerserk'))) {
-      throw new Error('window.__labBerserk missing (lab boot did not finish)');
+    if (!(await evalJs('!!window.__labRevenge'))) {
+      throw new Error('window.__labRevenge missing (lab boot did not finish)');
     }
     await sleep(2500);
-
-    // Meter full: the ready chime should fire on the fill edge.
-    results.push(await step('chime (meter full)', () => hook('fill'), 300));
 
     // Summon + emerge: Q starts the ritual; the blood lands ~0.2 s in. Measure from before Q until
     // the summon has run long enough for the landing, so both cues sit inside one window.
@@ -139,7 +146,7 @@ async function main() {
     results.push({ label: 'summon + emerge (Q to blood landing)', delta: summonDelta });
     const reached = await pollPhase((p) => p === 'planting' || p === 'unarmed', 15000);
     if (reached !== 'planting' && reached !== 'unarmed') {
-      throw new Error(`berserk did not reach planting after summon (phase ${reached})`);
+      throw new Error(`revenge did not reach planting after summon (phase ${reached})`);
     }
 
     // Slam: planting ends, the saber comes down. The burst cue fires on the unarmed edge.
@@ -151,7 +158,7 @@ async function main() {
     console.log(`step slam (plant ends): +${slamDelta} audio nodes`);
     results.push({ label: 'slam (plant ends)', delta: slamDelta });
 
-    // Swings: F rolls a spirit swing while berserk is on. Two presses; each lands on a strike.
+    // Swings: F rolls a spirit swing while revenge is on. Two presses; each lands on a strike.
     // A swing runs ~1.2 s, so wait for it to finish. A press during a live swing is ignored, so retry once.
     for (let i = 1; i <= 2; i++) {
       let r = null;
@@ -161,7 +168,7 @@ async function main() {
       results.push({ label: `swing ${i} (F)`, delta: r.delta });
     }
 
-    // Footsteps: hold W while berserk is on so the spirit's gait lands feet (onFootfall).
+    // Footsteps: hold W while revenge is on so the spirit's gait lands feet (onFootfall).
     const walkBefore = await nodes();
     const down = { code: 'KeyW', key: 'w', windowsVirtualKeyCode: 87, nativeVirtualKeyCode: 87 };
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...down });
@@ -174,9 +181,13 @@ async function main() {
     results.push({ label: 'footsteps (W)', delta: walkDelta });
 
     // Recall: Q while unarmed returns the hero. The recall tone fires on entering returning.
-    results.push(await step('recall (Q)', pressQ, 400));
+    results.push(await step('recall (wheel)', pressQ, 400));
     await pollPhase((p) => p === 'armed', 8000);
+
+    // Cooldown clears: the ready chime fires on that edge (it is armed with a cooldown running now).
+    results.push(await step('chime (cooldown clear)', () => hook('ready'), 300));
   } catch (err) {
+    console.log(err.stack ?? err);
     message = `CHECK-SPIRIT-SOUND FAIL: ${err.message ?? err}`;
     exitCode = 1;
   } finally {

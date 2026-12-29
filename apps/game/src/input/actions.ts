@@ -1,12 +1,24 @@
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, SKILL_WHEEL_TUNING, type DanceStep, type SkillWheelId } from '@peak/game-config';
 
-/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Horn, Dash. */
+/** Action map: Move, Sprint, Jump, Look, Zoom, Attack (F / LMB), Orders, Dash. Skills (horn, Spirit of Revenge, beacon) come from the skill wheel and its ritual dance. */
 
 export type MoveAxes = { x: number; z: number };
 
 function isShiftKey(code: string): boolean {
   return code === 'ShiftLeft' || code === 'ShiftRight';
 }
+
+/** Movement keys double as dance steps. */
+const DANCE_KEYS: Record<string, DanceStep> = {
+  KeyW: 'F',
+  ArrowUp: 'F',
+  KeyS: 'B',
+  ArrowDown: 'B',
+  KeyA: 'L',
+  ArrowLeft: 'L',
+  KeyD: 'R',
+  ArrowRight: 'R',
+};
 
 export class InputActions {
   private readonly keys = new Set<string>();
@@ -22,15 +34,24 @@ export class InputActions {
   private orderClearPressed = false;
   private hornPressed = false;
   private helpBeaconPressed = false;
-  private berserkPressed = false;
+  private revengePressed = false;
   private interactPressed = false;
-  private debugScaleRulerPressed = false;
   private debugPhysicsPressed = false;
   private debugTimeOfDayPressed = false;
   private restartPressed = false;
   private lastShiftUpTime = 0;
   private dashQueued = false;
   private dashQueuedAt = 0;
+  /** Ring open: the mouse drives it, not the camera or melee. */
+  private wheelBusy = false;
+  /** Ritual dance: movement keys are steps; the hero does not walk, jump or attack. */
+  private dancing = false;
+  private readonly stepQueue: DanceStep[] = [];
+  private blurred = false;
+  private pointerClientX = 0;
+  private pointerClientY = 0;
+  private pointerDx = 0;
+  private pointerDy = 0;
 
   constructor(private readonly canvas: HTMLElement) {
     window.addEventListener('keydown', this.onKeyDown);
@@ -64,6 +85,8 @@ export class InputActions {
   }
 
   getMove(): MoveAxes {
+    // The ring and the dance are menus: the hero stands still while either is up.
+    if (this.dancing || this.wheelBusy) return { x: 0, z: 0 };
     let x = 0;
     let z = 0;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) z -= 1;
@@ -85,6 +108,54 @@ export class InputActions {
   /** True while the game canvas holds pointer lock. */
   get pointerLockedActive(): boolean {
     return this.pointerLocked;
+  }
+
+  /** Last real pointer position in client px (used when the pointer is not locked). */
+  pointerClient(): { x: number; y: number } {
+    return { x: this.pointerClientX, y: this.pointerClientY };
+  }
+
+  /** Mouse movement since the last call (locked-pointer deltas). Always drain it once per frame. */
+  takePointerDelta(): { x: number; y: number } {
+    const d = { x: this.pointerDx, y: this.pointerDy };
+    this.pointerDx = 0;
+    this.pointerDy = 0;
+    return d;
+  }
+
+  /** The skill wheel key is held. */
+  get wheelKeyHeld(): boolean {
+    return this.keys.has(SKILL_WHEEL_TUNING.key);
+  }
+
+  setWheelBusy(busy: boolean): void {
+    this.wheelBusy = busy;
+  }
+
+  setDancing(on: boolean): void {
+    this.dancing = on;
+    this.stepQueue.length = 0;
+    // A step key still held when the dance ends must not turn into a walk: forget it until pressed again.
+    if (!on) for (const code in DANCE_KEYS) this.keys.delete(code);
+  }
+
+  /** The oldest dance step not yet read, or undefined. */
+  takeDanceStep(): DanceStep | undefined {
+    return this.stepQueue.shift();
+  }
+
+  /** Window lost focus since the last call. */
+  consumeBlur(): boolean {
+    const b = this.blurred;
+    this.blurred = false;
+    return b;
+  }
+
+  /** A ritual dance completed: raise the same edge flag its old key used. */
+  activateSkill(id: SkillWheelId): void {
+    if (id === 'horn') this.hornPressed = true;
+    else if (id === 'revenge') this.revengePressed = true;
+    else this.helpBeaconPressed = true;
   }
 
   /** Edge-triggered jump (Space down this frame). */
@@ -143,7 +214,7 @@ export class InputActions {
     return false;
   }
 
-  /** Edge-triggered G: light a fihury beacon at the hero's feet. */
+  /** Edge-triggered beacon skill: main game hires from the hub fire; lab lights a practice beacon. */
   consumeHelpBeacon(): boolean {
     if (this.helpBeaconPressed) {
       this.helpBeaconPressed = false;
@@ -152,10 +223,10 @@ export class InputActions {
     return false;
   }
 
-  /** Edge-consumed Q: plant the saber, or recall it. */
-  consumeBerserk(): boolean {
-    if (this.berserkPressed) {
-      this.berserkPressed = false;
+  /** Edge-consumed: plant the saber, or recall it (chosen on the skill wheel). */
+  consumeRevenge(): boolean {
+    if (this.revengePressed) {
+      this.revengePressed = false;
       return true;
     }
     return false;
@@ -202,6 +273,31 @@ export class InputActions {
     );
   }
 
+  /** Seated: any move, action or E press asks to stand. Drains the edges it reads. */
+  consumeSeatExit(): boolean {
+    const m = this.getMove();
+    const pressed =
+      this.interactPressed ||
+      this.jumpPressed ||
+      this.shovePressed ||
+      this.hornPressed ||
+      this.orderFollowPressed ||
+      this.orderHoldPressed ||
+      this.orderChargePressed ||
+      this.orderClearPressed ||
+      this.dashQueued;
+    this.interactPressed = false;
+    this.jumpPressed = false;
+    this.shovePressed = false;
+    this.hornPressed = false;
+    this.orderFollowPressed = false;
+    this.orderHoldPressed = false;
+    this.orderChargePressed = false;
+    this.orderClearPressed = false;
+    this.dashQueued = false;
+    return pressed || m.x * m.x + m.z * m.z > 1e-6;
+  }
+
   /** Edge-triggered interact (E) — loot / hire villager, etc. */
   consumeInteract(): boolean {
     if (this.interactPressed) {
@@ -214,15 +310,6 @@ export class InputActions {
   /** E is held down (lab cannon load hold). */
   interactHeld(): boolean {
     return this.keys.has('KeyE');
-  }
-
-  /** Edge-triggered debug scale ruler toggle (Backquote / `). */
-  consumeDebugScaleRuler(): boolean {
-    if (this.debugScaleRulerPressed) {
-      this.debugScaleRulerPressed = false;
-      return true;
-    }
-    return false;
   }
 
   /** Edge-triggered Rapier collider wireframe toggle (Shift+Backquote). */
@@ -269,6 +356,8 @@ export class InputActions {
   }
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
+    // Tab is the wheel key: stop the browser's focus move on every press, auto-repeat included.
+    if (e.code === SKILL_WHEEL_TUNING.key) e.preventDefault();
     if (e.repeat) return;
     this.keys.add(e.code);
     if (isShiftKey(e.code)) {
@@ -277,12 +366,15 @@ export class InputActions {
         this.lastShiftUpTime > 0 &&
         now - this.lastShiftUpTime <= CONFIG.player.dash.tapWindowMs
       ) {
-        this.dashQueued = true;
-        this.dashQueuedAt = now;
+        // A double tap while the ring or a dance is up is not a dash: those keys belong to the wheel.
         this.lastShiftUpTime = 0;
+        if (!this.dancing && !this.wheelBusy) {
+          this.dashQueued = true;
+          this.dashQueuedAt = now;
+        }
       }
     }
-    if (e.code === 'KeyF') this.shovePressed = true;
+    if (e.code === 'KeyF' && !this.dancing && !this.wheelBusy) this.shovePressed = true;
     if (e.code === 'Digit1' || e.code === 'Numpad1') {
       this.orderFollowPressed = true;
     }
@@ -296,21 +388,21 @@ export class InputActions {
       this.orderClearPressed = true;
       e.preventDefault();
     }
-    if (e.code === 'KeyR') this.hornPressed = true;
-    if (e.code === 'KeyG' && !e.repeat) this.helpBeaconPressed = true;
-    if (e.code === 'KeyQ' && !e.repeat) this.berserkPressed = true;
     if (e.code === 'KeyE') this.interactPressed = true;
-    if (e.code === 'Backquote') {
-      if (e.shiftKey) this.debugPhysicsPressed = true;
-      else this.debugScaleRulerPressed = true;
-    }
+    if (e.code === 'Backquote' && e.shiftKey) this.debugPhysicsPressed = true;
     if (e.code === 'KeyN') this.debugTimeOfDayPressed = true;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       this.restartPressed = true;
     }
     if (e.code === 'Space') {
-      this.jumpPressed = true;
+      if (!this.dancing) this.jumpPressed = true;
       e.preventDefault();
+    }
+    const step = DANCE_KEYS[e.code];
+    if (step) {
+      // Arrows would scroll the page.
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+      if (this.dancing) this.stepQueue.push(step);
     }
   };
 
@@ -332,7 +424,7 @@ export class InputActions {
   };
 
   private readonly onMouseDown = (e: MouseEvent): void => {
-    if (!this.pointerLocked) return;
+    if (!this.pointerLocked || this.wheelBusy || this.dancing) return;
     if (e.button === 0) this.shovePressed = true;
   };
 
@@ -341,18 +433,26 @@ export class InputActions {
   };
 
   private readonly onMouseMove = (e: MouseEvent): void => {
-    if (!this.pointerLocked) return;
+    this.pointerClientX = e.clientX;
+    this.pointerClientY = e.clientY;
+    this.pointerDx += e.movementX;
+    this.pointerDy += e.movementY;
+    if (!this.pointerLocked || this.wheelBusy) return;
     this.lookDeltaX += e.movementX;
     this.lookDeltaY += e.movementY;
   };
 
   private readonly onWheel = (e: WheelEvent): void => {
     e.preventDefault();
+    // Scroll while the ring or the dance is up is dropped: it must not zoom the camera.
+    if (this.wheelBusy || this.dancing) return;
     this.zoomDelta += e.deltaY;
   };
 
   private readonly onBlur = (): void => {
+    this.blurred = true;
     this.keys.clear();
+    this.stepQueue.length = 0;
     this.lastShiftUpTime = 0;
     this.dashQueued = false;
   };

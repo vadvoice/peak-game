@@ -9,10 +9,10 @@ import type { LocoFeelSample } from './StylizedLocomotionController';
  * Call `undo()` before `mixer.update`, then `lateUpdate` after.
  * Combo melee offsets win while a swing is live — skip this layer then.
  *
- * KayKit Rig_Medium names: chest, head, upperarml, upperarmr.
+ * Barbarian.glb bone names: chest, head, upperarm.l, upperarm.r.
  */
 
-const BONE_NAMES = ['chest', 'head', 'upperarml', 'upperarmr'] as const;
+const BONE_NAMES = ['chest', 'head', 'upperarm.l', 'upperarm.r'] as const;
 type BoneName = (typeof BONE_NAMES)[number];
 
 type BoneSlot = {
@@ -66,6 +66,8 @@ function hzToOmega(hz: number): number {
 export type ClaySpringRig = {
   undo: () => void;
   lateUpdate: (dt: number, sample: LocoFeelSample, comboLive: boolean) => void;
+  /** Exhausted: chest and head bend forward (hands-on-knees read), eased by a spring. */
+  setExhausted: (on: boolean) => void;
   reset: () => void;
 };
 
@@ -83,8 +85,8 @@ export function createClaySpringRig(
   const bones: Record<BoneName, BoneSlot | null> = {
     chest: cacheBone(characterRoot, 'chest'),
     head: cacheBone(characterRoot, 'head'),
-    upperarml: cacheBone(characterRoot, 'upperarml'),
-    upperarmr: cacheBone(characterRoot, 'upperarmr'),
+    'upperarm.l': cacheBone(characterRoot, 'upperarm.l'),
+    'upperarm.r': cacheBone(characterRoot, 'upperarm.r'),
   };
   const headLag = new Spring3D(0, 0, 0, hzToOmega(cfg.headSpringHz));
   const lagX = new Spring1D(0, hzToOmega(follow.springHz));
@@ -103,6 +105,9 @@ export function createClaySpringRig(
   let leadYaw = 0;
   let leadPitch = 0;
   let armSplay = 0;
+  let sprintK = 0;
+  const sprintLag = new Spring1D(0, hzToOmega(cfg.sprintLagHz));
+  const exhaustLag = new Spring1D(0, hzToOmega(cfg.staminaExhaustHz));
 
   const undo = (): void => {
     if (!offsetsApplied) return;
@@ -168,18 +173,41 @@ export function createClaySpringRig(
         THREE.MathUtils.clamp(down / 12, 0, 1) * cfg.armSplayMax;
       armSplay += (splayTarget - armSplay) * leadRate;
 
+      // Sprint: the lean and arm pose live in the sprint clip. This spring only adds
+      // follow-through: it lags the sprint blend and overshoots, so the offset is zero at steady speed.
+      const speed = Math.hypot(sample.vx, sample.vz);
+      const sprintTarget = sample.grounded
+        ? THREE.MathUtils.clamp(
+            (speed - CONFIG.player.walkSpeed) /
+              (CONFIG.player.sprintSpeed - CONFIG.player.walkSpeed),
+            0,
+            1,
+          )
+        : 0;
+      sprintK += (sprintTarget - sprintK) * (1 - Math.exp(-6 * step));
+      sprintLag.setTarget(sprintK);
+      const sprintOver =
+        sprintLag.updateUnderdamped(Math.min(step, MAX_SPRING_DT), cfg.sprintLagDamp) -
+        sprintK;
+      const lean = -sprintOver * cfg.sprintLeanRad;
+      const armLag = sprintOver * cfg.sprintArmLagRad;
+      // Exhausted: the bend overshoots a little, so the hero heaves forward and settles.
+      const exK = exhaustLag.updateUnderdamped(Math.min(step, MAX_SPRING_DT), cfg.staminaExhaustDamp);
+      const exLean = exK * cfg.staminaExhaustLeanRad;
+      const exHead = exK * cfg.staminaExhaustHeadRad;
+
       const twistX = trail(lagX, spinRate.x, step);
       const twistY = trail(lagY, spinRate.y, step);
       const twistZ = trail(lagZ, spinRate.z, step);
 
       const chest = bones.chest;
       const head = bones.head;
-      const armL = bones.upperarml;
-      const armR = bones.upperarmr;
+      const armL = bones['upperarm.l'];
+      const armR = bones['upperarm.r'];
       if (chest) {
         applyLocalEuler(
           chest.bone,
-          leadPitch + twistX,
+          leadPitch + twistX + lean + exLean,
           leadYaw + twistY,
           twistZ,
         );
@@ -187,13 +215,13 @@ export function createClaySpringRig(
       if (head) {
         applyLocalEuler(
           head.bone,
-          headLag.value.x + twistX * follow.headMul,
+          headLag.value.x + twistX * follow.headMul + lean * 0.6 + exHead,
           leadYaw * 1.15 + headLag.value.y + twistY * follow.headMul,
           headLag.value.z + twistZ * follow.headMul,
         );
       }
-      if (armL) applyLocalEuler(armL.bone, -armSplay, 0, armSplay * 0.35);
-      if (armR) applyLocalEuler(armR.bone, -armSplay, 0, -armSplay * 0.35);
+      if (armL) applyLocalEuler(armL.bone, -armSplay + armLag, 0, armSplay * 0.35);
+      if (armR) applyLocalEuler(armR.bone, -armSplay + armLag, 0, -armSplay * 0.35);
 
       for (const name of BONE_NAMES) {
         const slot = bones[name];
@@ -202,8 +230,12 @@ export function createClaySpringRig(
       }
       offsetsApplied = true;
     },
+    setExhausted(on) {
+      exhaustLag.setTarget(on ? 1 : 0);
+    },
     reset() {
       undo();
+      exhaustLag.snap(0);
       headLag.snap(0, 0, 0);
       lagX.snap(0);
       lagY.snap(0);
@@ -212,6 +244,8 @@ export function createClaySpringRig(
       leadYaw = 0;
       leadPitch = 0;
       armSplay = 0;
+      sprintK = 0;
+      sprintLag.snap(0);
     },
   };
 }

@@ -25,6 +25,7 @@ import {
   type MeleeHit,
   type SmashBounds,
 } from '../combat/melee';
+import { collectFlashMaterials } from './hitPresentation';
 import { PropRock } from '../feel/propRock';
 import { Layers } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
@@ -69,6 +70,8 @@ export type FellTreeJuiceDeps = {
   dust?: { emit: (x: number, y: number, z: number, count: 1 | 2) => void };
   juice?: { emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void };
   onLand?: (info: FellTreeLandInfo) => void;
+  /** A blow landed that did not fell the tree. */
+  onShake?: () => void;
 };
 
 export type CreateFellTreeOptions = {
@@ -133,38 +136,6 @@ function findNamed(root: THREE.Object3D, name: string): THREE.Object3D {
   });
   if (!found) throw new Error(`fellTree: missing node "${name}"`);
   return found;
-}
-
-/**
- * Clone each MeshStandardMaterial once (shared by wood/leaf name), keep both.
- * Avoids shareTintedMaterial collapsing canopy + bark into one flash tint.
- */
-function collectDistinctFlashMaterials(
-  root: THREE.Object3D,
-): THREE.MeshStandardMaterial[] {
-  const map = new Map<THREE.Material, THREE.MeshStandardMaterial>();
-  const out: THREE.MeshStandardMaterial[] = [];
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const srcList = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const next: THREE.Material[] = [];
-    for (const src of srcList) {
-      if (!(src instanceof THREE.MeshStandardMaterial)) {
-        next.push(src);
-        continue;
-      }
-      let clone = map.get(src);
-      if (!clone) {
-        clone = src.clone();
-        clone.emissive = clone.emissive?.clone?.() ?? new THREE.Color(0x000000);
-        map.set(src, clone);
-        out.push(clone);
-      }
-      next.push(clone);
-    }
-    obj.material = next.length === 1 ? next[0]! : next;
-  });
-  return out;
 }
 
 function trunkSmashFromContact(root: THREE.Object3D): SmashBounds | null {
@@ -297,8 +268,8 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
   root.add(fellParts.root);
 
   const flashMaterials = [
-    ...collectDistinctFlashMaterials(intact),
-    ...collectDistinctFlashMaterials(fellParts.root),
+    ...collectFlashMaterials(intact, { distinct: true }),
+    ...collectFlashMaterials(fellParts.root, { distinct: true }),
   ];
 
   let trunkTracked: TrackedCollider | null = solidify(
@@ -441,6 +412,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
         state = 'damaged';
         syncPiece();
         rock.kick(...normalizeFallDir(hit.dirX, hit.dirZ));
+        juiceDeps?.onShake?.();
         if (debris) {
           debris.spawnBurst(
             smashCenter.x,

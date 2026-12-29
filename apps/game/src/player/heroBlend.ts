@@ -2,7 +2,7 @@ import { COMBAT_TUNING } from '@peak/game-config';
 import type { CharacterAnimator } from '../units/characterAnimator';
 
 /**
- * Hero blend node for the berserk full-body states: idle (locomotion), taunt (summon raise), attack
+ * Hero blend node for the revenge full-body states: idle (locomotion), taunt (summon raise), attack
  * (spirit swing, driven by the move machine in CombatAnimator), return (the taunt reversed on the
  * upper body while the legs stay on locomotion). Entering the taunt is an overlap blend
  * (`crossFadeFull`), so locomotion never shows through the raise. The taunt holds its last pose
@@ -15,7 +15,7 @@ export type HeroBlend = {
   state: () => HeroBlendState;
   /** Summon began: play the taunt at the time scale that fits the summon window. */
   enterTaunt: () => void;
-  /** Berserk over (timeout or Q): play the taunt backwards on the upper body, ending in revertSec. */
+  /** Revenge over (timeout or Q): play the taunt backwards on the upper body, ending in revertSec. */
   enterReturn: () => void;
   /** A spirit swing started (the move machine owns the clip). */
   noteAttack: () => void;
@@ -24,8 +24,8 @@ export type HeroBlend = {
 };
 
 /**
- * `tauntSec` is the BerserkTaunt clip duration. The reverse plays that clip back to its first frame
- * in `berserk.revertSec`, so the return ends on the same beat as the berserk state (`returning`).
+ * `tauntSec` is the RevengeTaunt clip duration. The reverse plays that clip back to its first frame
+ * in `revenge.revertSec`, so the return ends on the same beat as the revenge state (`returning`).
  */
 export function createHeroBlend(
   animator: Pick<CharacterAnimator, 'crossFadeFull' | 'playUpper'>,
@@ -36,8 +36,8 @@ export function createHeroBlend(
     state: () => state,
     enterTaunt() {
       state = 'taunt';
-      animator.crossFadeFull('berserkTaunt', {
-        timeScale: COMBAT_TUNING.berserk.tauntTimeScale,
+      animator.crossFadeFull('revengeTaunt', {
+        timeScale: COMBAT_TUNING.revenge.tauntTimeScale,
         fadeSec: COMBAT_TUNING.blendSec,
         fadeIn: COMBAT_TUNING.blendSec,
         hold: true,
@@ -47,8 +47,8 @@ export function createHeroBlend(
       state = 'return';
       // Negative timeScale plays backwards; startAt = end of clip. hold: the forward-only release
       // (time >= endAt) must not fire, the caller releases after revertSec.
-      animator.playUpper('berserkTaunt', {
-        timeScale: -(tauntSec / COMBAT_TUNING.berserk.revertSec),
+      animator.playUpper('revengeTaunt', {
+        timeScale: -(tauntSec / COMBAT_TUNING.revenge.revertSec),
         startAt: tauntSec,
         fadeIn: COMBAT_TUNING.blendSec,
         hold: true,

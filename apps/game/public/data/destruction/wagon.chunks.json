@@ -1,0 +1,77 @@
+{
+  "id": "wagon",
+  "intactAsset": "/models/props/Prop_Wagon.gltf",
+  "chunksAsset": "/models/destruction/props/wagon_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.92394,
+        0.76142,
+        0.36216
+      ],
+      "localPosition": [
+        -0.00365,
+        0.77091,
+        -2.78827
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.15786,
+        0.33018,
+        1.01509
+      ],
+      "localPosition": [
+        0.76242,
+        1.0979,
+        -1.41102
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.15786,
+        0.33018,
+        1.01509
+      ],
+      "localPosition": [
+        -0.76973,
+        1.0979,
+        -1.41102
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.48785,
+        0.3823,
+        1.64985
+      ],
+      "localPosition": [
+        -0.49151,
+        0.38543,
+        -0.77626
+      ]
+    },
+    {
+      "id": "chunk_04",
+      "node": "chunk_04",
+      "halfExtents": [
+        0.48785,
+        0.3823,
+        1.64985
+      ],
+      "localPosition": [
+        0.4842,
+        0.38543,
+        -0.77626
+      ]
+    }
+  ]
+}

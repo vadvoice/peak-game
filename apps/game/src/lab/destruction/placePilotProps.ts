@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import {
   CONFIG,
   SCALE_TABLE,
-  targetHeightFor,
+  type HitReaction,
   type SupportGraphJson,
+  type WorldHeightKey,
 } from '@peak/game-config';
 import {
   cloneGltfScene,
@@ -18,13 +19,15 @@ import {
   type MeleeHit,
   type SmashBounds,
 } from '../../combat/melee';
+
 import { PropRock } from '../../feel/propRock';
 import { groups, Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
-import { shareTintedMaterial } from '../../units/weapon';
 import { blast, createChaosBudget, type ChaosBudget } from '../../world/chaosBudget';
 import { createChipField, type ChipKind } from '../../world/chipField';
-import { createCollapseWall } from '../../world/collapseWall';
+import { type BreakProfile } from '../../world/destructibles';
+import { collectFlashMaterials, createHitPresentation, type HitPresentation } from '../../world/hitPresentation';
+import { createCollapseWall, type CollapseWall } from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
 import {
   createFellTree,
@@ -34,12 +37,16 @@ import {
 import { supportContact, worldVisibleBounds } from '../../world/seatBounds';
 import { addSeatedCollider, solidify } from '../../world/seatSolid';
 import {
+  BARREL_CHUNKS_JSON,
   createShatterProp,
-  loadBarrelShatterAssets,
+  loadShatterAssets,
 } from '../../world/shatterProp';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
-import type { LabPoint, LabSceneConfig } from '../config';
+import { playTreeShake } from '../../audio/sfx';
+import type { LabPoint, LabSceneConfig, LabShatterPropKind } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
+import type { SeatSource } from '../seats';
+import { breakableId, pieceBreakableId } from '@peak/sim';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
@@ -49,6 +56,7 @@ const CANOPY_REACH_M = 3;
 export type ShatterBarrel = Damageable & {
   readonly root: THREE.Object3D;
   readonly maxHp: number;
+  readonly breakProfile: BreakProfile;
   update: (dt: number) => void;
   reset: () => void;
 };
@@ -58,32 +66,139 @@ export type DestructionPilotHandles = {
   damageableOf: (id: string) => Damageable | undefined;
   /** A structure piece's live mesh by graph id (DEV read-out). */
   meshOf: (id: string) => THREE.Object3D | undefined;
+  /** The real (unwrapped) target of a breakable id from `breakables.ts`; kegs have none. */
+  targetOf: (id: string) => Damageable | undefined;
   update: (dt: number, viewerX: number, viewerZ: number) => void;
   /** Queue a killing blow on every prop through the shared budget. */
   breakAll: () => void;
+  /**
+   * Hold E beside an intact keg to light its fuse. Returns the prompt anchor and hold
+   * progress (0..1) while a keg is in reach, else null.
+   */
+  kegIgnite: (dt: number, hero: { x: number; z: number }, held: boolean) => { x: number; z: number; progress: number } | null;
   pushCombatTargets: (out: Damageable[]) => void;
+  /** Chairs and stools the hero can sit on (shatter props and house furniture). */
+  seats: () => SeatSource[];
   /** Shared break queue; cannon impacts go through it too. */
   budget: ChaosBudget;
   reset: () => void;
 };
 
 export type PlacePilotPropsOptions = {
-  layout: Pick<LabSceneConfig, 'oaks' | 'barrels' | 'kegs' | 'walls' | 'houses'>;
+  layout: Pick<
+    LabSceneConfig,
+    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'mills'
+  >;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
   onBlast: (x: number, z: number) => void;
+  /** Live hero and hostiles: a blast hits them with knockdown or launch, not the prop damage. */
+  people?: () => Damageable[];
+  /** A keg's fuse was lit at this point. */
+  onLit?: (x: number, z: number) => void;
+  /** Co-op: wraps each shared breakable's target (by id) so hits go through the server. */
+  wrapTarget?: (id: string, target: Damageable) => Damageable;
 };
 
-/** Oaks, shatter barrels, collapse walls and houses at the scene's layout points. */
+const kegCfg = CONFIG.destructionPilot.keg;
+const PERSON_REACTION: HitReaction = {
+  hitstunSec: kegCfg.personHitstunSec,
+  knockback: kegCfg.personKnockback,
+  launchVy: kegCfg.personLaunchVy,
+};
+/** Kills a keg outright: its break runs the blast through `onBreak`. */
+const KEG_BURST: MeleeHit = { damage: Infinity, dirX: 0, dirZ: -1, impulse: kegCfg.impulse, stagger: false };
+
+/** One destructible shatter prop: intact model, chunk set, scale-table collider and height target. */
+type ShatterPropSpec = {
+  intactUrl: string;
+  chunksJsonUrl: string;
+  /** Scale-table collider id; its `hp` is the break HP. */
+  colliderId: string;
+  /** `CONFIG.world` height the intact model is scaled to. */
+  targetKey: WorldHeightKey;
+  /** Explicit height in metres; overrides `targetKey` (tall town props keep their decor height). */
+  height?: number;
+  /** Makes it an explosive keg (painted red). */
+  onBreak?: (x: number, z: number) => void;
+};
+
+const BARREL_SPEC: ShatterPropSpec = {
+  intactUrl: '/models/props/Barrel.gltf',
+  chunksJsonUrl: BARREL_CHUNKS_JSON,
+  colliderId: 'prop-destruction-barrel',
+  targetKey: 'propHeight',
+};
+const SHATTER_PROP_SPECS: Record<LabShatterPropKind, ShatterPropSpec> = {
+  crate: {
+    intactUrl: '/models/props/Crate_Wooden.gltf',
+    chunksJsonUrl: '/data/destruction/crate.chunks.json',
+    colliderId: 'prop-destruction-crate',
+    targetKey: 'propHeight',
+  },
+  barrelApples: {
+    intactUrl: '/models/props/Barrel_Apples.gltf',
+    chunksJsonUrl: '/data/destruction/barrel_apples.chunks.json',
+    colliderId: 'prop-destruction-barrel-apples',
+    targetKey: 'propHeight',
+  },
+  stool: {
+    intactUrl: '/models/props/Stool.gltf',
+    chunksJsonUrl: '/data/destruction/stool.chunks.json',
+    colliderId: 'prop-destruction-stool',
+    targetKey: 'stoolHeight',
+  },
+  chair: {
+    intactUrl: '/models/props/Chair_1.gltf',
+    chunksJsonUrl: '/data/destruction/chair.chunks.json',
+    colliderId: 'prop-destruction-chair',
+    targetKey: 'chairHeight',
+  },
+  table: {
+    intactUrl: '/models/props/Table_Large.gltf',
+    chunksJsonUrl: '/data/destruction/table.chunks.json',
+    colliderId: 'prop-destruction-table',
+    targetKey: 'tableHeight',
+  },
+  stall: {
+    intactUrl: '/models/props/Stall_Empty.gltf',
+    chunksJsonUrl: '/data/destruction/stall.chunks.json',
+    colliderId: 'prop-destruction-stall',
+    targetKey: 'propHeight',
+    height: 2.4,
+  },
+  stallCart: {
+    intactUrl: '/models/props/Stall_Cart_Empty.gltf',
+    chunksJsonUrl: '/data/destruction/stall_cart.chunks.json',
+    colliderId: 'prop-destruction-stall-cart',
+    targetKey: 'propHeight',
+    height: 1.5,
+  },
+  wagon: {
+    intactUrl: '/models/props/Prop_Wagon.gltf',
+    chunksJsonUrl: '/data/destruction/wagon.chunks.json',
+    colliderId: 'prop-destruction-wagon',
+    targetKey: 'propHeight',
+    height: 1.5,
+  },
+};
+
+/** Oaks, shatter barrels and props, collapse walls and houses at the scene's layout points. */
 export async function placePilotProps(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   opts: PlacePilotPropsOptions,
 ): Promise<DestructionPilotHandles> {
-  const { layout, debris, juice, onBlast } = opts;
+  const { layout, debris, juice, onBlast, people, onLit } = opts;
   const budget = createChaosBudget();
   const chips = createChipField(scene);
   const fuses: { x: number; z: number; sec: number }[] = [];
+  /** Lit kegs and their seconds left to burn. */
+  const lit = new Map<ShatterBarrel, number>();
+  let igniting: ShatterBarrel | null = null;
+  let igniteSec = 0;
+  /** Hold E after a light: the hold must be let go before the next keg takes it. */
+  let spent = false;
 
   /** Every spawned chunk sheds chips; far ones shed only chips. */
   const debrisWithChips = (kind: ChipKind, perChunk: number): DebrisPool => ({
@@ -100,6 +215,7 @@ export async function placePilotProps(
   const stoneDebris = debrisWithChips('stone', 12);
   const oakJuice: FellTreeJuiceDeps = {
     ...juice,
+    onShake: playTreeShake,
     onLand(info) {
       juice.onLand?.(info);
       const { x, z, dirX, dirZ } = info;
@@ -110,42 +226,70 @@ export async function placePilotProps(
   root.name = 'destructionPilotProps';
   scene.add(root);
 
-  const placeStructure = async (name: 'wall' | 'house', { x, z }: LabPoint) =>
-    createCollapseWall({
+  const structures = new Map<string, CollapseWall>();
+  const wrapTarget = opts.wrapTarget;
+  const placeStructure = async (
+    name: 'wall' | 'house' | 'watchtower' | 'lumbermill',
+    { x, z }: LabPoint,
+    sid: string,
+  ): Promise<CollapseWall> => {
+    const wall = await createCollapseWall({
       physics,
       parent: root,
       graph: await loadSupportGraph(name),
       debris: stoneDebris,
       origin: { x, y: 0, z },
       takeSlot: budget.takeSlot,
+      wrapTarget: wrapTarget ? (pid, d) => wrapTarget(pieceBreakableId(sid, pid), d) : undefined,
     });
+    structures.set(sid, wall);
+    return wall;
+  };
   const houseFurniture: HouseFurnitureBreak[] = [];
+  const seats: SeatSource[] = [];
   const [oaks, barrels, kegs, walls] = await Promise.all([
     Promise.all(
       layout.oaks.map(({ x, z }) =>
         createFellTree({ physics, parent: root, x, z, debris, juice: oakJuice }),
       ),
     ),
-    Promise.all(
-      layout.barrels.map((at) => placeShatterBarrel(physics, root, woodDebris, at)),
-    ),
+    Promise.all([
+      ...layout.barrels.map((at) => placeShatterProp(physics, root, woodDebris, at, BARREL_SPEC)),
+      ...layout.shatterProps.map(async ({ kind, x, z, rotY }) => {
+        const prop = await placeShatterProp(physics, root, woodDebris, { x, z, rotY }, SHATTER_PROP_SPECS[kind]);
+        if (kind === 'chair' || kind === 'stool') {
+          seats.push({ kind, root: prop.root, get alive() { return prop.alive; } });
+        }
+        return prop;
+      }),
+    ]),
     Promise.all(
       layout.kegs.map((at) =>
-        placeShatterBarrel(physics, root, woodDebris, at, (x, z) => {
-          onBlast(x, z);
-          fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
+        placeShatterProp(physics, root, woodDebris, at, {
+          ...BARREL_SPEC,
+          onBreak: (x, z) => {
+            onBlast(x, z);
+            fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
+          },
         }),
       ),
     ),
     Promise.all([
-      ...layout.walls.map((at) => placeStructure('wall', at)),
-      ...layout.houses.map(async (at) => {
-        const house = await placeStructure('house', at);
-        houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris)));
+      ...layout.walls.map((at, i) => placeStructure('wall', at, breakableId('wall', i))),
+      ...layout.towers.map((at, i) => placeStructure('watchtower', at, breakableId('tower', i))),
+      ...(layout.mills ?? []).map((at, i) => placeStructure('lumbermill', at, breakableId('mill', i))),
+      ...layout.houses.map(async (at, i) => {
+        const house = await placeStructure('house', at, breakableId('house', i));
+        houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris, i)));
         return house;
       }),
     ]),
   ]);
+
+  const furnitureById = new Map(houseFurniture.map((f) => [f.breakId, f]));
+  for (const piece of houseFurniture) {
+    if (piece.seat) seats.push({ kind: piece.seat, root: piece.root, get alive() { return piece.alive; } });
+  }
 
   const damageableOf = (id: string): Damageable | undefined => {
     for (const wall of walls) {
@@ -161,12 +305,30 @@ export async function placePilotProps(
     }
     return undefined;
   };
+  // Oaks, barrels and shatter props by breakable id. `barrels` holds the barrels, then the shatter props.
+  const direct = new Map<string, Damageable>();
+  oaks.forEach((d, i) => direct.set(breakableId('oak', i), d));
+  barrels.forEach((d, i) =>
+    direct.set(
+      i < layout.barrels.length ? breakableId('barrel', i) : breakableId('shatter', i - layout.barrels.length),
+      d,
+    ),
+  );
+  const targetOf = (id: string): Damageable | undefined => {
+    const furniture = furnitureById.get(id);
+    if (furniture) return furniture;
+    const slash = id.indexOf('/');
+    if (slash >= 0) return structures.get(id.slice(0, slash))?.damageableOf(id.slice(slash + 1));
+    return direct.get(id);
+  };
   const pushCombatTargets = (out: Damageable[]): void => {
-    for (const oak of oaks) if (oak.alive) out.push(oak);
-    for (const barrel of barrels) if (barrel.alive) out.push(barrel);
+    for (const [id, d] of direct) {
+      if (!d.alive) continue;
+      out.push(wrapTarget ? wrapTarget(id, d) : d);
+    }
     for (const keg of kegs) if (keg.alive) out.push(keg);
     for (const wall of walls) wall.pushCombatTargets(out);
-    for (const piece of houseFurniture) if (piece.alive) out.push(piece);
+    for (const piece of houseFurniture) if (piece.alive) out.push(wrapTarget ? wrapTarget(piece.breakId, piece) : piece);
   };
   const aliveTargets = (): Damageable[] => {
     const out: Damageable[] = [];
@@ -177,11 +339,26 @@ export async function placePilotProps(
   return {
     damageableOf,
     meshOf,
+    targetOf,
     update(dt, viewerX, viewerZ) {
       for (const fuse of fuses) fuse.sec -= dt;
       while (fuses.length > 0 && fuses[0]!.sec <= 0) {
         const { x, z } = fuses.shift()!;
         blast(budget, aliveTargets(), x, z);
+        if (people) {
+          blast(budget, people(), x, z, {
+            damage: kegCfg.personDamage,
+            knockdown: true,
+            reaction: PERSON_REACTION,
+          });
+        }
+      }
+      for (const [keg, sec] of lit) {
+        if (!keg.alive) lit.delete(keg);
+        else if (sec <= dt) {
+          lit.delete(keg);
+          keg.takeHit(KEG_BURST);
+        } else lit.set(keg, sec - dt);
       }
       budget.update(dt, viewerX, viewerZ);
       updateFellTrees(oaks, dt);
@@ -189,6 +366,45 @@ export async function placePilotProps(
       for (const keg of kegs) keg.update(dt);
       for (const wall of walls) wall.update(dt);
       chips.update(dt);
+    },
+    kegIgnite(dt, hero, held) {
+      let best: ShatterBarrel | null = null;
+      let bestD = kegCfg.igniteReachM;
+      for (const keg of kegs) {
+        if (!keg.alive || lit.has(keg)) continue;
+        const p = keg.position();
+        const d = Math.hypot(p.x - hero.x, p.z - hero.z);
+        if (d <= bestD) {
+          best = keg;
+          bestD = d;
+        }
+      }
+      if (!best) {
+        igniting = null;
+        igniteSec = 0;
+        return null;
+      }
+      if (best !== igniting) {
+        igniting = best;
+        igniteSec = 0;
+      }
+      if (!held) {
+        igniteSec = 0;
+        spent = false;
+      } else if (!spent) {
+        igniteSec += dt;
+        if (igniteSec >= kegCfg.lightHoldSec) {
+          const p = best.position();
+          lit.set(best, kegCfg.burnSec);
+          onLit?.(p.x, p.z);
+          igniting = null;
+          igniteSec = 0;
+          spent = true;
+        }
+      }
+      if (spent && held) return null;
+      const p = best.position();
+      return { x: p.x, z: p.z, progress: igniteSec / kegCfg.lightHoldSec };
     },
     breakAll() {
       const hit = { damage: Infinity, dirX: 0, dirZ: -1, impulse: 6, stagger: false };
@@ -198,11 +414,16 @@ export async function placePilotProps(
       }
     },
     pushCombatTargets,
+    seats: () => seats,
     budget,
     reset() {
       // Caller clears debris first; then restore every prop.
       budget.clear();
       fuses.length = 0;
+      lit.clear();
+      igniting = null;
+      igniteSec = 0;
+      spent = false;
       chips.clear();
       for (const oak of oaks) oak.reset();
       for (const barrel of barrels) barrel.reset();
@@ -219,29 +440,31 @@ async function loadSupportGraph(name: string): Promise<SupportGraphJson> {
   return r.json() as Promise<SupportGraphJson>;
 }
 
-async function placeShatterBarrel(
+async function placeShatterProp(
   physics: PhysicsWorld,
   parent: THREE.Object3D,
   debris: DebrisPool,
-  at: LabPoint,
-  /** Makes it an explosive keg (painted red). */
-  onBreak?: (x: number, z: number) => void,
+  at: LabPoint & { rotY?: number },
+  spec: ShatterPropSpec,
 ): Promise<ShatterBarrel> {
-  const entry = SCALE_TABLE.colliders['prop-destruction-barrel'];
+  const { onBreak } = spec;
+  const entry = SCALE_TABLE.colliders[spec.colliderId];
   if (!entry?.destructible || !(entry.hp! > 0)) {
-    throw new Error('prop-destruction-barrel missing or not destructible');
+    throw new Error(`${spec.colliderId} missing or not destructible`);
   }
 
-  const [barrelGltf, assets] = await Promise.all([
-    loadGltf('/models/props/Barrel.gltf'),
-    loadBarrelShatterAssets(),
+  const [intactGltf, assets] = await Promise.all([
+    loadGltf(spec.intactUrl),
+    loadShatterAssets(spec.chunksJsonUrl),
   ]);
 
-  const intact = cloneGltfScene(barrelGltf.scene);
+  const intact = cloneGltfScene(intactGltf.scene);
   enableShadows(intact);
   placeProp(intact, {
-    targetHeight: targetHeightFor('shipped-barrel', CONFIG.world),
+    targetHeight: spec.height ?? CONFIG.world[spec.targetKey],
   });
+  // placeProp centres the box on the origin, so turning here keeps the model centred.
+  intact.rotation.y = at.rotY ?? 0;
   intact.position.x += at.x;
   intact.position.z += at.z;
   parent.add(intact);
@@ -326,17 +549,18 @@ async function placeShatterBarrel(
   const maxHp = entry.hp!;
   let hp = maxHp;
   let alive = true;
-  const flashMaterials = shareTintedMaterial(intact, 0.1);
+  const flashMaterials = collectFlashMaterials(intact);
   if (onBreak) for (const m of flashMaterials) m.color.set(0xd8301c);
+  // Wobble stays off: PropRock already tips this root, and a second rotation writer would fight it.
+  const hits: HitPresentation = createHitPresentation({ root: intact, flashMaterials, wobble: false });
+  const breakProfile: BreakProfile = entry.breakProfile === 'soft' ? 'soft' : 'wood';
 
   const barrel: ShatterBarrel = {
     team: 'neutral',
     root: intact,
     maxHp,
-    flashMaterials:
-      flashMaterials.length > 0
-        ? flashMaterials
-        : [new THREE.MeshStandardMaterial({ color: 0x8b6914 })],
+    breakProfile,
+    flashMaterials,
     get alive() {
       return alive;
     },
@@ -354,6 +578,7 @@ async function placeShatterBarrel(
       if (hp > 0) {
         rock.kick(hit.dirX, hit.dirZ);
         shove(hit.dirX, hit.dirZ);
+        hits.hit({ dirX: hit.dirX, dirZ: hit.dirZ, hp, maxHp });
         return { hit: true, killed: false };
       }
       alive = false;
@@ -362,13 +587,19 @@ async function placeShatterBarrel(
         removePropBody(physics, tracked.body);
         tracked = null;
       }
+      // Squash off first: the chunks take their size from the intact root's scale.
+      hits.reset();
       shatter.shatter(hit.dirX, hit.dirZ, hit.impulse);
       onBreak?.(smashCenter.x, smashCenter.z);
       return { hit: true, killed: true, propBreak: true };
     },
-    update: (dt) => rock.update(dt),
+    update(dt) {
+      rock.update(dt);
+      hits.update(dt);
+    },
     reset() {
       shatter.reset();
+      hits.reset();
       moveBy(-movedX, -movedZ);
       rock.settle();
       hp = maxHp;

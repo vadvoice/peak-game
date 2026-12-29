@@ -1,0 +1,77 @@
+{
+  "id": "stall_cart",
+  "intactAsset": "/models/props/Stall_Cart_Empty.gltf",
+  "chunksAsset": "/models/destruction/props/stall_cart_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.91376,
+        1.19114,
+        0.09537
+      ],
+      "localPosition": [
+        0.0,
+        1.18724,
+        -0.43448
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.75273,
+        0.65666,
+        0.40874
+      ],
+      "localPosition": [
+        0.15621,
+        1.96868,
+        0.06963
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.15591,
+        0.65796,
+        0.40366
+      ],
+      "localPosition": [
+        -0.75243,
+        1.96997,
+        0.06456
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.75514,
+        0.65703,
+        0.38029
+      ],
+      "localPosition": [
+        -1.35165,
+        0.65498,
+        0.04118
+      ]
+    },
+    {
+      "id": "chunk_04",
+      "node": "chunk_04",
+      "halfExtents": [
+        0.75514,
+        0.65796,
+        0.43448
+      ],
+      "localPosition": [
+        0.15862,
+        0.65406,
+        0.09537
+      ]
+    }
+  ]
+}

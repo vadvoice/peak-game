@@ -10,7 +10,7 @@
 
 | Decision | Rule |
 | --- | --- |
-| **Ship preference** | Curated **free / CC0** first (Freesound CC0 + Kenney + Sonniss GDC when they pass the vibe gate). |
+| **Ship preference** | **Kenney first** for every one-shot effect. External CC0 (Freesound, Sonniss GDC) only for ambience, music, animals and voices, where Kenney has nothing. Rule and file lists: [references/audio/README.md](../references/audio/README.md). |
 | **No random packs** | Every candidate must pass §5 curation gate before it enters `apps/game/` or the manifest. |
 | **Epidemic Sound** | Discovery / shortlist / mood reference only until Scale/Custom (or equivalent) **clears games**. Do not put Free-plan downloads in `apps/game/`. |
 | **ElevenLabs** | Fill **gaps only** — Peak-unique one-shots, seamless ambience loops, instrumental beds when free catalog fails vibe. Paid commercial use before ship. |
@@ -30,6 +30,7 @@ Search and generate against these — not against “generic fantasy game audio.
 - Wooden Sich / palisade / izba village
 - Distant camp, soft smoke, quiet birds
 - Earthy, tactile, soft stylized volumes
+- **Co-op playful (2026-12-28 direction):** heavy and warm, exaggerated but grounded, readable at a glance, fun to repeat. Feel reference only, not copying: the co-op game family of *It Takes Two* (playful, Pixar-like warmth, sound that tells players what is happening). Each stylised sound still starts from a real material (wood, cloth, wet earth, metal) before it is exaggerated.
 
 ### Material language
 
@@ -38,6 +39,7 @@ Wood, dry grass, cloth, leather, dirt path, light iron (saber / horn) — readab
 ### Negative list (reject)
 
 - Cartoon boings, comedy slides, 8-bit chiptune as default beds
+- Stylisation that has no real material behind it (a boing, a wobble, a whistle slide). A stylised squelch or pop built from a real wet or wood source is allowed.
 - Sci-fi lasers, cyber / neon beds
 - Cold horror drones, jump-scare hits
 - Modern city traffic, airports, malls
@@ -114,7 +116,7 @@ Keys live in the **host shell** only. Variable names:
 
 | Env var | When to use | Do not use for | Official docs |
 | --- | --- | --- | --- |
-| `FREESOUND_API_KEY` | Primary search for **shippable CC0** nature, footsteps, wood/metal, birds/wind | Non-CC0 downloads; shipping BY-NC / Sampling+ | [Freesound APIv2](https://freesound.org/docs/api/) |
+| `FREESOUND_API_KEY` | Search for **shippable CC0** ambience, music, animals and voices (not one-shot effects; Kenney first) | Non-CC0 downloads; shipping BY-NC / Sampling+ | [Freesound APIv2](https://freesound.org/docs/api/) |
 | `EPIDEMIC_SOUND_API_KEY` | Semantic **shortlist** of music + long ambiences; mood matching | Shipping into `apps/game/` on Free / unclear game licence | [Epidemic Sound API](https://developers.epidemicsound.com/docs/) · [SFX guide](https://developers.epidemicsound.com/docs/sound-effects/) |
 | `ELEVENLABS_API_KEY` | Generate **missing** Peak-identity SFX loops, instrumental beds, later VO | First pass when Freesound already has a vibe match | [SFX convert](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) · [Music compose](https://elevenlabs.io/docs/api-reference/music/compose) |
 
@@ -171,8 +173,8 @@ Try in order. Stop when a candidate **passes §6** — do not “also grab rando
 
 | Priority | Source | Best for |
 | ---: | --- | --- |
-| 1 | Freesound via `FREESOUND_API_KEY` | Nature beds, birds/wind, footsteps, wood/metal one-shots (CC0) |
-| 2 | Kenney audio packs / [Sonniss GDC bundles](https://sonniss.com/gameaudiogdc/) | UI clicks, impacts, pro field recordings (check each pack’s licence) |
+| 1 | Kenney audio packs | Every one-shot effect (combat, UI, orders, hostile, hit layer) |
+| 2 | Freesound via `FREESOUND_API_KEY` | Ambience, music, animals, voices (CC0), where Kenney has nothing |
 | 3 | ElevenLabs via `ELEVENLABS_API_KEY` | Missing Peak-identity loops, horn, instrumental beds |
 | 4 | Epidemic via `EPIDEMIC_SOUND_API_KEY` | Mood shortlist for music + long ambiences (ship only when licence cleared) |
 

@@ -21,7 +21,7 @@ Locked clip bindings for Peak’s **main hero** (Rig_Medium Adventurer). Clip ca
 | --- | --- | --- | --- |
 | **Idle** | `Idle_A` (default), `Idle_B` (variety) | General | Shipped |
 | **Walk** | **`Walking_B`** | MovementBasic | Shipped — loader default |
-| **Run / sprint** | **`Running_B`** | MovementBasic | Shipped — sprint = same clip + higher `timeScale` |
+| **Run / sprint** | **`Running_B`** | MovementBasic | Shipped — main hero only (`createCharacterAnimator` opt `sprint`): above `party.locoSprintSpeed` the `sprint` loco state blends in with the normal fade. The sprint clip is derived at load from `Running_B` (`deriveSprintClip`): longer legs (`sprintLegStrideMul`, playback divided by it), wider arms (`sprintArmSwingMul`, `sprintArmSpreadRad`), static chest and head lean (`sprintLeanRad`). `ClaySpringRig` adds only a damped follow-through spring on the sprint blend (`sprintLagHz`, `sprintLagDamp`, `sprintArmLagRad`); the lean is not applied twice. Sprint step sound on the hero `footstep` event |
 | **Walk backward** | `Walking_Backwards` | MovementAdvanced | Wired — body faces camera; S |
 | **Strafe** | `Running_Strafe_Left`, `Running_Strafe_Right` | MovementAdvanced | Wired — body faces camera; A/D clip pick is mirrored so mesh-left `+X` matches travel |
 | **Loco playback rule** | Same clips as above | — | **Quality lock:** finish the outgoing stride (or phase-sync the blend) before starting the next gait sequence — walk/run/strafe/back/idle/brake. Ramped capsule speed + mixer `timeScale`; no restart at **t = 0** on every input tick ([animation-principles.md](./animation-principles.md) anti-ice) |
@@ -130,6 +130,7 @@ Config: `COMBO_MOVES` for every hero string. `CONFIG.combat.meleeCycle.oneHandSt
 | `idle` | `Idle_A` |
 | `walk` | `Walking_B` |
 | `run` | `Running_B` |
+| `sprint` | `Running_B`, derived at load (`deriveSprintClip`), not a kit clip |
 | `sliceH` / `spinning2h` / `jumpChop` | Hero 1H default no-stick spine, in that order; `stab1h` is post-finisher settle only |
 | `sliceD` / `kick` | Hero 1H rare inserts; also hired-Rogue / fighter pools as below |
 | `kick` / `punch` / `chop` / `sliceH` / `sliceD` / `stab1h` / `jumpChop` | Hired-Rogue 1H pool. Starting fighters: chop / slices / stab1h. Archer/mage close: `punch` |

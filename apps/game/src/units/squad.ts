@@ -113,6 +113,7 @@ export async function createSquad(
   clips: CharacterClips,
   projectiles: ProjectilePool,
   rangedJuice: RangedJuice,
+  startCount: number = CONFIG.party.allyCount,
 ): Promise<Squad> {
   const { rapier: RAPIER, world } = physics;
   const allies: Ally[] = [];
@@ -128,7 +129,6 @@ export async function createSquad(
     z: mainCharacterSpawn.z,
     yaw: 0,
   };
-  const startCount = CONFIG.party.allyCount;
   const comfort = CONFIG.party.keepUpComfort;
 
   for (let i = 0; i < startCount; i++) {
@@ -572,6 +572,7 @@ export async function createSquad(
           y: p.y - feet,
           z: p.z,
           count: dust,
+          seat: ally.slotIndex + 1,
         });
       }
     }

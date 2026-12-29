@@ -1,5 +1,5 @@
 """
-Berserk spirit clips from Mixamo takes: `taunt`, `swingCombo`, `swingHorizontal` (one-shot) and `idle`, `walk`, `walkBack` (seamless loops).
+Revenge spirit clips from Mixamo takes: `taunt`, `swingCombo`, `swingHorizontal` (one-shot) and `idle`, `walk`, `walkBack` (seamless loops).
 
 Each take (30 fps, in place, no root motion) is imported next to the spirit rig. Every bone's
 absolute world-space orientation is copied onto the same-named spirit bone (the spirit's arms rest

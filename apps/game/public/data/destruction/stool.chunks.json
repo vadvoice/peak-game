@@ -1,0 +1,77 @@
+{
+  "id": "stool",
+  "intactAsset": "/models/props/Stool.gltf",
+  "chunksAsset": "/models/destruction/props/stool_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.2216,
+        0.05299,
+        0.2216
+      ],
+      "localPosition": [
+        5e-05,
+        0.52929,
+        -5e-05
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.11824,
+        0.24138,
+        0.11865
+      ],
+      "localPosition": [
+        0.11794,
+        0.23493,
+        -0.11896
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.11865,
+        0.24138,
+        0.11865
+      ],
+      "localPosition": [
+        -0.11896,
+        0.23493,
+        -0.11895
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.11865,
+        0.24138,
+        0.11824
+      ],
+      "localPosition": [
+        -0.11895,
+        0.23493,
+        0.11794
+      ]
+    },
+    {
+      "id": "chunk_04",
+      "node": "chunk_04",
+      "halfExtents": [
+        0.11865,
+        0.24138,
+        0.11865
+      ],
+      "localPosition": [
+        0.11835,
+        0.23493,
+        0.11835
+      ]
+    }
+  ]
+}

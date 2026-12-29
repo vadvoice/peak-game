@@ -8,7 +8,7 @@ import {
   type ComboMoveId,
 } from '@peak/game-config';
 import type { CharacterAnimator, OneShotName } from '../units/characterAnimator';
-import { pickSwingMove } from '../feel/berserkClipTiming';
+import { pickSwingMove } from '../feel/revengeClipTiming';
 
 /**
  * Hopak move machine on the shared KayKit mixer.
@@ -50,8 +50,8 @@ export type CombatAnimator = {
   noteLanded: () => boolean;
   /** Drop the move and buffer. The caller owns whatever plays next. */
   cancel: () => void;
-  /** Berserk on: F starts the Hopak kick chain on the ground; no saber, no air moves. */
-  setBerserk: (on: boolean) => void;
+  /** Revenge on: F starts the Hopak kick chain on the ground; no saber, no air moves. */
+  setRevenge: (on: boolean) => void;
   /** Weapon for the sword string: heavy picks the axe chain; `durationScale` slows (>1) or speeds (<1) its moves. */
   setWeapon: (heavy: boolean, durationScale: number) => void;
 };
@@ -68,7 +68,7 @@ const SWORD_MOVES: ReadonlySet<ComboMoveId> = new Set([
   'axeChop',
 ]);
 
-/** True for the saber and axe strings (not kicks, berserk, air or vault). */
+/** True for the saber and axe strings (not kicks, revenge, air or vault). */
 export function isSwordMove(id: ComboMoveId | null): boolean {
   return id !== null && SWORD_MOVES.has(id);
 }
@@ -92,7 +92,7 @@ export function comboTimeScale(move: ComboMove, u: number): number {
 }
 
 export type CombatAnimatorOpts = {
-  /** Source for the berserk swing roll. Math.random unless a check injects one. */
+  /** Source for the revenge swing roll. Math.random unless a check injects one. */
   random?: () => number;
 };
 
@@ -110,7 +110,7 @@ export function createCombatAnimator(
   let airOpenerSpent = false;
   let airVaultSpent = false;
   let altKick = false;
-  let berserk = false;
+  let revenge = false;
   let heavy = false;
   let tempo = 1;
   const out: CombatTick = { began: null, strikeBegan: false, ended: false };
@@ -130,7 +130,7 @@ export function createCombatAnimator(
       return airborne && airVaultSpent ? null : 'vault';
     }
     if (action === 'jump') {
-      return move?.state === 'GROUND_COMBO' && !airborne && !berserk
+      return move?.state === 'GROUND_COMBO' && !airborne && !revenge
         ? 'launcher'
         : null;
     }
@@ -139,10 +139,10 @@ export function createCombatAnimator(
       const nextIsAir = COMBO_MOVES[move.next].state === 'AIR_COMBO';
       if (nextIsAir === airborne) return move.next;
     }
-    if (berserk) {
+    if (revenge) {
       // Each F press rolls its own swing (50/50 by default); a live swing drops buffered presses.
       if (airborne) return null;
-      return pickSwingMove(random, COMBAT_TUNING.berserkSpirit.horizontalChance);
+      return pickSwingMove(random, COMBAT_TUNING.revengeSpirit.horizontalChance);
     }
     if (!airborne) return groundOpener();
     return airOpenerSpent ? 'airSlam' : 'airKick';
@@ -272,8 +272,8 @@ export function createCombatAnimator(
       buffered = null;
       bufferLeft = 0;
     },
-    setBerserk(on) {
-      berserk = on;
+    setRevenge(on) {
+      revenge = on;
     },
     setWeapon(isHeavy, durationScale) {
       heavy = isHeavy;

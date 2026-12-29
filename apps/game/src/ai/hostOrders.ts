@@ -1,6 +1,7 @@
 import { CONFIG } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 import { cancelAllySwing, type Ally } from '../units/ally';
+import { playAllyAck } from '../audio/allySfx';
 import { allyFightRange, isRangedRole } from '../units/squadRole';
 import type { PhysicsWorld } from '../physics/world';
 import { Layers } from '../physics/layers';
@@ -349,6 +350,7 @@ export function createHostOrdersBrain(
   };
 
   const playAck = (ally: Ally, index: number): void => {
+    playAllyAck();
     const clip = index % 2 === 0 ? 'cheering' : 'waving';
     ally.animator.playFull(clip, {
       fadeIn: 0.05,

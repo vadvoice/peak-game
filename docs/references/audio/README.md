@@ -2,96 +2,77 @@
 
 Production assets: `docs/art/asset-manifest.json`. Strategy & vibe gate: [audio-world-strategy.md](../../art/audio-world-strategy.md).
 
+## Rule: Kenney first
+
+Every effect comes from Kenney CC0 (`refs/assets/audio/`), baked by one script. External CC0 recordings (Freesound) are used only where Kenney has no match:
+
+| Kept external | Why |
+| --- | --- |
+| Ambience beds (`ambience/`) and music loops (`music/`) | Kenney has no beds or loops |
+| Fauna alert / return (`sfx/fauna/forest_*`, `hub_*`) | Kenney has no animals |
+| Enemy pain grunts, duty alert call, village murmur `poi_village_murmur_02–03` | Kenney has no human voices |
+
+Known stand-ins (accepted): fire bolts use cloth and metal-pot clips, arrows a knife slice, the war horn bells, the bow a knife draw and metal latch.
+
+## General rules for any environment
+
+Apply these to every region, hub, POI and lab scene. They restate the vibe gate above as things to check per scene.
+
+1. **One bed per place.** Each environment has one ambience bed (`ambience/`) on the `ambience` bus, crossfaded through its loop layer. Do not stack a second bed of the same kind.
+2. **Surfaces decide footsteps and impacts.** Pick the cue by the surface under the foot or the target (wood, cloth, grass, swamp, metal), not by the place name. Footsteps stay in the 0.2 to 0.6 s range.
+3. **Props answer the hit.** A breakable plays its material clip (`hit_wood_*`, `sfx_prop_break_*`); a keg or cannon plays its own blast. Do not reuse one prop clip for every object.
+4. **Cues are short and trimmed.** Trim silence at both ends, peak near -3 dBFS, and keep the start on the first sample. Long tails cost voices.
+5. **Music and ambience duck, never fight.** Heavy voices and blows duck the music and ambience bus gains (`AUDIO_MIX.duck`), not the loop itself.
+6. **Every clip has a row.** Each new environment clip gets a manifest row and passes `pnpm --filter @peak/game check-audio`.
+
 ## Scripts
 
 | Script | Purpose |
 | --- | --- |
-| `apps/game/scripts/bake-audio-from-refs.sh` | Hero combat + loco + order VO from Kenney refs (do **not** re-run casually — overwrites `whoosh_*`, `impact_*`, bow/magic pools). |
-| `apps/game/scripts/bake-world-npc-audio.sh` | Additional Kenney CC0 hire / POI stubs under `sfx/npc/`. |
-| `apps/game/scripts/fetch-freesound-beds.py` | Phase A Freesound CC0 ambience + music beds. |
-| `apps/game/scripts/fetch-freesound-world-sfx.py` | Hostile melee, fauna, NPC murmur, `amb.dnipro`, `amb.forest_steppe_b` (needs `FREESOUND_API_KEY`). |
+| `apps/game/scripts/bake-audio-from-refs.sh` | The only Kenney bake script (the `cannon_*` clips are a documented hand-cut exception, see the manifest notes). Writes every other Kenney clip under `sfx/` (hero combat, orders, POI, hire, hostile block and death, hit layer). Re-running overwrites those files. |
+| `apps/game/scripts/fetch-freesound-world-sfx.py` | External one-shots (fauna, grunts, alert, murmur, `amb_dnipro_a`). Needs `FREESOUND_API_KEY`; skips files already on disk. |
+| `apps/game/scripts/fetch-freesound-beds.py` | Ambience and music beds (Freesound CC0). |
+| `apps/game/scripts/check-audio.mjs` | Self-check: every clip decodes, is used by code, has a manifest row; every named path exists. |
 
-Normalize: one-shots `silenceremove` + `loudnorm=I=-24`; loops `dynaudnorm` @ 160k. Keys: host env only — never commit or log values.
+One-shots: `silenceremove` at both ends (`areverse`), then `loudnorm=I=-24`. Loops: `dynaudnorm` at 160k. Keys: host env only, never commit or log values.
 
-## Sourcing checklist (§6 gate)
+## Sourcing checklist
 
 Before a file ships under `apps/game/public/audio/`:
 
-1. **Vibe** — warm autumn / steppe / wood village; reject sci-fi, chiptune beds, horror jumps, modern city, generic Western castle spam ([§2](../../art/audio-world-strategy.md)).
-2. **Licence** — Freesound `filter=license:"Creative Commons 0"` first; Kenney CC0 for short foley / VO stubs only when it passes vibe.
-3. **Role** — matrix role id in manifest `notes` (see tables below).
-4. **Technical** — trimmed silence; ~−24 LUFS one-shots; 2–3 variants for repeating verbs.
-5. **Manifest** — one row per file in `docs/art/asset-manifest.json`.
+1. **Vibe**: warm autumn / steppe / wood village; reject sci-fi, chiptune beds, horror jumps, modern city.
+2. **Licence**: Kenney CC0 first; Freesound `filter=license:"Creative Commons 0"` only for the kept-external list above.
+3. **Technical**: trimmed silence at both ends; about -24 LUFS one-shots.
+4. **Manifest**: one row per file in `docs/art/asset-manifest.json`.
+5. **Check**: `pnpm --filter @peak/game check-audio` passes.
 
-## Runtime path → matrix role
+## Runtime paths
 
-Paths are URL roots from `apps/game/public/audio/` (e.g. `/audio/sfx/hostile/whoosh_light_01.mp3` — see `hostileSfx.ts`).
+Bus graph, loop layers and ducking: [ADR-005](../../decisions/ADR-005-audio-mix-graph.md). Bus gains, voice caps, duck depths and limiter settings: `AUDIO_MIX` in `packages/game-config/src/AudioConfig.ts`. Hit layer on the `combat` bus; hostile swings, windups, blocks and falls on `hostile`; alert on `voice`.
 
-### Hostile melee (`sfx/hostile/`)
+Combat sound mapping is one file: `packages/game-config/src/AudioConfig.ts`. It holds the clip files (`SOUND_FILES`), the hit surfaces (`HIT_SURFACES`: blunt, blade on flesh, blade on armour, wood) and each hostile archetype's clips, gain and pitch (`HOSTILE_SFX`). Code picks a surface or archetype and never names a clip. Gain and pitch values live there, not in the audio modules.
 
-| File stem | Matrix role |
+| Path (under `apps/game/public/audio/`) | Used by |
 | --- | --- |
-| `whoosh_light_01`–`02` (runtime pool; `03` spare) | `sfx.hostile.whoosh_light` |
-| `whoosh_heavy_01`–`02` | `sfx.hostile.whoosh_heavy` |
-| `impact_shield_01`–`02` | `sfx.hostile.impact_shield` |
-| `impact_armor_01`–`02` | `sfx.hostile.impact_armor` |
-| `block_01`–`02` | `sfx.hostile.block` |
-| `windup_telegraph_01`–`02` | `sfx.hostile.windup_telegraph` |
-| `windup_heavy_01`–`02` | `sfx.hostile.windup_telegraph` (brute telegraph) |
-| `hurt_grunt_01`–`02` | `sfx.hostile.hurt_grunt` |
-| `death_fall_01`–`02` | `sfx.hostile.death_fall` |
-| `alert_stub_01` | `sfx.hostile.alert_stub` |
+| `sfx/hit/hit_*` | `audio/hitSfx.ts` (body layer of every melee connect; surfaces in `AudioConfig.ts`) |
+| `sfx/hostile/block_01–02`, `death_fall_01–02` | `audio/hostileSfx.ts` |
+| `sfx/hostile/hurt_grunt_01–02`, `alert_stub_01` | `audio/hostileSfx.ts` (external) |
+| `sfx/whoosh_*`, `windup*`, `impact_*`, `hurt*` | hero combat and shared hostile swings (`audio/sfx.ts`, `hostileSfx.ts`) |
+| `sfx/fauna/forest_*`, `hub_*` | `audio/faunaSfx.ts` (external) |
+| `sfx/npc/*`, `sfx/poi_*`, `sfx/vo_hire_*` | `audio/worldAudio.ts` |
+| `sfx/cannon_*` | `audio/cannonAudio.ts` (not from the bake script; their manifest rows keep the Kenney source) |
 
-**Patrol / duty footsteps:** `sfx.hostile.patrol_foot` — reuse existing hero dirt pool (no duplicate bake):
+## Host playtest (audio)
 
-- `/audio/sfx/sfx_foot_dirt_walk_01.mp3`
-- `/audio/sfx/sfx_foot_dirt_walk_02.mp3`
-- `/audio/sfx/sfx_foot_dirt_walk_03.mp3`
-
-Hero combat pools stay at `sfx/` root (`whoosh_*`, `windup_*`, `impact_*`, `hurt*`, bow/magic) — hostile pool is separate under `sfx/hostile/`.
-
-### NPC (`sfx/npc/` + legacy root)
-
-| Path | Matrix role |
-| --- | --- |
-| `sfx/npc/vo_hire_03`–`05` | `sfx.npc.vo_hire` (expand pool; low gain) |
-| `sfx/vo_hire_01`, `sfx/vo_hire_02` | `sfx.npc.vo_hire` (legacy root paths) |
-| `sfx/poi_blacksmith_01`, `sfx/npc/poi_blacksmith_02` | `sfx.npc.poi_blacksmith` |
-| `sfx/poi_horse_01`, `sfx/npc/poi_horse_02` | `sfx.npc.poi_horse` |
-| `sfx/npc/poi_wagon_01` | `sfx.npc.poi_wagon` |
-| `sfx/npc/poi_bench_01` | `sfx.npc.poi_bench` |
-| `sfx/poi_village_murmur_01`, `sfx/npc/poi_village_murmur_02`–`03` (runtime pools all three) | `sfx.npc.village_murmur` |
-
-### Fauna (`sfx/fauna/`)
-
-Runtime maps alert/return only (`faunaSfx.ts`) — no combat/death on animals.
-
-| File stem | Matrix role | Sourced as (Freesound) |
-| --- | --- | --- |
-| `forest_alert_01`–`02` | `sfx.fauna.forest_alert` | deer call, bird startle |
-| `forest_return_01`–`02` | `sfx.fauna.forest_return` | wings settle, distant wolf |
-| `hub_alert_01`–`02` | `sfx.fauna.hub_alert` | cow moo, horse snort |
-| `hub_return_01`–`02` | `sfx.fauna.hub_return` | livestock variants |
-
-### Ambience beds (`ambience/`)
-
-| File | Matrix role |
-| --- | --- |
-| `amb_dnipro_a` | `amb.dnipro` |
-| `amb_forest_steppe_b` | `amb.forest_steppe` (variant B; `amb_forest_steppe_a` = variant A) |
-| `amb_forest_steppe_a`, `amb_hub_village_a`, `amb_fort_approach_a`, `amb_camp_a` | existing Phase A roles |
-
-## Host playtest (env / NPC)
-
-- Hub walk: `amb_hub_village` overlay + sparse `poi_village_murmur_*`.
-- River band: crossfade toward `amb_dnipro_a` when in corridor (runtime).
-- Camp start: `amb_camp` + crackle at fire; allies sit ring silent combat SFX.
-- Hire chip: rare `vo_hire_*` when villager in range; blacksmith / horse / wagon / bench POI on activity enter.
-- Hostile duty: `alert_stub_01` on alert transition; patrol feet reuse dirt walk pool.
-- Fort skirmish: hostiles use `sfx/hostile/*` only — not hero `whoosh_*` / `impact_*`.
+- Hub walk: `amb_hub_village` overlay + sparse village murmur.
+- River band: crossfade toward `amb_dnipro_a` in the corridor.
+- Fort skirmish: hostile swings and blocks use the shared hero clips with a per-archetype pitch.
 - Fauna: alert/return one-shots debounced (max 2 voices); forest vs hub band.
-- Orders: per-command VO on voice bus; music ducks.
-- Combat sanity: hero swing whoosh, impact, dash, prop break — **root** Freesound pools unchanged.
-- Loop seams: crossfade ~1.2s base, ~2s overlay — listen hub↔strip, camp↔village, river overlay.
+- Combat: every melee connect plays the body layer; blocks play the plate clip.
+- Loop seams: crossfade ~1.2 s base, ~2 s overlay.
 
-Optional loudness: record gameplay → `ffmpeg -i capture.wav -af ebur128=peak=true -f null -` target ~−24 LUFS integrated.
+## Further reading in this folder
+
+- [synth-vs-sample.md](synth-vs-sample.md): when a sound should be generated in code and when it should be a file.
+- [indie-sound-tips.md](indie-sound-tips.md): budget and process tips, with Peak's status against each.
+- [sfx-download-and-tuning.md](sfx-download-and-tuning.md): common rules for all game sound effects: what makes Peak's sound unique, download and licence rules, recording, layering and pitch tuning steps.

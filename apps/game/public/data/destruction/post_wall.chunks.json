@@ -1,0 +1,77 @@
+{
+  "id": "post-wall",
+  "intactAsset": "/models/destruction/post/wall-narrow.glb",
+  "chunksAsset": "/models/destruction/post/wall_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.25,
+        0.655,
+        0.09
+      ],
+      "localPosition": [
+        -0.25,
+        0.655,
+        -0.41
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.125,
+        0.2625,
+        0.41
+      ],
+      "localPosition": [
+        -0.125,
+        0.9175,
+        0.09
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.125,
+        0.3275,
+        0.41
+      ],
+      "localPosition": [
+        -0.375,
+        0.9825,
+        0.09
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.125,
+        0.3275,
+        0.41
+      ],
+      "localPosition": [
+        -0.375,
+        0.3275,
+        0.09
+      ]
+    },
+    {
+      "id": "chunk_04",
+      "node": "chunk_04",
+      "halfExtents": [
+        0.125,
+        0.3275,
+        0.41
+      ],
+      "localPosition": [
+        -0.125,
+        0.3275,
+        0.09
+      ]
+    }
+  ]
+}

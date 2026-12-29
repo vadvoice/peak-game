@@ -40,27 +40,26 @@ import { createCombatAnimator, isSwordMove } from './CombatAnimator';
 import { createHeroBlend } from './heroBlend';
 import { Spring3D } from '../feel/springUtils';
 import {
-  addHitGain,
-  berserkMove,
+  revengeMove,
   canPlant,
   canRecall,
-  createBerserkState,
+  createRevengeState,
   damageMul,
   interruptPlant,
-  isBerserk,
+  isRevenge,
   speedMul,
   startPlant,
   startReturn,
-  tickBerserk,
-  type BerserkPhase,
-  type BerserkState,
-} from './berserkState';
+  tickRevenge,
+  type RevengePhase,
+  type RevengeState,
+} from './revengeState';
 import { createCombatPhysics } from './CombatPhysics';
 import { pickHeroSpeed } from './heroSpeed';
 import { CANNON_BLEND_SEC, CANNON_LEAD_IN_SEC, cannonGait, createHeavyPose } from './heavyPose';
 import { createAirTuck } from './airTuck';
 import { createVaultGhosts } from '../feel/vaultGhosts';
-import type { CannonPose, HeroDrive } from '../lab/destruction/cannonContract';
+import type { CannonPose, HeroDrive } from './heroCarry';
 import {
   createHeroDash,
   dodgeClipForDash,
@@ -72,6 +71,7 @@ import {
   type LocoFeelSample,
 } from './StylizedLocomotionController';
 import { createClaySpringRig, type ClaySpringRig } from './ClaySpringRig';
+import { createStamina, type Stamina } from './stamina';
 import { createHeroCommandVerb } from './commandVerb';
 import {
   createCharacterAnimator,
@@ -91,6 +91,7 @@ import {
   type WeaponBlade,
 } from '../units/weapon';
 import { applyWarmRim } from '../rendering/warmRim';
+import { playFlipCue, playMoveCue, playMoveWindupCue } from '../audio/moveSfx';
 
 type RestActivity = Extract<
   ActivityAnimName,
@@ -118,29 +119,30 @@ const _handA = new THREE.Vector3();
 const _handB = new THREE.Vector3();
 const _handMid = new THREE.Vector3();
 
-/** Berserk view for the aura, weapon and HUD. Logic lives in `berserkState.ts`. */
-export type BerserkView = {
-  readonly phase: BerserkPhase;
-  readonly meter: number;
+/** Revenge view for the aura, weapon and HUD. Logic lives in `revengeState.ts`. */
+export type RevengeView = {
+  readonly phase: RevengePhase;
+  /** Seconds until the spirit can be summoned again (0 = ready). */
+  readonly cooldown: number;
   /** True while unarmed: bare hands, aura, multipliers. */
   active: () => boolean;
-  /** Outgoing damage multiplier (1 when not berserk). */
+  /** Outgoing damage multiplier (1 when not revenge). */
   damageMul: () => number;
-  /** Locomotion speed multiplier (1 when not berserk). */
+  /** Locomotion speed multiplier (1 when not revenge). */
   speedMul: () => number;
   /** World xz where the saber was planted, or null. Caller may override. */
   plantedAt: () => { x: number; z: number } | null;
   setPlantedAt: (p: { x: number; z: number } | null) => void;
-  /** Same guards as Q. False when refused. */
+  /** Same guards as the wheel's summon (armed, off cooldown, grounded). False when refused. */
   requestPlant: () => boolean;
   requestRecall: () => boolean;
-  /** DEV hook: set the meter to full (armed only is enforced by the caller's Q path). */
-  devFillMeter: () => void;
+  /** DEV hook: clear the cooldown so the next summon is allowed. */
+  devReady: () => void;
 };
 
 export type MainCharacter = Damageable & CombatHealth & {
   /** Plant the saber / fight bare-handed / recall. */
-  berserk: BerserkView;
+  revenge: RevengeView;
   mesh: THREE.Group;
   visualRoot: THREE.Group;
   body: RAPIER.RigidBody;
@@ -159,8 +161,16 @@ export type MainCharacter = Damageable & CombatHealth & {
   maxHp: number;
   alive: boolean;
   downed: boolean;
+  /** Knocked down by a finisher: cannot act until back on the feet (not death). */
+  knockedDown: boolean;
+  /** Game seconds since the knockdown began (fall, lie). */
+  knockAge: number;
+  /** Pack opening: knocked down, or in the recovery of a combat move. */
+  openToStrike: boolean;
   animator: CharacterAnimator;
   clayRig: ClaySpringRig;
+  /** Sprint stamina pool (read-only view). `exhausted` = no sprint until the pool recovers. */
+  stamina: Pick<Stamina, 'value' | 'exhausted'>;
   locoFeel: () => LocoFeelSample;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
@@ -194,9 +204,9 @@ export type MainCharacter = Damageable & CombatHealth & {
   weaponBlade: () => WeaponBlade | null;
   /** Hopak kick machine (`IDLE` when no kick / vault is live). */
   combatState: () => CombatState;
-  /** Live kick move id, null when idle. Berserk spirit mirrors attacks from it. */
+  /** Live kick move id, null when idle. Revenge spirit mirrors attacks from it. */
   combatMoveId: () => ComboMoveId | null;
-  /** 0..1 through the live kick move (drives the berserk spirit's clip time). */
+  /** 0..1 through the live kick move (drives the revenge spirit's clip time). */
   combatProgress: () => number;
   /** Limb or blade a kick swings, from late windup to its last hit frame. */
   strikeBlade: () => WeaponBlade | null;
@@ -232,6 +242,15 @@ export type MainCharacter = Damageable & CombatHealth & {
   setCarryPose: (pose: CannonPose, progress: number, dir?: number) => void;
   /** Lab cannon: world point midway between both hands (valid until the next call), or null. */
   handsPoint: () => THREE.Vector3 | null;
+  /** Sit on a chair or stool at `pose` (after `canSit()`). The hold lives in the lab. */
+  sit: (pose: SeatPose) => void;
+  canSit: () => boolean;
+  seated: () => boolean;
+  /** Seated and not yet standing up: the replicated `sit` action. */
+  sitting: () => boolean;
+  dashActive: () => boolean;
+  /** Stand up from a seat (the seat broke or moved). */
+  standUp: () => void;
   /** True while floor-sitting or standing up from the opening camp. */
   campSitLocked: () => boolean;
   /** Begin Sit_Floor_StandUp and plant until the clip finishes. */
@@ -243,6 +262,9 @@ export type MainCharacter = Damageable & CombatHealth & {
   /** Same interpolated hero position as `syncMesh(alpha)`, for the camera target. Returns a new vector. */
   interpPosition: (alpha: number) => THREE.Vector3;
 };
+
+/** Hip point and facing of a seat, in world space. `y` is the mesh origin (capsule centre). */
+export type SeatPose = { x: number; y: number; z: number; yaw: number };
 
 /** Optional body swap via `?body=` (see `resolveBodyGlb.ts`). */
 export type MainCharacterOptions = {
@@ -340,7 +362,7 @@ export async function createMainCharacter(
       }
     : null;
 
-  const rawAnimator = createCharacterAnimator(barbarian, clips);
+  const rawAnimator = createCharacterAnimator(barbarian, clips, { sprint: true });
   const heavy = createHeavyPose(barbarian);
   const airTuck = createAirTuck(barbarian);
   // Layers run after the mixer and are undone before the next one, in reverse order (see heavyPose.ts).
@@ -375,6 +397,8 @@ export async function createMainCharacter(
   let prevYaw = 0;
   let wasGrounded = true;
   let verticalVelocity = 0;
+  /** Last grounded spot: where a fall off the map (a sprint past an edge) puts the hero back. */
+  let safeSpot: { x: number; y: number; z: number } | null = null;
   let jumpCutArmed = false;
   /** Set while a combo or stunt is airborne; the next touchdown reads as a heavy landing. */
   let comboFlight = false;
@@ -388,22 +412,35 @@ export async function createMainCharacter(
   const maxHp: number = CONFIG.hp.max;
   let alive = true;
   let downed = false;
+  let knockedDown = false;
+  let knockLeft = 0;
+  let knockLanded = false;
+  let fallPeak = 0;
+  let knockAge = 0;
   let iFrames = 0;
   let hitstun = 0;
   let knockVx = 0;
   let knockVz = 0;
+  let bumpCooldown = 0;
   let lastMoveX = 0;
   let lastMoveZ = 0;
   let sinceHurt = 999;
   /** Regenerated HP not yet shown as a number. */
   let healShown = 0;
   const dash = createHeroDash();
-  let berserkState: BerserkState = createBerserkState();
+  const stamina = createStamina({
+    max: CONFIG.player.staminaMax,
+    drainPerSec: CONFIG.player.staminaDrainPerSec,
+    regenPerSec: CONFIG.player.staminaRegenPerSec,
+    regenDelaySec: CONFIG.player.staminaRegenDelaySec,
+    recoverAt: CONFIG.player.staminaRecoverAt,
+  });
+  let revengeState: RevengeState = createRevengeState();
   let plantedAt: { x: number; z: number } | null = null;
   const jump = createHeroJump();
   const command = createHeroCommandVerb();
   const combat = createCombatAnimator(animator);
-  const heroBlend = createHeroBlend(animator, clips.berserkTaunt.duration);
+  const heroBlend = createHeroBlend(animator, clips.revengeTaunt.duration);
   /**
    * Decoupled visual root: the mesh follows the capsule through this spring. A lunge kicks it
    * backwards, so the body visibly lags and settles. The capsule, KCC and hit tests never read it.
@@ -411,8 +448,8 @@ export async function createMainCharacter(
   const visualLag = new Spring3D(0, 0, 0, COMBAT_TUNING.visualRoot.omega);
   /** Body translation before the latest physics step (render interpolation source). */
   const prevPos = new THREE.Vector3(spawn.x, spawn.y, spawn.z);
-  /** Hysteresis for the berserk walk cap: true while the move reads as backwards. */
-  let berserkReversing = false;
+  /** Hysteresis for the revenge walk cap: true while the move reads as backwards. */
+  let revengeReversing = false;
   const combatPhysics = createCombatPhysics(
     controller,
     visualRoot,
@@ -450,6 +487,19 @@ export async function createMainCharacter(
   let iFrameFlickT = 0;
   let restActivity: RestActivity | null = null;
   let campStandUpLeft = 0;
+  /** Sitting: `down` plays the sit-down clip, `idle` loops, `up` plays the stand-up clip. */
+  let seat: { phase: 'down' | 'idle' | 'up'; left: number } | null = null;
+  let seatTarget: SeatPose | null = null;
+  /** 0 on the feet, 1 on the seat: the mesh eases onto the seat and back. */
+  let seatBlend = 0;
+  const _seatAt = new THREE.Vector3();
+  const startStandUp = (): void => {
+    if (!seat || seat.phase === 'up') return;
+    seat.phase = 'up';
+    seat.left = clips.sitChairStandUp.duration;
+    animator.setActivity(null);
+    animator.playFull('sitChairStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
+  };
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const moveDir = new THREE.Vector3();
@@ -528,7 +578,7 @@ export async function createMainCharacter(
   let swingHit = false;
   let swingMissed = false;
 
-  /** Q guard shared by the input edge and `berserk.requestPlant`. */
+  /** Summon guard shared by the wheel edge and `revenge.requestPlant`. */
   const busyForPlant = (): boolean =>
     dash.active() ||
     jump.blocksMove() ||
@@ -541,40 +591,40 @@ export async function createMainCharacter(
     return Math.hypot(t.x - plantedAt.x, t.z - plantedAt.z);
   };
   const requestPlant = (): boolean => {
-    if (!canPlant(berserkState, controller.computedGrounded(), busyForPlant())) {
+    if (!canPlant(revengeState, controller.computedGrounded(), busyForPlant())) {
       return false;
     }
-    berserkState = startPlant(berserkState);
+    revengeState = startPlant(revengeState);
     heroBlend.enterTaunt();
     const t = body.translation();
     const f = facing();
-    const d = COMBAT_TUNING.berserk.plantForwardM;
+    const d = COMBAT_TUNING.revenge.plantForwardM;
     plantedAt = { x: t.x + f.x * d, z: t.z + f.z * d };
     return true;
   };
   const requestRecall = (): boolean => {
-    if (!canRecall(berserkState, distToPlanted())) return false;
-    berserkState = startReturn(berserkState);
+    if (!canRecall(revengeState, distToPlanted())) return false;
+    revengeState = startReturn(revengeState);
     return true;
   };
-  const berserkView: BerserkView = {
+  const revengeView: RevengeView = {
     get phase() {
-      return berserkState.phase;
+      return revengeState.phase;
     },
-    get meter() {
-      return berserkState.meter;
+    get cooldown() {
+      return revengeState.cooldown;
     },
-    active: () => isBerserk(berserkState),
-    damageMul: () => damageMul(berserkState),
-    speedMul: () => speedMul(berserkState),
+    active: () => isRevenge(revengeState),
+    damageMul: () => damageMul(revengeState),
+    speedMul: () => speedMul(revengeState),
     plantedAt: () => plantedAt,
     setPlantedAt(p) {
       plantedAt = p ? { x: p.x, z: p.z } : null;
     },
     requestPlant,
     requestRecall,
-    devFillMeter() {
-      berserkState = { ...berserkState, meter: COMBAT_TUNING.berserk.meterMax };
+    devReady() {
+      revengeState = { ...revengeState, cooldown: 0 };
     },
   };
 
@@ -632,15 +682,26 @@ export async function createMainCharacter(
     get downed() {
       return downed;
     },
+    get knockedDown() {
+      return knockedDown;
+    },
+    get knockAge() {
+      return knockAge;
+    },
+    get openToStrike() {
+      const move = combat.move();
+      return knockedDown || (!!move && combat.progress() >= move.strikeEnd);
+    },
     set downed(v: boolean) {
       downed = v;
     },
     animator,
     clayRig,
+    stamina,
     locoFeel: () => loco.sample(),
     flashMaterials,
     position: () => body.translation(),
-    berserk: berserkView,
+    revenge: revengeView,
     takeHit(hit: MeleeHit): HitResult {
       const dashIFrames =
         dash.phase() === 'windup' || dash.phase() === 'burst';
@@ -651,18 +712,32 @@ export async function createMainCharacter(
       iFrames = CONFIG.combat.mainCharacterIFramesMs / 1000;
       hitstun = COMBAT_TUNING.heroHitstunSec;
       sinceHurt = 0;
-      const speed = CONFIG.combat.mainCharacterKnockback;
+      if (seat) {
+        seat = null;
+        seatBlend = 0;
+        animator.setActivity(null);
+      }
+      // A knockdown blow, or any blow landing while already down, slides the hero further.
+      // Once landed the hero lies where they fell: no slide until they are back up.
+      const slide = knockedDown
+        ? (knockLanded ? 0 : COMBAT_TUNING.heroKnockdown.slideMul)
+        : hit.knockdown ? COMBAT_TUNING.heroKnockdown.slideMul : 1;
+      const speed = CONFIG.combat.mainCharacterKnockback * slide;
       knockVx = hit.dirX * speed;
       knockVz = hit.dirZ * speed;
       const heavy = hit.damage >= CONFIG.combat.saberDamage * 0.85;
-      animator.playFull(heavy ? 'hitHeavy' : 'hit', {
-        fadeIn: 0.04,
-        fadeOut: 0.12,
-        endAt: heavy ? 0.55 : 0.45,
-      });
+      if (!knockedDown) {
+        animator.playFull(heavy ? 'hitHeavy' : 'hit', {
+          fadeIn: 0.04,
+          fadeOut: 0.12,
+          endAt: heavy ? 0.55 : 0.45,
+        });
+      }
       if (hp <= 0) {
         alive = false;
         downed = true;
+        knockedDown = false;
+        knockLeft = 0;
         hp = 0;
         restActivity = null;
         campStandUpLeft = 0;
@@ -672,20 +747,20 @@ export async function createMainCharacter(
         loco.reset();
         command.interrupt(true);
         resetCombat();
-        berserkState = createBerserkState();
+        revengeState = createRevengeState();
         plantedAt = null;
         motion.setDashOverlay('idle');
         const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
         animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
         return { hit: true, killed: true, damage: hit.damage };
       }
-      if (berserkState.phase === 'planting' || berserkState.phase === 'summoning') plantedAt = null;
-      if (berserkState.phase === 'summoning') {
+      if (revengeState.phase === 'planting' || revengeState.phase === 'summoning') plantedAt = null;
+      if (revengeState.phase === 'summoning') {
         // The taunt is still holding: let it go before locomotion takes the legs back.
         heroBlend.leave();
         animator.releaseFullBodyOneShot(COMBAT_TUNING.exitBlendSec);
       }
-      berserkState = interruptPlant(berserkState);
+      revengeState = interruptPlant(revengeState);
       if (dash.active()) {
         dash.interrupt();
         motion.setDashOverlay('idle');
@@ -698,12 +773,73 @@ export async function createMainCharacter(
       }
       // Last: the resets above rewrite the `visualRoot` pose.
       motion.impulseRecoil(hit.dirX, hit.dirZ, yaw);
-      return { hit: true, killed: false, damage: hit.damage };
+      const fell = hit.knockdown === true && !knockedDown;
+      if (fell) {
+        const kd = COMBAT_TUNING.heroKnockdown;
+        knockedDown = true;
+        knockLanded = false;
+        fallPeak = 0;
+        knockAge = 0;
+        knockLeft = kd.lieSec;
+        verticalVelocity = Math.max(verticalVelocity, kd.launchVy);
+        animator.playFull('lieDown', { hold: true, fadeIn: 0.08, timeScale: kd.fallTimeScale });
+      }
+      return { hit: true, killed: false, damage: hit.damage, knockedDown: fell };
     },
     update(dt, input, cameraYaw, hostiles, events, frozen = false) {
       // Body is still at the previous step's translation here; the step below moves it.
       const stepStart = body.translation();
       prevPos.set(stepStart.x, stepStart.y, stepStart.z);
+      if (knockedDown) {
+        // Knocked down: no input, no attacks. The body flies on the blow's slide until it lands,
+        // squashes on touchdown, lies for a short beat, then gets up fast.
+        horizontalSpeed = 0;
+        locoLocalX = 0;
+        locoLocalZ = 0;
+        jump.reset();
+        command.reset();
+        resetCombat();
+        loco.reset();
+        clayRig.reset();
+        visualLag.snap(0, 0, 0);
+        if (!frozen) {
+          knockAge += dt;
+          const decay = Math.exp(-8 * dt);
+          knockVx *= decay;
+          knockVz *= decay;
+          // A fall that never grounds (void, ledge) still ends: force the touchdown after a cap.
+          if (!knockLanded && knockAge > COMBAT_TUNING.heroKnockdown.maxFallSec) knockLanded = true;
+          if (!knockLanded) {
+            verticalVelocity += CONFIG.physics.gravity * COMBAT_TUNING.heroKnockdown.fallGravityMul * dt;
+            fallPeak = Math.max(fallPeak, -verticalVelocity);
+          }
+          const fallStep = { x: knockVx * dt, y: verticalVelocity * dt, z: knockVz * dt };
+          controller.computeColliderMovement(collider, fallStep);
+          const mv = controller.computedMovement();
+          const p = body.translation();
+          body.setNextKinematicTranslation({ x: p.x + mv.x, y: p.y + mv.y, z: p.z + mv.z });
+          if (!knockLanded && controller.computedGrounded()) {
+            knockLanded = true;
+            verticalVelocity = 0;
+            // Touchdown stops the slide dead: no ice skate, and the get-up happens where the hero landed.
+            knockVx = 0;
+            knockVz = 0;
+            motion.impulseLand(fallPeak);
+            events.push({ kind: 'land', impactSpeed: fallPeak });
+          }
+          if (knockLanded) knockLeft -= dt;
+          if (knockLanded && knockLeft <= 0) {
+            knockedDown = false;
+            animator.playFull('lieStandUp', {
+              fadeIn: 0.04,
+              fadeOut: 0.14,
+              timeScale: COMBAT_TUNING.heroKnockdown.getUpTimeScale,
+            });
+            events.push({ kind: 'mainCharacterGetUp' });
+          }
+        }
+        return;
+      }
       if (downed) {
         horizontalSpeed = 0;
         locoLocalX = 0;
@@ -740,8 +876,8 @@ export async function createMainCharacter(
         healShown = 0;
       }
 
-      // Read Q before any early return so a press during sit/stand-up is dropped, not kept stale.
-      const berserkEdge = input.consumeBerserk();
+      // Read the wheel's revenge edge before any early return so a trace during sit/stand-up is dropped, not kept stale.
+      const revengeEdge = input.consumeRevenge();
       if (restActivity === 'sitFloorIdle' || campStandUpLeft > 0) {
         horizontalSpeed = 0;
         locoLocalX = 0;
@@ -755,37 +891,55 @@ export async function createMainCharacter(
       hitstun = Math.max(0, hitstun - dt);
       sinceHurt += dt;
       dash.tickIdle(dt);
-      const berserkBefore = berserkState.phase;
-      berserkState = tickBerserk(berserkState, dt);
-      if (berserkBefore === 'summoning' && berserkState.phase === 'planting') {
+      const revengeBefore = revengeState.phase;
+      revengeState = tickRevenge(revengeState, dt);
+      if (revengeBefore === 'summoning' && revengeState.phase === 'planting') {
         // The slam starts when the summon ends, so the taunt's raise comes first.
         heroBlend.leave();
         animator.playFull('chop', {
           fadeIn: 0.05,
           fadeOut: 0.12,
-          timeScale: clips.chop.duration / COMBAT_TUNING.berserk.plantSec,
+          timeScale: clips.chop.duration / COMBAT_TUNING.revenge.plantSec,
         });
       }
-      if (berserkEdge) {
-        if (berserkState.phase === 'unarmed') requestRecall();
+      if (revengeEdge) {
+        if (revengeState.phase === 'unarmed') requestRecall();
         else requestPlant();
       }
-      if (berserkBefore !== 'returning' && berserkState.phase === 'returning') {
+      if (revengeBefore !== 'returning' && revengeState.phase === 'returning') {
         // The return: the reverse taunt starts, and the visual shoves away from the spirit (it sits ahead).
         if (combat.active()) cancelCombat();
         heroBlend.enterReturn();
         const f = facing();
-        visualLag.velocity.x -= f.x * COMBAT_TUNING.berserk.returnShoveMps;
-        visualLag.velocity.z -= f.z * COMBAT_TUNING.berserk.returnShoveMps;
-      } else if (berserkBefore === 'returning' && berserkState.phase === 'armed') {
+        visualLag.velocity.x -= f.x * COMBAT_TUNING.revenge.returnShoveMps;
+        visualLag.velocity.z -= f.z * COMBAT_TUNING.revenge.returnShoveMps;
+      } else if (revengeBefore === 'returning' && revengeState.phase === 'armed') {
         heroBlend.leave();
         animator.releaseUpperOneShot(COMBAT_TUNING.exitBlendSec);
       }
-      combat.setBerserk(isBerserk(berserkState));
-      const berserkPlanting = berserkState.phase === 'planting' || berserkState.phase === 'summoning';
-      // Berserk hero is a slow giant: no sprint, dash or jump while it is on.
-      const berserkOn = isBerserk(berserkState);
-      const sprintOn = input.sprint && !berserkOn;
+      combat.setRevenge(isRevenge(revengeState));
+      const revengePlanting = revengeState.phase === 'planting' || revengeState.phase === 'summoning';
+      // Revenge hero is a slow giant: no sprint, dash or jump while it is on.
+      const revengeOn = isRevenge(revengeState);
+      const sprintOn = input.sprint && !revengeOn && stamina.sprintAllowed();
+      // Drain only while the sprint is real: a cannon carry or a standing Shift does not cost stamina.
+      const staminaMove = input.getMove();
+      const staminaEvent = stamina.update(
+        dt,
+        sprintOn && speedScale === 1,
+        Math.hypot(staminaMove.x, staminaMove.z) > 0.2,
+      );
+      clayRig.setExhausted(stamina.exhausted);
+      if (staminaEvent) {
+        const at = body.translation();
+        const head = at.y + capsuleHeight / 2;
+        if (staminaEvent === 'exhausted') {
+          events.push({ kind: 'staminaExhausted', x: at.x, y: head, z: at.z });
+        } else {
+          events.push({ kind: 'staminaRecovered', x: at.x, y: head, z: at.z });
+          pushGroundBurst(events, 'jump', undefined, undefined, CONFIG.player.staminaRecoverDustPower);
+        }
+      }
 
       // Decay knockback (walls still block via character controller).
       const knockDecay = Math.exp(-8 * dt);
@@ -796,7 +950,7 @@ export async function createMainCharacter(
         knockVz = 0;
       }
 
-      if (berserkOn) {
+      if (revengeOn) {
         input.consumeDash();
       } else if (combat.active()) {
         const axes = input.consumeDash();
@@ -891,8 +1045,36 @@ export async function createMainCharacter(
         horizontalSpeed = dashSeg / Math.max(dt, 1e-5);
       }
 
+      seatBlend = seat
+        ? Math.min(1, seatBlend + dt / CONFIG.seat.blendSec)
+        : Math.max(0, seatBlend - dt / CONFIG.seat.blendSec);
+      if (seat) {
+        // Any move, action or E stands up; presses during the sit-down are drained and ignored.
+        const exit = input.consumeSeatExit();
+        if (seat.phase === 'down') {
+          seat.left -= dt;
+          if (seat.left <= 0) {
+            seat.phase = 'idle';
+            animator.setActivity('sitIdle');
+          }
+        } else if (seat.phase === 'idle') {
+          if (exit) startStandUp();
+        } else {
+          seat.left -= dt;
+          if (seat.left <= 0) seat = null;
+        }
+        if (seat) {
+          horizontalSpeed = 0;
+          locoLocalX = 0;
+          locoLocalZ = 0;
+          mesh.rotation.y = yaw;
+          command.reset();
+          return;
+        }
+      }
+
       const stickNow = input.getMove();
-      if (input.consumeShove() && !dash.active() && !berserkPlanting) {
+      if (input.consumeShove() && !dash.active() && !revengePlanting) {
         combat.press('attack');
       }
 
@@ -903,15 +1085,25 @@ export async function createMainCharacter(
 
       if (
         combat.state() === 'GROUND_COMBO' &&
-        !berserkOn &&
+        !revengeOn &&
         controller.computedGrounded() &&
         input.consumeJump()
       ) {
         combat.press('jump');
       }
       combatCtx.grounded = controller.computedGrounded();
+      const fallen = body.translation();
+      if (combatCtx.grounded) {
+        safeSpot = { x: fallen.x, y: fallen.y, z: fallen.z };
+      } else if (fallen.y < CONFIG.player.voidY && safeSpot) {
+        // shortcut: returns to the last grounded spot, which can be the edge itself; a sprint still aimed at the void falls again.
+        body.setTranslation({ x: safeSpot.x, y: safeSpot.y + 0.5, z: safeSpot.z }, true);
+        verticalVelocity = 0;
+        knockVx = 0;
+        knockVz = 0;
+      }
       combatCtx.canStart =
-        berserkState.phase !== 'returning' &&
+        revengeState.phase !== 'returning' &&
         !dashing &&
         !airDashing &&
         !command.active() &&
@@ -929,6 +1121,9 @@ export async function createMainCharacter(
       const hopakU = combat.progress();
       if (hopak && combatTick.began) {
         combatSystem.beginSwing();
+        playMoveCue(combatTick.began);
+        playMoveWindupCue(combatTick.began);
+        playFlipCue(combatTick.began);
         swingHit = false;
         swingMissed = false;
         const vaulting = hopak.state === 'VAULT';
@@ -988,9 +1183,10 @@ export async function createMainCharacter(
       if (hopak?.slam && combatTick.strikeBegan && !combatCtx.grounded) {
         verticalVelocity = -COMBAT_TUNING.slamVelocity;
       }
-      if (hopak && combatTick.strikeBegan && !isBerserk(berserkState)) {
+      if (hopak && combatTick.strikeBegan && !isRevenge(revengeState)) {
         // Strike start: whoosh for every string; heavy blows stomp when grounded.
-        events.push({ kind: 'swing', source: 'mainCharacter', role: 'hero' });
+        // The double-Shift vault has its own move cue; a generic swing whoosh on top would stack swings.
+        if (hopak.state !== 'VAULT') events.push({ kind: 'swing', source: 'mainCharacter', role: 'hero' });
         if (controller.computedGrounded()) {
           // Heavy chops and the double-Shift vault kick full dust; other strings use the tuned power.
           const full = hopak.state === 'VAULT' || hopak.hit?.weight === 'heavy';
@@ -1018,8 +1214,8 @@ export async function createMainCharacter(
         const at = body.translation();
         const sword = isSwordMove(combat.moveId());
         const landed = combatSystem.sweep(
-          isBerserk(berserkState)
-            ? berserkMove(hopak)
+          isRevenge(revengeState)
+            ? revengeMove(hopak)
             : hopak,
           combat.prevProgress(),
           hopakU,
@@ -1037,7 +1233,6 @@ export async function createMainCharacter(
           swingMissed = true;
           events.push({ kind: 'miss', source: 'mainCharacter' });
         }
-        berserkState = addHitGain(berserkState, landed);
         if (landed > 0 && hopak.hit?.stall) {
           combatPhysics.stall();
           verticalVelocity = combatPhysics.hoverEntryVy(verticalVelocity);
@@ -1050,7 +1245,7 @@ export async function createMainCharacter(
         airDashing ||
         jumpPlanted ||
         commandPlanted ||
-        berserkPlanting ||
+        revengePlanting ||
         hitstun > 0 ||
         hopak || drive
           ? { x: 0, z: 0 }
@@ -1062,14 +1257,14 @@ export async function createMainCharacter(
         speedScale,
         CONFIG.player.sprintSpeed,
         CONFIG.player.walkSpeed,
-      ) * speedMul(berserkState);
-      if (berserkOn) {
+      ) * speedMul(revengeState);
+      if (revengeOn) {
         // Cap from the move's component along facing (sin yaw, cos yaw). Near-zero (strafe) keeps the last pick, so it does not flicker.
         const mx = -forward.x * move.z + right.x * move.x;
         const mz = -forward.z * move.z + right.z * move.x;
         const along = mx * Math.sin(yaw) + mz * Math.cos(yaw);
-        if (Math.abs(along) > 0.25) berserkReversing = along < 0;
-        speed = berserkReversing ? COMBAT_TUNING.berserk.backWalkMps : COMBAT_TUNING.berserk.walkMps;
+        if (Math.abs(along) > 0.25) revengeReversing = along < 0;
+        speed = revengeReversing ? COMBAT_TUNING.revenge.backWalkMps : COMBAT_TUNING.revenge.walkMps;
       }
       // Body faces camera (strafe/back/dodge read); hold yaw on damage beats.
       if (hopak) {
@@ -1219,14 +1414,14 @@ export async function createMainCharacter(
       }
 
       if (
-        !berserkOn &&
+        !revengeOn &&
         !dashing &&
         !airDashing &&
         !command.blocksMove() &&
         input.consumeJump()
       ) {
         loco.queueJump();
-      } else if (berserkOn || command.blocksMove()) {
+      } else if (revengeOn || command.blocksMove()) {
         input.consumeJump();
       }
       loco.tickBuffer(dt, jump.phase() === 'land');
@@ -1393,12 +1588,28 @@ export async function createMainCharacter(
         desired.x = dx * k + knockVx * dt;
         desired.z = dz * k + knockVz * dt;
       }
-      // Impulse from a berserk swing rides on top of whatever the branch chose, then decays.
+      // Impulse from a revenge swing rides on top of whatever the branch chose, then decays.
       const kick = combatPhysics.stepImpulse(dt);
       desired.x += kick.x;
       desired.z += kick.y;
       controller.computeColliderMovement(collider, desired);
       const mv = controller.computedMovement();
+      // Sprinting into a wall: a bouncy bump. The hero rebounds off the wall, hops, and staggers.
+      bumpCooldown = Math.max(0, bumpCooldown - dt);
+      const wanted = Math.hypot(desired.x, desired.z);
+      const moved = Math.hypot(mv.x, mv.z);
+      const bump = COMBAT_TUNING.sprintBump;
+      if (sprintOn && bumpCooldown <= 0 && hitstun <= 0 && wanted > 0.5 * CONFIG.player.sprintSpeed * dt && moved < wanted * bump.blockedRatio) {
+        const bx = desired.x / wanted;
+        const bz = desired.z / wanted;
+        knockVx = -bx * bump.bounceSpeed;
+        knockVz = -bz * bump.bounceSpeed;
+        if (controller.computedGrounded()) verticalVelocity = bump.hopSpeed;
+        hitstun = Math.max(hitstun, bump.stunSec);
+        bumpCooldown = bump.cooldownSec;
+        animator.playFull('hit', { fadeIn: 0.03, fadeOut: 0.12, endAt: 0.45 });
+        pushGroundBurst(events, 'sprint', -bx, -bz);
+      }
       if (drive) {
         // Legs follow the measured drive, so a blocked hero stops stepping.
         horizontalSpeed = dt > 0 ? Math.hypot(mv.x, mv.z) / dt : 0;
@@ -1580,8 +1791,8 @@ export async function createMainCharacter(
       const move = combat.move();
       const u = combat.progress();
       if (downed || !move?.hit) return null;
-      // Berserk: the saber is planted, so no blade trail; the spirit carries the strikes.
-      if (isBerserk(berserkState)) return null;
+      // Revenge: the saber is planted, so no blade trail; the spirit carries the strikes.
+      if (isRevenge(revengeState)) return null;
       // The limb whips in before it can connect; trail that part too.
       if (u < move.anticipationEnd * 0.6 || u > move.hit.activeWindow[1]) {
         return null;
@@ -1692,6 +1903,33 @@ export async function createMainCharacter(
     setSpeedScale(next) {
       speedScale = next;
     },
+    canSit: () =>
+      alive &&
+      !downed &&
+      !knockedDown &&
+      seat === null &&
+      hitstun <= 0 &&
+      restActivity === null &&
+      campStandUpLeft <= 0 &&
+      revengeState.phase === 'armed' &&
+      !dash.active() &&
+      !jump.active() &&
+      !command.active() &&
+      !combat.active() &&
+      controller.computedGrounded(),
+    seated: () => seat !== null,
+    sitting: () => seat !== null && seat.phase !== 'up',
+    dashActive: () => dash.active(),
+    standUp: startStandUp,
+    sit(pose) {
+      if (!mainCharacter.canSit()) return;
+      seat = { phase: 'down', left: clips.sitChairDown.duration };
+      seatTarget = pose;
+      yaw = pose.yaw;
+      prevYaw = yaw;
+      animator.setActivity(null);
+      animator.playFull('sitChairDown', { fadeIn: 0.06, fadeOut: 0.14 });
+    },
     campSitLocked: () => restActivity === 'sitFloorIdle' || campStandUpLeft > 0,
     beginCampStandUp() {
       if (!alive || downed) return;
@@ -1723,7 +1961,8 @@ export async function createMainCharacter(
       );
     },
     respawn(spawnPos) {
-      berserkState = createBerserkState();
+      stamina.reset();
+      revengeState = createRevengeState();
       plantedAt = null;
       hp = maxHp;
       healShown = 0;
@@ -1732,6 +1971,8 @@ export async function createMainCharacter(
       restActivity = null;
       campStandUpLeft = 0;
       animator.setActivity(null);
+      seat = null;
+      seatBlend = 0;
       iFrames = CONFIG.hp.respawnInvulnSec;
       hitstun = 0;
       sinceHurt = 999;
@@ -1769,6 +2010,9 @@ export async function createMainCharacter(
       const p = interpPosition(alpha);
       const lag = visualLag.value;
       mesh.position.set(p.x + lag.x, p.y + lag.y, p.z + lag.z);
+      if (seatBlend > 0 && seatTarget) {
+        mesh.position.lerp(_seatAt.set(seatTarget.x, seatTarget.y, seatTarget.z), seatBlend);
+      }
     },
   };
 

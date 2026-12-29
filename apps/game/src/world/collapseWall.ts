@@ -21,28 +21,14 @@ import { PropRock } from '../feel/propRock';
 import { Layers } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { AuthoredChunkSpawn, DebrisPool } from './debrisPool';
+import { collectFlashMaterials } from './hitPresentation';
 import { worldVisibleBounds } from './seatBounds';
 import { addSeatedCollider } from './seatSolid';
 import { removePropBody, type TrackedCollider } from './staticColliders';
+import { PIECE_COLLIDER } from '@peak/sim';
 import { createSupportGraph, type SupportGraph } from './supportGraph';
 import { registerLantern, type LanternLight } from '../rendering/lanternLights';
 import { buildLanternModel, LANTERN_URL } from '../rendering/nightLanterns';
-
-/** Map building asset basename → scale-table collider id. */
-const ASSET_COLLIDER: Record<string, string> = {
-  'Corner_Exterior_Brick.gltf': 'prop-destruction-wall-corner',
-  'Wall_UnevenBrick_Door_Flat.gltf': 'prop-destruction-wall-door-frame',
-  'Wall_UnevenBrick_Straight.gltf': 'prop-destruction-wall-straight',
-  'Wall_UnevenBrick_Window_Wide_Flat.gltf': 'prop-destruction-wall-window-wide',
-  'Wall_UnevenBrick_Window_Thin_Round.gltf': 'prop-destruction-wall-window-thin',
-  'Door_1_Flat.gltf': 'prop-destruction-wall-door-leaf',
-  'Wall_BottomCover.gltf': 'prop-destruction-wall-skirt',
-  'Floor_WoodDark.gltf': 'prop-destruction-wall-floor',
-  'DoorFrame_Flat_WoodDark.gltf': 'prop-destruction-wall-door-trim',
-  'Roof_4x6_Sections.gltf': 'prop-destruction-house-roof',
-  'Roof_Front_Brick4.gltf': 'prop-destruction-house-gable',
-  'Lantern_Wall.gltf': 'prop-destruction-lantern',
-};
 
 /** Thinnest debris cuboid half extent; floors are nearly flat. */
 const MIN_DEBRIS_HALF_M = 0.02;
@@ -110,11 +96,13 @@ export type CreateCollapseWallOptions = {
   origin?: { x: number; y: number; z: number };
   /** Shared per-frame release budget; replaces `collapseReleasesPerFrame` when given. */
   takeSlot?: () => boolean;
+  /** Lets the caller hand out a wrapped target per piece (co-op routes hits through the server). */
+  wrapTarget?: (pieceId: string, target: Damageable) => Damageable;
 };
 
 function colliderIdForAsset(asset: string): string {
   const base = asset.split('/').pop() ?? asset;
-  const id = ASSET_COLLIDER[base];
+  const id = PIECE_COLLIDER[base];
   if (!id) throw new Error(`collapseWall: no collider map for ${asset}`);
   return id;
 }
@@ -193,41 +181,13 @@ function addOpening(
   piece.add(box);
 }
 
-function collectDistinctFlashMaterials(
-  root: THREE.Object3D,
-): THREE.MeshStandardMaterial[] {
-  const map = new Map<THREE.Material, THREE.MeshStandardMaterial>();
-  const out: THREE.MeshStandardMaterial[] = [];
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const srcList = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const next: THREE.Material[] = [];
-    for (const src of srcList) {
-      if (!(src instanceof THREE.MeshStandardMaterial)) {
-        next.push(src);
-        continue;
-      }
-      let clone = map.get(src);
-      if (!clone) {
-        clone = src.clone();
-        clone.emissive = clone.emissive?.clone?.() ?? new THREE.Color(0x000000);
-        map.set(src, clone);
-        out.push(clone);
-      }
-      next.push(clone);
-    }
-    obj.material = next.length === 1 ? next[0]! : next;
-  });
-  return out;
-}
-
 /**
  * Wall or house: per-piece Damageable + support-graph collapse into debris pool.
  */
 export async function createCollapseWall(
   opts: CreateCollapseWallOptions,
 ): Promise<CollapseWall> {
-  const { physics, parent, graph: graphJson, debris, takeSlot } = opts;
+  const { physics, parent, graph: graphJson, debris, takeSlot, wrapTarget } = opts;
   const origin = opts.origin ?? { x: 0, y: 0, z: 12 };
   const pilot = CONFIG.destructionPilot;
   const dest = CONFIG.destructibles;
@@ -415,7 +375,7 @@ export async function createCollapseWall(
     enableShadows(debrisMesh);
     debris.prepareChunk(debrisMesh);
 
-    const flashMaterials = collectDistinctFlashMaterials(mesh);
+    const flashMaterials = collectFlashMaterials(mesh, { distinct: true });
     const maxHp = entry.hp!;
     if (def.opening) addOpening(mesh, bounds, def.opening);
     worldVisibleBounds(mesh, _smashBox);
@@ -503,8 +463,8 @@ export async function createCollapseWall(
       }
     },
     pushCombatTargets(out: Damageable[]) {
-      for (const piece of pieces.values()) {
-        if (piece.alive) out.push(piece.damageable);
+      for (const [pieceId, piece] of pieces) {
+        if (piece.alive) out.push(wrapTarget ? wrapTarget(pieceId, piece.damageable) : piece.damageable);
       }
     },
     reset() {

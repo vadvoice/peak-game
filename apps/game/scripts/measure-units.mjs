@@ -57,10 +57,10 @@ async function measureOne(port, n) {
   await cdp.send('Page.navigate', { url: `http://localhost:${port}/lab.html?units=${n}` });
   const t0 = Date.now();
   while (Date.now() - t0 < 90000) {
-    if (await evalJs('!!window.__labBerserk').catch(() => false)) break;
+    if (await evalJs('!!window.__labRevenge').catch(() => false)) break;
     await sleep(500);
   }
-  if (!(await evalJs('!!window.__labBerserk'))) throw new Error(`N=${n}: boot did not finish`);
+  if (!(await evalJs('!!window.__labRevenge'))) throw new Error(`N=${n}: boot did not finish`);
   await sleep(WARMUP_MS);
 
   const s0 = await scriptDurationS();

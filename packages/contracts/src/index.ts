@@ -15,8 +15,50 @@ export {
 } from './rank';
 export type { CossackRank } from './rank';
 
-export { COOP_PROTOCOL_VERSION, COOP_ROOM, JoinOptionsSchema } from './room';
-export type { CoopPlayer, CoopState, JoinOptions } from './room';
+export {
+  BREAK_DAMAGE_MAX,
+  BreakableHitSchema,
+  ClockPingSchema,
+  ClockPongSchema,
+  COOP_BREAK_MESSAGE,
+  COOP_CLOCK_MESSAGE,
+  COOP_PROTOCOL_VERSION,
+  COOP_HOSTILE_STATES,
+  COOP_ROOM,
+  COOP_HIT_MESSAGE,
+  COOP_REVIVE_MESSAGE,
+  COOP_BURST_MESSAGE,
+  COOP_REVENGE_PHASES,
+  REVENGE_UNARMED_ID,
+  RevengePhaseIdSchema,
+  HIT_DAMAGE_MAX,
+  HitRequestSchema,
+  JoinOptionsSchema,
+  ReviveHoldSchema,
+} from './room';
+export type {
+  BreakableHit,
+  ClockPing,
+  ClockPong,
+  CoopBreakable,
+  CoopHostile,
+  CoopAlly,
+  CoopHostileState,
+  CoopPlayer,
+  CoopState,
+  HitRequest,
+  JoinOptions,
+  ReviveHold,
+} from './room';
+
+export {
+  COOP_ACTIONS,
+  CoopActionIdSchema,
+  CoopActionTickSchema,
+  coopActionElapsedMs,
+  coopActionId,
+} from './coopActions';
+export type { CoopActionName } from './coopActions';
 
 export { formatZodIssues, parseOrThrow } from './parse';
 export type { ParseIssue } from './parse';

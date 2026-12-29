@@ -107,8 +107,8 @@ Known gaps, not yet migrated: the lab cannon body (carriage, wheels, barrel, han
 
 ### Title / start still
 
-- **Brand:** Volya — Monomakh wordmark; Arsenal tagline on the shell (not baked into plates)
-- **Role:** DOM title full-bleed key art (`apps/game/public/ui/title/campfire-hetman.webp`) — quiet campfire rest before the road; OG crop `og-volya.webp` (1200×630, no text)
+- **Brand:** Volya — Monomakh wordmark on the overworld landing HUD; Arsenal for body copy
+- **Role:** Retired. The old title key art (`ui/title/campfire-hetman.webp`, `og-volya.webp`) was removed with the title shell; the overworld landing is the 3D map (`apps/game/src/overworld/`)
 - **Keep:** Solitary Hetman by fire; warm amber night (never cold blue default); squat heroic silhouette; authentic sash / cloak / shablya read; orange fire accent
 - **Ignore:** Photoreal pores; cartoon propaganda mascot kit; logos/text in the plate; third-party game names in prompts or UI copy
 - **Motion (DOM):** Still is source of truth — CSS only. ~80s drift toward campfire/Hetman (`transform-origin` ~50% 55%); embers rise from hearth hotspot (crimson/gold palette, not stock orange). Respect `prefers-reduced-motion` (no drift, no sparks).

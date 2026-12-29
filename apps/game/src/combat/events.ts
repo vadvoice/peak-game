@@ -24,11 +24,17 @@ export type CombatEvent =
       side?: SaberComboSide;
       role?: CombatRoleTag;
       hostileArchetype?: HostileArchetype;
+      /** Finisher swing: heavier whoosh. */
+      heavy?: boolean;
     }
   /** Main-hero sword strike started (soft foliage part). */
   | { kind: 'slashActive'; source: CombatSource; side?: SaberComboSide }
   /** Hard landing (camera trauma). */
   | { kind: 'land'; impactSpeed?: number }
+  /** Hero stamina hit 0 (breath sound, trauma). x/y/z is the head. */
+  | { kind: 'staminaExhausted'; x: number; y: number; z: number }
+  /** Hero stamina climbed back past the recover mark (second wind). x/y/z is the head. */
+  | { kind: 'staminaRecovered'; x: number; y: number; z: number }
   /** Alternating gait plant. */
   | { kind: 'footstep'; foot: 'L' | 'R'; speedRatio: number }
   /** Reverse pivot snap. */
@@ -155,6 +161,10 @@ export type CombatEvent =
     }
   | { kind: 'heal'; amount: number; x: number; y: number; z: number }
   | { kind: 'mainCharacterDown' }
+  /** Hero knocked down by a finisher blow. */
+  | { kind: 'mainCharacterKnockdown'; x: number; y: number; z: number }
+  /** Hero back on their feet after a knockdown. */
+  | { kind: 'mainCharacterGetUp' }
   | {
       kind: 'propBreak';
       source: CombatSource;
@@ -187,6 +197,8 @@ export type CombatEvent =
       y: number;
       z: number;
       count: 1 | 2;
+      /** Co-op seat for step pitch: 0 = local hero, allies use slotIndex + 1. */
+      seat?: number;
     };
 
 export type CombatEvents = {

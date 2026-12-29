@@ -1,11 +1,14 @@
 import { z } from 'zod';
+import { COOP_ACTIONS } from './coopActions';
 
 export const COOP_ROOM = 'coop';
-/** Bump when the join options, pose input or room state change shape. */
-export const COOP_PROTOCOL_VERSION = 1;
+/** Bump when the join options, pose input, room state or messages change shape. */
+export const COOP_PROTOCOL_VERSION = 7;
 
 export const JoinOptionsSchema = z.object({
   protocol: z.literal(COOP_PROTOCOL_VERSION),
+  /** Allies requested for the room (`?allies=N`); the server caps it at spawn. */
+  allies: z.number().int().min(0).max(9).optional(),
   // Letters, digits, space and a few marks: no control or bidi characters reach other clients.
   name: z
     .string()
@@ -16,6 +19,62 @@ export const JoinOptionsSchema = z.object({
 });
 
 export type JoinOptions = z.infer<typeof JoinOptionsSchema>;
+
+/** Clock message on the room channel: client sends a ping, server echoes with its own time. */
+export const COOP_CLOCK_MESSAGE = 'clock';
+export const ClockPingSchema = z.object({ t: z.number().finite() });
+export const ClockPongSchema = z.object({ t: z.number(), serverMs: z.number() });
+export type ClockPing = z.infer<typeof ClockPingSchema>;
+export type ClockPong = z.infer<typeof ClockPongSchema>;
+
+/** A client's hit on a shared breakable. The server decides the outcome and writes the break record. */
+export const COOP_BREAK_MESSAGE = 'breakable:hit';
+/** Largest single blow a client may claim (the revenge slam is 160). */
+export const BREAK_DAMAGE_MAX = 200;
+export const BreakableHitSchema = z.object({
+  id: z.string().min(1).max(64),
+  /** Blow direction in radians (travel, away from the hitter). */
+  hitDir: z.number().finite(),
+  damage: z.number().positive().max(BREAK_DAMAGE_MAX),
+  /** Client-unique id (`sessionId:counter`); the server seeds the break from it and rejects a repeat. */
+  eventId: z.string().min(1).max(64),
+});
+export type BreakableHit = z.infer<typeof BreakableHitSchema>;
+
+/** A client's melee hit on a hostile, dummy or other target. The server rewinds and decides; see apps/api combatAuthority. */
+export const COOP_HIT_MESSAGE = 'hero:hit';
+/** Largest single blow a client may claim. The server also caps it at the move's own damage. */
+/** Largest move hit (spiritSlam 160) times the revenge multiplier (1.6). Keep in step with game-config. */
+export const HIT_DAMAGE_MAX = 256;
+export const HitRequestSchema = z.object({
+  targetId: z.string().min(1).max(64),
+  /** Combo move id the blow came from (a COOP_ACTIONS name). The server reads its reach and arc. */
+  kind: z.enum(COOP_ACTIONS),
+  damage: z.number().positive().max(HIT_DAMAGE_MAX),
+  /** Server ms when the blow landed (the client's server-clock estimate). */
+  attackTick: z.number().finite(),
+  /** Client-unique id (`sessionId:counter`); the server rejects a repeat. */
+  eventId: z.string().min(1).max(64),
+});
+export type HitRequest = z.infer<typeof HitRequestSchema>;
+
+/** A hero's Spirit of Revenge phase on the wire: the index into this list; 0 = armed. Append only. */
+export const COOP_REVENGE_PHASES = ['armed', 'summoning', 'planting', 'unarmed', 'returning'] as const;
+export const REVENGE_UNARMED_ID = COOP_REVENGE_PHASES.indexOf('unarmed');
+export const RevengePhaseIdSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(COOP_REVENGE_PHASES.length - 1)
+  .catch(0);
+
+/** The slam's wind burst from the sender's hero: the server shoves every shovable target in radius. No payload. */
+export const COOP_BURST_MESSAGE = 'hero:burst';
+
+/** A teammate's revive hold on the room channel. The server finds the downed hero in reach and times the hold. */
+export const COOP_REVIVE_MESSAGE = 'hero:revive';
+export const ReviveHoldSchema = z.object({ holding: z.boolean() });
+export type ReviveHold = z.infer<typeof ReviveHoldSchema>;
 
 /** Replicated hero, as the client reads it. The binary schema lives in `apps/api`. */
 export type CoopPlayer = {
@@ -32,8 +91,74 @@ export type CoopPlayer = {
   ready: boolean;
   connected: boolean;
   name: string;
+  /** Current hero action id; 0 = none. */
+  action: number;
+  /** Server ms when `action` started. */
+  actionTick: number;
+  hp: number;
+  maxHp: number;
+  downed: boolean;
+  /** Spirit of Revenge phase index (COOP_REVENGE_PHASES); 0 = armed. */
+  revenge: number;
+};
+
+/** Break record for one breakable prop, owned by the server. */
+export type CoopBreakable = {
+  id: string;
+  hp: number;
+  /** intact | broken | fallen (kept as a string until the state set is fixed). */
+  state: string;
+  /** Fall direction, radians. */
+  fallDir: number;
+  /** uint32 seed for the client's cosmetic debris. */
+  seed: number;
+  /** Server ms when the state last changed. */
+  startTick: number;
+};
+
+/** Hostile states the server replicates. `stateStart` is server ms when the state began. */
+export const COOP_HOSTILE_STATES = ['idle', 'chase', 'windup', 'active', 'recover', 'dead'] as const;
+export type CoopHostileState = (typeof COOP_HOSTILE_STATES)[number];
+
+/** Replicated hostile, as the client reads it. Keyed by id in state; the binary schema lives in `apps/api`. */
+export type CoopHostile = {
+  /** Archetype id (`shieldGuard`, `twoHandBrute`, `lightRaider`). */
+  archetype: string;
+  x: number;
+  /** Capsule centre height above the ground (ground is y = 0). */
+  y: number;
+  z: number;
+  yaw: number;
+  state: string;
+  stateStart: number;
+  /** Last reaction to a blow (`stagger`, `chip`, `peace`, `chase`, `recover`, `none`, ...); a new `routeStart` means a new reaction. */
+  route: string;
+  routeStart: number;
+  hp: number;
+  maxHp: number;
+};
+
+/** Co-op ally, as the client reads it. Keyed by id (`ally:N`) in state. */
+export type CoopAlly = {
+  /** Owner's session id (the hero it follows). */
+  owner: string;
+  x: number;
+  /** Capsule centre height above ground. */
+  y: number;
+  z: number;
+  yaw: number;
+  /** follow | windup | active | recover | dead */
+  state: string;
+  stateStart: number;
+  /** Server ms of the last blow that landed (a new value means a flinch). */
+  hitStart: number;
+  hp: number;
+  maxHp: number;
 };
 
 export type CoopState = {
   players: Map<string, CoopPlayer>;
+  breakables: Map<string, CoopBreakable>;
+  hostiles: Map<string, CoopHostile>;
+  allies: Map<string, CoopAlly>;
 };

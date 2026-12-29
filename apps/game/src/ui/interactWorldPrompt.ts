@@ -2,8 +2,26 @@ import * as THREE from 'three';
 
 const EDGE_PAD = 0.08;
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const RING_R = 16;
-const RING_LEN = 2 * Math.PI * RING_R;
+/** Corner radius of the outline (px), matching the chip's rounded corners. */
+const CORNER = 6;
+/** Half the chip's border (px): the outline runs along the border's centre line. */
+const INSET = 1;
+/** Tooltip outline in a w x h box from the top centre, clockwise (SVG y is down, so the top edge going right is clockwise). */
+function outlineD(w: number, h: number): string {
+  const r = CORNER;
+  const x0 = INSET;
+  const y0 = INSET;
+  const x1 = w - INSET;
+  const y1 = h - INSET;
+  const cx = w / 2;
+  return [
+    `M ${cx} ${y0} H ${x1 - r}`,
+    `A ${r} ${r} 0 0 1 ${x1} ${y0 + r} V ${y1 - r}`,
+    `A ${r} ${r} 0 0 1 ${x1 - r} ${y1} H ${x0 + r}`,
+    `A ${r} ${r} 0 0 1 ${x0} ${y1 - r} V ${y0 + r}`,
+    `A ${r} ${r} 0 0 1 ${x0 + r} ${y0} H ${cx}`,
+  ].join(' ');
+}
 
 export type InteractWorldPrompt = {
   setAnchor: (x: number, y: number, z: number) => void;
@@ -11,10 +29,12 @@ export type InteractWorldPrompt = {
   /** Project anchor to screen; call after camera move each frame. */
   layout: (camera: THREE.Camera, canvas: HTMLCanvasElement) => void;
   pulse: () => void;
-  /** Replace the key text (default 'E'). */
-  setText: (text: string) => void;
-  /** Hold ring 0..1 around the key; null hides it. */
+  /** Hold action on or off. On: the empty outline shows before any press, so the hold is visible up front. */
+  setHold: (on: boolean) => void;
+  /** Hold progress 0..1: presses the key and fills the outline; null releases it (the outline stays only while a hold is on). */
   setProgress: (v: number | null) => void;
+  /** Hold finished: the outline dissolves outward and fades. */
+  complete: () => void;
 };
 
 export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPrompt {
@@ -28,27 +48,21 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   const key = document.createElement('span');
   key.className = 'interact-world-prompt-key';
   key.textContent = 'E';
-  // Circular hold ring around the key; it fills clockwise while E is held.
-  const ring = document.createElementNS(SVG_NS, 'svg');
-  ring.setAttribute('class', 'interact-world-prompt-ring');
-  ring.setAttribute('viewBox', '0 0 40 40');
-  ring.setAttribute('aria-hidden', 'true');
-  ring.setAttribute('hidden', '');
-  const track = document.createElementNS(SVG_NS, 'circle');
-  track.setAttribute('cx', '20');
-  track.setAttribute('cy', '20');
-  track.setAttribute('r', String(RING_R));
-  track.setAttribute('class', 'interact-world-prompt-ring-track');
-  const arc = document.createElementNS(SVG_NS, 'circle');
-  arc.setAttribute('cx', '20');
-  arc.setAttribute('cy', '20');
-  arc.setAttribute('r', String(RING_R));
-  arc.setAttribute('class', 'interact-world-prompt-ring-fill');
-  arc.setAttribute('stroke-dasharray', String(RING_LEN));
-  arc.setAttribute('stroke-dashoffset', String(RING_LEN));
-  ring.append(track, arc);
-  key.append(ring);
-  root.append(key);
+  // Hold outline traced around the tooltip box; it fills clockwise from the top centre while E is held.
+  const bar = document.createElementNS(SVG_NS, 'svg');
+  bar.setAttribute('class', 'interact-world-prompt-bar');
+  bar.setAttribute('aria-hidden', 'true');
+  bar.setAttribute('hidden', '');
+  const track = document.createElementNS(SVG_NS, 'path');
+  track.setAttribute('pathLength', '100');
+  track.setAttribute('class', 'interact-world-prompt-bar-track');
+  const fill = document.createElementNS(SVG_NS, 'path');
+  fill.setAttribute('pathLength', '100');
+  fill.setAttribute('class', 'interact-world-prompt-bar-fill');
+  fill.setAttribute('stroke-dasharray', '100');
+  fill.setAttribute('stroke-dashoffset', '100');
+  bar.append(track, fill);
+  root.append(key, bar);
   parent.appendChild(root);
 
   const world = new THREE.Vector3();
@@ -70,6 +84,19 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   };
   window.addEventListener('resize', invalidateRect, { passive: true });
   window.addEventListener('scroll', invalidateRect, { passive: true });
+
+  // Outline box = the chip's border box. Observed, so a later size change (font load, text) never leaves it stale.
+  const sizeBar = (): void => {
+    const w = root.offsetWidth;
+    const h = root.offsetHeight;
+    bar.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    bar.setAttribute('width', String(w));
+    bar.setAttribute('height', String(h));
+    const d = outlineD(w, h);
+    track.setAttribute('d', d);
+    fill.setAttribute('d', d);
+  };
+  new ResizeObserver(sizeBar).observe(root);
 
   const setAnchor = (x: number, y: number, z: number): void => {
     world.set(x, y, z);
@@ -133,18 +160,61 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
     root.classList.add('is-pulse');
   };
 
-  const setText = (text: string): void => {
-    if (key.firstChild!.textContent !== text) key.firstChild!.textContent = text;
+  let holdOn = false;
+  let progress: number | null = null;
+  let dissolving = false;
+  // The outline shows while a hold is on (the empty track is the affordance), while E is pressed, or while it dissolves.
+  const syncBar = (): void => {
+    const on = holdOn || progress !== null || dissolving;
+    if (on) bar.removeAttribute('hidden');
+    else bar.setAttribute('hidden', '');
+    // The outline replaces the chip's amber border while it shows, so the track and fill read against it.
+    root.classList.toggle('has-outline', on);
+  };
+  const setFill = (v: number): void => {
+    fill.setAttribute('stroke-dashoffset', String(100 * (1 - v)));
+  };
+  const onDissolved = (): void => {
+    dissolving = false;
+    bar.classList.remove('is-dissolve');
+    setFill(0);
+    syncBar();
   };
 
-  let progress: number | null = null;
+  const setHold = (on: boolean): void => {
+    if (on === holdOn) return;
+    holdOn = on;
+    syncBar();
+  };
+
   const setProgress = (v: number | null): void => {
     if (v === progress) return;
     progress = v;
-    if (v === null) ring.setAttribute('hidden', '');
-    else ring.removeAttribute('hidden');
-    if (v !== null) arc.setAttribute('stroke-dashoffset', String(RING_LEN * (1 - v)));
+    root.classList.toggle('is-held', v !== null);
+    // A new press or a release cancels a dissolve still running.
+    dissolving = false;
+    bar.classList.remove('is-dissolve');
+    bar.removeEventListener('animationend', onDissolved);
+    setFill(v ?? 0);
+    syncBar();
   };
 
-  return { setAnchor, clearAnchor, layout, pulse, setText, setProgress };
+  const complete = (): void => {
+    progress = null;
+    root.classList.remove('is-held');
+    // Off screen nothing animates, so go straight to the idle state rather than leave a stale outline.
+    if (root.hidden) {
+      setFill(0);
+      syncBar();
+      return;
+    }
+    dissolving = true;
+    setFill(1);
+    bar.removeAttribute('hidden');
+    void bar.getBoundingClientRect(); // restart the CSS animation on a repeat hold
+    bar.classList.add('is-dissolve');
+    bar.addEventListener('animationend', onDissolved, { once: true });
+  };
+
+  return { setAnchor, clearAnchor, layout, pulse, setHold, setProgress, complete };
 }

@@ -90,6 +90,26 @@ export type PlayerTactileConfig = {
   /** Run clip timeScale clamp (anti-slide). */
   runTimeScaleMin: number;
   runTimeScaleMax: number;
+  /** Sprint torso and head lean back baked into the sprint clip (rad). Overshoot scale too. */
+  sprintLeanRad: number;
+  /** Sprint arm swing multiplier on the run clip's arm motion. */
+  sprintArmSwingMul: number;
+  /** Sprint arms spread outward, baked into the sprint clip (rad). */
+  sprintArmSpreadRad: number;
+  /** Sprint leg stride multiplier on the run clip. */
+  sprintLegStrideMul: number;
+  /** Sprint clip playback rate upper clamp. */
+  sprintTimeScaleMax: number;
+  /** Sprint follow-through spring frequency (Hz) and damping ratio. */
+  sprintLagHz: number;
+  sprintLagDamp: number;
+  /** Sprint arm overshoot scale from the follow-through spring (rad). */
+  sprintArmLagRad: number;
+  /** Exhausted pose: chest and head pitch forward (rad), spring rate (Hz) and damping zeta. */
+  staminaExhaustLeanRad: number;
+  staminaExhaustHeadRad: number;
+  staminaExhaustHz: number;
+  staminaExhaustDamp: number;
 };
 
 /** Alias used by the stylized locomotion runtime. */
@@ -101,8 +121,21 @@ export type WeaponSocketTune = {
 };
 
 export type PlayerConfig = {
+  /** Invisible awareness ring radius (m). */
+  awarenessRingM: number;
   walkSpeed: number;
   sprintSpeed: number;
+  voidY: number;
+  staminaMax: number;
+  staminaDrainPerSec: number;
+  staminaRegenPerSec: number;
+  staminaRegenDelaySec: number;
+  staminaRecoverAt: number;
+  staminaBreathM: number;
+  staminaBreathHz: number;
+  staminaExhaustTrauma: number;
+  staminaRecoverTrauma: number;
+  staminaRecoverDustPower: number;
   jumpVelocity: number;
   yawLerp: number;
   capsuleHalfHeight: number;
@@ -136,8 +169,8 @@ export type CameraConfig = {
   dashLookLeadM: number;
   /** How fast dash camera lead decays after burst (ms). */
   dashLeadDecayMs: number;
-  /** Framing while the berserk giant is up (metres). */
-  berserk: { distance: number; height: number; lookAtHeight: number };
+  /** Framing while the revenge giant is up (metres). */
+  revenge: { distance: number; height: number; lookAtHeight: number };
 };
 
 export type PhysicsConfig = {
@@ -304,6 +337,11 @@ export type CombatConfig = {
   allyPlantMs: number;
   /** Speed at/below which an in-range ally plants for `playFull` (m/s). */
   allyPlantSpeed: number;
+  /** Planted ally swing blend-in / blend-out (s). */
+  allyStrikeFadeIn: number;
+  allyStrikeFadeOut: number;
+  /** Ally hit reaction blend-in (s). */
+  allyHitFadeIn: number;
   archerSteps: readonly RangedCycleStep[];
   mageSteps: readonly RangedCycleStep[];
   squadRoles: Record<SquadRole, SquadRoleCombat>;
@@ -326,6 +364,16 @@ export type CombatConfig = {
   mainCharacterIFramesMs: number;
   /** MainCharacter knockback start speed when hit (m/s, decays). */
   mainCharacterKnockback: number;
+  /** Knockdown: hop speed (m/s), slide multiplier on the blow's knockback, lie time after touchdown (s), get-up clip speed. */
+  heroKnockdown: {
+    launchVy: number;
+    slideMul: number;
+    fallGravityMul: number;
+    fallTimeScale: number;
+    lieSec: number;
+    getUpTimeScale: number;
+    maxFallSec: number;
+  };
 };
 
 export type DummyConfig = {
@@ -345,8 +393,12 @@ export type EnemyAttackClipConfig = {
 export type HostileAttackClipKey =
   | 'chop'
   | 'sliceH'
+  | 'sliceD'
+  | 'stab1h'
   | 'stab2h'
+  | 'slice2h'
   | 'chop2h'
+  | 'kick'
   | 'dualSlice'
   | 'dualChop'
   | 'dualStab';
@@ -362,6 +414,8 @@ export type HostileMeleeStep = {
   stepDistanceM: number;
   /** Multiplier on the archetype hit damage. String scales should sum near 1. */
   damageScale: number;
+  /** Finisher: a hit knocks the hero down. */
+  knockdown?: boolean;
   /** Clip time where windup ends (s), played from t=0. */
   clipStrikeAt: number;
   /** Clip time when plant/settle has read (s). */
@@ -383,12 +437,18 @@ export type EnemyConfig = {
   plantMs: number;
   /** Crossfade between string beats (s). */
   chainFadeSec: number;
-  /** Guard notices a party member inside this radius. */
-  aggroRadius: number;
-  /** A guard that aggros or is hit wakes neighbours inside this radius. */
-  alertRadius: number;
+  /** Invisible awareness ring radius; contact = this + the hero's ring (PlayerConfig.awarenessRingM). */
+  awarenessRingM: number;
+  /** World tooltip above a hostile: `headM` above the capsule top, at most `maxShown` at once. */
+  threatTip: { headM: number; maxShown: number };
   /** Max distance from home before giving up the chase. */
   leashRadius: number;
+  /** Once engaged (contact or a hit), a hostile keeps pursuing for lostSec after the hero leaves contact, out to contact + extraRadiusM. The leash widens by extraRadiusM while engaged. */
+  pursuit: { extraRadiusM: number; lostSec: number };
+  /** After a string, an attacker steps off for this long so the next waiting member takes the attack. */
+  stringRestSec: number;
+  /** A loud blast pulls peaceful hostiles inside radiusM toward it for up to sec, at speedMps. */
+  noiseLure: { radiusM: number; sec: number; speedMps: number };
   attackRange: number;
   attackConeDot: number;
   attackDamage: number;
@@ -403,8 +463,17 @@ export type EnemyConfig = {
   /** Attack tokens: simultaneous attackers allowed on the MainCharacter. */
   maxAttackersOnMainCharacter: number;
   maxAttackersOnAlly: number;
+  /** Extra attack tokens on a knocked-down hero (the pack piles on). */
+  knockdownAttackerBonus: number;
+  /** Strike reach multiplier on a knocked-down hero (open opportunity). */
+  knockdownReachMult: number;
+  /** Strike reach multiplier while the hero is in a combat move's recovery. */
+  openReachMult: number;
   /** Distance enemies without a token keep from their target. */
   ringRadius: number;
+  /** A hostile below this share of its max HP, without a token, hangs back at ringRadius × hurtRingMult. */
+  hurtHpFrac: number;
+  hurtRingMult: number;
   /** Distance multiplier for the MainCharacter when picking a target (< 1 = preferred). */
   mainCharacterTargetBias: number;
   /** Pushback speed an ally receives when struck (m/s, decays). */
@@ -457,6 +526,20 @@ export type DestructiblesConfig = {
   breakSquashY: number;
   /** XZ scale factor during break squash. */
   breakSquashXz: number;
+  /** Peak scale drop along the blow axis on a non-fatal hit (fraction of rest). */
+  hitSquashShare: number;
+  /** Perpendicular bulge as a share of the blow-axis squash. */
+  hitBulgeShare: number;
+  /** Spring angular frequency (rad/s) that settles a hit squash back to rest. */
+  hitSettleOmega: number;
+  /** Hit wobble fade time (s). */
+  hitWobbleSec: number;
+  /** Hit wobble peak tilt (rad). */
+  hitWobbleAmp: number;
+  /** Max lerp of prop colour toward `damageTintColor` as hp reaches 0. */
+  damageTintMix: number;
+  /** Dirty, darkened tone the damage stage pulls the prop colour toward (hex). */
+  damageTintColor: number;
 };
 
 /**
@@ -548,7 +631,24 @@ export type DestructionPilotConfig = {
   /** Shared break queue (cap = collapseReleasesPerFrame). */
   chaos: { farM: number; maxDelaySec: number };
   /** Explosive barrel; `fuseSec` delays the damage so chains ripple. */
-  keg: { radiusM: number; damage: number; impulse: number; fuseSec: number };
+  keg: {
+    radiusM: number;
+    damage: number;
+    impulse: number;
+    fuseSec: number;
+    /** Lit fuse before the keg goes off (s). */
+    burnSec: number;
+    /** Hold E this long beside an intact keg to light it (s). */
+    lightHoldSec: number;
+    igniteReachM: number;
+    /** Blast damage, hitstun and launch for hero and hostiles, at the centre. */
+    personDamage: number;
+    personHitstunSec: number;
+    personKnockback: number;
+    personLaunchVy: number;
+  };
+  /** Modelled lab cannon: hits to wreck. */
+  cannonHp: number;
   furniture: { hp: number; planks: number; /** Max slide (m) of a solid piece on a full-strength push. */ shoveSlideM: number };
   /** Non-breaking hits: peak lean (rad), spring speed (rad/s), damping ratio 0–1, barrel shove (m). */
   rock: {
@@ -566,10 +666,8 @@ export type CannonConfig = {
   loadSec: number;
   /** Hero must be this close (m) to pick up, load, push or aim. */
   reachM: number;
-  /** Hit points of each gun post wall or rock (stone elements). The carriage and loaded cannonballs are not breakable. */
+  /** Hit points of each gun post piece (wall or stone). The carriage and loaded cannonballs are not breakable. */
   postWallHp: number;
-  /** Hit points of each gun post prop: keg, bucket, rammer, ball stack. */
-  postPropHp: number;
   /** Hero speed multiplier while carrying a ball in both hands. */
   carrySpeedMul: number;
   /** Cannon slide speed while pushing (W) along the barrel (m/s). */
@@ -802,7 +900,7 @@ export type HostileDutyConfig = {
   postSpeed: number;
   /** Patrol / pace / skirmish leg speed (m/s). */
   patrolSpeed: number;
-  /** Face threat before chase after alert or neighbour wake. */
+  /** Face threat before chase after alert. */
   alertLingerSec: number;
   posts: readonly HostileDutyPoi[];
   /** Clockwise perimeter patrol ids; used when a spawn sets `followPatrolRoute`. */
@@ -817,6 +915,8 @@ export type HostileArchetypeConfig = {
   shield: boolean;
   /** Right-hand weapon loadout. */
   weaponKind: 'sword1h' | 'axe2h';
+  /** Preferred bearing from the target's facing when flanking without a token (deg; sign = side). */
+  flankBearingDeg: number;
   attackClip: HostileAttackClipKey;
   /** Ordered melee string. Runtime uses this instead of the single attackClip. */
   meleeSteps: readonly HostileMeleeStep[];
@@ -841,6 +941,10 @@ export type HostileSpawn = Vec2XZ & {
   homePostId?: string;
   /** Walk `enemy.duty.patrolRoute` in order instead of picking a random patrol POI. */
   followPatrolRoute?: boolean;
+  /** Duty POIs this guard uses; defaults to `enemy.duty.posts`. The lab's town sets its own. */
+  posts?: readonly HostileDutyPoi[];
+  /** Route order for `followPatrolRoute`; defaults to `enemy.duty.patrolRoute`. */
+  patrolRoute?: readonly string[];
 };
 
 /** Stage 2c gate skirmish layout (one objective on the hub→fort strip). */
@@ -1131,10 +1235,8 @@ export type VisualRangedConfig = {
 
 /** Hostile and ally feedback (apps/game feel/hordeFx.ts). Visual only: no combat rule reads these. */
 export type VisualHordeConfig = {
-  /** Shared cap on live horde puffs, blood flecks and alert markers. */
+  /** Shared cap on live horde puffs and blood flecks. */
   maxLiveFx: number;
-  /** Alert markers are skipped once live effects pass this share of the cap. */
-  alertShareOfCap: number;
   /** Blood flecks are skipped once live effects pass this share of the cap. */
   fleckShareOfCap: number;
   /** Dust puffs in the death ring around the feet. */
@@ -1147,10 +1249,6 @@ export type VisualHordeConfig = {
   fleckLifeSec: number;
   /** Soft dust puffs when an ally goes down. */
   allyDownPuffs: number;
-  /** Exclamation marker above a hostile that notices the party. */
-  alertSizeM: number;
-  alertHeightM: number;
-  alertLifeSec: number;
   /** Red ground streak in front of a lunging hostile. */
   chargeStreakMax: number;
   chargeStreakLenM: number;
@@ -1166,8 +1264,8 @@ export type VisualHordeConfig = {
   strikeArcColor: number;
 };
 
-/** Berserk presentation (apps/game feel/berserk*.ts). Visual only: no berserk rule reads these. */
-export type VisualBerserkConfig = {
+/** Revenge presentation (apps/game feel/revenge*.ts). Visual only: no revenge rule reads these. */
+export type VisualRevengeConfig = {
   /** Camera framing weight ease rate (1/s). */
   cameraEaseHz: number;
   /** Summon ritual: light column over the sigil (height m, radius m, peak opacity). Rises over the charge. */
@@ -1191,7 +1289,7 @@ export type VisualBerserkConfig = {
   smearSec: number;
   smearLiftM: number;
   smearPool: number;
-  /** Wind burst at the slam (feel/berserkWind.ts): charge radius (m), burst life (s), shell peak opacity, ribbon and spark counts, bloom pulse. */
+  /** Wind burst at the slam (feel/revengeWind.ts): charge radius (m), burst life (s), shell peak opacity, ribbon and spark counts, bloom pulse. */
   windChargeRadiusM: number;
   windBurstSec: number;
   windShellOpacity: number;
@@ -1330,6 +1428,8 @@ export type PartyConfig = {
   locoWalkSpeed: number;
   /** Shared Rig_Medium loco: at/above this → run (m/s). */
   locoRunSpeed: number;
+  /** Main hero only: at/above this → sprint clip (m/s). */
+  locoSprintSpeed: number;
   /** Shared loco gait crossfade duration (s). */
   locoFadeSec: number;
   /** Authored walk / walk-back ground pace for mixer timeScale (m/s). */
@@ -1476,6 +1576,9 @@ export type VisualSquadConfig = {
   chevronFadeSec: number;
   /** Order toast pulse on each show (ms). */
   toastPulseMs: number;
+  /** Order marker pop-in duration (s) and starting scale multiplier. */
+  popSec: number;
+  popScale: number;
 };
 
 export type OrdersConfig = {
@@ -1727,6 +1830,14 @@ export type FortConfig = {
 };
 
 /** Stage 3 hire hub on the elongated strip (P4). */
+export type SeatConfig = {
+  holdSec: number;
+  reachM: number;
+  blendSec: number;
+  chair: { forwardM: number; liftM: number };
+  stool: { forwardM: number; liftM: number };
+};
+
 export type HubConfig = {
   well: { x: number; z: number };
   houses: readonly HubHousePlacement[];
@@ -1971,6 +2082,21 @@ export type NetConfig = {
   boundM: number;
   snapM: number;
   spawnOffsets: { x: number; z: number }[];
+  /** Clock ping samples kept for the offset estimate (sim/clock). */
+  clockSamples: number;
+  /** Client clock ping interval. */
+  clockPingMs: number;
+  /** Server range for a client's hit on a shared breakable (metres). */
+  breakReachM: number;
+  /** Server pose history window for rewinding hits (ms). */
+  poseHistoryMs: number;
+  /** Largest lead of a hit's attack tick over the server clock (ms). */
+  hitClockSlackMs: number;
+  /** Reach slack on a server-checked melee hit (metres). */
+  hitSlackM: number;
+  reviveHoldSec: number;
+  reviveReachM: number;
+  reviveHpFrac: number;
 };
 
 export type HelpConfig = {
@@ -1989,7 +2115,7 @@ export type VisualSupportConfig = {
     bannerLifeSec: number;
     auraRadiusM: number;
   };
-  interactTooltip: { pickupM: number; chestM: number; villagerGapM: number };
+  interactTooltip: { pickupM: number; chestM: number; villagerGapM: number; cannonM: number; seatM: number };
   beacon: {
     beamHeightM: number;
     beamRadiusM: number;
@@ -2041,12 +2167,13 @@ export type GameConfig = {
   visualMove: VisualMoveConfig;
   visualRanged: VisualRangedConfig;
   visualHorde: VisualHordeConfig;
-  visualBerserk: VisualBerserkConfig;
+  visualRevenge: VisualRevengeConfig;
   party: PartyConfig;
   orders: OrdersConfig;
   visualSquad: VisualSquadConfig;
   spawn: SpawnConfig;
   hub: HubConfig;
+  seat: SeatConfig;
   fort: FortConfig;
   camp: CampConfig;
   groundPaint: GroundPaintConfig;
