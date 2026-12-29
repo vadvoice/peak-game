@@ -10,6 +10,7 @@ import { createMap } from './map';
 import { playAnswerChime, playFrontClash, playMapStep, playSignalLaunch, playSignalOpen, preloadMapSfx, frontClashDelay, FRONT_CLASH_RANGE_M } from './mapSfx';
 import { resumeAudio } from '../audio/context';
 import { preloadMusic, setMusic } from '../audio/music';
+import { updateSignalCall } from './signalCall';
 import { createRipples } from './ripples';
 import { createDarkMatter, createMotes, createStarfield } from './sky';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
@@ -353,9 +354,21 @@ function updateCamera(): void {
   camera.lookAt(target);
 }
 
+/** Metres to the nearest signal that is not yet answered, or null. Drives the whale call. */
+function nearestUnansweredDistance(): number | null {
+  let best: number | null = null;
+  for (const b of beacons.handles) {
+    if (liberated.has(b.signal.id)) continue;
+    const d = Math.hypot(b.position.x - heroPos.x, b.position.z - heroPos.z);
+    if (best === null || d < best) best = d;
+  }
+  return best;
+}
+
 /** Tooltip chip over the nearest signal; hidden while the dialog is open or a dive runs. */
 function updatePrompt(): void {
   nearest = nearestSignal();
+  updateSignalCall(leaving ? null : nearestUnansweredDistance());
   if (nearest && !dialogId && !leaving) prompt.setAnchor(nearest.at.x, 2.4, nearest.at.z);
   else prompt.clearAnchor();
 }

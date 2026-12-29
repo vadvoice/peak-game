@@ -123,6 +123,9 @@ export const MAP_SFX = {
 /** Hero heartbeat bed while HP is low (below lowHpFrac of max, alive). Fades in and out over fadeSec. */
 export const HEARTBEAT = { lowHpFrac: 0.3, gain: 0.8, fadeSec: 0.8 } as const;
 
+/** Landing signal call (humpback song loop): gain falls from full at the signal to silent at hearM (m from the hero). */
+export const SIGNAL_CALL = { gain: 0.5, hearM: 12, fadeSec: 1.5 } as const;
+
 /** Take-off cue on a jump; the double jump has its own, lighter clip. */
 export const JUMP_SFX = { gain: 0.3, doubleGain: 0.26 } as const;
 

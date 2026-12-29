@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Signal whale call (2026-12-29):** on the landing map a humpback song loops, louder as the hero nears an unanswered signal (`signal_whale_loop_01`, `overworld/signalCall.ts`, `SIGNAL_CALL`). Host listen pending.
 - **Wheel pick reveal (2026-12-29):** the chosen slice on the skill wheel layers a generated sub drop under its pick chime (`ui_reveal_sub_01`, `pickClipGain`). Host listen pending.
 - **Landing hero steps (2026-12-29):** the landing map steps use three generated soft carpet footsteps (`sfx_foot_carpet_01–03`) in place of the dirt walk. Host listen pending.
 - **Landing score (2026-12-29):** the overworld landing plays a generated orchestral trailer buildup loop (`mus_landing_a`) from the first key press (`setMusic('landing')`). Host listen pending.

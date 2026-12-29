@@ -1961,6 +1961,20 @@
     "notes": "Landing hero step (overworld mapSfx FOOT pool). Take 3 of 3, 2 s raw trimmed to 0.6 s with a 0.14 s fade, mp3 128k. Peak left at its trimmed level (steps vary); the landing gain is MAP_SFX.stepGain. Generated 2026-12-29. Host listen pending."
   },
   {
+    "id": "shipped-sfx-signal_whale_loop_01",
+    "path": "apps/game/public/audio/sfx/signal_whale_loop_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: humpback whale song, long moaning glissandi with deep underwater resonance, vast submerged space",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Landing signal call: looped on the ambience layer while the hero is within SIGNAL_CALL.hearM of an unanswered signal (overworld signalCall.ts). One 40 s take cut to a 37 s circular loop (3 s crossfade), -3 dBFS peak, 160k mp3. Generated 2026-12-29. Host listen pending."
+  },
+  {
     "id": "shipped-sfx-ui_reveal_sub_01",
     "path": "apps/game/public/audio/sfx/ui_reveal_sub_01.mp3",
     "role": "sfx",
