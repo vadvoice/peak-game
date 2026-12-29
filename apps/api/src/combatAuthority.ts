@@ -71,6 +71,8 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
   const holding = new Set<string>();
   const progress = new Map<string, { targetId: string; sinceMs: number }>();
   const lastBurst = new Map<string, number>();
+  // attacker -> the swing it is in and the targets that swing has already hit (one blow per target per swing).
+  const swings = new Map<string, { id: number; targets: Set<string> }>();
 
   /** The newest pose at or before `tick`; the oldest kept one when `tick` predates the window. */
   const poseAt = (id: string, tick: number): Pose | null => {
@@ -113,6 +115,7 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       holding.delete(id);
       progress.delete(id);
       lastBurst.delete(id);
+      swings.delete(id);
     },
 
     registerTarget(id, target) {
@@ -172,6 +175,15 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       const dz = b.z - a.z;
       const dist = Math.hypot(dx, dz);
       if (dist > POINT_BLANK_M && (dx * fx + dz * fz) / dist < hit.arcDot) return fail('out of arc');
+
+      // One blow per target per swing. Checked last, so a refused blow does not use up the swing.
+      let swing = swings.get(attackerId);
+      if (!swing || swing.id !== msg.swingId) {
+        if (swing && msg.swingId < swing.id) return fail('stale swing');
+        swings.set(attackerId, (swing = { id: msg.swingId, targets: new Set() }));
+      }
+      if (swing.targets.has(msg.targetId)) return fail('swing already hit target');
+      swing.targets.add(msg.targetId);
 
       if (target.takeHit) target.takeHit(msg.damage, dist > 1e-3 ? dx / dist : fx, dist > 1e-3 ? dz / dist : fz, attackerId);
       else target.hp -= msg.damage;

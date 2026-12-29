@@ -23,6 +23,9 @@ export function createCoopHits(session: HitSession, moveNow: () => CoopActionNam
         get(target, key) {
           if (key !== 'takeHit') return Reflect.get(target, key);
           return (hit: MeleeHit): HitResult => {
+            // Only the hero's own swing is a hero blow. Ally and other blows on this target stay local:
+            // the server's allies strike hostiles themselves, so forwarding them would count twice.
+            if (hit.swing === undefined) return real.takeHit(hit);
             const kind = moveNow();
             // No move, no request: nothing is claimed, so nothing lands.
             if (!real.alive || !(hit.damage > 0) || !kind) return NO_HIT;
@@ -33,6 +36,7 @@ export function createCoopHits(session: HitSession, moveNow: () => CoopActionNam
               damage: Math.min(hit.damage, HIT_DAMAGE_MAX),
               attackTick: session.serverNow(),
               eventId: `${session.sessionId}:${counter}`,
+              swingId: hit.swing,
             });
             return real.takeHit({ ...hit, damage: WOBBLE_DAMAGE });
           };
