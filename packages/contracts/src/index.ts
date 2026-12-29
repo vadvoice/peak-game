@@ -39,8 +39,10 @@ export {
   HIT_DAMAGE_MAX,
   HitRequestSchema,
   JoinOptionsSchema,
+  COOP_SCENARIO_IDS,
   ReviveHoldSchema,
 } from './room';
+export type { CoopScenarioId } from './room';
 export type {
   BreakableHit,
   ClockPing,

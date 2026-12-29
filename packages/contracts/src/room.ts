@@ -5,10 +5,16 @@ export const COOP_ROOM = 'coop';
 /** Bump when the join options, pose input, room state or messages change shape. */
 export const COOP_PROTOCOL_VERSION = 9;
 
+/** Co-op scenarios a room can run (layout, nav, tuning). The server falls back to the first when a client omits it. */
+export const COOP_SCENARIO_IDS = ['lab-destruction'] as const;
+export type CoopScenarioId = (typeof COOP_SCENARIO_IDS)[number];
+
 export const JoinOptionsSchema = z.object({
   protocol: z.literal(COOP_PROTOCOL_VERSION),
   /** Allies requested for the room (`?allies=N`); the server caps it at spawn. */
   allies: z.number().int().min(0).max(9).optional(),
+  /** Scenario for a new room; the first joiner's choice holds. Omitted means `lab-destruction`. */
+  scenario: z.enum(COOP_SCENARIO_IDS).optional(),
   // Letters, digits, space and a few marks: no control or bidi characters reach other clients.
   name: z
     .string()
