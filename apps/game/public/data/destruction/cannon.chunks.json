@@ -1,0 +1,105 @@
+{
+  "id": "cannon",
+  "intactAsset": "/models/destruction/cannon/cannon.gltf",
+  "chunksAsset": "/models/destruction/cannon/cannon_chunks.glb",
+  "chunks": [
+    {
+      "id": "cannon_barrel",
+      "node": "cannon_barrel",
+      "halfExtents": [
+        0.6,
+        0.2,
+        0.9325
+      ],
+      "localPosition": [
+        0.0,
+        0.9,
+        0.5925
+      ]
+    },
+    {
+      "id": "cannon_carriage",
+      "node": "cannon_carriage",
+      "halfExtents": [
+        0.6,
+        0.2875,
+        0.825
+      ],
+      "localPosition": [
+        0.0,
+        0.6125,
+        -0.025
+      ]
+    },
+    {
+      "id": "cannon_cheek_l",
+      "node": "cannon_cheek_l",
+      "halfExtents": [
+        0.03,
+        0.24,
+        0.75
+      ],
+      "localPosition": [
+        -0.48,
+        0.69,
+        0.0
+      ]
+    },
+    {
+      "id": "cannon_cheek_r",
+      "node": "cannon_cheek_r",
+      "halfExtents": [
+        0.03,
+        0.24,
+        0.75
+      ],
+      "localPosition": [
+        0.48,
+        0.69,
+        0.0
+      ]
+    },
+    {
+      "id": "cannon_wheel_l",
+      "node": "cannon_wheel_l",
+      "halfExtents": [
+        0.13,
+        0.45,
+        0.44316
+      ],
+      "localPosition": [
+        -0.55,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "cannon_wheel_r",
+      "node": "cannon_wheel_r",
+      "halfExtents": [
+        0.13,
+        0.45,
+        0.44316
+      ],
+      "localPosition": [
+        0.55,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "cannon_trail",
+      "node": "cannon_trail",
+      "halfExtents": [
+        0.21799,
+        0.07,
+        0.825
+      ],
+      "localPosition": [
+        0.15799,
+        0.46,
+        -1.625
+      ]
+    }
+  ]
+}

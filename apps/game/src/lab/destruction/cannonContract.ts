@@ -42,21 +42,15 @@ export type CannonVisualState = {
   loaded: boolean;
 };
 
-/** Parts of a cannon model that the animation and FX code need to reach. */
+/** Parts of the modelled cannon (cannon.gltf) that the animation and FX code need to reach. */
 export type CannonModelParts = {
-  root: import('three').Group;
-  /** Trunnion pivot: rotate x for elevation. */
-  pivot: import('three').Group;
-  /** Barrel mesh (child of pivot). */
+  root: import('three').Object3D;
+  /** Trunnion empty (cannon_pivot), at the barrel's origin. */
+  pivot: import('three').Object3D;
+  /** Barrel node (cannon_barrel): origin at the trunnion, rotate x for elevation. */
   barrel: import('three').Object3D;
-  /** Wheel meshes (children of root), spun by wheelRollM. */
+  /** Muzzle empty (cannon_muzzle), child of the barrel at its tip. */
+  muzzle: import('three').Object3D;
+  /** Wheel nodes (cannon_wheel_l / _r), children of root, spun by wheelRollM. */
   wheels: import('three').Object3D[];
-  /** Wedge under the breech that slides with elevation. */
-  wedge: import('three').Object3D;
-  /** Handspike that levers the trail when traversing. */
-  handspike: import('three').Object3D;
-  /** Loaded ball, shown inside the bore when `loaded`. */
-  loadedBall: import('three').Mesh;
-  /** Local point at the muzzle, in pivot space. */
-  muzzleLocal: import('three').Vector3;
 };

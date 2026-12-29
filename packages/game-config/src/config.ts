@@ -1006,6 +1006,8 @@ export const CONFIG = {
       personKnockback: 7,
       personLaunchVy: 5,
     },
+    /** Modelled lab cannon: hits to wreck. Twice the barrel's 84: a solid iron and wood mass, six saber hits (28 each). */
+    cannonHp: 168,
     /** Solid house furniture: hits to break, wood planks spawned on the break. */
     furniture: { hp: 60, planks: 6, shoveSlideM: 0.5 },
     rock: {
@@ -1022,7 +1024,6 @@ export const CONFIG = {
     loadSec: 1.2,
     reachM: 3.0,
     postWallHp: 240,
-    postPropHp: 60,
     /** Hero speed multiplier while carrying a ball in both hands. */
     carrySpeedMul: 0.35,
     /** Cannon slide speed while pushing (W) along the barrel (m/s). */

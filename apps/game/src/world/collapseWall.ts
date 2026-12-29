@@ -194,7 +194,7 @@ function addOpening(
   piece.add(box);
 }
 
-function collectDistinctFlashMaterials(
+export function collectDistinctFlashMaterials(
   root: THREE.Object3D,
 ): THREE.MeshStandardMaterial[] {
   const map = new Map<THREE.Material, THREE.MeshStandardMaterial>();

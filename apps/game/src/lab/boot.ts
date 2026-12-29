@@ -69,7 +69,7 @@ import { primeHostiles, respawnHostiles } from './hostiles';
 import { unitsParam, type LabSceneConfig } from './config';
 import { createCannonRig } from './destruction/cannon';
 import { loadGunPostAssets } from './destruction/gunPost';
-import { loadCannonTextures } from './destruction/cannonModel';
+import { loadCannonAssets, loadCannonTextures } from './destruction/cannonModel';
 import { createCannonFx } from './destruction/cannonFx';
 import { placePilotProps } from './destruction/placePilotProps';
 import { placeLabTown } from './placeLabTown';
@@ -235,6 +235,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   };
 
   await loadCannonTextures();
+  const cannonAssets = await loadCannonAssets();
   const cannons = createCannonRig(
     scene,
     physics,
@@ -248,6 +249,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       if (ev.kind === 'loaded' || ev.kind === 'fuseLit') cannonPrompt.complete();
     },
     await loadGunPostAssets(),
+    cannonAssets,
+    debris,
   );
   const cannonPrompt = createInteractWorldPrompt(app);
   const threatTips = createThreatTooltips(app);
@@ -420,6 +423,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       return { hero: { x: h.x, z: h.z }, ...cannons.debugState() };
     };
     (window as unknown as { __labCannonHit?: unknown }).__labCannonHit = cannons.hitPart;
+    (window as unknown as { __labCannonBodyHit?: unknown }).__labCannonBodyHit = cannons.hitBody;
     // Pack probe for scripts/check-pack-lab.mjs: hero and foe state, a heal, and a place.
     (window as unknown as { __labPack?: unknown }).__labPack = {
       hero: () => {

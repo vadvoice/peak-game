@@ -633,6 +633,8 @@ export type DestructionPilotConfig = {
     personKnockback: number;
     personLaunchVy: number;
   };
+  /** Modelled lab cannon: hits to wreck. */
+  cannonHp: number;
   furniture: { hp: number; planks: number; /** Max slide (m) of a solid piece on a full-strength push. */ shoveSlideM: number };
   /** Non-breaking hits: peak lean (rad), spring speed (rad/s), damping ratio 0–1, barrel shove (m). */
   rock: {
@@ -650,10 +652,8 @@ export type CannonConfig = {
   loadSec: number;
   /** Hero must be this close (m) to pick up, load, push or aim. */
   reachM: number;
-  /** Hit points of each gun post wall or rock (stone elements). The carriage and loaded cannonballs are not breakable. */
+  /** Hit points of each gun post piece (wall or stone). The carriage and loaded cannonballs are not breakable. */
   postWallHp: number;
-  /** Hit points of each gun post prop: keg, bucket, rammer, ball stack. */
-  postPropHp: number;
   /** Hero speed multiplier while carrying a ball in both hands. */
   carrySpeedMul: number;
   /** Cannon slide speed while pushing (W) along the barrel (m/s). */
