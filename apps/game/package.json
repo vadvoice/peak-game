@@ -18,6 +18,7 @@
     "check-skill-wheel-shimmer": "node scripts/check-skill-wheel-shimmer.mjs",
     "check-overworld": "node scripts/check-overworld.mjs",
     "check-overworld-walk": "node scripts/check-overworld-walk.mjs",
+    "check-overworld-coop": "node scripts/check-overworld-coop.mjs",
     "check-revenge": "node scripts/check-revenge.mjs",
     "check-stamina": "node scripts/check-stamina.mjs",
     "check-pack-tactics": "node scripts/check-pack-tactics.mjs",
