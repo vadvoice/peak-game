@@ -35,6 +35,7 @@ Do not use `house.glb` for C. It is one merged mesh, so it has no pieces to put 
 13. **Cannon gun post placement.** The gun post is built at the cannon's rest yaw (`cannons[].yaw` in `apps/game/src/lab/config.ts`) and stays fixed while the barrel traverses. The flanks frame the muzzle lane, so the barrel's rest direction runs between them. Flank and lane offsets live in `apps/game/src/lab/destruction/gunPost.ts` (`buildGunPost`), not in `CONFIG`.
 14. **Modelled cannon (lab).** The cannon is `public/models/destruction/cannon/cannon.gltf`, built by `scripts/blender-peak-cannon.py` (iron and bronze roughness 0.55, metal 0: a deliberate deviation from the art brief's 0.7 rule). `cannonModel.ts` loads it; `cannon.ts` aims and fires from the `cannon_barrel` node (origin at the trunnion) and the `cannon_muzzle` node. Solid boxes per part (carriage, barrel, cheeks, wheels) sit on the cannon's fixed body; the trail is left open so the hero can stand at the rear point. Wreck rule: the cannon is a combat target with `CONFIG.destructionPilot.cannonHp`; its lethal hit spawns the `cannon.chunks.json` set through the shatter path, and a wrecked cannon takes no aim, load or shot (a lit fuse is cancelled). Its gun post and ball pile stay as they were. Reset restores the body, colliders and firing. Shortcut: the barrel's collider stays level at the default elevation while the barrel elevates. Not verified in game. Host playtest pending.
 15. **Gun post (lab): stones and walls only.** The post is six breakable pieces: four wall pieces (flanks, `post/wall-narrow.glb`) and two corner stones (`post/rocks-large.glb`). The keg, bucket, rammer and ball stack are gone. Each piece is a breakable part through the same `breakablePart` as the cannon body: a hit below its HP wobbles it (`PropRock` on its base-centre pivot, `CONFIG.destructionPilot.rock.wall`), a lethal hit spawns its own chunk set (`post/wall_chunks.glb` for walls, `post/rock_chunks.glb` for stones) and disables its colliders. Placement: two flank walls per side of the carriage, the front pair beside the muzzle lane (open), the rear pair beside the carriage and clear of the cannonball pile, and the two stones behind at the rear, clear of the rear stand point (positions in `gunPost.ts`). Each piece's Damageable carries its own mesh materials as `flashMaterials` (collected like the house walls), so a hit blinks that piece; the cannon body flashes its own glTF materials the same way. Reset restores every piece and settles its wobble. HP: `CONFIG.cannon.postWallHp` for every piece. Not verified in game. Host playtest pending.
+16. **Ground layer stays; the rest splits.** If a model has a ground layer (sand disc, stone plinth, flat stones), that layer is one static node in the cut: it never breaks, is not in the support graph, and is drawn by the placement code, because the collapse code draws only graph pieces. Everything above the ground is split into breakable pieces wherever the model's islands allow it. Where it does not (a single closed mesh with no islands to split), say so in the model's section and leave it unbroken.
 
 ### Known traps in the current code
 
@@ -199,4 +200,20 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 - Lab-town lumbermill is a 13-piece collapse structure: four generated hollow walls, two lean-to posts, a split roof (cabin half, shed half), a tower with its cap, and loose logs, saw and bench. Load rules are in `lumbermill.support.json` and checked by `check-support-graph`.
 - Stone base is a static visual, not in the graph, and never breaks. Placement is in the lab config (`mills`); the town no longer lists the lumbermill as a static building.
 - Generator: `apps/game/scripts/blender-peak-chunk-lumbermill.py`. Height and yaw are baked into the export, not set at runtime.
+- Host playtest pending.
+
+## Well (lab)
+
+- Lab well is a 3-piece collapse structure: a stone ring and a frame (grounded), and a roof that rests on the frame's uprights. Load rules are in `well.support.json` and checked by `check-support-graph`.
+- Ground layer (sand disc, stone plinth, flat stones) is the static `well_base` node: never breaks, not in the graph. It is drawn by `placePilotProps.ts`, since the collapse code draws only graph pieces.
+- Placement is in the scenario (`wells`); the town no longer lists the well as a static building. Collider row `prop-destruction-well-section`.
+- Generator: `apps/game/scripts/blender-peak-chunk-well.py`. Height is baked into the export (2 m), not set at runtime.
+- Host playtest pending.
+
+## Market (lab)
+
+- Lab market is an 8-piece collapse structure: back posts, back wall, front posts, a roof, front stand, front crates, a handcart and a canopy beam. The roof rests on any two of its three supports (back posts, back wall, front posts). The canopy rests on the stand and crates. Load rules are in `market.support.json` and checked by `check-support-graph`.
+- Ground layer (sand disc, stone plinth, flat stones) is the static `market_base` node, per locked decision 16. It is drawn by `placePilotProps.ts` and never breaks.
+- Placement is in the scenario (`markets`); the town no longer lists the market as a static building. Collider row `prop-destruction-market-section`.
+- Generator: `apps/game/scripts/blender-peak-chunk-market.py`. Height is baked into the export (3.6 m), not set at runtime.
 - Host playtest pending.
