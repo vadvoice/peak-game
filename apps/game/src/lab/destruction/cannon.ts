@@ -17,6 +17,7 @@ import { PropRock } from '../../feel/propRock';
 import type { DebrisPool } from '../../world/debrisPool';
 import { createShatterProp, type ShatterProp } from '../../world/shatterProp';
 import { buildGunPost, type GunPostAssets } from './gunPost';
+import { GUN_POST_PIECES, breakableId, pieceBreakableId } from '@peak/sim';
 import { collectFlashMaterials } from '../../world/hitPresentation';
 import {
   createHandState,
@@ -299,6 +300,8 @@ export type CannonRig = {
   dropHand(): void;
   /** The live breakable parts, for the hero's and the ball's hit lists. */
   pushTargets(out: Damageable[]): void;
+  /** A gun post piece by its break id (`post:0/flank-left-rear`), unwrapped. */
+  targetOf(id: string): Damageable | undefined;
   /** DEV: a hit on one part of one cannon's gun post, through the same takeHit as a sword blow. Returns whether it landed. */
   hitPart(cannon: number, part: number, damage: number): boolean;
   /** DEV: a hit on the cannon body itself (a lethal one wrecks it). Returns whether it landed. */
@@ -312,6 +315,10 @@ export type CannonRig = {
   reset(): void;
 };
 
+/** Break id of gun post piece `k` of cannon `i`: `post:0/flank-left-rear`. */
+const postBreakId = (i: number, k: number): string =>
+  pieceBreakableId(breakableId('post', i), GUN_POST_PIECES[k]!.name);
+
 export function createCannonRig(
   scene: THREE.Scene,
   physics: PhysicsWorld,
@@ -320,6 +327,7 @@ export function createCannonRig(
   postAssets: GunPostAssets,
   cannonAssets: CannonAssets,
   debris: DebrisPool,
+  wrapTarget?: (id: string, target: Damageable) => Damageable,
 ): CannonRig {
   const tune = CONFIG.cannon;
   const reach = tune.reachM;
@@ -591,10 +599,18 @@ export function createCannonRig(
 
   return {
     pushTargets(out) {
-      for (const u of units) {
+      units.forEach((u, i) => {
         if (u.target.alive) out.push(u.target);
-        for (const p of u.posts) if (p.alive) out.push(p);
+        u.posts.forEach((p, k) => {
+          if (p.alive) out.push(wrapTarget ? wrapTarget(postBreakId(i, k), p) : p);
+        });
+      });
+    },
+    targetOf(id) {
+      for (const [i, u] of units.entries()) {
+        for (const [k, p] of u.posts.entries()) if (postBreakId(i, k) === id) return p;
       }
+      return undefined;
     },
     update(dt, hero, input, horn, pilotTargets, physics, budget) {
       for (const u of units) {

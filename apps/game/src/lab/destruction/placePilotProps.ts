@@ -66,7 +66,7 @@ export type DestructionPilotHandles = {
   damageableOf: (id: string) => Damageable | undefined;
   /** A structure piece's live mesh by graph id (DEV read-out). */
   meshOf: (id: string) => THREE.Object3D | undefined;
-  /** The real (unwrapped) target of a breakable id from `breakables.ts`; kegs and furniture have none. */
+  /** The real (unwrapped) target of a breakable id from `breakables.ts`; kegs have none. */
   targetOf: (id: string) => Damageable | undefined;
   update: (dt: number, viewerX: number, viewerZ: number) => void;
   /** Queue a killing blow on every prop through the shared budget. */
@@ -280,12 +280,13 @@ export async function placePilotProps(
       ...(layout.mills ?? []).map((at, i) => placeStructure('lumbermill', at, breakableId('mill', i))),
       ...layout.houses.map(async (at, i) => {
         const house = await placeStructure('house', at, breakableId('house', i));
-        houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris)));
+        houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris, i)));
         return house;
       }),
     ]),
   ]);
 
+  const furnitureById = new Map(houseFurniture.map((f) => [f.breakId, f]));
   for (const piece of houseFurniture) {
     if (piece.seat) seats.push({ kind: piece.seat, root: piece.root, get alive() { return piece.alive; } });
   }
@@ -314,6 +315,8 @@ export async function placePilotProps(
     ),
   );
   const targetOf = (id: string): Damageable | undefined => {
+    const furniture = furnitureById.get(id);
+    if (furniture) return furniture;
     const slash = id.indexOf('/');
     if (slash >= 0) return structures.get(id.slice(0, slash))?.damageableOf(id.slice(slash + 1));
     return direct.get(id);
@@ -325,7 +328,7 @@ export async function placePilotProps(
     }
     for (const keg of kegs) if (keg.alive) out.push(keg);
     for (const wall of walls) wall.pushCombatTargets(out);
-    for (const piece of houseFurniture) if (piece.alive) out.push(piece);
+    for (const piece of houseFurniture) if (piece.alive) out.push(wrapTarget ? wrapTarget(piece.breakId, piece) : piece);
   };
   const aliveTargets = (): Damageable[] => {
     const out: Damageable[] = [];

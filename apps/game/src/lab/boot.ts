@@ -123,7 +123,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     try {
       const { startCoop } = await import('../net/coop');
       const { bodyGlb } = resolveHeroBodyOptions();
-      coop = await startCoop({ app, scene, clips, bodyGlb, code: coopCode });
+      coop = await startCoop({ app, scene, clips, bodyGlb, code: coopCode, physics });
     } catch (err) {
       console.error(err);
       app.replaceChildren(kenneyIcon('warning'), `Co-op join failed: ${(err as Error).message || 'server unreachable'}`);
@@ -221,7 +221,6 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     layout.decor ? placeDecor(physics, scene, layout.decor) : null,
   ]);
 
-  if (sharedBreaks) coop?.breakables.bind(pilot.targetOf);
   const cannonFx = createCannonFx(
     scene,
     {
@@ -234,9 +233,18 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   );
 
   /** Every live combatant the hero, the horn and the cannon can hit: props, hostiles, dummies. */
+  // Co-op hostiles: each server target is wrapped once; the hit goes to the server, the local blow only reacts.
+  const wrappedHostile = new Map<string, Damageable>();
   const pushAllTargets = (out: Damageable[]): void => {
     pilot.pushCombatTargets(out);
     cannons.pushTargets(out);
+    if (coop) {
+      for (const [id, t] of coop.hostileTargets()) {
+        let w = wrappedHostile.get(id);
+        if (!w) wrappedHostile.set(id, (w = coop.hits.wrap(id, t)));
+        if (t.alive) out.push(w);
+      }
+    }
     for (const enemy of hostiles) if (enemy.alive) out.push(enemy);
     for (const d of dummies) if (d.alive) out.push(d);
   };
@@ -258,7 +266,10 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     await loadGunPostAssets(),
     cannonAssets,
     debris,
+    sharedBreaks ? coop?.breakables.wrap : undefined,
   );
+  // Shared breaks: the cannon posts too, so bind after the cannon exists.
+  if (sharedBreaks) coop?.breakables.bind((id) => pilot.targetOf(id) ?? cannons.targetOf(id));
   const cannonPrompt = createInteractWorldPrompt(app);
   const seatHold = createSeatHold();
   /** Where the hero sits: a seat that breaks or slides away stands the hero up. */
@@ -338,6 +349,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       const targets: Damageable[] = [];
       pushAllTargets(targets);
       shoveBlast(targets, x, z, COMBAT_TUNING.revenge.burstRadiusM, COMBAT_TUNING.revenge.burstImpulse);
+      coop?.burst();
     },
     bloomPulse: (k) => composer.setBloomPulse('revenge', k),
   });
@@ -638,7 +650,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       togglePerfReadout: () => {
         statsHud.root.hidden = !statsHud.root.hidden;
       },
-      breakAll: () => pilot.breakAll(),
+      breakAll: sharedBreaks ? undefined : () => pilot.breakAll(),
     },
   };
   void mountDevTools(app, devSpec);

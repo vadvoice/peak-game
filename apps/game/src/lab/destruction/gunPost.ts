@@ -4,6 +4,7 @@ import type { DestructionChunkSet } from '@peak/game-config';
 import { cloneGltfScene, enableShadows, loadGltf } from '../../assets/loadGltf';
 import { loadShatterAssets } from '../../world/shatterProp';
 import { collectFlashMaterials } from '../../world/hitPresentation';
+import { GUN_POST_PIECES } from '@peak/sim';
 import { markNoCollide } from './cannonModel';
 
 /**
@@ -101,13 +102,12 @@ export function buildGunPost(
   // Flanks: two wall pieces per side (x = ±1.5, the inner face at ±1.25 clears the lane |x| < 1.2). The
   // left pair sits either side of the cannonball pile (local x -1.49, z -0.43..0.57), 0.2 m off it.
   // The front pair leaves the embrasure open; the rear pair ends 1.25 m from the rear stand point.
-  add(element('flank-left-rear', wall(), -1.5, -1.13, assets.wallChunks));
-  add(element('flank-left-front', wall(), -1.5, 1.27, assets.wallChunks));
-  add(element('flank-right-rear', wall(), 1.5, -1.13, assets.wallChunks));
-  add(element('flank-right-front', wall(), 1.5, 1.27, assets.wallChunks));
-  // Rear corner stones, behind the rear flanks (0.3 m gap), 1.5 m+ from the rear stand point.
-  add(element('rear-corner-left', stone(), -2.1, -2.6, assets.rockChunks));
-  add(element('rear-corner-right', stone(), 2.1, -2.6, assets.rockChunks));
+  // Offsets live in `GUN_POST_PIECES` (shared with the server's break catalog). The rear corner stones sit
+  // behind the rear flanks (0.3 m gap), 1.5 m+ from the rear stand point.
+  for (const p of GUN_POST_PIECES) {
+    const wallPiece = p.kind === 'wall';
+    add(element(p.name, wallPiece ? wall() : stone(), p.x, p.z, wallPiece ? assets.wallChunks : assets.rockChunks));
+  }
 
   markNoCollide(group);
   return { group, elements };
