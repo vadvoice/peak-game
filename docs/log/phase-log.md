@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Spell success drone (2026-12-29):** a completed skill dance plays a generated time-slow drone after the fanfare (`spell_success_slowmo_01`). Host listen pending.
 - **Skill wheel open beeps (2026-12-29):** the ring-open cue is now two square-wave countdown beeps (`ui_countdown_beep_01`, ffmpeg synthesis; the generator did not hold a one-second spacing). Replaces the rising chirp. Host listen pending.
 - **Spirit return gasp (2026-12-29):** the spirit recall (`playSpiritRecall`) plays a generated startled gasp as the hero comes back (`spirit_gasp_01`). Host listen pending.
 - **Spirit finale swell (2026-12-29):** the spirit rise (`playSpiritEmerge`) plays a generated reversed swell that lands on a trailer impact as the rise completes (`spirit_finale_01`). Host listen pending.

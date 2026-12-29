@@ -122,6 +122,7 @@ export function createDanceSfx(): { events: DanceEvents; dispose(): void } {
       if (!live) return;
       stopHum();
       playFanfare();
+      playFromPool(['spell_success_slowmo_01'], { gain: A.completeClipGain, bus: 'ui' }, 'spell-success');
       fireCue(id);
     },
     onMiss: (progress) => {
