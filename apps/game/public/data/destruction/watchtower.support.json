@@ -1,0 +1,203 @@
+{
+  "id": "watchtower_pilot",
+  "pieces": [
+    {
+      "id": "tower_b_0",
+      "grounded": true,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_b_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "tower_b_1",
+      "grounded": true,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_b_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "tower_b_2",
+      "grounded": true,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_b_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "tower_b_3",
+      "grounded": true,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_b_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "tower_m1_0",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_m1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_b_0",
+        "tower_b_3",
+        "tower_b_1"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "tower_m1_1",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_m1_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_b_1",
+        "tower_b_0",
+        "tower_b_2"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "tower_m1_2",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_m1_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_b_2",
+        "tower_b_1",
+        "tower_b_3"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "tower_m1_3",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_m1_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_b_3",
+        "tower_b_2",
+        "tower_b_0"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "tower_m2_0",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_m2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_m1_0",
+        "tower_m1_3",
+        "tower_m1_1"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "tower_m2_1",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_m2_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_m1_1",
+        "tower_m1_0",
+        "tower_m1_2"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "tower_m2_2",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_m2_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_m1_2",
+        "tower_m1_1",
+        "tower_m1_3"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "tower_m2_3",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_m2_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_m1_3",
+        "tower_m1_2",
+        "tower_m1_0"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "tower_top",
+      "grounded": false,
+      "asset": "/models/destruction/tower/Watchtower_Sections.gltf",
+      "node": "tower_top",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_m2_0",
+        "tower_m2_1",
+        "tower_m2_2",
+        "tower_m2_3"
+      ],
+      "minSupports": 3
+    }
+  ]
+}

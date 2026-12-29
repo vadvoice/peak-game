@@ -3711,6 +3711,20 @@
     "notes": "Destruction pilot house gable. With Roof_Front_Brick4.bin + shared wall atlases."
   },
   {
+    "id": "shipped-watchtower-sections",
+    "path": "apps/game/public/models/destruction/tower/Watchtower_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — watchtower",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab destruction watchtower. Offline cut of shipped-watchtower by blender-peak-chunk-tower.py into 13 in-place sections; with Watchtower_Sections.bin and watchtower.support.json."
+  },
+  {
     "id": "shipped-house-round-tiles-textures",
     "path": "apps/game/public/models/destruction/house/T_RoundTiles_BaseColor.png",
     "role": "environment-destruction",
