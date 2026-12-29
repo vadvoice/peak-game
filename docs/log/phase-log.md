@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Wheel appearance sub drop (2026-12-29):** the ring-open cue is now a pure sub drop (`ui_wheel_appear_01`). Replaces the explosion shockwave, which is deleted. Host listen pending.
 - **Signal whale call (2026-12-29):** on the landing map a humpback song loops, louder as the hero nears an unanswered signal (`signal_whale_loop_01`, `overworld/signalCall.ts`, `SIGNAL_CALL`). Host listen pending.
 - **Wheel pick reveal (2026-12-29):** the chosen slice on the skill wheel layers a generated sub drop under its pick chime (`ui_reveal_sub_01`, `pickClipGain`). Host listen pending.
 - **Landing hero steps (2026-12-29):** the landing map steps use three generated soft carpet footsteps (`sfx_foot_carpet_01–03`) in place of the dirt walk. Host listen pending.

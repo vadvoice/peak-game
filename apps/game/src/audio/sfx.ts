@@ -59,7 +59,7 @@ export function preloadSfx(): void {
     ['horn_braam_02', '/audio/sfx/horn_braam_02.mp3'],
     ['spirit_finale_01', '/audio/sfx/spirit_finale_01.mp3'],
     ['spirit_gasp_01', '/audio/sfx/spirit_gasp_01.mp3'],
-    ['ui_shockwave_01', '/audio/sfx/ui_shockwave_01.mp3'],
+    ['ui_wheel_appear_01', '/audio/sfx/ui_wheel_appear_01.mp3'],
     ['spell_success_slowmo_01', '/audio/sfx/spell_success_slowmo_01.mp3'],
     ['ui_reveal_sub_01', '/audio/sfx/ui_reveal_sub_01.mp3'],
     ['beacon_enchant_01', '/audio/sfx/beacon_enchant_01.mp3'],

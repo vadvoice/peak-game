@@ -76,9 +76,9 @@ function stopHum(): void {
   };
 }
 
-/** Ring open: a cinematic explosion shockwave with a sub drop and air whump. */
+/** Ring open (appearance): a pure cinematic sub drop, deep pitch falling and sustaining. */
 export function playWheelOpen(): void {
-  playFromPool(['ui_shockwave_01'], { gain: A.wheelOpenClipGain, bus: 'ui' }, 'wheel-open');
+  playFromPool(['ui_wheel_appear_01'], { gain: A.wheelOpenClipGain, bus: 'ui' }, 'wheel-open');
 }
 
 /** Hover moved onto a new slice. */
