@@ -75,7 +75,7 @@ const hit = (id: string, damage: number, eventId: string) => ({ id, hitDir: 0.5,
 // House furniture and gun post pieces: stable ids, positive hp, the same placement maths as the client.
 {
   const empty: CatalogGraph = { id: 'none', pieces: [] };
-  const graphs = { wall: empty, tower: empty, mill: empty, house: empty } as Record<StructureKind, CatalogGraph>;
+  const graphs = { wall: empty, tower: empty, mill: empty, well: empty, market: empty, house: empty } as Record<StructureKind, CatalogGraph>;
   const furniture = [
     { id: 'bed', x: -0.9, z: -1.6, solid: true },
     { id: 'candles', x: 1.25, z: -0.3, solid: false },

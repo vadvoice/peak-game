@@ -15,6 +15,8 @@ export type CatalogLayout = {
   walls: readonly Point[];
   towers: readonly Point[];
   mills?: readonly Point[];
+  wells?: readonly Point[];
+  markets?: readonly Point[];
   houses: readonly Point[];
   /** Cannon rest yaw per cannon (`LabCannonPoint`); the gun post turns with it. */
   cannons?: readonly (Point & { yaw?: number })[];
@@ -41,13 +43,15 @@ export type CatalogTuning = {
   postWallHp: number;
 };
 
-export type StructureKind = 'wall' | 'tower' | 'mill' | 'house';
+export type StructureKind = 'wall' | 'tower' | 'mill' | 'well' | 'market' | 'house';
 
 /** Support graph file per structure kind (`public/data/destruction/<name>.support.json`). */
 export const STRUCTURE_GRAPH: Record<StructureKind, string> = {
   wall: 'wall',
   tower: 'watchtower',
   mill: 'lumbermill',
+  well: 'well',
+  market: 'market',
   house: 'house',
 };
 
@@ -81,6 +85,7 @@ export const SHATTER_COLLIDER: Record<string, string> = {
   table: 'prop-destruction-table',
   stall: 'prop-destruction-stall',
   stallCart: 'prop-destruction-stall-cart',
+  farmCrateApple: 'prop-destruction-farm-crate-apple',
   wagon: 'prop-destruction-wagon',
 };
 
@@ -99,6 +104,8 @@ export const PIECE_COLLIDER: Record<string, string> = {
   'Roof_Front_Brick4.gltf': 'prop-destruction-house-gable',
   'Watchtower_Sections.gltf': 'prop-destruction-watchtower-section',
   'Lumbermill_Sections.gltf': 'prop-destruction-lumbermill-section',
+  'Well_Sections.gltf': 'prop-destruction-well-section',
+  'Market_Sections.gltf': 'prop-destruction-market-section',
   'Lantern_Wall.gltf': 'prop-destruction-lantern',
 };
 
@@ -142,6 +149,8 @@ export function buildBreakableCatalog(
     ['wall', layout.walls],
     ['tower', layout.towers],
     ['mill', layout.mills ?? []],
+    ['well', layout.wells ?? []],
+    ['market', layout.markets ?? []],
     ['house', layout.houses],
   ];
   for (const [kind, points] of structureLists) {

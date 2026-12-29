@@ -16,7 +16,8 @@ export type LabShatterPropKind =
   | 'table'
   | 'stall'
   | 'stallCart'
-  | 'wagon';
+  | 'wagon'
+  | 'farmCrateApple';
 /** `rotY`: heading in radians about +y. Defaults to 0. */
 export type LabShatterProp = LabPoint & { kind: LabShatterPropKind; rotY?: number };
 
@@ -26,7 +27,7 @@ export type LabDummy = LabPoint & { y: number };
 /** Library buildings the town places with colliders (`placeLabTown`). */
 export type LabTownBuildingKind = 'watchtower' | 'well' | 'market';
 /** Non-destructible library props the town scatters as cover. */
-export type LabTownPropKind = 'crate' | 'farmCrate' | 'barrelApples' | 'bench';
+export type LabTownPropKind = 'crate' | 'barrelApples' | 'bench';
 
 export type LabTownPiece<K> = LabPoint & { kind: K; rotY?: number };
 
@@ -72,6 +73,10 @@ export type LabSceneConfig = {
   towers: readonly LabPoint[];
   /** Destructible lumbermills (the lab's sectioned mill; see `Lumbermill_Sections`). Optional. */
   mills?: readonly LabPoint[];
+  /** Destructible wells (the lab's sectioned well; see `Well_Sections`). Optional. */
+  wells?: readonly LabPoint[];
+  /** Destructible markets (the lab's sectioned market; see `Market_Sections`). Optional. */
+  markets?: readonly LabPoint[];
   /** Library buildings and cover props around a well (optional). */
   town?: LabTown;
   /** Greybox cannons with their ball pile (optional; destruction scene only). */
@@ -98,14 +103,10 @@ const TOWN_POSTS: readonly HostileDutyPoi[] = [
 ];
 const TOWN_PATROL_ROUTE = ['town_nw', 'town_ne', 'town_se', 'town_sw'] as const;
 const TOWN: LabTown = {
-  buildings: [
-    { kind: 'well', x: TOWN_WELL.x, z: TOWN_WELL.z },
-    { kind: 'market', x: 22, z: 13 },
-  ],
+  buildings: [],
   props: [
     { kind: 'bench', x: 19, z: 5 },
     { kind: 'bench', x: 25, z: 5 },
-    { kind: 'farmCrate', x: 18, z: 11 },
   ],
   posts: TOWN_POSTS,
   patrolRoute: TOWN_PATROL_ROUTE,
@@ -142,6 +143,8 @@ export const LAB_SCENES = {
       { kind: 'crate', x: 26, z: -1 },
       { kind: 'crate', x: 30, z: 0 },
       { kind: 'barrelApples', x: 26, z: 11 },
+      // Apple crate moved out of the town props: breakable like the other crates.
+      { kind: 'farmCrateApple', x: 18, z: 11 },
       { kind: 'stool', x: 6, z: -10 },
       { kind: 'chair', x: 30, z: 16 },
       { kind: 'table', x: -4, z: -18 },
@@ -156,6 +159,10 @@ export const LAB_SCENES = {
     towers: [{ x: 34, z: 8 }],
     // Baked to 5.5 m and quarter-turn yaw in the asset, so placement takes position only.
     mills: [{ x: 12, z: 14 }],
+    // Baked to 2 m in the asset, so placement takes position only.
+    wells: [TOWN_WELL],
+    // Baked to 3.6 m in the asset, so placement takes position only.
+    markets: [{ x: 22, z: 13 }],
     town: TOWN,
     // 15 m west of the walk-in house (0, 0), muzzle pointing straight at it (+x). The ball pile sits on the same 15 m circle, beside the carriage and off the line of fire.
     cannons: [{ x: -15, z: 0, pile: { x: -14.926, z: 1.49 }, yaw: Math.PI / 2 }],

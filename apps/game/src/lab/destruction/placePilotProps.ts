@@ -95,7 +95,7 @@ export type ResetScope = 'all' | 'local' | 'shared';
 export type PlacePilotPropsOptions = {
   layout: Pick<
     LabSceneConfig,
-    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'mills'
+    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'mills' | 'wells' | 'markets'
   >;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
@@ -175,6 +175,14 @@ const SHATTER_PROP_SPECS: Record<LabShatterPropKind, ShatterPropSpec> = {
     targetKey: 'propHeight',
     height: 2.4,
   },
+  farmCrateApple: {
+    intactUrl: '/models/props/FarmCrate_Apple.gltf',
+    chunksJsonUrl: '/data/destruction/farm_crate_apple.chunks.json',
+    colliderId: 'prop-destruction-farm-crate-apple',
+    targetKey: 'propHeight',
+    // Low and wide: the hub's apple crate height, not the 1 m wooden crate.
+    height: 0.55,
+  },
   stallCart: {
     intactUrl: '/models/props/Stall_Cart_Empty.gltf',
     chunksJsonUrl: '/data/destruction/stall_cart.chunks.json',
@@ -236,8 +244,17 @@ export async function placePilotProps(
 
   const structures = new Map<string, CollapseWall>();
   const wrapTarget = opts.wrapTarget;
+  // The ground layer (sand disc, plinth) is the static `<kind>_base` node: nothing else draws it.
+  const addGroundLayer = async (kind: 'well' | 'market', { x, z }: LabPoint) => {
+    const url = `/models/destruction/${kind}/${kind === 'well' ? 'Well' : 'Market'}_Sections.gltf`;
+    const base = (await loadGltf(url)).scene.getObjectByName(`${kind}_base`);
+    if (!base) throw new Error(`placePilotProps: ${url} has no ${kind}_base node`);
+    const ground = base.clone(true);
+    ground.position.set(x, 0, z);
+    root.add(ground);
+  };
   const placeStructure = async (
-    name: 'wall' | 'house' | 'watchtower' | 'lumbermill',
+    name: 'wall' | 'house' | 'watchtower' | 'lumbermill' | 'well' | 'market',
     { x, z }: LabPoint,
     sid: string,
   ): Promise<CollapseWall> => {
@@ -286,6 +303,14 @@ export async function placePilotProps(
       ...layout.walls.map((at, i) => placeStructure('wall', at, breakableId('wall', i))),
       ...layout.towers.map((at, i) => placeStructure('watchtower', at, breakableId('tower', i))),
       ...(layout.mills ?? []).map((at, i) => placeStructure('lumbermill', at, breakableId('mill', i))),
+      ...(layout.wells ?? []).map(async (at, i) => {
+        await addGroundLayer('well', at);
+        return placeStructure('well', at, breakableId('well', i));
+      }),
+      ...(layout.markets ?? []).map(async (at, i) => {
+        await addGroundLayer('market', at);
+        return placeStructure('market', at, breakableId('market', i));
+      }),
       ...layout.houses.map(async (at, i) => {
         const house = await placeStructure('house', at, breakableId('house', i));
         houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris, i)));
