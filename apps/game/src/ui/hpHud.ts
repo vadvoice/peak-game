@@ -1,4 +1,5 @@
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, HEARTBEAT } from '@peak/game-config';
+import { setHeartbeat } from '../audio/heartbeat';
 import {
   COSSACK_RANK_LABELS,
   DEFAULT_COSSACK_RANK,
@@ -123,6 +124,7 @@ export function createHpHud(parent: HTMLElement): HpHud {
   const setHp = (current: number, max: number): void => {
     const c = Math.max(0, Math.min(max, current));
     const pct = max > 0 ? (c / max) * 100 : 0;
+    setHeartbeat(c > 0 && max > 0 && c / max < HEARTBEAT.lowHpFrac);
     const width = `${pct.toFixed(2)}%`;
     if (width !== lastWidth) {
       lastWidth = width;

@@ -23,10 +23,13 @@ export const SOUND_FILES = {
   hit_wood_03: '/audio/sfx/hit/hit_wood_03.mp3',
   hostile_block_01: '/audio/sfx/hostile/block_01.mp3',
   hostile_block_02: '/audio/sfx/hostile/block_02.mp3',
+  hostile_sword_draw_01: '/audio/sfx/hostile/sword_draw_01.mp3',
+  hostile_sword_clash_01: '/audio/sfx/hostile/sword_clash_01.mp3',
   hostile_hurt_grunt_01: '/audio/sfx/hostile/hurt_grunt_01.mp3',
   hostile_hurt_grunt_02: '/audio/sfx/hostile/hurt_grunt_02.mp3',
   hostile_death_fall_01: '/audio/sfx/hostile/death_fall_01.mp3',
   hostile_death_fall_02: '/audio/sfx/hostile/death_fall_02.mp3',
+  hostile_fall_sub_01: '/audio/sfx/hostile/fall_sub_01.mp3',
   hostile_alert_stub_01: '/audio/sfx/hostile/alert_stub_01.mp3',
   hostile_battle_cry_01: '/audio/sfx/hostile/battle_cry_01.mp3',
   hostile_battle_cry_02: '/audio/sfx/hostile/battle_cry_02.mp3',
@@ -111,7 +114,17 @@ export const MAP_SFX = {
   clashMinSec: 2.5,
   clashJitterSec: 3,
   confirmGain: 0.6,
+  /** Opening a signal's mission dialog: the energy blade hum. */
+  signalGain: 0.5,
+  /** Committing to a signal (E in the dialog): the orbital laser launch under the answer chime. */
+  launchGain: 0.5,
 } as const;
+
+/** Hero heartbeat bed while HP is low (below lowHpFrac of max, alive). Fades in and out over fadeSec. */
+export const HEARTBEAT = { lowHpFrac: 0.3, gain: 0.8, fadeSec: 0.8 } as const;
+
+/** Landing signal call (humpback song loop): gain falls from full at the signal to silent at hearM (m from the hero). */
+export const SIGNAL_CALL = { gain: 0.5, hearM: 12, fadeSec: 1.5 } as const;
 
 /** Take-off cue on a jump; the double jump has its own, lighter clip. */
 export const JUMP_SFX = { gain: 0.3, doubleGain: 0.26 } as const;
@@ -182,6 +195,15 @@ export const HOSTILE_SFX = {
     cry: { clips: HOSTILE_CRY, gain: 0.46, rate: 0.8 },
   },
 } as const satisfies Record<string, HostileArchetypeSfx>;
+
+/** Body hits the ground: a sub drop and air whump under the death fall clip. */
+export const HOSTILE_FALL_SUB: SoundPool = { clips: ['hostile_fall_sub_01'], gain: 0.3, rate: 1 };
+
+/** A guard draws steel when it spots the hero (rate-limited with the alert cry, falloff applied there). */
+export const HOSTILE_DRAW: SoundPool = { clips: ['hostile_sword_draw_01'], gain: 0.4, rate: 1 };
+
+/** A blade meets a shield or blade: steel ring with sparks, on top of the block plate. */
+export const HOSTILE_CLASH: SoundPool = { clips: ['hostile_sword_clash_01'], gain: 0.4, rate: 1 };
 
 /** A shield or guard blocked a blow. */
 export const HOSTILE_BLOCK: SoundPool = {

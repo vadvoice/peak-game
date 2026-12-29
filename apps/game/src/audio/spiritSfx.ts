@@ -156,7 +156,7 @@ export function playSpiritEmerge(): void {
   const wind = acquireNoiseChain();
   if (wind) noiseSwell(wind, 'bandpass', 400, 3500, rise + 0.6, 0.22, 1.0);
   choirPad(rise + 0.6, 0.12);
-  playFromPool(['spirit_finale_01'], { gain: 0.7, bus: 'sfx', delaySec: Math.max(0, rise - SPIRIT_FINALE_IMPACT_SEC) }, 'spirit-finale');
+  playFromPool(['sfx_spirit_finale_01'], { gain: 0.7, bus: 'sfx', delaySec: Math.max(0, rise - SPIRIT_FINALE_IMPACT_SEC) }, 'spirit-finale');
 }
 
 /** Slam (plant ends, saber comes down): a sub thud with a debris crack and a low rumble tail. */
@@ -186,7 +186,7 @@ export function playSpiritRecall(): void {
   sweep('sine', 260, 70, sec, 0.3, 0.05);
   const wind = acquireNoiseChain();
   if (wind) noiseSwell(wind, 'lowpass', 2000, 200, sec, 0.15, 0.1);
-  playFromPool(['spirit_gasp_01'], { gain: 0.6, bus: 'sfx' }, 'spirit-gasp');
+  playFromPool(['sfx_spirit_gasp_01'], { gain: 0.6, bus: 'sfx' }, 'spirit-gasp');
 }
 
 /** Armed and off cooldown: a short rising fifth, so the player knows the spirit can be summoned. */

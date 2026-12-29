@@ -7,8 +7,10 @@ import { DISTRESS_SIGNALS } from './geo';
 import { createHero, type HeroRig } from './hero';
 import { readLiberated } from './liberation';
 import { createMap } from './map';
-import { playAnswerChime, playFrontClash, playMapStep, preloadMapSfx, frontClashDelay, FRONT_CLASH_RANGE_M } from './mapSfx';
+import { playAnswerChime, playFrontClash, playMapStep, playSignalLaunch, playSignalOpen, preloadMapSfx, frontClashDelay, FRONT_CLASH_RANGE_M } from './mapSfx';
 import { resumeAudio } from '../audio/context';
+import { preloadMusic, setMusic } from '../audio/music';
+import { updateSignalCall } from './signalCall';
 import { createRipples } from './ripples';
 import { createDarkMatter, createMotes, createStarfield } from './sky';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
@@ -124,6 +126,8 @@ window.addEventListener('keydown', (e) => {
   // Typing in the co-op code field or using its buttons must not move the hero or open a signal.
   if (e.target instanceof Element && e.target.closest('.ow-coop')) return;
   resumeAudio();
+  preloadMusic();
+  setMusic('landing');
   if (MOVE_KEYS.has(e.code) || e.code === 'Space') e.preventDefault();
   if (dialogId) {
     if (e.code === 'Escape') closeDialog();
@@ -181,6 +185,7 @@ function openDialog(id: string): void {
   dialogCall.textContent = `${s.call}${s.hot ? ' The hardest fight on this front.' : ''}`;
   dialogStatus.textContent = liberated.has(id) ? 'Already free. Ride back into the battle.' : 'Not yet answered.';
   dialogEl.hidden = false;
+  playSignalOpen();
 }
 
 function closeDialog(): void {
@@ -198,6 +203,7 @@ function answer(id: string): void {
   leaving = true;
   closeDialog();
   playAnswerChime();
+  playSignalLaunch();
   const handle = beacons.handles.find((h) => h.signal.id === id);
   const signal = DISTRESS_SIGNALS.find((s) => s.id === id);
   if (!handle || !signal) {
@@ -348,9 +354,21 @@ function updateCamera(): void {
   camera.lookAt(target);
 }
 
+/** Metres to the nearest signal that is not yet answered, or null. Drives the whale call. */
+function nearestUnansweredDistance(): number | null {
+  let best: number | null = null;
+  for (const b of beacons.handles) {
+    if (liberated.has(b.signal.id)) continue;
+    const d = Math.hypot(b.position.x - heroPos.x, b.position.z - heroPos.z);
+    if (best === null || d < best) best = d;
+  }
+  return best;
+}
+
 /** Tooltip chip over the nearest signal; hidden while the dialog is open or a dive runs. */
 function updatePrompt(): void {
   nearest = nearestSignal();
+  updateSignalCall(leaving ? null : nearestUnansweredDistance());
   if (nearest && !dialogId && !leaving) prompt.setAnchor(nearest.at.x, 2.4, nearest.at.z);
   else prompt.clearAnchor();
 }

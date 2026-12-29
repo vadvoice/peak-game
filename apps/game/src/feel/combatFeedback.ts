@@ -3,6 +3,7 @@ import {
   playHostileDeathFall,
   playHostileHurtGrunt,
   playHostileBlock,
+  playHostileClash,
   playHostileSwingWhoosh,
   playHostileWindupTelegraph,
   playHostileBattleCry,
@@ -128,6 +129,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     } else if (ev.target.team === 'hostile' && ev.hostileArchetype) {
       if (ev.blocked) {
         playHostileBlock();
+        playHostileClash();
         playHostileBlockClang();
       }
       else playHitBody(ev.blow ?? 'blade', tier, true, fromHero);

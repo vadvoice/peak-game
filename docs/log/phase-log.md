@@ -6,6 +6,19 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Legacy clips removed (2026-12-29):** the landing dirt-walk footsteps (`sfx_foot_dirt_walk_01–03`) were replaced by the carpet set and are deleted, with their preload entries, bake lines and manifest rows. Earlier replacements (horn bells, countdown beep, shockwave, Freesound skirmish bed) were deleted at their swap.
+- **Wheel appearance sub drop (2026-12-29):** the ring-open cue is now a pure sub drop (`ui_wheel_appear_01`). Replaces the explosion shockwave, which is deleted. Host listen pending.
+- **Signal whale call (2026-12-29):** on the landing map a humpback song loops, louder as the hero nears an unanswered signal (`signal_whale_loop_01`, `overworld/signalCall.ts`, `SIGNAL_CALL`). Host listen pending.
+- **Wheel pick reveal (2026-12-29):** the chosen slice on the skill wheel layers a generated sub drop under its pick chime (`ui_reveal_sub_01`, `pickClipGain`). Host listen pending.
+- **Landing hero steps (2026-12-29):** the landing map steps use three generated soft carpet footsteps (`sfx_foot_carpet_01–03`) in place of the dirt walk. Host listen pending.
+- **Landing score (2026-12-29):** the overworld landing plays a generated orchestral trailer buildup loop (`mus_landing_a`) from the first key press (`setMusic('landing')`). Host listen pending.
+- **Low HP heartbeat (2026-12-29):** while the hero is alive below `HEARTBEAT.lowHpFrac`, a generated heartbeat loop plays on the ambience layer (`hero_heartbeat_01`, `audio/heartbeat.ts`). Host listen pending.
+- **Wood break crate (2026-12-29):** wooden destructibles add a generated crate smash to the break pool (`sfx_prop_break_03`). Host listen pending.
+- **Body fall sub (2026-12-29):** a hostile death fall gets a sub drop and air whump under the fall clip (`fall_sub_01`, `HOSTILE_FALL_SUB`). Host listen pending.
+- **Skill wheel open shockwave (2026-12-29):** the ring-open cue is now a generated explosion shockwave (`ui_shockwave_01`), replacing the countdown beep (file deleted). Host listen pending.
+- **Hostile steel (2026-12-29):** a guard that spots the hero draws steel (`sword_draw_01`, with the alert cry); a blocked blow adds a steel clash (`sword_clash_01`, on the block plate). Host listen pending.
+- **Signal launch laser (2026-12-29):** committing to a signal on the landing map plays a generated orbital laser roar with a sub shockwave (`signal_laser_01`, `playSignalLaunch`). Host listen pending.
+- **Signal open blade (2026-12-29):** opening a signal's mission dialog on the landing map plays a generated energy blade hum (`signal_blade_01`, `playSignalOpen`). Host listen pending.
 - **Beacon lit enchantment (2026-12-29):** raising a help request (Beacon lit) plays a generated fire enchantment whoosh (`beacon_enchant_01`, `playBeaconLit`). Host listen pending.
 - **Spell success drone (2026-12-29):** a completed skill dance plays a generated time-slow drone after the fanfare (`spell_success_slowmo_01`). Host listen pending.
 - **Skill wheel open beeps (2026-12-29):** the ring-open cue is now two square-wave countdown beeps (`ui_countdown_beep_01`, ffmpeg synthesis; the generator did not hold a one-second spacing). Replaces the rising chirp. Host listen pending.

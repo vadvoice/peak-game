@@ -8,6 +8,9 @@
 import {
   HOSTILE_ALERT,
   HOSTILE_BLOCK,
+  HOSTILE_CLASH,
+  HOSTILE_DRAW,
+  HOSTILE_FALL_SUB,
   HOSTILE_ALERT_CRY,
   HOSTILE_CRY_CHANCE,
   HOSTILE_SFX,
@@ -61,6 +64,7 @@ export function playHostileAlertCry(archetype: HostileArchetype, distM: number):
   lastAlertCryMs = now;
   const pool = sfxOf(archetype).cry;
   play({ ...pool, gain: pool.gain * falloff }, `hostile-alert-cry-`);
+  play({ ...HOSTILE_DRAW, gain: HOSTILE_DRAW.gain * falloff }, 'hostile-draw');
 }
 
 export function playHostileWindupTelegraph(archetype: HostileArchetype): void {
@@ -74,12 +78,18 @@ export function playHostileBlock(): void {
   play(HOSTILE_BLOCK, 'hostile-block');
 }
 
+/** Steel meets steel on a blocked blow. */
+export function playHostileClash(): void {
+  play(HOSTILE_CLASH, 'hostile-clash');
+}
+
 export function playHostileHurtGrunt(archetype: HostileArchetype): void {
   play(sfxOf(archetype).hurt, `hostile-hurt-${archetype}`);
 }
 
 export function playHostileDeathFall(archetype: HostileArchetype): void {
   play(sfxOf(archetype).death, `hostile-death-${archetype}`);
+  play(HOSTILE_FALL_SUB, 'hostile-fall-sub');
 }
 
 /** Short call when a duty guard spots the party (peace → alert). */

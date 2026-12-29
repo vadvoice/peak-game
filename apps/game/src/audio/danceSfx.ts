@@ -76,9 +76,9 @@ function stopHum(): void {
   };
 }
 
-/** Ring open: two short square beeps a second apart, urgent like a continue countdown. */
+/** Ring open (appearance): a pure cinematic sub drop, deep pitch falling and sustaining. */
 export function playWheelOpen(): void {
-  playFromPool(['ui_countdown_beep_01'], { gain: A.wheelOpenClipGain, bus: 'ui' }, 'wheel-open');
+  playFromPool(['ui_wheel_appear_01'], { gain: A.wheelOpenClipGain, bus: 'ui' }, 'wheel-open');
 }
 
 /** Hover moved onto a new slice. */
@@ -86,8 +86,9 @@ export function playWheelTick(): void {
   tone('sine', A.wheelTickHz, A.wheelTickHz, A.wheelTickSec, A.wheelTickGain);
 }
 
-/** Pick: a two-note chime as the chosen slice bounces out. */
+/** Pick: a two-note chime as the chosen slice bounces out, with a sub drop reveal under it. */
 export function playWheelPick(): void {
+  playFromPool(['ui_reveal_sub_01'], { gain: A.pickClipGain, bus: 'ui' }, 'wheel-reveal');
   tone('sine', A.wheelPickHz[0], A.wheelPickHz[0], A.wheelPickSec, A.wheelPickGain);
   tone('sine', A.wheelPickHz[1], A.wheelPickHz[1], A.wheelPickSec, A.wheelPickGain, A.wheelPickGapSec);
 }
@@ -122,7 +123,7 @@ export function createDanceSfx(): { events: DanceEvents; dispose(): void } {
       if (!live) return;
       stopHum();
       playFanfare();
-      playFromPool(['spell_success_slowmo_01'], { gain: A.completeClipGain, bus: 'ui' }, 'spell-success');
+      playFromPool(['sfx_spell_success_slowmo_01'], { gain: A.completeClipGain, bus: 'ui' }, 'spell-success');
       fireCue(id);
     },
     onMiss: (progress) => {

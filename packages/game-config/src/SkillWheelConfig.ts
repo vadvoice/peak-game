@@ -170,10 +170,12 @@ export const SKILL_WHEEL_TUNING = {
     wheelOpenGain: 0.1,
     wheelOpenHz: [520, 780],
     wheelOpenSec: 0.1,
-    /** Ring open clip (countdown beeps, `ui_countdown_beep_01`): gain on the ui bus. */
+    /** Ring open clip (sub drop, `ui_wheel_appear_01`): gain on the ui bus. */
     wheelOpenClipGain: 0.5,
     /** Dance completes (spell lands): the time-slow drone clip, gain on the ui bus. */
     completeClipGain: 0.4,
+    /** Pick reveal (the chosen slice opens): the sub drop bed, gain on the ui bus. Layers under the pick chime. */
+    pickClipGain: 0.4,
     /** Hover entering a new slice: a short bright tick. */
     wheelTickGain: 0.06,
     wheelTickHz: 1400,

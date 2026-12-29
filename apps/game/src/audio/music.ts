@@ -5,11 +5,12 @@ import { createLoopLayer } from './loopLayer';
 const CROSSFADE_SEC = 2.5;
 const BED_GAIN = 1;
 
-type MusicId = 'hub' | 'skirmish' | 'none';
+type MusicId = 'hub' | 'skirmish' | 'landing' | 'none';
 
 const URLS: Record<Exclude<MusicId, 'none'>, string> = {
   hub: '/audio/music/mus_hub_a.mp3',
   skirmish: '/audio/music/mus_skirmish_taiko_a.mp3',
+  landing: '/audio/music/mus_landing_a.mp3',
 };
 
 let loadStarted = false;
