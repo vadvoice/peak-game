@@ -1,4 +1,4 @@
-import { HitRequestSchema, REVENGE_UNARMED_ID, type CoopPlayer } from '@peak/contracts';
+import { HitRequestSchema, REVENGE_UNARMED_ID, type CoopPlayer, type HitAccepted } from '@peak/contracts';
 import { COMBAT_TUNING, COMBO_MOVES, CONFIG, type ComboHit } from '@peak/game-config';
 
 /**
@@ -60,7 +60,11 @@ const burstFail = (reason: string): BurstVerdict => ({ ok: false, reason });
 /** Minimum gap between two bursts from one hero. shortcut: a fixed gap, not keyed to the slam clip; upgrade when the burst carries the move id. */
 const BURST_GAP_MS = 500;
 
-export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
+/** `onAccepted` fires once per accepted melee blow (the room broadcasts it so clients play hit effects). */
+export function createCombatAuthority(
+  room: AuthorityRoom,
+  onAccepted?: (ev: HitAccepted) => void,
+): CombatAuthority {
   const players = room.state.players;
   const windowMs = CONFIG.net.poseHistoryMs;
   const history = new Map<string, Sample[]>();
@@ -192,7 +196,9 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
         });
       }
       else target.hp -= msg.damage;
-      return { ok: true, killed: target.hp <= 0 };
+      const killed = target.hp <= 0;
+      onAccepted?.({ attacker: attackerId, targetId: msg.targetId, kind: msg.kind, x: b.x, y: b.y, z: b.z, killed });
+      return { ok: true, killed };
     },
 
     burst(attackerId, nowMs) {
@@ -234,9 +240,11 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       if (players.get(sourceId)) return false; // no friendly fire
       hero.hp = Math.max(0, hero.hp - amount);
       lastHurt.set(heroId, nowMs);
+      hero.hitTick = nowMs;
       if (hero.hp <= 0) {
         hero.hp = 0;
         hero.downed = true;
+        hero.knockTick = nowMs;
       }
       return true;
     },

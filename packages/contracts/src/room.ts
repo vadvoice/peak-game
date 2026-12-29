@@ -3,7 +3,7 @@ import { COOP_ACTIONS } from './coopActions';
 
 export const COOP_ROOM = 'coop';
 /** Bump when the join options, pose input, room state or messages change shape. */
-export const COOP_PROTOCOL_VERSION = 8;
+export const COOP_PROTOCOL_VERSION = 9;
 
 export const JoinOptionsSchema = z.object({
   protocol: z.literal(COOP_PROTOCOL_VERSION),
@@ -69,6 +69,23 @@ export const HitRequestSchema = z.object({
 });
 export type HitRequest = z.infer<typeof HitRequestSchema>;
 
+/**
+ * Server broadcast when a hero's blow is accepted: every client plays the hit effects from it
+ * (a rejected blow sends nothing). The attacker's own client skips it; its hit plays locally.
+ * `x, y, z` is the target at the rewound tick. Append only.
+ */
+export const COOP_HIT_ACCEPTED_MESSAGE = 'coop:hitAccepted';
+export const HitAcceptedSchema = z.object({
+  attacker: z.string().min(1).max(64),
+  targetId: z.string().min(1).max(64),
+  kind: z.enum(COOP_ACTIONS),
+  x: z.number().finite(),
+  y: z.number().finite(),
+  z: z.number().finite(),
+  killed: z.boolean(),
+});
+export type HitAccepted = z.infer<typeof HitAcceptedSchema>;
+
 /** A hero's Spirit of Revenge phase on the wire: the index into this list; 0 = armed. Append only. */
 export const COOP_REVENGE_PHASES = ['armed', 'summoning', 'planting', 'unarmed', 'returning'] as const;
 export const REVENGE_UNARMED_ID = COOP_REVENGE_PHASES.indexOf('unarmed');
@@ -111,6 +128,15 @@ export type CoopPlayer = {
   downed: boolean;
   /** Spirit of Revenge phase index (COOP_REVENGE_PHASES); 0 = armed. */
   revenge: number;
+  /** Running at sprint speed (cosmetic dust, read by remotes). */
+  sprint: boolean;
+  /** Server ms of the last take-off and of the last touchdown (0 = none yet). */
+  jumpTick: number;
+  landTick: number;
+  /** Server ms of the last accepted blow on this hero (hit reaction). Server-set. */
+  hitTick: number;
+  /** Server ms of the last knockdown (the hero went down). Server-set. */
+  knockTick: number;
 };
 
 /** Break record for one breakable prop, owned by the server. */

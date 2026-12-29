@@ -14,6 +14,8 @@ import { createRemoteAllies, parseAlliesParam } from './remoteAllies';
 import { createRemoteSpirits } from './remoteSpirit';
 import { createCoopHud } from '../ui/coopHud';
 import type { PhysicsWorld } from '../physics/world';
+import type { DustPool } from '../feel/dustPool';
+import type { JuiceSystem } from '../feel/juice';
 
 /** Co-op glue for a pad: join, publish the local hero, draw the others. */
 export async function startCoop(args: {
@@ -23,14 +25,45 @@ export async function startCoop(args: {
   bodyGlb?: string;
   code: string;
   physics: PhysicsWorld;
+  dust: DustPool;
+  juice: JuiceSystem;
 }) {
   const name = new URLSearchParams(location.search).get('name')?.trim().slice(0, 24) || 'Hetman';
   const session = await joinCoop(args.code, name, parseAlliesParam(location.search));
-  const remotes = await createRemoteHeroes(args.scene, args.clips, args.bodyGlb);
+  const remotes = await createRemoteHeroes(args.scene, args.clips, args.dust, args.bodyGlb);
   const hostiles = await createRemoteHostiles(args.scene, args.clips, args.physics);
   const allies = await createRemoteAllies(args.scene, args.clips);
   const spirits = createRemoteSpirits(args.scene);
   const breakables = createCoopBreakables(session);
+  // Hit effects for every accepted blow except this client's own (its hit plays from the local path).
+  session.onHitAccepted((ev) => {
+    if (ev.attacker === session.sessionId) return;
+    const from = session.players().get(ev.attacker);
+    let dirX = 1;
+    let dirZ = 0;
+    if (from) {
+      const dx = ev.x - session.smooth(from, 'x');
+      const dz = ev.z - session.smooth(from, 'z');
+      const len = Math.hypot(dx, dz);
+      if (len > 1e-3) {
+        dirX = dx / len;
+        dirZ = dz / len;
+      }
+    }
+    if (remotes.heavy().has(ev.attacker)) {
+      args.juice.emitImpact({
+        x: ev.x,
+        y: ev.y,
+        z: ev.z,
+        dirX,
+        dirZ,
+        tier: ev.killed ? 'kill' : 'medium',
+        playerInvolved: false,
+      });
+    } else {
+      args.dust.emit(ev.x, ev.y, ev.z, 1);
+    }
+  });
   // The hero the last fixed step published; a hit reads its live move.
   let liveHero: MainCharacter | null = null;
   const hits = createCoopHits(
@@ -127,6 +160,10 @@ export async function startCoop(args: {
   let actionTick = 0;
   let lastProgress = 0;
   let lastReviving = false;
+  // Airborne edges give the take-off and touchdown ticks (a walk off a ledge reads as a take-off).
+  let lastAirborne = false;
+  let jumpTick = 0;
+  let landTick = 0;
 
   /** The server owns HP and downed: the local hero follows them. Vignette and HP bar read this hero. */
   const syncSelf = (self: CoopPlayer, hero: MainCharacter): void => {
@@ -168,6 +205,12 @@ export async function startCoop(args: {
         actionTick = session.clock.serverNow();
       }
       lastProgress = progress;
+      const airborneNow = !hero.controller.computedGrounded();
+      if (airborneNow !== lastAirborne) {
+        lastAirborne = airborneNow;
+        if (airborneNow) jumpTick = session.clock.serverNow();
+        else landTick = session.clock.serverNow();
+      }
       sinceSend += dt;
       if (sinceSend < sendEvery - 1e-6) return;
       sinceSend = 0;
@@ -180,10 +223,13 @@ export async function startCoop(args: {
         z: t.z,
         yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)),
         speed: hero.horizontalSpeed(),
-        airborne: !hero.controller.computedGrounded(),
+        airborne: airborneNow,
         action: coopActionId(action),
         actionTick,
         revenge: Math.max(0, COOP_REVENGE_PHASES.indexOf(hero.revenge.phase)),
+        sprint: hero.horizontalSpeed() >= CONFIG.party.locoSprintSpeed,
+        jumpTick,
+        landTick,
       };
       if (last && sinceSent < HEARTBEAT_SEC) {
         const moved =
@@ -195,7 +241,10 @@ export async function startCoop(args: {
           pose.airborne !== last.airborne ||
           pose.action !== last.action ||
           pose.actionTick !== last.actionTick ||
-          pose.revenge !== last.revenge;
+          pose.revenge !== last.revenge ||
+          pose.sprint !== last.sprint ||
+          pose.jumpTick !== last.jumpTick ||
+          pose.landTick !== last.landTick;
         if (!moved) return;
       }
       sinceSent = 0;
