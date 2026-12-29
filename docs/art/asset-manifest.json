@@ -1933,6 +1933,20 @@
     "notes": "Hero low-HP bed, looped on the ambience layer (audio/heartbeat.ts, set from ui/hpHud.ts setHp; threshold and gain in HEARTBEAT). Generated 2026-12-29 (6 s raw, take 1 of 2; beats slow then speed up only partly, take 2 stayed even), fades at both ends, -3 dBFS peak, 160k mp3. Host listen pending."
   },
   {
+    "id": "shipped-mus-landing_a",
+    "path": "apps/game/public/audio/music/mus_landing_a.mp3",
+    "role": "music",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: cinematic trailer buildup, rising sub-bass synth drone, tense string section ostinato, sparse brass ensemble braam hits accenting the climb, orchestral hybrid, one final deep orchestral hit at the end",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Landing screen music (overworld, setMusic 'landing' from the first key press). One 90 s take cut to an 84 s circular loop (3 s tail-to-head crossfade); the final hit lands near the loop point. -3 dBFS peak, 160k mp3. Trailer register: the vibe gate in audio-world-strategy calls for warm folk, not trailer; host listen decides. Host listen pending."
+  },
+  {
     "id": "shipped-sfx-spell_success_slowmo_01",
     "path": "apps/game/public/audio/sfx/spell_success_slowmo_01.mp3",
     "role": "sfx",

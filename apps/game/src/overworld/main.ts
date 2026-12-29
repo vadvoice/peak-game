@@ -9,6 +9,7 @@ import { readLiberated } from './liberation';
 import { createMap } from './map';
 import { playAnswerChime, playFrontClash, playMapStep, playSignalLaunch, playSignalOpen, preloadMapSfx, frontClashDelay, FRONT_CLASH_RANGE_M } from './mapSfx';
 import { resumeAudio } from '../audio/context';
+import { preloadMusic, setMusic } from '../audio/music';
 import { createRipples } from './ripples';
 import { createDarkMatter, createMotes, createStarfield } from './sky';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
@@ -124,6 +125,8 @@ window.addEventListener('keydown', (e) => {
   // Typing in the co-op code field or using its buttons must not move the hero or open a signal.
   if (e.target instanceof Element && e.target.closest('.ow-coop')) return;
   resumeAudio();
+  preloadMusic();
+  setMusic('landing');
   if (MOVE_KEYS.has(e.code) || e.code === 'Space') e.preventDefault();
   if (dialogId) {
     if (e.code === 'Escape') closeDialog();

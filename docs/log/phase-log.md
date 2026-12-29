@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Landing score (2026-12-29):** the overworld landing plays a generated orchestral trailer buildup loop (`mus_landing_a`) from the first key press (`setMusic('landing')`). Host listen pending.
 - **Low HP heartbeat (2026-12-29):** while the hero is alive below `HEARTBEAT.lowHpFrac`, a generated heartbeat loop plays on the ambience layer (`hero_heartbeat_01`, `audio/heartbeat.ts`). Host listen pending.
 - **Wood break crate (2026-12-29):** wooden destructibles add a generated crate smash to the break pool (`sfx_prop_break_03`). Host listen pending.
 - **Body fall sub (2026-12-29):** a hostile death fall gets a sub drop and air whump under the fall clip (`fall_sub_01`, `HOSTILE_FALL_SUB`). Host listen pending.
