@@ -27,7 +27,7 @@ function setup() {
   return { players, room, auth };
 }
 const req = (over: Partial<Record<string, unknown>> = {}) => ({
-  targetId: 'D', kind: MOVE, damage: hit.damage, attackTick: T0, eventId: 'A:1', ...over,
+  targetId: 'D', kind: MOVE, damage: hit.damage, attackTick: T0, eventId: 'A:1', swingId: 1, ...over,
 });
 
 // 1. Valid hit at a rewound pose is accepted.
@@ -121,6 +121,44 @@ const req = (over: Partial<Record<string, unknown>> = {}) => ({
   auth.setReviving('A', true);
   auth.step(0, T0 + CONFIG.net.reviveHoldSec * 1000 * 2);
   assert.equal(players.get('B')!.downed, true);
+}
+
+// 11. One swing hits a target once: repeats of the same swing (new eventIds, same swingId) are refused.
+{
+  const { auth } = setup();
+  const swing = { swingId: 7 };
+  assert.deepEqual(auth.hit('A', req({ ...swing, eventId: 'A:s1' }), T0), { ok: true, killed: false });
+  assert.deepEqual(auth.hit('A', req({ ...swing, eventId: 'A:s2' }), T0), {
+    ok: false, reason: 'swing already hit target',
+  });
+  assert.deepEqual(auth.hit('A', req({ ...swing, eventId: 'A:s3' }), T0), {
+    ok: false, reason: 'swing already hit target',
+  });
+  assert.equal(auth.targetHp('D'), 100 - hit.damage, 'one swing, one damage application');
+}
+
+// 12. A new swing may hit the same target again; another target in the same swing also lands.
+{
+  const { auth } = setup();
+  auth.registerTarget('E', { radiusM: 0.5, hp: 100 });
+  auth.record('E', { x: 0, y: 1, z: hit.reachM, yaw: 0 }, T0);
+  assert.deepEqual(auth.hit('A', req({ swingId: 8, eventId: 'A:n1' }), T0), { ok: true, killed: false });
+  assert.deepEqual(auth.hit('A', req({ swingId: 8, targetId: 'E', eventId: 'A:n2' }), T0), { ok: true, killed: false });
+  assert.deepEqual(auth.hit('A', req({ swingId: 9, eventId: 'A:n3' }), T0), { ok: true, killed: false });
+  assert.equal(auth.targetHp('D'), 100 - 2 * hit.damage);
+}
+
+// 13. A rejected blow does not use up the swing: a later, valid blow in the same swing still lands.
+{
+  const { auth } = setup();
+  auth.record('D', { x: 0, y: 1, z: 20, yaw: 0 }, T0 + 1);
+  assert.deepEqual(auth.hit('A', req({ swingId: 3, attackTick: T0 + 1, eventId: 'A:far2' }), T0 + 1), {
+    ok: false, reason: 'out of range',
+  });
+  auth.record('D', { x: 0, y: 1, z: hit.reachM, yaw: 0 }, T0 + 2);
+  assert.deepEqual(auth.hit('A', req({ swingId: 3, attackTick: T0 + 2, eventId: 'A:near2' }), T0 + 2), {
+    ok: true, killed: false,
+  });
 }
 
 console.log('combat authority: ok');

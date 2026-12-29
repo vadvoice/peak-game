@@ -55,6 +55,8 @@ export const HitRequestSchema = z.object({
   attackTick: z.number().finite(),
   /** Client-unique id (`sessionId:counter`); the server rejects a repeat. */
   eventId: z.string().min(1).max(64),
+  /** The hero's swing (one per beginSwing). The server accepts one blow per swing per target. */
+  swingId: z.number().int().nonnegative(),
 });
 export type HitRequest = z.infer<typeof HitRequestSchema>;
 
