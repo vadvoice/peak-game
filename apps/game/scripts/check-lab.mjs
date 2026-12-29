@@ -4,7 +4,7 @@
  *
  * Boots /lab.html, waits for the DEV hook `window.__labPack`, then checks: the three pad guards
  * and the three town guards (six foes) are alive, the hero stands with HP, and no uncaught exception was thrown.
- * Hits the house door piece and checks the live target count drops.
+ * Hits the house door piece and a watchtower base wedge and checks the live target count drops.
  * Checks the cannon sits 15 m from the walk-in house with its muzzle on it.
  * Writes a screenshot to /tmp/lab-check/lab.png for a visual pass.
  * Last line: CHECK-LAB ok | FAIL.
@@ -72,6 +72,13 @@ async function main() {
     const after = await evalJs('window.__labProps.alive()');
     if (!landed) throw new Error('house front_door hit did not land');
     if (!(after < before)) throw new Error(`house hit did not break a piece (live ${before} -> ${after})`);
+    // Tower wedge hit: the same blow path takes a watchtower base wedge out of the live count.
+    const towerBefore = await evalJs('window.__labProps.alive()');
+    const towerLanded = await evalJs("window.__labLantern.hit('tower_b_0')");
+    await sleep(600);
+    const towerAfter = await evalJs('window.__labProps.alive()');
+    if (!towerLanded) throw new Error('tower tower_b_0 hit did not land');
+    if (!(towerAfter < towerBefore)) throw new Error(`tower hit did not break a wedge (live ${towerBefore} -> ${towerAfter})`);
     // Cannon geometry: 15 m from the walk-in house, muzzle pointing straight at it.
     const cannon = (await evalJs('window.__labCannon()')).cannons[0];
     const dist = Math.hypot(0 - cannon.x, 0 - cannon.z);

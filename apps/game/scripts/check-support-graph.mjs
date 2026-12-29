@@ -117,6 +117,27 @@ try {
   }
   assert.deepEqual(lost(wall, 'g_wall_r'), ['floor_l1', 'u_window_r']);
 
+  // Watchtower: one missing base wedge holds; two adjacent ones drop their stacks and the parapet.
+  {
+    const tower = () =>
+      createSupportGraph(JSON.parse(readFileSync(new URL('watchtower.support.json', dir), 'utf8')));
+    const upper = ['tower_m1_0', 'tower_m1_1', 'tower_m2_0', 'tower_m2_1', 'tower_top'];
+    assert.deepEqual(lost(tower(), 'tower_b_0'), [], 'one base wedge gone: the tower holds');
+    const g = tower();
+    assert.deepEqual(lost(g, 'tower_b_0'), []);
+    assert.deepEqual(lost(g, 'tower_b_1'), upper, 'two adjacent base wedges: their stacks and the parapet fall');
+    g.reset();
+    assert.equal(g.isBroken('tower_top'), false, 'reset restores the tower');
+    assert.deepEqual(lost(g, 'tower_b_1'), [], 'reset: one base wedge holds again');
+    const all = tower();
+    for (const id of ['tower_b_0', 'tower_b_1', 'tower_b_2']) lost(all, id);
+    // removePiece reports every piece not standing so far, so the last call holds the whole fall.
+    assert.deepEqual(lost(all, 'tower_b_3'), [
+      'tower_m1_0', 'tower_m1_1', 'tower_m1_2', 'tower_m1_3',
+      'tower_m2_0', 'tower_m2_1', 'tower_m2_2', 'tower_m2_3', 'tower_top',
+    ], 'all four base wedges: all 13 pieces are down');
+  }
+
   const house = shipped.get('house.support.json');
   assert.ok(house, 'house.support.json is missing');
   assert.deepEqual(lost(house, 'left_1'), [], 'one side panel gone: the roof holds');
