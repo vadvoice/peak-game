@@ -10,7 +10,7 @@ Maps shipped files + `sfx.ts` play functions to [audio-world-strategy.md](../../
 | `windup` | `sfx.melee.windup` | Replace (drop anime) → Kenney (`windup_b` removed: byte-identical to `whoosh_b`) |
 | `death` | death reaction | Replace (drop goblin) → Kenney fall/VO |
 | `victory` | `mus.victory` stinger | Replace → Kenney jingle or CC0 horn |
-| `horn_a/b` | `sfx.horn` | Re-audit / replace if weak |
+| `horn_braam_01/02` | `sfx.horn` | Generated braam (Stable Audio 3), replaces the Kenney bells; host listen pending |
 | `sfx_foot_dirt_walk_*` | `sfx.foot.dirt_walk` | Replace → Kenney RPG footsteps |
 | `sfx_prop_break_*` | `sfx.prop.break` | Replace → Kenney wood impacts |
 | `sfx_bow_*`, arrow, staff, cast, bolt | ranged combat | Replace sci-fi/anime sources |

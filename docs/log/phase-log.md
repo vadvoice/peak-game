@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Horn braam (2026-12-29):** `sfx.horn` now plays two generated braam takes (`horn_braam_01/02`, Stable Audio 3) in place of the Kenney bell clips. Host listen pending.
 - **Battle music prompt (2026-12-29):** `mus.skirmish` in [audio-world-strategy](../art/audio-world-strategy.md) §3.5 carries the taiko prompt for battle screens. The bed is generated (Stable Audio 3 via the local audio.cpp server, 90 s take cut to an 87 s seamless loop) and replaces the Freesound skirmish bed in `music.ts`. Music crossfade (battle start and end) is now 2.5 s. Open: taiko and "epic" sit outside the autumn-steppe vibe gate; not auditioned by ear in the build, host listen decides whether to keep it.
 
 ## 2026-12-28 — Awareness rings and threat tips
