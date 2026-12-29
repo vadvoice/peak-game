@@ -20,30 +20,33 @@ import {
   type NavBox,
   type SimHero,
 } from '@peak/sim';
-// The lab pad's layout is the one the client builds, so hostile spawns and nav match across the wire.
-import { LAB_SCENES, type LabSceneConfig } from '../../game/src/lab/config';
+// The room's scenario (layout, nav, tuning) is the one the client builds, so hostile spawns and nav match across the wire.
+import { coopScenario, type CoopScenario, type HostileArchetypeTuning, type LabSceneConfig } from '@peak/scenarios';
 import type { CombatAuthority } from './combatAuthority';
 import { readFileSync } from 'node:fs';
 
 type ArchetypeId = keyof typeof CONFIG.enemy.archetypes;
 export type HostileSpawnLike = HostileSpawn & { archetype: string };
 
-/** Plain numbers from CONFIG.enemy and the archetype row. Every `meleeSteps` entry is one beat of the string. */
-export function hostileProfileFor(archetype: string): HostileProfile {
+/** Plain numbers from CONFIG.enemy and the archetype row. Every `meleeSteps` entry is one beat of the string. `tuning` multiplies the row; unset fields are x1. */
+export function hostileProfileFor(archetype: string, tuning?: HostileArchetypeTuning): HostileProfile {
   const base = CONFIG.enemy;
   const row = base.archetypes[archetype as ArchetypeId];
   if (!row || row.meleeSteps.length === 0) throw new Error(`hostiles: no archetype row or melee steps for ${archetype}`);
   const awarenessM = base.awarenessRingM + CONFIG.player.awarenessRingM;
+  const hpMult = tuning?.maxHpMult ?? 1;
+  const speedMult = tuning?.moveSpeedMult ?? 1;
+  const damageMult = tuning?.attackDamageMult ?? 1;
   return {
-    maxHp: base.maxHp * row.maxHpMult,
-    moveSpeed: base.moveSpeed * row.moveSpeedMult,
+    maxHp: base.maxHp * row.maxHpMult * hpMult,
+    moveSpeed: base.moveSpeed * row.moveSpeedMult * speedMult,
     postSpeed: base.duty.postSpeed,
     patrolSpeed: base.duty.patrolSpeed,
     ringRadius: base.ringRadius,
     reachM: base.attackRange * 0.95,
     beats: row.meleeSteps.map((step) => ({
       windows: { windupMs: step.windupMs, activeMs: step.activeMs, recoverMs: step.recoverMs },
-      damage: base.attackDamage * row.attackDamageMult * step.damageScale,
+      damage: base.attackDamage * row.attackDamageMult * damageMult * step.damageScale,
       knockdown: (step as { knockdown?: boolean }).knockdown === true,
     })),
     stringRestSec: base.stringRestSec,
@@ -104,10 +107,11 @@ function yawedAabb(b: LabNavBox, out: NavBox[]): void {
 
 /**
  * Lab nav as data: axis-aligned boxes for the solid props and houses, rotated props as their
- * footprint's AABB. Ground is y = 0. Town, walls and cannon come from `lab-nav.json` (the destruction layout only).
+ * footprint's AABB. Ground is y = 0. `measured` adds the town, walls and cannon from `lab-nav.json`,
+ * which were measured from the destruction layout only; pass it only for that layout.
  * shortcut: houses and towers still use the reference mesh box; measure them into lab-nav.json when their nav matters.
  */
-export function labNavBoxes(scene: LabSceneConfig = LAB_SCENES.destruction): TaggedNavBox[] {
+export function labNavBoxes(scene: LabSceneConfig, measured: boolean): TaggedNavBox[] {
   const out: TaggedNavBox[] = [];
   const oakR = SCALE_TABLE.colliders[OAK_COLLIDER]?.capsuleRadius ?? 0;
   // Tags match the shared breakable ids (`breakableId` in @peak/sim). Kegs and cannon are not shared, so they stay untagged.
@@ -117,11 +121,16 @@ export function labNavBoxes(scene: LabSceneConfig = LAB_SCENES.destruction): Tag
   scene.shatterProps.forEach((p, i) => halfBox(SHATTER_COLLIDER[p.kind]!, p.x, p.z, out, p.rotY ?? 0, `shatter:${i}`));
   for (const p of scene.houses) halfBox('prop-house', p.x, p.z, out);
   for (const p of scene.towers) halfBox('prop-destruction-watchtower-section', p.x, p.z, out);
-  if (scene === LAB_SCENES.destruction) {
+  if (measured) {
     const g = labNavJson();
     for (const b of [...g.town, ...g.walls, ...g.cannon]) yawedAabb(b, out);
   }
   return out;
+}
+
+/** Nav a scenario gives its hostiles: the lab's measured boxes for `nav: 'lab'`, none for `nav: 'none'`. */
+export function scenarioNav(scenario: CoopScenario): TaggedNavBox[] {
+  return scenario.nav === 'lab' ? labNavBoxes(scenario.layout, true) : [];
 }
 
 /** Home post: the authored one, else the nearest POI, as the browser picks it. */
@@ -238,6 +247,8 @@ export type AllyLink = {
  * every living hero is a token target (co-op has no allies on the pad yet).
  */
 export function createHostileService(opts: {
+  /** Layout, nav and tuning for the room. Defaults to the default co-op scenario. */
+  scenario?: CoopScenario;
   records: { get(id: string): HostileRecord | undefined; set(id: string, record: HostileRecord): unknown };
   makeRecord: () => HostileRecord;
   players: () => Iterable<[string, Pick<CoopPlayer, 'x' | 'z' | 'yaw' | 'ready' | 'connected' | 'downed' | 'action' | 'actionTick'>]>;
@@ -249,9 +260,15 @@ export function createHostileService(opts: {
   combat?: Pick<CombatAuthority, 'registerTarget' | 'record'>;
   allies?: AllyLink;
 }): HostileService {
-  const spawns = opts.spawns ?? LAB_SCENES.destruction.hostiles;
+  const scenario = opts.scenario ?? coopScenario(undefined);
+  const spawns: readonly HostileSpawnLike[] =
+    opts.spawns ??
+    scenario.layout.hostiles.map((s) => {
+      if (!s.archetype) throw new Error(`hostiles: scenario ${scenario.id} has a spawn with no archetype`);
+      return { ...s, archetype: s.archetype };
+    });
   // Copied so dropNav can splice it; the world holds this same array by reference.
-  const nav: TaggedNavBox[] = [...(opts.nav ?? labNavBoxes())];
+  const nav: TaggedNavBox[] = [...(opts.nav ?? scenarioNav(scenario))];
   const dropped = new Map<string, TaggedNavBox[]>();
   const bodyAt = (i: number, nowMs: number): HostileBody => {
     const s = spawns[i]!;
@@ -259,7 +276,7 @@ export function createHostileService(opts: {
       id: `hostile:${i}`,
       index: i + 1,
       archetype: s.archetype,
-      profile: hostileProfileFor(s.archetype),
+      profile: hostileProfileFor(s.archetype, scenario.hostileTuning?.[s.archetype]),
       duty: dutyFor(s),
       x: s.x,
       z: s.z,

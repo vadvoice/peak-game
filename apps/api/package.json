@@ -19,7 +19,8 @@
     "check-combat-authority": "tsx src/combatAuthority.check.ts",
     "check-breakables": "tsx src/breakables.check.ts",
     "check-spirit": "tsx src/spirit.check.ts",
-    "check-allies": "tsx src/allies.check.ts"
+    "check-allies": "tsx src/allies.check.ts",
+    "check-hostiles-scenario": "tsx src/hostiles.scenario.check.ts"
   },
   "dependencies": {
     "@colyseus/core": "0.18.30",
@@ -27,6 +28,7 @@
     "@colyseus/ws-transport": "0.18.5",
     "@peak/contracts": "workspace:*",
     "@peak/game-config": "workspace:*",
+    "@peak/scenarios": "workspace:*",
     "@peak/sim": "workspace:*"
   },
   "devDependencies": {

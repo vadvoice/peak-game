@@ -29,11 +29,14 @@ export type AllyRecord = {
   maxHp: number;
 };
 
-/** Allies to spawn: the request, capped so heroes plus allies stay within CONFIG.party.maxIncludingMainCharacter. */
-export function alliesForRoom(requested: number, heroes: number): number {
+/**
+ * Allies to spawn: the request, capped so heroes plus allies stay within CONFIG.party.maxIncludingMainCharacter
+ * and within the scenario's ally cap when it has one.
+ */
+export function alliesForRoom(requested: number, heroes: number, scenarioMax?: number): number {
   const want = Number.isFinite(requested) ? Math.max(0, Math.floor(requested)) : 0;
   const room = Math.max(0, CONFIG.party.maxIncludingMainCharacter - heroes);
-  return Math.min(want, room, CONFIG.party.slotOffsets.length);
+  return Math.min(want, room, CONFIG.party.slotOffsets.length, scenarioMax ?? Infinity);
 }
 
 /** One swing: the first fighter chop (the ally's fighter string) and the ally's cooldown and damage. */
@@ -81,6 +84,8 @@ export function createAllyService(opts: {
   players: () => Iterable<[string, Pick<CoopPlayer, 'x' | 'z' | 'yaw' | 'ready' | 'connected'>]>;
   /** Requested count from `?allies=N` (see `alliesForRoom`). */
   requested: () => number;
+  /** The scenario's ally cap, if it sets one. */
+  scenarioMax?: number;
   /** Read lazily: the hostile service is built after this one. */
   hostiles: () => Pick<HostileService, 'foes' | 'strike'>;
 }): AllyService {
@@ -88,7 +93,7 @@ export function createAllyService(opts: {
   const byId = new Map<string, AllyBody>();
 
   const spawn = (liveCount: number): AllyBody[] => {
-    const n = alliesForRoom(opts.requested(), liveCount);
+    const n = alliesForRoom(opts.requested(), liveCount, opts.scenarioMax);
     const out: AllyBody[] = [];
     for (let i = 0; i < n; i++) {
       const id = `ally:${i}`;

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import type { CoopBreakable, CoopPlayer } from '@peak/contracts';
 import { createBreakableService } from './breakables';
 
-// barrel:0 sits at the default lab layout's first barrel point (apps/game/src/lab/config.ts).
+// barrel:0 sits at the default lab layout's first barrel point (packages/scenarios/src/lab.ts).
 const BARREL = { x: 2.5, z: 1.5 };
 const BARREL_HP = 84;
 
