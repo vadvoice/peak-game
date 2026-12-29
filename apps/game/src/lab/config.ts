@@ -53,6 +53,8 @@ export type LabSceneConfig = {
   kegs: readonly LabPoint[];
   walls: readonly LabPoint[];
   houses: readonly LabPoint[];
+  /** Destructible watchtowers (the lab's sectioned tower; see `Watchtower_Sections`). */
+  towers: readonly LabPoint[];
   /** Library buildings and cover props around a well (optional). */
   town?: LabTown;
   /** Greybox cannons with their ball pile (optional; destruction scene only). */
@@ -83,7 +85,6 @@ const TOWN: LabTown = {
     { kind: 'well', x: TOWN_WELL.x, z: TOWN_WELL.z },
     { kind: 'market', x: 22, z: 13 },
     { kind: 'lumbermill', x: 12, z: 14, rotY: Math.PI / 2 },
-    { kind: 'watchtower', x: 34, z: 8 },
   ],
   props: [
     { kind: 'bench', x: 19, z: 5 },
@@ -126,6 +127,7 @@ export const LAB_SCENES = {
     walls: [{ x: 0, z: 12 }],
     /** Destructible houses (the lab's own pieces): the walk-in cottage and the two town izbas. */
     houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }],
+    towers: [{ x: 34, z: 8 }],
     town: TOWN,
     // 15 m west of the walk-in house (0, 0), muzzle pointing straight at it (+x). The ball pile sits on the same 15 m circle, beside the carriage and off the line of fire.
     cannons: [{ x: -15, z: 0, pile: { x: -14.926, z: 1.49 }, yaw: Math.PI / 2 }],
@@ -164,6 +166,7 @@ export const LAB_SCENES = {
     kegs: grid(7, 1, 16.8, 4, 0),
     walls: grid(4, 1, 14, 8, 0),
     houses: [],
+    towers: [],
     dummies: [],
     hostiles: [],
     hostilesAggroOnSpawn: false,

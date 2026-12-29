@@ -41,6 +41,7 @@ const ASSET_COLLIDER: Record<string, string> = {
   'DoorFrame_Flat_WoodDark.gltf': 'prop-destruction-wall-door-trim',
   'Roof_4x6_Sections.gltf': 'prop-destruction-house-roof',
   'Roof_Front_Brick4.gltf': 'prop-destruction-house-gable',
+  'Watchtower_Sections.gltf': 'prop-destruction-watchtower-section',
   'Lantern_Wall.gltf': 'prop-destruction-lantern',
 };
 

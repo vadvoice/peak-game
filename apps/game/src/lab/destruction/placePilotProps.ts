@@ -76,7 +76,7 @@ export type DestructionPilotHandles = {
 };
 
 export type PlacePilotPropsOptions = {
-  layout: Pick<LabSceneConfig, 'oaks' | 'barrels' | 'kegs' | 'walls' | 'houses'>;
+  layout: Pick<LabSceneConfig, 'oaks' | 'barrels' | 'kegs' | 'walls' | 'houses' | 'towers'>;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
   onBlast: (x: number, z: number) => void;
@@ -138,7 +138,7 @@ export async function placePilotProps(
   root.name = 'destructionPilotProps';
   scene.add(root);
 
-  const placeStructure = async (name: 'wall' | 'house', { x, z }: LabPoint) =>
+  const placeStructure = async (name: 'wall' | 'house' | 'watchtower', { x, z }: LabPoint) =>
     createCollapseWall({
       physics,
       parent: root,
@@ -167,6 +167,7 @@ export async function placePilotProps(
     ),
     Promise.all([
       ...layout.walls.map((at) => placeStructure('wall', at)),
+      ...layout.towers.map((at) => placeStructure('watchtower', at)),
       ...layout.houses.map(async (at) => {
         const house = await placeStructure('house', at);
         houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris)));
