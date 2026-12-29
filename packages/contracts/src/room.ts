@@ -154,7 +154,7 @@ export type CoopBreakable = {
 };
 
 /** Hostile states the server replicates. `stateStart` is server ms when the state began. */
-export const COOP_HOSTILE_STATES = ['idle', 'chase', 'windup', 'active', 'recover', 'dead'] as const;
+export const COOP_HOSTILE_STATES = ['idle', 'alert', 'chase', 'windup', 'active', 'recover', 'dead'] as const;
 export type CoopHostileState = (typeof COOP_HOSTILE_STATES)[number];
 
 /** Replicated hostile, as the client reads it. Keyed by id in state; the binary schema lives in `apps/api`. */
