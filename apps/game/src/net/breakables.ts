@@ -47,8 +47,13 @@ export function createCoopBreakables(session: BreakableSession): CoopBreakables 
     resetHandler?.();
   });
 
-  const wrap = (id: string, real: Damageable): Damageable =>
-    new Proxy(real, {
+  // One wrapper per target: the lab rebuilds its target list every step, and the swing's
+  // per-prop dedupe (CombatSystem hitProps) keys on identity, so a fresh proxy each step re-hits.
+  const wrappers = new WeakMap<Damageable, Damageable>();
+  const wrap = (id: string, real: Damageable): Damageable => {
+    const cached = wrappers.get(real);
+    if (cached) return cached;
+    const proxy: Damageable = new Proxy(real, {
       get(target, key) {
         if (key !== 'takeHit') return Reflect.get(target, key);
         return (hit: MeleeHit): HitResult => {
@@ -68,6 +73,9 @@ export function createCoopBreakables(session: BreakableSession): CoopBreakables 
         };
       },
     });
+    wrappers.set(real, proxy);
+    return proxy;
+  };
 
   return {
     wrap,

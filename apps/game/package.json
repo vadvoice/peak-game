@@ -24,6 +24,7 @@
     "check-pack-tactics": "node scripts/check-pack-tactics.mjs",
     "check-pack-lab": "node scripts/check-pack-lab.mjs",
     "check-coop-two-client": "node scripts/check-coop-two-client.mjs",
+    "check-coop-breakable-wrap": "node scripts/check-coop-breakable-wrap.mjs",
     "check-squad-sound": "node scripts/check-squad-sound.mjs",
     "check-remote-downed": "node scripts/check-remote-downed.mjs",
     "check-remote-fx": "node scripts/check-remote-fx.mjs",
