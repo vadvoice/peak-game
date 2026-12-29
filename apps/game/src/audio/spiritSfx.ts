@@ -180,12 +180,13 @@ export function playSpiritStep(): void {
   if (grit) noiseSwell(grit, 'lowpass', 700, 300, 0.14, 0.2, 0.003);
 }
 
-/** Recall: the spirit sinks over its fade, a falling tone and wind drain away. */
+/** Recall: the spirit sinks over its fade, a falling tone and wind drain away. The hero's startled gasp marks the change back. */
 export function playSpiritRecall(): void {
   const sec = COMBAT_TUNING.revengeSpirit.fadeSec;
   sweep('sine', 260, 70, sec, 0.3, 0.05);
   const wind = acquireNoiseChain();
   if (wind) noiseSwell(wind, 'lowpass', 2000, 200, sec, 0.15, 0.1);
+  playFromPool(['spirit_gasp_01'], { gain: 0.6, bus: 'sfx' }, 'spirit-gasp');
 }
 
 /** Armed and off cooldown: a short rising fifth, so the player knows the spirit can be summoned. */

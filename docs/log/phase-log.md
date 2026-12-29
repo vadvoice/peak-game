@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Spirit return gasp (2026-12-29):** the spirit recall (`playSpiritRecall`) plays a generated startled gasp as the hero comes back (`spirit_gasp_01`). Host listen pending.
 - **Spirit finale swell (2026-12-29):** the spirit rise (`playSpiritEmerge`) plays a generated reversed swell that lands on a trailer impact as the rise completes (`spirit_finale_01`). Host listen pending.
 - **Heavy windup sub drop (2026-12-29):** the two-hand brute windup plays a generated sub drop under its windup cue (`HOSTILE_SFX.twoHandBrute.windupSub`). It fires at the telegraph start, not at the swing, so timing may want tuning. Host listen pending.
 - **Horn braam (2026-12-29):** `sfx.horn` now plays two generated braam takes (`horn_braam_01/02`, Stable Audio 3) in place of the Kenney bell clips. Host listen pending.
