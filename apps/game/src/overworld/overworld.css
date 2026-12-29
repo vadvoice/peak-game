@@ -142,3 +142,77 @@ body.is-leaving #overworld {
 .ow-fronts:empty {
   display: none;
 }
+/* Co-op panel: top right, the one overworld control that takes pointer input. */
+.ow-coop {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  pointer-events: auto;
+  width: min(260px, 60vw);
+  padding: var(--space-3);
+  background: rgba(8, 10, 22, 0.86);
+  border: 1px solid var(--ui-primary-deep);
+  border-radius: var(--space-1h);
+  display: grid;
+  gap: var(--space-2);
+}
+.ow-coop button {
+  font: inherit;
+  font-size: var(--font-sm);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-text);
+  background: linear-gradient(180deg, var(--ui-slate) 0%, var(--ui-ink) 100%);
+  border: 1px solid var(--ui-bronze);
+  border-radius: var(--space-1h);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.ow-coop button:hover,
+.ow-coop button:focus-visible {
+  border-color: var(--ui-accent);
+  outline: none;
+}
+.ow-coop-label {
+  font-size: var(--font-sm);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.ow-coop-join {
+  display: grid;
+  gap: var(--space-2);
+}
+.ow-coop-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.ow-coop-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--font-md);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ui-text);
+  background: var(--ui-well);
+  border: 1px solid var(--ui-bronze);
+  border-radius: var(--space-1h);
+  padding: var(--space-2) var(--space-3);
+}
+.ow-coop-input:focus-visible {
+  border-color: var(--ui-accent);
+  outline: none;
+}
+.ow-coop-input[aria-invalid='true'] {
+  border-color: var(--ui-ember);
+}
+.ow-coop-msg {
+  margin: 0;
+  min-height: 1em;
+  font-size: var(--font-sm);
+  color: var(--ui-ember);
+}
+.ow-coop-msg:empty {
+  display: none;
+}
