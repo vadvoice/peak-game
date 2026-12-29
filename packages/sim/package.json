@@ -14,7 +14,8 @@
     "check-types": "tsc --noEmit -p tsconfig.json",
     "check-hostile": "../../apps/api/node_modules/.bin/tsx src/hostile/check.ts",
     "check-breakables": "../../apps/api/node_modules/.bin/tsx src/breakables/check.ts",
-    "check-cannon": "../../apps/api/node_modules/.bin/tsx src/cannon/check.ts"
+    "check-cannon": "../../apps/api/node_modules/.bin/tsx src/cannon/check.ts",
+    "check-brain": "../../apps/api/node_modules/.bin/tsx src/brain/check.ts"
   },
   "devDependencies": {
     "@peak/typescript-config": "workspace:*",
