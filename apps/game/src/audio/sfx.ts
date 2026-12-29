@@ -61,6 +61,7 @@ export function preloadSfx(): void {
     ['spirit_gasp_01', '/audio/sfx/spirit_gasp_01.mp3'],
     ['ui_shockwave_01', '/audio/sfx/ui_shockwave_01.mp3'],
     ['spell_success_slowmo_01', '/audio/sfx/spell_success_slowmo_01.mp3'],
+    ['ui_reveal_sub_01', '/audio/sfx/ui_reveal_sub_01.mp3'],
     ['beacon_enchant_01', '/audio/sfx/beacon_enchant_01.mp3'],
     ['sfx_hero_death_01', '/audio/sfx/sfx_hero_death_01.mp3'],
     ['victory', '/audio/sfx/victory.mp3'],

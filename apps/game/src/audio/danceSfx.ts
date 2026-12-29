@@ -86,8 +86,9 @@ export function playWheelTick(): void {
   tone('sine', A.wheelTickHz, A.wheelTickHz, A.wheelTickSec, A.wheelTickGain);
 }
 
-/** Pick: a two-note chime as the chosen slice bounces out. */
+/** Pick: a two-note chime as the chosen slice bounces out, with a sub drop reveal under it. */
 export function playWheelPick(): void {
+  playFromPool(['ui_reveal_sub_01'], { gain: A.pickClipGain, bus: 'ui' }, 'wheel-reveal');
   tone('sine', A.wheelPickHz[0], A.wheelPickHz[0], A.wheelPickSec, A.wheelPickGain);
   tone('sine', A.wheelPickHz[1], A.wheelPickHz[1], A.wheelPickSec, A.wheelPickGain, A.wheelPickGapSec);
 }

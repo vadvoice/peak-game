@@ -174,6 +174,8 @@ export const SKILL_WHEEL_TUNING = {
     wheelOpenClipGain: 0.5,
     /** Dance completes (spell lands): the time-slow drone clip, gain on the ui bus. */
     completeClipGain: 0.4,
+    /** Pick reveal (the chosen slice opens): the sub drop bed, gain on the ui bus. Layers under the pick chime. */
+    pickClipGain: 0.4,
     /** Hover entering a new slice: a short bright tick. */
     wheelTickGain: 0.06,
     wheelTickHz: 1400,
