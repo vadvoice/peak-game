@@ -120,6 +120,9 @@ export const MAP_SFX = {
   launchGain: 0.5,
 } as const;
 
+/** Hero heartbeat bed while HP is low (below lowHpFrac of max, alive). Fades in and out over fadeSec. */
+export const HEARTBEAT = { lowHpFrac: 0.3, gain: 0.8, fadeSec: 0.8 } as const;
+
 /** Take-off cue on a jump; the double jump has its own, lighter clip. */
 export const JUMP_SFX = { gain: 0.3, doubleGain: 0.26 } as const;
 
