@@ -4,6 +4,13 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## Snapshot notes (moved from the old GDD header and AGENTS.md)
 
+## 2026-12-29 — Unit brains (hostile, squad, NPC)
+
+- **One brain runner (2026-12-29):** every unit kind steps a plain state machine (`packages/sim/src/brain/machine.ts`, `check-brain`). Hostiles: shared duty, alert, chase, string, stagger and dead states with per-archetype pursuit (`brain/hostile`, `check-brain-hostile`). Code in `units/enemy.ts` is now the body only.
+- **Squad commands rebuilt (2026-12-29):** orders are stances, and each command is its own module: follow (`commands/follow.ts`), hold (`commands/hold.ts`), charge (`commands/charge.ts`), routed through one `command` state in `brain/squad/states.ts`. Downed-hero cover and the low-HP fallback still run first; the legacy stance states remain as the fallback. Checks: `check-brain-squad`, `follow.check`, `hold.check`, `charge.check`; `check-squad-sound` ok.
+- **Villagers and militia (2026-12-29):** villagers flee hostiles and blasts, then cower and resume the hub cycle (`brain/npc`, `check-brain-npc`). Militia guard two placeholder posts (`BRAIN_NPC.militia.posts`), fight hostiles inside a leash, and are party targets for hostiles. Not yet browser-verified in the hub. Blast noise has no source in the strip or hub, so `noise()` is wired only in the factories.
+- **Not done:** the co-op server keeps its own hostile and ally logic; docs beyond this entry; host playtest of all three.
+
 ## 2026-12-29 — Battle music prompt
 
 - **Legacy clips removed (2026-12-29):** the landing dirt-walk footsteps (`sfx_foot_dirt_walk_01–03`) were replaced by the carpet set and are deleted, with their preload entries, bake lines and manifest rows. Earlier replacements (horn bells, countdown beep, shockwave, Freesound skirmish bed) were deleted at their swap.

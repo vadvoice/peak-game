@@ -42,5 +42,10 @@ export const BRAIN_NPC = {
     attackIntervalSec: 1,
     /** Down time before the militia gets back up at its post. */
     downSec: 8,
+    /** Hub guard posts (world XZ). Placeholder positions: tune against the hub layout. */
+    posts: [
+      { x: -8, z: 58 },
+      { x: 8, z: 58 },
+    ],
   },
 } as const;

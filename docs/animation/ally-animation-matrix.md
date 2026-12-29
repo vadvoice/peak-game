@@ -20,8 +20,8 @@ Starting mix: `CONFIG.party.startRoles` = fighter, fighter, archer, mage (`allyC
 | **Archer combat idle** | `Ranged_Bow_Idle` | full-body loop while holding bow, settled, not drawing | `squad.updateAnim` `setBowHold` |
 | **Archer combat run** | `Running_HoldingBow` | loco while archer moves | `squad.updateAnim` |
 | **Order ack** | `Cheering` / `Waving` (odd/even) | `playFull` after hear delay | `hostOrders` ack phase |
-| **Charge open** | `Dodge_Forward` | `playFull` once after ack | `hostOrders` `chargeDodge` |
-| **Hold brace** | `Melee_Blocking` (upper) | `setBrace(true)` while settled on arc — **fighters only** | `hostOrders` Hold |
+| **Charge open** | `Dodge_Forward` | `playFull` once after ack | `hostOrders` charge command (`brain/squad/commands/charge.ts`) |
+| **Hold brace** | `Melee_Blocking` (upper) | `setBrace(true)` while settled on arc — **fighters only** | hold command (`brain/squad/commands/hold.ts`) via `hostOrders` |
 | **Hold riposte** | `Melee_Block_Attack` | planted `playFull` / moving `playUpper`; windows `CONFIG.combat.holdBlockAttack` | `allyMelee` Hold |
 | **Hold block hit** | `Melee_Block_Hit` | `playUpper` while `isGuarding` | `ally.takeHit` |
 | **Fighter melee** | `chop` / `sliceH` / `sliceD` / `stab1h` | moving `playUpper`; planted `playFull` from `t=0` through `clipRecoverAt` | `allyMelee` |
