@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Wood break crate (2026-12-29):** wooden destructibles add a generated crate smash to the break pool (`sfx_prop_break_03`). Host listen pending.
 - **Body fall sub (2026-12-29):** a hostile death fall gets a sub drop and air whump under the fall clip (`fall_sub_01`, `HOSTILE_FALL_SUB`). Host listen pending.
 - **Skill wheel open shockwave (2026-12-29):** the ring-open cue is now a generated explosion shockwave (`ui_shockwave_01`), replacing the countdown beep (file deleted). Host listen pending.
 - **Hostile steel (2026-12-29):** a guard that spots the hero draws steel (`sword_draw_01`, with the alert cry); a blocked blow adds a steel clash (`sword_clash_01`, on the block plate). Host listen pending.

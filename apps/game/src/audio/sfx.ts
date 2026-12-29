@@ -78,6 +78,7 @@ export function preloadSfx(): void {
     ['sfx_foot_swamp_03', '/audio/sfx/sfx_foot_swamp_03.mp3'],
     ['sfx_prop_break_01', '/audio/sfx/sfx_prop_break_01.mp3'],
     ['sfx_prop_break_02', '/audio/sfx/sfx_prop_break_02.mp3'],
+    ['sfx_prop_break_03', '/audio/sfx/sfx_prop_break_03.mp3'],
     ['sfx_keg_blast_01', '/audio/sfx/sfx_keg_blast_01.mp3'],
     ['sfx_keg_blast_02', '/audio/sfx/sfx_keg_blast_02.mp3'],
     ['sfx_keg_tick_tock_01', '/audio/sfx/sfx_keg_tick_tock_01.mp3'],
@@ -281,7 +282,7 @@ export function playFootDirtWalk(): void {
 }
 
 export function playPropBreak(): void {
-  playFromPool(['sfx_prop_break_01', 'sfx_prop_break_02'], {
+  playFromPool(['sfx_prop_break_01', 'sfx_prop_break_02', 'sfx_prop_break_03'], {
     gain: 0.35,
     playbackRate: pitch(),
   });

@@ -1905,6 +1905,20 @@
     "notes": "Hostile body fall: layered under the death fall clip (playHostileDeathFall, HOSTILE_FALL_SUB). Generated 2026-12-29 (4 s raw, take 1 of 2), leading silence trimmed, tail faded at 0.5 s, -3 dBFS peak, 160k mp3. Same prompt as ui_shockwave_01, different take. Host listen pending."
   },
   {
+    "id": "shipped-sfx-sfx_prop_break_03",
+    "path": "apps/game/public/audio/sfx/sfx_prop_break_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: wooden crate smashing apart on stone, splintering wood with debris scattering, warehouse reverb",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Wood destructible break (playPropBreak pool, with sfx_prop_break_01 and 02). Generated 2026-12-29 (3 s raw, take 1 of 2), leading silence trimmed, tail faded at 0.5 s, -3 dBFS peak target (about -1.8 after mp3), 160k mp3. Host listen pending."
+  },
+  {
     "id": "shipped-sfx-spell_success_slowmo_01",
     "path": "apps/game/public/audio/sfx/spell_success_slowmo_01.mp3",
     "role": "sfx",
