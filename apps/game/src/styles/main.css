@@ -941,21 +941,6 @@ canvas {
   user-select: all;
 }
 
-/* —— Arrival from a memory dive (strip opened from a distress signal) —— */
-body.from-memory canvas {
-  animation: fromMemory 1.6s ease-out both;
-}
-@keyframes fromMemory {
-  from {
-    filter: blur(10px) saturate(0.3) brightness(1.8);
-    opacity: 0.2;
-  }
-  to {
-    filter: none;
-    opacity: 1;
-  }
-}
-
 /* —— Boot loader (strip) —— */
 #boot-loader {
   position: fixed;

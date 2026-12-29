@@ -170,8 +170,6 @@ async function boot(): Promise<void> {
   const shell = createBootLoader(app, missionName);
   // A distress mission (?mission=<id>) is won when its gate guards fall; then the signal is answered.
   const missionId = missionName ? mission : null;
-  // Arrive from the memory dive: the picture resolves out of blur (see .from-memory in main.css).
-  if (missionId) document.body.classList.add('from-memory');
   let missionRecorded = false;
   let missionReturnAt = 0;
 
@@ -1103,7 +1101,7 @@ async function boot(): Promise<void> {
     pinpricks.update(dt);
     lanterns.update();
     campfire.update(dt);
-    projectiles.update(dt, hostiles);
+    projectiles.update(dt);
     vignette.update(dt);
 
     lootPickups.update(dt);
