@@ -535,6 +535,22 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
         const after = mainCharacter.body.translation();
         return { aimed: true, distance: Math.hypot(cx - after.x, cz - after.z) };
       },
+      // DEV only (lab screenshots): one melee-shaped hit on the live breakable nearest (x, z).
+      hitNearest: (x: number, z: number, damage: number) => {
+        const out: Damageable[] = [];
+        pilot.pushCombatTargets(out);
+        let best: Damageable | undefined;
+        let bestD = Infinity;
+        for (const t of out) {
+          const p = t.position();
+          const d = Math.hypot(p.x - x, p.z - z);
+          if (d < bestD) [bestD, best] = [d, t];
+        }
+        if (!best) return { hit: false, killed: false, targets: 0 };
+        const r = best.takeHit({ damage, dirX: 1, dirZ: 0, impulse: 0, stagger: false });
+        const p = best.position();
+        return { ...r, x: p.x, z: p.z, dist: bestD, hp: (best as Damageable & { hp?: number }).hp, alive: best.alive };
+      },
     };
   }
 
