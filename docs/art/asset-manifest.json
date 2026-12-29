@@ -1822,7 +1822,7 @@
   },
   {
     "id": "shipped-sfx-horn_braam_01",
-    "path": "apps/game/public/audio/sfx/horn_braam_01.mp3",
+    "path": "apps/game/public/audio/sfx/sfx_horn_braam_01.mp3",
     "role": "sfx",
     "source": {
       "kind": "ai_generated_cleaned",
@@ -1836,7 +1836,7 @@
   },
   {
     "id": "shipped-sfx-horn_braam_02",
-    "path": "apps/game/public/audio/sfx/horn_braam_02.mp3",
+    "path": "apps/game/public/audio/sfx/sfx_horn_braam_02.mp3",
     "role": "sfx",
     "source": {
       "kind": "ai_generated_cleaned",
@@ -1850,7 +1850,7 @@
   },
   {
     "id": "shipped-sfx-spirit_finale_01",
-    "path": "apps/game/public/audio/sfx/spirit_finale_01.mp3",
+    "path": "apps/game/public/audio/sfx/sfx_spirit_finale_01.mp3",
     "role": "sfx",
     "source": {
       "kind": "ai_generated_cleaned",
@@ -1864,7 +1864,7 @@
   },
   {
     "id": "shipped-sfx-spirit_gasp_01",
-    "path": "apps/game/public/audio/sfx/spirit_gasp_01.mp3",
+    "path": "apps/game/public/audio/sfx/sfx_spirit_gasp_01.mp3",
     "role": "sfx",
     "source": {
       "kind": "ai_generated_cleaned",

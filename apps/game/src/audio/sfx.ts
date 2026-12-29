@@ -55,10 +55,10 @@ export function preloadSfx(): void {
     ['sfx_hero_hurt_01', '/audio/sfx/sfx_hero_hurt_01.mp3'],
     ['sfx_hero_hurt_02', '/audio/sfx/sfx_hero_hurt_02.mp3'],
     ['windup', '/audio/sfx/windup.mp3'],
-    ['horn_braam_01', '/audio/sfx/horn_braam_01.mp3'],
-    ['horn_braam_02', '/audio/sfx/horn_braam_02.mp3'],
-    ['spirit_finale_01', '/audio/sfx/spirit_finale_01.mp3'],
-    ['spirit_gasp_01', '/audio/sfx/spirit_gasp_01.mp3'],
+    ['sfx_horn_braam_01', '/audio/sfx/sfx_horn_braam_01.mp3'],
+    ['sfx_horn_braam_02', '/audio/sfx/sfx_horn_braam_02.mp3'],
+    ['sfx_spirit_finale_01', '/audio/sfx/sfx_spirit_finale_01.mp3'],
+    ['sfx_spirit_gasp_01', '/audio/sfx/sfx_spirit_gasp_01.mp3'],
     ['ui_wheel_appear_01', '/audio/sfx/ui_wheel_appear_01.mp3'],
     ['spell_success_slowmo_01', '/audio/sfx/spell_success_slowmo_01.mp3'],
     ['ui_reveal_sub_01', '/audio/sfx/ui_reveal_sub_01.mp3'],
@@ -253,7 +253,7 @@ export function playOrderBark(kind: 'follow' | 'hold' | 'charge'): void {
 
 export function playHorn(): void {
   duck('voice');
-  playFromPool(['horn_braam_01', 'horn_braam_02'], {
+  playFromPool(['sfx_horn_braam_01', 'sfx_horn_braam_02'], {
     gain: 0.78,
     playbackRate: pitch() * 0.95,
     bus: 'voice',
