@@ -48,6 +48,8 @@ export function createBreakableService(opts: {
   };
   makeRecord: () => CoopBreakable;
   poseOf: (sessionId: string) => CoopPlayer | undefined;
+  /** A breakable just went 'broken' (its footprint can drop out of hostile nav). */
+  onBroken?: (id: string) => void;
 }): BreakableService {
   const graphs = Object.fromEntries(
     (Object.keys(STRUCTURE_GRAPH) as StructureKind[]).map((kind) => [kind, loadGraph(STRUCTURE_GRAPH[kind])]),
@@ -71,6 +73,7 @@ export function createBreakableService(opts: {
       if (!entry) return 'unknown breakable';
       const pose = opts.poseOf(sessionId);
       if (!pose?.ready) return 'no pose yet';
+      if (pose.downed) return 'attacker down';
       if (Math.hypot(pose.x - entry.x, pose.z - entry.z) > CONFIG.net.breakReachM + entry.radiusM) {
         return 'out of range';
       }
@@ -96,6 +99,7 @@ export function createBreakableService(opts: {
         rec.seed = changed.seed;
         rec.startTick = changed.startTick;
         opts.records.set(changed.id, rec);
+        if (changed.state === 'broken') opts.onBroken?.(changed.id);
       }
       return null;
     },

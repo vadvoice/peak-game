@@ -1,6 +1,6 @@
 # ADR-005: Audio bus graph, loop layers and one mix table
 
-**Status:** Accepted (2026-12-27)
+**Status:** Accepted; amended (layered co-op one-shots, shuffle bag)
 
 ## Context
 
@@ -20,7 +20,8 @@ Runtime audio is plain Web Audio (no audio library, no engine). Before this deci
 - Gain and timing values are tunables in `AUDIO_MIX`; per-clip levels stay in `sfx.ts`, `worldAudio.ts` and `AudioConfig.ts` pools.
 - The limiter has no makeup gain (Web Audio's compressor does not add one), so it only changes output when peaks exceed its threshold.
 - Versions: Web Audio API, a platform feature. No library version is pinned.
-- Not built: positional audio, combat-state music stems, layered hit variants. Those are later phases.
+- Amendment (2026-12-29): layered one-shots are built as runtime layers, with no offline mixing, for co-op only (`audio/layeredSfx.ts`, `COOP_LAYERS` in `AudioConfig.ts`). Variant picks use a shuffle bag (`audio/shuffleBag.ts`).
+- Not built: positional audio, combat-state music stems. Those are later phases.
 
 ## References
 

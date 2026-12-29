@@ -6,6 +6,9 @@ const BREAK_IMPULSE = 6;
 /** Local wobble only: keeps the rock path moving until the server answers. It never decides a break. */
 const WOBBLE_DAMAGE = 1e-3;
 
+/** A target that can show its finished state without replaying the break. */
+type Settleable = { settleBroken?: (dirX: number, dirZ: number) => void };
+
 type BreakableSession = {
   sessionId: string;
   breakables(): Map<string, CoopBreakable>;
@@ -35,6 +38,8 @@ export function createCoopBreakables(session: BreakableSession): CoopBreakables 
   // Break records started before this server time are from before the last reset.
   let resetAt = -Infinity;
   let counter = 0;
+  // The first update after bind is the join sync: breaks already in the book show finished, silently.
+  let synced = false;
 
   session.onBreakablesReset((serverMs) => {
     resetAt = serverMs;
@@ -77,19 +82,23 @@ export function createCoopBreakables(session: BreakableSession): CoopBreakables 
     },
     update() {
       if (!targetOf) return;
+      const late = !synced;
+      synced = true;
       for (const rec of session.breakables().values()) {
         if (rec.state !== 'broken' || applied.has(rec.id) || rec.startTick < resetAt) continue;
         applied.add(rec.id);
         const target = targetOf(rec.id);
         // A released structure piece may already be down through its wall's local release.
         if (!target?.alive) continue;
-        target.takeHit({
-          damage: Infinity,
-          dirX: Math.cos(rec.fallDir),
-          dirZ: Math.sin(rec.fallDir),
-          impulse: BREAK_IMPULSE,
-          stagger: false,
-        });
+        const dirX = Math.cos(rec.fallDir);
+        const dirZ = Math.sin(rec.fallDir);
+        // Targets without a settle (wall pieces, furniture) keep the replayed break below.
+        const settle = (target as Settleable).settleBroken;
+        if (late && settle) {
+          settle.call(target, dirX, dirZ);
+          continue;
+        }
+        target.takeHit({ damage: Infinity, dirX, dirZ, impulse: BREAK_IMPULSE, stagger: false });
       }
     },
   };

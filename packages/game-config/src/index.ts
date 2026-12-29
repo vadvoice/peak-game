@@ -48,8 +48,10 @@ export {
   MOVE_SFX,
   MOVE_SFX_GAIN,
   SOUND_FILES,
+  COOP_LAYERS,
+  LAYER_HEAR,
 } from './AudioConfig';
-export type { DuckTrigger, HitSurfaceId, HostileArchetypeSfx, MixBusId, SoundClipId, SoundPool } from './AudioConfig';
+export type { DuckTrigger, HitSurfaceId, HostileArchetypeSfx, LayerEvent, LayerSpec, MixBusId, SoundClipId, SoundPool } from './AudioConfig';
 export { DEV_PORTS, DEV_PORT_RANGE } from './ports';
 export type { DevPortKey } from './ports';
 export { Layers } from './layers';

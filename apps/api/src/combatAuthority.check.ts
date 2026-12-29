@@ -95,14 +95,14 @@ const req = (over: Partial<Record<string, unknown>> = {}) => ({
   assert.equal(auth.targetHp('L'), 0);
 }
 
-// 7. No friendly fire: a hero is never a valid target.
+// 7. Friendly fire: a teammate is a valid melee target and takes the blow; a hero cannot hit itself.
 {
-  const { auth, room } = setup();
+  const { players, auth, room } = setup();
   auth.record('B', { x: 0, y: 1, z: hit.reachM, yaw: 0 }, T0);
-  assert.deepEqual(auth.hit('A', req({ targetId: 'B', eventId: 'A:ff' }), T0), {
-    ok: false, reason: 'no friendly fire',
-  });
-  assert.equal(applyHeroDamage(room, 'B', 5, 'A', T0), false, 'hero source refused');
+  assert.deepEqual(auth.hit('A', req({ targetId: 'B', eventId: 'A:ff' }), T0), { ok: true, killed: false });
+  assert.equal(players.get('B')!.hp, CONFIG.hp.max - hit.damage, 'teammate takes the move damage');
+  assert.deepEqual(auth.hit('A', req({ targetId: 'A', eventId: 'A:self' }), T0), { ok: false, reason: 'self hit' });
+  assert.equal(applyHeroDamage(room, 'B', 5, 'A', T0), true, 'teammate source accepted');
 }
 
 // 8. A lethal hit from a hostile downs the hero; a downed hero takes no more damage.

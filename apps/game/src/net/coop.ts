@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, HIT_CROWD_WINDOW_MS } from '@peak/game-config';
 import { COOP_REVENGE_PHASES, coopActionId, type CoopActionName, type CoopPlayer } from '@peak/contracts';
 import type { MainCharacter } from '../player/mainCharacterController';
 import type { CharacterClips } from '../units/characterAnimator';
@@ -10,7 +10,9 @@ import { createRemoteHostiles } from './remoteHostiles';
 import { createCoopBreakables } from './breakables';
 import { createCoopHits } from './hits';
 import { joinCoop } from './session';
-import { createRemoteAllies, parseAlliesParam } from './remoteAllies';
+import { createRemoteAllies, parseAlliesParam, parseLayersParam } from './remoteAllies';
+import { playLayered, preloadLayeredSfx } from '../audio/layeredSfx';
+import { distanceFrom, hitEventOf, shouldPlayBlowSound } from './remoteFxRules';
 import { createRemoteSpirits } from './remoteSpirit';
 import { createCoopHud } from '../ui/coopHud';
 import type { PhysicsWorld } from '../physics/world';
@@ -29,15 +31,26 @@ export async function startCoop(args: {
   juice: JuiceSystem;
 }) {
   const name = new URLSearchParams(location.search).get('name')?.trim().slice(0, 24) || 'Hetman';
+  // `?layers=0` keeps the old co-op sounds (no layered playback).
+  const layered = parseLayersParam(location.search);
+  if (layered) preloadLayeredSfx();
+  const blowAt = new Map<string, number>();
   const session = await joinCoop(args.code, name, parseAlliesParam(location.search));
   const remotes = await createRemoteHeroes(args.scene, args.clips, args.dust, args.bodyGlb);
-  const hostiles = await createRemoteHostiles(args.scene, args.clips, args.physics);
-  const allies = await createRemoteAllies(args.scene, args.clips);
+  const hostiles = await createRemoteHostiles(args.scene, args.clips, args.physics, layered, blowAt);
+  const allies = await createRemoteAllies(args.scene, args.clips, layered);
   const spirits = createRemoteSpirits(args.scene);
   const breakables = createCoopBreakables(session);
   // Hit effects for every accepted blow except this client's own (its hit plays from the local path).
   session.onHitAccepted((ev) => {
     if (ev.attacker === session.sessionId) return;
+    if (layered) {
+      const now = performance.now();
+      if (shouldPlayBlowSound(blowAt.get(ev.targetId) ?? -Infinity, now, HIT_CROWD_WINDOW_MS)) {
+        blowAt.set(ev.targetId, now);
+        playLayered(hitEventOf(ev.kind), { distanceM: distanceFrom(heroXZ(), ev.x, ev.z), heavy: ev.killed, fromHero: false });
+      }
+    }
     const from = session.players().get(ev.attacker);
     let dirX = 1;
     let dirZ = 0;
@@ -66,6 +79,12 @@ export async function startCoop(args: {
   });
   // The hero the last fixed step published; a hit reads its live move.
   let liveHero: MainCharacter | null = null;
+  /** The local hero's ground point, or null before the first publish. */
+  const heroXZ = (): { x: number; z: number } | null => {
+    if (!liveHero) return null;
+    const t = liveHero.body.translation();
+    return { x: t.x, z: t.z };
+  };
   const hits = createCoopHits(
     {
       sessionId: session.sessionId,
@@ -160,6 +179,9 @@ export async function startCoop(args: {
   let actionTick = 0;
   let lastProgress = 0;
   let lastReviving = false;
+  // Server ms when the local revive hold began. The server keeps hold progress private, so the bar is local.
+  let reviveSince = 0;
+  const reviveBar = new Map<string, number>();
   // Airborne edges give the take-off and touchdown ticks (a walk off a ledge reads as a take-off).
   let lastAirborne = false;
   let jumpTick = 0;
@@ -174,6 +196,11 @@ export async function startCoop(args: {
       // Revived where the hero lies; respawn also gives brief invulnerability.
       const t = hero.body.translation();
       hero.respawn({ x: t.x, y: t.y, z: t.z });
+    }
+    // A partial blow: the server owns the number, but the solo hurt reaction (vignette, hitstun, flinch) plays here.
+    if (!self.downed && !hero.downed && self.hp > 0 && hero.hp > self.hp) {
+      // The blow's direction is not on the wire, so the recoil has no bearing; the reaction still reads.
+      hero.takeHit({ damage: hero.hp - self.hp, dirX: 0, dirZ: 0, impulse: 0, stagger: true });
     }
     if (hero.hp !== self.hp) hero.hp = self.hp;
   };
@@ -195,6 +222,7 @@ export async function startCoop(args: {
       if (self?.ready) syncSelf(self, hero);
       if (reviving !== lastReviving) {
         lastReviving = reviving;
+        if (reviving) reviveSince = session.clock.serverNow();
         session.setReviving(reviving);
       }
       const name: CoopActionName =
@@ -255,10 +283,26 @@ export async function startCoop(args: {
     update(dt: number, camera?: THREE.Camera): void {
       session.tick();
       remotes.update(dt, session, camera);
-      hostiles.update(dt, session);
-      allies.update(dt, session.allies());
+      hostiles.update(dt, session, heroXZ());
+      allies.update(dt, session.allies(), heroXZ());
       spirits.update(dt, session);
-      teammates.update(session.players().entries(), session.sessionId, new Map());
+      // Local fill only (the server does not replicate hold progress): the nearest downed teammate in reach.
+      reviveBar.clear();
+      const me = session.players().get(session.sessionId);
+      if (lastReviving && me) {
+        let best: string | undefined;
+        let bestD = CONFIG.net.reviveReachM;
+        for (const [id, p] of session.players()) {
+          if (id === session.sessionId || !p.downed || !p.ready) continue;
+          const d = Math.hypot(p.x - me.x, p.z - me.z);
+          if (d <= bestD) {
+            best = id;
+            bestD = d;
+          }
+        }
+        if (best) reviveBar.set(best, Math.min(1, (session.clock.serverNow() - reviveSince) / (CONFIG.net.reviveHoldSec * 1000)));
+      }
+      teammates.update(session.players().entries(), session.sessionId, reviveBar);
       breakables.update();
       // The status line is for humans; 4 Hz is plenty and keeps string work out of the frame.
       sinceStatus += dt;

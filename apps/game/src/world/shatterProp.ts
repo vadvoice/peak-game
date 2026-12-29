@@ -100,6 +100,8 @@ export type ShatterProp = {
   shatter: (dirX: number, dirZ: number, impulseBase: number) => number;
   /** Show intact again. Caller should also `debris.clear()` on lab reset. */
   reset: () => void;
+  /** Finished state with no burst: intact hidden, no chunks. For a late joiner's record. */
+  settle: () => void;
   broken: () => boolean;
   intact: THREE.Object3D;
   chunkSet: DestructionChunkSet;
@@ -220,9 +222,15 @@ export function createShatterProp(opts: CreateShatterPropOptions): ShatterProp {
     intact.visible = true;
   };
 
+  const settle: ShatterProp['settle'] = () => {
+    isBroken = true;
+    intact.visible = false;
+  };
+
   return {
     shatter,
     reset,
+    settle,
     broken: () => isBroken,
     intact,
     chunkSet,

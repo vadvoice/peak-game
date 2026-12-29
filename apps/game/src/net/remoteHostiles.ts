@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, HIT_CROWD_WINDOW_MS } from '@peak/game-config';
 import { cloneGltfScene, enableShadows, fitHeightFeetOnGround } from '../assets/loadGltf';
+import { playLayered } from '../audio/layeredSfx';
+import { distanceFrom, shouldPlayBlowSound } from './remoteFxRules';
 import { createCharacterAnimator, type CharacterClips } from '../units/characterAnimator';
 import { loadHostileCharacterMesh } from '../units/hostileArchetype';
 import { NO_HIT, type Damageable, type HitResult } from '../combat/melee';
@@ -23,6 +25,8 @@ type RemoteHostile = {
   z: number;
   hp: number;
   alive: boolean;
+  /** Seconds since the body was first seen dead; the corpse hides once it passes `corpseDespawnSec`. */
+  deadSec: number;
   pos: { x: number; y: number; z: number };
   collider: RAPIER.Collider;
 };
@@ -42,7 +46,14 @@ function playReaction(animator: RemoteHostile['animator'], route: string): void 
  * The sensor capsule (no solid body) lets the melee sweep find them; their HP stays on the server.
  * shortcut: one body per archetype family, no shield or weapon attach, the strike is the chop clip, no frustum cull.
  */
-export async function createRemoteHostiles(scene: THREE.Scene, clips: CharacterClips, physics: PhysicsWorld) {
+export async function createRemoteHostiles(
+  scene: THREE.Scene,
+  clips: CharacterClips,
+  physics: PhysicsWorld,
+  layered = false,
+  /** Last layered blow sound per hostile id, shared with the accepted-hit path so one blow plays once. */
+  blowAt = new Map<string, number>(),
+) {
   const [knight, rogue] = await Promise.all([loadHostileCharacterMesh('knight'), loadHostileCharacterMesh('rogue')]);
   const templates = { knight, rogue } as const;
   const targets = new Map<string, Damageable>();
@@ -72,7 +83,7 @@ export async function createRemoteHostiles(scene: THREE.Scene, clips: CharacterC
       flashMaterials: [],
     };
     const r: RemoteHostile = {
-      root, animator, state: '', routeStart, x: NaN, z: NaN, hp: NaN, alive: false,
+      root, animator, state: '', routeStart, x: NaN, z: NaN, hp: NaN, alive: false, deadSec: 0,
       pos: { x: 0, y: 0, z: 0 }, collider,
     };
     targets.set(id, target);
@@ -82,7 +93,7 @@ export async function createRemoteHostiles(scene: THREE.Scene, clips: CharacterC
 
   return {
     /** Call after `session.tick()` once per render frame. */
-    update(dt: number, session: CoopSession): void {
+    update(dt: number, session: CoopSession, from: { x: number; z: number } | null = null): void {
       const hostiles = session.hostiles();
       for (const [id, h] of hostiles) {
         let r = remotes.get(id);
@@ -93,20 +104,32 @@ export async function createRemoteHostiles(scene: THREE.Scene, clips: CharacterC
         const speed = Number.isFinite(r.x) ? Math.hypot(x - r.x, z - r.z) / Math.max(dt, 1e-4) : 0;
         r.root.position.set(x, y - FEET_DROP, z);
         r.root.rotation.y = session.smoothHostile(h, 'yaw');
-        r.root.visible = h.state !== 'dead';
+        // The corpse lies where it fell and hides after the solo corpse hold (enemy.ts), never on the death frame.
+        if (h.state === 'dead') r.deadSec += dt;
+        r.root.visible = h.state !== 'dead' || r.deadSec < CONFIG.enemy.corpseDespawnSec;
         r.pos.x = x;
         r.pos.y = y;
         r.pos.z = z;
         r.collider.setTranslation({ x, y, z });
+        // A layered blow sound on an HP drop, or on the fall (alive last frame, dead now). Once per target per window.
+        const killed = r.alive && !(h.hp > 0 && h.state !== 'dead');
+        const now = performance.now();
+        if (layered && (killed || h.hp < r.hp) && shouldPlayBlowSound(blowAt.get(id) ?? -Infinity, now, HIT_CROWD_WINDOW_MS)) {
+          blowAt.set(id, now);
+          playLayered('hitBlunt', { distanceM: distanceFrom(from, x, z), heavy: killed });
+        }
         r.alive = h.hp > 0 && h.state !== 'dead';
         if (h.state !== r.state) {
           r.state = h.state;
           if (h.state === 'active') r.animator.playFull('chop');
+          // Same two shipped death clips as the solo enemy; held on the last frame.
+          if (h.state === 'dead') r.animator.playFull(Math.random() < 0.5 ? 'death' : 'deathB', { hold: true, fadeIn: 0.1 });
         }
+        // A dead body takes no flinch: the death clip set above must not be overridden by the blow's reaction.
         if (h.routeStart !== r.routeStart) {
           r.routeStart = h.routeStart;
-          playReaction(r.animator, h.route);
-        } else if (h.hp < r.hp) {
+          if (h.state !== 'dead') playReaction(r.animator, h.route);
+        } else if (h.hp < r.hp && h.state !== 'dead') {
           // A server hit with no new route (e.g. a dying blow) still flinches.
           playReaction(r.animator, 'peace');
         }

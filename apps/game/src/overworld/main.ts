@@ -12,6 +12,7 @@ import { resumeAudio } from '../audio/context';
 import { createRipples } from './ripples';
 import { createDarkMatter, createMotes, createStarfield } from './sky';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
+import { createCoopPanel } from './coopPanel';
 
 const app = document.getElementById('app')!;
 preloadMapSfx();
@@ -35,6 +36,7 @@ hud.innerHTML = `
   <div class="ow-dive" aria-hidden="true"><p class="ow-dive-text"></p></div>
 `;
 app.appendChild(hud);
+createCoopPanel(hud);
 const dialogEl = hud.querySelector<HTMLElement>('.ow-dialog')!;
 const dialogTitle = hud.querySelector<HTMLElement>('.ow-dialog-title')!;
 const dialogCall = hud.querySelector<HTMLElement>('.ow-dialog-call')!;
@@ -119,6 +121,8 @@ void createHero().then((rig) => {
 const keys = new Set<string>();
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 window.addEventListener('keydown', (e) => {
+  // Typing in the co-op code field or using its buttons must not move the hero or open a signal.
+  if (e.target instanceof Element && e.target.closest('.ow-coop')) return;
   resumeAudio();
   if (MOVE_KEYS.has(e.code) || e.code === 'Space') e.preventDefault();
   if (dialogId) {

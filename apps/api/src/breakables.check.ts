@@ -51,6 +51,11 @@ assert.equal(records.get('barrel:0')?.hp, BARREL_HP - 48);
 assert.equal(service.hit('A', blow('a:7', 200, 3)), null);
 assert.equal(records.get('barrel:0')?.state, 'broken');
 
+// A downed hero cannot break anything; standing back up lets the next blow land.
+hero.downed = true;
+assert.equal(service.hit('A', blow('a:8', 1, 4)), 'attacker down');
+hero.downed = false;
+
 // Shared reset: the records are gone and the same barrel breaks again from a fresh event.
 service.reset();
 assert.equal(records.size, 0);

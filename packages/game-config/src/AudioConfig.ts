@@ -274,3 +274,30 @@ export const HOSTILE_SFX_EXTRA = {
   /** Body hitting the ground: sine drop under the death fall. */
   deathThud: { startHz: 150, endHz: 42, sec: 0.32, gain: 0.22 },
 } as const;
+
+/**
+ * Layered one-shots: each event plays its layers together, so one blow reads as one sound.
+ * Clip names resolve through SOUND_FILES; a name with no file plays nothing (see playFromPool).
+ * `delayMs` offsets a layer from the transient. `heavyOnly` layers play on heavy blows and kills.
+ */
+export type LayerSpec = { clips: readonly string[]; gain: number; delayMs: number; heavyOnly?: boolean };
+export type LayerEvent = 'swing' | 'hitBlade' | 'hitBlunt' | 'down';
+export const COOP_LAYERS: Record<LayerEvent, readonly LayerSpec[]> = {
+  swing: [{ clips: ['swing_move'], gain: 0.3, delayMs: 0 }],
+  hitBlade: [
+    { clips: ['hit_t_blade'], gain: 0.4, delayMs: 0 },
+    { clips: ['hit_b_flesh', 'hit_b_armor'], gain: 0.5, delayMs: 4 },
+    { clips: ['hit_tail_heavy'], gain: 0.3, delayMs: 40, heavyOnly: true },
+  ],
+  hitBlunt: [
+    { clips: ['hit_t_blunt'], gain: 0.4, delayMs: 0 },
+    { clips: ['hit_b_blunt'], gain: 0.5, delayMs: 4 },
+    { clips: ['hit_tail_heavy'], gain: 0.3, delayMs: 40, heavyOnly: true },
+  ],
+  down: [
+    { clips: ['down_body'], gain: 0.45, delayMs: 0 },
+    { clips: ['down_tail'], gain: 0.3, delayMs: 60 },
+  ],
+} as const;
+/** Distance falloff for layered sounds: full gain within nearM, silent beyond hearM (metres from the local hero). */
+export const LAYER_HEAR = { nearM: 6, hearM: 40 } as const;

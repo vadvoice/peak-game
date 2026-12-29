@@ -43,7 +43,7 @@ export type CombatAuthority = {
   burst(attackerId: string, nowMs: number): BurstVerdict;
   /** A teammate's revive hold. The server times it; the client only says held or not. */
   setReviving(reviverId: string, holding: boolean): void;
-  /** Hero damage from a hostile or other source. Returns false when refused (no friendly fire). */
+  /** Hero damage from a hostile or a teammate's blow. Returns false when the hero cannot take it (down, not ready, no damage). */
   damageHero(heroId: string, amount: number, sourceId: string, nowMs: number): boolean;
   /** Regen and revive timers. Call once per fixed step. */
   step(dt: number, nowMs: number): void;
@@ -104,6 +104,17 @@ export function createCombatAuthority(
     return best;
   };
 
+  /** A hero as a melee target (friendly fire on): its HP is the pose record's own, and a blow lands through damageHero. */
+  const heroTarget = (id: string, p: CoopPlayer, attackerId: string, nowMs: number): HitTarget => ({
+    radiusM: CONFIG.player.capsuleRadius,
+    get hp() {
+      return p.hp;
+    },
+    takeHit: (damage) => {
+      api.damageHero(id, damage, attackerId, nowMs);
+    },
+  });
+
   const api: CombatAuthority = {
     record(id, pose, nowMs) {
       let samples = history.get(id);
@@ -149,15 +160,17 @@ export function createCombatAuthority(
       const hit: ComboHit | undefined = (COMBO_MOVES as Record<string, { hit?: ComboHit } | undefined>)[msg.kind]?.hit;
       if (!hit) return fail('not a melee move');
       // A revenge blow carries the revenge multiplier; any other blow is capped at the move's own damage.
+      // shortcut: attacker.revenge is client-reported in the pose; this cap bounds what a client can claim.
       const cap = attacker.revenge === REVENGE_UNARMED_ID ? hit.damage * COMBAT_TUNING.revenge.damageMul : hit.damage;
       if (msg.damage > cap) return fail('damage above move');
 
       if (msg.attackTick < nowMs - windowMs) return fail('attack tick outside window');
       if (msg.attackTick > nowMs + CONFIG.net.hitClockSlackMs) return fail('attack tick ahead of clock');
 
-      // No friendly fire: a hero is never a valid target, even when it is not in the target table.
-      if (msg.targetId === attackerId || players.get(msg.targetId)) return fail('no friendly fire');
-      const target = targets.get(msg.targetId);
+      // A hero cannot hit itself; a teammate is a valid melee target (friendly fire on).
+      if (msg.targetId === attackerId) return fail('self hit');
+      const teammate = players.get(msg.targetId);
+      const target = teammate ? heroTarget(msg.targetId, teammate, attackerId, nowMs) : targets.get(msg.targetId);
       if (!target) return fail('unknown target');
       if (target.hp <= 0) return fail('target already down');
 
@@ -234,10 +247,9 @@ export function createCombatAuthority(
       }
     },
 
-    damageHero(heroId, amount, sourceId, nowMs) {
+    damageHero(heroId, amount, _sourceId, nowMs) {
       const hero = players.get(heroId);
       if (!hero?.ready || hero.downed || !(amount > 0)) return false;
-      if (players.get(sourceId)) return false; // no friendly fire
       hero.hp = Math.max(0, hero.hp - amount);
       lastHurt.set(heroId, nowMs);
       hero.hitTick = nowMs;
@@ -288,8 +300,8 @@ export function createCombatAuthority(
 }
 
 /**
- * Hero damage from a hostile (or any non-hero source). Phase 4's hostile authority calls this
- * with the room. Returns false when the hit is refused. Hero-on-hero damage is always refused.
+ * Hero damage from a hostile or a teammate's blow. Phase 4's hostile authority calls this
+ * with the room. Returns false when the hit is refused.
  */
 export function applyHeroDamage(
   room: AuthorityRoom,

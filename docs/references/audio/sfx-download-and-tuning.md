@@ -9,7 +9,7 @@ Peak will not stand out by its library. It will stand out by a few things that a
 1. **Signature materials, recorded by us.** Sabre, shield, horse, cloth, leather and the war cry carry the game's character. Store packs have these, but so does every other game that buys them. Our own takes are the part nobody else has.
 2. **Layered hits.** Each connect is a body, a texture and a tail (see §4). A library hit used alone sounds like a library hit; the same hit with our own texture layer does not.
 3. **A pitch signature per archetype and material.** The same clip at a lower or higher base rate tells the player who they hit: a heavier hostile sits lower, a light scout sits higher. Config already holds per-archetype pitch in `AudioConfig.ts`; use it on purpose, not by accident.
-4. **Variety without noise.** No-repeat pools (`playFromPool`) plus a small random pitch (`pitch()` in `sfx.ts`) stop the same clip from repeating audibly. Keep that jitter small, so the signature from point 3 still reads.
+4. **Variety without noise.** A shuffle bag (`playFromPool` in `sfx.ts`, `shuffleBag.ts`) plays every clip in a pool once per cycle, in random order, so no clip repeats audibly. A small random pitch (`pitch()` in `sfx.ts`) adds more. Keep that jitter small, so the signature from point 3 still reads.
 5. **Co-op readability (2026-12-28).** In a co-op game, each player's sound should be identifiable. A small per-player pitch offset or tint on the same clip does this without new files. Keep the offset small, so the sound still reads as the same material.
 6. **Heavy before cute.** Co-op playful tone comes from weight and timing, not from pitch cartoons. Heavy metal, wood and anvil-type sources are a reasonable base, even when the final sound is exaggerated. (Basis: interview excerpts on the search summary; the source pages returned 403, so unverified.)
 7. **Room-size tails (unverified, from interview excerpts).** Baked tails for small and large spaces, so the same footstep reads right indoors and outdoors. Check the source before relying on it.
@@ -28,6 +28,7 @@ Run these in order. Stop at the first failure and discard or keep as personal re
    - Freesound CC-BY-NC or Sampling+: **do not ship** in a paid game.
    - Sonniss GDC bundles: check the current year's licence on sonniss.com. Secondary sources say royalty-free for commercial use, but check for ML-training restrictions.
    - ElevenLabs: free tier is not for commercial use. Ship only from a paid plan, after reading the sound-effects terms (Exhibit 4, Section 2) on the day you generate.
+   - Mirli (local Stable Audio 3.0 SFX server, `apps/game/scripts/gen-sfx-mirli.py`, raw takes in `refs/assets/audio/mirli/`): a sanctioned generator for one-shots. Its manifest rows carry the Stability AI Community License (free commercial use below the revenue threshold it states). Before a paid release ships Mirli clips, the owner confirms the revenue threshold or buys an enterprise licence.
    - Epidemic Sound: prototype and shortlist only. Never ship from the Free plan (see [strategy §4.2](../../art/audio-world-strategy.md)).
 3. **Role fit.** Pick the right type: a loopable bed for ambience, a dry short one-shot for combat, a stinger for victory or order cues. A long tail in a combat slot costs voices.
 4. **Preview before download.** Use preview clips where the API or site offers them. Downloads and generations cost credits and time.
@@ -63,6 +64,14 @@ Most effects should be three layers, all short:
 - **Tail**: a short trailing decay, trimmed hard. Long tails cost voices (see the tail-length action in [indie-sound-tips.md](indie-sound-tips.md)).
 
 Layer in an editor (Audacity or Reaper trial). Align transients by eye, then listen at game volume, not on headphones only. Keep the sum below clipping. The bake normalises loudness afterwards, so the layered file does not need to be loud.
+
+### Layers in the game (co-op one-shots)
+
+- **Roles:** `transient` (the first few milliseconds, the attack click), `body` (the weight) and `tail` (decay; heavy hits only). The runtime plays each role as its own clip through `playLayered` (`apps/game/src/audio/layeredSfx.ts`). Mix and delays live in `COOP_LAYERS` and `LAYER_HEAR` in `AudioConfig.ts`.
+- **Alignment:** each layer has a small per-layer delay in config, so the transients line up. All layers of one play share one pitch jitter, so they move together.
+- **Clip names:** role-based. `hit_t_*` (transient), `hit_b_*` (body), `hit_tail_*` (tail), plus `swing_move`, `down_body` and `down_tail`. A layer with no file stays silent until its clip is generated.
+- **Takes:** 3 takes per role; keep the best.
+- **Prompts:** layer roles need dry prompts, with no tail in the sound. Tails are generated separately as their own role. (The single-clip hit prompts still say "with a short decaying tail"; that is for the non-layered set only.)
 
 ## 5. Pitch variation and tuning
 
