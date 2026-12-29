@@ -218,6 +218,7 @@ function packRun(seed: string): number[] {
 const DT = 0.05;
 const profile: HostileProfile = {
   maxHp: 100,
+  impulseDampPerSec: 9,
   moveSpeed: 6,
   postSpeed: 0.85,
   patrolSpeed: 1.15,

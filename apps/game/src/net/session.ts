@@ -1,12 +1,18 @@
 import { Client, Predict } from '@colyseus/sdk';
 import {
+  BreakableResetDoneSchema,
   COOP_BURST_MESSAGE,
+  COOP_BREAKABLE_RESET_DONE_MESSAGE,
+  COOP_BREAKABLE_RESET_MESSAGE,
   COOP_BREAK_MESSAGE,
   COOP_HIT_MESSAGE,
+  COOP_HIT_ACCEPTED_MESSAGE,
   COOP_PROTOCOL_VERSION,
+  HitAcceptedSchema,
   COOP_REVIVE_MESSAGE,
   COOP_ROOM,
   type BreakableHit,
+  type HitAccepted,
   type HitRequest,
   type CoopAlly,
   type CoopBreakable,
@@ -19,14 +25,14 @@ import { createClock } from './clock';
 
 export type Pose = Pick<
   CoopPlayer,
-  'x' | 'y' | 'z' | 'yaw' | 'speed' | 'airborne' | 'action' | 'actionTick' | 'revenge'
+  'x' | 'y' | 'z' | 'yaw' | 'speed' | 'airborne' | 'action' | 'actionTick' | 'revenge' | 'sprint' | 'jumpTick' | 'landTick'
 >;
 
 export type CoopSession = Awaited<ReturnType<typeof joinCoop>>;
 
 /** The only module that talks to the Colyseus SDK. `code` = `'new'` hosts a room. */
 export async function joinCoop(code: string, name: string, allies = 0) {
-  const client = new Client(`ws://${location.hostname}:${DEV_PORTS.api}`);
+  const client = new Client(`ws://${location.hostname}:${import.meta.env.VITE_COOP_PORT ?? DEV_PORTS.api}`);
   const options: JoinOptions = { protocol: COOP_PROTOCOL_VERSION, name, ...(allies > 0 ? { allies } : {}) };
   const room =
     code === 'new'
@@ -89,6 +95,18 @@ export async function joinCoop(code: string, name: string, allies = 0) {
       if (status !== 'online') return;
       room.send(COOP_BREAK_MESSAGE, hit);
     },
+    /** Asks the server to clear the shared breakables. Everyone, this client included, hears it back. */
+    resetBreakables(): void {
+      if (status !== 'online') return;
+      room.send(COOP_BREAKABLE_RESET_MESSAGE);
+    },
+    /** Server's reset notice: `serverMs` is when the book was cleared. */
+    onBreakablesReset(handler: (serverMs: number) => void): void {
+      room.onMessage(COOP_BREAKABLE_RESET_DONE_MESSAGE, (message: unknown) => {
+        const done = BreakableResetDoneSchema.safeParse(message);
+        if (done.success) handler(done.data.serverMs);
+      });
+    },
     /** The slam's wind burst from this hero: the server shoves shovable targets in radius. */
     burst(): void {
       if (status !== 'online') return;
@@ -98,6 +116,13 @@ export async function joinCoop(code: string, name: string, allies = 0) {
     hit(req: HitRequest): void {
       if (status !== 'online') return;
       room.send(COOP_HIT_MESSAGE, req);
+    },
+    /** Accepted blows from any hero (the server's view). The attacker's own client skips its echo. */
+    onHitAccepted(fn: (ev: HitAccepted) => void): void {
+      room.onMessage(COOP_HIT_ACCEPTED_MESSAGE, (raw: unknown) => {
+        const parsed = HitAcceptedSchema.safeParse(raw);
+        if (parsed.success) fn(parsed.data);
+      });
     },
     /** This hero holds revive (sent on change only). The server times the hold. */
     setReviving(holding: boolean): void {

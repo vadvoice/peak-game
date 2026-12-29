@@ -44,6 +44,8 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
   const hitEntityIds = new Set<number>();
   const hitProps = new Set<Damageable>();
   const touching = new Set<number>();
+  // Each beginSwing is a new swing; the server takes one blow per target per swing.
+  let swingId = 0;
   const collect = (collider: RAPIER.Collider): boolean => {
     touching.add(collider.handle);
     return true;
@@ -51,6 +53,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
 
   return {
     beginSwing() {
+      swingId += 1;
       hitEntityIds.clear();
       hitProps.clear();
     },
@@ -98,6 +101,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
           impulse: 0,
           stagger: true,
           reaction: hit,
+          swing: swingId,
         });
         if (!result.hit) continue;
         landed += 1;
@@ -146,6 +150,7 @@ export function createCombatSystem(physics: PhysicsWorld): CombatSystem {
           impulse: CONFIG.physics.shoveImpulse,
           stagger: true,
           reaction: hit,
+          swing: swingId,
         });
         if (!result.hit) continue;
         landed += 1;

@@ -6,12 +6,15 @@ import {
   CoopActionIdSchema,
   CoopActionTickSchema,
   COOP_BREAK_MESSAGE,
+  COOP_BREAKABLE_RESET_DONE_MESSAGE,
+  COOP_BREAKABLE_RESET_MESSAGE,
   COOP_HIT_MESSAGE,
   COOP_REVIVE_MESSAGE,
   ReviveHoldSchema,
   COOP_CLOCK_MESSAGE,
   COOP_ROOM,
   COOP_BURST_MESSAGE,
+  COOP_HIT_ACCEPTED_MESSAGE,
   RevengePhaseIdSchema,
   JoinOptionsSchema,
   type JoinOptions,
@@ -41,6 +44,11 @@ const Player = schema(
     maxHp: t.float32(),
     downed: t.boolean(),
     revenge: t.uint8(),
+    sprint: t.boolean(),
+    jumpTick: t.float64(),
+    landTick: t.float64(),
+    hitTick: t.float64(),
+    knockTick: t.float64(),
   },
   'Player',
 );
@@ -111,6 +119,9 @@ const Pose = schema(
     action: t.uint8(),
     actionTick: t.float64(),
     revenge: t.uint8(),
+    sprint: t.boolean(),
+    jumpTick: t.float64(),
+    landTick: t.float64(),
   },
   'Pose',
 );
@@ -178,9 +189,14 @@ export class CoopRoom extends Room {
       poseOf: (sessionId) => this.state.players.get(sessionId),
     });
     this.onMessage(COOP_BREAK_MESSAGE, (client, message) => {
-      this.breakables.hit(client.sessionId, message);
+      const reason = this.breakables.hit(client.sessionId, message);
+      if (reason) console.info(`[coop] break ${message.id} from ${client.sessionId} rejected: ${reason}`);
     });
-    this.combat = createCombatAuthority(this);
+    this.onMessage(COOP_BREAKABLE_RESET_MESSAGE, () => {
+      this.breakables.reset();
+      this.broadcast(COOP_BREAKABLE_RESET_DONE_MESSAGE, { serverMs: Date.now() });
+    });
+    this.combat = createCombatAuthority(this, (ev) => this.broadcast(COOP_HIT_ACCEPTED_MESSAGE, ev));
     this.onMessage(COOP_HIT_MESSAGE, (client, message) => {
       this.combat.hit(client.sessionId, message, Date.now());
     });
@@ -230,6 +246,8 @@ export class CoopRoom extends Room {
     player.hp = CONFIG.hp.max;
     player.maxHp = CONFIG.hp.max;
     player.downed = false;
+    player.hitTick = 0;
+    player.knockTick = 0;
     this.state.players.set(client.sessionId, player);
   }
 
@@ -255,6 +273,11 @@ export class CoopRoom extends Room {
       const revenge = RevengePhaseIdSchema.parse(pose.revenge);
       if (player.revenge !== revenge) player.revenge = revenge;
       if (player.actionTick !== actionTick) player.actionTick = actionTick;
+      if (player.sprint !== pose.sprint) player.sprint = pose.sprint;
+      const jumpTick = CoopActionTickSchema.parse(pose.jumpTick);
+      const landTick = CoopActionTickSchema.parse(pose.landTick);
+      if (player.jumpTick !== jumpTick) player.jumpTick = jumpTick;
+      if (player.landTick !== landTick) player.landTick = landTick;
       if (!player.ready) player.ready = true;
       this.combat.record(sessionId, { x: player.x, y: player.y, z: player.z, yaw: player.yaw }, now);
     }

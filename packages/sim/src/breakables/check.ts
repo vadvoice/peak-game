@@ -36,12 +36,12 @@ const house: CatalogGraph = {
 };
 const houseEntries = (sid: string): BreakableEntry[] =>
   house.pieces.map((p) => ({ id: `${sid}/${p.id}`, kind: 'piece', hp: 10, x: 0, z: 0, radiusM: 5, structure: sid, piece: p.id }));
-const houseBook = () => createBreakBook(houseEntries('house:0'), new Map([['house:0', house]]));
+const houseBook = () => createBreakBook(houseEntries('house:0'), new Map([['house:0', house]]), 1000);
 const hit = (id: string, damage: number, eventId: string) => ({ id, hitDir: 0.5, damage, eventId });
 
 // A lethal hit breaks once; a second hit and a replayed event are rejected.
 {
-  const book = createBreakBook([{ id: 'barrel:0', kind: 'barrel', hp: 10, x: 0, z: 0, radiusM: 0.6 }], new Map());
+  const book = createBreakBook([{ id: 'barrel:0', kind: 'barrel', hp: 10, x: 0, z: 0, radiusM: 0.6 }], new Map(), 1000);
   const first = book.hit(hit('barrel:0', 4, 'e1'), 100);
   ok(first.ok && first.changed.length === 1 && first.changed[0]!.hp === 6 && first.changed[0]!.state === 'intact', 'a wound leaves the barrel standing');
   const lethal = book.hit(hit('barrel:0', 6, 'e2'), 200);
@@ -100,7 +100,7 @@ const hit = (id: string, damage: number, eventId: string) => ({ id, hitDir: 0.5,
   const flank = byId.get('post:0/flank-left-rear')!;
   ok(Math.abs(flank.x - (-15 - 1.13)) < 1e-9 && Math.abs(flank.z - 1.5) < 1e-9, 'gun post pieces turn with the cannon yaw');
   for (const e of entries) ok(e.hp > 0, `${e.id} has positive hp`);
-  const book = createBreakBook(entries, new Map());
+  const book = createBreakBook(entries, new Map(), 1000);
   const lethal = book.hit(hit(bed!.id, 60, 'bed-lethal'), 0);
   ok(lethal.ok && lethal.changed[0]!.state === 'broken', 'a lethal hit breaks a furniture piece in the book');
 }

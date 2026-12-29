@@ -50,7 +50,7 @@ try {
 
   const maxHp = a.state.hostiles.get('hostile:0')!.maxHp;
   const before = a.state.hostiles.get('hostile:0')!.hp;
-  a.send(COOP_HIT_MESSAGE, { targetId: 'hostile:0', kind: MOVE, damage: hit.damage, attackTick: Date.now(), eventId: 'a:1' });
+  a.send(COOP_HIT_MESSAGE, { targetId: 'hostile:0', kind: MOVE, damage: hit.damage, attackTick: Date.now(), eventId: 'a:1', swingId: 1 });
   await until('hp drops on A', () => a.state.hostiles.get('hostile:0')!.hp < before);
   await until('hp drops on B', () => b.state.hostiles.get('hostile:0')!.hp < before);
 

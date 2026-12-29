@@ -1,0 +1,23 @@
+/**
+ * Pure rules for remote hero visuals: the off-screen update skip, the heavy-effect cap and
+ * the replicated-tick edge. No three.js, so the node self-check can run them.
+ */
+
+/** Heroes nearest the viewer that get heavy effects (large debris, strong landings). Shortcut: a local constant; move to CONFIG.net when tuned. */
+export const HEAVY_HERO_COUNT = 2;
+
+/** An off-screen hero skips its skinned update until this much time has built up (a low-rate step). */
+export function skipOffscreenUpdate(inView: boolean, animAcc: number, stepSec: number): boolean {
+  return !inView && animAcc < stepSec;
+}
+
+/** Ids of the `count` nearest heroes. Same order as chaosBudget's nearest-first tiebreak; ties break by id. */
+export function heavyHeroIds(dists: ReadonlyArray<{ id: string; dist: number }>, count = HEAVY_HERO_COUNT): Set<string> {
+  const sorted = [...dists].sort((a, b) => a.dist - b.dist || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return new Set(sorted.slice(0, Math.max(0, count)).map((d) => d.id));
+}
+
+/** A replicated server tick is a new event when it is set and differs from the last one seen (0 = never). */
+export function newTick(seen: number, tick: number): boolean {
+  return tick > 0 && tick !== seen;
+}

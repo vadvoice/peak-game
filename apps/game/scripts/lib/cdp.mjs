@@ -39,9 +39,10 @@ export async function waitHttp(url, timeoutMs, check = () => true) {
 }
 
 /** Start `vite` for the game on a port (stdout/stderr discarded). */
-export function startVite(gameDir, port) {
+export function startVite(gameDir, port, env = {}) {
   const vite = spawn(join(gameDir, 'node_modules/.bin/vite'), ['--port', String(port), '--strictPort'], {
     cwd: gameDir,
+    env: { ...process.env, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   vite.stdout.on('data', () => {});

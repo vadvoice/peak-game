@@ -20,6 +20,10 @@ export type MeleeHit = {
   knockdown?: boolean;
   /** Launch / hitstun of a hero blow; units use it over `impulse`. */
   reaction?: HitReaction;
+  /** The hero's own swing id (CombatSystem). Only a hero's blow carries it; co-op forwards only those to the server. */
+  swing?: number;
+  /** An ally's blow. Co-op keeps it local: an ally's prop damage is not a hero break. */
+  ally?: true;
 };
 
 export type HitResult = {

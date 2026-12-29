@@ -8,6 +8,7 @@ import { createCombatAuthority } from './combatAuthority';
 const hero = (x: number, z: number, revenge = 0): CoopPlayer => ({
   x, y: 1, z, yaw: 0, speed: 0, airborne: false, slot: 0, ready: true, connected: true, name: 'h',
   action: 0, actionTick: 0, hp: CONFIG.hp.max, maxHp: CONFIG.hp.max, downed: false, revenge,
+  sprint: false, jumpTick: 0, landTick: 0, hitTick: 0, knockTick: 0,
 });
 
 const MOVE = 'spiritSlam' as const;
@@ -24,7 +25,7 @@ function setup(revenge: number) {
   return { auth };
 }
 const req = (damage: number, eventId: string) => ({
-  targetId: 'D', kind: MOVE, damage, attackTick: T0, eventId,
+  targetId: 'D', kind: MOVE, damage, attackTick: T0, eventId, swingId: 1,
 });
 
 // 1. Not revenge: a blow above the move's own damage is rejected.

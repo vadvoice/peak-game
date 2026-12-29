@@ -55,6 +55,8 @@ export type RemoteAction = {
   /** The replicated action ended: a sit stands up, other actions blend out. */
   stop: () => void;
   active: () => boolean;
+  /** A combo move is live (the blade swings): the trail samples only then. */
+  swinging: () => boolean;
 };
 
 type Live =
@@ -139,5 +141,6 @@ export function createRemoteAction(animator: CharacterAnimator, clips: Character
       live = null;
     },
     active: () => live !== null,
+    swinging: () => live?.kind === 'move',
   };
 }

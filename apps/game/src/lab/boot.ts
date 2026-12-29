@@ -116,6 +116,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   createFlatGround(physics, scene, layout.groundHalfExtentM);
 
   const clips = await loadCharacterClips();
+  // Built before co-op starts: remote heroes and their hit effects use the same juice and dust.
+  const juice = createJuiceSystem(scene);
+  const dust = createDustPool(scene);
   // `?coop=new` hosts, `?coop=CODE` joins. Imported lazily so solo play loads no network code.
   const coopCode = new URLSearchParams(location.search).get('coop');
   let coop: Awaited<ReturnType<typeof import('../net/coop').startCoop>> | undefined;
@@ -123,7 +126,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     try {
       const { startCoop } = await import('../net/coop');
       const { bodyGlb } = resolveHeroBodyOptions();
-      coop = await startCoop({ app, scene, clips, bodyGlb, code: coopCode, physics });
+      coop = await startCoop({ app, scene, clips, bodyGlb, code: coopCode, physics, dust, juice });
     } catch (err) {
       console.error(err);
       app.replaceChildren(kenneyIcon('warning'), `Co-op join failed: ${(err as Error).message || 'server unreachable'}`);
@@ -174,8 +177,6 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     poolSize: CONFIG.destructionPilot.maxActiveDebris,
     rubbleCap: CONFIG.destructionPilot.rubbleCap,
   });
-  const juice = createJuiceSystem(scene);
-  const dust = createDustPool(scene);
   const horde = createHordeFx(scene);
   const supportFx = createSupportFx(scene);
   const moveFxHandle = attachMoveFx(scene, dust);
@@ -269,7 +270,13 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     sharedBreaks ? coop?.breakables.wrap : undefined,
   );
   // Shared breaks: the cannon posts too, so bind after the cannon exists.
-  if (sharedBreaks) coop?.breakables.bind((id) => pilot.targetOf(id) ?? cannons.targetOf(id));
+  if (sharedBreaks) {
+    coop?.breakables.bind((id) => pilot.targetOf(id) ?? cannons.targetOf(id));
+    coop?.breakables.onReset(() => {
+      pilot.reset('shared');
+      cannons.reset('shared');
+    });
+  }
   const cannonPrompt = createInteractWorldPrompt(app);
   const seatHold = createSeatHold();
   /** Where the hero sits: a seat that breaks or slides away stands the hero up. */
@@ -407,9 +414,15 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     moveFxHandle.clear();
     horde.clear();
     debris.clear();
-    // Shared breaks: the wreck stays for the whole room, so the pad reset is off while co-op is up.
-    if (!sharedBreaks) pilot.reset();
-    cannons.reset();
+    // Co-op: the shared props restore when the server answers the reset; here only the local-only state.
+    if (sharedBreaks) {
+      pilot.reset('local');
+      cannons.reset('local');
+      coop?.breakables.requestReset();
+    } else {
+      pilot.reset();
+      cannons.reset();
+    }
     cannonFx.clear();
     tokens.clear();
     mainCharacter.respawn(heroSpawn);

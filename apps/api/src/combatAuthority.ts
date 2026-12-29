@@ -1,4 +1,4 @@
-import { HitRequestSchema, REVENGE_UNARMED_ID, type CoopPlayer } from '@peak/contracts';
+import { HitRequestSchema, REVENGE_UNARMED_ID, type CoopPlayer, type HitAccepted } from '@peak/contracts';
 import { COMBAT_TUNING, COMBO_MOVES, CONFIG, type ComboHit } from '@peak/game-config';
 
 /**
@@ -21,7 +21,7 @@ export type HitTarget = {
   radiusM: number;
   hp: number;
   /** Takes an accepted blow and sets `hp`. Without it the authority subtracts the move's damage. Direction is attacker to target; hostiles use it and the attacker id. */
-  takeHit?(damage: number, dirX: number, dirZ: number, attackerId: string): void;
+  takeHit?(damage: number, dirX: number, dirZ: number, attackerId: string, reaction?: { knockback: number; hitstunSec: number }): void;
   /** Slam burst push (no damage): horizontal unit direction away from the hero, and the impulse (m/s). */
   shove?(dirX: number, dirZ: number, impulse: number): void;
 };
@@ -60,7 +60,11 @@ const burstFail = (reason: string): BurstVerdict => ({ ok: false, reason });
 /** Minimum gap between two bursts from one hero. shortcut: a fixed gap, not keyed to the slam clip; upgrade when the burst carries the move id. */
 const BURST_GAP_MS = 500;
 
-export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
+/** `onAccepted` fires once per accepted melee blow (the room broadcasts it so clients play hit effects). */
+export function createCombatAuthority(
+  room: AuthorityRoom,
+  onAccepted?: (ev: HitAccepted) => void,
+): CombatAuthority {
   const players = room.state.players;
   const windowMs = CONFIG.net.poseHistoryMs;
   const history = new Map<string, Sample[]>();
@@ -71,6 +75,8 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
   const holding = new Set<string>();
   const progress = new Map<string, { targetId: string; sinceMs: number }>();
   const lastBurst = new Map<string, number>();
+  // attacker -> the swing it is in and the targets that swing has already hit (one blow per target per swing).
+  const swings = new Map<string, { id: number; targets: Set<string> }>();
 
   /** The newest pose at or before `tick`; the oldest kept one when `tick` predates the window. */
   const poseAt = (id: string, tick: number): Pose | null => {
@@ -113,6 +119,7 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       holding.delete(id);
       progress.delete(id);
       lastBurst.delete(id);
+      swings.delete(id);
     },
 
     registerTarget(id, target) {
@@ -173,9 +180,25 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       const dist = Math.hypot(dx, dz);
       if (dist > POINT_BLANK_M && (dx * fx + dz * fz) / dist < hit.arcDot) return fail('out of arc');
 
-      if (target.takeHit) target.takeHit(msg.damage, dist > 1e-3 ? dx / dist : fx, dist > 1e-3 ? dz / dist : fz, attackerId);
+      // One blow per target per swing. Checked last, so a refused blow does not use up the swing.
+      let swing = swings.get(attackerId);
+      if (!swing || swing.id !== msg.swingId) {
+        if (swing && msg.swingId < swing.id) return fail('stale swing');
+        swings.set(attackerId, (swing = { id: msg.swingId, targets: new Set() }));
+      }
+      if (swing.targets.has(msg.targetId)) return fail('swing already hit target');
+      swing.targets.add(msg.targetId);
+
+      if (target.takeHit) {
+        target.takeHit(msg.damage, dist > 1e-3 ? dx / dist : fx, dist > 1e-3 ? dz / dist : fz, attackerId, {
+          knockback: hit.knockback,
+          hitstunSec: hit.hitstunSec,
+        });
+      }
       else target.hp -= msg.damage;
-      return { ok: true, killed: target.hp <= 0 };
+      const killed = target.hp <= 0;
+      onAccepted?.({ attacker: attackerId, targetId: msg.targetId, kind: msg.kind, x: b.x, y: b.y, z: b.z, killed });
+      return { ok: true, killed };
     },
 
     burst(attackerId, nowMs) {
@@ -217,9 +240,11 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       if (players.get(sourceId)) return false; // no friendly fire
       hero.hp = Math.max(0, hero.hp - amount);
       lastHurt.set(heroId, nowMs);
+      hero.hitTick = nowMs;
       if (hero.hp <= 0) {
         hero.hp = 0;
         hero.downed = true;
+        hero.knockTick = nowMs;
       }
       return true;
     },
