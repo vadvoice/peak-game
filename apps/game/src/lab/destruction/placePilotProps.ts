@@ -59,6 +59,8 @@ export type ShatterBarrel = Damageable & {
   readonly breakProfile: BreakProfile;
   update: (dt: number) => void;
   reset: () => void;
+  /** Late joiner: the finished state with no burst, chunks or fall. */
+  settleBroken: (dirX: number, dirZ: number) => void;
 };
 
 export type DestructionPilotHandles = {
@@ -605,6 +607,17 @@ async function placeShatterProp(
     update(dt) {
       rock.update(dt);
       hits.update(dt);
+    },
+    settleBroken() {
+      if (!alive) return;
+      alive = false;
+      hp = 0;
+      if (tracked) {
+        removePropBody(physics, tracked.body);
+        tracked = null;
+      }
+      hits.reset();
+      shatter.settle();
     },
     reset() {
       shatter.reset();
