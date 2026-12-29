@@ -3,23 +3,5 @@
  * gripping. Types only, so the hero animation layer does not depend on any scene module.
  */
 
-/** What the hero's hands and body are doing for a carried or gripped object this step. */
-export type CannonPose =
-  | 'none'
-  | 'pickup'
-  | 'carry'
-  | 'load'
-  | 'ram'
-  | 'push'
-  | 'pull'
-  | 'grip'
-  | 'light'
-  | 'flinch'
-  | 'crank'
-  | 'traverse';
-
-/**
- * Hero drive while gripping. The hero walks to (x, z) at `speedMps`, facing `yaw`.
- * `backwards` is true while pulling (S): the legs play backwards.
- */
-export type HeroDrive = { x: number; z: number; yaw: number; speedMps: number; backwards: boolean };
+// The pose and drive types live in @peak/sim (cannon rules); re-exported for the hero animation layer.
+export type { CannonPose, HeroDrive } from '@peak/sim';

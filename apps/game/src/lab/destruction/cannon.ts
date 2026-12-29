@@ -4,7 +4,6 @@ import { CONFIG } from '@peak/game-config';
 import type { InputActions } from '../../input/actions';
 import type { MainCharacter } from '../../player/mainCharacterController';
 import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../../combat/melee';
-import { aimCamYaw, detentCrossings, detentPhase, piercesThrough, stepAxis } from './cannonRules';
 import { groups, Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
 import { blast, type ChaosBudget } from '../../world/chaosBudget';
@@ -17,17 +16,27 @@ import { PropRock } from '../../feel/propRock';
 import type { DebrisPool } from '../../world/debrisPool';
 import { createShatterProp, type ShatterProp } from '../../world/shatterProp';
 import { buildGunPost, type GunPostAssets } from './gunPost';
-import { GUN_POST_PIECES, breakableId, pieceBreakableId } from '@peak/sim';
-import { collectFlashMaterials } from '../../world/hitPresentation';
 import {
+  GUN_POST_PIECES,
+  aimCamYaw,
+  barrelDir,
+  breakableId,
   createHandState,
+  detentCrossings,
+  detentPhase,
   driveFor,
+  piercesThrough,
+  pieceBreakableId,
   rearPoint,
+  stepAxis,
+  stepBall,
   stepHand,
   stepPush,
   stepTurn,
+  type Ball,
   type HandState,
-} from './cannonRules';
+} from '@peak/sim';
+import { collectFlashMaterials } from '../../world/hitPresentation';
 
 /** Solid body-local box covering carriage and wheels (wheel bottoms at y=0, top at 0.9). */
 const BODY_HALF = new THREE.Vector3(0.6, 0.45, 0.8);
@@ -75,23 +84,8 @@ const GROUND_TOUCH_M = 0.3;
 /** Axis velocity below this counts as still (deg/s or rad/s): the crank or handspike pose holds. */
 const MOVING_EPS = 1e-3;
 
-export type Ball = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
 /** `hold`: the E action needs a hold (load, fire), so the chip says HOLD. */
 export type CannonHint = { x: number; y: number; z: number; hold: boolean };
-
-/** One fixed-step ballistic update (semi-implicit Euler). Flight and aim preview both use it. */
-export function stepBall(b: Ball, dt: number): void {
-  b.vy += CONFIG.physics.gravity * dt;
-  b.x += b.vx * dt;
-  b.y += b.vy * dt;
-  b.z += b.vz * dt;
-}
-
-/** Unit barrel direction for a yaw (hero facing basis, +Z at yaw 0) and elevation in radians. */
-export function barrelDir(yaw: number, elev: number): { x: number; y: number; z: number } {
-  const c = Math.cos(elev);
-  return { x: Math.sin(yaw) * c, y: Math.sin(elev), z: Math.cos(yaw) * c };
-}
 
 /** Hit on a segment: the point and the collider handle. */
 type SegHit = { x: number; y: number; z: number; handle: number };
@@ -543,7 +537,7 @@ export function createCannonRig(
     let n = 1;
     for (let i = 0; i < tune.previewSteps; i += 1) {
       const from = { x: b.x, y: b.y, z: b.z };
-      for (let s = 0; s < sub; s += 1) stepBall(b, CONFIG.physics.timestep);
+      for (let s = 0; s < sub; s += 1) stepBall(b, CONFIG.physics.timestep, CONFIG.physics.gravity);
       const hit = segmentHit(physics, from, b, u.parts[0]!, u.own);
       const p = hit ?? b;
       previewPts.set([p.x, p.y, p.z], n * 3);
@@ -816,7 +810,7 @@ export function createCannonRig(
         const f = flights[i]!;
         f.age += dt;
         const from = { x: f.x, y: f.y, z: f.z };
-        stepBall(f, dt);
+        stepBall(f, dt, CONFIG.physics.gravity);
         const hit = segmentHit(physics, from, f, f.self, f.passed);
         const len = Math.hypot(f.vx, f.vz) || 1;
         const dirX = f.vx / len;

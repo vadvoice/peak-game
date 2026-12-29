@@ -13,7 +13,8 @@
   "scripts": {
     "check-types": "tsc --noEmit -p tsconfig.json",
     "check-hostile": "../../apps/api/node_modules/.bin/tsx src/hostile/check.ts",
-    "check-breakables": "../../apps/api/node_modules/.bin/tsx src/breakables/check.ts"
+    "check-breakables": "../../apps/api/node_modules/.bin/tsx src/breakables/check.ts",
+    "check-cannon": "../../apps/api/node_modules/.bin/tsx src/cannon/check.ts"
   },
   "devDependencies": {
     "@peak/typescript-config": "workspace:*",
