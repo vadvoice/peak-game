@@ -1947,6 +1947,34 @@
     "notes": "Landing map: committing to a signal (E in the mission dialog, overworld answer, playSignalLaunch) under the answer chime. Generated 2026-12-29 (4 s raw, take 1 of 2), leading silence trimmed, tail faded, -3 dBFS peak, 160k mp3. Gain MAP_SFX.launchGain. Host listen pending."
   },
   {
+    "id": "shipped-sfx-hostile-sword_draw_01",
+    "path": "apps/game/public/audio/sfx/hostile/sword_draw_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: steel sword drawn from a leather scabbard, long metallic ring with a bright edge, close mic",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Hostile guard draws steel when it spots the hero (playHostileAlertCry, HOSTILE_DRAW). Take 1 of 2, 3 s raw, leading silence trimmed, tail faded at 0.5 s, -3 dBFS, 160k mp3. Generated 2026-12-29. Host listen pending."
+  },
+  {
+    "id": "shipped-sfx-hostile-sword_clash_01",
+    "path": "apps/game/public/audio/sfx/hostile/sword_clash_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: two steel swords clashing, sharp metallic ring with sparks and a sustained shimmer, medium hall",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Steel clash on a blocked blow (playHostileClash, HOSTILE_CLASH, layered on the block plate). Take 1 of 2, 3 s raw, leading silence trimmed, tail faded at 0.6 s, -3 dBFS, 160k mp3. Generated 2026-12-29. Host listen pending."
+  },
+  {
     "id": "shipped-sfx-foot_dirt_walk_01",
     "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_01.mp3",
     "role": "sfx",

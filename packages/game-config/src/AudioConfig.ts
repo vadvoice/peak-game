@@ -23,6 +23,8 @@ export const SOUND_FILES = {
   hit_wood_03: '/audio/sfx/hit/hit_wood_03.mp3',
   hostile_block_01: '/audio/sfx/hostile/block_01.mp3',
   hostile_block_02: '/audio/sfx/hostile/block_02.mp3',
+  hostile_sword_draw_01: '/audio/sfx/hostile/sword_draw_01.mp3',
+  hostile_sword_clash_01: '/audio/sfx/hostile/sword_clash_01.mp3',
   hostile_hurt_grunt_01: '/audio/sfx/hostile/hurt_grunt_01.mp3',
   hostile_hurt_grunt_02: '/audio/sfx/hostile/hurt_grunt_02.mp3',
   hostile_death_fall_01: '/audio/sfx/hostile/death_fall_01.mp3',
@@ -186,6 +188,12 @@ export const HOSTILE_SFX = {
     cry: { clips: HOSTILE_CRY, gain: 0.46, rate: 0.8 },
   },
 } as const satisfies Record<string, HostileArchetypeSfx>;
+
+/** A guard draws steel when it spots the hero (rate-limited with the alert cry, falloff applied there). */
+export const HOSTILE_DRAW: SoundPool = { clips: ['hostile_sword_draw_01'], gain: 0.4, rate: 1 };
+
+/** A blade meets a shield or blade: steel ring with sparks, on top of the block plate. */
+export const HOSTILE_CLASH: SoundPool = { clips: ['hostile_sword_clash_01'], gain: 0.4, rate: 1 };
 
 /** A shield or guard blocked a blow. */
 export const HOSTILE_BLOCK: SoundPool = {

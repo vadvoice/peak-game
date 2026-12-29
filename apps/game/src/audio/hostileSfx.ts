@@ -8,6 +8,8 @@
 import {
   HOSTILE_ALERT,
   HOSTILE_BLOCK,
+  HOSTILE_CLASH,
+  HOSTILE_DRAW,
   HOSTILE_ALERT_CRY,
   HOSTILE_CRY_CHANCE,
   HOSTILE_SFX,
@@ -61,6 +63,7 @@ export function playHostileAlertCry(archetype: HostileArchetype, distM: number):
   lastAlertCryMs = now;
   const pool = sfxOf(archetype).cry;
   play({ ...pool, gain: pool.gain * falloff }, `hostile-alert-cry-`);
+  play({ ...HOSTILE_DRAW, gain: HOSTILE_DRAW.gain * falloff }, 'hostile-draw');
 }
 
 export function playHostileWindupTelegraph(archetype: HostileArchetype): void {
@@ -72,6 +75,11 @@ export function playHostileWindupTelegraph(archetype: HostileArchetype): void {
 /** A shield or guard blocked the blow. Unblocked hits use the shared hit layer (audio/hitSfx). */
 export function playHostileBlock(): void {
   play(HOSTILE_BLOCK, 'hostile-block');
+}
+
+/** Steel meets steel on a blocked blow. */
+export function playHostileClash(): void {
+  play(HOSTILE_CLASH, 'hostile-clash');
 }
 
 export function playHostileHurtGrunt(archetype: HostileArchetype): void {
