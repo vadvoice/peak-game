@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import {
   CONFIG,
   SCALE_TABLE,
-  targetHeightFor,
   type HitReaction,
   type SupportGraphJson,
+  type WorldHeightKey,
 } from '@peak/game-config';
 import {
   cloneGltfScene,
@@ -36,12 +36,13 @@ import {
 import { supportContact, worldVisibleBounds } from '../../world/seatBounds';
 import { addSeatedCollider, solidify } from '../../world/seatSolid';
 import {
+  BARREL_CHUNKS_JSON,
   createShatterProp,
-  loadBarrelShatterAssets,
+  loadShatterAssets,
 } from '../../world/shatterProp';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
 import { playTreeShake } from '../../audio/sfx';
-import type { LabPoint, LabSceneConfig } from '../config';
+import type { LabPoint, LabSceneConfig, LabShatterPropKind } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 
 const FLAT = { sampleHeight: () => 0 };
@@ -76,7 +77,10 @@ export type DestructionPilotHandles = {
 };
 
 export type PlacePilotPropsOptions = {
-  layout: Pick<LabSceneConfig, 'oaks' | 'barrels' | 'kegs' | 'walls' | 'houses' | 'towers'>;
+  layout: Pick<
+    LabSceneConfig,
+    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers'
+  >;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
   onBlast: (x: number, z: number) => void;
@@ -95,7 +99,81 @@ const PERSON_REACTION: HitReaction = {
 /** Kills a keg outright: its break runs the blast through `onBreak`. */
 const KEG_BURST: MeleeHit = { damage: Infinity, dirX: 0, dirZ: -1, impulse: kegCfg.impulse, stagger: false };
 
-/** Oaks, shatter barrels, collapse walls and houses at the scene's layout points. */
+/** One destructible shatter prop: intact model, chunk set, scale-table collider and height target. */
+type ShatterPropSpec = {
+  intactUrl: string;
+  chunksJsonUrl: string;
+  /** Scale-table collider id; its `hp` is the break HP. */
+  colliderId: string;
+  /** `CONFIG.world` height the intact model is scaled to. */
+  targetKey: WorldHeightKey;
+  /** Explicit height in metres; overrides `targetKey` (tall town props keep their decor height). */
+  height?: number;
+  /** Makes it an explosive keg (painted red). */
+  onBreak?: (x: number, z: number) => void;
+};
+
+const BARREL_SPEC: ShatterPropSpec = {
+  intactUrl: '/models/props/Barrel.gltf',
+  chunksJsonUrl: BARREL_CHUNKS_JSON,
+  colliderId: 'prop-destruction-barrel',
+  targetKey: 'propHeight',
+};
+const SHATTER_PROP_SPECS: Record<LabShatterPropKind, ShatterPropSpec> = {
+  crate: {
+    intactUrl: '/models/props/Crate_Wooden.gltf',
+    chunksJsonUrl: '/data/destruction/crate.chunks.json',
+    colliderId: 'prop-destruction-crate',
+    targetKey: 'propHeight',
+  },
+  barrelApples: {
+    intactUrl: '/models/props/Barrel_Apples.gltf',
+    chunksJsonUrl: '/data/destruction/barrel_apples.chunks.json',
+    colliderId: 'prop-destruction-barrel-apples',
+    targetKey: 'propHeight',
+  },
+  stool: {
+    intactUrl: '/models/props/Stool.gltf',
+    chunksJsonUrl: '/data/destruction/stool.chunks.json',
+    colliderId: 'prop-destruction-stool',
+    targetKey: 'stoolHeight',
+  },
+  chair: {
+    intactUrl: '/models/props/Chair_1.gltf',
+    chunksJsonUrl: '/data/destruction/chair.chunks.json',
+    colliderId: 'prop-destruction-chair',
+    targetKey: 'chairHeight',
+  },
+  table: {
+    intactUrl: '/models/props/Table_Large.gltf',
+    chunksJsonUrl: '/data/destruction/table.chunks.json',
+    colliderId: 'prop-destruction-table',
+    targetKey: 'tableHeight',
+  },
+  stall: {
+    intactUrl: '/models/props/Stall_Empty.gltf',
+    chunksJsonUrl: '/data/destruction/stall.chunks.json',
+    colliderId: 'prop-destruction-stall',
+    targetKey: 'propHeight',
+    height: 2.4,
+  },
+  stallCart: {
+    intactUrl: '/models/props/Stall_Cart_Empty.gltf',
+    chunksJsonUrl: '/data/destruction/stall_cart.chunks.json',
+    colliderId: 'prop-destruction-stall-cart',
+    targetKey: 'propHeight',
+    height: 1.5,
+  },
+  wagon: {
+    intactUrl: '/models/props/Prop_Wagon.gltf',
+    chunksJsonUrl: '/data/destruction/wagon.chunks.json',
+    colliderId: 'prop-destruction-wagon',
+    targetKey: 'propHeight',
+    height: 1.5,
+  },
+};
+
+/** Oaks, shatter barrels and props, collapse walls and houses at the scene's layout points. */
 export async function placePilotProps(
   physics: PhysicsWorld,
   scene: THREE.Scene,
@@ -154,14 +232,20 @@ export async function placePilotProps(
         createFellTree({ physics, parent: root, x, z, debris, juice: oakJuice }),
       ),
     ),
-    Promise.all(
-      layout.barrels.map((at) => placeShatterBarrel(physics, root, woodDebris, at)),
-    ),
+    Promise.all([
+      ...layout.barrels.map((at) => placeShatterProp(physics, root, woodDebris, at, BARREL_SPEC)),
+      ...layout.shatterProps.map(({ kind, x, z, rotY }) =>
+        placeShatterProp(physics, root, woodDebris, { x, z, rotY }, SHATTER_PROP_SPECS[kind]),
+      ),
+    ]),
     Promise.all(
       layout.kegs.map((at) =>
-        placeShatterBarrel(physics, root, woodDebris, at, (x, z) => {
-          onBlast(x, z);
-          fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
+        placeShatterProp(physics, root, woodDebris, at, {
+          ...BARREL_SPEC,
+          onBreak: (x, z) => {
+            onBlast(x, z);
+            fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
+          },
         }),
       ),
     ),
@@ -305,29 +389,31 @@ async function loadSupportGraph(name: string): Promise<SupportGraphJson> {
   return r.json() as Promise<SupportGraphJson>;
 }
 
-async function placeShatterBarrel(
+async function placeShatterProp(
   physics: PhysicsWorld,
   parent: THREE.Object3D,
   debris: DebrisPool,
-  at: LabPoint,
-  /** Makes it an explosive keg (painted red). */
-  onBreak?: (x: number, z: number) => void,
+  at: LabPoint & { rotY?: number },
+  spec: ShatterPropSpec,
 ): Promise<ShatterBarrel> {
-  const entry = SCALE_TABLE.colliders['prop-destruction-barrel'];
+  const { onBreak } = spec;
+  const entry = SCALE_TABLE.colliders[spec.colliderId];
   if (!entry?.destructible || !(entry.hp! > 0)) {
-    throw new Error('prop-destruction-barrel missing or not destructible');
+    throw new Error(`${spec.colliderId} missing or not destructible`);
   }
 
-  const [barrelGltf, assets] = await Promise.all([
-    loadGltf('/models/props/Barrel.gltf'),
-    loadBarrelShatterAssets(),
+  const [intactGltf, assets] = await Promise.all([
+    loadGltf(spec.intactUrl),
+    loadShatterAssets(spec.chunksJsonUrl),
   ]);
 
-  const intact = cloneGltfScene(barrelGltf.scene);
+  const intact = cloneGltfScene(intactGltf.scene);
   enableShadows(intact);
   placeProp(intact, {
-    targetHeight: targetHeightFor('shipped-barrel', CONFIG.world),
+    targetHeight: spec.height ?? CONFIG.world[spec.targetKey],
   });
+  // placeProp centres the box on the origin, so turning here keeps the model centred.
+  intact.rotation.y = at.rotY ?? 0;
   intact.position.x += at.x;
   intact.position.z += at.z;
   parent.add(intact);

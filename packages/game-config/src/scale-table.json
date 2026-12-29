@@ -986,6 +986,150 @@
       "breakProfile": "wood",
       "notes": "Destruction pilot barrel (intact+chunks); same HP pattern as prop-barrel; ~3 sabers @ 28 dmg"
     },
+    "prop-destruction-crate": {
+      "shape": "box",
+      "halfExtents": [
+        0.452,
+        0.5,
+        0.488
+      ],
+      "position": [
+        -0.005,
+        0.444,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot crate (intact+chunks); scale via shipped-crate-wooden"
+    },
+    "prop-destruction-barrel-apples": {
+      "shape": "box",
+      "halfExtents": [
+        0.389,
+        0.5,
+        0.389
+      ],
+      "position": [
+        0,
+        0.504,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot apple barrel (intact+chunks); scale via shipped-barrel-apples"
+    },
+    "prop-destruction-stool": {
+      "shape": "box",
+      "halfExtents": [
+        0.181,
+        0.225,
+        0.181
+      ],
+      "position": [
+        0,
+        0.22,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot stool (intact+chunks); scale via shipped-stool (targetKey stoolHeight)"
+    },
+    "prop-destruction-chair": {
+      "shape": "box",
+      "halfExtents": [
+        0.233,
+        0.45,
+        0.22
+      ],
+      "position": [
+        0,
+        0.448,
+        -0.014
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot chair (intact+chunks); scale via shipped-chair-1 (targetKey chairHeight)"
+    },
+    "prop-destruction-table": {
+      "shape": "box",
+      "halfExtents": [
+        1.314,
+        0.375,
+        0.506
+      ],
+      "position": [
+        0,
+        0.376,
+        0.006
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Destruction pilot table (intact+chunks); scale via shipped-table-large (targetKey tableHeight)"
+    },
+    "prop-destruction-stall": {
+      "shape": "box",
+      "halfExtents": [
+        0.842,
+        1.2,
+        0.425
+      ],
+      "position": [
+        0,
+        1.2,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "stall chunks @ explicit 2.4m height (scale 0.9135 on Stall_Empty native Y 2.6272)"
+    },
+    "prop-destruction-stall-cart": {
+      "shape": "box",
+      "halfExtents": [
+        0.861,
+        0.75,
+        0.301
+      ],
+      "position": [
+        0,
+        0.75,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 112,
+      "breakProfile": "wood",
+      "notes": "stall cart chunks @ explicit 1.5m height (scale 0.57 on Stall_Cart_Empty native Y 2.6318)"
+    },
+    "prop-destruction-wagon": {
+      "shape": "box",
+      "halfExtents": [
+        0.957,
+        0.75,
+        1.974
+      ],
+      "position": [
+        0,
+        0.75,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "wagon chunks @ explicit 1.5m height (scale 0.9809 on Prop_Wagon native Y 1.5292)"
+    },
     "prop-destruction-wall-corner": {
       "shape": "box",
       "halfExtents": [

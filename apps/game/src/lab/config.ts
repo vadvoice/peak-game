@@ -7,6 +7,19 @@ export type LabPoint = { x: number; z: number };
 /** `yaw`: barrel heading at spawn (0 points down +z, π/2 points down +x). Defaults to 0. */
 export type LabCannonPoint = LabPoint & { pile: LabPoint; yaw?: number };
 
+/** Destructible shipped props (chunk sets in `public/data/destruction`) placed at free ground. */
+export type LabShatterPropKind =
+  | 'crate'
+  | 'barrelApples'
+  | 'stool'
+  | 'chair'
+  | 'table'
+  | 'stall'
+  | 'stallCart'
+  | 'wagon';
+/** `rotY`: heading in radians about +y. Defaults to 0. */
+export type LabShatterProp = LabPoint & { kind: LabShatterPropKind; rotY?: number };
+
 /** Passive dummy; `y` is the capsule-centre offset above the feet. */
 export type LabDummy = LabPoint & { y: number };
 
@@ -51,6 +64,8 @@ export type LabSceneConfig = {
   barrels: readonly LabPoint[];
   /** Explosive barrels. */
   kegs: readonly LabPoint[];
+  /** Destructible shipped props (crates, apple barrel, furniture); break like barrels. */
+  shatterProps: readonly LabShatterProp[];
   walls: readonly LabPoint[];
   houses: readonly LabPoint[];
   /** Destructible watchtowers (the lab's sectioned tower; see `Watchtower_Sections`). */
@@ -89,10 +104,7 @@ const TOWN: LabTown = {
   props: [
     { kind: 'bench', x: 19, z: 5 },
     { kind: 'bench', x: 25, z: 5 },
-    { kind: 'crate', x: 26, z: -1 },
-    { kind: 'crate', x: 30, z: 0 },
     { kind: 'farmCrate', x: 18, z: 11 },
-    { kind: 'barrelApples', x: 26, z: 11 },
   ],
   posts: TOWN_POSTS,
   patrolRoute: TOWN_PATROL_ROUTE,
@@ -124,6 +136,19 @@ export const LAB_SCENES = {
     ],
     barrels: [{ x: 2.5, z: 1.5 }, { x: 14, z: 0 }, { x: 31.5, z: -6 }, { x: 31, z: 12 }],
     kegs: [{ x: 5, z: 3 }, { x: 5, z: 6.5 }, { x: 5, z: 10 }],
+    /** Town crates and apple barrel moved out of the solid cover; stool, chair and table on open ground. */
+    shatterProps: [
+      { kind: 'crate', x: 26, z: -1 },
+      { kind: 'crate', x: 30, z: 0 },
+      { kind: 'barrelApples', x: 26, z: 11 },
+      { kind: 'stool', x: 6, z: -10 },
+      { kind: 'chair', x: 30, z: 16 },
+      { kind: 'table', x: -4, z: -18 },
+      // Village stall and cart moved here from decor (breakable); wagon on open ground NW of the houses.
+      { kind: 'stall', x: 23, z: -4, rotY: Math.PI },
+      { kind: 'stallCart', x: 31, z: 8, rotY: 0.5 },
+      { kind: 'wagon', x: 14, z: -12 },
+    ],
     walls: [{ x: 0, z: 12 }],
     /** Destructible houses (the lab's own pieces): the walk-in cottage and the two town izbas. */
     houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }],
@@ -146,8 +171,6 @@ export const LAB_SCENES = {
     decor: [
       { kind: 'barrel', x: 19, z: -2 },
       { kind: 'barrel', x: 19.8, z: -1.2 },
-      { kind: 'stall', x: 23, z: -4, rotY: Math.PI },
-      { kind: 'cart', x: 31, z: 8, rotY: 0.5 },
       { kind: 'bucket', x: 21, z: 6 },
       { kind: 'cow', x: 14, z: 10, rotY: 2.2 },
       { kind: 'horse', x: 33, z: -4, rotY: -0.6 },
@@ -164,6 +187,7 @@ export const LAB_SCENES = {
     oaks: grid(10, 10, 8, 4, 4),
     barrels: grid(15, 2, 20, 1.6, 1.6),
     kegs: grid(7, 1, 16.8, 4, 0),
+    shatterProps: [],
     walls: grid(4, 1, 14, 8, 0),
     houses: [],
     towers: [],

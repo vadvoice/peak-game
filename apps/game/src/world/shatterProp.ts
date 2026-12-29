@@ -25,14 +25,19 @@ export async function loadDestructionChunkSet(
   return (await res.json()) as DestructionChunkSet;
 }
 
-/** Preload barrel chunk set + chunks GLB scene. */
-export async function loadBarrelShatterAssets(): Promise<{
+/** Preload a chunk set JSON and its chunks GLB scene. */
+export async function loadShatterAssets(chunksJsonUrl: string): Promise<{
   chunkSet: DestructionChunkSet;
   chunksRoot: THREE.Object3D;
 }> {
-  const chunkSet = await loadDestructionChunkSet(BARREL_CHUNKS_JSON);
+  const chunkSet = await loadDestructionChunkSet(chunksJsonUrl);
   const gltf = await loadGltf(chunkSet.chunksAsset);
   return { chunkSet, chunksRoot: gltf.scene };
+}
+
+/** Preload barrel chunk set + chunks GLB scene. */
+export function loadBarrelShatterAssets() {
+  return loadShatterAssets(BARREL_CHUNKS_JSON);
 }
 
 function collectNamedMaterials(

@@ -15,6 +15,16 @@ Env:
   PEAK_CHUNK_INTACT      — intactAsset URI (default: /models/props/Barrel.gltf)
   PEAK_CHUNK_CHUNKS_URI  — chunksAsset URI (default: /models/destruction/barrel_chunks.glb)
   PEAK_CHUNK_FALLBACK    — if "1", skip bisect and emit plank fallback meshes
+  PEAK_CHUNK_UP_AXIS     — x|y|z forces the up axis (default: longest bounds axis)
+  PEAK_CHUNK_MAX_TRIS_RATIO — float, chunk tris / intact tris budget (default 1.5)
+
+Shipped prop chunk sets (one env line each; run from repo root, then the Blender CLI above):
+  stool:         PEAK_CHUNK_UP_AXIS=z PEAK_CHUNK_MAX_TRIS_RATIO=3.0 PEAK_CHUNK_ID=stool PEAK_CHUNK_INPUT=apps/game/public/models/props/Stool.gltf PEAK_CHUNK_INTACT=/models/props/Stool.gltf PEAK_CHUNK_CHUNKS_URI=/models/destruction/props/stool_chunks.glb PEAK_CHUNK_OUTPUT_GLB=apps/game/public/models/destruction/props/stool_chunks.glb PEAK_CHUNK_OUTPUT_JSON=apps/game/public/data/destruction/stool.chunks.json
+  chair:         PEAK_CHUNK_UP_AXIS=z PEAK_CHUNK_ID=chair PEAK_CHUNK_INPUT=apps/game/public/models/props/Chair_1.gltf PEAK_CHUNK_INTACT=/models/props/Chair_1.gltf PEAK_CHUNK_CHUNKS_URI=/models/destruction/props/chair_chunks.glb PEAK_CHUNK_OUTPUT_GLB=apps/game/public/models/destruction/props/chair_chunks.glb PEAK_CHUNK_OUTPUT_JSON=apps/game/public/data/destruction/chair.chunks.json
+  table:         PEAK_CHUNK_UP_AXIS=z PEAK_CHUNK_ID=table PEAK_CHUNK_INPUT=apps/game/public/models/props/Table_Large.gltf PEAK_CHUNK_INTACT=/models/props/Table_Large.gltf PEAK_CHUNK_CHUNKS_URI=/models/destruction/props/table_chunks.glb PEAK_CHUNK_OUTPUT_GLB=apps/game/public/models/destruction/props/table_chunks.glb PEAK_CHUNK_OUTPUT_JSON=apps/game/public/data/destruction/table.chunks.json
+  crate:         PEAK_CHUNK_ID=crate PEAK_CHUNK_INPUT=apps/game/public/models/props/Crate_Wooden.gltf PEAK_CHUNK_INTACT=/models/props/Crate_Wooden.gltf PEAK_CHUNK_CHUNKS_URI=/models/destruction/props/crate_chunks.glb PEAK_CHUNK_OUTPUT_GLB=apps/game/public/models/destruction/props/crate_chunks.glb PEAK_CHUNK_OUTPUT_JSON=apps/game/public/data/destruction/crate.chunks.json
+  barrel_apples: PEAK_CHUNK_ID=barrel_apples PEAK_CHUNK_INPUT=apps/game/public/models/props/Barrel_Apples.gltf PEAK_CHUNK_INTACT=/models/props/Barrel_Apples.gltf PEAK_CHUNK_CHUNKS_URI=/models/destruction/props/barrel_apples_chunks.glb PEAK_CHUNK_OUTPUT_GLB=apps/game/public/models/destruction/props/barrel_apples_chunks.glb PEAK_CHUNK_OUTPUT_JSON=apps/game/public/data/destruction/barrel_apples.chunks.json
+  (Bench, farm crate and bucket are held: their shortest axis is native up, see the pilot doc.)
 """
 from __future__ import annotations
 
@@ -41,11 +51,16 @@ FORCE_FALLBACK = os.environ.get("PEAK_CHUNK_FALLBACK", "").strip() in ("1", "tru
 # glTF import into Blender maps glTF-Y → Blender-Z; detect tallest axis as up.
 LID_FRAC = 0.82
 STAVE_COUNT = 4
-MAX_TRIS_RATIO = 1.5
+UP_AXIS_OVERRIDE = os.environ.get("PEAK_CHUNK_UP_AXIS", "").strip().lower()
+if UP_AXIS_OVERRIDE not in ("", "x", "y", "z"):
+    raise SystemExit(f"PEAK_CHUNK_UP_AXIS must be x, y or z, got {UP_AXIS_OVERRIDE!r}")
+MAX_TRIS_RATIO = float(os.environ.get("PEAK_CHUNK_MAX_TRIS_RATIO", "1.5"))
 BOUNDS_TOL = 0.02
 
 
 def up_axis(bmin: Vector, bmax: Vector) -> int:
+    if UP_AXIS_OVERRIDE:
+        return "xyz".index(UP_AXIS_OVERRIDE)
     size = bmax - bmin
     return max(range(3), key=lambda i: size[i])
 

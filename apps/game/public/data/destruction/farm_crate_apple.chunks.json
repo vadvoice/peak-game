@@ -1,0 +1,77 @@
+{
+  "id": "farm-crate-apple",
+  "intactAsset": "/models/props/FarmCrate_Apple.gltf",
+  "chunksAsset": "/models/destruction/props/farm_crate_apple_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.06424,
+        0.12189,
+        0.20708
+      ],
+      "localPosition": [
+        0.29265,
+        0.1059,
+        -0.0
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.29212,
+        0.06095,
+        0.10354
+      ],
+      "localPosition": [
+        -0.0637,
+        0.16684,
+        -0.10354
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.29198,
+        0.06095,
+        0.10354
+      ],
+      "localPosition": [
+        -0.06356,
+        0.16684,
+        0.10354
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.29248,
+        0.06094,
+        0.10354
+      ],
+      "localPosition": [
+        -0.06406,
+        0.04496,
+        0.10354
+      ]
+    },
+    {
+      "id": "chunk_04",
+      "node": "chunk_04",
+      "halfExtents": [
+        0.29266,
+        0.06095,
+        0.10354
+      ],
+      "localPosition": [
+        -0.06424,
+        0.04496,
+        -0.10354
+      ]
+    }
+  ]
+}
