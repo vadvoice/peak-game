@@ -5,6 +5,7 @@ import { preloadAmbience } from './ambience';
 import { duck } from './duck';
 import { preloadMusic } from './music';
 import { playOnBus, type VoiceBus } from './voices';
+import { newBag, nextFromBag, type BagState } from './shuffleBag';
 
 const WHOOSH_POOL = ['whoosh_a', 'whoosh_b', 'whoosh_c'] as const;
 const IMPACT_POOL = ['impact_a', 'impact_b', 'impact_c'] as const;
@@ -26,7 +27,7 @@ const ORDER_CHARGE_POOL = ['order_charge_01', 'order_charge_02'] as const;
 const UI_CLICK_POOL = ['ui_click_01'] as const;
 const UI_CONFIRM_POOL = ['ui_confirm_01'] as const;
 
-const lastPoolPick = new Map<string, number>();
+const bags = new Map<string, BagState>();
 
 /** Register extra one-shots into the shared buffer map (hostile / fauna / POI / hit). */
 export function preloadExtraSfx(
@@ -109,9 +110,10 @@ type PlayOpts = {
   gain?: number;
   playbackRate?: number;
   bus?: VoiceBus;
+  delaySec?: number;
 };
 
-/** Plays one clip from `names`, never the same one twice in a row. False when none are loaded. */
+/** Plays one clip from `names`: shuffle-bag order (each clip once per cycle, no repeat across cycles). False when none are loaded. */
 export function playFromPool(
   names: readonly string[],
   opts: PlayOpts = {},
@@ -120,22 +122,12 @@ export function playFromPool(
   const loaded = names.filter((n) => hasBuffer(n));
   if (loaded.length === 0) return false;
   const key = poolKey ?? names.join('|');
-  let pick: string;
-  if (loaded.length === 1) {
-    pick = loaded[0]!;
-  } else {
-    const last = lastPoolPick.get(key) ?? -1;
-    let idx = Math.floor(Math.random() * loaded.length);
-    const lastName = last >= 0 ? names[last] : '';
-    if (loaded[idx] === lastName) {
-      idx = (idx + 1) % loaded.length;
-    }
-    pick = loaded[idx]!;
-    lastPoolPick.set(key, names.indexOf(pick));
-  }
+  let bag = bags.get(key);
+  if (!bag) bags.set(key, (bag = newBag()));
+  const pick = nextFromBag(bag, loaded);
   const buf = getBuffer(pick)!;
   // A full bus drops the play; it still counts as handled.
-  playOnBus(buf, opts.bus ?? 'sfx', opts.gain ?? 0.35, opts.playbackRate ?? 1);
+  playOnBus(buf, opts.bus ?? 'sfx', opts.gain ?? 0.35, opts.playbackRate ?? 1, opts.delaySec ?? 0);
   return true;
 }
 

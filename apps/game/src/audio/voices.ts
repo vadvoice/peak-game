@@ -96,6 +96,7 @@ export function playOnBus(
   bus: VoiceBus,
   gain: number,
   playbackRate = 1,
+  delaySec = 0,
 ): boolean {
   const ac = getAudioContext();
   resumeAudio();
@@ -117,6 +118,6 @@ export function playOnBus(
       voice.src = null;
     }
   };
-  src.start();
+  src.start(ac.currentTime + delaySec);
   return true;
 }

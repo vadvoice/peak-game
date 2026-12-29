@@ -10,7 +10,7 @@
 
 | Decision | Rule |
 | --- | --- |
-| **Ship preference** | **Kenney first** for every one-shot effect. External CC0 (Freesound, Sonniss GDC) only for ambience, music, animals and voices, where Kenney has nothing. Rule and file lists: [references/audio/README.md](../references/audio/README.md). |
+| **Ship preference** | **Kenney first** for every one-shot effect it matches. Mirli (local Stable Audio 3.0 SFX) is a sanctioned generator for one-shots Kenney does not match, under its licence gate. External CC0 (Freesound, Sonniss GDC) only for ambience, music, animals and voices, where Kenney has nothing. Rule and file lists: [references/audio/README.md](../references/audio/README.md). |
 | **No random packs** | Every candidate must pass §5 curation gate before it enters `apps/game/` or the manifest. |
 | **Epidemic Sound** | Discovery / shortlist / mood reference only until Scale/Custom (or equivalent) **clears games**. Do not put Free-plan downloads in `apps/game/`. |
 | **ElevenLabs** | Fill **gaps only** — Peak-unique one-shots, seamless ambience loops, instrumental beds when free catalog fails vibe. Paid commercial use before ship. |

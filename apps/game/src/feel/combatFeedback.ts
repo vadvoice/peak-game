@@ -14,7 +14,6 @@ import {
   playDashSkid,
   playDashWhoosh,
   playDeath,
-  playFighterWhoosh,
   playFootDirtWalk,
   playFootSwamp,
   playHurt,
@@ -25,6 +24,8 @@ import {
   playWindupCue,
 } from '../audio/sfx';
 import { playHitBody, playHitWood, type HitTier } from '../audio/hitSfx';
+import { playAllyDown, playAllyHurt, playAllySwing } from '../audio/allySfx';
+import { playLayered } from '../audio/layeredSfx';
 import { playDustCue, playJumpCue, playLandCue } from '../audio/moveSfx';
 import { duck } from '../audio/duck';
 import { playSecondWind } from '../audio/heroSfx';
@@ -138,6 +139,28 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     } else if (ev.role === 'archer') playArrowHit();
     else if (ev.role === 'mage') playBoltHit();
     else playHitBody(ev.blow ?? 'blade', tier, false, fromHero);
+    allySound(ev, prop);
+  };
+
+  /** Squad sound: a hit or down on a teammate, and the layered blow from an ally's strike. */
+  const allySound = (ev: StruckEvent, prop: boolean): void => {
+    if (prop) return;
+    const onAlly = ev.target.team === 'party' && ev.target !== hero;
+    if (onAlly) {
+      if (ev.kind === 'kill') {
+        playAllyDown();
+        playLayered('down', { distanceM: heroDistance(ev), fromHero: false });
+      } else {
+        playAllyHurt();
+      }
+    }
+    if (ev.source === 'ally') {
+      playLayered(ev.blow === 'blunt' ? 'hitBlunt' : 'hitBlade', {
+        distanceM: heroDistance(ev),
+        heavy: ev.kind === 'kill',
+        fromHero: false,
+      });
+    }
   };
 
   const struck = (ev: StruckEvent): void => {
@@ -219,6 +242,12 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
     );
   };
 
+  /** Ground distance from the hero to a contact point (x/z). */
+  const heroDistance = (at: { x: number; z: number }): number => {
+    const p = hero.position();
+    return Math.hypot(at.x - p.x, at.z - p.z);
+  };
+
   /** 1 at the hero, 0 where a thud no longer reaches the camera. */
   const nearness = (at: { x: number; z: number }): number => {
     const p = hero.position();
@@ -244,7 +273,9 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
             playSwingWhoosh();
             deps.actionBar.flash('saber');
           } else if (ev.source === 'ally') {
-            playFighterWhoosh();
+            playAllySwing();
+            // A swing event carries no position, so the layers play at hero distance.
+            playLayered('swing', { distanceM: 0, fromHero: false });
           }
           break;
         case 'miss':

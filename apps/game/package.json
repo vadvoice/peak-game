@@ -23,6 +23,7 @@
     "check-pack-tactics": "node scripts/check-pack-tactics.mjs",
     "check-pack-lab": "node scripts/check-pack-lab.mjs",
     "check-coop-two-client": "node scripts/check-coop-two-client.mjs",
+    "check-squad-sound": "node scripts/check-squad-sound.mjs",
     "check-remote-downed": "node scripts/check-remote-downed.mjs",
     "check-remote-fx": "node scripts/check-remote-fx.mjs",
     "check-coop-hud": "node scripts/check-coop-hud.mjs",
@@ -46,7 +47,8 @@
     "check-rubble": "node scripts/check-rubble.mjs",
     "check-support-graph": "node scripts/check-support-graph.mjs",
     "check-house-layout": "node scripts/check-house-layout.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check-shuffle-bag": "node scripts/check-shuffle-bag.mjs"
   },
   "dependencies": {
     "@colyseus/sdk": "0.18.10",

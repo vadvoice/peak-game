@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, HIT_CROWD_WINDOW_MS } from '@peak/game-config';
 import { cloneGltfScene, enableShadows, fitHeightFeetOnGround } from '../assets/loadGltf';
+import { playLayered } from '../audio/layeredSfx';
+import { distanceFrom, shouldPlayBlowSound } from './remoteFxRules';
 import { createCharacterAnimator, type CharacterClips } from '../units/characterAnimator';
 import { loadHostileCharacterMesh } from '../units/hostileArchetype';
 import { NO_HIT, type Damageable, type HitResult } from '../combat/melee';
@@ -42,7 +44,14 @@ function playReaction(animator: RemoteHostile['animator'], route: string): void 
  * The sensor capsule (no solid body) lets the melee sweep find them; their HP stays on the server.
  * shortcut: one body per archetype family, no shield or weapon attach, the strike is the chop clip, no frustum cull.
  */
-export async function createRemoteHostiles(scene: THREE.Scene, clips: CharacterClips, physics: PhysicsWorld) {
+export async function createRemoteHostiles(
+  scene: THREE.Scene,
+  clips: CharacterClips,
+  physics: PhysicsWorld,
+  layered = false,
+  /** Last layered blow sound per hostile id, shared with the accepted-hit path so one blow plays once. */
+  blowAt = new Map<string, number>(),
+) {
   const [knight, rogue] = await Promise.all([loadHostileCharacterMesh('knight'), loadHostileCharacterMesh('rogue')]);
   const templates = { knight, rogue } as const;
   const targets = new Map<string, Damageable>();
@@ -82,7 +91,7 @@ export async function createRemoteHostiles(scene: THREE.Scene, clips: CharacterC
 
   return {
     /** Call after `session.tick()` once per render frame. */
-    update(dt: number, session: CoopSession): void {
+    update(dt: number, session: CoopSession, from: { x: number; z: number } | null = null): void {
       const hostiles = session.hostiles();
       for (const [id, h] of hostiles) {
         let r = remotes.get(id);
@@ -98,6 +107,13 @@ export async function createRemoteHostiles(scene: THREE.Scene, clips: CharacterC
         r.pos.y = y;
         r.pos.z = z;
         r.collider.setTranslation({ x, y, z });
+        // A layered blow sound on an HP drop, or on the fall (alive last frame, dead now). Once per target per window.
+        const killed = r.alive && !(h.hp > 0 && h.state !== 'dead');
+        const now = performance.now();
+        if (layered && (killed || h.hp < r.hp) && shouldPlayBlowSound(blowAt.get(id) ?? -Infinity, now, HIT_CROWD_WINDOW_MS)) {
+          blowAt.set(id, now);
+          playLayered('hitBlunt', { distanceM: distanceFrom(from, x, z), heavy: killed });
+        }
         r.alive = h.hp > 0 && h.state !== 'dead';
         if (h.state !== r.state) {
           r.state = h.state;

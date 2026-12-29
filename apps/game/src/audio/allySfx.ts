@@ -7,6 +7,7 @@
 import { ALLY_SFX as A } from '@peak/game-config';
 import { getAudioContext, resumeAudio } from './context';
 import { acquireVoice, setVoiceGain, type Voice, type VoiceBus } from './voices';
+import { probe } from './layeredSfx';
 
 let noise: AudioBuffer | null = null;
 let noiseOwner: BaseAudioContext | null = null;
@@ -98,12 +99,14 @@ export function playAllyAck(): void {
 
 /** Ally blade or fist swing. Distinct from the hero's swing whoosh in sfx.ts. */
 export function playAllySwing(): void {
+  probe('allySwing');
   const j = jitter();
   swoosh('combat', A.swingHz[0] * j, A.swingHz[1] * j, A.swingSec, A.swingGain, A.swingQ);
 }
 
 /** Ally takes a hit: grunt plus breath. */
 export function playAllyHurt(): void {
+  probe('allyHurt');
   const j = jitter();
   tone('combat', 'sawtooth', A.hurtHz[0] * j, A.hurtHz[1] * j, A.hurtSec, A.hurtGain);
   swoosh('combat', 900 * j, 400 * j, A.hurtSec, A.hurtNoiseGain, 2);
@@ -111,6 +114,7 @@ export function playAllyHurt(): void {
 
 /** Ally falls: thud and a short rumble. */
 export function playAllyDown(): void {
+  probe('allyDown');
   const j = jitter();
   tone('combat', 'sine', A.downHz[0] * j, A.downHz[1] * j, A.downSec, A.downGain);
   swoosh('combat', 500 * j, 120 * j, A.downSec, A.downRumbleGain, 0.8);

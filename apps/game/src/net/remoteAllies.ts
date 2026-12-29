@@ -5,6 +5,9 @@ import { createCharacterAnimator, type CharacterClips } from '../units/character
 import { applyAllyEarthTint } from '../units/mainCharacterAccent';
 import { shareTintedMaterial } from '../units/weapon';
 import { applyWarmRim } from '../rendering/warmRim';
+import { playLayered } from '../audio/layeredSfx';
+import { playAllyDown, playAllyHurt, playAllySwing } from '../audio/allySfx';
+import { distanceFrom } from './remoteFxRules';
 
 /** Same body and tint as the strip squad's fighter (units/ally.ts createAlly). */
 const ALLY_BODY = '/models/characters/Knight.glb';
@@ -29,6 +32,11 @@ export function parseAlliesParam(search: string): number {
   return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 }
 
+/** `?layers=0` turns the co-op layered sounds off (the old path plays). Any other value keeps them on. */
+export function parseLayersParam(search: string): boolean {
+  return new URLSearchParams(search).get('layers') !== '0';
+}
+
 type RemoteAlly = {
   root: THREE.Group;
   animator: ReturnType<typeof createCharacterAnimator>;
@@ -43,7 +51,7 @@ type RemoteAlly = {
  * the record each frame; the swing and the flinch follow the replicated state and hit time.
  * shortcut: no position smoothing (remote heroes use session smoothing), one body for every ally, no frustum cull.
  */
-export async function createRemoteAllies(scene: THREE.Scene, clips: CharacterClips) {
+export async function createRemoteAllies(scene: THREE.Scene, clips: CharacterClips, layered = false) {
   const template = (await loadGltf(ALLY_BODY)).scene;
   const remotes = new Map<string, RemoteAlly>();
 
@@ -62,8 +70,8 @@ export async function createRemoteAllies(scene: THREE.Scene, clips: CharacterCli
   };
 
   return {
-    /** Call once per render frame with the server's ally records. */
-    update(dt: number, allies: ReadonlyMap<string, RemoteAllyView>): void {
+    /** Call once per render frame with the server's ally records. `from`: the local hero's ground point (distance for the layers). */
+    update(dt: number, allies: ReadonlyMap<string, RemoteAllyView>, from: { x: number; z: number } | null = null): void {
       for (const [id, a] of allies) {
         let r = remotes.get(id);
         if (!r) remotes.set(id, (r = spawn()));
@@ -71,13 +79,32 @@ export async function createRemoteAllies(scene: THREE.Scene, clips: CharacterCli
         r.root.position.set(a.x, a.y - FEET_DROP, a.z);
         r.root.rotation.y = a.yaw;
         r.root.visible = a.state !== 'dead';
+        // Sounds skip the first sight of an ally (r.state '' or hitStart 0): a join mid-fight is silent.
+        const dist = distanceFrom(from, a.x, a.z);
         if (a.state !== r.state) {
+          const seen = r.state !== '';
           r.state = a.state;
-          if (a.state === 'active') r.animator.playFull('chop');
+          if (a.state === 'active') {
+            r.animator.playFull('chop');
+            if (layered && seen) {
+              playLayered('swing', { distanceM: dist, fromHero: false });
+              playAllySwing();
+            }
+          }
+          if (layered && seen && a.state === 'dead') {
+            playLayered('down', { distanceM: dist, fromHero: false });
+            playAllyDown();
+          }
         }
         if (a.hitStart !== r.hitStart) {
+          const seen = r.hitStart !== 0;
           r.hitStart = a.hitStart;
           r.animator.playFull('hit', { fadeIn: CONFIG.combat.allyHitFadeIn, fadeOut: 0.1, endAt: 0.4 });
+          if (layered && seen) {
+            // The ally's blow kind is not replicated, so a flinch is always the blunt layer.
+            playLayered('hitBlunt', { distanceM: dist, fromHero: false });
+            playAllyHurt();
+          }
         }
         r.animator.update(dt, speed);
         r.x = a.x;

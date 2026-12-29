@@ -170,8 +170,14 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   // Squad and hire pool: the strip's own factories, so a beacon hire is the same ally.
   const rangedJuice = createRangedJuice(scene, { camera });
   const projectiles = await createProjectilePool(scene, rangedJuice);
-  // The lab starts with no squad members (0 allies).
-  const squad = await createSquad(physics, scene, heroSpawn, clips, projectiles, rangedJuice, 0);
+  // `?allies=N` seeds the squad (0 when absent), capped as the server caps it: party room and slot offsets.
+  const alliesRaw = new URLSearchParams(location.search).get('allies');
+  const labAllies = Math.min(
+    CONFIG.party.maxIncludingMainCharacter - 1,
+    CONFIG.party.slotOffsets.length,
+    Math.max(0, Math.floor(Number(alliesRaw) || 0)),
+  );
+  const squad = await createSquad(physics, scene, heroSpawn, clips, projectiles, rangedJuice, labAllies);
 
   const debris = createDebrisPool(physics, scene, {
     poolSize: CONFIG.destructionPilot.maxActiveDebris,

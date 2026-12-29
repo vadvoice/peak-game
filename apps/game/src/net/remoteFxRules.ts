@@ -21,3 +21,23 @@ export function heavyHeroIds(dists: ReadonlyArray<{ id: string; dist: number }>,
 export function newTick(seen: number, tick: number): boolean {
   return tick > 0 && tick !== seen;
 }
+
+/** Blade kinds: the steel strings and the spirit's sword. Every other blow kind is blunt (kicks, slam). */
+const BLADE_KINDS: ReadonlySet<string> = new Set([
+  'saberSlice', 'saberSpin', 'saberChop', 'axeSlice', 'axeSpin', 'axeChop', 'spiritSlash',
+]);
+
+/** The layer event for a replicated blow kind (a COOP_ACTIONS name). */
+export function hitEventOf(kind: string): 'hitBlade' | 'hitBlunt' {
+  return BLADE_KINDS.has(kind) ? 'hitBlade' : 'hitBlunt';
+}
+
+/** Distance from the local hero's ground point to (x, z); 0 when the hero's position is not known. */
+export function distanceFrom(from: { x: number; z: number } | null, x: number, z: number): number {
+  return from ? Math.hypot(x - from.x, z - from.z) : 0;
+}
+
+/** A blow may play its sound unless one already played for the same target within windowMs. */
+export function shouldPlayBlowSound(lastStampMs: number, nowMs: number, windowMs: number): boolean {
+  return nowMs - lastStampMs >= windowMs;
+}
