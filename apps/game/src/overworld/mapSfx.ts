@@ -12,6 +12,7 @@ const FOOT = ['sfx_foot_dirt_walk_01', 'sfx_foot_dirt_walk_02', 'sfx_foot_dirt_w
 const CLASH = HIT_SURFACES.bladeArmor.clips;
 const CONFIRM = ['ui_confirm_01'];
 const SIGNAL = ['signal_blade_01'];
+const LAUNCH = ['signal_laser_01'];
 
 const pathOf = (name: string): string =>
   (SOUND_FILES as Record<string, string>)[name] ?? `/audio/sfx/${name}.mp3`;
@@ -21,7 +22,7 @@ let loadStarted = false;
 export function preloadMapSfx(): void {
   if (loadStarted) return;
   loadStarted = true;
-  for (const name of [...FOOT, ...CLASH, ...CONFIRM, ...SIGNAL]) void loadBuffer(name, pathOf(name));
+  for (const name of [...FOOT, ...CLASH, ...CONFIRM, ...SIGNAL, ...LAUNCH]) void loadBuffer(name, pathOf(name));
 }
 
 const pitch = (): number => 0.92 + Math.random() * 0.16;
@@ -53,6 +54,11 @@ export function playAnswerChime(): void {
 /** Opening a signal: an energy blade swing with a hum. */
 export function playSignalOpen(): void {
   play(SIGNAL, MAP_SFX.signalGain, pitch(), 'ui');
+}
+
+/** Committing to a signal: an orbital laser roar with a sub shockwave. */
+export function playSignalLaunch(): void {
+  play(LAUNCH, MAP_SFX.launchGain, pitch(), 'sfx');
 }
 
 /** Per-front clash timer: a burning front clashes now and then while the hero is within clashRangeM. */

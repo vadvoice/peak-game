@@ -1933,6 +1933,20 @@
     "notes": "Landing map: opening a signal's mission dialog (E, overworld openDialog, playSignalOpen). Generated 2026-12-29 (3 s raw, take 2 of 2), leading silence trimmed, tail faded, -3 dBFS peak, 160k mp3. Gain MAP_SFX.signalGain. Host listen pending."
   },
   {
+    "id": "shipped-sfx-signal_laser_01",
+    "path": "apps/game/public/audio/sfx/signal_laser_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: massive orbital laser cannon firing, enormous descending energy roar with a deep sub bass shockwave",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Landing map: committing to a signal (E in the mission dialog, overworld answer, playSignalLaunch) under the answer chime. Generated 2026-12-29 (4 s raw, take 1 of 2), leading silence trimmed, tail faded, -3 dBFS peak, 160k mp3. Gain MAP_SFX.launchGain. Host listen pending."
+  },
+  {
     "id": "shipped-sfx-foot_dirt_walk_01",
     "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_01.mp3",
     "role": "sfx",

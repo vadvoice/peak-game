@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Signal launch laser (2026-12-29):** committing to a signal on the landing map plays a generated orbital laser roar with a sub shockwave (`signal_laser_01`, `playSignalLaunch`). Host listen pending.
 - **Signal open blade (2026-12-29):** opening a signal's mission dialog on the landing map plays a generated energy blade hum (`signal_blade_01`, `playSignalOpen`). Host listen pending.
 - **Beacon lit enchantment (2026-12-29):** raising a help request (Beacon lit) plays a generated fire enchantment whoosh (`beacon_enchant_01`, `playBeaconLit`). Host listen pending.
 - **Spell success drone (2026-12-29):** a completed skill dance plays a generated time-slow drone after the fanfare (`spell_success_slowmo_01`). Host listen pending.

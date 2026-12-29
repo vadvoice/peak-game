@@ -113,6 +113,8 @@ export const MAP_SFX = {
   confirmGain: 0.6,
   /** Opening a signal's mission dialog: the energy blade hum. */
   signalGain: 0.5,
+  /** Committing to a signal (E in the dialog): the orbital laser launch under the answer chime. */
+  launchGain: 0.5,
 } as const;
 
 /** Take-off cue on a jump; the double jump has its own, lighter clip. */

@@ -7,7 +7,7 @@ import { DISTRESS_SIGNALS } from './geo';
 import { createHero, type HeroRig } from './hero';
 import { readLiberated } from './liberation';
 import { createMap } from './map';
-import { playAnswerChime, playFrontClash, playMapStep, playSignalOpen, preloadMapSfx, frontClashDelay, FRONT_CLASH_RANGE_M } from './mapSfx';
+import { playAnswerChime, playFrontClash, playMapStep, playSignalLaunch, playSignalOpen, preloadMapSfx, frontClashDelay, FRONT_CLASH_RANGE_M } from './mapSfx';
 import { resumeAudio } from '../audio/context';
 import { createRipples } from './ripples';
 import { createDarkMatter, createMotes, createStarfield } from './sky';
@@ -199,6 +199,7 @@ function answer(id: string): void {
   leaving = true;
   closeDialog();
   playAnswerChime();
+  playSignalLaunch();
   const handle = beacons.handles.find((h) => h.signal.id === id);
   const signal = DISTRESS_SIGNALS.find((s) => s.id === id);
   if (!handle || !signal) {
