@@ -17,6 +17,7 @@ import {
   COOP_HIT_ACCEPTED_MESSAGE,
   RevengePhaseIdSchema,
   JoinOptionsSchema,
+  type CoopPlayer,
   type JoinOptions,
 } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
@@ -126,6 +127,21 @@ const Pose = schema(
   'Pose',
 );
 
+/**
+ * The ready, connected heroes when the room must recover (all of them downed, and no shared reset
+ * within the cooldown); null otherwise. Pure, so the check can run without a room.
+ */
+export function allDownHeroes<P extends Pick<CoopPlayer, 'ready' | 'connected' | 'downed'>>(
+  players: readonly P[],
+  nowMs: number,
+  lastResetMs: number,
+): P[] | null {
+  const ready = players.filter((p) => p.ready && p.connected);
+  if (ready.length === 0 || !ready.every((p) => p.downed)) return null;
+  if (nowMs - lastResetMs < CONFIG.net.allDownResetSec * 1000) return null;
+  return ready;
+}
+
 /** No 0/O or 1/I: codes get read out loud. */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -146,6 +162,8 @@ export class CoopRoom extends Room {
   private combat!: CombatAuthority;
   private hostiles!: HostileService;
   private allies!: AllyService;
+  /** Server time of the last shared reset; the all-down recovery waits out its cooldown. */
+  private lastSharedResetMs = -Infinity;
   /** Allies asked for at create (`?allies=N` on the host's join); the cap applies at spawn. */
   private alliesRequested = 0;
   maxClients = CONFIG.net.maxPlayers;
@@ -192,10 +210,7 @@ export class CoopRoom extends Room {
       const reason = this.breakables.hit(client.sessionId, message);
       if (reason) console.info(`[coop] break ${message.id} from ${client.sessionId} rejected: ${reason}`);
     });
-    this.onMessage(COOP_BREAKABLE_RESET_MESSAGE, () => {
-      this.breakables.reset();
-      this.broadcast(COOP_BREAKABLE_RESET_DONE_MESSAGE, { serverMs: Date.now() });
-    });
+    this.onMessage(COOP_BREAKABLE_RESET_MESSAGE, () => this.sharedReset(Date.now()));
     this.combat = createCombatAuthority(this, (ev) => this.broadcast(COOP_HIT_ACCEPTED_MESSAGE, ev));
     this.onMessage(COOP_HIT_MESSAGE, (client, message) => {
       this.combat.hit(client.sessionId, message, Date.now());
@@ -251,6 +266,25 @@ export class CoopRoom extends Room {
     this.state.players.set(client.sessionId, player);
   }
 
+  /** Clears the shared breakables and hostiles, then tells clients to restore their props. */
+  private sharedReset(nowMs: number): void {
+    this.breakables.reset();
+    this.hostiles.reset();
+    this.lastSharedResetMs = nowMs;
+    this.broadcast(COOP_BREAKABLE_RESET_DONE_MESSAGE, { serverMs: nowMs });
+  }
+
+  /** Every ready, connected hero downed: reset the shared world and stand the heroes up, so the room is never stuck. */
+  private recoverIfAllDown(nowMs: number): void {
+    const ready = allDownHeroes([...this.state.players.values()], nowMs, this.lastSharedResetMs);
+    if (!ready) return;
+    this.sharedReset(nowMs);
+    for (const p of ready) {
+      p.hp = p.maxHp;
+      p.downed = false;
+    }
+  }
+
   private step(dt: number): void {
     const maxStep = maxSpeedMps * dt;
     const now = Date.now();
@@ -281,6 +315,7 @@ export class CoopRoom extends Room {
       if (!player.ready) player.ready = true;
       this.combat.record(sessionId, { x: player.x, y: player.y, z: player.z, yaw: player.yaw }, now);
     }
+    this.recoverIfAllDown(now);
     this.combat.step(dt, now);
     this.allies.step(dt, now);
     this.hostiles.step(dt, now);

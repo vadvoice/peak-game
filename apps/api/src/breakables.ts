@@ -71,6 +71,7 @@ export function createBreakableService(opts: {
       if (!entry) return 'unknown breakable';
       const pose = opts.poseOf(sessionId);
       if (!pose?.ready) return 'no pose yet';
+      if (pose.downed) return 'attacker down';
       if (Math.hypot(pose.x - entry.x, pose.z - entry.z) > CONFIG.net.breakReachM + entry.radiusM) {
         return 'out of range';
       }

@@ -2097,6 +2097,8 @@ export type NetConfig = {
   reviveHoldSec: number;
   reviveReachM: number;
   reviveHpFrac: number;
+  /** All heroes downed: the room resets the shared world and stands them up, at most once per this many seconds. */
+  allDownResetSec: number;
 };
 
 export type HelpConfig = {
