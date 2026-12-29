@@ -2,7 +2,16 @@
  * Headless self-check for the break book and the load release in @peak/sim.
  * Run: `pnpm --filter @peak/sim check-breakables`.
  */
-import { createBreakBook, type BreakableEntry, type CatalogGraph } from '../index';
+import {
+  breakableId,
+  buildBreakableCatalog,
+  createBreakBook,
+  GUN_POST_PIECES,
+  pieceBreakableId,
+  type BreakableEntry,
+  type CatalogGraph,
+  type StructureKind,
+} from '../index';
 
 declare const console: { log(msg: string): void };
 
@@ -61,6 +70,39 @@ const hit = (id: string, damage: number, eventId: string) => ({ id, hitDir: 0.5,
   const c = houseBook().hit(hit('house:0/left_0', 10, 'other'), 0);
   ok(same(a, b), 'the same seed gives the same release');
   ok(a.ok && c.ok && !same(a.changed.map((r) => r.seed), c.changed.map((r) => r.seed)), 'a new event id gives new seeds');
+}
+
+// House furniture and gun post pieces: stable ids, positive hp, the same placement maths as the client.
+{
+  const empty: CatalogGraph = { id: 'none', pieces: [] };
+  const graphs = { wall: empty, tower: empty, mill: empty, house: empty } as Record<StructureKind, CatalogGraph>;
+  const furniture = [
+    { id: 'bed', x: -0.9, z: -1.6, solid: true },
+    { id: 'candles', x: 1.25, z: -0.3, solid: false },
+  ];
+  const layout = {
+    oaks: [], barrels: [], shatterProps: [], walls: [], towers: [],
+    houses: [{ x: 10, z: 4 }],
+    cannons: [{ x: -15, z: 0, yaw: Math.PI / 2 }],
+  };
+  const { entries } = buildBreakableCatalog(layout, graphs, () => 10, { furniture, furnitureHp: 60, postWallHp: 240 });
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const bed = byId.get(pieceBreakableId(breakableId('house', 0), 'furn:bed'));
+  ok(!!bed && bed.kind === 'furniture' && bed.hp === 60, 'a solid furniture item has its id and furniture hp');
+  ok(bed!.x === 10 - 0.9 && bed!.z === 4 - 1.6, 'furniture sits at the house origin plus its centre');
+  ok(!byId.has(pieceBreakableId(breakableId('house', 0), 'furn:candles')), 'decor furniture does not break');
+  for (const p of GUN_POST_PIECES) {
+    const post = byId.get(pieceBreakableId(breakableId('post', 0), p.name));
+    ok(!!post && post.kind === 'post' && post.hp === 240, `gun post piece ${p.name} has its id and wall hp`);
+  }
+  ok(!byId.has('cannon:0'), 'the cannon body is not in the catalog yet');
+  // Quarter turn: the rear left flank (-1.5, -1.13) lands at (cannon.x - 1.13, cannon.z + 1.5).
+  const flank = byId.get('post:0/flank-left-rear')!;
+  ok(Math.abs(flank.x - (-15 - 1.13)) < 1e-9 && Math.abs(flank.z - 1.5) < 1e-9, 'gun post pieces turn with the cannon yaw');
+  for (const e of entries) ok(e.hp > 0, `${e.id} has positive hp`);
+  const book = createBreakBook(entries, new Map());
+  const lethal = book.hit(hit(bed!.id, 60, 'bed-lethal'), 0);
+  ok(lethal.ok && lethal.changed[0]!.state === 'broken', 'a lethal hit breaks a furniture piece in the book');
 }
 
 console.log(`check-breakables: ok (${checks} asserts)`);

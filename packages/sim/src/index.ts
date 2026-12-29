@@ -8,3 +8,5 @@ export * from './hostile/world';
 export * from './breakables/supportGraph';
 export * from './breakables/catalog';
 export * from './breakables/book';
+export * from './ally/follow';
+export * from './ally/melee';

@@ -16,6 +16,29 @@ export type CatalogLayout = {
   towers: readonly Point[];
   mills?: readonly Point[];
   houses: readonly Point[];
+  /** Cannon rest yaw per cannon (`LabCannonPoint`); the gun post turns with it. */
+  cannons?: readonly (Point & { yaw?: number })[];
+};
+
+/** A gun post piece in cannon-local space (barrel along +Z), as `gunPost.ts` places it. */
+export type GunPostPiece = { name: string; kind: 'wall' | 'stone'; x: number; z: number };
+export const GUN_POST_PIECES: readonly GunPostPiece[] = [
+  { name: 'flank-left-rear', kind: 'wall', x: -1.5, z: -1.13 },
+  { name: 'flank-left-front', kind: 'wall', x: -1.5, z: 1.27 },
+  { name: 'flank-right-rear', kind: 'wall', x: 1.5, z: -1.13 },
+  { name: 'flank-right-front', kind: 'wall', x: 1.5, z: 1.27 },
+  { name: 'rear-corner-left', kind: 'stone', x: -2.1, z: -2.6 },
+  { name: 'rear-corner-right', kind: 'stone', x: 2.1, z: -2.6 },
+];
+
+/** One item of `house.furniture.json`. Only solid items break; the centre is in house space. */
+export type FurnitureItem = { id: string; x: number; z: number; solid: boolean };
+
+/** Hp that the scale table does not hold: lab furniture and gun post pieces (`CONFIG`). */
+export type CatalogTuning = {
+  furniture: readonly FurnitureItem[];
+  furnitureHp: number;
+  postWallHp: number;
 };
 
 export type StructureKind = 'wall' | 'tower' | 'mill' | 'house';
@@ -34,7 +57,7 @@ export type CatalogGraph = { id: string; pieces: readonly CatalogPiece[] };
 
 export type BreakableEntry = {
   id: string;
-  kind: 'oak' | 'barrel' | 'shatter' | 'piece';
+  kind: 'oak' | 'barrel' | 'shatter' | 'piece' | 'furniture' | 'post';
   /** Full hp, from the scale-table row. */
   hp: number;
   /** Hit centre. A structure piece uses its structure's origin. */
@@ -84,20 +107,21 @@ export function breakableId(kind: string, index: number): string {
   return `${kind}:${index}`;
 }
 
-/** Id of one piece of a structure: `wall:0/g_door`. */
+/** Id of one piece of a structure: `wall:0/g_door`. Furniture is `house:0/furn:bed`, a gun post piece `post:0/flank-left-rear`. */
 export function pieceBreakableId(structure: string, piece: string): string {
   return `${structure}/${piece}`;
 }
 
 /**
- * Entries for every lab breakable except kegs, cannons, gun posts and house furniture,
- * which stay local until their phases. `colliderHp` reads the scale table; a missing row throws.
- * Returns each structure's graph under its structure id, for the break book.
+ * Entries for every lab breakable except kegs and cannon bodies, which stay local until their waves.
+ * `colliderHp` reads the scale table; a missing row throws. Returns each structure's graph under its
+ * structure id, for the break book.
  */
 export function buildBreakableCatalog(
   layout: CatalogLayout,
   graphs: Record<StructureKind, CatalogGraph>,
   colliderHp: (colliderId: string) => number,
+  tuning: CatalogTuning,
 ): { entries: BreakableEntry[]; structures: Map<string, CatalogGraph> } {
   const entries: BreakableEntry[] = [];
   const structures = new Map<string, CatalogGraph>();
@@ -142,6 +166,36 @@ export function buildBreakableCatalog(
       }
     });
   }
+  // Furniture: the house origin plus the item's centre (`placeHouseFurniture` centres each item's bounds).
+  layout.houses.forEach((p, h) => {
+    for (const item of tuning.furniture) {
+      if (!item.solid) continue;
+      entries.push({
+        id: pieceBreakableId(breakableId('house', h), `furn:${item.id}`),
+        kind: 'furniture',
+        hp: tuning.furnitureHp,
+        x: p.x + item.x,
+        z: p.z + item.z,
+        radiusM: 1.2,
+      });
+    }
+  });
+
+  // Gun post pieces: cannon-local offsets turned by the rest yaw (same maths as `cannon.ts` centre()).
+  (layout.cannons ?? []).forEach((c, i) => {
+    const cos = Math.cos(c.yaw ?? 0);
+    const sin = Math.sin(c.yaw ?? 0);
+    for (const piece of GUN_POST_PIECES) {
+      entries.push({
+        id: pieceBreakableId(breakableId('post', i), piece.name),
+        kind: 'post',
+        hp: tuning.postWallHp,
+        x: c.x + piece.x * cos + piece.z * sin,
+        z: c.z - piece.x * sin + piece.z * cos,
+        radiusM: 2,
+      });
+    }
+  });
   return { entries, structures };
 }
 
