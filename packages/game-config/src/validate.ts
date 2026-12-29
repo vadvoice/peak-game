@@ -759,6 +759,9 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(dutyCfg.alertLingerSec >= 0 && dutyCfg.alertLingerSec <= 3)) {
     fail('enemy.duty.alertLingerSec must be in [0, 3]');
   }
+  if (!(dutyCfg.chargeReactM >= 0 && dutyCfg.chargeReactM <= 30)) {
+    fail('enemy.duty.chargeReactM must be in [0, 30]');
+  }
   const postIds = new Set<string>();
   for (const p of dutyCfg.posts) {
     if (!p.id || postIds.has(p.id)) {

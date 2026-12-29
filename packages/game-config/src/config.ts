@@ -787,6 +787,8 @@ export const CONFIG = {
       postSpeed: 0.85,
       patrolSpeed: 1.15,
       alertLingerSec: 0.55,
+      // Reach at which a Charge ally sets a chasing hostile (the charge set); see enemyBrain stepChargeSet.
+      chargeReactM: 6,
       posts: [
         {
           id: 'gate_throat_l',
