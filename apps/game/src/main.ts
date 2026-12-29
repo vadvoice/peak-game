@@ -147,6 +147,7 @@ const EMPTY_AMBIENT: AmbientPeople = {
   update() {},
   updateAnim() {},
   sync() {},
+  noise() {},
 };
 
 const EMPTY_FAUNA: FaunaSystem = {
@@ -269,9 +270,11 @@ async function boot(): Promise<void> {
     z: heroSit.z,
   };
 
+  // Hub NPCs read the hostile list through this holder; filled once the enemies exist below.
+  const hubFoes: Awaited<ReturnType<typeof createEnemies>> = [];
   const [villagePeople, mainCharacter, squad, hostiles, banner] =
     await Promise.all([
-      createVillagePeople(physics, scene, clips, hireHub.center),
+      createVillagePeople(physics, scene, clips, hireHub.center, () => hubFoes),
       createMainCharacter(
         physics,
         scene,
@@ -283,6 +286,7 @@ async function boot(): Promise<void> {
       createEnemies(physics, scene, clips),
       createGateBanner(physics, scene),
     ]);
+  hubFoes.push(...hostiles);
   mainCharacter.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
@@ -439,7 +443,7 @@ async function boot(): Promise<void> {
       await dressStripBackground(physics, scene, sampler);
       shell.setPhase('background', 0.45);
       const [ambient, faunaSys] = await Promise.all([
-        createAmbientPeople(physics, scene, clips, hireHub.center),
+        createAmbientPeople(physics, scene, clips, hireHub.center, () => hubFoes),
         createFauna(physics, scene),
       ]);
       ambientPeople = ambient;
@@ -1039,7 +1043,7 @@ async function boot(): Promise<void> {
           { x: t.x, y: t.y, z: t.z, yaw: mainCharacter.yaw() },
           targets,
           events,
-          { hornBuffRemaining },
+          { hornBuffRemaining, heroDown: mainCharacter.downed },
         );
         if (autoOrder) {
           orders.set(autoOrder);

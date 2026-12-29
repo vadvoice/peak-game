@@ -15,7 +15,10 @@
     "check-hostile": "../../apps/api/node_modules/.bin/tsx src/hostile/check.ts",
     "check-breakables": "../../apps/api/node_modules/.bin/tsx src/breakables/check.ts",
     "check-cannon": "../../apps/api/node_modules/.bin/tsx src/cannon/check.ts",
-    "check-brain": "../../apps/api/node_modules/.bin/tsx src/brain/check.ts"
+    "check-brain": "../../apps/api/node_modules/.bin/tsx src/brain/check.ts",
+    "check-brain-hostile": "../../apps/api/node_modules/.bin/tsx src/brain/hostile/check.ts",
+    "check-brain-npc": "../../apps/api/node_modules/.bin/tsx src/brain/npc/check.ts",
+    "check-brain-squad": "../../apps/api/node_modules/.bin/tsx src/brain/squad/check.ts"
   },
   "devDependencies": {
     "@peak/typescript-config": "workspace:*",

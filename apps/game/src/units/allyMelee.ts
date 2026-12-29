@@ -560,6 +560,7 @@ export function tickAllyCombat(
   order: Order,
   hornMelee: number,
   allowMelee: boolean,
+  focus: Damageable | null,
   physics: PhysicsWorld,
   projectiles: ProjectilePool,
   juice: RangedJuice,
@@ -606,20 +607,17 @@ export function tickAllyCombat(
   if (rt.scanLeft > 0) return;
   const t = ally.body.translation();
   const fightRange = allyFightRange(ally);
-  const closeFoe = nearestTarget(
-    t.x,
-    t.z,
-    hostiles,
-    CONFIG.combat.allyRange,
-    'hostile',
-  );
-  const farFoe = nearestTarget(
-    t.x,
-    t.z,
-    hostiles,
-    fightRange,
-    'hostile',
-  );
+  // Brain focus (Charge spread, mage pick) wins when it is in reach; else nearest.
+  const focusD =
+    focus && focus.alive ? Math.hypot(focus.position().x - t.x, focus.position().z - t.z) : Infinity;
+  const closeFoe =
+    focusD <= CONFIG.combat.allyRange
+      ? focus
+      : nearestTarget(t.x, t.z, hostiles, CONFIG.combat.allyRange, 'hostile');
+  const farFoe =
+    focusD <= fightRange
+      ? focus
+      : nearestTarget(t.x, t.z, hostiles, fightRange, 'hostile');
   if (!farFoe) {
     rt.scanLeft = IDLE_SCAN_SEC * (0.5 + 0.5 * ((ally.slotIndex * 0.618) % 1));
     return;

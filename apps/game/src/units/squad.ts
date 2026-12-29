@@ -56,6 +56,8 @@ function keepUpOrbit(
 export type SquadUpdateOpts = {
   /** Remaining Horn buff time (s); >0 applies Charge melee / small jog nudge. */
   hornBuffRemaining: number;
+  /** Hero knocked down: fighters cover. */
+  heroDown?: boolean;
 };
 
 export type Squad = {
@@ -158,9 +160,8 @@ export async function createSquad(
   }
 
   const hostBrain: HostOrdersBrain = createHostOrdersBrain(physics);
-  hostBrain.ensureCapacity(allies.length);
+  hostBrain.ensureCapacity(allies);
 
-  const localHostiles: Damageable[] = [];
   /** Hero XZ from the last update; drives per-ally animation LOD. */
   let lodPoseX = 0;
   let lodPoseZ = 0;
@@ -258,7 +259,7 @@ export async function createSquad(
     allyStuckSec.push(0);
     allyStuckPrevX.push(t.x);
     allyStuckPrevZ.push(t.z);
-    hostBrain.ensureCapacity(allies.length);
+    hostBrain.ensureCapacity(allies);
     return 'hired';
   };
 
@@ -306,7 +307,9 @@ export async function createSquad(
     }
 
     let autoOrder: Order | null = null;
-    if (hostBrain.tickSquad(dt, order, pose, hostiles, localHostiles)) {
+    if (
+      hostBrain.tickSquad(dt, order, pose, opts?.heroDown ?? false, hostiles, allies)
+    ) {
       hostBrain.clear(allies);
       autoOrder = 'none';
       order = 'none';
@@ -402,7 +405,6 @@ export async function createSquad(
         order,
         pose,
         hostiles,
-        localHostiles,
         dt,
         hornMove,
       );
@@ -546,6 +548,7 @@ export async function createSquad(
         order,
         hornMelee,
         steer.allowMelee,
+        steer.focus,
         physics,
         projectiles,
         rangedJuice,
@@ -585,9 +588,7 @@ export async function createSquad(
       allyStuckSec.splice(idx, 1);
       allyStuckPrevX.splice(idx, 1);
       allyStuckPrevZ.splice(idx, 1);
-    }
-    if (corpseRemove.length > 0) {
-      hostBrain.ensureCapacity(allies.length);
+      hostBrain.removeAt(idx);
     }
 
     applyChargeContactDamage(allies, order, combatTargets, events, dt);

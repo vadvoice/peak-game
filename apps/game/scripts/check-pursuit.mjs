@@ -6,35 +6,37 @@ import { createServer } from 'vite';
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
 try {
   const { CONFIG } = await vite.ssrLoadModule('@peak/game-config');
-  const { createBrainState, awarenessContactM, pursuitContactM } = await vite.ssrLoadModule('/src/ai/enemyBrain.ts');
-  const { tickEnemyPeace } = await vite.ssrLoadModule('/src/ai/enemyPeace.ts');
+  const { createHostileMind, hostileGo, stepHostile } = await vite.ssrLoadModule('@peak/sim');
+  const { awarenessContactM, pursuitContactM } = await vite.ssrLoadModule('/src/ai/enemyBrain.ts');
+  const { hostileBrainTune } = await vite.ssrLoadModule('/src/units/hostileArchetype.ts');
 
   assert.ok(pursuitContactM() > awarenessContactM(), 'pursuit reach is wider than the contact ring');
 
-  // Hero just outside the contact ring: a pursuing hostile keeps its phase and does not run duty this tick.
-  const brain = createBrainState(0, 0);
-  brain.phase = 'chase';
-  brain.engagedSec = CONFIG.enemy.pursuit.lostSec;
-  const hero = { alive: true, position: () => ({ x: awarenessContactM() + 1, y: 0, z: 0 }), isMainCharacter: true };
-  const deps = {
-    dt: 0.1,
-    x: 0,
-    z: 0,
-    brain,
-    duty: {},
-    ownerId: 1,
-    profile: { canBlock: false },
-    animator: {},
-    party: [hero],
-    tokens: { release: () => {} },
-    setLinvelSteered: () => {},
-    setLinvelXZ: () => {},
-    faceToward: () => {},
-    setBlocking: () => {},
-    horizontalSpeedOut: { value: 0 },
+  const io = {
+    claim: () => false,
+    beginString: () => false,
+    stringActive: () => false,
+    cancelString: () => {},
+    release: () => {},
+    flankSlot: (_rel, r) => ({ x: r, z: 0 }),
+    leaveDuty: () => {},
+    alarmed: () => {},
+    canRecover: () => true,
+    staggerEnded: () => {},
   };
-  assert.equal(tickEnemyPeace(deps), false, 'engaged hostile hands the frame to the chase');
-  assert.equal(brain.phase, 'chase', 'phase stays chase at the ring boundary');
+  const profile = { moveSpeed: CONFIG.enemy.moveSpeed, canBlock: false, flankBearingDeg: 180 };
+  const mind = createHostileMind({ kind: 'lightRaider', tune: hostileBrainTune(profile), io, home: { x: 0, z: 0 }, side: 1 });
+
+  // Hero just outside the contact ring: a pursuing hostile keeps its phase and does not run duty this tick.
+  hostileGo(mind, 'chase');
+  mind.engagedSec = CONFIG.enemy.pursuit.lostSec;
+  mind.contact = false;
+  mind.hero = { x: awarenessContactM() + 1, z: 0 };
+  mind.x = 0;
+  mind.z = 0;
+  stepHostile(mind, 0.1);
+  assert.equal(mind.phase, 'chase', 'phase stays chase at the ring boundary');
+  assert.notEqual(mind.out.loco, 'duty', 'engaged hostile does not run duty');
   console.log('check-pursuit ok');
 } finally {
   await vite.close();

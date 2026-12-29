@@ -11,3 +11,7 @@ export * from './breakables/book';
 export * from './ally/follow';
 export * from './ally/melee';
 export * from './cannon/rules';
+export * from './brain/squad';
+export * from './brain/machine';
+export * from './brain/hostile';
+export * from './brain/npc';

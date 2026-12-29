@@ -16,12 +16,15 @@ import type { CharacterAnimator, OneShotName } from './characterAnimator';
 import type { ResolvedHostileProfile } from './hostileArchetype';
 import type { WeaponBlade } from './weapon';
 import { currentHordeFx } from '../feel/hordeFx';
+import { hostileGo } from '@peak/sim';
 
 export type HostileMeleeHost = {
   id: number;
   archetype: ResolvedHostileProfile['archetype'];
   animator: CharacterAnimator;
   brain: EnemyBrainState;
+  /** The string's locked target (the body's party member); the brain never sees its type. */
+  focus: PartyTarget | null;
   profile: ResolvedHostileProfile;
   yaw: () => number;
   setYaw: (yaw: number) => void;
@@ -151,9 +154,8 @@ function beginBeat(
   rt.plantLeft = index === 0 ? CONFIG.enemy.plantMs / 1000 : 0;
   rt.swung = false;
   rt.connected = false;
-  host.brain.phase = 'windup';
+  hostileGo(host.brain, 'windup');
   host.brain.timer = step.windupMs / 1000;
-  host.brain.strikeDone = false;
   playBeat(host, step, index > 0);
   emitCoil(host, events);
   return true;
@@ -166,7 +168,7 @@ export function beginHostileString(
 ): boolean {
   const rt = runtime(host);
   if (rt.clock.active()) return false;
-  host.brain.focus = focus;
+  host.focus = focus;
   return beginBeat(host, rt, 0, events);
 }
 
@@ -176,7 +178,7 @@ function resolveSweep(
   events: CombatEvents,
 ): void {
   const step = rt.step;
-  const focus = host.brain.focus;
+  const focus = host.focus;
   if (!step || !focus) return;
   const t = host.position();
   const yaw = host.yaw();
@@ -248,7 +250,7 @@ export function tickHostileMelee(
   if (!rt.clock.active() || !rt.step) {
     return { stepM: 0, ended: true };
   }
-  const focus = host.brain.focus;
+  const focus = host.focus;
   if (!focus?.alive) {
     cancelHostileMelee(host);
     return { stepM: 0, ended: true };
@@ -294,7 +296,7 @@ export function tickHostileMelee(
   }
   if (rt.clock.phase() === 'windup' || before === 'windup') {
     rt.plantLeft = Math.max(0, rt.plantLeft - dt);
-    host.brain.phase = 'windup';
+    hostileGo(host.brain, 'windup');
     host.brain.timer = Math.max(
       0,
       rt.step.windupMs / 1000 - rt.clock.elapsed(),
@@ -313,12 +315,11 @@ export function tickHostileMelee(
   let stepM = 0;
   if (rt.clock.phase() === 'active') {
     rt.activeElapsed += dt;
-    host.brain.phase = 'strike';
+    hostileGo(host.brain, 'strike');
     host.brain.timer = Math.max(
       0,
       rt.step.activeMs / 1000 - rt.activeElapsed,
     );
-    host.brain.strikeDone = true;
     resolveSweep(host, rt, events);
     const window = Math.max(1e-3, rt.step.activeMs / 1000);
     stepM = strikeStepSegment(
@@ -330,7 +331,7 @@ export function tickHostileMelee(
     );
   }
   if (rt.clock.phase() === 'recover') {
-    host.brain.phase = 'recover';
+    hostileGo(host.brain, 'recover');
     host.brain.timer = Math.max(
       0,
       rt.step.recoverMs / 1000 - rt.clock.elapsed(),
@@ -347,8 +348,7 @@ export function tickHostileMelee(
     rt.activeElapsed = 0;
     rt.plantLeft = 0;
     host.animator.releaseFullBodyOneShot(0.1);
-    host.brain.focus = null;
-    host.brain.strikeDone = false;
+    host.focus = null;
     return { stepM: 0, ended: true };
   }
   return { stepM, ended: false };
