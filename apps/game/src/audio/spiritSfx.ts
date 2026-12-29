@@ -9,7 +9,7 @@
 
 import { COMBAT_TUNING } from '@peak/game-config';
 import { getAudioContext, resumeAudio } from './context';
-import { pitch } from './sfx';
+import { pitch, playFromPool } from './sfx';
 import { acquireNoiseChain, acquireVoice, setVoiceGain, type NoiseChain, type Voice } from './voices';
 
 let noiseBuf: AudioBuffer | null = null;
@@ -144,7 +144,10 @@ export function cancelSpiritSummon(): void {
   summonChain = null;
 }
 
-/** Blood lands: a boom and a crack, then the spirit rises under the pad and rising wind. */
+/** Where the finale clip's impact sits (s into the file): its reversed swell builds up to it. */
+const SPIRIT_FINALE_IMPACT_SEC = 1.5;
+
+/** Blood lands: a boom and a crack, then the spirit rises under the pad and rising wind. The finale's impact lands as the rise completes. */
 export function playSpiritEmerge(): void {
   const rise = COMBAT_TUNING.revengeSpirit.riseSec;
   sweep('sine', 110, 36, 1.4, 0.8, 0.02);
@@ -153,6 +156,7 @@ export function playSpiritEmerge(): void {
   const wind = acquireNoiseChain();
   if (wind) noiseSwell(wind, 'bandpass', 400, 3500, rise + 0.6, 0.22, 1.0);
   choirPad(rise + 0.6, 0.12);
+  playFromPool(['spirit_finale_01'], { gain: 0.7, bus: 'sfx', delaySec: Math.max(0, rise - SPIRIT_FINALE_IMPACT_SEC) }, 'spirit-finale');
 }
 
 /** Slam (plant ends, saber comes down): a sub thud with a debris crack and a low rumble tail. */

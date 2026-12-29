@@ -1849,6 +1849,20 @@
     "notes": "War-horn braam, generated 2026-12-29 (take 2 of 2, 8 s raw). Leading silence trimmed, tail kept, 0.5 s end fade, -3 dBFS peak, 128k mp3. Replaces the Kenney impactBell horn_a/horn_b. Host listen pending."
   },
   {
+    "id": "shipped-sfx-spirit_finale_01",
+    "path": "apps/game/public/audio/sfx/spirit_finale_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: reversed swell sucking backwards for two seconds then landing on a massive distorted trailer impact",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Spirit of Revenge final stage, generated 2026-12-29 (4 s raw, take 1 of 2). Impact at about 1.5 s; played so it lands as the rise completes (playSpiritEmerge, delay = riseSec minus 1.5 s). Tail faded at 3.4 s, -3 dBFS peak, 160k mp3. Host listen pending."
+  },
+  {
     "id": "shipped-sfx-foot_dirt_walk_01",
     "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_01.mp3",
     "role": "sfx",
