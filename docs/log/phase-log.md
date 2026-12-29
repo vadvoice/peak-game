@@ -6,6 +6,7 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## 2026-12-29 — Battle music prompt
 
+- **Skill wheel open shockwave (2026-12-29):** the ring-open cue is now a generated explosion shockwave (`ui_shockwave_01`), replacing the countdown beep (file deleted). Host listen pending.
 - **Hostile steel (2026-12-29):** a guard that spots the hero draws steel (`sword_draw_01`, with the alert cry); a blocked blow adds a steel clash (`sword_clash_01`, on the block plate). Host listen pending.
 - **Signal launch laser (2026-12-29):** committing to a signal on the landing map plays a generated orbital laser roar with a sub shockwave (`signal_laser_01`, `playSignalLaunch`). Host listen pending.
 - **Signal open blade (2026-12-29):** opening a signal's mission dialog on the landing map plays a generated energy blade hum (`signal_blade_01`, `playSignalOpen`). Host listen pending.

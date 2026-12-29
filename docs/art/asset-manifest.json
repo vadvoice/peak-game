@@ -1877,18 +1877,18 @@
     "notes": "Hero startled gasp when the spirit returns (playSpiritRecall, phase returning). Generated 2026-12-29 (3 s raw, take 1 of 2), leading silence trimmed, tail faded at 2.4 s, -3 dBFS peak, 160k mp3. Host listen pending."
   },
   {
-    "id": "shipped-sfx-ui_countdown_beep_01",
-    "path": "apps/game/public/audio/sfx/ui_countdown_beep_01.mp3",
+    "id": "shipped-sfx-ui_shockwave_01",
+    "path": "apps/game/public/audio/sfx/ui_shockwave_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "original",
-      "name": "Synthesised with ffmpeg aevalsrc: 330 Hz square wave, two 0.12 s beeps one second apart, short attack and release",
-      "url": "",
-      "author": "Peak (ffmpeg synthesis)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: cinematic explosion shockwave, enormous sub bass drop with a compressed air whump and a long decay",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "Project original",
-    "ai_generated": false,
-    "notes": "Skill wheel open cue (playWheelOpen, SKILL_WHEEL_TUNING.audio.wheelOpenClipGain). Built by ffmpeg, not a generator: the Stable Audio 3 beep takes (4 tries) came out at about 0.3 to 0.4 s spacing, not one second, so the exact pattern was synthesised. 1.12 s, -3 dBFS peak, 160k mp3. Host listen pending."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Skill wheel open cue (playWheelOpen, SKILL_WHEEL_TUNING.audio.wheelOpenClipGain). Replaces the countdown beep clip, which is deleted. Generated 2026-12-29 (4 s raw, take 1 of 2), leading silence trimmed, tail faded, -3 dBFS peak, 160k mp3. Host listen pending."
   },
   {
     "id": "shipped-sfx-spell_success_slowmo_01",
