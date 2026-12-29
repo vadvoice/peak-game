@@ -170,6 +170,8 @@ export const SKILL_WHEEL_TUNING = {
     wheelOpenGain: 0.1,
     wheelOpenHz: [520, 780],
     wheelOpenSec: 0.1,
+    /** Ring open clip (countdown beeps, `ui_countdown_beep_01`): gain on the ui bus. */
+    wheelOpenClipGain: 0.5,
     /** Hover entering a new slice: a short bright tick. */
     wheelTickGain: 0.06,
     wheelTickHz: 1400,
