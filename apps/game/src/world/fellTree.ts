@@ -101,6 +101,8 @@ export type FellTree = Damageable & {
   reset: () => void;
   /** BreakPiece-shaped snapshot (mutates with state). */
   snapshot: () => BreakPiece;
+  /** Late joiner: the fallen oak at its final pose, no hinge swing, no landing juice. */
+  settleBroken: (dirX: number, dirZ: number) => void;
 };
 
 /** Unit XZ fall direction: blow travel, away from hitter. */
@@ -429,6 +431,30 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
       }
       tryBeginFall(hit);
       return { hit: true, killed: true, propBreak: true };
+    },
+    settleBroken(dirX: number, dirZ: number) {
+      if (state === 'settled' || state === 'falling') return;
+      pendingFall = false;
+      fallDir = normalizeFallDir(dirX, dirZ);
+      hp = 0;
+      state = 'settled';
+      fallT = FALL_DURATION_SEC;
+      syncPiece();
+      intact.visible = false;
+      fellParts.root.visible = true;
+      fellParts.hinge.quaternion
+        .copy(hingeRest)
+        .multiply(_fallQuat.setFromAxisAngle(hingeAxisFromFallDir(fallDir[0], fallDir[1]), Math.PI * 0.5));
+      rock.settle();
+      if (trunkTracked) {
+        removePropBody(physics, trunkTracked.body);
+        trunkTracked = null;
+      }
+      if (!stumpTracked) {
+        stumpTracked = addSeatedCollider(physics, fellParts.stump, Layers.PROP, {
+          colliderBounds: 'trunk',
+        });
+      }
     },
     update(dt: number) {
       if (pendingFall && fallingActive < CONFIG.destructionPilot.maxTreesFalling) {

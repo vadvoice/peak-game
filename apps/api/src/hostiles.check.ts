@@ -237,4 +237,35 @@ assert.equal(profile.beats.length, CONFIG.enemy.archetypes.shieldGuard.meleeStep
   assert.ok(Math.max(...wallPts.map((p) => p.z)) > minWallZ - 2.5, 'hostile reached the wall face');
 }
 
+// 9. A shared breakable's nav box stops blocking once it breaks (dropNav), and comes back on reset.
+{
+  const barrel = labNavBoxes().find((b) => (b as { id?: string }).id === 'barrel:0');
+  assert.ok(barrel, 'barrel:0 has a tagged nav box');
+  const cx = (barrel.minX + barrel.maxX) / 2;
+  const cz = (barrel.minZ + barrel.maxZ) / 2;
+  /** Furthest x a hostile west of the barrel reaches walking east through it. */
+  const reachEast = (dropped: boolean): number => {
+    const heroes = new Map([['h1', hero(cx + 3, cz)]]);
+    const records = new Map<string, CoopHostile>();
+    const svc = createHostileService({
+      records: { get: (id) => records.get(id), set: (id, r) => void records.set(id, r) },
+      makeRecord: () => ({ archetype: '', x: 0, y: 0, z: 0, yaw: 0, state: 'idle', stateStart: 0, route: 'none', routeStart: 0, hp: 0, maxHp: 0 }),
+      players: () => heroes,
+      spawns: [{ x: cx - 3, z: cz, archetype: GUARD }],
+      hurt: () => true,
+    });
+    if (dropped) svc.dropNav('barrel:0');
+    let max = -Infinity;
+    for (let i = 0; i < 400; i++) {
+      svc.step(DT, i * DT * 1000);
+      max = Math.max(max, records.get('hostile:0')!.x);
+    }
+    return max;
+  };
+  const blocked = reachEast(false);
+  const open = reachEast(true);
+  assert.ok(blocked < barrel.minX + 1e-6, `barrel:0 blocks before its break (reached ${blocked.toFixed(2)})`);
+  assert.ok(open > barrel.maxX, `barrel:0 nav drops on break (reached ${open.toFixed(2)})`);
+}
+
 console.log('check-hostiles-server: ok');
