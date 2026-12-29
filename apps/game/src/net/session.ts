@@ -26,7 +26,7 @@ export type CoopSession = Awaited<ReturnType<typeof joinCoop>>;
 
 /** The only module that talks to the Colyseus SDK. `code` = `'new'` hosts a room. */
 export async function joinCoop(code: string, name: string, allies = 0) {
-  const client = new Client(`ws://${location.hostname}:${DEV_PORTS.api}`);
+  const client = new Client(`ws://${location.hostname}:${import.meta.env.VITE_COOP_PORT ?? DEV_PORTS.api}`);
   const options: JoinOptions = { protocol: COOP_PROTOCOL_VERSION, name, ...(allies > 0 ? { allies } : {}) };
   const room =
     code === 'new'

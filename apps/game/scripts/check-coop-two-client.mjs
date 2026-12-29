@@ -15,8 +15,8 @@ import { Cdp, connectPage, freePort, killChrome, killVite, launchChrome, sleep, 
 
 const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = join(GAME_DIR, '..', '..');
-// The client dials the fixed API port (packages/game-config/dev-ports.json: api 3501).
-const API_PORT = 3501;
+// A free API port per run (COOP_PORT overrides); the server and the Vite client both get it.
+let API_PORT = Number(process.env.COOP_PORT) || 0;
 const HARD_TIMEOUT_MS = 240000;
 const SYNC_TOL_M = 0.5;
 // Barrel spawn points from the default lab layout (apps/game/src/lab/config.ts, `barrels`).
@@ -107,10 +107,11 @@ async function main() {
     results.push({ name, ok, detail });
     log(`${ok ? 'PASS' : 'FAIL'} ${name}: ${detail}`);
   };
-  if (await portBusy(API_PORT)) throw new Error(`port ${API_PORT} is busy (not started here); not killing it`);
+  API_PORT ||= await freePort();
 
   procs.server = spawn('pnpm', ['--filter', '@peak/api', 'start'], {
     cwd: ROOT,
+    env: { ...process.env, COOP_PORT: String(API_PORT) },
     stdio: 'ignore',
     detached: true,
   });
@@ -118,7 +119,7 @@ async function main() {
 
   const viteHttp = await freePort();
   const chromeDebug = await freePort();
-  procs.vite = startVite(GAME_DIR, viteHttp);
+  procs.vite = startVite(GAME_DIR, viteHttp, { VITE_COOP_PORT: String(API_PORT) });
   const base = `http://localhost:${viteHttp}`;
   await waitHttp(`${base}/`, 90000, (t) => t.length > 0);
 
