@@ -105,7 +105,7 @@ Fonts at scaffold: `refs/fonts/Arsenal_SC/*.ttf` + `refs/fonts/Monomakh/Monomakh
 | P0-02 | Kit natives + `runtimeScale` + gate/palisade collider half-extents in `packages/game-config/src/scale-table.json` |
 | P0-03 | `fitHeight` / `placeProp` in `loadGltf.ts`; characters use `world.humanHeight` / `allyHeight` |
 | P0-04 | Test-chunk fence/trees/rocks + Rapier gate colliders derived from the table (no magic `5.5` / `1.2–1.6`) |
-| P0-05 | Debug scale ruler (1 m / 2 m posts + silhouette); toggle with `` ` `` |
+| P0-05 | Debug scale ruler (1 m / 2 m posts + silhouette); toggle with `` ` ``. **Removed in cleanup.** |
 
 **Acceptance:** Standing next to fence/tree/rock, proportions feel intentional; ruler posts match world meters; capsule totals ≈ human/ally heights.
 

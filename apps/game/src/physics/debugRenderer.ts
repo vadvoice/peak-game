@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { PhysicsWorld } from './world';
 
 /**
- * Rapier debug wireframe (cuboids/capsules). Off by default; toggle beside scale ruler.
+ * Rapier debug wireframe (cuboids/capsules). Off by default; toggled from the dev tools panel (View tab) and Shift+Backquote.
  */
 export function createPhysicsDebugRenderer(
   scene: THREE.Scene,

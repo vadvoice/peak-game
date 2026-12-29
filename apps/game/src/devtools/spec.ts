@@ -11,7 +11,6 @@ export type DevToolsSpec = {
   view: {
     togglePhysicsWire: () => void;
     isPhysicsWire: () => boolean;
-    toggleScaleRuler?: () => void; // strip only
     togglePerfReadout?: () => void; // lab only
     breakAll?: () => void; // lab only
   };
@@ -23,9 +22,9 @@ const SCENES: { page: DevToolsPage; label: string; href: string }[] = [
   { page: 'lab', label: 'Lab stress (100 oaks)', href: '/lab.html?scene=stress' },
 ];
 
-/** Links to the other scenes. The current page is left out. */
-export function scenesLinks(page: DevToolsPage): { label: string; href: string }[] {
-  return SCENES.filter((s) => s.page !== page || s.href.includes('?')).map(({ label, href }) => ({ label, href }));
+/** Links to the other scenes. The entry matching the current URL (`here`, path + query) is left out. */
+export function scenesLinks(here: string): { label: string; href: string }[] {
+  return SCENES.filter((s) => s.href !== here).map(({ label, href }) => ({ label, href }));
 }
 
 const KEYS_COMMON: { keys: string; action: string }[] = [
@@ -33,17 +32,15 @@ const KEYS_COMMON: { keys: string; action: string }[] = [
   { keys: 'Esc', action: 'Close developer tools (focus inside the panel)' },
   { keys: 'Shift+`', action: 'Debug animation chip' },
   { keys: 'N', action: 'Day / night' },
-  { keys: '1 / 2 / 3', action: 'Squad orders' },
   { keys: 'Hold Tab', action: 'Skill wheel: Horn, Revenge, Beacon; then dance its steps with WASD / arrows' },
   { keys: 'F', action: 'Shove' },
   { keys: 'Enter', action: 'Respawn' },
-  { keys: '?body=kozak', action: 'URL flag: swap hero model' },
 ];
 
 const KEYS_BY_PAGE: Record<DevToolsPage, { keys: string; action: string }[]> = {
   strip: [
-    { keys: '`', action: 'Scale ruler' },
     { keys: 'E', action: 'Interact' },
+    { keys: '1 / 2 / 3', action: 'Squad orders' },
     ...KEYS_COMMON,
   ],
   lab: [

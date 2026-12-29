@@ -9,6 +9,25 @@ type Obj = Record<string, unknown>;
 const STORAGE_KEY = 'volya.devtools.tuning';
 /** Day/night presets are rewritten by applyTimeOfDay; never edit them here. */
 const SKIP_KEY = 'tod';
+/**
+ * Hidden from the panel only (values stay in code). COMBAT_TUNING copies are read once at load,
+ * so editing them does nothing; CONFIG.combat.heroKnockdown duplicates COMBAT_TUNING.heroKnockdown;
+ * layout data is not tuned by hand.
+ */
+const HIDDEN_PATHS = [
+  'COMBAT_TUNING.hp',
+  'COMBAT_TUNING.enemyDamage',
+  'COMBAT_TUNING.heroInvulnMs',
+  'COMBAT_TUNING.heroKnockback',
+  'COMBAT_TUNING.enemyStaggerMs',
+  'CONFIG.combat.heroKnockdown',
+  'CONFIG.spawn',
+  'CONFIG.camp',
+  'CONFIG.hub',
+  'CONFIG.overlook',
+  'CONFIG.fort',
+  'CONFIG.world',
+];
 
 /** First value seen for each path: the default to restore. */
 const defaults = new Map<string, Leaf>();
@@ -53,11 +72,16 @@ function resolve(path: string): { parent: Obj; key: string; value: Leaf } | null
   return isLeaf(value) ? { parent: node, key, value } : null;
 }
 
+function isHidden(path: string): boolean {
+  return HIDDEN_PATHS.some((h) => path === h || path.startsWith(`${h}.`));
+}
+
 function collectLeaves(node: Obj, prefix: string, out: string[]): void {
   for (const key of Object.keys(node)) {
     if (key === SKIP_KEY) continue;
     const v = node[key];
     const path = `${prefix}.${key}`;
+    if (isHidden(path)) continue;
     if (isLeaf(v)) out.push(path);
     else if (isPlain(v)) collectLeaves(v, path, out);
   }
@@ -293,6 +317,7 @@ export function mountTuningEditor(
     const prefix = isCombat ? 'COMBAT_TUNING' : `CONFIG.${key}`;
     const leaves: string[] = [];
     collectLeaves(obj, prefix, leaves);
+    if (leaves.length === 0) continue;
 
     const el = doc.createElement('details');
     el.className = 'dt-group';

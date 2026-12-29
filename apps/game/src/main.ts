@@ -60,7 +60,6 @@ import { createOverlookDirector } from './camera/overlookDirector';
 import { emitMeleeOutcome, type Damageable } from './combat/melee';
 import { createCombatEvents } from './combat/events';
 import { createProjectilePool } from './combat/projectilePool';
-import { createScaleRuler } from './debug/scaleRuler';
 import { createCommandFeel } from './feel/commandFeel';
 import { createCombatFeedback } from './feel/combatFeedback';
 import { createCombatJuice } from './feel/CombatJuice';
@@ -316,10 +315,6 @@ async function boot(): Promise<void> {
   await shell.waitForPlay();
   resumeAudio();
 
-  const scaleRuler = createScaleRuler(
-    scene,
-    new THREE.Vector3(spawn.x + 2.5, spawnFeetY, spawn.z - 2),
-  );
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
   const follow = createFollowCamera(camera);
   const overlook = createOverlookDirector(follow);
@@ -674,9 +669,6 @@ async function boot(): Promise<void> {
         heroAnimDebug.setVisible(physicsDebug.visible());
       },
       isPhysicsWire: () => physicsDebug.visible(),
-      toggleScaleRuler: () => {
-        scaleRuler.visible = !scaleRuler.visible;
-      },
     },
   };
   void mountDevTools(app, devSpec);
@@ -1015,9 +1007,6 @@ async function boot(): Promise<void> {
       }
     }
 
-    if (input.consumeDebugScaleRuler()) {
-      scaleRuler.visible = !scaleRuler.visible;
-    }
     if (input.consumeDebugPhysics()) {
       physicsDebug.setVisible(!physicsDebug.visible());
       heroAnimDebug.setVisible(physicsDebug.visible());

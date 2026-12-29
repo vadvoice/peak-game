@@ -4,10 +4,10 @@ import { KEY_HINTS, scenesLinks, type DevToolsSpec, type HostileArchetypeId } fr
 import { kenneyIcon, type KenneyIconName } from '../ui/icons';
 import './devtools.css';
 
-const HERO_KEYS = ['player', 'camera', 'combat', 'COMBAT_TUNING', 'hp'] as const;
+const HERO_KEYS = ['player', 'camera', 'combat', 'hp'] as const;
 const ENEMY_KEYS = ['enemy', 'dummy', 'encounter'] as const;
 const LIGHT_KEYS = ['lights', 'atmosphere', 'fog'] as const;
-const MORE_KEYS = ['world', 'physics', 'landform', 'juice', 'destructionPilot', 'destructibles', 'cannon'] as const;
+const MORE_KEYS = ['COMBAT_TUNING', 'world', 'physics', 'landform', 'juice', 'destructionPilot', 'destructibles', 'cannon'] as const;
 const ARCHETYPES: [HostileArchetypeId, string][] = [
   ['shieldGuard', 'Shield guard'],
   ['twoHandBrute', 'Two-hand brute'],
@@ -171,7 +171,7 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
       applies: true,
       build: (root) => {
         const links = el('div', 'devtools-group');
-        for (const s of scenesLinks(spec.page)) links.append(link(s.label, s.href));
+        for (const s of scenesLinks(location.pathname + location.search)) links.append(link(s.label, s.href));
         if (spec.page === 'lab') {
           const inCoop = new URLSearchParams(location.search).has('coop');
           links.append(
@@ -268,7 +268,6 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
         syncWire();
         const extras: HTMLButtonElement[] = [];
         const optional: [string, (() => void) | undefined][] = [
-          ['Scale ruler', v.toggleScaleRuler],
           ['Perf readout', v.togglePerfReadout],
           ['Break all', v.breakAll],
         ];

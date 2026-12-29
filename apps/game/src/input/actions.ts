@@ -36,7 +36,6 @@ export class InputActions {
   private helpBeaconPressed = false;
   private revengePressed = false;
   private interactPressed = false;
-  private debugScaleRulerPressed = false;
   private debugPhysicsPressed = false;
   private debugTimeOfDayPressed = false;
   private restartPressed = false;
@@ -313,15 +312,6 @@ export class InputActions {
     return this.keys.has('KeyE');
   }
 
-  /** Edge-triggered debug scale ruler toggle (Backquote / `). */
-  consumeDebugScaleRuler(): boolean {
-    if (this.debugScaleRulerPressed) {
-      this.debugScaleRulerPressed = false;
-      return true;
-    }
-    return false;
-  }
-
   /** Edge-triggered Rapier collider wireframe toggle (Shift+Backquote). */
   consumeDebugPhysics(): boolean {
     if (this.debugPhysicsPressed) {
@@ -399,10 +389,7 @@ export class InputActions {
       e.preventDefault();
     }
     if (e.code === 'KeyE') this.interactPressed = true;
-    if (e.code === 'Backquote') {
-      if (e.shiftKey) this.debugPhysicsPressed = true;
-      else this.debugScaleRulerPressed = true;
-    }
+    if (e.code === 'Backquote' && e.shiftKey) this.debugPhysicsPressed = true;
     if (e.code === 'KeyN') this.debugTimeOfDayPressed = true;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       this.restartPressed = true;
