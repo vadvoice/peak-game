@@ -975,3 +975,74 @@ canvas {
   background: var(--ui-primary-deep);
   transition: width 0.25s ease;
 }
+
+/* Teammate strip centred above the action tray (ui/coopHud.ts). */
+#coop-hud {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 150px);
+  transform: translateX(-50%);
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-size: 0.8rem;
+  color: #f3e6d0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+#coop-hud:empty {
+  display: none;
+}
+
+.coop-hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+}
+
+.coop-hud-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coop-hud-bar {
+  width: 72px;
+}
+
+.coop-hud-bar .hp-bar-track {
+  height: 6px;
+}
+
+.coop-hud-hp {
+  min-width: 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.coop-hud-badge {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: #e8c56a;
+  text-transform: uppercase;
+}
+
+.coop-hud-revive {
+  width: 100%;
+  height: 3px;
+  background: rgba(20, 14, 8, 0.4);
+}
+
+.coop-hud-revive-fill {
+  height: 100%;
+  width: 0;
+  background: #e8c56a;
+}

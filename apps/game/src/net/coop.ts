@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
-import { coopActionId, type CoopActionName, type CoopPlayer } from '@peak/contracts';
+import { COOP_REVENGE_PHASES, coopActionId, type CoopActionName, type CoopPlayer } from '@peak/contracts';
 import type { MainCharacter } from '../player/mainCharacterController';
 import type { CharacterClips } from '../units/characterAnimator';
 import type { Pose } from './session';
@@ -10,6 +10,10 @@ import { createRemoteHostiles } from './remoteHostiles';
 import { createCoopBreakables } from './breakables';
 import { createCoopHits } from './hits';
 import { joinCoop } from './session';
+import { createRemoteAllies, parseAlliesParam } from './remoteAllies';
+import { createRemoteSpirits } from './remoteSpirit';
+import { createCoopHud } from '../ui/coopHud';
+import type { PhysicsWorld } from '../physics/world';
 
 /** Co-op glue for a pad: join, publish the local hero, draw the others. */
 export async function startCoop(args: {
@@ -18,11 +22,14 @@ export async function startCoop(args: {
   clips: CharacterClips;
   bodyGlb?: string;
   code: string;
+  physics: PhysicsWorld;
 }) {
   const name = new URLSearchParams(location.search).get('name')?.trim().slice(0, 24) || 'Hetman';
-  const session = await joinCoop(args.code, name);
+  const session = await joinCoop(args.code, name, parseAlliesParam(location.search));
   const remotes = await createRemoteHeroes(args.scene, args.clips, args.bodyGlb);
-  const hostiles = await createRemoteHostiles(args.scene, args.clips);
+  const hostiles = await createRemoteHostiles(args.scene, args.clips, args.physics);
+  const allies = await createRemoteAllies(args.scene, args.clips);
+  const spirits = createRemoteSpirits(args.scene);
   const breakables = createCoopBreakables(session);
   // The hero the last fixed step published; a hit reads its live move.
   let liveHero: MainCharacter | null = null;
@@ -102,6 +109,7 @@ export async function startCoop(args: {
   };
   panel.append(status, invite, copy);
   args.app.append(panel);
+  const teammates = createCoopHud(args.app);
   let shown = '';
   let sinceStatus = Infinity;
 
@@ -135,6 +143,10 @@ export async function startCoop(args: {
 
   return {
     spawnOffset: CONFIG.net.spawnOffsets[session.slot] ?? { x: 0, z: 0 },
+    /** Server hostile targets for the local melee sweep; wrap each once (`hits.wrap`). */
+    hostileTargets: () => hostiles.targets(),
+    /** The slam's wind burst from this hero (the server shoves). */
+    burst: () => session.burst(),
     /** Shared breakables: wrap the lab's targets, bind their ids, then the frame loop applies the server's breaks. */
     breakables,
     /** Client hits on other targets: a request to the server, local hit reaction only. */
@@ -171,6 +183,7 @@ export async function startCoop(args: {
         airborne: !hero.controller.computedGrounded(),
         action: coopActionId(action),
         actionTick,
+        revenge: Math.max(0, COOP_REVENGE_PHASES.indexOf(hero.revenge.phase)),
       };
       if (last && sinceSent < HEARTBEAT_SEC) {
         const moved =
@@ -181,7 +194,8 @@ export async function startCoop(args: {
           Math.abs(pose.speed - last.speed) > MOVE_EPS ||
           pose.airborne !== last.airborne ||
           pose.action !== last.action ||
-          pose.actionTick !== last.actionTick;
+          pose.actionTick !== last.actionTick ||
+          pose.revenge !== last.revenge;
         if (!moved) return;
       }
       sinceSent = 0;
@@ -193,6 +207,9 @@ export async function startCoop(args: {
       session.tick();
       remotes.update(dt, session, camera);
       hostiles.update(dt, session);
+      allies.update(dt, session.allies());
+      spirits.update(dt, session);
+      teammates.update(session.players().entries(), session.sessionId, new Map());
       breakables.update();
       // The status line is for humans; 4 Hz is plenty and keeps string work out of the frame.
       sinceStatus += dt;

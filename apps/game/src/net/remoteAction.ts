@@ -11,7 +11,7 @@ import type { CharacterAnimator, CharacterClips } from '../units/characterAnimat
 const STEP = 1 / 120;
 
 /** Advances a move's progress by `sec` seconds, in the local machine's fixed-step curve. */
-function advanceMove(move: ComboMove, u: number, sec: number): number {
+export function advanceMove(move: ComboMove, u: number, sec: number): number {
   const span = move.endAt - move.startAt;
   for (let t = 0; t < sec && u < 1; t += STEP) {
     u = Math.min(1, u + (Math.min(STEP, sec - t) * comboTimeScale(move, u)) / span);

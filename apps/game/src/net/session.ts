@@ -1,5 +1,6 @@
 import { Client, Predict } from '@colyseus/sdk';
 import {
+  COOP_BURST_MESSAGE,
   COOP_BREAK_MESSAGE,
   COOP_HIT_MESSAGE,
   COOP_PROTOCOL_VERSION,
@@ -7,6 +8,7 @@ import {
   COOP_ROOM,
   type BreakableHit,
   type HitRequest,
+  type CoopAlly,
   type CoopBreakable,
   type CoopHostile,
   type CoopPlayer,
@@ -17,15 +19,15 @@ import { createClock } from './clock';
 
 export type Pose = Pick<
   CoopPlayer,
-  'x' | 'y' | 'z' | 'yaw' | 'speed' | 'airborne' | 'action' | 'actionTick'
+  'x' | 'y' | 'z' | 'yaw' | 'speed' | 'airborne' | 'action' | 'actionTick' | 'revenge'
 >;
 
 export type CoopSession = Awaited<ReturnType<typeof joinCoop>>;
 
 /** The only module that talks to the Colyseus SDK. `code` = `'new'` hosts a room. */
-export async function joinCoop(code: string, name: string) {
+export async function joinCoop(code: string, name: string, allies = 0) {
   const client = new Client(`ws://${location.hostname}:${DEV_PORTS.api}`);
-  const options: JoinOptions = { protocol: COOP_PROTOCOL_VERSION, name };
+  const options: JoinOptions = { protocol: COOP_PROTOCOL_VERSION, name, ...(allies > 0 ? { allies } : {}) };
   const room =
     code === 'new'
       ? await client.create<any>(COOP_ROOM, options)
@@ -79,11 +81,18 @@ export async function joinCoop(code: string, name: string) {
     breakables: (): Map<string, CoopBreakable> => room.state.breakables,
     /** Server-owned hostile records, keyed by hostile id. Positions interpolate through `smoothHostile`. */
     hostiles: (): Map<string, CoopHostile> => room.state.hostiles,
+    /** Server-owned allies, keyed by ally id. */
+    allies: (): Map<string, CoopAlly> => room.state.allies,
     smoothHostile: (h: CoopHostile, field: 'x' | 'y' | 'z' | 'yaw') => predict.value(h, field),
     /** A hit on a shared breakable. The server answers with the break record, not this client. */
     hitBreakable(hit: BreakableHit): void {
       if (status !== 'online') return;
       room.send(COOP_BREAK_MESSAGE, hit);
+    },
+    /** The slam's wind burst from this hero: the server shoves shovable targets in radius. */
+    burst(): void {
+      if (status !== 'online') return;
+      room.send(COOP_BURST_MESSAGE);
     },
     /** A melee hit the server checks against the rewound pose. Its HP change comes back in state. */
     hit(req: HitRequest): void {
