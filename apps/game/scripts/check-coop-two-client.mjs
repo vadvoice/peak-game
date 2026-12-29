@@ -8,6 +8,7 @@
  * Usage: node scripts/check-coop-two-client.mjs   Last line: CHECK-COOP-TWO-CLIENT ok | FAIL.
  */
 import { spawn } from 'node:child_process';
+import { openSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import net from 'node:net';
@@ -17,6 +18,7 @@ const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = join(GAME_DIR, '..', '..');
 // A free API port per run (COOP_PORT overrides); the server and the Vite client both get it.
 let API_PORT = Number(process.env.COOP_PORT) || 0;
+const SERVER_LOG = '/tmp/coop-two-client-server.log';
 const HARD_TIMEOUT_MS = 240000;
 const SYNC_TOL_M = 0.5;
 // Barrel spawn points from the default lab layout (apps/game/src/lab/config.ts, `barrels`).
@@ -112,7 +114,8 @@ async function main() {
   procs.server = spawn('pnpm', ['--filter', '@peak/api', 'start'], {
     cwd: ROOT,
     env: { ...process.env, COOP_PORT: String(API_PORT) },
-    stdio: 'ignore',
+    // Server output goes to a file so a rejected break shows its reason ("[coop] break ... rejected").
+    stdio: ['ignore', openSync(SERVER_LOG, 'w'), openSync(SERVER_LOG, 'w')],
     detached: true,
   });
   await waitPort(API_PORT, 60000);
@@ -198,7 +201,12 @@ async function main() {
     }
     const swung = await probe(pageB, 'breakables().some((b) => b.id === "barrel:0" && b.state !== "intact")');
     log(`swings broke barrel:0 on B: ${swung}`);
-    if (!swung) await evalIn(pageA, 'window.__coopProbe.hitBreakable("barrel:0", 200), 1');
+    if (!swung) {
+      // Hostiles can knock A around after the swings; put A back at the barrel before the probe.
+      await evalIn(pageA, `window.__labPack.place(${at.x}, ${at.z - 0.9}, ${FACING})`);
+      await sleep(500);
+      await evalIn(pageA, 'window.__coopProbe.hitBreakable("barrel:0", 200), 1');
+    }
     const before = barrel;
     const after = await poll('barrel changed on B', 6000, async () => {
       const list = await probe(pageB, 'breakables()');
@@ -210,7 +218,7 @@ async function main() {
       !!after,
       after
         ? `${before.id}: no record -> ${after.state}/hp ${after.hp} on B`
-        : `${before.id} has no broken record on B after swings (A at ${at.x}, ${(at.z - 0.9).toFixed(1)})`,
+        : `${before.id} has no broken record on B after swings (A at ${at.x}, ${(at.z - 0.9).toFixed(1)}); server: ${(readFileSync(SERVER_LOG, 'utf8').match(/rejected: .*/g) ?? []).slice(-3).join(' | ') || 'no rejection logged'}`,
     );
   }
 
