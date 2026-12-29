@@ -152,6 +152,18 @@ export type HostileService = {
   step(dt: number, nowMs: number): void;
   /** Hostile damage the authority accepted, per hero session. */
   heroDamage: Map<string, number>;
+  /** Live hostiles as foes for allies. */
+  foes(): { id: string; x: number; z: number }[];
+  /** An ally's blow on a hostile: the same hostileTakeHit path as a hero's. */
+  strike(hostileId: string, damage: number, dirX: number, dirZ: number, attacker: SimHero, nowMs: number): void;
+};
+
+/** Co-op allies as hostile targets and hit receivers (apps/api allies.ts). */
+export type AllyLink = {
+  /** Ally heroes: alive ones are targets, the rest are ignored by pickNearestTarget. */
+  heroes(): readonly SimHero[];
+  /** True when `id` is an ally and the hit was taken by it; false leaves the hit to the hero path. */
+  hurt(id: string, damage: number, nowMs: number): boolean;
 };
 
 /**
@@ -168,6 +180,7 @@ export function createHostileService(opts: {
   hurt: (heroId: string, damage: number, sourceId: string, nowMs: number) => boolean;
   /** Hostiles are hit targets and leave a pose history here, so `hero:hit` can reach them. */
   combat?: Pick<CombatAuthority, 'registerTarget' | 'record'>;
+  allies?: AllyLink;
 }): HostileService {
   const spawns = opts.spawns ?? LAB_SCENES.destruction.hostiles;
   const nav = opts.nav ?? labNavBoxes();
@@ -258,14 +271,25 @@ export function createHostileService(opts: {
         live.push(h);
       }
       const hits: HitEvent[] = [];
+      if (opts.allies) live.push(...opts.allies.heroes());
       stepHostileWorld(world, live, dt, nowMs, hits);
       for (const hit of hits) {
+        if (opts.allies?.hurt(hit.heroId, hit.damage, nowMs)) continue;
         if (opts.hurt(hit.heroId, hit.damage, hit.hostileId, nowMs)) {
           heroDamage.set(hit.heroId, (heroDamage.get(hit.heroId) ?? 0) + hit.damage);
         }
       }
       for (const b of bodies) opts.combat?.record(b.id, { x: b.x, y: BODY_Y, z: b.z, yaw: b.yaw }, nowMs);
       writeRecords();
+    },
+    foes() {
+      return bodies.filter((b) => b.phase !== 'dead').map((b) => ({ id: b.id, x: b.x, z: b.z }));
+    },
+    strike(hostileId, damage, dirX, dirZ, attacker, nowMs) {
+      const b = bodies.find((x) => x.id === hostileId);
+      if (!b || b.phase === 'dead') return;
+      nowLast = nowMs;
+      hostileTakeHit(world, b, { damage, stagger: true, dirX, dirZ, attacker }, nowMs);
     },
   };
 }

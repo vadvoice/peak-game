@@ -6,6 +6,7 @@ import {
   createBreakBook,
   STRUCTURE_GRAPH,
   type CatalogGraph,
+  type FurnitureItem,
   type StructureKind,
 } from '@peak/sim';
 // The lab pad's layout is the one the client builds, so ids match across the wire.
@@ -16,6 +17,10 @@ const GRAPH_DIR = new URL('../../game/public/data/destruction/', import.meta.url
 
 function loadGraph(name: string): CatalogGraph {
   return JSON.parse(readFileSync(new URL(`${name}.support.json`, GRAPH_DIR), 'utf8')) as CatalogGraph;
+}
+
+function loadFurniture(): FurnitureItem[] {
+  return (JSON.parse(readFileSync(new URL('house.furniture.json', GRAPH_DIR), 'utf8')) as { items: FurnitureItem[] }).items;
 }
 
 function colliderHp(colliderId: string): number {
@@ -41,7 +46,11 @@ export function createBreakableService(opts: {
   const graphs = Object.fromEntries(
     (Object.keys(STRUCTURE_GRAPH) as StructureKind[]).map((kind) => [kind, loadGraph(STRUCTURE_GRAPH[kind])]),
   ) as Record<StructureKind, CatalogGraph>;
-  const { entries, structures } = buildBreakableCatalog(LAB_SCENES.destruction, graphs, colliderHp);
+  const { entries, structures } = buildBreakableCatalog(LAB_SCENES.destruction, graphs, colliderHp, {
+    furniture: loadFurniture(),
+    furnitureHp: CONFIG.destructionPilot.furniture.hp,
+    postWallHp: CONFIG.cannon.postWallHp,
+  });
   const byId = new Map(entries.map((e) => [e.id, e]));
   const book = createBreakBook(entries, structures);
 

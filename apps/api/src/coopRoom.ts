@@ -11,6 +11,8 @@ import {
   ReviveHoldSchema,
   COOP_CLOCK_MESSAGE,
   COOP_ROOM,
+  COOP_BURST_MESSAGE,
+  RevengePhaseIdSchema,
   JoinOptionsSchema,
   type JoinOptions,
 } from '@peak/contracts';
@@ -18,6 +20,7 @@ import { CONFIG } from '@peak/game-config';
 import { createBreakableService, type BreakableService } from './breakables';
 import { applyHeroDamage, createCombatAuthority, type CombatAuthority } from './combatAuthority';
 import { createHostileService, type HostileService } from './hostiles';
+import { createAllyService, type AllyService } from './allies';
 import { clampField, nextPosition } from './spawn';
 
 const Player = schema(
@@ -37,6 +40,7 @@ const Player = schema(
     hp: t.float32(),
     maxHp: t.float32(),
     downed: t.boolean(),
+    revenge: t.uint8(),
   },
   'Player',
 );
@@ -70,8 +74,29 @@ const Hostile = schema(
   'Hostile',
 );
 
+const Ally = schema(
+  {
+    owner: t.string(),
+    x: t.float32(),
+    y: t.float32(),
+    z: t.float32(),
+    yaw: t.float32(),
+    state: t.string(),
+    stateStart: t.float64(),
+    hitStart: t.float64(),
+    hp: t.float32(),
+    maxHp: t.float32(),
+  },
+  'Ally',
+);
+
 const CoopState = schema(
-  { players: t.map(Player), breakables: t.map(Breakable), hostiles: t.map(Hostile) },
+  {
+    players: t.map(Player),
+    breakables: t.map(Breakable),
+    hostiles: t.map(Hostile),
+    allies: t.map(Ally),
+  },
   'CoopState',
 );
 
@@ -85,6 +110,7 @@ const Pose = schema(
     airborne: t.boolean(),
     action: t.uint8(),
     actionTick: t.float64(),
+    revenge: t.uint8(),
   },
   'Pose',
 );
@@ -108,6 +134,9 @@ export class CoopRoom extends Room {
   private breakables!: BreakableService;
   private combat!: CombatAuthority;
   private hostiles!: HostileService;
+  private allies!: AllyService;
+  /** Allies asked for at create (`?allies=N` on the host's join); the cap applies at spawn. */
+  private alliesRequested = 0;
   maxClients = CONFIG.net.maxPlayers;
   patchRate = CONFIG.net.patchRateMs;
 
@@ -159,12 +188,26 @@ export class CoopRoom extends Room {
       const hold = ReviveHoldSchema.safeParse(message);
       if (hold.success) this.combat.setReviving(client.sessionId, hold.data.holding);
     });
+    this.onMessage(COOP_BURST_MESSAGE, (client) => {
+      this.combat.burst(client.sessionId, Date.now());
+    });
+    this.allies = createAllyService({
+      records: this.state.allies,
+      makeRecord: () => new Ally(),
+      players: () => this.state.players,
+      requested: () => this.alliesRequested,
+      hostiles: () => this.hostiles,
+    });
     this.hostiles = createHostileService({
       records: this.state.hostiles,
       makeRecord: () => new Hostile(),
       players: () => this.state.players,
       hurt: (heroId, damage, sourceId, nowMs) => applyHeroDamage(this, heroId, damage, sourceId, nowMs),
       combat: this.combat,
+      allies: {
+        heroes: () => this.allies.heroes(),
+        hurt: (id, damage, nowMs) => this.allies.hurt(id, damage, nowMs),
+      },
     });
   }
 
@@ -175,6 +218,8 @@ export class CoopRoom extends Room {
   }
 
   onJoin(client: Client, _options: unknown, auth: JoinOptions): void {
+    // The first join (the host) sets how many allies the room asks for; later joiners do not change it.
+    if (this.state.players.size === 0) this.alliesRequested = auth.allies ?? 0;
     const taken = new Set([...this.state.players.values()].map((p) => p.slot));
     let slot = 0;
     while (taken.has(slot)) slot++;
@@ -207,12 +252,15 @@ export class CoopRoom extends Room {
       const action = CoopActionIdSchema.parse(pose.action);
       const actionTick = CoopActionTickSchema.parse(pose.actionTick);
       if (player.action !== action) player.action = action;
+      const revenge = RevengePhaseIdSchema.parse(pose.revenge);
+      if (player.revenge !== revenge) player.revenge = revenge;
       if (player.actionTick !== actionTick) player.actionTick = actionTick;
       if (!player.ready) player.ready = true;
       this.combat.record(sessionId, { x: player.x, y: player.y, z: player.z, yaw: player.yaw }, now);
     }
     this.combat.step(dt, now);
-    this.hostiles.step(dt, Date.now());
+    this.allies.step(dt, now);
+    this.hostiles.step(dt, now);
   }
 
   onDrop(client: Client): void {

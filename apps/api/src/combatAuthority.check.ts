@@ -5,7 +5,7 @@ import { applyHeroDamage, createCombatAuthority } from './combatAuthority';
 
 const hero = (x: number, z: number, yaw = 0): CoopPlayer => ({
   x, y: 1, z, yaw, speed: 0, airborne: false, slot: 0, ready: true, connected: true, name: 'h',
-  action: 0, actionTick: 0, hp: CONFIG.hp.max, maxHp: CONFIG.hp.max, downed: false,
+  action: 0, actionTick: 0, hp: CONFIG.hp.max, maxHp: CONFIG.hp.max, downed: false, revenge: 0,
 });
 
 const MOVE = 'hopakKick' as const;

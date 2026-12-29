@@ -1,5 +1,5 @@
-import { HitRequestSchema, type CoopPlayer } from '@peak/contracts';
-import { COMBO_MOVES, CONFIG, type ComboHit } from '@peak/game-config';
+import { HitRequestSchema, REVENGE_UNARMED_ID, type CoopPlayer } from '@peak/contracts';
+import { COMBAT_TUNING, COMBO_MOVES, CONFIG, type ComboHit } from '@peak/game-config';
 
 /**
  * Server-owned combat for one co-op room: pose history, hit checks against rewound poses,
@@ -22,9 +22,12 @@ export type HitTarget = {
   hp: number;
   /** Takes an accepted blow and sets `hp`. Without it the authority subtracts the move's damage. Direction is attacker to target; hostiles use it and the attacker id. */
   takeHit?(damage: number, dirX: number, dirZ: number, attackerId: string): void;
+  /** Slam burst push (no damage): horizontal unit direction away from the hero, and the impulse (m/s). */
+  shove?(dirX: number, dirZ: number, impulse: number): void;
 };
 
 export type HitVerdict = { ok: true; killed: boolean } | { ok: false; reason: string };
+export type BurstVerdict = { ok: true; pushed: number } | { ok: false; reason: string };
 
 export type CombatAuthority = {
   /** Records a pose at server time `nowMs`. The room records heroes; hostiles record theirs. */
@@ -36,6 +39,8 @@ export type CombatAuthority = {
   targetHp(id: string): number | undefined;
   /** Checks a client's melee hit. Accepted hits lower the target's HP record. */
   hit(attackerId: string, raw: unknown, nowMs: number): HitVerdict;
+  /** A hero's slam wind burst: shoves each shovable target inside burstRadiusM. Only while the hero is unarmed. */
+  burst(attackerId: string, nowMs: number): BurstVerdict;
   /** A teammate's revive hold. The server times it; the client only says held or not. */
   setReviving(reviverId: string, holding: boolean): void;
   /** Hero damage from a hostile or other source. Returns false when refused (no friendly fire). */
@@ -50,6 +55,10 @@ const authorities = new WeakMap<object, CombatAuthority>();
 const POINT_BLANK_M = 0.35;
 
 const fail = (reason: string): HitVerdict => ({ ok: false, reason });
+const burstFail = (reason: string): BurstVerdict => ({ ok: false, reason });
+
+/** Minimum gap between two bursts from one hero. shortcut: a fixed gap, not keyed to the slam clip; upgrade when the burst carries the move id. */
+const BURST_GAP_MS = 500;
 
 export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
   const players = room.state.players;
@@ -61,6 +70,7 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
   const lastHurt = new Map<string, number>();
   const holding = new Set<string>();
   const progress = new Map<string, { targetId: string; sinceMs: number }>();
+  const lastBurst = new Map<string, number>();
 
   /** The newest pose at or before `tick`; the oldest kept one when `tick` predates the window. */
   const poseAt = (id: string, tick: number): Pose | null => {
@@ -102,6 +112,7 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       lastHurt.delete(id);
       holding.delete(id);
       progress.delete(id);
+      lastBurst.delete(id);
     },
 
     registerTarget(id, target) {
@@ -130,7 +141,9 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
 
       const hit: ComboHit | undefined = (COMBO_MOVES as Record<string, { hit?: ComboHit } | undefined>)[msg.kind]?.hit;
       if (!hit) return fail('not a melee move');
-      if (msg.damage > hit.damage) return fail('damage above move');
+      // A revenge blow carries the revenge multiplier; any other blow is capped at the move's own damage.
+      const cap = attacker.revenge === REVENGE_UNARMED_ID ? hit.damage * COMBAT_TUNING.revenge.damageMul : hit.damage;
+      if (msg.damage > cap) return fail('damage above move');
 
       if (msg.attackTick < nowMs - windowMs) return fail('attack tick outside window');
       if (msg.attackTick > nowMs + CONFIG.net.hitClockSlackMs) return fail('attack tick ahead of clock');
@@ -163,6 +176,31 @@ export function createCombatAuthority(room: AuthorityRoom): CombatAuthority {
       if (target.takeHit) target.takeHit(msg.damage, dist > 1e-3 ? dx / dist : fx, dist > 1e-3 ? dz / dist : fz, attackerId);
       else target.hp -= msg.damage;
       return { ok: true, killed: target.hp <= 0 };
+    },
+
+    burst(attackerId, nowMs) {
+      const hero = players.get(attackerId);
+      if (!hero?.ready || hero.downed) return burstFail('attacker down');
+      if (hero.revenge !== REVENGE_UNARMED_ID) return burstFail('not revenge');
+      const last = lastBurst.get(attackerId);
+      if (last !== undefined && nowMs - last < BURST_GAP_MS) return burstFail('burst too soon');
+      lastBurst.set(attackerId, nowMs);
+
+      const { burstRadiusM, burstImpulse } = COMBAT_TUNING.revenge;
+      let pushed = 0;
+      for (const [id, target] of targets) {
+        if (!target.shove || target.hp <= 0) continue;
+        const b = poseAt(id, nowMs);
+        if (!b) continue;
+        const dx = b.x - hero.x;
+        const dz = b.z - hero.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > burstRadiusM) continue;
+        // Dead centre has no bearing: push along the hero's facing.
+        target.shove(dist > 1e-3 ? dx / dist : Math.sin(hero.yaw), dist > 1e-3 ? dz / dist : Math.cos(hero.yaw), burstImpulse);
+        pushed++;
+      }
+      return { ok: true, pushed };
     },
 
     setReviving(reviverId, hold) {

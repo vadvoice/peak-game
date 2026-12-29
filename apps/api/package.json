@@ -15,7 +15,9 @@
     "check-coop-spawn-two-client": "tsx src/coopRoom.spawn.twoClient.check.ts",
     "check-hostiles-server": "tsx src/hostiles.check.ts",
     "check-hostiles-two-client": "tsx src/hostiles.twoClient.check.ts",
-    "check-combat-authority": "tsx src/combatAuthority.check.ts"
+    "check-combat-authority": "tsx src/combatAuthority.check.ts",
+    "check-spirit": "tsx src/spirit.check.ts",
+    "check-allies": "tsx src/allies.check.ts"
   },
   "dependencies": {
     "@colyseus/core": "0.18.30",
