@@ -178,7 +178,8 @@ export class CoopRoom extends Room {
       poseOf: (sessionId) => this.state.players.get(sessionId),
     });
     this.onMessage(COOP_BREAK_MESSAGE, (client, message) => {
-      this.breakables.hit(client.sessionId, message);
+      const reason = this.breakables.hit(client.sessionId, message);
+      if (reason) console.info(`[coop] break ${message.id} from ${client.sessionId} rejected: ${reason}`);
     });
     this.combat = createCombatAuthority(this);
     this.onMessage(COOP_HIT_MESSAGE, (client, message) => {
