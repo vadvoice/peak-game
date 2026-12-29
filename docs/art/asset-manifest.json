@@ -1905,6 +1905,20 @@
     "notes": "Successful spell: skill dance completes (danceSfx onComplete, after the fanfare). Generated 2026-12-29 (4 s raw, take 1 of 2), leading silence trimmed, tail faded, -3 dBFS peak, 160k mp3. Gain in SKILL_WHEEL_TUNING.audio.completeClipGain. Host listen pending."
   },
   {
+    "id": "shipped-sfx-beacon_enchant_01",
+    "path": "apps/game/public/audio/sfx/beacon_enchant_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: fire enchantment activation, whoosh of igniting flame wrapping around metal with a crackling tail",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Beacon activation: a help request is raised (helpFeedback raised, Beacon lit), played with the order bark. Generated 2026-12-29 (4 s raw, take 1 of 2), leading silence trimmed, tail faded, -3 dBFS peak, 160k mp3. Gain inline in playBeaconLit (sfx.ts). Host listen pending."
+  },
+  {
     "id": "shipped-sfx-foot_dirt_walk_01",
     "path": "apps/game/public/audio/sfx/sfx_foot_dirt_walk_01.mp3",
     "role": "sfx",
