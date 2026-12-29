@@ -51,6 +51,9 @@ import { createCombatHud } from '../ui/CombatHud';
 import { CombatTextSystem } from '../ui/CombatTextSystem';
 import { createHurtVignette } from '../ui/hurtVignette';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
+import { createSeatHold } from './seatHold';
+import { seatCandidate } from './seats';
+import type { SeatPose } from '../player/mainCharacterController';
 import { createThreatTooltips } from '../ui/threatTooltip';
 import { createOrderToast } from '../ui/orderToast';
 import { kenneyIcon } from '../ui/icons';
@@ -257,6 +260,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
 
   resumeAudio();
 
+  const seatHold = createSeatHold();
+  /** Where the hero sits: a seat that breaks or slides away stands the hero up. */
+  let seatedPose: SeatPose | null = null;
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
   const input = new InputActions(renderer.domElement);
   const wheelActivations: string[] = [];
@@ -465,6 +471,20 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       ready: () => mainCharacter.revenge.devReady(),
       plant: () => mainCharacter.revenge.requestPlant(),
       camDist: () => { const p = camera.position; const h = mainCharacter.position(); return Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z); },
+      /** Seats the hero can sit on: kind, alive, prompt anchor (x, z) and whether the hero is seated. */
+      seats: () =>
+        pilot.seats().map((s) => {
+          const c = seatCandidate(s);
+          return { kind: s.kind, alive: s.alive, x: c.pose.x, z: c.pose.z, tipY: c.tipY, seated: mainCharacter.seated(), canSit: mainCharacter.canSit() };
+        }),
+      /** DEV: stand the hero in front of a seat (lets checks sit without walking). */
+      placeAtSeat: (index: number) => {
+        const c = seatCandidate(pilot.seats()[index]!);
+        // Stand 0.7 m in front of the seat, facing it: never inside the seat's collider.
+        const fx = Math.sin(c.pose.yaw) * 0.7;
+        const fz = Math.cos(c.pose.yaw) * 0.7;
+        mainCharacter.respawn({ x: c.pose.x + fx, y: c.pose.y, z: c.pose.z + fz });
+      },
       camBlocker: () => {
         const p = camera.position;
         const h = mainCharacter.position();
@@ -765,8 +785,43 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     actionBar.setPointerLockHint(!input.pointerLockedActive);
     const cannonHint = cannons.hint();
     // Hold E beside an intact keg lights it; the cannon's prompt wins when both are in reach.
-    const kegHint = pilot.kegIgnite(dt, mainCharacter.position(), input.interactHeld() && !mainCharacter.downed);
-    const hint = cannonHint ?? (kegHint ? { x: kegHint.x, y: CONFIG.visualSupport.interactTooltip.cannonM, z: kegHint.z, hold: true } : null);
+    const kegHint = pilot.kegIgnite(
+      dt,
+      mainCharacter.position(),
+      input.interactHeld() && !mainCharacter.downed && !mainCharacter.seated(),
+    );
+    // Hold E beside a free chair or stool to sit; the cannon and the keg keep E when in reach.
+    const seatFrame = seatHold.update(
+      dt,
+      pilot.seats().map(seatCandidate),
+      mainCharacter.position(),
+      input.interactHeld() && !mainCharacter.downed,
+      !cannonHint && !kegHint && mainCharacter.canSit(),
+      CONFIG.seat,
+    );
+    if (seatFrame.sit) {
+      mainCharacter.sit(seatFrame.sit);
+      seatedPose = seatFrame.sit;
+      cannonPrompt.complete();
+    }
+    if (seatedPose && mainCharacter.seated()) {
+      const at = seatedPose;
+      const still = pilot.seats().some((s) => {
+        if (!s.alive) return false;
+        const p = seatCandidate(s).pose;
+        return Math.hypot(p.x - at.x, p.z - at.z) < 0.05;
+      });
+      if (!still) mainCharacter.standUp();
+    } else if (!mainCharacter.seated()) {
+      seatedPose = null;
+    }
+    const hint =
+      cannonHint ??
+      (kegHint
+        ? { x: kegHint.x, y: CONFIG.visualSupport.interactTooltip.cannonM, z: kegHint.z, hold: true }
+        : seatFrame.hint
+          ? { ...seatFrame.hint, hold: true }
+          : null);
     actionBar.setInteractAvailable(hint !== null);
     if (hint) {
       cannonPrompt.setAnchor(hint.x, hint.y, hint.z);
@@ -775,7 +830,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       cannonPrompt.clearAnchor();
       cannonPrompt.setHold(false);
     }
-    cannonPrompt.setProgress(cannonHint ? cannons.holdProgress() : (kegHint?.progress ?? null));
+    cannonPrompt.setProgress(cannonHint ? cannons.holdProgress() : (kegHint?.progress ?? seatFrame.progress));
 
     {
       // The downed hero keeps playing its death clip; only the locomotion inputs stop.

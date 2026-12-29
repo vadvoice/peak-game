@@ -58,7 +58,9 @@ async function main() {
       if (await evalJs('!!window.__labPack')) break;
       await sleep(500);
     }
-    if (!(await evalJs('!!window.__labPack'))) throw new Error('lab boot did not finish (no __labPack)');
+    if (!(await evalJs('!!window.__labPack'))) {
+      throw new Error(`lab boot did not finish (no __labPack)${exceptions.length ? `: ${exceptions.slice(0, 3).join(' | ')}` : ''}`);
+    }
     await sleep(2500);
 
     const foes = await evalJs('window.__labPack.foes().length');

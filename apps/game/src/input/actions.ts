@@ -274,6 +274,31 @@ export class InputActions {
     );
   }
 
+  /** Seated: any move, action or E press asks to stand. Drains the edges it reads. */
+  consumeSeatExit(): boolean {
+    const m = this.getMove();
+    const pressed =
+      this.interactPressed ||
+      this.jumpPressed ||
+      this.shovePressed ||
+      this.hornPressed ||
+      this.orderFollowPressed ||
+      this.orderHoldPressed ||
+      this.orderChargePressed ||
+      this.orderClearPressed ||
+      this.dashQueued;
+    this.interactPressed = false;
+    this.jumpPressed = false;
+    this.shovePressed = false;
+    this.hornPressed = false;
+    this.orderFollowPressed = false;
+    this.orderHoldPressed = false;
+    this.orderChargePressed = false;
+    this.orderClearPressed = false;
+    this.dashQueued = false;
+    return pressed || m.x * m.x + m.z * m.z > 1e-6;
+  }
+
   /** Edge-triggered interact (E) — loot / hire villager, etc. */
   consumeInteract(): boolean {
     if (this.interactPressed) {

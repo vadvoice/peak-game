@@ -21,13 +21,22 @@ import { worldVisibleBounds } from '../../world/seatBounds';
 import { addSeatedCollider, solidify } from '../../world/seatSolid';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
 import type { LabPoint } from '../config';
+import type { SeatKind } from '../seats';
 
 const FLAT = { sampleHeight: () => 0 };
 const _box = new THREE.Box3();
 const _size = new THREE.Vector3();
 
 /** A solid piece of house furniture that breaks into wood planks. */
-export type HouseFurnitureBreak = Damageable & { reset: () => void };
+export type HouseFurnitureBreak = Damageable & {
+  reset: () => void;
+  readonly root: THREE.Object3D;
+  /** Set for a chair or stool the hero can sit on. */
+  readonly seat: SeatKind | null;
+};
+
+/** Furniture ids (by scale-table id) the hero can sit on. */
+const SEAT_BY_SCALE: Record<string, SeatKind> = { 'shipped-chair-1': 'chair', 'shipped-stool': 'stool' };
 
 export type HouseFurnitureItem = {
   id: string;
@@ -64,6 +73,7 @@ function makeBreakable(
   physics: PhysicsWorld,
   root: THREE.Object3D,
   debris: DebrisPool,
+  seat: SeatKind | null,
 ): HouseFurnitureBreak {
   const tune = CONFIG.destructionPilot.furniture;
   const maxHp = tune.hp;
@@ -134,6 +144,8 @@ function makeBreakable(
 
   return {
     team: 'neutral',
+    root,
+    seat,
     get alive() {
       return alive;
     },
@@ -222,7 +234,7 @@ export async function placeHouseFurniture(
       root.position.x += origin.x + item.x;
       root.position.z += origin.z + item.z;
       parent.add(root);
-      return item.solid ? makeBreakable(physics, root, debris) : null;
+      return item.solid ? makeBreakable(physics, root, debris, SEAT_BY_SCALE[item.scaleId] ?? null) : null;
     }),
   );
   return placed.filter((b): b is HouseFurnitureBreak => b !== null);

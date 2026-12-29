@@ -45,6 +45,7 @@ import { removePropBody, type TrackedCollider } from '../../world/staticCollider
 import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig, LabShatterPropKind } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
+import type { SeatSource } from '../seats';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
@@ -73,6 +74,8 @@ export type DestructionPilotHandles = {
    */
   kegIgnite: (dt: number, hero: { x: number; z: number }, held: boolean) => { x: number; z: number; progress: number } | null;
   pushCombatTargets: (out: Damageable[]) => void;
+  /** Chairs and stools the hero can sit on (shatter props and house furniture). */
+  seats: () => SeatSource[];
   /** Shared break queue; cannon impacts go through it too. */
   budget: ChaosBudget;
   reset: () => void;
@@ -228,6 +231,7 @@ export async function placePilotProps(
       takeSlot: budget.takeSlot,
     });
   const houseFurniture: HouseFurnitureBreak[] = [];
+  const seats: SeatSource[] = [];
   const [oaks, barrels, kegs, walls] = await Promise.all([
     Promise.all(
       layout.oaks.map(({ x, z }) =>
@@ -236,9 +240,13 @@ export async function placePilotProps(
     ),
     Promise.all([
       ...layout.barrels.map((at) => placeShatterProp(physics, root, woodDebris, at, BARREL_SPEC)),
-      ...layout.shatterProps.map(({ kind, x, z, rotY }) =>
-        placeShatterProp(physics, root, woodDebris, { x, z, rotY }, SHATTER_PROP_SPECS[kind]),
-      ),
+      ...layout.shatterProps.map(async ({ kind, x, z, rotY }) => {
+        const prop = await placeShatterProp(physics, root, woodDebris, { x, z, rotY }, SHATTER_PROP_SPECS[kind]);
+        if (kind === 'chair' || kind === 'stool') {
+          seats.push({ kind, root: prop.root, get alive() { return prop.alive; } });
+        }
+        return prop;
+      }),
     ]),
     Promise.all(
       layout.kegs.map((at) =>
@@ -261,6 +269,10 @@ export async function placePilotProps(
       }),
     ]),
   ]);
+
+  for (const piece of houseFurniture) {
+    if (piece.seat) seats.push({ kind: piece.seat, root: piece.root, get alive() { return piece.alive; } });
+  }
 
   const damageableOf = (id: string): Damageable | undefined => {
     for (const wall of walls) {
@@ -366,6 +378,7 @@ export async function placePilotProps(
       }
     },
     pushCombatTargets,
+    seats: () => seats,
     budget,
     reset() {
       // Caller clears debris first; then restore every prop.

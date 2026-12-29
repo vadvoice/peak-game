@@ -242,6 +242,15 @@ export type MainCharacter = Damageable & CombatHealth & {
   setCarryPose: (pose: CannonPose, progress: number, dir?: number) => void;
   /** Lab cannon: world point midway between both hands (valid until the next call), or null. */
   handsPoint: () => THREE.Vector3 | null;
+  /** Sit on a chair or stool at `pose` (after `canSit()`). The hold lives in the lab. */
+  sit: (pose: SeatPose) => void;
+  canSit: () => boolean;
+  seated: () => boolean;
+  /** Seated and not yet standing up: the replicated `sit` action. */
+  sitting: () => boolean;
+  dashActive: () => boolean;
+  /** Stand up from a seat (the seat broke or moved). */
+  standUp: () => void;
   /** True while floor-sitting or standing up from the opening camp. */
   campSitLocked: () => boolean;
   /** Begin Sit_Floor_StandUp and plant until the clip finishes. */
@@ -253,6 +262,9 @@ export type MainCharacter = Damageable & CombatHealth & {
   /** Same interpolated hero position as `syncMesh(alpha)`, for the camera target. Returns a new vector. */
   interpPosition: (alpha: number) => THREE.Vector3;
 };
+
+/** Hip point and facing of a seat, in world space. `y` is the mesh origin (capsule centre). */
+export type SeatPose = { x: number; y: number; z: number; yaw: number };
 
 /** Optional body swap via `?body=` (see `resolveBodyGlb.ts`). */
 export type MainCharacterOptions = {
@@ -475,6 +487,19 @@ export async function createMainCharacter(
   let iFrameFlickT = 0;
   let restActivity: RestActivity | null = null;
   let campStandUpLeft = 0;
+  /** Sitting: `down` plays the sit-down clip, `idle` loops, `up` plays the stand-up clip. */
+  let seat: { phase: 'down' | 'idle' | 'up'; left: number } | null = null;
+  let seatTarget: SeatPose | null = null;
+  /** 0 on the feet, 1 on the seat: the mesh eases onto the seat and back. */
+  let seatBlend = 0;
+  const _seatAt = new THREE.Vector3();
+  const startStandUp = (): void => {
+    if (!seat || seat.phase === 'up') return;
+    seat.phase = 'up';
+    seat.left = clips.sitChairStandUp.duration;
+    animator.setActivity(null);
+    animator.playFull('sitChairStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
+  };
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const moveDir = new THREE.Vector3();
@@ -687,6 +712,11 @@ export async function createMainCharacter(
       iFrames = CONFIG.combat.mainCharacterIFramesMs / 1000;
       hitstun = COMBAT_TUNING.heroHitstunSec;
       sinceHurt = 0;
+      if (seat) {
+        seat = null;
+        seatBlend = 0;
+        animator.setActivity(null);
+      }
       // A knockdown blow, or any blow landing while already down, slides the hero further.
       // Once landed the hero lies where they fell: no slide until they are back up.
       const slide = knockedDown
@@ -1013,6 +1043,34 @@ export async function createMainCharacter(
         horizontalSpeed = 0;
       } else if (dashPhase === 'burst') {
         horizontalSpeed = dashSeg / Math.max(dt, 1e-5);
+      }
+
+      seatBlend = seat
+        ? Math.min(1, seatBlend + dt / CONFIG.seat.blendSec)
+        : Math.max(0, seatBlend - dt / CONFIG.seat.blendSec);
+      if (seat) {
+        // Any move, action or E stands up; presses during the sit-down are drained and ignored.
+        const exit = input.consumeSeatExit();
+        if (seat.phase === 'down') {
+          seat.left -= dt;
+          if (seat.left <= 0) {
+            seat.phase = 'idle';
+            animator.setActivity('sitIdle');
+          }
+        } else if (seat.phase === 'idle') {
+          if (exit) startStandUp();
+        } else {
+          seat.left -= dt;
+          if (seat.left <= 0) seat = null;
+        }
+        if (seat) {
+          horizontalSpeed = 0;
+          locoLocalX = 0;
+          locoLocalZ = 0;
+          mesh.rotation.y = yaw;
+          command.reset();
+          return;
+        }
       }
 
       const stickNow = input.getMove();
@@ -1845,6 +1903,33 @@ export async function createMainCharacter(
     setSpeedScale(next) {
       speedScale = next;
     },
+    canSit: () =>
+      alive &&
+      !downed &&
+      !knockedDown &&
+      seat === null &&
+      hitstun <= 0 &&
+      restActivity === null &&
+      campStandUpLeft <= 0 &&
+      revengeState.phase === 'armed' &&
+      !dash.active() &&
+      !jump.active() &&
+      !command.active() &&
+      !combat.active() &&
+      controller.computedGrounded(),
+    seated: () => seat !== null,
+    sitting: () => seat !== null && seat.phase !== 'up',
+    dashActive: () => dash.active(),
+    standUp: startStandUp,
+    sit(pose) {
+      if (!mainCharacter.canSit()) return;
+      seat = { phase: 'down', left: clips.sitChairDown.duration };
+      seatTarget = pose;
+      yaw = pose.yaw;
+      prevYaw = yaw;
+      animator.setActivity(null);
+      animator.playFull('sitChairDown', { fadeIn: 0.06, fadeOut: 0.14 });
+    },
     campSitLocked: () => restActivity === 'sitFloorIdle' || campStandUpLeft > 0,
     beginCampStandUp() {
       if (!alive || downed) return;
@@ -1886,6 +1971,8 @@ export async function createMainCharacter(
       restActivity = null;
       campStandUpLeft = 0;
       animator.setActivity(null);
+      seat = null;
+      seatBlend = 0;
       iFrames = CONFIG.hp.respawnInvulnSec;
       hitstun = 0;
       sinceHurt = 999;
@@ -1923,6 +2010,9 @@ export async function createMainCharacter(
       const p = interpPosition(alpha);
       const lag = visualLag.value;
       mesh.position.set(p.x + lag.x, p.y + lag.y, p.z + lag.z);
+      if (seatBlend > 0 && seatTarget) {
+        mesh.position.lerp(_seatAt.set(seatTarget.x, seatTarget.y, seatTarget.z), seatBlend);
+      }
     },
   };
 

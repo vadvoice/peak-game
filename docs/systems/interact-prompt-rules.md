@@ -95,6 +95,17 @@ Styles: [`apps/game/src/styles/main.css`](../../apps/game/src/styles/main.css) (
 - **LAW:** Hold length is a config key (hire: `CONFIG.hub.hireHoldSec`; cannon: `CONFIG.cannon.loadSec` and `CONFIG.cannon.fireHoldSec`). Never a number in this doc.
 - **LAW:** A hold action must call `setProgress` every frame it runs and `complete()` exactly once when it fires.
 
+## 8. Sit (lab, hold E)
+
+- **LAW:** Hold E beside a free chair or stool (lab house furniture and shatter props) to sit. Reach is `CONFIG.seat.reachM`; the hold is `CONFIG.seat.holdSec`. Prompt height is `CONFIG.visualSupport.interactTooltip.seatM`.
+- **LAW:** Cannon and keg keep E when in reach. A seat offers its prompt only when neither has a hint and the hero can sit.
+- **LAW:** One sit per press: a completed hold must see E released before it fires again.
+- **LAW:** Seated, any move, action (jump, attack, dash, horn, orders) or an E press stands up. A hit, death or respawn clears the seat at once. A seat that breaks or slides away (blast) stands the hero up.
+- **LAW:** The body stays on its spot; only the mesh eases onto the seat (`CONFIG.seat.blendSec`). Sit and stand-up use `Sit_Chair_Down`, `Sit_Chair_Idle`, `Sit_Chair_StandUp`.
+- **Not yet:** benches, the strip hub, co-op replication, NPCs sitting.
+
+Logic: [`apps/game/src/lab/seatHold.ts`](../../apps/game/src/lab/seatHold.ts) (`check-sit`). Seats and poses: [`apps/game/src/lab/seats.ts`](../../apps/game/src/lab/seats.ts).
+
 ## Quick file map
 
 | Role | Path |

@@ -137,6 +137,7 @@ export function assertGameConfig(config: GameConfig): void {
     visualSupport,
     spawn,
     hub,
+    seat,
     fort,
     camp,
     groundPaint,
@@ -2420,14 +2421,13 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('hub.hireCommitDelayMs must be an integer in [200, 3000]');
   if (!(hub.hireHoldSec > 0 && hub.hireHoldSec <= 3)) fail('hub.hireHoldSec must be in (0, 3]');
-  const seat = CONFIG.seat;
+  }
   if (!(seat.holdSec > 0 && seat.holdSec <= 3)) fail('seat.holdSec must be in (0, 3]');
   if (!(seat.reachM > 0 && seat.reachM <= 4)) fail('seat.reachM must be in (0, 4]');
   if (!(seat.blendSec > 0 && seat.blendSec <= 2)) fail('seat.blendSec must be in (0, 2]');
-  for (const k of ['chair', 'stool'] as const) {
-    if (!inRange(seat[k].liftM, 0, 1.2)) fail(`seat.${k}.liftM must be in [0, 1.2]`);
-    if (!inRange(seat[k].forwardM, -0.5, 0.5)) fail(`seat.${k}.forwardM must be in [-0.5, 0.5]`);
-  }
+  for (const [name, s] of [['chair', seat.chair], ['stool', seat.stool]] as const) {
+    if (!inRange(s.liftM, 0, 1.2)) fail(`seat.${name}.liftM must be in [0, 1.2]`);
+    if (!inRange(s.forwardM, -0.5, 0.5)) fail(`seat.${name}.forwardM must be in [-0.5, 0.5]`);
   }
   if (!(hub.walkSpeed > 0.4 && hub.walkSpeed <= 3)) {
     fail('hub.walkSpeed must be in (0.4, 3]');

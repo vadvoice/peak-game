@@ -16,6 +16,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | --- | --- | --- |
 | Stages 1, 2b closed; 2 and 2c playable | Stage 2 acceptance pending playtest | [stages](docs/stages.md) |
 | Hetman locomotion, dash, jump, gestures | Shipped; tuning from host playtest | [game-design](docs/design/game-design.md), [feel](docs/design/feel.md) §1.7, §1.10–1.11 |
+| Lab sit on chairs and stools (hold E beside a seat; any move or action stands) | Built: `lab/seatHold.ts`, `lab/seats.ts`, `CONFIG.seat`; `check-sit` green; sit pose and height untuned, host playtest pending | [interact](docs/systems/interact-prompt-rules.md) §8 |
 | Hero stamina (sprint pool, EXHAUSTED, second wind) | Built: `player/stamina.ts`, `CONFIG.player.stamina*`; `check-stamina` green; host playtest pending | [phase log](docs/log/phase-log.md) |
 | Hero F / LMB strings (kick and sword) | One move machine on `COMBO_MOVES`; old 1H combo graph removed; host playtest pending | [main-hero matrix](docs/animation/main-hero-animation-matrix.md), [feel](docs/design/feel.md) §1.6 |
 | Combat Hopak kicks and sword strings, juice, combat text | Chunks 1–3 shipped; F rolls kick or sword string; both on the Hopak machine; playtest pending | [combat tuning](packages/game-config/src/CombatConfig.ts), [feel](docs/design/feel.md) §1.6 |
