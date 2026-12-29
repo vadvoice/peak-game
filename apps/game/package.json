@@ -24,6 +24,7 @@
     "check-pack-lab": "node scripts/check-pack-lab.mjs",
     "check-coop-two-client": "node scripts/check-coop-two-client.mjs",
     "check-remote-downed": "node scripts/check-remote-downed.mjs",
+    "check-remote-fx": "node scripts/check-remote-fx.mjs",
     "check-coop-hud": "node scripts/check-coop-hud.mjs",
     "check-projectile-hits": "node scripts/check-projectile-hits.mjs",
     "check-spirit-sound": "node scripts/check-spirit-sound.mjs",

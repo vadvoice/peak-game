@@ -3,10 +3,13 @@ import {
   COOP_BURST_MESSAGE,
   COOP_BREAK_MESSAGE,
   COOP_HIT_MESSAGE,
+  COOP_HIT_ACCEPTED_MESSAGE,
   COOP_PROTOCOL_VERSION,
+  HitAcceptedSchema,
   COOP_REVIVE_MESSAGE,
   COOP_ROOM,
   type BreakableHit,
+  type HitAccepted,
   type HitRequest,
   type CoopAlly,
   type CoopBreakable,
@@ -19,7 +22,7 @@ import { createClock } from './clock';
 
 export type Pose = Pick<
   CoopPlayer,
-  'x' | 'y' | 'z' | 'yaw' | 'speed' | 'airborne' | 'action' | 'actionTick' | 'revenge'
+  'x' | 'y' | 'z' | 'yaw' | 'speed' | 'airborne' | 'action' | 'actionTick' | 'revenge' | 'sprint' | 'jumpTick' | 'landTick'
 >;
 
 export type CoopSession = Awaited<ReturnType<typeof joinCoop>>;
@@ -98,6 +101,13 @@ export async function joinCoop(code: string, name: string, allies = 0) {
     hit(req: HitRequest): void {
       if (status !== 'online') return;
       room.send(COOP_HIT_MESSAGE, req);
+    },
+    /** Accepted blows from any hero (the server's view). The attacker's own client skips its echo. */
+    onHitAccepted(fn: (ev: HitAccepted) => void): void {
+      room.onMessage(COOP_HIT_ACCEPTED_MESSAGE, (raw: unknown) => {
+        const parsed = HitAcceptedSchema.safeParse(raw);
+        if (parsed.success) fn(parsed.data);
+      });
     },
     /** This hero holds revive (sent on change only). The server times the hold. */
     setReviving(holding: boolean): void {

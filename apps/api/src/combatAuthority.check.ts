@@ -6,6 +6,7 @@ import { applyHeroDamage, createCombatAuthority } from './combatAuthority';
 const hero = (x: number, z: number, yaw = 0): CoopPlayer => ({
   x, y: 1, z, yaw, speed: 0, airborne: false, slot: 0, ready: true, connected: true, name: 'h',
   action: 0, actionTick: 0, hp: CONFIG.hp.max, maxHp: CONFIG.hp.max, downed: false, revenge: 0,
+  sprint: false, jumpTick: 0, landTick: 0, hitTick: 0, knockTick: 0,
 });
 
 const MOVE = 'hopakKick' as const;
@@ -29,6 +30,21 @@ function setup() {
 const req = (over: Partial<Record<string, unknown>> = {}) => ({
   targetId: 'D', kind: MOVE, damage: hit.damage, attackTick: T0, eventId: 'A:1', swingId: 1, ...over,
 });
+
+// 0. The accepted-hit callback fires once per accepted blow, with the target at the rewound tick; a rejected blow fires nothing.
+{
+  const { players } = setup();
+  const seen: unknown[] = [];
+  const auth = createCombatAuthority({ state: { players } }, (ev) => seen.push(ev));
+  auth.record('A', { x: 0, y: 1, z: 0, yaw: 0 }, T0);
+  auth.registerTarget('D', { radiusM: 0.5, hp: 100 });
+  auth.record('D', { x: 0, y: 1, z: hit.reachM, yaw: 0 }, T0);
+  auth.hit('A', req({ eventId: 'A:cb1' }), T0);
+  auth.hit('A', req({ eventId: 'A:cb1' }), T0);
+  auth.hit('A', req({ eventId: 'A:cb2', attackTick: T0 - 1 }), T0);
+  assert.equal(seen.length, 1, 'one accepted blow, one broadcast');
+  assert.deepEqual(seen[0], { attacker: 'A', targetId: 'D', kind: MOVE, x: 0, y: 1, z: hit.reachM, killed: false });
+}
 
 // 1. Valid hit at a rewound pose is accepted.
 {
