@@ -32,6 +32,8 @@ function colliderHp(colliderId: string): number {
 export type BreakableService = {
   /** Applies a client's hit. Returns the rejection reason, or null when the hit landed. */
   hit: (sessionId: string, raw: unknown) => string | null;
+  /** Clears every break record and the swing book. Clients hear it through the room's reset message. */
+  reset: () => void;
 };
 
 /**
@@ -39,7 +41,11 @@ export type BreakableService = {
  * against the attacker's last pose in room state, then writes what the book changed.
  */
 export function createBreakableService(opts: {
-  records: { get(id: string): CoopBreakable | undefined; set(id: string, record: CoopBreakable): unknown };
+  records: {
+    get(id: string): CoopBreakable | undefined;
+    set(id: string, record: CoopBreakable): unknown;
+    clear(): unknown;
+  };
   makeRecord: () => CoopBreakable;
   poseOf: (sessionId: string) => CoopPlayer | undefined;
 }): BreakableService {
@@ -52,7 +58,9 @@ export function createBreakableService(opts: {
     postWallHp: CONFIG.cannon.postWallHp,
   });
   const byId = new Map(entries.map((e) => [e.id, e]));
-  const book = createBreakBook(entries, structures);
+  const book = createBreakBook(entries, structures, CONFIG.net.poseHistoryMs);
+  // attacker -> the swing it is in and the breakables that swing already broke a hit on (one blow per prop per swing).
+  const swings = new Map<string, { id: number; ids: Set<string> }>();
 
   return {
     hit(sessionId, raw) {
@@ -66,8 +74,19 @@ export function createBreakableService(opts: {
       if (Math.hypot(pose.x - entry.x, pose.z - entry.z) > CONFIG.net.breakReachM + entry.radiusM) {
         return 'out of range';
       }
+      // Hero blows only carry a swing; cannon and keg blows have none and skip this check.
+      let swing = msg.swing === undefined ? undefined : swings.get(sessionId);
+      if (msg.swing !== undefined && (!swing || swing.id !== msg.swing)) {
+        if (swing && msg.swing < swing.id) return 'stale swing';
+        swing = { id: msg.swing, ids: new Set() };
+      }
+      if (swing?.ids.has(msg.id)) return 'swing already hit target';
       const outcome = book.hit(msg, Date.now());
       if (!outcome.ok) return outcome.reason;
+      if (msg.swing !== undefined && swing) {
+        swing.ids.add(msg.id);
+        swings.set(sessionId, swing);
+      }
       for (const changed of outcome.changed) {
         const rec = opts.records.get(changed.id) ?? opts.makeRecord();
         rec.id = changed.id;
@@ -79,6 +98,11 @@ export function createBreakableService(opts: {
         opts.records.set(changed.id, rec);
       }
       return null;
+    },
+    reset() {
+      book.reset();
+      opts.records.clear();
+      swings.clear();
     },
   };
 }

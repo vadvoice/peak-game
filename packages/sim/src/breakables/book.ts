@@ -29,6 +29,8 @@ export type BreakBook = {
   hit: (hit: BreakHit, nowMs: number) => BreakOutcome;
   record: (id: string) => BreakRecord | undefined;
   records: () => IterableIterator<BreakRecord>;
+  /** Forgets every record and event id and restores the support graphs (a shared reset). */
+  reset: () => void;
 };
 
 /** Seed for one break: the same event id gives the same seed on every client and the server. */
@@ -39,16 +41,19 @@ function seedFor(id: string, eventId: string): number {
 /**
  * A structure piece's lethal hit releases every piece the load rule drops, with the
  * same fall direction and seed. Released pieces are `fallen` records with no hp.
+ * `eventRetainMs`: how long an event id is remembered; a repeat inside that window is refused.
  */
 export function createBreakBook(
   entries: readonly BreakableEntry[],
   structures: ReadonlyMap<string, CatalogGraph>,
+  eventRetainMs: number,
 ): BreakBook {
   const byId = new Map(entries.map((e) => [e.id, e]));
   const graphs = new Map<string, SupportGraph>();
   for (const [sid, data] of structures) graphs.set(sid, createSupportGraph(data));
   const records = new Map<string, BreakRecord>();
-  const events = new Set<string>();
+  // eventId -> the ms after which it is forgotten.
+  const events = new Map<string, number>();
 
   const setState = (rec: BreakRecord, state: BreakState, hitDir: number, eventId: string, nowMs: number): void => {
     rec.state = state;
@@ -61,11 +66,11 @@ export function createBreakBook(
     hit(hit, nowMs) {
       const entry = byId.get(hit.id);
       if (!entry) return { ok: false, reason: 'unknown breakable' };
-      // shortcut: every event id is kept for the room's life, fine for a lab session; prune when rooms run long.
+      for (const [k, expires] of events) if (expires < nowMs) events.delete(k);
       if (events.has(hit.eventId)) return { ok: false, reason: 'duplicate event' };
       const prev = records.get(hit.id);
       if (prev && prev.state !== 'intact') return { ok: false, reason: 'already broken' };
-      events.add(hit.eventId);
+      events.set(hit.eventId, nowMs + eventRetainMs);
 
       const rec: BreakRecord = prev ?? { id: hit.id, hp: entry.hp, state: 'intact', fallDir: 0, seed: 0, startTick: 0 };
       rec.hp = Math.max(0, rec.hp - hit.damage);
@@ -92,5 +97,10 @@ export function createBreakBook(
     },
     record: (id) => records.get(id),
     records: () => records.values(),
+    reset() {
+      records.clear();
+      events.clear();
+      for (const g of graphs.values()) g.reset();
+    },
   };
 }

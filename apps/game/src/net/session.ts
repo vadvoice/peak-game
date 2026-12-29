@@ -1,6 +1,9 @@
 import { Client, Predict } from '@colyseus/sdk';
 import {
+  BreakableResetDoneSchema,
   COOP_BURST_MESSAGE,
+  COOP_BREAKABLE_RESET_DONE_MESSAGE,
+  COOP_BREAKABLE_RESET_MESSAGE,
   COOP_BREAK_MESSAGE,
   COOP_HIT_MESSAGE,
   COOP_PROTOCOL_VERSION,
@@ -88,6 +91,18 @@ export async function joinCoop(code: string, name: string, allies = 0) {
     hitBreakable(hit: BreakableHit): void {
       if (status !== 'online') return;
       room.send(COOP_BREAK_MESSAGE, hit);
+    },
+    /** Asks the server to clear the shared breakables. Everyone, this client included, hears it back. */
+    resetBreakables(): void {
+      if (status !== 'online') return;
+      room.send(COOP_BREAKABLE_RESET_MESSAGE);
+    },
+    /** Server's reset notice: `serverMs` is when the book was cleared. */
+    onBreakablesReset(handler: (serverMs: number) => void): void {
+      room.onMessage(COOP_BREAKABLE_RESET_DONE_MESSAGE, (message: unknown) => {
+        const done = BreakableResetDoneSchema.safeParse(message);
+        if (done.success) handler(done.data.serverMs);
+      });
     },
     /** The slam's wind burst from this hero: the server shoves shovable targets in radius. */
     burst(): void {

@@ -275,6 +275,7 @@ function resolveAllySweep(
       impulse: kit.impulse * hornMelee,
       stagger: false,
       reaction: knockReaction(kit.impulse * hornMelee),
+      ally: true,
     });
     emitMeleeOutcome(
       events,

@@ -6,6 +6,8 @@ import {
   CoopActionIdSchema,
   CoopActionTickSchema,
   COOP_BREAK_MESSAGE,
+  COOP_BREAKABLE_RESET_DONE_MESSAGE,
+  COOP_BREAKABLE_RESET_MESSAGE,
   COOP_HIT_MESSAGE,
   COOP_REVIVE_MESSAGE,
   ReviveHoldSchema,
@@ -180,6 +182,10 @@ export class CoopRoom extends Room {
     this.onMessage(COOP_BREAK_MESSAGE, (client, message) => {
       const reason = this.breakables.hit(client.sessionId, message);
       if (reason) console.info(`[coop] break ${message.id} from ${client.sessionId} rejected: ${reason}`);
+    });
+    this.onMessage(COOP_BREAKABLE_RESET_MESSAGE, () => {
+      this.breakables.reset();
+      this.broadcast(COOP_BREAKABLE_RESET_DONE_MESSAGE, { serverMs: Date.now() });
     });
     this.combat = createCombatAuthority(this);
     this.onMessage(COOP_HIT_MESSAGE, (client, message) => {
