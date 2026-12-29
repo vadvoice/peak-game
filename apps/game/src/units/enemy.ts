@@ -19,6 +19,7 @@ import {
   createBrainState,
   distXZ,
   pickTarget,
+  stepChargeSet,
   type AttackTokens,
   type EnemyBrainState,
   type PartyTarget,
@@ -691,6 +692,7 @@ export async function createEnemy(
         releaseToken();
         tell = 0;
         brain.phase = 'stagger';
+        brain.chargeSetSec = 0;
         brain.timer = reaction?.hitstunSec ?? cfg.staggerMs / 1000;
         brain.focus = null;
         brain.strikeDone = false;
@@ -824,6 +826,8 @@ export async function createEnemy(
       }
 
       if (hostileMeleeActive(meleeHost)) {
+        // A string or windup ends any charge set (the windup red flash must not hide behind a stale set).
+        brain.chargeSetSec = 0;
         setBlocking(false);
         const tick = tickHostileMelee(meleeHost, dt, events);
         if (brain.phase === 'windup') {
@@ -909,6 +913,7 @@ export async function createEnemy(
       const leash = cfg.leashRadius + (brain.engagedSec > 0 ? cfg.pursuit.extraRadiusM : 0);
       if (homeDist > leash) {
         cancelHostileMelee(meleeHost);
+        brain.chargeSetSec = 0;
         tickEnemyLeashReturn(peaceDeps);
         chaseVx = 0;
         chaseVz = 0;
@@ -917,9 +922,35 @@ export async function createEnemy(
       }
 
       if (tickEnemyPeace(peaceDeps)) {
+        brain.chargeSetSec = 0;
         chaseVx = 0;
         chaseVz = 0;
         horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
+        return;
+      }
+
+      // Charge set: allies running at this hostile make it plant, face the nearest one and brace.
+      let chargers = 0;
+      let nearestCharger: PartyTarget | null = null;
+      let nearestD = Infinity;
+      for (const p of party) {
+        if (p.chargeTarget !== enemy || !p.alive) continue;
+        const q = p.position();
+        const d = Math.hypot(q.x - t.x, q.z - t.z);
+        if (d > CONFIG.enemy.duty.chargeReactM) continue;
+        chargers++;
+        if (d <= nearestD) {
+          nearestD = d;
+          nearestCharger = p;
+        }
+      }
+      if (stepChargeSet(brain, chargers, dt, CONFIG.enemy.duty.alertLingerSec)) {
+        brakeChase(dt);
+        if (nearestCharger) {
+          const q = nearestCharger.position();
+          faceToward(q.x, q.z, dt);
+        }
+        setBlocking(profile.canBlock);
         return;
       }
 

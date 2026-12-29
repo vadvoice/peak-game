@@ -5,12 +5,12 @@ import type { Enemy } from '../units/enemy';
 export type ThreatKind = 'warning' | 'danger';
 
 /**
- * Indicator for one hostile. Alarm (alert) → yellow `!`; windup → red flash.
+ * Indicator for one hostile. Alarm (alert) or charge set → yellow `!`; windup → red flash.
  * Strike, recover and stagger are the fight itself, so they show nothing.
  */
 export function threatKindOf(e: Pick<Enemy, 'alive' | 'brain'>): ThreatKind | null {
   if (!e.alive) return null;
-  if (e.brain.phase === 'alert') return 'warning';
+  if (e.brain.phase === 'alert' || e.brain.chargeSetSec > 0) return 'warning';
   if (e.brain.phase === 'windup') return 'danger';
   return null;
 }

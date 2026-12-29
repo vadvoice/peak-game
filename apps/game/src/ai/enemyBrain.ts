@@ -25,6 +25,8 @@ export type PartyTarget = Damageable & {
   knockedDown?: boolean;
   /** Hero is open (down or in a move's recovery): the pack strikes from further out. */
   openToStrike?: boolean;
+  /** Ally's locked Charge foe (identity with the Enemy); unknown here to keep sim types free of game types. */
+  chargeTarget?: unknown;
 };
 
 export type EnemyBrainState = {
@@ -42,6 +44,10 @@ export type EnemyBrainState = {
   lure: { x: number; z: number; timer: number } | null;
   /** Seconds of pursuit left after the hero last touched the ring or hit this hostile (see CONFIG.enemy.pursuit). */
   engagedSec: number;
+  /** Seconds left in the charge set (hostile braces while chargers close in); 0 when not set. */
+  chargeSetSec: number;
+  /** False after a charge set until no charger is in range; one set per charge. */
+  chargeArmed: boolean;
 };
 
 export function createBrainState(homeX: number, homeZ: number): EnemyBrainState {
@@ -54,7 +60,30 @@ export function createBrainState(homeX: number, homeZ: number): EnemyBrainState 
     strikeDone: false,
     lure: null,
     engagedSec: 0,
+    chargeSetSec: 0,
+    chargeArmed: true,
   };
+}
+
+/**
+ * Charge set: a chasing hostile with chargers in reach plants for lingerSec / chargers. Returns true while set.
+ * Timer only runs down (hits never restart it); re-arms once no charger is in reach.
+ */
+export function stepChargeSet(
+  brain: EnemyBrainState,
+  chargers: number,
+  dt: number,
+  lingerSec: number,
+): boolean {
+  if (chargers <= 0) brain.chargeArmed = true;
+  if (brain.chargeSetSec > 0) {
+    brain.chargeSetSec = Math.max(0, brain.chargeSetSec - dt);
+    return brain.chargeSetSec > 0;
+  }
+  if (chargers <= 0 || !brain.chargeArmed) return false;
+  brain.chargeArmed = false;
+  brain.chargeSetSec = lingerSec / chargers;
+  return brain.chargeSetSec > 0;
 }
 
 /** Browser tokens: the sim table with the party type and live CONFIG caps. */
