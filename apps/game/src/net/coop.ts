@@ -175,6 +175,11 @@ export async function startCoop(args: {
       const t = hero.body.translation();
       hero.respawn({ x: t.x, y: t.y, z: t.z });
     }
+    // A partial blow: the server owns the number, but the solo hurt reaction (vignette, hitstun, flinch) plays here.
+    if (!self.downed && !hero.downed && self.hp > 0 && hero.hp > self.hp) {
+      // The blow's direction is not on the wire, so the recoil has no bearing; the reaction still reads.
+      hero.takeHit({ damage: hero.hp - self.hp, dirX: 0, dirZ: 0, impulse: 0, stagger: true });
+    }
     if (hero.hp !== self.hp) hero.hp = self.hp;
   };
 
