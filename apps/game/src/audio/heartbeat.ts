@@ -8,14 +8,14 @@ import { HEARTBEAT } from '@peak/game-config';
 import { preloadExtraSfx } from './sfx';
 import { createLoopLayer } from './loopLayer';
 
-const CLIP = 'hero_heartbeat_01';
+const CLIP = 'sfx_hero_heartbeat_01';
 const layer = createLoopLayer('ambience', HEARTBEAT.fadeSec);
 let loadStarted = false;
 
 export function setHeartbeat(on: boolean): void {
   if (!loadStarted) {
     loadStarted = true;
-    preloadExtraSfx([[CLIP, '/audio/sfx/hero_heartbeat_01.mp3']]);
+    preloadExtraSfx([[CLIP, '/audio/sfx/sfx_hero_heartbeat_01.mp3']]);
   }
   layer.set(on ? CLIP : null, HEARTBEAT.gain);
 }

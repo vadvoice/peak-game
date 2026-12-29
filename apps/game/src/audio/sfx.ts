@@ -60,9 +60,9 @@ export function preloadSfx(): void {
     ['sfx_spirit_finale_01', '/audio/sfx/sfx_spirit_finale_01.mp3'],
     ['sfx_spirit_gasp_01', '/audio/sfx/sfx_spirit_gasp_01.mp3'],
     ['ui_wheel_appear_01', '/audio/sfx/ui_wheel_appear_01.mp3'],
-    ['spell_success_slowmo_01', '/audio/sfx/spell_success_slowmo_01.mp3'],
+    ['sfx_spell_success_slowmo_01', '/audio/sfx/sfx_spell_success_slowmo_01.mp3'],
     ['ui_reveal_sub_01', '/audio/sfx/ui_reveal_sub_01.mp3'],
-    ['beacon_enchant_01', '/audio/sfx/beacon_enchant_01.mp3'],
+    ['sfx_beacon_enchant_01', '/audio/sfx/sfx_beacon_enchant_01.mp3'],
     ['sfx_hero_death_01', '/audio/sfx/sfx_hero_death_01.mp3'],
     ['victory', '/audio/sfx/victory.mp3'],
     ['sfx_foot_hero_b_01', '/audio/sfx/sfx_foot_hero_b_01.mp3'],
@@ -191,7 +191,7 @@ export function playStaffRaise(): void {
 
 /** Beacon lit: fire enchantment whoosh with a crackling tail. */
 export function playBeaconLit(): void {
-  playFromPool(['beacon_enchant_01'], { gain: 0.5, bus: 'ui' }, 'beacon-lit');
+  playFromPool(['sfx_beacon_enchant_01'], { gain: 0.5, bus: 'ui' }, 'beacon-lit');
 }
 
 /** Mage cast. */

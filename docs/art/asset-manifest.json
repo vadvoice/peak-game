@@ -1990,7 +1990,7 @@
   },
   {
     "id": "shipped-sfx-hero_heartbeat_01",
-    "path": "apps/game/public/audio/sfx/hero_heartbeat_01.mp3",
+    "path": "apps/game/public/audio/sfx/sfx_hero_heartbeat_01.mp3",
     "role": "sfx",
     "source": {
       "kind": "ai_generated_cleaned",
@@ -2018,7 +2018,7 @@
   },
   {
     "id": "shipped-sfx-spell_success_slowmo_01",
-    "path": "apps/game/public/audio/sfx/spell_success_slowmo_01.mp3",
+    "path": "apps/game/public/audio/sfx/sfx_spell_success_slowmo_01.mp3",
     "role": "sfx",
     "source": {
       "kind": "ai_generated_cleaned",
@@ -2032,7 +2032,7 @@
   },
   {
     "id": "shipped-sfx-beacon_enchant_01",
-    "path": "apps/game/public/audio/sfx/beacon_enchant_01.mp3",
+    "path": "apps/game/public/audio/sfx/sfx_beacon_enchant_01.mp3",
     "role": "sfx",
     "source": {
       "kind": "ai_generated_cleaned",
