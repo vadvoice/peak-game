@@ -7,7 +7,7 @@ import { SIGNAL_CALL } from '@peak/game-config';
 import { createLoopLayer } from '../audio/loopLayer';
 import { loadBuffer } from '../audio/buffers';
 
-const CLIP = 'signal_whale_loop_01';
+const CLIP = 'sfx_signal_whale_loop_01';
 const layer = createLoopLayer('ambience', SIGNAL_CALL.fadeSec);
 let loadStarted = false;
 
@@ -15,7 +15,7 @@ let loadStarted = false;
 export function updateSignalCall(distance: number | null): void {
   if (!loadStarted) {
     loadStarted = true;
-    void loadBuffer(CLIP, '/audio/sfx/signal_whale_loop_01.mp3');
+    void loadBuffer(CLIP, '/audio/sfx/sfx_signal_whale_loop_01.mp3');
   }
   if (distance === null || distance >= SIGNAL_CALL.hearM) {
     layer.set(null, 0);

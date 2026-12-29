@@ -12,8 +12,8 @@ import { playOnBus } from '../audio/voices';
 const FOOT = ['sfx_foot_carpet_01', 'sfx_foot_carpet_02', 'sfx_foot_carpet_03'];
 const CLASH = HIT_SURFACES.bladeArmor.clips;
 const CONFIRM = ['ui_confirm_01'];
-const SIGNAL = ['signal_blade_01'];
-const LAUNCH = ['signal_laser_01'];
+const SIGNAL = ['sfx_signal_blade_01'];
+const LAUNCH = ['sfx_signal_laser_01'];
 
 const pathOf = (name: string): string =>
   (SOUND_FILES as Record<string, string>)[name] ?? `/audio/sfx/${name}.mp3`;
