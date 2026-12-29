@@ -51,6 +51,7 @@ export function hostileProfileFor(archetype: string): HostileProfile {
     impulseDampPerSec: COMBAT_TUNING.impulseDampPerSec,
     flankBearingRad: (row.flankBearingDeg * Math.PI) / 180,
     awarenessM,
+    alertLingerSec: base.duty.alertLingerSec,
     pursuitM: awarenessM + base.pursuit.extraRadiusM,
     pursuitExtraM: base.pursuit.extraRadiusM,
     lostSec: base.pursuit.lostSec,

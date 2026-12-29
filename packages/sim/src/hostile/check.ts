@@ -232,6 +232,7 @@ const profile: HostileProfile = {
   staggerSec: 0.4,
   flankBearingRad: Math.PI / 2,
   awarenessM: 20,
+  alertLingerSec: 0.55,
   pursuitM: 28,
   pursuitExtraM: 8,
   lostSec: 3,
@@ -296,11 +297,38 @@ const mainHero = (x: number, z: number): SimHero => ({
   ok(hits.slice(0, 4).map((x) => x.damage).join(',') === '10,7,10,7', `beat damage order ${hits.slice(0, 4).map((x) => x.damage)}`);
 }
 
-// 8d. Routes: an idle hostile hit by a hero wakes; a counter reels; a shield chips a frontal blow.
+// 8d. Routes: an idle hostile hit by a hero alerts, then chases; a counter reels; a shield chips a frontal blow.
 {
+  // Alert is the browser's pause (duty.alertLingerSec): the hostile stands still on its attacker, then chases.
+  const h1 = mainHero(1, 0);
   const idle = body('r1', 1, 0, 0);
-  const hit = hostileTakeHit(world([idle]), idle, { damage: 5, stagger: false, attacker: mainHero(1, 0) }, 0);
-  ok(hit.route === 'peace' && idle.route === 'peace' && idle.phase === 'chase', 'idle hit reads as a sighting and wakes');
+  const hit = hostileTakeHit(world([idle]), idle, { damage: 5, stagger: false, attacker: h1 }, 0);
+  ok(hit.route === 'peace' && idle.route === 'peace' && idle.phase === 'alert', 'idle hit reads as a sighting and alerts');
+
+  // A second hit mid-alert keeps the timer: the chase still starts one linger after the first hit.
+  const linger = profile.alertLingerSec;
+  const aw = body('r1b', 1, 0, 0);
+  const aworld = world([aw]);
+  let now = 0;
+  const tick = (): void => {
+    now += DT;
+    stepHostileWorld(aworld, [h1], DT, now * 1000, []);
+  };
+  hostileTakeHit(aworld, aw, { damage: 5, stagger: false, attacker: h1 }, 0);
+  for (let i = 0; i < 4; i++) tick();
+  const x0 = aw.x;
+  const left = aw.alertLeft;
+  ok(aw.x === x0 && aw.phase === 'alert', 'alert stands still');
+  hostileTakeHit(aworld, aw, { damage: 5, stagger: false, attacker: h1 }, now * 1000);
+  ok(aw.phase === 'alert' && aw.alertLeft === left, 'hit mid-alert does not restart the timer');
+  for (let i = 0; i < 100 && aw.phase === 'alert'; i++) tick();
+  ok(aw.phase === 'chase', 'alert ends in chase');
+  ok(now >= linger - DT - 1e-9 && now <= linger + DT + 1e-9, `chase starts one linger after the first hit (${now.toFixed(3)} s)`);
+
+  // A hero blow from idle still reels; the reel ends in alert, not chase.
+  const sg = body('r1c', 1, 0, 0);
+  hostileTakeHit(world([sg]), sg, { damage: 5, stagger: true, attacker: h1 }, 0);
+  ok(sg.phase === 'alert' && sg.staggerLeft > 0, 'a hero blow from idle reels into alert');
 
   const chase = body('r2', 1, 0, 0);
   chase.phase = 'chase';
@@ -310,7 +338,8 @@ const mainHero = (x: number, z: number): SimHero => ({
 
   const strike = body('r3', 1, 0, 0);
   const sw = world([strike]);
-  for (let i = 0; i < 10 && !strike.clock.active(); i++) stepHostileWorld(sw, [mainHero(1, 0)], DT, i * DT * 1000, []);
+  // Idle sighting alerts for alertLingerSec before the first swing, so allow more than the old instant chase needed.
+  for (let i = 0; i < 40 && !strike.clock.active(); i++) stepHostileWorld(sw, [mainHero(1, 0)], DT, i * DT * 1000, []);
   ok(strike.clock.active(), 'hostile is in a swing before the counter');
   const counter = hostileTakeHit(sw, strike, { damage: 5, stagger: true, attacker: mainHero(1, 0) }, 1000);
   ok(counter.route === 'stagger' && !strike.clock.active(), 'a hit in windup counters and cancels the swing');

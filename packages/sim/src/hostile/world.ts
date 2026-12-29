@@ -31,7 +31,7 @@ export type SimHero = TokenTarget & {
   position(): Vec3;
 };
 
-export type HostilePhase = 'idle' | 'chase' | 'windup' | 'active' | 'recover' | 'dead';
+export type HostilePhase = 'idle' | 'alert' | 'chase' | 'windup' | 'active' | 'recover' | 'dead';
 
 /** One beat of a string (`meleeSteps` in CONFIG.enemy.archetypes): its own windows and damage. */
 export type HostileBeat = { windows: StrikeWindows; damage: number; /** Heavy beat: a landed hit knocks the hero down. */ knockdown?: boolean };
@@ -80,6 +80,8 @@ export type HostileProfile = {
   flankBearingRad: number;
   /** Contact distance that wakes an idle hostile. */
   awarenessM: number;
+  /** Seconds an idle hostile stands alert (sighted or hit) before it chases. CONFIG.enemy.duty.alertLingerSec. */
+  alertLingerSec: number;
   /** Contact distance that keeps a chase retargeting. */
   pursuitM: number;
   pursuitExtraM: number;
@@ -114,6 +116,8 @@ export type HostileBody = {
   phaseStartMs: number;
   focus: SimHero | null;
   retargetLeft: number;
+  /** Seconds left standing alert before the chase starts. */
+  alertLeft: number;
   restLeft: number;
   engagedSec: number;
   /** Index into `profile.beats` of the swing in progress. */
@@ -218,6 +222,7 @@ export function makeHostileBody(o: {
     phaseStartMs: o.nowMs,
     focus: null,
     retargetLeft: 0,
+    alertLeft: 0,
     restLeft: 0,
     engagedSec: 0,
     beat: 0,
@@ -375,14 +380,35 @@ function wake(h: HostileBody, focus: SimHero, nowMs: number): void {
   setPhase(h, 'chase', nowMs);
 }
 
+/** Sighted or hit from idle: stand alert on `focus` for the linger. Only idle starts it; later hits never restart it. */
+function alertOn(h: HostileBody, focus: SimHero, nowMs: number): void {
+  h.focus = focus;
+  h.alertLeft = h.profile.alertLingerSec;
+  setPhase(h, 'alert', nowMs);
+}
+
 function stepIdle(w: HostileWorld, h: HostileBody, heroes: readonly SimHero[], nowMs: number, dt: number): void {
   const p = h.profile;
   const aware = pickNearestTarget(h.x, h.z, heroes, p.awarenessM, p.mainBias);
   if (aware) {
-    wake(h, aware, nowMs);
+    alertOn(h, aware, nowMs);
     return;
   }
   stepDuty(w, h, dt);
+}
+
+/** Stands still on its focus until the linger ends, then chases. */
+function stepAlert(h: HostileBody, nowMs: number, dt: number): void {
+  h.alertLeft -= dt;
+  if (h.alertLeft > 0) {
+    if (h.focus?.alive) faceToward(h, h.focus.x, h.focus.z);
+    return;
+  }
+  if (!h.focus) {
+    setPhase(h, 'idle', nowMs);
+    return;
+  }
+  wake(h, h.focus, nowMs);
 }
 
 function stepChase(w: HostileWorld, h: HostileBody, heroes: readonly SimHero[], nowMs: number, dt: number): void {
@@ -484,16 +510,22 @@ export function hostileTakeHit(w: HostileWorld, h: HostileBody, blow: HostileBlo
   if (blow.knockback && blow.knockback > 0 && blow.dirX !== undefined && blow.dirZ !== undefined) {
     knockSlide(h, blow.dirX, blow.dirZ, blow.knockback);
   }
-  if (h.phase === 'idle' && blow.attacker?.alive) wake(h, blow.attacker, nowMs);
+  // An idle hostile hit by a hero is sighted: alert on the attacker, then chase (a hit mid-alert keeps the timer).
+  const sighting = h.phase === 'idle' && blow.attacker?.alive ? blow.attacker : null;
+  if (sighting && decision.route !== 'stagger') alertOn(h, sighting, nowMs);
   if (decision.route === 'stagger') {
     // A reel cancels the swing in progress and releases the token; the hostile re-picks after the reel.
     if (striking) h.clock.reset();
     w.tokens.release(h.index);
     h.beat = 0;
     h.staggerLeft = blow.hitstunSec ?? p.staggerSec;
-    h.focus = null;
-    h.retargetLeft = 0;
-    setPhase(h, 'chase', nowMs);
+    if (sighting) alertOn(h, sighting, nowMs);
+    // From idle or alert the reel ends in alert (the timer resumes after it); otherwise it re-picks as a chase.
+    else if (h.phase !== 'idle' && h.phase !== 'alert') {
+      h.focus = null;
+      h.retargetLeft = 0;
+      setPhase(h, 'chase', nowMs);
+    }
   }
   return decision;
 }
@@ -531,6 +563,7 @@ export function stepHostileWorld(
       continue;
     }
     if (h.phase === 'idle') stepIdle(w, h, heroes, nowMs, dt);
+    else if (h.phase === 'alert') stepAlert(h, nowMs, dt);
     else stepChase(w, h, heroes, nowMs, dt);
   }
 }
