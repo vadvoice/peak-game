@@ -441,7 +441,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
       resetLab();
       return;
     }
-    if (ev.code === 'Enter' && mainCharacter.downed) {
+    // Co-op: no local respawn. The shared reset (server, when every hero is down) is the only way out.
+    if (ev.code === 'Enter' && mainCharacter.downed && !coop) {
       resetLab();
     }
     if (ev.code === 'KeyB' && !ev.repeat && !sharedBreaks) {

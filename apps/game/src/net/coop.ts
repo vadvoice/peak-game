@@ -160,6 +160,9 @@ export async function startCoop(args: {
   let actionTick = 0;
   let lastProgress = 0;
   let lastReviving = false;
+  // Server ms when the local revive hold began. The server keeps hold progress private, so the bar is local.
+  let reviveSince = 0;
+  const reviveBar = new Map<string, number>();
   // Airborne edges give the take-off and touchdown ticks (a walk off a ledge reads as a take-off).
   let lastAirborne = false;
   let jumpTick = 0;
@@ -174,6 +177,11 @@ export async function startCoop(args: {
       // Revived where the hero lies; respawn also gives brief invulnerability.
       const t = hero.body.translation();
       hero.respawn({ x: t.x, y: t.y, z: t.z });
+    }
+    // A partial blow: the server owns the number, but the solo hurt reaction (vignette, hitstun, flinch) plays here.
+    if (!self.downed && !hero.downed && self.hp > 0 && hero.hp > self.hp) {
+      // The blow's direction is not on the wire, so the recoil has no bearing; the reaction still reads.
+      hero.takeHit({ damage: hero.hp - self.hp, dirX: 0, dirZ: 0, impulse: 0, stagger: true });
     }
     if (hero.hp !== self.hp) hero.hp = self.hp;
   };
@@ -195,6 +203,7 @@ export async function startCoop(args: {
       if (self?.ready) syncSelf(self, hero);
       if (reviving !== lastReviving) {
         lastReviving = reviving;
+        if (reviving) reviveSince = session.clock.serverNow();
         session.setReviving(reviving);
       }
       const name: CoopActionName =
@@ -258,7 +267,23 @@ export async function startCoop(args: {
       hostiles.update(dt, session);
       allies.update(dt, session.allies());
       spirits.update(dt, session);
-      teammates.update(session.players().entries(), session.sessionId, new Map());
+      // Local fill only (the server does not replicate hold progress): the nearest downed teammate in reach.
+      reviveBar.clear();
+      const me = session.players().get(session.sessionId);
+      if (lastReviving && me) {
+        let best: string | undefined;
+        let bestD = CONFIG.net.reviveReachM;
+        for (const [id, p] of session.players()) {
+          if (id === session.sessionId || !p.downed || !p.ready) continue;
+          const d = Math.hypot(p.x - me.x, p.z - me.z);
+          if (d <= bestD) {
+            best = id;
+            bestD = d;
+          }
+        }
+        if (best) reviveBar.set(best, Math.min(1, (session.clock.serverNow() - reviveSince) / (CONFIG.net.reviveHoldSec * 1000)));
+      }
+      teammates.update(session.players().entries(), session.sessionId, reviveBar);
       breakables.update();
       // The status line is for humans; 4 Hz is plenty and keeps string work out of the frame.
       sinceStatus += dt;
