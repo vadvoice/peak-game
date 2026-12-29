@@ -192,10 +192,7 @@ export class CoopRoom extends Room {
       const reason = this.breakables.hit(client.sessionId, message);
       if (reason) console.info(`[coop] break ${message.id} from ${client.sessionId} rejected: ${reason}`);
     });
-    this.onMessage(COOP_BREAKABLE_RESET_MESSAGE, () => {
-      this.breakables.reset();
-      this.broadcast(COOP_BREAKABLE_RESET_DONE_MESSAGE, { serverMs: Date.now() });
-    });
+    this.onMessage(COOP_BREAKABLE_RESET_MESSAGE, () => this.sharedReset(Date.now()));
     this.combat = createCombatAuthority(this, (ev) => this.broadcast(COOP_HIT_ACCEPTED_MESSAGE, ev));
     this.onMessage(COOP_HIT_MESSAGE, (client, message) => {
       this.combat.hit(client.sessionId, message, Date.now());
@@ -249,6 +246,13 @@ export class CoopRoom extends Room {
     player.hitTick = 0;
     player.knockTick = 0;
     this.state.players.set(client.sessionId, player);
+  }
+
+  /** Clears the shared breakables and hostiles, then tells clients to restore their props. */
+  private sharedReset(nowMs: number): void {
+    this.breakables.reset();
+    this.hostiles.reset();
+    this.broadcast(COOP_BREAKABLE_RESET_DONE_MESSAGE, { serverMs: nowMs });
   }
 
   private step(dt: number): void {
