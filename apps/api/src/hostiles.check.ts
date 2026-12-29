@@ -10,8 +10,8 @@ import type { NavBox } from '@peak/sim';
 import { LAB_SCENES } from '../../game/src/lab/config';
 
 const DT = 0.05;
-type Hero = { x: number; z: number; yaw: number; ready: boolean; connected: boolean; downed: boolean };
-const hero = (x: number, z: number): Hero => ({ x, z, yaw: 0, ready: true, connected: true, downed: false });
+type Hero = { x: number; z: number; yaw: number; ready: boolean; connected: boolean; downed: boolean; action: number; actionTick: number };
+const hero = (x: number, z: number): Hero => ({ x, z, yaw: 0, ready: true, connected: true, downed: false, action: 0, actionTick: 0 });
 
 /** A service over plain maps, with the given spawns and heroes; no Colyseus. */
 function harness(spawns: readonly HostileSpawnLike[], heroes: Map<string, Hero>) {
