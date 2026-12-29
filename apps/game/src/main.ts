@@ -289,6 +289,15 @@ async function boot(): Promise<void> {
       createGateBanner(physics, scene),
     ]);
   hubFoes.push(...hostiles);
+  // Test seam (headless check-hub-militia): live guard and villager state at the hub.
+  (window as unknown as { __hubProbe: () => unknown }).__hubProbe = () => ({
+    militia: militiaPeople.militia.map((m) => {
+      const p = m.position();
+      return { alive: m.alive, x: p.x, z: p.z };
+    }),
+    villagers: villagePeople.villagers.length,
+    posts: BRAIN_NPC.militia.posts,
+  });
   mainCharacter.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });

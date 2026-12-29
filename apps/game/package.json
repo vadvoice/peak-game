@@ -51,7 +51,8 @@
     "check-support-graph": "node scripts/check-support-graph.mjs",
     "check-house-layout": "node scripts/check-house-layout.mjs",
     "preview": "vite preview",
-    "check-shuffle-bag": "node scripts/check-shuffle-bag.mjs"
+    "check-shuffle-bag": "node scripts/check-shuffle-bag.mjs",
+    "check-hub-militia": "node scripts/check-hub-militia.mjs"
   },
   "dependencies": {
     "@colyseus/sdk": "0.18.10",
