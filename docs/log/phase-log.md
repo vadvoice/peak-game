@@ -4,6 +4,10 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## Snapshot notes (moved from the old GDD header and AGENTS.md)
 
+## 2026-12-29 — Battle music prompt
+
+- **Battle music prompt (2026-12-29):** `mus.skirmish` in [audio-world-strategy](../art/audio-world-strategy.md) §3.5 carries the taiko prompt for battle screens. The bed is generated (Stable Audio 3 via the local audio.cpp server, 90 s take cut to an 87 s seamless loop) and replaces the Freesound skirmish bed in `music.ts`. Music crossfade (battle start and end) is now 2.5 s. Open: taiko and "epic" sit outside the autumn-steppe vibe gate; not auditioned by ear in the build, host listen decides whether to keep it.
+
 ## 2026-12-28 — Awareness rings and threat tips
 
 - **Skill wheel returns, with a ritual dance (2026-12-28):** Replaces the arrow codes below. Hold Tab, flick to a slice, release; the skill's constellation rises above the hero and the player dances its steps (WASD or arrows). Each right step lights more of it and fades that tooltip; a wrong step ends the dance and control returns to the hero (cast again with Tab); the last one fires. The mouse trace and its timer are gone. Rules: [skill-wheel](../systems/skill-wheel.md). Checks: type check, `check-skill-wheel`, and the headless play pass (each skill fires, miss ends the dance and the hero walks again, hub release leaves). Host playtest pending: sequences are placeholders, constellation size and brightness, sounds.

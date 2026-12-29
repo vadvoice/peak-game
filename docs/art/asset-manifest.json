@@ -2563,18 +2563,18 @@
     "notes": "Acoustic Guitar and Keys - Plains Soundtrack (~60s HQ preview). Warm open-plains folk instrumental; no vocals. Passes hub calm / autumn village vibe gate vs toy-guitar field recordings."
   },
   {
-    "id": "shipped-mus-skirmish_a",
-    "path": "apps/game/public/audio/music/mus_skirmish_a.mp3",
+    "id": "shipped-mus-skirmish_taiko_a",
+    "path": "apps/game/public/audio/music/mus_skirmish_taiko_a.mp3",
     "role": "music",
     "source": {
-      "kind": "third_party",
-      "name": "Freesound #534623 — Forever No More Loop 84 bpm",
-      "url": "https://freesound.org/s/534623/",
-      "author": "BaDoink"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: taiko drums building from sparse hits into a fast driving pattern, huge room, epic and wide",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Folk percussion skirmish bed."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Battle skirmish bed, generated 2026-12-29 from scratch (second take, same prompt): 90 s take, cut to an 87 s circular loop (3 s tail-to-head crossfade), +5 dB with a -1 dB limiter, 160k mp3. Replaces the Freesound skirmish bed. Not auditioned by ear in the build; host listen pending."
   },
   {
     "id": "shipped-ui-icon-follow",
