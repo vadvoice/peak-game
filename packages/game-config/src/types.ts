@@ -902,6 +902,8 @@ export type HostileDutyConfig = {
   patrolSpeed: number;
   /** Face threat before chase after alert. */
   alertLingerSec: number;
+  /** Charger distance (m) that sets a chased hostile for a Charge, shortened by the charger count. */
+  chargeReactM: number;
   posts: readonly HostileDutyPoi[];
   /** Clockwise perimeter patrol ids; used when a spawn sets `followPatrolRoute`. */
   patrolRoute: readonly string[];

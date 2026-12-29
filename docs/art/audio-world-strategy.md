@@ -105,7 +105,7 @@ Duckable under barks / horn. Prefer no vocals.
 | --- | --- | --- | ---: | --- |
 | `mus.hub` | Hire hub calm | 60–120 s loop | 1 | `warm autumn folk instrumental calm village loop no vocals soft strings woodwinds` |
 | `mus.explore` | Travel / open field | 60–120 s loop | 1 | `gentle travel instrumental open steppe warm autumn loop no vocals` |
-| `mus.skirmish` | Combat intensity | 60–90 s loop | 1 | `tense skirmish instrumental driving but not hollywood brass spam loop no vocals` |
+| `mus.skirmish` | Combat intensity (battle screens) | 60–90 s loop | 1 | `taiko drums building from sparse hits into a fast driving pattern, huge room, epic and wide` |
 | `mus.victory` | Gate clear / win | 5–15 s stinger | 1 | `short victory horn folk stinger warm not chiptune` |
 
 ---

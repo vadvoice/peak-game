@@ -7,7 +7,7 @@ const duty0 = () => createDutyState({ pois: [], route: [], followRoute: false, s
 import { createHostileService, hostileProfileFor, labNavBoxes, type HostileSpawnLike } from './hostiles';
 import type { NavBox } from '@peak/sim';
 // The pad's own layout: posts, patrol route and spawns come from here, as the browser reads them.
-import { LAB_SCENES } from '../../game/src/lab/config';
+import { LAB_SCENES } from '@peak/scenarios';
 
 const DT = 0.05;
 type Hero = { x: number; z: number; yaw: number; ready: boolean; connected: boolean; downed: boolean; action: number; actionTick: number };
@@ -137,7 +137,7 @@ assert.equal(profile.beats.length, CONFIG.enemy.archetypes.shieldGuard.meleeStep
 
 // 5. The lab nav is data: blocks exist and the ground is y = 0 (the body centre sits above it).
 {
-  const boxes = labNavBoxes();
+  const boxes = labNavBoxes(LAB_SCENES.destruction, true);
   assert.ok(boxes.length > 10, `nav boxes ${boxes.length}`);
   for (const b of boxes) assert.ok(b.minX < b.maxX && b.minZ < b.maxZ, 'box has extent');
 }
@@ -197,7 +197,7 @@ assert.equal(profile.beats.length, CONFIG.enemy.archetypes.shieldGuard.meleeStep
   assert.equal(json.groups.town.length, 6, 'town boxes: well, market (2 pieces), two benches, farm crate');
   assert.equal(json.groups.walls.length, 14, 'wall piece boxes');
   assert.equal(json.groups.cannon.length, 13, 'cannon body (6), ball pile, gun post (6)');
-  const nav = labNavBoxes();
+  const nav = labNavBoxes(LAB_SCENES.destruction, true);
   const inside = (b: NavBox, x: number, z: number) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ;
   /** Walks one hostile from `from` at a hero at `to`; returns its positions and the boxes it touched. */
   const walk = (from: { x: number; z: number }, to: { x: number; z: number }) => {
@@ -239,7 +239,7 @@ assert.equal(profile.beats.length, CONFIG.enemy.archetypes.shieldGuard.meleeStep
 
 // 9. A shared breakable's nav box stops blocking once it breaks (dropNav), and comes back on reset.
 {
-  const barrel = labNavBoxes().find((b) => (b as { id?: string }).id === 'barrel:0');
+  const barrel = labNavBoxes(LAB_SCENES.destruction, true).find((b) => (b as { id?: string }).id === 'barrel:0');
   assert.ok(barrel, 'barrel:0 has a tagged nav box');
   const cx = (barrel.minX + barrel.maxX) / 2;
   const cz = (barrel.minZ + barrel.maxZ) / 2;

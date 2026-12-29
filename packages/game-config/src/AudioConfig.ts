@@ -34,6 +34,7 @@ export const SOUND_FILES = {
   hostile_windup_guard_01: '/audio/sfx/hostile/windup_guard_01.mp3',
   hostile_windup_raider_01: '/audio/sfx/hostile/windup_raider_01.mp3',
   hostile_windup_brute_01: '/audio/sfx/hostile/windup_brute_01.mp3',
+  hostile_windup_brute_sub_01: '/audio/sfx/hostile/windup_brute_sub_01.mp3',
   move_hopakKick: '/audio/sfx/sfx_move_hopakKick.mp3',
   move_hopakSweep: '/audio/sfx/sfx_move_hopakSweep.mp3',
   move_spinKick: '/audio/sfx/sfx_move_spinKick.mp3',
@@ -142,6 +143,8 @@ export type HostileArchetypeSfx = {
   death: SoundPool;
   /** Battle cry shouted with some swings (see HOSTILE_CRY_CHANCE). */
   cry: SoundPool;
+  /** Optional low layer under the windup cue (sub drop on heavy archetypes). */
+  windupSub?: SoundPool;
 };
 
 const HOSTILE_HURT = ['hostile_hurt_grunt_01', 'hostile_hurt_grunt_02'] as const;
@@ -173,6 +176,7 @@ export const HOSTILE_SFX = {
   twoHandBrute: {
     whoosh: { clips: WHOOSH_HEAVY, gain: 0.34, rate: 0.88 },
     windup: { clips: ['hostile_windup_brute_01'], gain: 0.26, rate: 0.82 },
+    windupSub: { clips: ['hostile_windup_brute_sub_01'], gain: 0.5, rate: 1 },
     hurt: { clips: HOSTILE_HURT, gain: 0.38, rate: 0.96 },
     death: { clips: HOSTILE_DEATH, gain: 0.44, rate: 0.94 },
     cry: { clips: HOSTILE_CRY, gain: 0.46, rate: 0.8 },

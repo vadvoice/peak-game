@@ -42,6 +42,7 @@
     "check-camera": "node scripts/check-camera.mjs",
     "check-noise-lure": "node scripts/check-noise-lure.mjs",
     "check-pursuit": "node scripts/check-pursuit.mjs",
+    "check-charge-set": "node scripts/check-charge-set.mjs",
     "check-dust": "node scripts/check-dust.mjs",
     "check-vault-ghosts": "node scripts/check-vault-ghosts.mjs",
     "check-dust-pool": "node scripts/check-dust-pool.mjs",
@@ -56,6 +57,7 @@
     "@dimforge/rapier3d-compat": "catalog:",
     "@peak/contracts": "workspace:*",
     "@peak/game-config": "workspace:*",
+    "@peak/scenarios": "workspace:*",
     "@peak/sim": "workspace:*",
     "three": "catalog:"
   },

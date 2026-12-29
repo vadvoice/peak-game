@@ -93,8 +93,6 @@ bake "$IMP/impactMetal_light_002.ogg" impact_b.mp3
 bake "$IMP/impactWood_medium_001.ogg" impact_c.mp3
 bake "$REFS/freesound-combat/59999.mp3" windup.mp3
 bake "$MJ/Pizzicato jingles/jingles_PIZZI05.ogg" victory.mp3
-bake "$IMP/impactBell_heavy_001.ogg" horn_a.mp3
-bake "$IMP/impactBell_heavy_003.ogg" horn_b.mp3
 bake "$RPG/footstep00.ogg" sfx_foot_dirt_walk_01.mp3
 bake "$RPG/footstep01.ogg" sfx_foot_dirt_walk_02.mp3
 bake "$RPG/footstep02.ogg" sfx_foot_dirt_walk_03.mp3

@@ -21,6 +21,7 @@ import {
   type JoinOptions,
 } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
+import { coopScenario } from '@peak/scenarios';
 import { createBreakableService, type BreakableService } from './breakables';
 import { applyHeroDamage, createCombatAuthority, type CombatAuthority } from './combatAuthority';
 import { createHostileService, type HostileService } from './hostiles';
@@ -166,6 +167,8 @@ export class CoopRoom extends Room {
   private lastSharedResetMs = -Infinity;
   /** Allies asked for at create (`?allies=N` on the host's join); the cap applies at spawn. */
   private alliesRequested = 0;
+  /** The room's scenario, read from the create options (the first joiner's choice). Set in onCreate. */
+  private scenario = coopScenario(undefined);
   maxClients = CONFIG.net.maxPlayers;
   patchRate = CONFIG.net.patchRateMs;
 
@@ -185,11 +188,13 @@ export class CoopRoom extends Room {
     },
   });
 
-  async onCreate(options: { maxRooms: number }): Promise<void> {
+  async onCreate(options: { maxRooms: number; scenario?: string }): Promise<void> {
     const open = await matchMaker.query({ name: COOP_ROOM });
     if (open.length >= options.maxRooms) {
       throw new ServerError(503, 'Too many co-op rooms right now, try again later');
     }
+    // Created by the first joiner, so their create options pick the scenario; unknown or missing falls back to the default.
+    this.scenario = coopScenario(options.scenario);
     // Redraw on the rare clash with a live room (32^6 codes).
     // shortcut: the count and the clash check race with simultaneous creates, so the cap can overshoot by a few rooms.
     let id = newRoomCode();
@@ -202,6 +207,7 @@ export class CoopRoom extends Room {
       if (ping.success) client.send(COOP_CLOCK_MESSAGE, { t: ping.data.t, serverMs: Date.now() });
     });
     this.breakables = createBreakableService({
+      scenario: this.scenario,
       records: this.state.breakables,
       makeRecord: () => new Breakable(),
       poseOf: (sessionId) => this.state.players.get(sessionId),
@@ -228,9 +234,11 @@ export class CoopRoom extends Room {
       makeRecord: () => new Ally(),
       players: () => this.state.players,
       requested: () => this.alliesRequested,
+      scenarioMax: this.scenario.allies?.max,
       hostiles: () => this.hostiles,
     });
     this.hostiles = createHostileService({
+      scenario: this.scenario,
       records: this.state.hostiles,
       makeRecord: () => new Hostile(),
       players: () => this.state.players,

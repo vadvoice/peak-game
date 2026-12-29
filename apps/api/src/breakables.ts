@@ -9,8 +9,7 @@ import {
   type FurnitureItem,
   type StructureKind,
 } from '@peak/sim';
-// The lab pad's layout is the one the client builds, so ids match across the wire.
-import { LAB_SCENES } from '../../game/src/lab/config';
+import { coopScenario, type CoopScenario } from '@peak/scenarios';
 
 /** Structure support graphs, as the browser fetches them (`public/data/destruction`). */
 const GRAPH_DIR = new URL('../../game/public/data/destruction/', import.meta.url);
@@ -41,6 +40,8 @@ export type BreakableService = {
  * against the attacker's last pose in room state, then writes what the book changed.
  */
 export function createBreakableService(opts: {
+  /** Layout the catalog is built from (ids match across the wire). Defaults to the default co-op scenario. */
+  scenario?: CoopScenario;
   records: {
     get(id: string): CoopBreakable | undefined;
     set(id: string, record: CoopBreakable): unknown;
@@ -54,7 +55,7 @@ export function createBreakableService(opts: {
   const graphs = Object.fromEntries(
     (Object.keys(STRUCTURE_GRAPH) as StructureKind[]).map((kind) => [kind, loadGraph(STRUCTURE_GRAPH[kind])]),
   ) as Record<StructureKind, CatalogGraph>;
-  const { entries, structures } = buildBreakableCatalog(LAB_SCENES.destruction, graphs, colliderHp, {
+  const { entries, structures } = buildBreakableCatalog((opts.scenario ?? coopScenario(undefined)).layout, graphs, colliderHp, {
     furniture: loadFurniture(),
     furnitureHp: CONFIG.destructionPilot.furniture.hp,
     postWallHp: CONFIG.cannon.postWallHp,

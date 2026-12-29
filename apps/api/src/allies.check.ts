@@ -77,6 +77,7 @@ const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) <= 
   assert.equal(alliesForRoom(99, max), 0);
   assert.equal(alliesForRoom(2, 2), 2);
   assert.equal(alliesForRoom(-3, 1), 0);
+  assert.equal(alliesForRoom(9, 1, 2), 2, 'scenario ally cap');
   assert.equal(alliesForRoom(Number.NaN, 1), 0);
 }
 

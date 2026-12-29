@@ -1821,32 +1821,102 @@
     "notes": "Stamina exhausted (playStaminaExhale): short breath out, 0.8 s."
   },
   {
-    "id": "shipped-sfx-horn_a",
-    "path": "apps/game/public/audio/sfx/horn_a.mp3",
+    "id": "shipped-sfx-horn_braam_01",
+    "path": "apps/game/public/audio/sfx/horn_braam_01.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactBell_heavy_001.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: enormous distorted brass braam, low blaring horn blast with a huge sub underneath and a long decaying tail",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "War-horn variant a — Battle_horn_1 (~4.8s field call)"
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "War-horn braam, generated 2026-12-29 (take 1 of 2, 8 s raw). Leading silence trimmed, tail kept, 0.5 s end fade, -3 dBFS peak, 128k mp3. Replaces the Kenney impactBell horn_a/horn_b. Host listen pending."
   },
   {
-    "id": "shipped-sfx-horn_b",
-    "path": "apps/game/public/audio/sfx/horn_b.mp3",
+    "id": "shipped-sfx-horn_braam_02",
+    "path": "apps/game/public/audio/sfx/horn_braam_02.mp3",
     "role": "sfx",
     "source": {
-      "kind": "third_party",
-      "name": "Kenney Impact — impactBell_heavy_003.ogg",
-      "url": "https://kenney.nl/assets/impact-sounds",
-      "author": "Kenney (kenney.nl)"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: enormous distorted brass braam, low blaring horn blast with a huge sub underneath and a long decaying tail",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "War-horn braam, generated 2026-12-29 (take 2 of 2, 8 s raw). Leading silence trimmed, tail kept, 0.5 s end fade, -3 dBFS peak, 128k mp3. Replaces the Kenney impactBell horn_a/horn_b. Host listen pending."
+  },
+  {
+    "id": "shipped-sfx-spirit_finale_01",
+    "path": "apps/game/public/audio/sfx/spirit_finale_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: reversed swell sucking backwards for two seconds then landing on a massive distorted trailer impact",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Spirit of Revenge final stage, generated 2026-12-29 (4 s raw, take 1 of 2). Impact at about 1.5 s; played so it lands as the rise completes (playSpiritEmerge, delay = riseSec minus 1.5 s). Tail faded at 3.4 s, -3 dBFS peak, 160k mp3. Host listen pending."
+  },
+  {
+    "id": "shipped-sfx-spirit_gasp_01",
+    "path": "apps/game/public/audio/sfx/spirit_gasp_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: sudden sharp intake of breath, startled gasp then held, very close mic, quiet room",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Hero startled gasp when the spirit returns (playSpiritRecall, phase returning). Generated 2026-12-29 (3 s raw, take 1 of 2), leading silence trimmed, tail faded at 2.4 s, -3 dBFS peak, 160k mp3. Host listen pending."
+  },
+  {
+    "id": "shipped-sfx-ui_countdown_beep_01",
+    "path": "apps/game/public/audio/sfx/ui_countdown_beep_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "original",
+      "name": "Synthesised with ffmpeg aevalsrc: 330 Hz square wave, two 0.12 s beeps one second apart, short attack and release",
+      "url": "",
+      "author": "Peak (ffmpeg synthesis)"
+    },
+    "license": "Project original",
     "ai_generated": false,
-    "notes": "War-horn variant b — Horn002 (~4.5s alternate call tone)"
+    "notes": "Skill wheel open cue (playWheelOpen, SKILL_WHEEL_TUNING.audio.wheelOpenClipGain). Built by ffmpeg, not a generator: the Stable Audio 3 beep takes (4 tries) came out at about 0.3 to 0.4 s spacing, not one second, so the exact pattern was synthesised. 1.12 s, -3 dBFS peak, 160k mp3. Host listen pending."
+  },
+  {
+    "id": "shipped-sfx-spell_success_slowmo_01",
+    "path": "apps/game/public/audio/sfx/spell_success_slowmo_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: time slowing power-up, everything pitching down and stretching into a low warped drone with a soft flutter",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Successful spell: skill dance completes (danceSfx onComplete, after the fanfare). Generated 2026-12-29 (4 s raw, take 1 of 2), leading silence trimmed, tail faded, -3 dBFS peak, 160k mp3. Gain in SKILL_WHEEL_TUNING.audio.completeClipGain. Host listen pending."
+  },
+  {
+    "id": "shipped-sfx-beacon_enchant_01",
+    "path": "apps/game/public/audio/sfx/beacon_enchant_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: fire enchantment activation, whoosh of igniting flame wrapping around metal with a crackling tail",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Beacon activation: a help request is raised (helpFeedback raised, Beacon lit), played with the order bark. Generated 2026-12-29 (4 s raw, take 1 of 2), leading silence trimmed, tail faded, -3 dBFS peak, 160k mp3. Gain inline in playBeaconLit (sfx.ts). Host listen pending."
   },
   {
     "id": "shipped-sfx-foot_dirt_walk_01",
@@ -2183,6 +2253,20 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Flip whoosh for 360 degree stunts (FLIP_MOVES). An approximation of a flip: a fast swoosh with a cloth layer, no true pitch sweep. Finished to -3 dBFS."
+  },
+  {
+    "id": "shipped-sfx-hostile-windup_brute_sub_01",
+    "path": "apps/game/public/audio/sfx/hostile/windup_brute_sub_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: pure cinematic sub bass drop with no midrange, deep pitch falling and sustaining, felt more than heard",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Heavy-brute windup sub layer, generated 2026-12-29 (take 2 of 2, 6 s raw), tail faded, -3 dBFS peak, 160k mp3. Played under windup_brute_01 for twoHandBrute only (HOSTILE_SFX.twoHandBrute.windupSub). Host listen pending."
   },
   {
     "id": "shipped-sfx-move_saberSlice",
@@ -2563,18 +2647,18 @@
     "notes": "Acoustic Guitar and Keys - Plains Soundtrack (~60s HQ preview). Warm open-plains folk instrumental; no vocals. Passes hub calm / autumn village vibe gate vs toy-guitar field recordings."
   },
   {
-    "id": "shipped-mus-skirmish_a",
-    "path": "apps/game/public/audio/music/mus_skirmish_a.mp3",
+    "id": "shipped-mus-skirmish_taiko_a",
+    "path": "apps/game/public/audio/music/mus_skirmish_taiko_a.mp3",
     "role": "music",
     "source": {
-      "kind": "third_party",
-      "name": "Freesound #534623 — Forever No More Loop 84 bpm",
-      "url": "https://freesound.org/s/534623/",
-      "author": "BaDoink"
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: taiko drums building from sparse hits into a fast driving pattern, huge room, epic and wide",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
     },
-    "license": "CC0-1.0",
-    "ai_generated": false,
-    "notes": "Folk percussion skirmish bed."
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Battle skirmish bed, generated 2026-12-29 from scratch (second take, same prompt): 90 s take, cut to an 87 s circular loop (3 s tail-to-head crossfade), +5 dB with a -1 dB limiter, 160k mp3. Replaces the Freesound skirmish bed. Not auditioned by ear in the build; host listen pending."
   },
   {
     "id": "shipped-ui-icon-follow",

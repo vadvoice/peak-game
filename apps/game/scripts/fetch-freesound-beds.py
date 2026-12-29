@@ -78,7 +78,6 @@ PICKS: list[tuple[str, str, int | None, str]] = [
     ("amb_hub_village_a", "ambience", 729235, "meadow summer birds"),
     ("amb_camp_a", "ambience", 809834, "camp fire crackle"),
     ("mus_hub_a", "music", 449812, "acoustic guitar calm instrumental"),
-    ("mus_skirmish_a", "music", 534623, "percussion loop tense instrumental"),
 ]
 
 

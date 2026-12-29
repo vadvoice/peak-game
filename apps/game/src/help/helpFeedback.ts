@@ -1,5 +1,5 @@
 import { CONFIG } from '@peak/game-config';
-import { playOrderAck, playOrderBark } from '../audio/sfx';
+import { playBeaconLit, playOrderAck, playOrderBark } from '../audio/sfx';
 import { kenneyIcon, type KenneyIconName } from '../ui/icons';
 import type { HelpKind } from './helpRequests';
 import './helpFeedback.css';
@@ -62,6 +62,7 @@ export function createHelpFeedback(app: HTMLElement): HelpFeedback {
   const raised = (kind: HelpKind): void => {
     show(HELP_STRINGS.raised[kind], 'signal');
     playOrderBark('follow');
+    playBeaconLit();
   };
 
   const answered = (_kind: HelpKind, arrivedCount: number): void => {

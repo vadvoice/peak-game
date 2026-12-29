@@ -55,8 +55,13 @@ export function preloadSfx(): void {
     ['sfx_hero_hurt_01', '/audio/sfx/sfx_hero_hurt_01.mp3'],
     ['sfx_hero_hurt_02', '/audio/sfx/sfx_hero_hurt_02.mp3'],
     ['windup', '/audio/sfx/windup.mp3'],
-    ['horn_a', '/audio/sfx/horn_a.mp3'],
-    ['horn_b', '/audio/sfx/horn_b.mp3'],
+    ['horn_braam_01', '/audio/sfx/horn_braam_01.mp3'],
+    ['horn_braam_02', '/audio/sfx/horn_braam_02.mp3'],
+    ['spirit_finale_01', '/audio/sfx/spirit_finale_01.mp3'],
+    ['spirit_gasp_01', '/audio/sfx/spirit_gasp_01.mp3'],
+    ['ui_countdown_beep_01', '/audio/sfx/ui_countdown_beep_01.mp3'],
+    ['spell_success_slowmo_01', '/audio/sfx/spell_success_slowmo_01.mp3'],
+    ['beacon_enchant_01', '/audio/sfx/beacon_enchant_01.mp3'],
     ['sfx_hero_death_01', '/audio/sfx/sfx_hero_death_01.mp3'],
     ['victory', '/audio/sfx/victory.mp3'],
     ['sfx_foot_dirt_walk_01', '/audio/sfx/sfx_foot_dirt_walk_01.mp3'],
@@ -185,6 +190,11 @@ export function playStaffRaise(): void {
   playFromPool(STAFF_RAISE_POOL, { gain: 0.24, playbackRate: pitch() * 0.92 });
 }
 
+/** Beacon lit: fire enchantment whoosh with a crackling tail. */
+export function playBeaconLit(): void {
+  playFromPool(['beacon_enchant_01'], { gain: 0.5, bus: 'ui' }, 'beacon-lit');
+}
+
 /** Mage cast. */
 export function playSpellCast(): void {
   playFromPool(CAST_POOL, { gain: 0.28, playbackRate: pitch() });
@@ -244,7 +254,7 @@ export function playOrderBark(kind: 'follow' | 'hold' | 'charge'): void {
 
 export function playHorn(): void {
   duck('voice');
-  playFromPool(['horn_a', 'horn_b'], {
+  playFromPool(['horn_braam_01', 'horn_braam_02'], {
     gain: 0.78,
     playbackRate: pitch() * 0.95,
     bus: 'voice',

@@ -1,14 +1,15 @@
 import { loadBuffer } from './buffers';
 import { createLoopLayer } from './loopLayer';
 
-const CROSSFADE_SEC = 1.5;
+// Music fades in and out over this long; battle start and end both go through the same layer.
+const CROSSFADE_SEC = 2.5;
 const BED_GAIN = 1;
 
 type MusicId = 'hub' | 'skirmish' | 'none';
 
 const URLS: Record<Exclude<MusicId, 'none'>, string> = {
   hub: '/audio/music/mus_hub_a.mp3',
-  skirmish: '/audio/music/mus_skirmish_a.mp3',
+  skirmish: '/audio/music/mus_skirmish_taiko_a.mp3',
 };
 
 let loadStarted = false;

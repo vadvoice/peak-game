@@ -11,7 +11,7 @@
 import { SKILL_WHEEL_TUNING, type SkillWheelId } from '@peak/game-config';
 import type { DanceEvents } from '../ui/skillDance';
 import { getAudioContext, getBus, resumeAudio } from './context';
-import { playSpellCast } from './sfx';
+import { playFromPool, playSpellCast } from './sfx';
 import { acquireVoice, setVoiceGain } from './voices';
 
 const A = SKILL_WHEEL_TUNING.audio;
@@ -76,9 +76,9 @@ function stopHum(): void {
   };
 }
 
-/** Ring open: a short rising chirp, played when the wheel appears. */
+/** Ring open: two short square beeps a second apart, urgent like a continue countdown. */
 export function playWheelOpen(): void {
-  tone('triangle', A.wheelOpenHz[0], A.wheelOpenHz[1], A.wheelOpenSec, A.wheelOpenGain);
+  playFromPool(['ui_countdown_beep_01'], { gain: A.wheelOpenClipGain, bus: 'ui' }, 'wheel-open');
 }
 
 /** Hover moved onto a new slice. */
@@ -122,6 +122,7 @@ export function createDanceSfx(): { events: DanceEvents; dispose(): void } {
       if (!live) return;
       stopHum();
       playFanfare();
+      playFromPool(['spell_success_slowmo_01'], { gain: A.completeClipGain, bus: 'ui' }, 'spell-success');
       fireCue(id);
     },
     onMiss: (progress) => {

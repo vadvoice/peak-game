@@ -50,6 +50,9 @@ importers:
       '@peak/game-config':
         specifier: workspace:*
         version: link:../../packages/game-config
+      '@peak/scenarios':
+        specifier: workspace:*
+        version: link:../../packages/scenarios
       '@peak/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -84,6 +87,9 @@ importers:
       '@peak/game-config':
         specifier: workspace:*
         version: link:../../packages/game-config
+      '@peak/scenarios':
+        specifier: workspace:*
+        version: link:../../packages/scenarios
       '@peak/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -121,6 +127,22 @@ importers:
         version: 5.9.3
 
   packages/game-config:
+    devDependencies:
+      '@peak/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/scenarios:
+    dependencies:
+      '@peak/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@peak/game-config':
+        specifier: workspace:*
+        version: link:../game-config
     devDependencies:
       '@peak/typescript-config':
         specifier: workspace:*
