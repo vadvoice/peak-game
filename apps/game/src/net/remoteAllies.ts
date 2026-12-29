@@ -44,6 +44,8 @@ type RemoteAlly = {
   hitStart: number;
   x: number;
   z: number;
+  /** Seconds since first seen dead; the corpse hides after `allyCorpseDespawnSec` (solo squad removes it then). */
+  deadSec: number;
 };
 
 /**
@@ -66,7 +68,7 @@ export async function createRemoteAllies(scene: THREE.Scene, clips: CharacterCli
     root.add(model);
     scene.add(root);
     const animator = createCharacterAnimator(model, clips, { sprint: true });
-    return { root, animator, state: '', hitStart: 0, x: NaN, z: NaN };
+    return { root, animator, state: '', hitStart: 0, x: NaN, z: NaN, deadSec: 0 };
   };
 
   return {
@@ -78,7 +80,9 @@ export async function createRemoteAllies(scene: THREE.Scene, clips: CharacterCli
         const speed = Number.isFinite(r.x) ? Math.hypot(a.x - r.x, a.z - r.z) / Math.max(dt, 1e-4) : 0;
         r.root.position.set(a.x, a.y - FEET_DROP, a.z);
         r.root.rotation.y = a.yaw;
-        r.root.visible = a.state !== 'dead';
+        // The fallen ally lies on the ground for the solo corpse hold, then hides; the server keeps its record.
+        if (a.state === 'dead') r.deadSec += dt;
+        r.root.visible = a.state !== 'dead' || r.deadSec < CONFIG.party.allyCorpseDespawnSec;
         // Sounds skip the first sight of an ally (r.state '' or hitStart 0): a join mid-fight is silent.
         const dist = distanceFrom(from, a.x, a.z);
         if (a.state !== r.state) {
@@ -91,6 +95,8 @@ export async function createRemoteAllies(scene: THREE.Scene, clips: CharacterCli
               playAllySwing();
             }
           }
+          // Same death clips as the solo ally (allyCombatFeel applyAllyDeath), held on the last frame.
+          if (a.state === 'dead') r.animator.playFull(Math.random() < 0.5 ? 'death' : 'deathB', { hold: true, fadeIn: 0.08 });
           if (layered && seen && a.state === 'dead') {
             playLayered('down', { distanceM: dist, fromHero: false });
             playAllyDown();
@@ -99,7 +105,8 @@ export async function createRemoteAllies(scene: THREE.Scene, clips: CharacterCli
         if (a.hitStart !== r.hitStart) {
           const seen = r.hitStart !== 0;
           r.hitStart = a.hitStart;
-          r.animator.playFull('hit', { fadeIn: CONFIG.combat.allyHitFadeIn, fadeOut: 0.1, endAt: 0.4 });
+          // A dying blow still plays its sound, but the flinch must not override the death clip.
+          if (a.state !== 'dead') r.animator.playFull('hit', { fadeIn: CONFIG.combat.allyHitFadeIn, fadeOut: 0.1, endAt: 0.4 });
           if (layered && seen) {
             // The ally's blow kind is not replicated, so a flinch is always the blunt layer.
             playLayered('hitBlunt', { distanceM: dist, fromHero: false });
