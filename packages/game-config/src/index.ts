@@ -9,6 +9,9 @@ export { CONFIG, partyHireableMax } from './config';
 export { COMBAT_TUNING, COMBO_MOVES } from './CombatConfig';
 export { OVERWORLD_TUNING } from './OverworldConfig';
 export { SKILL_WHEEL_TUNING } from './SkillWheelConfig';
+export { BRAIN_HOSTILE } from './BrainHostileConfig';
+export { BRAIN_SQUAD } from './BrainSquadConfig';
+export { BRAIN_NPC } from './BrainNpcConfig';
 export type { DanceStep, SkillWheelId } from './SkillWheelConfig';
 export type {
   CombatAction,

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {
+  BRAIN_HOSTILE,
   COMBAT_TUNING,
   CONFIG,
   type CombatHealth,
@@ -9,30 +10,28 @@ import {
   type HostileSpawn,
 } from '@peak/game-config';
 import {
-  createHostileDutyState,
-  type HostileDutyState,
-} from '../ai/hostileDuty';
-import { partyInRadius, tickEnemyLeashReturn, tickEnemyPeace } from '../ai/enemyPeace';
+  createHostileMind,
+  decideHit,
+  frontalDot,
+  hostileGo,
+  resetHostileMind,
+  smoothstep,
+  stepHostile,
+  type HostileIo,
+  type HostileVec2,
+  type HostilePack,
+} from '@peak/sim';
+import { createHostileDutyState, fortDutyBook, type HostileDutyState } from '../ai/hostileDuty';
+import { partyInRadius, stepDutyBody } from '../ai/enemyPeace';
 import {
   awarenessContactM,
   pursuitContactM,
-  createBrainState,
-  distXZ,
   pickTarget,
-  stepChargeSet,
   type AttackTokens,
   type EnemyBrainState,
   type PartyTarget,
 } from '../ai/enemyBrain';
-import {
-  createChaseWatch,
-  decideHit,
-  frontalDot,
-  ringDesiredVelocity,
-  smoothstep,
-  stepChaseWatch,
-  type ChaseWatchTuning,
-} from '@peak/sim';
+import type { CharacterAnimator } from './characterAnimator';
 import { enableShadows, fitHeightFeetOnGround } from '../assets/loadGltf';
 import type { CombatEvents } from '../combat/events';
 import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
@@ -43,7 +42,6 @@ import { capsuleCenterYFromHeightfield } from '../world/landform';
 import {
   createCharacterAnimator,
   lodStrideForDistance,
-  type CharacterAnimator,
   type CharacterClips,
 } from './characterAnimator';
 import { attachCharacterVisual } from '../feel/proceduralMotion';
@@ -62,6 +60,7 @@ import {
 } from './weapon';
 import {
   hostileArchetypeFromSpawn,
+  hostileBrainTune,
   loadHostileCharacterMesh,
   resolveHostileProfile,
 } from './hostileArchetype';
@@ -112,10 +111,11 @@ export type Enemy = Damageable & CombatHealth & {
 };
 
 let enemyId = 0;
-/** Chase retarget cadence; a cached target is still dropped the moment it dies. */
-const ENEMY_RETARGET_SEC = 0.25;
-/** Desired chase with no progress → side-slide then abandon to home. */
-const STUCK_TUNING: ChaseWatchTuning = { desired: 0.4, speed: 0.12, slideSec: 0.55, homeSec: 1.15 };
+/** Retarget and LOD re-measure cadence; a cached target is still dropped the moment it dies. */
+const CADENCE_SEC = BRAIN_HOSTILE.common.retargetSec;
+
+/** Live hostiles' XZ and HP fraction, refreshed as each one updates. The brain reads packmates from here. */
+const packRegistry = new Map<number, { x: number; z: number; frac: number }>();
 
 const LIVE_GROUPS = groups(
   Layers.DUMMY,
@@ -191,6 +191,40 @@ function resetBodyDust(s: BodyDustState): void {
   s.airborne = false;
   s.fall = 0;
   s.slid = 0;
+}
+
+/** Fill `out` with this unit's packmates as the brain reads them: nearest hurt to the hero, nearest, and the alone count. */
+function packFor(
+  out: HostilePack,
+  id: number,
+  x: number,
+  z: number,
+  hero: HostileVec2 | null,
+  hurtFrac: number,
+  aloneM: number,
+): HostilePack {
+  out.hurt = null;
+  out.any = null;
+  out.nearCount = 0;
+  let hurtD = Infinity;
+  let anyD = Infinity;
+  for (const [otherId, m] of packRegistry) {
+    if (otherId === id) continue;
+    const dSelf = Math.hypot(m.x - x, m.z - z);
+    if (dSelf < anyD) {
+      anyD = dSelf;
+      out.any = m;
+    }
+    if (dSelf <= aloneM) out.nearCount++;
+    if (hero && m.frac < hurtFrac) {
+      const dHero = Math.hypot(m.x - hero.x, m.z - hero.z);
+      if (dHero < hurtD) {
+        hurtD = dHero;
+        out.hurt = m;
+      }
+    }
+  }
+  return out;
 }
 
 export async function createEnemy(
@@ -285,11 +319,6 @@ export async function createEnemy(
   const animator = createCharacterAnimator(visual, clips, {
     idleB: Math.random() < 0.5,
   });
-  const brain = createBrainState(spawnX, spawnZ);
-  const duty = createHostileDutyState(
-    { ...home, x: spawnX, z: spawnZ },
-    id,
-  );
 
   let yaw = 0;
   let hp: number = profile.maxHp;
@@ -301,7 +330,9 @@ export async function createEnemy(
   let corpseTimer = 0;
   let recycled = false;
   const corpseFadeMats: THREE.MeshStandardMaterial[] = [...flashMaterials, ...swordMats];
-  let lastTokens: AttackTokens | null = null;
+  /** The frame's token table and event sink, set at the top of update; the brain's io reads them. */
+  let curTokens: AttackTokens | null = null;
+  let curEvents: CombatEvents | null = null;
   let invulnLeft = 0;
   let stallLeft = 0;
   let tell = 0;
@@ -389,45 +420,6 @@ export async function createEnemy(
     });
   };
 
-  const meleeHost: HostileMeleeHost = {
-    id,
-    archetype,
-    animator,
-    brain,
-    profile,
-    yaw: () => yaw,
-    setYaw: (next) => {
-      yaw = next;
-    },
-    position: () => body.translation(),
-    tellBlade,
-  };
-
-  const bodyYHome = (): number => hostileBodyY(brain.homeX, brain.homeZ, cfg);
-
-  const setCorpseOpacity = (alpha: number): void => {
-    for (const mat of corpseFadeMats) {
-      if (alpha < 0.99) {
-        mat.transparent = true;
-        mat.depthWrite = false;
-      }
-      mat.opacity = alpha;
-    }
-  };
-
-  const resetCorpseVisuals = (): void => {
-    for (const mat of corpseFadeMats) {
-      mat.transparent = false;
-      mat.opacity = 1;
-      mat.depthWrite = true;
-    }
-    visual.scale.setScalar(visualBaseScale);
-  };
-
-  const releaseToken = (): void => {
-    lastTokens?.release(id);
-  };
-
   const setBlocking = (on: boolean): void => {
     if (isBlocking === on) return;
     isBlocking = on;
@@ -511,55 +503,10 @@ export async function createEnemy(
 
   let hopCd = 0;
   let chaseTarget: PartyTarget | null = null;
-  // Where the hero was last seen while engaged; a guard that loses them searches here before giving up.
-  let lastSeen: { x: number; z: number } | null = null;
-  // Seconds left before this attacker may claim a token again after its last string (pressure rotates).
-  let restLeft = 0;
   // Animation LOD by distance to the nearest party member; re-measured on a slow, id-staggered timer.
-  let lodLeft = ((id * 0.337) % 1) * ENEMY_RETARGET_SEC;
+  let lodLeft = ((id * 0.337) % 1) * CADENCE_SEC;
   // Phase-staggered by id so enemies do not all rescan the same frame.
-  let retargetLeft = ((id * 0.618) % 1) * ENEMY_RETARGET_SEC;
-  const chaseWatch = createChaseWatch(spawnX, spawnZ);
-
-  const noteChaseProgress = (dt: number, desiredSpeed: number): 'ok' | 'slide' | 'home' => {
-    const cur = body.translation();
-    return stepChaseWatch(chaseWatch, cur.x, cur.z, dt, desiredSpeed, STUCK_TUNING);
-  };
-
-  /** Token-less ring slot: the pack spreads around the target, raiders go behind, guards to the flanks. */
-  const flankSlot = (
-    target: PartyTarget,
-    tx: number,
-    tz: number,
-    fromX: number,
-    fromZ: number,
-    tokens: AttackTokens,
-  ): { x: number; z: number } => {
-    const facing = targetFacingYaw(target) ?? Math.atan2(fromX - tx, fromZ - tz);
-    const side = id % 2 === 0 ? 1 : -1;
-    const rel = tokens.flankBearing(id, target, side * (profile.flankBearingDeg * Math.PI) / 180);
-    const yaw = facing + rel;
-    return {
-      x: tx + Math.sin(yaw) * cfg.ringRadius,
-      z: tz + Math.cos(yaw) * cfg.ringRadius,
-    };
-  };
-
-  const beginString = (
-    focus: PartyTarget,
-    tokens: AttackTokens,
-    events: CombatEvents,
-  ): boolean => {
-    if (!tokens.tryClaim(id, focus)) return false;
-    setBlocking(false);
-    chaseVx = 0;
-    chaseVz = 0;
-    if (!beginHostileString(meleeHost, focus, events)) {
-      tokens.release(id);
-      return false;
-    }
-    return true;
-  };
+  let retargetLeft = ((id * 0.618) % 1) * CADENCE_SEC;
 
   /** Visual only: the red lunge streak is on while this hostile's strike steps forward. */
   let lunging = false;
@@ -569,16 +516,123 @@ export async function createEnemy(
     currentHordeFx()?.lunge(id, 0, 0, 0, 0, 0, false);
   };
 
+  /** Token-less ring slot on the current hero, at `radius`, bearing `rel` (the brain signs it per side). */
+  const flankPoint = (rel: number, radius: number): HostileVec2 => {
+    const t = body.translation();
+    const target = chaseTarget;
+    if (!target || !curTokens) return { x: t.x, z: t.z };
+    const p = target.position();
+    const facing = targetFacingYaw(target) ?? Math.atan2(t.x - p.x, t.z - p.z);
+    const yawAt = facing + curTokens.flankBearing(id, target, rel);
+    return { x: p.x + Math.sin(yawAt) * radius, z: p.z + Math.cos(yawAt) * radius };
+  };
+
+  // What the brain may do to the world. The brain never reaches past these.
+  const io: HostileIo = {
+    claim: () => chaseTarget !== null && (curTokens?.tryClaim(id, chaseTarget) ?? false),
+    beginString: () => {
+      if (!chaseTarget || !curEvents) return false;
+      setBlocking(false);
+      chaseVx = 0;
+      chaseVz = 0;
+      if (!beginHostileString(meleeHost, chaseTarget, curEvents)) {
+        curTokens?.release(id);
+        return false;
+      }
+      return true;
+    },
+    stringActive: () => hostileMeleeActive(meleeHost),
+    cancelString: () => {
+      cancelHostileMelee(meleeHost);
+      endLunge();
+    },
+    release: () => {
+      curTokens?.release(id);
+    },
+    flankSlot: flankPoint,
+    leaveDuty: () => {
+      const book = fortDutyBook();
+      if (duty.activityId) book.release(duty.activityId, id);
+      duty.activityId = null;
+      duty.phase = 'travel';
+    },
+    alarmed: () => {
+      const p = body.translation();
+      curEvents?.push({
+        kind: 'hostileAlert',
+        hostileArchetype: archetype,
+        x: p.x,
+        y: p.y,
+        z: p.z,
+      });
+    },
+    canRecover: () => !launched || onGround(),
+    staggerEnded: () => {
+      clearLaunch();
+      animator.releaseFullBodyOneShot(0.12);
+    },
+  };
+
+  const brain: EnemyBrainState = createHostileMind({
+    kind: archetype,
+    tune: hostileBrainTune(profile),
+    io,
+    home: { x: spawnX, z: spawnZ },
+    side: id % 2 === 0 ? 1 : -1,
+  });
+  const duty = createHostileDutyState({ ...home, x: spawnX, z: spawnZ }, id);
+  const heroBuf: HostileVec2 = { x: 0, z: 0 };
+  const packBuf: HostilePack = { hurt: null, any: null, nearCount: 0 };
+
+  const meleeHost: HostileMeleeHost = {
+    id,
+    archetype,
+    animator,
+    brain,
+    focus: null,
+    profile,
+    yaw: () => yaw,
+    setYaw: (next) => {
+      yaw = next;
+    },
+    position: () => body.translation(),
+    tellBlade,
+  };
+
+  const bodyYHome = (): number => hostileBodyY(brain.home.x, brain.home.z, cfg);
+
+  const setCorpseOpacity = (alpha: number): void => {
+    for (const mat of corpseFadeMats) {
+      if (alpha < 0.99) {
+        mat.transparent = true;
+        mat.depthWrite = false;
+      }
+      mat.opacity = alpha;
+    }
+  };
+
+  const resetCorpseVisuals = (): void => {
+    for (const mat of corpseFadeMats) {
+      mat.transparent = false;
+      mat.opacity = 1;
+      mat.depthWrite = true;
+    }
+    visual.scale.setScalar(visualBaseScale);
+  };
+
+  const releaseToken = (): void => {
+    curTokens?.release(id);
+  };
+
   const killEnemy = (hit: MeleeHit): void => {
     alive = false;
     recycled = false;
     hp = 0;
-    brain.phase = 'dead';
-    brain.timer = 0;
-    brain.focus = null;
+    packRegistry.delete(id);
+    brain.dead = true;
+    meleeHost.focus = null;
     corpseTimer = cfg.corpseDespawnSec;
-    cancelHostileMelee(meleeHost);
-    releaseToken();
+    hostileGo(brain, 'dead');
     tell = 0;
     setBlocking(false);
     collider.setCollisionGroups(CORPSE_GROUPS);
@@ -691,11 +745,9 @@ export async function createEnemy(
         endLunge();
         releaseToken();
         tell = 0;
-        brain.phase = 'stagger';
-        brain.chargeSetSec = 0;
+        // The brain switches to stagger on its next step (interrupt); the timer is set here.
         brain.timer = reaction?.hitstunSec ?? cfg.staggerMs / 1000;
-        brain.focus = null;
-        brain.strikeDone = false;
+        brain.stagger = true;
         if (reaction && (reaction.launchVy > 0 || !onGround())) {
           // Reel until touchdown instead of idling in mid-air.
           animator.playFull('hitHeavy', { fadeIn: 0.04, hold: true });
@@ -712,11 +764,10 @@ export async function createEnemy(
         // Keep the committed string; stagger already handled above.
       } else if (route === 'peace' || route === 'chase') {
         setBlocking(false);
-        if (brain.phase === 'duty' || brain.phase === 'alert') {
-          brain.phase = 'alert';
+        if (brain.phase === 'duty') {
+          hostileGo(brain, 'alert');
+        } else if (brain.phase === 'alert') {
           brain.timer = CONFIG.enemy.duty.alertLingerSec;
-        } else {
-          brain.phase = 'chase';
         }
         animator.playUpper('hit', {
           fadeIn: 0.04,
@@ -737,7 +788,8 @@ export async function createEnemy(
       return { hit: true, killed: false, damage, blocked: chipBlock, counter };
     },
     update(dt, party, tokens, events, frozen = false) {
-      lastTokens = tokens;
+      curTokens = tokens;
+      curEvents = events;
       if (frozen) {
         const v = body.linvel();
         // Hitstop can start a tick after the launch: hold it for the thaw.
@@ -751,7 +803,7 @@ export async function createEnemy(
       invulnLeft = Math.max(0, invulnLeft - dt);
       lodLeft -= dt;
       if (lodLeft <= 0) {
-        lodLeft = ENEMY_RETARGET_SEC;
+        lodLeft = CADENCE_SEC;
         const here = body.translation();
         let near = Infinity;
         for (const p of party) {
@@ -796,139 +848,30 @@ export async function createEnemy(
       }
 
       const t = body.translation();
-      const homeDist = distXZ(t.x, t.z, brain.homeX, brain.homeZ);
-      restLeft = Math.max(0, restLeft - dt);
-      brain.engagedSec = partyInRadius(t.x, t.z, party, awarenessContactM())
-        ? CONFIG.enemy.pursuit.lostSec
-        : Math.max(0, brain.engagedSec - dt);
 
-      if (brain.phase === 'stagger') {
-        setBlocking(false);
-        endLunge();
-        flushLaunch();
-        kickUpDust(dt, events);
-        if (!launched) setLinvelXZ(0, 0);
-        body.setGravityScale(
-          stallLeft > 0 ? COMBAT_TUNING.hoverGravityMul : 1,
-          true,
-        );
-        stallLeft = Math.max(0, stallLeft - dt);
-        chaseVx = 0;
-        chaseVz = 0;
-        horizontalSpeed = 0;
-        brain.timer = Math.max(0, brain.timer - dt);
-        if (brain.timer <= 0 && (!launched || onGround())) {
-          clearLaunch();
-          animator.releaseFullBodyOneShot(0.12);
-          brain.phase = 'chase';
-        }
-        return;
+      // Percepts: the hero (re-picked on a slow cadence), the contact ring, the pack and the chargers.
+      retargetLeft -= dt;
+      if (retargetLeft <= 0 || (chaseTarget && !chaseTarget.alive)) {
+        chaseTarget = pickTarget(t.x, t.z, party, pursuitContactM());
+        retargetLeft = CADENCE_SEC;
       }
-
-      if (hostileMeleeActive(meleeHost)) {
-        // A string or windup ends any charge set (the windup red flash must not hide behind a stale set).
-        brain.chargeSetSec = 0;
-        setBlocking(false);
-        const tick = tickHostileMelee(meleeHost, dt, events);
-        if (brain.phase === 'windup') {
-          const windupMs = hostileMeleeWindupMs(meleeHost);
-          const u = 1 - (hostileMeleeWindupLeft(meleeHost) * 1000) / windupMs;
-          const cfgTell = COMBAT_TUNING.telegraph;
-          tell = smoothstep(u, cfgTell.glintFrom, cfgTell.pauseAt);
-        } else {
-          tell = 0;
-        }
-        if (tick.stepM > 0 && dt > 1e-4) {
-          const fx = Math.sin(yaw);
-          const fz = Math.cos(yaw);
-          if (!lunging && CONFIG.visualHorde.lungeDustPower > 0) {
-            // Visual only: one dust fan at the feet as the lunge starts, flung back from the step.
-            events.push({
-              kind: 'groundBurst',
-              force: 'sprint',
-              x: t.x,
-              y: t.y - capsuleHeight / 2,
-              z: t.z,
-              dirX: -fx,
-              dirZ: -fz,
-              power: CONFIG.visualHorde.lungeDustPower,
-            });
-          }
-          lunging = true;
-          currentHordeFx()?.lunge(id, t.x, t.y - capsuleHeight / 2, t.z, fx, fz, true);
-          chaseVx = (fx * tick.stepM) / dt;
-          chaseVz = (fz * tick.stepM) / dt;
-          setLinvelXZ(chaseVx, chaseVz);
-          horizontalSpeed = Math.hypot(chaseVx, chaseVz);
-        } else {
-          endLunge();
-          chaseVx = 0;
-          chaseVz = 0;
-          setLinvelXZ(0, 0);
-          horizontalSpeed = 0;
-        }
-        if (tick.ended) {
-          tokens.release(id);
-          tell = 0;
-          brain.phase = 'chase';
-          const focus = pickTarget(t.x, t.z, party, pursuitContactM());
-          if (focus) {
-            const p = focus.position();
-            const dist = distXZ(t.x, t.z, p.x, p.z);
-            if (dist <= cfg.attackRange * 0.95) restLeft = cfg.stringRestSec;
-          }
-        }
-        return;
+      const target = chaseTarget;
+      packRegistry.set(id, { x: t.x, z: t.z, frac: hp / profile.maxHp });
+      brain.x = t.x;
+      brain.z = t.z;
+      brain.hpFrac = hp / profile.maxHp;
+      brain.contact = partyInRadius(t.x, t.z, party, awarenessContactM()) !== null;
+      brain.heroKnocked = target?.knockedDown === true;
+      brain.heroOpen = target?.openToStrike === true;
+      if (target) {
+        const heroP = target.position();
+        heroBuf.x = heroP.x;
+        heroBuf.z = heroP.z;
+        brain.hero = heroBuf;
+      } else {
+        brain.hero = null;
       }
-
-      endLunge();
-      const peaceDeps = {
-        dt,
-        x: t.x,
-        z: t.z,
-        brain,
-        duty,
-        ownerId: id,
-        profile,
-        animator,
-        party,
-        tokens,
-        setLinvelSteered,
-        setLinvelXZ,
-        faceToward,
-        setBlocking,
-        horizontalSpeedOut: { value: horizontalSpeed },
-        emitHostileAlert: () => {
-          const p = body.translation();
-          events.push({
-            kind: 'hostileAlert',
-            hostileArchetype: archetype,
-            x: p.x,
-            y: p.y,
-            z: p.z,
-          });
-        },
-      };
-
-      const leash = cfg.leashRadius + (brain.engagedSec > 0 ? cfg.pursuit.extraRadiusM : 0);
-      if (homeDist > leash) {
-        cancelHostileMelee(meleeHost);
-        brain.chargeSetSec = 0;
-        tickEnemyLeashReturn(peaceDeps);
-        chaseVx = 0;
-        chaseVz = 0;
-        horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
-        return;
-      }
-
-      if (tickEnemyPeace(peaceDeps)) {
-        brain.chargeSetSec = 0;
-        chaseVx = 0;
-        chaseVz = 0;
-        horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
-        return;
-      }
-
+      brain.pack = packFor(packBuf, id, t.x, t.z, brain.hero, brain.tune.hurtHpFrac, brain.tune.raider.aloneM);
       // Charge set: allies running at this hostile make it plant, face the nearest one and brace.
       let chargers = 0;
       let nearestCharger: PartyTarget | null = null;
@@ -944,120 +887,124 @@ export async function createEnemy(
           nearestCharger = p;
         }
       }
-      if (stepChargeSet(brain, chargers, dt, CONFIG.enemy.duty.alertLingerSec)) {
-        brakeChase(dt);
-        if (nearestCharger) {
-          const q = nearestCharger.position();
-          faceToward(q.x, q.z, dt);
-        }
-        setBlocking(profile.canBlock);
-        return;
-      }
+      brain.chargers = chargers;
+      brain.chargerAt = nearestCharger ? { x: nearestCharger.position().x, z: nearestCharger.position().z } : null;
 
-      retargetLeft -= dt;
-      if (retargetLeft <= 0 || (chaseTarget && !chaseTarget.alive)) {
-        chaseTarget = pickTarget(t.x, t.z, party, pursuitContactM());
-        retargetLeft = ENEMY_RETARGET_SEC;
-      }
-      const target = chaseTarget;
-      if (!target) {
-        tokens.release(id);
-        if (brain.engagedSec > 0 && lastSeen) {
-          const sx = lastSeen.x - t.x;
-          const sz = lastSeen.z - t.z;
-          const sd = Math.hypot(sx, sz);
-          if (sd > 1) {
-            faceToward(lastSeen.x, lastSeen.z, dt);
-            const sp = profile.moveSpeed * 0.8;
-            rampChase((sx / sd) * sp, (sz / sd) * sp, dt, sd);
-            return;
-          }
-        }
-        // Lost for good, or searched the spot: stand and look.
-        lastSeen = null;
-        brakeChase(dt);
-        return;
-      }
-      lastSeen = { x: target.position().x, z: target.position().z };
+      stepHostile(brain, dt);
 
-      brain.phase = 'chase';
-      const p = target.position();
-      const dist = distXZ(t.x, t.z, p.x, p.z);
-      faceToward(p.x, p.z, dt);
-
-      // An open hero (knocked down or in a move's recovery) is a window: the pack strikes from further out.
-      const reach =
-        cfg.attackRange *
-        0.95 *
-        (target.knockedDown ? cfg.knockdownReachMult : target.openToStrike ? cfg.openReachMult : 1);
-      if (dist <= reach) {
-        chaseWatch.stuckSec = 0;
-        if (restLeft <= 0 && beginString(target, tokens, events)) {
-          setLinvelXZ(0, 0);
-          horizontalSpeed = 0;
-        } else {
-          // No token — circle / flank at ring distance.
-          const slot = flankSlot(target, p.x, p.z, t.x, t.z, tokens);
-          // A badly hurt hostile without a token hangs back, so the pack presses the healthy and you must chase the wounded.
-          const hurt = hp / profile.maxHp < cfg.hurtHpFrac;
-          const ring = hurt ? cfg.ringRadius * cfg.hurtRingMult : cfg.ringRadius;
-          const want = ringDesiredVelocity({
-            selfX: t.x,
-            selfZ: t.z,
-            targetX: p.x,
-            targetZ: p.z,
-            slotX: slot.x,
-            slotZ: slot.z,
-            side: id % 2 === 0 ? 1 : -1,
-            moveSpeed: profile.moveSpeed,
-            ring,
+      const out = brain.out;
+      if (out.loco !== 'string') endLunge();
+      switch (out.loco) {
+        case 'duty':
+          horizontalSpeed = stepDutyBody({
+            dt,
+            x: t.x,
+            z: t.z,
+            ownerId: id,
+            duty,
+            canBlock: profile.canBlock,
+            animator,
+            releaseTokens: releaseToken,
+            resumeHome: out.resumeHome,
+            setLinvelSteered,
+            faceToward,
+            setBlocking,
           });
-          rampChase(want.x, want.z, dt, Math.abs(want.err) + 0.5);
-          setBlocking(profile.canBlock);
-        }
-        return;
-      }
-
-      setBlocking(false);
-
-      const dx = p.x - t.x;
-      const dz = p.z - t.z;
-      const len = Math.hypot(dx, dz) || 1;
-      const stuck = noteChaseProgress(dt, profile.moveSpeed);
-      if (stuck === 'home') {
-        tokens.release(id);
-        brain.focus = null;
-        brain.phase = 'duty';
-        tickEnemyLeashReturn(peaceDeps);
-        chaseVx = 0;
-        chaseVz = 0;
-        horizontalSpeed = peaceDeps.horizontalSpeedOut.value;
-        return;
-      }
-      if (stuck === 'slide') {
-        hopCd = Math.max(0, hopCd - dt);
-        const px = (-dz / len) * chaseWatch.slideSide;
-        const pz = (dx / len) * chaseWatch.slideSide;
-        rampChase(px * profile.moveSpeed, pz * profile.moveSpeed, dt, 2.5);
-        if (hopCd <= 0) {
-          const v = body.linvel();
-          if (Math.abs(v.y) < 0.4) {
-            body.setLinvel(
-              { x: v.x, y: CONFIG.party.npcHopVelocity * 0.85, z: v.z },
-              true,
-            );
-            hopCd = CONFIG.party.npcHopCdSec;
+          chaseVx = 0;
+          chaseVz = 0;
+          break;
+        case 'lure':
+          setLinvelSteered(out.vx, out.vz, 2);
+          horizontalSpeed = Math.hypot(out.vx, out.vz);
+          chaseVx = 0;
+          chaseVz = 0;
+          break;
+        case 'stagger':
+          flushLaunch();
+          kickUpDust(dt, events);
+          if (!launched) setLinvelXZ(0, 0);
+          body.setGravityScale(stallLeft > 0 ? COMBAT_TUNING.hoverGravityMul : 1, true);
+          stallLeft = Math.max(0, stallLeft - dt);
+          chaseVx = 0;
+          chaseVz = 0;
+          horizontalSpeed = 0;
+          break;
+        case 'string': {
+          // The executor drives the strike: the windup tell, the lunge step and the sweep.
+          const tick = tickHostileMelee(meleeHost, dt, events);
+          if (brain.phase === 'windup') {
+            const windupMs = hostileMeleeWindupMs(meleeHost);
+            const u = 1 - (hostileMeleeWindupLeft(meleeHost) * 1000) / windupMs;
+            const cfgTell = COMBAT_TUNING.telegraph;
+            tell = smoothstep(u, cfgTell.glintFrom, cfgTell.pauseAt);
+          } else {
+            tell = 0;
           }
+          if (tick.stepM > 0 && dt > 1e-4) {
+            const fx = Math.sin(yaw);
+            const fz = Math.cos(yaw);
+            if (!lunging && CONFIG.visualHorde.lungeDustPower > 0) {
+              // Visual only: one dust fan at the feet as the lunge starts, flung back from the step.
+              events.push({
+                kind: 'groundBurst',
+                force: 'sprint',
+                x: t.x,
+                y: t.y - capsuleHeight / 2,
+                z: t.z,
+                dirX: -fx,
+                dirZ: -fz,
+                power: CONFIG.visualHorde.lungeDustPower,
+              });
+            }
+            lunging = true;
+            currentHordeFx()?.lunge(id, t.x, t.y - capsuleHeight / 2, t.z, fx, fz, true);
+            chaseVx = (fx * tick.stepM) / dt;
+            chaseVz = (fz * tick.stepM) / dt;
+            setLinvelXZ(chaseVx, chaseVz);
+            horizontalSpeed = Math.hypot(chaseVx, chaseVz);
+          } else {
+            endLunge();
+            chaseVx = 0;
+            chaseVz = 0;
+            setLinvelXZ(0, 0);
+            horizontalSpeed = 0;
+          }
+          if (tick.ended) {
+            releaseToken();
+            tell = 0;
+          }
+          break;
         }
-        setBlocking(false);
-        return;
+        case 'brake':
+          brakeChase(dt);
+          break;
+        case 'hold':
+          setLinvelXZ(0, 0);
+          chaseVx = 0;
+          chaseVz = 0;
+          horizontalSpeed = 0;
+          break;
+        case 'slide':
+          rampChase(out.vx, out.vz, dt, out.look);
+          hopCd = Math.max(0, hopCd - dt);
+          if (out.hop && hopCd <= 0) {
+            const v = body.linvel();
+            if (Math.abs(v.y) < 0.4) {
+              body.setLinvel({ x: v.x, y: CONFIG.party.npcHopVelocity * 0.85, z: v.z }, true);
+              hopCd = CONFIG.party.npcHopCdSec;
+            }
+          }
+          break;
+        case 'seek':
+        case 'ring':
+          rampChase(out.vx, out.vz, dt, out.look);
+          break;
       }
-      rampChase(
-        (dx / len) * profile.moveSpeed,
-        (dz / len) * profile.moveSpeed,
-        dt,
-        dist,
-      );
+      if (out.loco !== 'duty') {
+        if (out.face) faceToward(out.face.x, out.face.z, dt);
+        setBlocking(out.brace);
+      }
+      if (out.idleB !== null) animator.setIdleB(out.idleB);
     },
     syncMesh() {
       syncHeat();
@@ -1078,20 +1025,12 @@ export async function createEnemy(
       tell = 0;
       setBlocking(false);
       releaseToken();
-      brain.phase = 'duty';
-      brain.timer = 0;
-      brain.focus = null;
-      brain.engagedSec = 0;
-      restLeft = 0;
-      lastSeen = null;
+      resetHostileMind(brain);
       endLunge();
-      chaseWatch.stuckSec = 0;
-      chaseWatch.prevX = brain.homeX;
-      chaseWatch.prevZ = brain.homeZ;
       chaseVx = 0;
       chaseVz = 0;
       const homeY = bodyYHome();
-      body.setTranslation({ x: brain.homeX, y: homeY, z: brain.homeZ }, true);
+      body.setTranslation({ x: brain.home.x, y: homeY, z: brain.home.z }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       yaw = 0;
       animator.stopOneShots();
@@ -1113,24 +1052,19 @@ export async function createEnemy(
       tell = 0;
       setBlocking(false);
       releaseToken();
-      brain.phase = 'duty';
-      brain.timer = 0;
-      brain.focus = null;
-      brain.engagedSec = 0;
-      restLeft = 0;
-      lastSeen = null;
+      resetHostileMind(brain);
       chaseVx = 0;
       chaseVz = 0;
       body.wakeUp();
       const homeY = bodyYHome();
-      body.setTranslation({ x: brain.homeX, y: homeY, z: brain.homeZ }, true);
+      body.setTranslation({ x: brain.home.x, y: homeY, z: brain.home.z }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       collider.setEnabled(true);
       yaw = 0;
       animator.stopOneShots();
       resetHostileMelee(meleeHost);
       mesh.visible = true;
-      mesh.position.set(brain.homeX, homeY, brain.homeZ);
+      mesh.position.set(brain.home.x, homeY, brain.home.z);
       visual.scale.setScalar(visualBaseScale);
     },
   };

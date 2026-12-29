@@ -1,34 +1,12 @@
 import { CONFIG, type HostileDutyKind } from '@peak/game-config';
 import type { CharacterAnimator } from '../units/characterAnimator';
-import type { ResolvedHostileProfile } from '../units/hostileArchetype';
-import { beginHostileAlert, stepHostileAlert } from './hostileAlert';
-import { awarenessContactM, type AttackTokens, type EnemyBrainState, type PartyTarget } from './enemyBrain';
+import type { EnemyBrainState, PartyTarget } from './enemyBrain';
 import {
   fortDutyBook,
   resumeHostileDutyHome,
   stepHostileDuty,
   type HostileDutyState,
 } from './hostileDuty';
-
-export type EnemyPeaceDeps = {
-  dt: number;
-  x: number;
-  z: number;
-  brain: EnemyBrainState;
-  duty: HostileDutyState;
-  ownerId: number;
-  profile: ResolvedHostileProfile;
-  animator: CharacterAnimator;
-  party: readonly PartyTarget[];
-  tokens: AttackTokens;
-  setLinvelSteered: (vx: number, vz: number, lookAhead?: number) => void;
-  setLinvelXZ: (vx: number, vz: number) => void;
-  faceToward: (tx: number, tz: number, dt: number) => void;
-  setBlocking: (on: boolean) => void;
-  horizontalSpeedOut: { value: number };
-  /** Fired once when duty notices aggro (peace → alert). */
-  emitHostileAlert?: () => void;
-};
 
 export function partyInRadius(
   x: number,
@@ -50,8 +28,47 @@ export function partyInRadius(
   return best;
 }
 
+export type DutyBodyDeps = {
+  dt: number;
+  x: number;
+  z: number;
+  ownerId: number;
+  duty: HostileDutyState;
+  canBlock: boolean;
+  animator: CharacterAnimator;
+  /** Drop any attack token this hostile holds (duty never fights). */
+  releaseTokens: () => void;
+  /** Walk the authored home post if leashed (brain `out.resumeHome`). */
+  resumeHome: boolean;
+  setLinvelSteered: (vx: number, vz: number, lookAhead?: number) => void;
+  faceToward: (tx: number, tz: number, dt: number) => void;
+  setBlocking: (on: boolean) => void;
+};
+
+/** Drive one duty leg (travel or act) for the body. Returns the horizontal speed. */
+export function stepDutyBody(deps: DutyBodyDeps): number {
+  deps.releaseTokens();
+  if (deps.resumeHome && deps.duty.activityId === null && deps.duty.phase === 'travel') {
+    resumeHostileDutyHome(deps.duty, deps.ownerId, fortDutyBook());
+  }
+  const step = stepHostileDuty(deps.duty, deps.ownerId, fortDutyBook(), deps.x, deps.z, deps.dt);
+  deps.setLinvelSteered(step.vx, step.vz, 2);
+  const len = Math.hypot(step.faceX, step.faceZ);
+  if (len > 1e-3) {
+    deps.faceToward(deps.x + (step.faceX / len) * 2, deps.z + (step.faceZ / len) * 2, deps.dt);
+  } else if (step.acting) {
+    deps.faceToward(
+      deps.x + Math.sin(deps.duty.faceYaw) * 2,
+      deps.z + Math.cos(deps.duty.faceYaw) * 2,
+      deps.dt,
+    );
+  }
+  syncDutyPresentation(deps, step.acting, step.actKind, step.actTimer);
+  return step.speed;
+}
+
 function syncDutyPresentation(
-  deps: EnemyPeaceDeps,
+  deps: DutyBodyDeps,
   acting: boolean,
   actKind: HostileDutyKind,
   actTimer: number,
@@ -61,144 +78,11 @@ function syncDutyPresentation(
     (actKind === 'post' || actKind === 'lookout') &&
     actTimer > 8;
   deps.animator.setIdleB(longStand);
-  if (acting && actKind === 'drill' && deps.profile.canBlock) {
+  if (acting && actKind === 'drill' && deps.canBlock) {
     deps.setBlocking(actTimer > 1.2);
-  } else if (deps.brain.phase === 'duty') {
+  } else {
     deps.setBlocking(false);
   }
-}
-
-/** Leash exceeded — walk toward home post duty, not spawn freeze. */
-export function tickEnemyLeashReturn(deps: EnemyPeaceDeps): void {
-  const { brain, duty, ownerId, dt } = deps;
-  deps.tokens.release(deps.ownerId);
-  brain.focus = null;
-  brain.phase = 'duty';
-  if (duty.activityId === null && duty.phase === 'travel') {
-    resumeHostileDutyHome(duty, ownerId, fortDutyBook());
-  }
-  const step = stepHostileDuty(
-    duty,
-    ownerId,
-    fortDutyBook(),
-    deps.x,
-    deps.z,
-    dt,
-  );
-  deps.setLinvelSteered(step.vx, step.vz, 2);
-  if (Math.hypot(step.faceX, step.faceZ) > 1e-3) {
-    const len = Math.hypot(step.faceX, step.faceZ);
-    deps.faceToward(
-      deps.x + (step.faceX / len) * 2,
-      deps.z + (step.faceZ / len) * 2,
-      dt,
-    );
-  }
-  deps.horizontalSpeedOut.value = step.speed;
-  syncDutyPresentation(deps, step.acting, step.actKind, step.actTimer);
-}
-
-/**
- * Peace loop when inside leash and no active combat phase.
- * Returns true if the frame is fully handled (no chase this tick).
- */
-export function tickEnemyPeace(deps: EnemyPeaceDeps): boolean {
-  const cfg = CONFIG.enemy;
-  const aggro = partyInRadius(deps.x, deps.z, deps.party, awarenessContactM());
-  if (aggro) deps.brain.lure = null;
-  // Still engaged after the hero stepped out of the ring: keep the chase, do not drop to duty at the boundary.
-  if (!aggro && deps.brain.engagedSec > 0) return false;
-
-  if (!aggro) {
-    const lure = deps.brain.lure;
-    if (lure) {
-      // Walks toward the noise until the timer runs out or it arrives; the party wins over a lure.
-      const dx = lure.x - deps.x;
-      const dz = lure.z - deps.z;
-      const d = Math.hypot(dx, dz);
-      lure.timer -= deps.dt;
-      if (lure.timer > 0 && d > 0.8) {
-        const v = cfg.noiseLure.speedMps;
-        deps.setLinvelSteered((dx / d) * v, (dz / d) * v, 2);
-        deps.faceToward(lure.x, lure.z, deps.dt);
-        deps.horizontalSpeedOut.value = v;
-        return true;
-      }
-      deps.brain.lure = null;
-    }
-    deps.brain.phase = 'duty';
-    deps.brain.focus = null;
-    deps.tokens.release(deps.ownerId);
-    const step = stepHostileDuty(
-      deps.duty,
-      deps.ownerId,
-      fortDutyBook(),
-      deps.x,
-      deps.z,
-      deps.dt,
-    );
-    deps.setLinvelSteered(step.vx, step.vz, 2);
-    if (Math.hypot(step.faceX, step.faceZ) > 1e-3) {
-      const len = Math.hypot(step.faceX, step.faceZ) || 1;
-      deps.faceToward(
-        deps.x + (step.faceX / len) * 2,
-        deps.z + (step.faceZ / len) * 2,
-        deps.dt,
-      );
-    } else if (step.acting) {
-      deps.faceToward(
-        deps.x + Math.sin(deps.duty.faceYaw) * 2,
-        deps.z + Math.cos(deps.duty.faceYaw) * 2,
-        deps.dt,
-      );
-    }
-    deps.horizontalSpeedOut.value = step.speed;
-    syncDutyPresentation(deps, step.acting, step.actKind, step.actTimer);
-    return true;
-  }
-
-  if (deps.brain.phase === 'duty') {
-    deps.brain.phase = 'alert';
-    deps.brain.timer = beginHostileAlert();
-    releaseDutyTravel(deps);
-    deps.emitHostileAlert?.();
-  }
-
-  if (deps.brain.phase === 'alert') {
-    const { step, timerSec } = stepHostileAlert(
-      deps.x,
-      deps.z,
-      aggro,
-      deps.brain.timer,
-      deps.dt,
-      deps.profile.canBlock,
-    );
-    deps.brain.timer = timerSec;
-    deps.setLinvelXZ(0, 0);
-    deps.horizontalSpeedOut.value = 0;
-    if (Math.hypot(step.faceX, step.faceZ) > 1e-3) {
-      const len = Math.hypot(step.faceX, step.faceZ);
-      deps.faceToward(
-        deps.x + (step.faceX / len) * 2,
-        deps.z + (step.faceZ / len) * 2,
-        deps.dt,
-      );
-    }
-    deps.setBlocking(step.brace);
-    deps.animator.setIdleB(false);
-    if (!step.readyForChase) return true;
-  }
-
-  return false;
-}
-
-function releaseDutyTravel(deps: EnemyPeaceDeps): void {
-  const book = fortDutyBook();
-  if (deps.duty.activityId) {
-    book.release(deps.duty.activityId, deps.ownerId);
-    deps.duty.activityId = null;
-  }
-  deps.duty.phase = 'travel';
 }
 
 /** A loud blast at (x, z) pulls every peaceful hostile inside noiseLure.radiusM toward it. */

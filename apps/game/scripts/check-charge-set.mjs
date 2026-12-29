@@ -6,14 +6,14 @@ import { createServer } from 'vite';
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
 try {
   const { CONFIG } = await vite.ssrLoadModule('@peak/game-config');
-  const { createBrainState, stepChargeSet } = await vite.ssrLoadModule('/src/ai/enemyBrain.ts');
+  const { stepChargeSet } = await vite.ssrLoadModule('/src/ai/enemyBrain.ts');
   const { threatKindOf } = await vite.ssrLoadModule('/src/ui/threatTooltip.ts');
   const linger = CONFIG.enemy.duty.alertLingerSec;
   const dt = 0.1;
+  const mkBrain = () => ({ phase: 'chase', chargeSetSec: 0, chargeArmed: true });
 
   // One charger: the set lasts the full linger and the tip shows while it runs.
-  const one = createBrainState(0, 0);
-  one.phase = 'chase';
+  const one = mkBrain();
   assert.equal(stepChargeSet(one, 1, dt, linger), true, 'charger in reach starts the set');
   assert.equal(one.chargeSetSec, linger, 'one charger gets the full linger');
   assert.equal(threatKindOf({ alive: true, brain: one }), 'warning', 'set shows the yellow tip');
@@ -25,7 +25,7 @@ try {
   assert.ok(Math.abs(one.chargeSetSec - 0.2) < 1e-9, 'hits do not touch the timer');
 
   // Two chargers: half the linger.
-  const two = createBrainState(0, 0);
+  const two = mkBrain();
   stepChargeSet(two, 2, dt, linger);
   assert.equal(two.chargeSetSec, linger / 2, 'two chargers halve the set');
 

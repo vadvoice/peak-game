@@ -4,18 +4,18 @@ import {
   createAttackTokens as createSimAttackTokens,
   pickNearestTarget,
   type AttackTokens as SimAttackTokens,
+  type BrainHostilePhase,
+  type HostileCtx,
   type TokenCaps,
 } from '@peak/sim';
 
-export type EnemyPhase =
-  | 'duty'
-  | 'alert'
-  | 'chase'
-  | 'windup'
-  | 'strike'
-  | 'recover'
-  | 'stagger'
-  | 'dead';
+/** The HUD phase names (ui/CombatHud.ts, ui/threatTooltip.ts). The state machine lives in @peak/sim brain/hostile. */
+export type EnemyPhase = BrainHostilePhase;
+
+/** A hostile's brain: the sim machine context (`phase` is its current state). */
+export type EnemyBrainState = HostileCtx;
+
+export { stepChargeSet } from '@peak/sim';
 
 /** Party member a hostile can chase / hit (MainCharacter or ally). */
 export type PartyTarget = Damageable & {
@@ -28,63 +28,6 @@ export type PartyTarget = Damageable & {
   /** Ally's locked Charge foe (identity with the Enemy); unknown here to keep sim types free of game types. */
   chargeTarget?: unknown;
 };
-
-export type EnemyBrainState = {
-  phase: EnemyPhase;
-  /** Home XZ used for leash. */
-  homeX: number;
-  homeZ: number;
-  /** Seconds left in the current timed phase. */
-  timer: number;
-  /** Locked attack target while windup/strike/recover. */
-  focus: PartyTarget | null;
-  /** True once the strike cone has resolved this windup. */
-  strikeDone: boolean;
-  /** Noise point this peaceful hostile walks to (set by lureHostiles); null when not lured. */
-  lure: { x: number; z: number; timer: number } | null;
-  /** Seconds of pursuit left after the hero last touched the ring or hit this hostile (see CONFIG.enemy.pursuit). */
-  engagedSec: number;
-  /** Seconds left in the charge set (hostile braces while chargers close in); 0 when not set. */
-  chargeSetSec: number;
-  /** False after a charge set until no charger is in range; one set per charge. */
-  chargeArmed: boolean;
-};
-
-export function createBrainState(homeX: number, homeZ: number): EnemyBrainState {
-  return {
-    phase: 'duty',
-    homeX,
-    homeZ,
-    timer: 0,
-    focus: null,
-    strikeDone: false,
-    lure: null,
-    engagedSec: 0,
-    chargeSetSec: 0,
-    chargeArmed: true,
-  };
-}
-
-/**
- * Charge set: a chasing hostile with chargers in reach plants for lingerSec / chargers. Returns true while set.
- * Timer only runs down (hits never restart it); re-arms once no charger is in reach.
- */
-export function stepChargeSet(
-  brain: EnemyBrainState,
-  chargers: number,
-  dt: number,
-  lingerSec: number,
-): boolean {
-  if (chargers <= 0) brain.chargeArmed = true;
-  if (brain.chargeSetSec > 0) {
-    brain.chargeSetSec = Math.max(0, brain.chargeSetSec - dt);
-    return brain.chargeSetSec > 0;
-  }
-  if (chargers <= 0 || !brain.chargeArmed) return false;
-  brain.chargeArmed = false;
-  brain.chargeSetSec = lingerSec / chargers;
-  return brain.chargeSetSec > 0;
-}
 
 /** Browser tokens: the sim table with the party type and live CONFIG caps. */
 export type AttackTokens = SimAttackTokens<PartyTarget>;
@@ -125,4 +68,4 @@ export function pursuitContactM(): number {
   return awarenessContactM() + CONFIG.enemy.pursuit.extraRadiusM;
 }
 
-export { distXZ } from '@peak/sim';
+export { distXZ, hostileGo } from '@peak/sim';

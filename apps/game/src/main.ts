@@ -1,7 +1,7 @@
 import './styles/main.css';
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { CONFIG, OVERWORLD_TUNING, partyHireableMax } from '@peak/game-config';
+import { BRAIN_NPC, CONFIG, OVERWORLD_TUNING, partyHireableMax } from '@peak/game-config';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import {
   createOrderState,
@@ -116,6 +116,7 @@ import {
 } from './villages/ambientPeople';
 import { createHireHub } from './villages/hireHub';
 import { createVillagePeople } from './villages/villagePeople';
+import { createMilitiaPeople } from './units/militia';
 import { sampleDustGround } from './world/groundPaint';
 import { createGateBanner } from './world/banner';
 import { dressStripBackground } from './world/buildStripChunk';
@@ -147,6 +148,7 @@ const EMPTY_AMBIENT: AmbientPeople = {
   update() {},
   updateAnim() {},
   sync() {},
+  noise() {},
 };
 
 const EMPTY_FAUNA: FaunaSystem = {
@@ -269,9 +271,12 @@ async function boot(): Promise<void> {
     z: heroSit.z,
   };
 
-  const [villagePeople, mainCharacter, squad, hostiles, banner] =
+  // Hub NPCs read the hostile list through this holder; filled once the enemies exist below.
+  const hubFoes: Awaited<ReturnType<typeof createEnemies>> = [];
+  const [villagePeople, militiaPeople, mainCharacter, squad, hostiles, banner] =
     await Promise.all([
-      createVillagePeople(physics, scene, clips, hireHub.center),
+      createVillagePeople(physics, scene, clips, hireHub.center, () => hubFoes),
+      createMilitiaPeople(physics, scene, clips, BRAIN_NPC.militia.posts, () => hubFoes),
       createMainCharacter(
         physics,
         scene,
@@ -283,6 +288,16 @@ async function boot(): Promise<void> {
       createEnemies(physics, scene, clips),
       createGateBanner(physics, scene),
     ]);
+  hubFoes.push(...hostiles);
+  // Test seam (headless check-hub-militia): live guard and villager state at the hub.
+  (window as unknown as { __hubProbe: () => unknown }).__hubProbe = () => ({
+    militia: militiaPeople.militia.map((m) => {
+      const p = m.position();
+      return { alive: m.alive, x: p.x, z: p.z };
+    }),
+    villagers: villagePeople.villagers.length,
+    posts: BRAIN_NPC.militia.posts,
+  });
   mainCharacter.mesh.traverse((obj) => {
     obj.userData.skipCameraCollision = true;
   });
@@ -439,7 +454,7 @@ async function boot(): Promise<void> {
       await dressStripBackground(physics, scene, sampler);
       shell.setPhase('background', 0.45);
       const [ambient, faunaSys] = await Promise.all([
-        createAmbientPeople(physics, scene, clips, hireHub.center),
+        createAmbientPeople(physics, scene, clips, hireHub.center, () => hubFoes),
         createFauna(physics, scene),
       ]);
       ambientPeople = ambient;
@@ -574,6 +589,8 @@ async function boot(): Promise<void> {
     partyScratch.length = 0;
     partyScratch.push(mainCharacter);
     for (const ally of squad.allies) partyScratch.push(ally);
+    // Living militia are party targets: hostiles hit back at the guards.
+    for (const m of militiaPeople.militia) if (m.alive) partyScratch.push(m);
     return partyScratch;
   };
 
@@ -1039,13 +1056,14 @@ async function boot(): Promise<void> {
           { x: t.x, y: t.y, z: t.z, yaw: mainCharacter.yaw() },
           targets,
           events,
-          { hornBuffRemaining },
+          { hornBuffRemaining, heroDown: mainCharacter.downed },
         );
         if (autoOrder) {
           orders.set(autoOrder);
           actionBar.setOrder(autoOrder);
         }
         villagePeople.update(step, camera);
+        militiaPeople.update(step, camera);
         ambientPeople.update(step, camera);
         fauna.update(step, t.x, t.z);
         const party = partyTargets();
@@ -1141,6 +1159,7 @@ async function boot(): Promise<void> {
     squad.updateAnim(dt);
     hirePendingAnim?.animator.update(dt, 0);
     villagePeople.updateAnim(dt, camera);
+    militiaPeople.updateAnim(dt, camera);
     ambientPeople.updateAnim(dt, camera);
     fauna.updateAnim(dt, camera);
     const blobSampler = getStripHeightSampler();
@@ -1226,6 +1245,7 @@ async function boot(): Promise<void> {
     mainCharacter.syncMesh();
     squad.sync();
     villagePeople.sync();
+    militiaPeople.sync();
     ambientPeople.sync();
     fauna.sync();
     syncDummies(dummies);

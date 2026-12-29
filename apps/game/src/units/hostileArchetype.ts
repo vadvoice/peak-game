@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import {
+  BRAIN_HOSTILE,
   CONFIG,
   type HostileArchetype,
   type HostileSpawn,
 } from '@peak/game-config';
+import type { HostileTune } from '@peak/sim';
 import { loadGltf } from '../assets/loadGltf';
 import type { OneShotName } from './characterAnimator';
 import {
@@ -84,3 +86,32 @@ export function hostileArchetypeFromSpawn(
 ): HostileArchetype {
   return spawn.archetype ?? 'shieldGuard';
 }
+
+/** The brain's numbers for one unit: archetype profile, CONFIG.enemy and BRAIN_HOSTILE. */
+export function hostileBrainTune(profile: ResolvedHostileProfile): HostileTune {
+  const cfg = CONFIG.enemy;
+  return {
+    moveSpeed: profile.moveSpeed,
+    canBlock: profile.canBlock,
+    flankBearingRad: (profile.flankBearingDeg * Math.PI) / 180,
+    ringRadius: cfg.ringRadius,
+    hurtHpFrac: cfg.hurtHpFrac,
+    hurtRingMult: cfg.hurtRingMult,
+    alertLingerSec: cfg.duty.alertLingerSec,
+    leashRadius: cfg.leashRadius,
+    pursuitExtraM: cfg.pursuit.extraRadiusM,
+    pursuitLostSec: cfg.pursuit.lostSec,
+    stringRestSec: cfg.stringRestSec,
+    attackReachM: cfg.attackRange,
+    knockdownReachMult: cfg.knockdownReachMult,
+    openReachMult: cfg.openReachMult,
+    lureSpeed: cfg.noiseLure.speedMps,
+    chargeLingerSec: cfg.duty.alertLingerSec,
+    stuck: BRAIN_HOSTILE.stuck,
+    common: BRAIN_HOSTILE.common,
+    guard: BRAIN_HOSTILE.guard,
+    brute: BRAIN_HOSTILE.brute,
+    raider: BRAIN_HOSTILE.raider,
+  };
+}
+

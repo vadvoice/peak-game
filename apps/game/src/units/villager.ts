@@ -14,10 +14,6 @@ import {
 } from '../feel/proceduralMotion';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
-import {
-  createWanderState,
-  type VillagerWanderState,
-} from '../ai/villagerWander';
 import { applyAllyEarthTint } from './mainCharacterAccent';
 import {
   createCharacterAnimator,
@@ -50,7 +46,6 @@ export type Villager = {
   animator: CharacterAnimator;
   motion: ProceduralMotion;
   flashMaterials: THREE.MeshStandardMaterial[];
-  wander: VillagerWanderState;
   setTranslation: (x: number, y: number, z: number) => void;
   syncMesh: () => void;
 };
@@ -165,7 +160,6 @@ export async function createVillager(
     animator,
     motion,
     flashMaterials,
-    wander: createWanderState(opts.homeX, opts.homeZ),
     setTranslation(x, y, z) {
       body.setNextKinematicTranslation({ x, y, z });
     },
@@ -182,6 +176,8 @@ export async function createVillager(
 
 /**
  * Arm a villager and wrap as a squad Ally (keeps Rogue mesh + KCC).
+ * Brain hook: the hub brain (villages/npcActivity attachVillagerBrain) is left on the
+ * body the caller drops from the pool. A squad brain attaches here when squad code owns it.
  */
 export async function promoteVillagerToAlly(
   villager: Villager,

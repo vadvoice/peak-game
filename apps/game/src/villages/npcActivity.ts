@@ -1,17 +1,38 @@
-import { CONFIG, Layers, type HubActivityKind } from '@peak/game-config';
 import {
-  stepActivityCycle,
-  type ActivityCycleState,
-  type ActivitySlotBook,
-} from '../ai/activityCycle';
-import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
+  BRAIN_NPC,
+  CONFIG,
+  Layers,
+  type HubActivityKind,
+} from '@peak/game-config';
+import {
+  createBrain,
+  createCycleState,
+  stepBrain,
+  VILLAGER_BRAIN,
+  type Brain,
+  type NpcThreat,
+  type VillagerCtx,
+} from '@peak/sim';
+import type { HitResult, MeleeHit } from '../combat/melee';
 import type { PhysicsWorld } from '../physics/world';
+import type { ActivitySlotBook } from '../ai/activityCycle';
+import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import type { ActivityAnimName } from '../units/characterAnimator';
 import { maybeHopAfterBlockedMove, moveAlly } from '../units/allyMove';
 import type { Villager } from '../units/villager';
 
+/** Anything a villager runs from: a live hostile body. */
+export type Foe = {
+  readonly alive: boolean;
+  position(): { x: number; y: number; z: number };
+  takeHit(hit: MeleeHit): HitResult;
+};
+
 export type ActivityNpc = Villager & {
-  activity: ActivityCycleState;
+  brain: Brain<VillagerCtx>;
+  ctx: VillagerCtx;
+  /** Read-only view for worldAudio.tickHubPoiAudio (phase, actKind). */
+  activity: { readonly phase: 'act' | 'travel'; readonly actKind: HubActivityKind };
   activityAnim: ActivityAnimName | null;
   /** Unique owner id for exclusive seat book. */
   activityOwner: number;
@@ -20,9 +41,7 @@ export type ActivityNpc = Villager & {
   animAcc: number;
 };
 
-const YAW_EASE = 8;
-
-export function animForActivity(kind: HubActivityKind): ActivityAnimName | null {
+export function animForActivity(kind: string): ActivityAnimName | null {
   switch (kind) {
     case 'relax':
       return 'sitIdle';
@@ -35,11 +54,89 @@ export function animForActivity(kind: HubActivityKind): ActivityAnimName | null 
   }
 }
 
-/** Drive one activity NPC for a physics step (steer + move + face + anim swap). */
-export function stepActivityNpc(
+/** Give a villager body its civilian brain (hub cycle + danger reactions). */
+export function attachVillagerBrain(
+  base: Villager,
+  owner: number,
+  home: { x: number; z: number },
+  seats: ActivitySlotBook,
+): ActivityNpc {
+  const ctx: VillagerCtx = {
+    t: BRAIN_NPC.villager,
+    walkSpeed: CONFIG.hub.walkSpeed,
+    rand: Math.random,
+    owner,
+    seats,
+    pois: CONFIG.hub.activities,
+    cycle: createCycleState(owner, home.x, home.z, BRAIN_NPC.villager),
+    x: 0,
+    z: 0,
+    threats: [],
+    clearSec: 0,
+    vx: 0,
+    vz: 0,
+    faceX: 0,
+    faceZ: 0,
+  };
+  const brain = createBrain(VILLAGER_BRAIN, ctx);
+  return Object.assign(base, {
+    brain,
+    ctx,
+    activity: {
+      get phase(): 'act' | 'travel' {
+        return brain.state === 'act' ? 'act' : 'travel';
+      },
+      get actKind(): HubActivityKind {
+        return ctx.cycle.actKind as HubActivityKind;
+      },
+    },
+    activityAnim: null,
+    activityOwner: owner,
+    simAcc: 0,
+    animAcc: 0,
+  });
+}
+
+/** Hostile bodies plus timed noise blasts, as threats for every villager this frame. */
+export function createThreatSource(foes?: () => readonly Foe[]) {
+  const noises: { x: number; z: number; sec: number }[] = [];
+  const threats: NpcThreat[] = [];
+  return {
+    noise(x: number, z: number): void {
+      noises.push({ x, z, sec: BRAIN_NPC.villager.noiseSec });
+    },
+    collect(dt: number): readonly NpcThreat[] {
+      threats.length = 0;
+      for (const f of foes?.() ?? []) {
+        if (!f.alive) continue;
+        const p = f.position();
+        threats.push({ x: p.x, z: p.z, radiusM: BRAIN_NPC.villager.hostileReachM });
+      }
+      for (let i = noises.length - 1; i >= 0; i--) {
+        const n = noises[i]!;
+        n.sec -= dt;
+        if (n.sec <= 0) {
+          noises.splice(i, 1);
+          continue;
+        }
+        threats.push({ x: n.x, z: n.z, radiusM: BRAIN_NPC.villager.noiseReachM });
+      }
+      return threats;
+    },
+  };
+}
+
+/**
+ * Move one body by its brain intent: steer around obstacles, KCC move, hop when blocked,
+ * ease the yaw toward the face direction.
+ */
+export function driveNpcBody(
   physics: PhysicsWorld,
-  npc: ActivityNpc,
-  book: ActivitySlotBook,
+  npc: Villager,
+  vx: number,
+  vz: number,
+  faceX: number,
+  faceZ: number,
   dt: number,
 ): void {
   const whiskers = {
@@ -50,19 +147,9 @@ export function stepActivityNpc(
     halfHeight: CONFIG.party.capsuleHalfHeight,
     radius: CONFIG.party.capsuleRadius,
   };
-
-  const t = npc.body.translation();
-  const step = stepActivityCycle(
-    npc.activity,
-    npc.activityOwner,
-    book,
-    t.x,
-    t.z,
-    dt,
-  );
-  let vx = step.vx;
-  let vz = step.vz;
-  if (vx * vx + vz * vz > 1e-6) {
+  let sx = vx;
+  let sz = vz;
+  if (sx * sx + sz * sz > 1e-6) {
     const steered = steerVelocityAroundObstacles(
       physics.rapier,
       physics.world,
@@ -70,37 +157,56 @@ export function stepActivityNpc(
       Layers.ALLY,
       capsule,
       whiskers,
-      vx,
-      vz,
+      sx,
+      sz,
     );
-    vx = steered.vx;
-    vz = steered.vz;
+    sx = steered.vx;
+    sz = steered.vz;
   }
   const before = npc.body.translation();
-  moveAlly(npc, vx, vz, dt);
+  moveAlly(npc, sx, sz, dt);
   const after = npc.body.translation();
   maybeHopAfterBlockedMove(
     npc,
     physics.rapier,
     physics.world,
-    vx,
-    vz,
+    sx,
+    sz,
     after.x - before.x,
     after.z - before.z,
     dt,
   );
 
-  const flen = Math.hypot(step.faceX, step.faceZ);
-  if (flen > 1e-3) {
-    const targetYaw = Math.atan2(step.faceX, step.faceZ);
+  if (Math.hypot(faceX, faceZ) > 1e-3) {
+    const targetYaw = Math.atan2(faceX, faceZ);
     let delta = targetYaw - npc.yaw;
     while (delta > Math.PI) delta -= Math.PI * 2;
     while (delta < -Math.PI) delta += Math.PI * 2;
-    npc.yaw += delta * Math.min(1, YAW_EASE * dt);
+    npc.yaw += delta * Math.min(1, BRAIN_NPC.faceEase * dt);
   }
+}
 
-  const want =
-    npc.activity.phase === 'act' ? animForActivity(npc.activity.actKind) : null;
+/** Drive one civilian for a physics step: percepts in, brain step, body and anim out. */
+export function stepActivityNpc(
+  physics: PhysicsWorld,
+  npc: ActivityNpc,
+  dt: number,
+  threats: readonly NpcThreat[],
+): void {
+  const t = npc.body.translation();
+  npc.ctx.x = t.x;
+  npc.ctx.z = t.z;
+  npc.ctx.threats = threats;
+  stepBrain(npc.brain, npc.ctx, dt);
+  driveNpcBody(physics, npc, npc.ctx.vx, npc.ctx.vz, npc.ctx.faceX, npc.ctx.faceZ, dt);
+
+  const s = npc.brain.state;
+  const want: ActivityAnimName | null =
+    s === 'act'
+      ? animForActivity(npc.ctx.cycle.actKind)
+      : s === 'cower'
+        ? 'crouching'
+        : null;
   if (want !== npc.activityAnim) {
     npc.activityAnim = want;
     npc.animator.setActivity(want);
