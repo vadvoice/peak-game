@@ -186,6 +186,8 @@ async function main() {
   } else {
     const at = BARREL_POS[0];
     await evalIn(pageA, 'document.querySelector("canvas")?.focus(), 1');
+    // The lab's hostiles aggro on spawn and can down A first; a downed hero skips its fixed step, so its place would never publish.
+    await evalIn(pageA, 'window.__labRespawn(), 1');
     await evalIn(pageA, `window.__labPack.place(${at.x}, ${at.z - 0.9}, ${FACING})`);
     await sleep(500);
     for (let i = 0; i < 6; i++) {
