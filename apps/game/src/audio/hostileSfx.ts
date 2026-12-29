@@ -64,7 +64,9 @@ export function playHostileAlertCry(archetype: HostileArchetype, distM: number):
 }
 
 export function playHostileWindupTelegraph(archetype: HostileArchetype): void {
-  play(sfxOf(archetype).windup, `hostile-windup-${archetype}`);
+  const { windup, windupSub } = sfxOf(archetype);
+  play(windup, `hostile-windup-${archetype}`);
+  if (windupSub) play(windupSub, `hostile-windup-sub-${archetype}`);
 }
 
 /** A shield or guard blocked the blow. Unblocked hits use the shared hit layer (audio/hitSfx). */

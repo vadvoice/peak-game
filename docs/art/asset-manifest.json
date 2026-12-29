@@ -2185,6 +2185,20 @@
     "notes": "Flip whoosh for 360 degree stunts (FLIP_MOVES). An approximation of a flip: a fast swoosh with a cloth layer, no true pitch sweep. Finished to -3 dBFS."
   },
   {
+    "id": "shipped-sfx-hostile-windup_brute_sub_01",
+    "path": "apps/game/public/audio/sfx/hostile/windup_brute_sub_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: pure cinematic sub bass drop with no midrange, deep pitch falling and sustaining, felt more than heard",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Heavy-brute windup sub layer, generated 2026-12-29 (take 2 of 2, 6 s raw), tail faded, -3 dBFS peak, 160k mp3. Played under windup_brute_01 for twoHandBrute only (HOSTILE_SFX.twoHandBrute.windupSub). Host listen pending."
+  },
+  {
     "id": "shipped-sfx-move_saberSlice",
     "path": "apps/game/public/audio/sfx/sfx_move_saberSlice.mp3",
     "role": "sfx",
