@@ -26,7 +26,7 @@ One line per system. The rule or tuning lives in the linked doc; the dated detai
 | Hostile pack: flanking, combos, hero knockdown and get-up | Built; `check-pack-tactics` and headless `check-pack-lab` green; host playtest pending | [archetypes](docs/systems/hostile-archetype-matrix.md) §Pack tactics |
 | World: strip, hub, khutir, solids, breakables | Shipped | [stages](docs/stages.md) §4.4–4.8, [physics](docs/systems/physics-and-navigation-rules.md) |
 | Fauna (forest band, hub livestock) | Shipped | [fauna](docs/systems/fauna-behaviour-rules.md) |
-| Destruction lab: stress scene, house, kegs, rubble, chips | Lab only; host playtest pending | [destruction pilot](docs/destruction/pilot.md) |
+| Destruction lab: stress scene, house, kegs, rubble, chips, watchtower (solid wall blocks) | Lab only; host playtest pending | [destruction pilot](docs/destruction/pilot.md) |
 | Loot chests, interact prompt | Shipped | [interact](docs/systems/interact-prompt-rules.md), [design](docs/design/game-design.md) §1.8–1.9 |
 | Overworld landing (3D Greater Ukraine map, distress signals) | Built: walk, aurora border, dark matter, E tooltip over the nearest signal, E opens a mission dialog, E starts, Esc closes; nine signals enter the strip with `?mission=`; a won gate fight records the signal (`volya.liberated`); headless walk check passes; host playtest pending | [design](docs/design/game-design.md) §Engage, `apps/game/src/overworld/` |
 | Lighting, grade, day/night | Shipped; look-core playtest pending | [lighting](docs/art/lighting-and-atmosphere.md) |

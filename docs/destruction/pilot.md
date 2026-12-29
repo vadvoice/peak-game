@@ -173,3 +173,13 @@ Replaces the "48 bodies" and "plain meshes for debris" limits above; intact prop
 - Shut down the dev server and any automation browser you started.
 
 Start with stage 0. Report the gate 0 numbers before launching any subagent.
+
+## Watchtower (lab)
+
+
+
+- Sectioned tower: 12 wall blocks (3 tiers x 4 wedges) plus the parapet piece. Each wall block is a closed 4-facet annular wedge, 0.55 m thick, cut ends and top/underside in StoneDark; source shaft shell is replaced, source details stay on their wedge.
+
+- Load rule: one base wedge gone holds; two adjacent base wedges drop their stacks and the parapet; all four drop all 13 pieces. Checked in `check-support-graph`.
+
+- Generator: `apps/game/scripts/blender-peak-chunk-tower.py`; wall thickness is one constant (`WALL_THICK_M`).
