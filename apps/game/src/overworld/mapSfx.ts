@@ -8,7 +8,8 @@ import { HIT_SURFACES, MAP_SFX, SOUND_FILES } from '@peak/game-config';
 import { getBuffer, hasBuffer, loadBuffer } from '../audio/buffers';
 import { playOnBus } from '../audio/voices';
 
-const FOOT = ['sfx_foot_dirt_walk_01', 'sfx_foot_dirt_walk_02', 'sfx_foot_dirt_walk_03'];
+// Landing hero steps: soft carpet, muffled (generated 2026-12-29). The dirt walk stays in the strip.
+const FOOT = ['sfx_foot_carpet_01', 'sfx_foot_carpet_02', 'sfx_foot_carpet_03'];
 const CLASH = HIT_SURFACES.bladeArmor.clips;
 const CONFIRM = ['ui_confirm_01'];
 const SIGNAL = ['signal_blade_01'];

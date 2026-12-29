@@ -1919,6 +1919,48 @@
     "notes": "Wood destructible break (playPropBreak pool, with sfx_prop_break_01 and 02). Generated 2026-12-29 (3 s raw, take 1 of 2), leading silence trimmed, tail faded at 0.5 s, -3 dBFS peak target (about -1.8 after mp3), 160k mp3. Host listen pending."
   },
   {
+    "id": "shipped-sfx-sfx_foot_carpet_01",
+    "path": "apps/game/public/audio/sfx/sfx_foot_carpet_01.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: soft footstep on thick carpet, muffled dull impact with faint fabric friction, quiet interior",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Landing hero step (overworld mapSfx FOOT pool). Take 1 of 3, 2 s raw trimmed to 0.6 s with a 0.14 s fade, mp3 128k. Peak left at its trimmed level (steps vary); the landing gain is MAP_SFX.stepGain. Generated 2026-12-29. Host listen pending."
+  },
+  {
+    "id": "shipped-sfx-sfx_foot_carpet_02",
+    "path": "apps/game/public/audio/sfx/sfx_foot_carpet_02.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: soft footstep on thick carpet, muffled dull impact with faint fabric friction, quiet interior",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Landing hero step (overworld mapSfx FOOT pool). Take 2 of 3, 2 s raw trimmed to 0.6 s with a 0.14 s fade, mp3 128k. Peak left at its trimmed level (steps vary); the landing gain is MAP_SFX.stepGain. Generated 2026-12-29. Host listen pending."
+  },
+  {
+    "id": "shipped-sfx-sfx_foot_carpet_03",
+    "path": "apps/game/public/audio/sfx/sfx_foot_carpet_03.mp3",
+    "role": "sfx",
+    "source": {
+      "kind": "ai_generated_cleaned",
+      "name": "Stable Audio 3 (SFX GGUF, stable-audio-3-small-sfx-q8_0) via audio.cpp server, prompt: soft footstep on thick carpet, muffled dull impact with faint fabric friction, quiet interior",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "author": "Stability AI (model), Mirli (local runner)"
+    },
+    "license": "Stability AI Community License (free commercial use below USD 1M annual revenue)",
+    "ai_generated": true,
+    "notes": "Landing hero step (overworld mapSfx FOOT pool). Take 3 of 3, 2 s raw trimmed to 0.6 s with a 0.14 s fade, mp3 128k. Peak left at its trimmed level (steps vary); the landing gain is MAP_SFX.stepGain. Generated 2026-12-29. Host listen pending."
+  },
+  {
     "id": "shipped-sfx-hero_heartbeat_01",
     "path": "apps/game/public/audio/sfx/hero_heartbeat_01.mp3",
     "role": "sfx",
