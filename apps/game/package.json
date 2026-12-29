@@ -21,6 +21,7 @@
     "check-stamina": "node scripts/check-stamina.mjs",
     "check-pack-tactics": "node scripts/check-pack-tactics.mjs",
     "check-pack-lab": "node scripts/check-pack-lab.mjs",
+    "check-projectile-hits": "node scripts/check-projectile-hits.mjs",
     "check-spirit-sound": "node scripts/check-spirit-sound.mjs",
     "check-lantern-house": "node scripts/check-lantern-house.mjs",
     "check-cannon-break": "node scripts/check-cannon-break.mjs",

@@ -84,6 +84,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 - **LAW:** Melee hit resolution = cone / range queries, not contact manifolds. Destructibles take damage only from saber / ally melee / Charge body-contact via the same `takeHit` HP path (§4.8c) — walk/dash contact does not drain HP.
 - **LAW:** Impulse moves are velocity, not displacement: the KCC still resolves walls and ground for each tick's step. Other combat moves keep their curve lunge.
 - **TARGET:** When `PROJECTILE` Dynamics exist, use CCD or short substeps so fast bodies do not tunnel thin obstacles.
+- **LAW:** Pooled ally projectiles (arrows, bolts) are kinematic and do not use Rapier CCD. Each frame's travel segment is a `castRay` (`sweepProjectile`): the first living hostile takes the hit, ground or a prop stops it, and dummies, corpses and allies are passed through.
 
 ---
 

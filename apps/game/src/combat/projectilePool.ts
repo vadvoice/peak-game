@@ -5,11 +5,12 @@ import type { RangedJuice } from '../feel/rangedJuice';
 import type { CombatEvents, CombatRoleTag } from './events';
 import { contactPoint, emitMeleeOutcome, knockReaction, type Damageable } from './melee';
 import type { PhysicsWorld } from '../physics/world';
-import { hasRangedLos } from './rangedHit';
+import { hasRangedLos, sweepProjectile } from './rangedHit';
 
 /**
- * Pooled ally arrows / mage bolts. Travel is visual; damage lands on arrival
- * if Rapier LOS from the shot origin to the locked target is still clear.
+ * Pooled ally arrows / mage bolts. Each frame's travel segment is ray-tested:
+ * the first living hostile takes the hit, ground or a prop stops the shot.
+ * If the shot reaches its range untouched, the locked target is hit when LOS is clear.
  */
 export type ProjectileKind = 'arrow' | 'bolt';
 
@@ -33,7 +34,7 @@ export type ProjectileFireOpts = {
 
 export type ProjectilePool = {
   fire: (opts: ProjectileFireOpts) => void;
-  update: (dt: number) => void;
+  update: (dt: number, targets: readonly Damageable[]) => void;
   clear: () => void;
 };
 
@@ -127,21 +128,12 @@ export async function createProjectilePool(
     slot.physics = null;
   };
 
-  const resolveHit = (slot: Slot): void => {
-    const target = slot.target;
-    const events = slot.events;
-    const physics = slot.physics;
-    if (!target || !events || !physics) return;
-    if (!target.alive || target.team !== 'hostile') {
-      events.push({ kind: 'miss', source: 'ally', role: slot.role });
-      return;
-    }
-    const from = { x: slot.originX, y: slot.originY, z: slot.originZ };
-    if (!hasRangedLos(physics, from, target, slot.ignore)) {
-      events.push({ kind: 'miss', source: 'ally', role: slot.role });
-      return;
-    }
-    const p = contactPoint(target, from);
+  const applyHit = (
+    slot: Slot,
+    target: Damageable,
+    events: CombatEvents,
+    p: { x: number; y: number; z: number },
+  ): void => {
     const result = target.takeHit({
       damage: slot.damage,
       dirX: slot.dirX,
@@ -162,6 +154,23 @@ export async function createProjectilePool(
       false,
       slot.role,
     );
+  };
+
+  const resolveHit = (slot: Slot): void => {
+    const target = slot.target;
+    const events = slot.events;
+    const physics = slot.physics;
+    if (!target || !events || !physics) return;
+    if (!target.alive || target.team !== 'hostile') {
+      events.push({ kind: 'miss', source: 'ally', role: slot.role });
+      return;
+    }
+    const from = { x: slot.originX, y: slot.originY, z: slot.originZ };
+    if (!hasRangedLos(physics, from, target, slot.ignore)) {
+      events.push({ kind: 'miss', source: 'ally', role: slot.role });
+      return;
+    }
+    applyHit(slot, target, events, contactPoint(target, from));
   };
 
   const fire: ProjectilePool['fire'] = (opts) => {
@@ -224,28 +233,57 @@ export async function createProjectilePool(
     if (opts.kind === 'arrow') rangedJuice.muzzleFlash(opts.x, opts.y, opts.z, dx, dz);
   };
 
-  const update: ProjectilePool['update'] = (dt) => {
+  const update: ProjectilePool['update'] = (dt, targets) => {
     for (const slot of slots) {
       if (!slot.active) continue;
+      // Clamp the last step to the remaining life so a long frame cannot pass maxRange.
+      const stepDt = Math.min(dt, slot.life);
       slot.life -= dt;
-      const x =
-        (slot.kind === 'arrow' && slot.arrow
+      const fromX =
+        slot.kind === 'arrow' && slot.arrow
           ? slot.arrow.position.x
           : slot.bolt
             ? slot.bolt.position.x
-            : slot.originX) + slot.vx * dt;
-      const y =
-        (slot.kind === 'arrow' && slot.arrow
+            : slot.originX;
+      const fromY =
+        slot.kind === 'arrow' && slot.arrow
           ? slot.arrow.position.y
           : slot.bolt
             ? slot.bolt.position.y
-            : slot.originY) + slot.vy * dt;
-      const z =
-        (slot.kind === 'arrow' && slot.arrow
+            : slot.originY;
+      const fromZ =
+        slot.kind === 'arrow' && slot.arrow
           ? slot.arrow.position.z
           : slot.bolt
             ? slot.bolt.position.z
-            : slot.originZ) + slot.vz * dt;
+            : slot.originZ;
+      const x = fromX + slot.vx * stepDt;
+      const y = fromY + slot.vy * stepDt;
+      const z = fromZ + slot.vz * stepDt;
+
+      const events = slot.events;
+      const hit =
+        slot.physics && events
+          ? sweepProjectile(
+              slot.physics,
+              { x: fromX, y: fromY, z: fromZ },
+              { x, y, z },
+              targets,
+              slot.ignore,
+            )
+          : null;
+      if (hit?.target && events) {
+        applyHit(slot, hit.target, events, hit.point);
+        hide(slot);
+        continue;
+      }
+      if (hit && events) {
+        events.push({ kind: 'miss', source: 'ally', role: slot.role });
+        rangedJuice.impactBurst(hit.point.x, hit.point.y, hit.point.z, slot.kind, false);
+        hide(slot);
+        continue;
+      }
+
       if (slot.kind === 'arrow' && slot.arrow) {
         slot.arrow.position.set(x, y, z);
       } else if (slot.bolt) {

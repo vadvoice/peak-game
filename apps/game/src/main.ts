@@ -1103,7 +1103,7 @@ async function boot(): Promise<void> {
     pinpricks.update(dt);
     lanterns.update();
     campfire.update(dt);
-    projectiles.update(dt);
+    projectiles.update(dt, hostiles);
     vignette.update(dt);
 
     lootPickups.update(dt);
