@@ -1,0 +1,42 @@
+{
+  "id": "well_pilot",
+  "pieces": [
+    {
+      "id": "well_ring",
+      "grounded": true,
+      "asset": "/models/destruction/well/Well_Sections.gltf",
+      "node": "well_ring",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "well_frame",
+      "grounded": true,
+      "asset": "/models/destruction/well/Well_Sections.gltf",
+      "node": "well_frame",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "well_roof",
+      "grounded": false,
+      "asset": "/models/destruction/well/Well_Sections.gltf",
+      "node": "well_roof",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "well_frame"
+      ],
+      "minSupports": 1
+    }
+  ]
+}

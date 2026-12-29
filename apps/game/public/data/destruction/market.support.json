@@ -1,0 +1,104 @@
+{
+  "id": "market_pilot",
+  "pieces": [
+    {
+      "id": "market_posts_back",
+      "grounded": true,
+      "asset": "/models/destruction/market/Market_Sections.gltf",
+      "node": "market_posts_back",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "market_wall_back",
+      "grounded": true,
+      "asset": "/models/destruction/market/Market_Sections.gltf",
+      "node": "market_wall_back",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "market_posts_front",
+      "grounded": true,
+      "asset": "/models/destruction/market/Market_Sections.gltf",
+      "node": "market_posts_front",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "market_crates_front",
+      "grounded": true,
+      "asset": "/models/destruction/market/Market_Sections.gltf",
+      "node": "market_crates_front",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "market_stand",
+      "grounded": true,
+      "asset": "/models/destruction/market/Market_Sections.gltf",
+      "node": "market_stand",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "market_cart",
+      "grounded": true,
+      "asset": "/models/destruction/market/Market_Sections.gltf",
+      "node": "market_cart",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "market_roof",
+      "grounded": false,
+      "asset": "/models/destruction/market/Market_Sections.gltf",
+      "node": "market_roof",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "market_posts_back",
+        "market_wall_back",
+        "market_posts_front"
+      ],
+      "minSupports": 2
+    },
+    {
+      "id": "market_canopy",
+      "grounded": false,
+      "asset": "/models/destruction/market/Market_Sections.gltf",
+      "node": "market_canopy",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "market_crates_front",
+        "market_stand"
+      ],
+      "minSupports": 1
+    }
+  ]
+}

@@ -4199,6 +4199,34 @@
     "notes": "Lab destruction lumbermill. Offline cut of shipped-lumbermill by blender-peak-chunk-lumbermill.py into 13 sections; with Lumbermill_Sections.bin and lumbermill.support.json."
   },
   {
+    "id": "shipped-well-sections",
+    "path": "apps/game/public/models/destruction/well/Well_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — well",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab destruction well. Offline cut of shipped-well by blender-peak-chunk-well.py into ring, frame and roof sections plus a static ground base (well_base); with Well_Sections.bin and well.support.json."
+  },
+  {
+    "id": "shipped-market-sections",
+    "path": "apps/game/public/models/destruction/market/Market_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — market",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab destruction market. Offline cut of shipped-market by blender-peak-chunk-market.py into eight sections plus a static ground base (market_base); with Market_Sections.bin and market.support.json."
+  },
+  {
     "id": "shipped-house-round-tiles-textures",
     "path": "apps/game/public/models/destruction/house/T_RoundTiles_BaseColor.png",
     "role": "environment-destruction",
