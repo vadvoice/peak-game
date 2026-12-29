@@ -193,3 +193,10 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 - Collider and break HP rows: `prop-destruction-crate`, `-barrel-apples`, `-stool`, `-chair`, `-table`, `-stall`, `-stall-cart`, `-wagon` in `scale-table.json`. Height targets are the `CONFIG.world` keys named there.
 - Town stall, stall cart and wagon take explicit heights (2.4, 1.5, 1.5 m) in `SHATTER_PROP_SPECS` (`height`), not `propHeight`, so they match their decor heights; their collider rows are sized to match. Other shatter props use the `CONFIG.world` key.
 - Held, not wired: bench, farm crate and bucket. Their native shortest axis is the up axis, so the lab scale would make them far too big. Their chunk sets exist under `public/data/destruction/` but no layout uses them.
+
+## Lumbermill (lab)
+
+- Lab-town lumbermill is a 13-piece collapse structure: four generated hollow walls, two lean-to posts, a split roof (cabin half, shed half), a tower with its cap, and loose logs, saw and bench. Load rules are in `lumbermill.support.json` and checked by `check-support-graph`.
+- Stone base is a static visual, not in the graph, and never breaks. Placement is in the lab config (`mills`); the town no longer lists the lumbermill as a static building.
+- Generator: `apps/game/scripts/blender-peak-chunk-lumbermill.py`. Height and yaw are baked into the export, not set at runtime.
+- Host playtest pending.

@@ -1,0 +1,71 @@
+import { BREAK_DAMAGE_MAX, type BreakableHit, type CoopBreakable } from '@peak/contracts';
+import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
+
+/** Knock on a break the server confirmed; the local blow only sets direction and impulse. */
+const BREAK_IMPULSE = 6;
+/** Local wobble only: keeps the rock path moving until the server answers. It never decides a break. */
+const WOBBLE_DAMAGE = 1e-3;
+
+type BreakableSession = {
+  sessionId: string;
+  breakables(): Map<string, CoopBreakable>;
+  hitBreakable(hit: BreakableHit): void;
+};
+
+export type CoopBreakables = {
+  /** Wraps a combat target: a hit goes to the server, and the prop breaks only when the server says so. */
+  wrap: (id: string, target: Damageable) => Damageable;
+  /** Gives the break ids their local targets (the lab's props). Call once they exist. */
+  bind: (targetOf: (id: string) => Damageable | undefined) => void;
+  /** Once per render frame. Applies each new broken record, late joiners included. */
+  update: () => void;
+};
+
+/** Shared breakables for the co-op lab pad. Cosmetic debris stays local. */
+export function createCoopBreakables(session: BreakableSession): CoopBreakables {
+  let targetOf: ((id: string) => Damageable | undefined) | null = null;
+  const applied = new Set<string>();
+  let counter = 0;
+
+  const wrap = (id: string, real: Damageable): Damageable =>
+    new Proxy(real, {
+      get(target, key) {
+        if (key !== 'takeHit') return Reflect.get(target, key);
+        return (hit: MeleeHit): HitResult => {
+          if (!real.alive || !(hit.damage > 0)) return NO_HIT;
+          counter += 1;
+          session.hitBreakable({
+            id,
+            hitDir: Math.atan2(hit.dirZ, hit.dirX),
+            damage: Math.min(hit.damage, BREAK_DAMAGE_MAX),
+            eventId: `${session.sessionId}:${counter}`,
+          });
+          return real.takeHit({ ...hit, damage: WOBBLE_DAMAGE });
+        };
+      },
+    });
+
+  return {
+    wrap,
+    bind(lookup) {
+      targetOf = lookup;
+    },
+    update() {
+      if (!targetOf) return;
+      for (const rec of session.breakables().values()) {
+        if (rec.state !== 'broken' || applied.has(rec.id)) continue;
+        applied.add(rec.id);
+        const target = targetOf(rec.id);
+        // A released structure piece may already be down through its wall's local release.
+        if (!target?.alive) continue;
+        target.takeHit({
+          damage: Infinity,
+          dirX: Math.cos(rec.fallDir),
+          dirZ: Math.sin(rec.fallDir),
+          impulse: BREAK_IMPULSE,
+          stagger: false,
+        });
+      }
+    },
+  };
+}

@@ -79,6 +79,29 @@ async function main() {
     }
     await evalJs('document.querySelector("canvas")?.focus(), 1');
     await evalJs('window.__labPack.place(-7.5, 5), 1');
+    // Frame-rate recorder in the page: the hop is the airborne apex over the standing height, read every frame.
+    // Sampling from Node every ~120 ms misses a 0.13 s rise and fall and reads a short hop.
+    await evalJs(`(() => {
+      const rec = { ground: null, peak: -Infinity, down: false, hops: [] };
+      window.__packHop = rec;
+      const tick = () => {
+        const h = window.__labPack?.hero();
+        if (h) {
+          if (h.knockedDown) {
+            if (!rec.down) { rec.down = true; rec.peak = h.y; }
+            rec.peak = Math.max(rec.peak, h.y);
+          } else if (rec.down) {
+            rec.down = false;
+            rec.hops.push(rec.peak - rec.ground);
+          } else {
+            rec.ground = h.y;
+          }
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      return true;
+    })()`);
 
     const start = Date.now();
     let lastTap = 0;
@@ -134,7 +157,9 @@ async function main() {
     if (!seen.getUp) missing.push('hero got up');
     if (!seen.open) missing.push('recovery opening');
     // The fall is dynamic (a real hop) and the rise is fast: measured on the game clock, down to back up.
-    const hop = fall.peakY - fall.groundY;
+    const hops = await evalJs('window.__packHop.hops');
+    const hop = hops?.[0] ?? -Infinity;
+    console.log(`hops per knockdown (frame-rate): ${(hops ?? []).map((h) => h.toFixed(2)).join(', ') || 'none'}; sampled ${(fall.peakY - fall.groundY).toFixed(2)} m`);
     const downSec = fall.downAge;
     console.log(`fall: hop ${hop.toFixed(2)} m, down to up ${downSec.toFixed(2)} game s`);
     if (seen.getUp && hop < 0.4) missing.push(`no dynamic fall (hop ${hop.toFixed(2)} m)`);

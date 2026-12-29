@@ -1,8 +1,24 @@
 import { randomInt } from 'node:crypto';
 import { Room, ServerError, matchMaker, type Client } from '@colyseus/core';
 import { schema, t } from '@colyseus/schema';
-import { COOP_ROOM, JoinOptionsSchema, type JoinOptions } from '@peak/contracts';
+import {
+  ClockPingSchema,
+  CoopActionIdSchema,
+  CoopActionTickSchema,
+  COOP_BREAK_MESSAGE,
+  COOP_HIT_MESSAGE,
+  COOP_REVIVE_MESSAGE,
+  ReviveHoldSchema,
+  COOP_CLOCK_MESSAGE,
+  COOP_ROOM,
+  JoinOptionsSchema,
+  type JoinOptions,
+} from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
+import { createBreakableService, type BreakableService } from './breakables';
+import { applyHeroDamage, createCombatAuthority, type CombatAuthority } from './combatAuthority';
+import { createHostileService, type HostileService } from './hostiles';
+import { clampField, nextPosition } from './spawn';
 
 const Player = schema(
   {
@@ -16,11 +32,48 @@ const Player = schema(
     ready: t.boolean(),
     connected: t.boolean(),
     name: t.string(),
+    action: t.uint8(),
+    actionTick: t.float64(),
+    hp: t.float32(),
+    maxHp: t.float32(),
+    downed: t.boolean(),
   },
   'Player',
 );
 
-const CoopState = schema({ players: t.map(Player) }, 'CoopState');
+const Breakable = schema(
+  {
+    id: t.string(),
+    hp: t.float32(),
+    state: t.string(),
+    fallDir: t.float32(),
+    seed: t.uint32(),
+    startTick: t.float64(),
+  },
+  'Breakable',
+);
+
+const Hostile = schema(
+  {
+    archetype: t.string(),
+    x: t.float32(),
+    y: t.float32(),
+    z: t.float32(),
+    yaw: t.float32(),
+    state: t.string(),
+    stateStart: t.float64(),
+    route: t.string(),
+    routeStart: t.float64(),
+    hp: t.float32(),
+    maxHp: t.float32(),
+  },
+  'Hostile',
+);
+
+const CoopState = schema(
+  { players: t.map(Player), breakables: t.map(Breakable), hostiles: t.map(Hostile) },
+  'CoopState',
+);
 
 const Pose = schema(
   {
@@ -30,6 +83,8 @@ const Pose = schema(
     yaw: t.float32(),
     speed: t.float32(),
     airborne: t.boolean(),
+    action: t.uint8(),
+    actionTick: t.float64(),
   },
   'Pose',
 );
@@ -50,17 +105,25 @@ const bound = [-boundM, boundM] as const;
  */
 export class CoopRoom extends Room {
   state = new CoopState();
+  private breakables!: BreakableService;
+  private combat!: CombatAuthority;
+  private hostiles!: HostileService;
   maxClients = CONFIG.net.maxPlayers;
   patchRate = CONFIG.net.patchRateMs;
 
+  /** Input instances that have decoded at least one real pose. The room's default input is a zero pose, not a spawn. */
+  private sent = new WeakSet<object>();
+
   inputs = this.defineInput(Pose, {
     bufferMaxSize: 0, // only the latest pose matters
-    sanitize: {
-      x: bound,
-      y: bound,
-      z: bound,
-      yaw: [-Math.PI, Math.PI],
-      speed: [0, maxSpeedMps],
+    // Callback form runs on every decoded frame, so it also marks the first real pose.
+    sanitize: (f) => {
+      f.x = clampField(f.x, bound);
+      f.y = clampField(f.y, bound);
+      f.z = clampField(f.z, bound);
+      f.yaw = clampField(f.yaw, [-Math.PI, Math.PI]);
+      f.speed = clampField(f.speed, [0, maxSpeedMps]);
+      this.sent.add(f);
     },
   });
 
@@ -76,6 +139,33 @@ export class CoopRoom extends Room {
     this.roomId = id;
     void this.setPrivate();
     this.setFixedTimestep((ctx) => this.step(ctx.dt), CONFIG.net.tickHz);
+    this.onMessage(COOP_CLOCK_MESSAGE, (client, message) => {
+      const ping = ClockPingSchema.safeParse(message);
+      if (ping.success) client.send(COOP_CLOCK_MESSAGE, { t: ping.data.t, serverMs: Date.now() });
+    });
+    this.breakables = createBreakableService({
+      records: this.state.breakables,
+      makeRecord: () => new Breakable(),
+      poseOf: (sessionId) => this.state.players.get(sessionId),
+    });
+    this.onMessage(COOP_BREAK_MESSAGE, (client, message) => {
+      this.breakables.hit(client.sessionId, message);
+    });
+    this.combat = createCombatAuthority(this);
+    this.onMessage(COOP_HIT_MESSAGE, (client, message) => {
+      this.combat.hit(client.sessionId, message, Date.now());
+    });
+    this.onMessage(COOP_REVIVE_MESSAGE, (client, message) => {
+      const hold = ReviveHoldSchema.safeParse(message);
+      if (hold.success) this.combat.setReviving(client.sessionId, hold.data.holding);
+    });
+    this.hostiles = createHostileService({
+      records: this.state.hostiles,
+      makeRecord: () => new Hostile(),
+      players: () => this.state.players,
+      hurt: (heroId, damage, sourceId, nowMs) => applyHeroDamage(this, heroId, damage, sourceId, nowMs),
+      combat: this.combat,
+    });
   }
 
   onAuth(_client: Client, options: unknown): JoinOptions {
@@ -92,33 +182,37 @@ export class CoopRoom extends Room {
     player.slot = slot;
     player.name = auth.name;
     player.connected = true;
+    player.hp = CONFIG.hp.max;
+    player.maxHp = CONFIG.hp.max;
+    player.downed = false;
     this.state.players.set(client.sessionId, player);
   }
 
   private step(dt: number): void {
     const maxStep = maxSpeedMps * dt;
+    const now = Date.now();
     for (const [sessionId, player] of this.state.players) {
       const pose = this.inputs.get(sessionId)?.latest;
       if (!pose) continue;
-      // The first pose is the spawn: nothing to clamp it against, and the fields are still unset.
-      const from = player.ready ? player : pose;
-      const dx = pose.x - from.x;
-      const dy = pose.y - from.y;
-      const dz = pose.z - from.z;
-      const dist = Math.hypot(dx, dy, dz);
-      const k = dist > maxStep ? maxStep / dist : 1;
+      const to = nextPosition(player, pose, this.sent.has(pose), player.ready, maxStep);
+      if (!to) continue;
       // Assign only changed fields, so an idle hero marks nothing dirty.
-      const x = from.x + dx * k;
-      const y = from.y + dy * k;
-      const z = from.z + dz * k;
-      if (player.x !== x) player.x = x;
-      if (player.y !== y) player.y = y;
-      if (player.z !== z) player.z = z;
+      if (player.x !== to.x) player.x = to.x;
+      if (player.y !== to.y) player.y = to.y;
+      if (player.z !== to.z) player.z = to.z;
       if (player.yaw !== pose.yaw) player.yaw = pose.yaw;
       if (player.speed !== pose.speed) player.speed = pose.speed;
       if (player.airborne !== pose.airborne) player.airborne = pose.airborne;
+      // Stored as sent once validated; the clients decide whether it is still live.
+      const action = CoopActionIdSchema.parse(pose.action);
+      const actionTick = CoopActionTickSchema.parse(pose.actionTick);
+      if (player.action !== action) player.action = action;
+      if (player.actionTick !== actionTick) player.actionTick = actionTick;
       if (!player.ready) player.ready = true;
+      this.combat.record(sessionId, { x: player.x, y: player.y, z: player.z, yaw: player.yaw }, now);
     }
+    this.combat.step(dt, now);
+    this.hostiles.step(dt, Date.now());
   }
 
   onDrop(client: Client): void {
@@ -134,6 +228,7 @@ export class CoopRoom extends Room {
   }
 
   onLeave(client: Client): void {
+    this.combat.forget(client.sessionId);
     this.state.players.delete(client.sessionId);
   }
 }

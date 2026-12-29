@@ -3949,6 +3949,32 @@
     "notes": "Lab destruction watchtower. Offline cut of shipped-watchtower by blender-peak-chunk-tower.py into 13 in-place sections; with Watchtower_Sections.bin and watchtower.support.json."
   },
   {
+    "id": "lab-nav-boxes",
+    "path": "apps/game/public/data/destruction/lab-nav.json",
+    "role": "data",
+    "source": {
+      "kind": "procedural",
+      "name": "scripts/gen-lab-nav.mjs (measures the lab town, wall and cannon colliders from the project's own GLB bounds)"
+    },
+    "license": "UNLICENSED",
+    "ai_generated": false,
+    "notes": "Lab hostile navigation boxes, read by the co-op server (apps/api/src/hostiles.ts). Generated offline; regenerate after moving lab props."
+  },
+  {
+    "id": "shipped-lumbermill-sections",
+    "path": "apps/game/public/models/destruction/lumbermill/Lumbermill_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — lumbermill",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab destruction lumbermill. Offline cut of shipped-lumbermill by blender-peak-chunk-lumbermill.py into 13 sections; with Lumbermill_Sections.bin and lumbermill.support.json."
+  },
+  {
     "id": "shipped-house-round-tiles-textures",
     "path": "apps/game/public/models/destruction/house/T_RoundTiles_BaseColor.png",
     "role": "environment-destruction",

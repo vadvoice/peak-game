@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import type { CoopPlayer } from '@peak/contracts';
+import { COMBO_MOVES, CONFIG } from '@peak/game-config';
+import { applyHeroDamage, createCombatAuthority } from './combatAuthority';
+
+const hero = (x: number, z: number, yaw = 0): CoopPlayer => ({
+  x, y: 1, z, yaw, speed: 0, airborne: false, slot: 0, ready: true, connected: true, name: 'h',
+  action: 0, actionTick: 0, hp: CONFIG.hp.max, maxHp: CONFIG.hp.max, downed: false,
+});
+
+const MOVE = 'hopakKick' as const;
+const hit = COMBO_MOVES[MOVE].hit!;
+const T0 = 100_000;
+const W = CONFIG.net.poseHistoryMs;
+
+function setup() {
+  const players = new Map<string, CoopPlayer>([
+    ['A', hero(0, 0, 0)],
+    ['B', hero(0, 0)],
+  ]);
+  const room = { state: { players } };
+  const auth = createCombatAuthority(room);
+  auth.record('A', { x: 0, y: 1, z: 0, yaw: 0 }, T0);
+  auth.registerTarget('D', { radiusM: 0.5, hp: 100 });
+  // Dummy directly in front, at the swing's centre.
+  auth.record('D', { x: 0, y: 1, z: hit.reachM, yaw: 0 }, T0);
+  return { players, room, auth };
+}
+const req = (over: Partial<Record<string, unknown>> = {}) => ({
+  targetId: 'D', kind: MOVE, damage: hit.damage, attackTick: T0, eventId: 'A:1', ...over,
+});
+
+// 1. Valid hit at a rewound pose is accepted.
+{
+  const { auth } = setup();
+  assert.deepEqual(auth.hit('A', req(), T0), { ok: true, killed: false });
+  assert.equal(auth.targetHp('D'), 100 - hit.damage);
+}
+
+// 2. Out of range is rejected (target far ahead).
+{
+  const { auth } = setup();
+  auth.record('D', { x: 0, y: 1, z: 20, yaw: 0 }, T0 + 1);
+  assert.deepEqual(auth.hit('A', req({ attackTick: T0 + 1, eventId: 'A:far' }), T0 + 1), {
+    ok: false, reason: 'out of range',
+  });
+}
+
+// 3. Duplicate eventId is ignored; the HP record moves once.
+{
+  const { auth } = setup();
+  auth.hit('A', req(), T0);
+  assert.deepEqual(auth.hit('A', req(), T0), { ok: false, reason: 'duplicate' });
+  assert.equal(auth.targetHp('D'), 100 - hit.damage);
+}
+
+// 4. attackTick outside the window is rejected.
+{
+  const { auth } = setup();
+  const now = T0 + W + 10;
+  assert.deepEqual(auth.hit('A', req({ attackTick: T0 - 1, eventId: 'A:old' }), now), {
+    ok: false, reason: 'attack tick outside window',
+  });
+}
+
+// 5. Rewind: the attacker was in reach at T0 and has since walked away; the hit still lands.
+{
+  const { auth } = setup();
+  auth.record('A', { x: 0, y: 1, z: 50, yaw: 0 }, T0 + 200);
+  assert.deepEqual(auth.hit('A', req({ eventId: 'A:rw' }), T0 + 200), { ok: true, killed: false });
+}
+
+// 6. A lethal hit reports killed and zeroes the record.
+{
+  const { auth } = setup();
+  auth.registerTarget('L', { radiusM: 0.5, hp: hit.damage });
+  auth.record('L', { x: 0, y: 1, z: hit.reachM, yaw: 0 }, T0);
+  assert.deepEqual(auth.hit('A', req({ targetId: 'L', eventId: 'A:kill' }), T0), { ok: true, killed: true });
+  assert.equal(auth.targetHp('L'), 0);
+}
+
+// 7. No friendly fire: a hero is never a valid target.
+{
+  const { auth, room } = setup();
+  auth.record('B', { x: 0, y: 1, z: hit.reachM, yaw: 0 }, T0);
+  assert.deepEqual(auth.hit('A', req({ targetId: 'B', eventId: 'A:ff' }), T0), {
+    ok: false, reason: 'no friendly fire',
+  });
+  assert.equal(applyHeroDamage(room, 'B', 5, 'A', T0), false, 'hero source refused');
+}
+
+// 8. A lethal hit from a hostile downs the hero; a downed hero takes no more damage.
+{
+  const { players, room } = setup();
+  assert.equal(applyHeroDamage(room, 'B', CONFIG.hp.max, 'hostile:1', T0), true);
+  const b = players.get('B')!;
+  assert.equal(b.downed, true);
+  assert.equal(b.hp, 0);
+  assert.equal(applyHeroDamage(room, 'B', 5, 'hostile:1', T0), false);
+}
+
+// 9. Revive: a teammate in reach holds for the set time and restores HP.
+{
+  const { players, room, auth } = setup();
+  applyHeroDamage(room, 'B', CONFIG.hp.max, 'hostile:1', T0);
+  auth.setReviving('A', true);
+  const holdMs = CONFIG.net.reviveHoldSec * 1000;
+  auth.step(0, T0);
+  assert.equal(players.get('B')!.downed, true, 'not yet');
+  auth.step(0, T0 + holdMs);
+  const b = players.get('B')!;
+  assert.equal(b.downed, false);
+  assert.equal(b.hp, b.maxHp * CONFIG.net.reviveHpFrac);
+}
+
+// 10. Revive out of reach does nothing.
+{
+  const { players, room, auth } = setup();
+  applyHeroDamage(room, 'B', CONFIG.hp.max, 'hostile:1', T0);
+  players.get('A')!.x = 50;
+  auth.setReviving('A', true);
+  auth.step(0, T0 + CONFIG.net.reviveHoldSec * 1000 * 2);
+  assert.equal(players.get('B')!.downed, true);
+}
+
+console.log('combat authority: ok');

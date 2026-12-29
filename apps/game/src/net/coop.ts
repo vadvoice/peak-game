@@ -1,10 +1,14 @@
 import type * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
+import { coopActionId, type CoopActionName, type CoopPlayer } from '@peak/contracts';
 import type { MainCharacter } from '../player/mainCharacterController';
 import type { CharacterClips } from '../units/characterAnimator';
 import type { Pose } from './session';
 import { kenneyIcon } from '../ui/icons';
 import { createRemoteHeroes } from './remoteHeroes';
+import { createRemoteHostiles } from './remoteHostiles';
+import { createCoopBreakables } from './breakables';
+import { createCoopHits } from './hits';
 import { joinCoop } from './session';
 
 /** Co-op glue for a pad: join, publish the local hero, draw the others. */
@@ -18,6 +22,64 @@ export async function startCoop(args: {
   const name = new URLSearchParams(location.search).get('name')?.trim().slice(0, 24) || 'Hetman';
   const session = await joinCoop(args.code, name);
   const remotes = await createRemoteHeroes(args.scene, args.clips, args.bodyGlb);
+  const hostiles = await createRemoteHostiles(args.scene, args.clips);
+  const breakables = createCoopBreakables(session);
+  // The hero the last fixed step published; a hit reads its live move.
+  let liveHero: MainCharacter | null = null;
+  const hits = createCoopHits(
+    {
+      sessionId: session.sessionId,
+      serverNow: () => session.clock.serverNow(),
+      hit: (req) => session.hit(req),
+    },
+    () => liveHero?.combatMoveId() ?? null,
+  );
+
+  if (import.meta.env.DEV) {
+    // Dev-only read-only probe for scripts/check-coop-two-client.mjs: plain copies, never live Colyseus objects.
+    let probeHits = 0;
+    (window as unknown as { __coopProbe?: unknown }).__coopProbe = {
+      status: () => session.status(),
+      code: session.code,
+      sessionId: session.sessionId,
+      players: () =>
+        [...session.players()].map(([id, p]) => ({
+          id,
+          name: p.name,
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          slot: p.slot,
+          ready: p.ready,
+          hp: p.hp,
+          maxHp: p.maxHp,
+          downed: p.downed,
+        })),
+      breakables: () =>
+        [...session.breakables().values()].map((b) => ({
+          id: b.id,
+          hp: b.hp,
+          state: b.state,
+          fallDir: b.fallDir,
+          startTick: b.startTick,
+        })),
+      /** Dev write hook for the two-client check: one breakable blow from this client, through the server's range check. */
+      hitBreakable: (id: string, damage: number) => {
+        probeHits += 1;
+        session.hitBreakable({ id, hitDir: 0, damage, eventId: `${session.sessionId}:probe${probeHits}` });
+      },
+      hostiles: () =>
+        [...session.hostiles().values()].map((h) => ({
+          archetype: h.archetype,
+          x: h.x,
+          y: h.y,
+          z: h.z,
+          state: h.state,
+          hp: h.hp,
+          maxHp: h.maxHp,
+        })),
+    };
+  }
 
   // A reload of the host tab rejoins this room instead of opening another one.
   const url = new URL(location.href);
@@ -51,11 +113,49 @@ export async function startCoop(args: {
   const HEARTBEAT_SEC = 1;
   let sinceSent = 0;
   let last: Pose | null = null;
+  // The hero's live action and when it started (server ms). A new start is any change of
+  // name, or a combo progress that drops (the same string chained again).
+  let action: CoopActionName = 'none';
+  let actionTick = 0;
+  let lastProgress = 0;
+  let lastReviving = false;
+
+  /** The server owns HP and downed: the local hero follows them. Vignette and HP bar read this hero. */
+  const syncSelf = (self: CoopPlayer, hero: MainCharacter): void => {
+    if (self.downed && !hero.downed) {
+      // A lethal blow runs the local death sequence.
+      hero.takeHit({ damage: Infinity, dirX: 0, dirZ: 0, impulse: 0, stagger: false });
+    } else if (!self.downed && hero.downed) {
+      // Revived where the hero lies; respawn also gives brief invulnerability.
+      const t = hero.body.translation();
+      hero.respawn({ x: t.x, y: t.y, z: t.z });
+    }
+    if (hero.hp !== self.hp) hero.hp = self.hp;
+  };
 
   return {
     spawnOffset: CONFIG.net.spawnOffsets[session.slot] ?? { x: 0, z: 0 },
-    /** Call from the fixed step. */
-    publish(dt: number, hero: MainCharacter): void {
+    /** Shared breakables: wrap the lab's targets, bind their ids, then the frame loop applies the server's breaks. */
+    breakables,
+    /** Client hits on other targets: a request to the server, local hit reaction only. */
+    hits,
+    /** Call from the fixed step. `reviving`: the interact hold is down. */
+    publish(dt: number, hero: MainCharacter, reviving: boolean): void {
+      liveHero = hero;
+      const self = session.players().get(session.sessionId);
+      if (self?.ready) syncSelf(self, hero);
+      if (reviving !== lastReviving) {
+        lastReviving = reviving;
+        session.setReviving(reviving);
+      }
+      const name: CoopActionName =
+        hero.combatMoveId() ?? (hero.dashActive() ? 'dash' : hero.sitting() ? 'sit' : 'none');
+      const progress = hero.combatProgress();
+      if (name !== action || (name !== 'none' && progress < lastProgress)) {
+        action = name;
+        actionTick = session.clock.serverNow();
+      }
+      lastProgress = progress;
       sinceSend += dt;
       if (sinceSend < sendEvery - 1e-6) return;
       sinceSend = 0;
@@ -69,6 +169,8 @@ export async function startCoop(args: {
         yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)),
         speed: hero.horizontalSpeed(),
         airborne: !hero.controller.computedGrounded(),
+        action: coopActionId(action),
+        actionTick,
       };
       if (last && sinceSent < HEARTBEAT_SEC) {
         const moved =
@@ -77,7 +179,9 @@ export async function startCoop(args: {
           Math.abs(pose.z - last.z) > MOVE_EPS ||
           Math.abs(pose.yaw - last.yaw) > MOVE_EPS ||
           Math.abs(pose.speed - last.speed) > MOVE_EPS ||
-          pose.airborne !== last.airborne;
+          pose.airborne !== last.airborne ||
+          pose.action !== last.action ||
+          pose.actionTick !== last.actionTick;
         if (!moved) return;
       }
       sinceSent = 0;
@@ -88,6 +192,8 @@ export async function startCoop(args: {
     update(dt: number, camera?: THREE.Camera): void {
       session.tick();
       remotes.update(dt, session, camera);
+      hostiles.update(dt, session);
+      breakables.update();
       // The status line is for humans; 4 Hz is plenty and keeps string work out of the frame.
       sinceStatus += dt;
       if (sinceStatus < 0.25) return;

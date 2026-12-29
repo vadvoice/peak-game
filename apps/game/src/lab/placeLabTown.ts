@@ -17,7 +17,6 @@ const BUILDING: Record<LabTownBuildingKind, { url: string; asset: string }> = {
   watchtower: { url: '/models/environment/watchtower.glb', asset: 'shipped-watchtower' },
   well: { url: '/models/environment/well.glb', asset: 'shipped-well' },
   market: { url: '/models/environment/market.glb', asset: 'shipped-market' },
-  lumbermill: { url: '/models/environment/lumbermill.glb', asset: 'shipped-lumbermill' },
 };
 
 const PROP: Record<LabTownPropKind, { url: string; asset: string }> = {

@@ -69,7 +69,7 @@ import type { DevToolsSpec } from '../devtools/spec';
 import { createHelpController } from '../help/helpController';
 import { createFlatGround } from './flatGround';
 import { primeHostiles, respawnHostiles } from './hostiles';
-import { unitsParam, type LabSceneConfig } from './config';
+import { resolveLabSceneId, unitsParam, type LabSceneConfig } from './config';
 import { createCannonRig } from './destruction/cannon';
 import { loadGunPostAssets } from './destruction/gunPost';
 import { loadCannonAssets, loadCannonTextures } from './destruction/cannonModel';
@@ -144,6 +144,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
 
   // Co-op hosts only spawn hostiles and dummies in the `?units=N` stress run; they are local and unsynced.
   const coopNoCombatants = coop !== undefined && unitsParam() === null;
+  // Shared breaks cover the default destruction layout only: the server's catalog is built from it.
+  const sharedBreaks = coop !== undefined && resolveLabSceneId() === 'destruction';
   const [mainCharacter, hostiles, dummies] = await Promise.all([
     createMainCharacter(
       physics,
@@ -182,6 +184,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   const pilot = await placePilotProps(physics, scene, {
     layout,
     debris,
+    wrapTarget: sharedBreaks ? coop?.breakables.wrap : undefined,
     people() {
       const out: Damageable[] = [mainCharacter];
       for (const enemy of hostiles) if (enemy.alive) out.push(enemy);
@@ -218,6 +221,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     layout.decor ? placeDecor(physics, scene, layout.decor) : null,
   ]);
 
+  if (sharedBreaks) coop?.breakables.bind(pilot.targetOf);
   const cannonFx = createCannonFx(
     scene,
     {
@@ -256,13 +260,13 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     debris,
   );
   const cannonPrompt = createInteractWorldPrompt(app);
+  const seatHold = createSeatHold();
+  /** Where the hero sits: a seat that breaks or slides away stands the hero up. */
+  let seatedPose: SeatPose | null = null;
   const threatTips = createThreatTooltips(app);
 
   resumeAudio();
 
-  const seatHold = createSeatHold();
-  /** Where the hero sits: a seat that breaks or slides away stands the hero up. */
-  let seatedPose: SeatPose | null = null;
   const physicsDebug = createPhysicsDebugRenderer(scene, physics);
   const input = new InputActions(renderer.domElement);
   const wheelActivations: string[] = [];
@@ -391,7 +395,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     moveFxHandle.clear();
     horde.clear();
     debris.clear();
-    pilot.reset();
+    // Shared breaks: the wreck stays for the whole room, so the pad reset is off while co-op is up.
+    if (!sharedBreaks) pilot.reset();
     cannons.reset();
     cannonFx.clear();
     tokens.clear();
@@ -414,7 +419,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     if (ev.code === 'Enter' && mainCharacter.downed) {
       resetLab();
     }
-    if (ev.code === 'KeyB' && !ev.repeat) {
+    if (ev.code === 'KeyB' && !ev.repeat && !sharedBreaks) {
       pilot.breakAll();
     }
   };
@@ -455,9 +460,10 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
         const hit = physics.world.castRay(ray, maxM, true, undefined, undefined, undefined, mainCharacter.body);
         return hit ? hit.timeOfImpact : maxM;
       },
-      place: (x: number, z: number) => {
+      place: (x: number, z: number, yaw?: number) => {
         const t = mainCharacter.body.translation();
         mainCharacter.body.setTranslation({ x, y: t.y, z }, true);
+        if (yaw !== undefined) mainCharacter.setYaw(yaw);
       },
       foes: () =>
         hostiles
@@ -466,11 +472,6 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
             const p = e.position();
             return { archetype: e.archetype, phase: e.brain.phase, x: p.x, z: p.z };
           }),
-    };
-    (window as unknown as { __labRevenge?: unknown }).__labRevenge = {
-      ready: () => mainCharacter.revenge.devReady(),
-      plant: () => mainCharacter.revenge.requestPlant(),
-      camDist: () => { const p = camera.position; const h = mainCharacter.position(); return Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z); },
       /** Seats the hero can sit on: kind, alive, prompt anchor (x, z) and whether the hero is seated. */
       seats: () =>
         pilot.seats().map((s) => {
@@ -485,6 +486,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
         const fz = Math.cos(c.pose.yaw) * 0.7;
         mainCharacter.respawn({ x: c.pose.x + fx, y: c.pose.y, z: c.pose.z + fz });
       },
+    };
+    (window as unknown as { __labRevenge?: unknown }).__labRevenge = {
+      ready: () => mainCharacter.revenge.devReady(),
+      plant: () => mainCharacter.revenge.requestPlant(),
+      camDist: () => { const p = camera.position; const h = mainCharacter.position(); return Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z); },
       camBlocker: () => {
         const p = camera.position;
         const h = mainCharacter.position();
@@ -747,7 +753,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
           enemy.update(step, party, tokens, events, juice.isFrozen(enemy));
         }
         stepPhysics(physics);
-        coop?.publish(step, mainCharacter);
+        coop?.publish(step, mainCharacter, input.interactHeld() && !mainCharacter.downed);
         accumulator -= step;
       }
     }

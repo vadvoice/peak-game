@@ -27,7 +27,7 @@ import { blast, createChaosBudget, type ChaosBudget } from '../../world/chaosBud
 import { createChipField, type ChipKind } from '../../world/chipField';
 import { type BreakProfile } from '../../world/destructibles';
 import { collectFlashMaterials, createHitPresentation, type HitPresentation } from '../../world/hitPresentation';
-import { createCollapseWall } from '../../world/collapseWall';
+import { createCollapseWall, type CollapseWall } from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
 import {
   createFellTree,
@@ -46,6 +46,7 @@ import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig, LabShatterPropKind } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 import type { SeatSource } from '../seats';
+import { breakableId, pieceBreakableId } from '@peak/sim';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
@@ -65,6 +66,8 @@ export type DestructionPilotHandles = {
   damageableOf: (id: string) => Damageable | undefined;
   /** A structure piece's live mesh by graph id (DEV read-out). */
   meshOf: (id: string) => THREE.Object3D | undefined;
+  /** The real (unwrapped) target of a breakable id from `breakables.ts`; kegs and furniture have none. */
+  targetOf: (id: string) => Damageable | undefined;
   update: (dt: number, viewerX: number, viewerZ: number) => void;
   /** Queue a killing blow on every prop through the shared budget. */
   breakAll: () => void;
@@ -84,7 +87,7 @@ export type DestructionPilotHandles = {
 export type PlacePilotPropsOptions = {
   layout: Pick<
     LabSceneConfig,
-    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers'
+    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'mills'
   >;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
@@ -93,6 +96,8 @@ export type PlacePilotPropsOptions = {
   people?: () => Damageable[];
   /** A keg's fuse was lit at this point. */
   onLit?: (x: number, z: number) => void;
+  /** Co-op: wraps each shared breakable's target (by id) so hits go through the server. */
+  wrapTarget?: (id: string, target: Damageable) => Damageable;
 };
 
 const kegCfg = CONFIG.destructionPilot.keg;
@@ -221,15 +226,25 @@ export async function placePilotProps(
   root.name = 'destructionPilotProps';
   scene.add(root);
 
-  const placeStructure = async (name: 'wall' | 'house' | 'watchtower', { x, z }: LabPoint) =>
-    createCollapseWall({
+  const structures = new Map<string, CollapseWall>();
+  const wrapTarget = opts.wrapTarget;
+  const placeStructure = async (
+    name: 'wall' | 'house' | 'watchtower' | 'lumbermill',
+    { x, z }: LabPoint,
+    sid: string,
+  ): Promise<CollapseWall> => {
+    const wall = await createCollapseWall({
       physics,
       parent: root,
       graph: await loadSupportGraph(name),
       debris: stoneDebris,
       origin: { x, y: 0, z },
       takeSlot: budget.takeSlot,
+      wrapTarget: wrapTarget ? (pid, d) => wrapTarget(pieceBreakableId(sid, pid), d) : undefined,
     });
+    structures.set(sid, wall);
+    return wall;
+  };
   const houseFurniture: HouseFurnitureBreak[] = [];
   const seats: SeatSource[] = [];
   const [oaks, barrels, kegs, walls] = await Promise.all([
@@ -260,10 +275,11 @@ export async function placePilotProps(
       ),
     ),
     Promise.all([
-      ...layout.walls.map((at) => placeStructure('wall', at)),
-      ...layout.towers.map((at) => placeStructure('watchtower', at)),
-      ...layout.houses.map(async (at) => {
-        const house = await placeStructure('house', at);
+      ...layout.walls.map((at, i) => placeStructure('wall', at, breakableId('wall', i))),
+      ...layout.towers.map((at, i) => placeStructure('watchtower', at, breakableId('tower', i))),
+      ...(layout.mills ?? []).map((at, i) => placeStructure('lumbermill', at, breakableId('mill', i))),
+      ...layout.houses.map(async (at, i) => {
+        const house = await placeStructure('house', at, breakableId('house', i));
         houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris)));
         return house;
       }),
@@ -288,9 +304,25 @@ export async function placePilotProps(
     }
     return undefined;
   };
+  // Oaks, barrels and shatter props by breakable id. `barrels` holds the barrels, then the shatter props.
+  const direct = new Map<string, Damageable>();
+  oaks.forEach((d, i) => direct.set(breakableId('oak', i), d));
+  barrels.forEach((d, i) =>
+    direct.set(
+      i < layout.barrels.length ? breakableId('barrel', i) : breakableId('shatter', i - layout.barrels.length),
+      d,
+    ),
+  );
+  const targetOf = (id: string): Damageable | undefined => {
+    const slash = id.indexOf('/');
+    if (slash >= 0) return structures.get(id.slice(0, slash))?.damageableOf(id.slice(slash + 1));
+    return direct.get(id);
+  };
   const pushCombatTargets = (out: Damageable[]): void => {
-    for (const oak of oaks) if (oak.alive) out.push(oak);
-    for (const barrel of barrels) if (barrel.alive) out.push(barrel);
+    for (const [id, d] of direct) {
+      if (!d.alive) continue;
+      out.push(wrapTarget ? wrapTarget(id, d) : d);
+    }
     for (const keg of kegs) if (keg.alive) out.push(keg);
     for (const wall of walls) wall.pushCombatTargets(out);
     for (const piece of houseFurniture) if (piece.alive) out.push(piece);
@@ -304,6 +336,7 @@ export async function placePilotProps(
   return {
     damageableOf,
     meshOf,
+    targetOf,
     update(dt, viewerX, viewerZ) {
       for (const fuse of fuses) fuse.sec -= dt;
       while (fuses.length > 0 && fuses[0]!.sec <= 0) {

@@ -148,6 +148,22 @@ export const CONFIG = {
       { x: -1.6, z: 0 },
       { x: 3.2, z: 0 },
     ],
+    /** Recent ping samples the clock keeps; the best round trip among them wins. */
+    clockSamples: 8,
+    clockPingMs: 1000,
+    /** Server range for a client's hit on a shared breakable: hero to prop centre, plus the prop's slack. */
+    breakReachM: 3,
+    /** Server keeps each hero's poses this long, and rewinds a hit's attack tick within it. */
+    poseHistoryMs: 500,
+    /** A hit's attack tick may not run this far ahead of the server clock (clock error). */
+    hitClockSlackMs: 150,
+    /** Reach slack on a server-checked melee hit (latency between the hero and the rewound pose). */
+    hitSlackM: 0.6,
+    /** A teammate holds revive this long, within reviveReachM of the downed hero. */
+    reviveHoldSec: 2,
+    reviveReachM: 2.5,
+    /** Share of max HP a revived hero gets back. */
+    reviveHpFrac: 0.5,
   },
   /** Help requests: fihury beacon, sworn and toloka answers. The H decree is parked. Design: docs/design/help-requests.md. */
   help: {

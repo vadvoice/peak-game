@@ -25,26 +25,10 @@ import { collectFlashMaterials } from './hitPresentation';
 import { worldVisibleBounds } from './seatBounds';
 import { addSeatedCollider } from './seatSolid';
 import { removePropBody, type TrackedCollider } from './staticColliders';
+import { PIECE_COLLIDER } from '@peak/sim';
 import { createSupportGraph, type SupportGraph } from './supportGraph';
 import { registerLantern, type LanternLight } from '../rendering/lanternLights';
 import { buildLanternModel, LANTERN_URL } from '../rendering/nightLanterns';
-
-/** Map building asset basename → scale-table collider id. */
-const ASSET_COLLIDER: Record<string, string> = {
-  'Corner_Exterior_Brick.gltf': 'prop-destruction-wall-corner',
-  'Wall_UnevenBrick_Door_Flat.gltf': 'prop-destruction-wall-door-frame',
-  'Wall_UnevenBrick_Straight.gltf': 'prop-destruction-wall-straight',
-  'Wall_UnevenBrick_Window_Wide_Flat.gltf': 'prop-destruction-wall-window-wide',
-  'Wall_UnevenBrick_Window_Thin_Round.gltf': 'prop-destruction-wall-window-thin',
-  'Door_1_Flat.gltf': 'prop-destruction-wall-door-leaf',
-  'Wall_BottomCover.gltf': 'prop-destruction-wall-skirt',
-  'Floor_WoodDark.gltf': 'prop-destruction-wall-floor',
-  'DoorFrame_Flat_WoodDark.gltf': 'prop-destruction-wall-door-trim',
-  'Roof_4x6_Sections.gltf': 'prop-destruction-house-roof',
-  'Roof_Front_Brick4.gltf': 'prop-destruction-house-gable',
-  'Watchtower_Sections.gltf': 'prop-destruction-watchtower-section',
-  'Lantern_Wall.gltf': 'prop-destruction-lantern',
-};
 
 /** Thinnest debris cuboid half extent; floors are nearly flat. */
 const MIN_DEBRIS_HALF_M = 0.02;
@@ -112,11 +96,13 @@ export type CreateCollapseWallOptions = {
   origin?: { x: number; y: number; z: number };
   /** Shared per-frame release budget; replaces `collapseReleasesPerFrame` when given. */
   takeSlot?: () => boolean;
+  /** Lets the caller hand out a wrapped target per piece (co-op routes hits through the server). */
+  wrapTarget?: (pieceId: string, target: Damageable) => Damageable;
 };
 
 function colliderIdForAsset(asset: string): string {
   const base = asset.split('/').pop() ?? asset;
-  const id = ASSET_COLLIDER[base];
+  const id = PIECE_COLLIDER[base];
   if (!id) throw new Error(`collapseWall: no collider map for ${asset}`);
   return id;
 }
@@ -201,7 +187,7 @@ function addOpening(
 export async function createCollapseWall(
   opts: CreateCollapseWallOptions,
 ): Promise<CollapseWall> {
-  const { physics, parent, graph: graphJson, debris, takeSlot } = opts;
+  const { physics, parent, graph: graphJson, debris, takeSlot, wrapTarget } = opts;
   const origin = opts.origin ?? { x: 0, y: 0, z: 12 };
   const pilot = CONFIG.destructionPilot;
   const dest = CONFIG.destructibles;
@@ -477,8 +463,8 @@ export async function createCollapseWall(
       }
     },
     pushCombatTargets(out: Damageable[]) {
-      for (const piece of pieces.values()) {
-        if (piece.alive) out.push(piece.damageable);
+      for (const [pieceId, piece] of pieces) {
+        if (piece.alive) out.push(wrapTarget ? wrapTarget(pieceId, piece.damageable) : piece.damageable);
       }
     },
     reset() {

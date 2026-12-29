@@ -353,7 +353,7 @@ export const COMBAT_TUNING = {
   heroHitstunSec: 0.18,
   /** Knockdown: a hop and slide, touchdown with a squash, a short lie, then a fast get-up. Knocked hero takes damage but cannot act. */
   heroKnockdown: {
-    launchVy: 7,
+    launchVy: 7.5,
     slideMul: 1.8,
     /** Fall gravity multiplier: a quick drop, not a float. */
     fallGravityMul: 2.4,

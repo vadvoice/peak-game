@@ -138,13 +138,47 @@ try {
     ], 'all four base wedges: all 13 pieces are down');
   }
 
+  // Lumbermill (pilot): walls carry the cabin and tower, posts and a wall carry the shed, the tower carries the cap.
+  {
+    const millText = readFileSync(new URL('lumbermill.support.json', dir), 'utf8');
+    const mill = () => createSupportGraph(JSON.parse(millText));
+    const data = JSON.parse(millText);
+    assert.equal(data.id, 'lumbermill_pilot');
+    assert.equal(data.pieces.length, 13, 'lumbermill: 13 pieces');
+    const gltfs = new Map();
+    for (const piece of data.pieces) {
+      if (!gltfs.has(piece.asset)) {
+        gltfs.set(piece.asset, JSON.parse(readFileSync(new URL(`../public${piece.asset}`, import.meta.url), 'utf8')));
+      }
+      const gltf = gltfs.get(piece.asset);
+      assert.ok(gltf.nodes.some((n) => n.name === piece.id), `lumbermill ${piece.id}: no node ${piece.id} in ${piece.asset}`);
+    }
+
+    const g = mill();
+    assert.deepEqual(lost(g, 'mill_wall_front'), [], 'one wall gone: the cabin and tower hold');
+    g.reset();
+    assert.deepEqual(lost(g, 'mill_wall_front'), []);
+    assert.deepEqual(lost(g, 'mill_wall_back'), ['mill_cap', 'mill_roof_cabin', 'mill_tower'], 'two opposite walls: cabin, tower and cap fall');
+    g.reset();
+    assert.deepEqual(lost(g, 'mill_post_front'), [], 'one post gone: the shed holds');
+    assert.deepEqual(lost(g, 'mill_post_back'), ['mill_roof_shed'], 'both posts gone: the shed falls');
+    g.reset();
+    assert.deepEqual(lost(g, 'mill_post_front'), []);
+    assert.deepEqual(lost(g, 'mill_wall_right'), ['mill_roof_shed'], 'post and side wall gone: the shed falls');
+    g.reset();
+    assert.deepEqual(lost(g, 'mill_tower'), ['mill_cap'], 'tower gone: only the cap falls');
+    g.reset();
+    assert.deepEqual(lost(g, 'mill_wall_front'), [], 'reset restores the mill');
+    assert.equal(g.isBroken('mill_cap'), false);
+  }
+
   const house = shipped.get('house.support.json');
   assert.ok(house, 'house.support.json is missing');
   assert.deepEqual(lost(house, 'left_1'), [], 'one side panel gone: the roof holds');
   assert.deepEqual(lost(house, 'left_0').sort(), ['roof_l_0', 'roof_l_1']);
   house.reset();
-  assert.deepEqual(lost(house, 'front_door'), ['door_leaf', 'door_trim']);
-  assert.deepEqual(lost(house, 'corner_fl').filter((id) => !id.startsWith('door')), ['gable_front']);
+  assert.deepEqual(lost(house, 'front_door'), ['door_leaf', 'door_trim', 'lantern_front']);
+  assert.deepEqual(lost(house, 'corner_fl').filter((id) => !id.startsWith('door')), ['gable_front', 'lantern_front']);
 
   console.log(`check-support-graph: ok (${files.join(', ')})`);
 } finally {

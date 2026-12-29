@@ -22,6 +22,7 @@
     "check-stamina": "node scripts/check-stamina.mjs",
     "check-pack-tactics": "node scripts/check-pack-tactics.mjs",
     "check-pack-lab": "node scripts/check-pack-lab.mjs",
+    "check-coop-two-client": "node scripts/check-coop-two-client.mjs",
     "check-projectile-hits": "node scripts/check-projectile-hits.mjs",
     "check-spirit-sound": "node scripts/check-spirit-sound.mjs",
     "check-lantern-house": "node scripts/check-lantern-house.mjs",
@@ -49,6 +50,7 @@
     "@dimforge/rapier3d-compat": "catalog:",
     "@peak/contracts": "workspace:*",
     "@peak/game-config": "workspace:*",
+    "@peak/sim": "workspace:*",
     "three": "catalog:"
   },
   "devDependencies": {

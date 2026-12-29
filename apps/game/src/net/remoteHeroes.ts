@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
+import { COOP_ACTIONS, coopActionElapsedMs, type CoopActionName } from '@peak/contracts';
 import { cullFrustum, inFrustum, OFFSCREEN_STEP_SEC } from '../life/lod';
 import { cloneGltfScene, enableShadows, fitHeightFeetOnGround, loadGltf } from '../assets/loadGltf';
 import { createCharacterAnimator, type CharacterClips } from '../units/characterAnimator';
 import { attachSword } from '../units/weapon';
 import type { CoopSession } from './session';
+import { actionDurationMs, createRemoteAction } from './remoteAction';
 
 /**
  * Visual-only stand-ins for the other players: no physics body, no combat.
@@ -26,7 +28,15 @@ export async function createRemoteHeroes(
     root.add(model);
     scene.add(root);
     void attachSword(model);
-    return { root, animator: createCharacterAnimator(model, clips), animAcc: 0 };
+    const animator = createCharacterAnimator(model, clips, { sprint: true });
+    return {
+      root,
+      animator,
+      animAcc: 0,
+      action: createRemoteAction(animator, clips),
+      /** The replicated action this hero last acted on. */
+      key: { name: 'none' as CoopActionName, tick: 0 },
+    };
   };
   const heroes = new Map<string, ReturnType<typeof spawn>>();
 
@@ -35,6 +45,8 @@ export async function createRemoteHeroes(
     update(dt: number, session: CoopSession, camera?: THREE.Camera): void {
       const players = session.players();
       const frustum = cullFrustum(camera);
+      // The pose is drawn interpolation-delay behind, so the action is read on the same timeline.
+      const nowMs = session.clock.serverNow() - CONFIG.net.interpDelayMs;
       for (const [id, player] of players) {
         if (id === session.sessionId || !player.ready) continue;
         let hero = heroes.get(id);
@@ -46,12 +58,25 @@ export async function createRemoteHeroes(
           session.smooth(player, 'z'),
         );
         hero.root.rotation.y = session.smooth(player, 'yaw');
-        hero.animator.setActivity(player.airborne ? 'jumpIdle' : null);
+        // Stale or none reads as none, so a lost end message cannot pin a hero in an action.
+        const want: CoopActionName = COOP_ACTIONS[player.action] ?? 'none';
+        const elapsed = coopActionElapsedMs(player.action, player.actionTick, nowMs, actionDurationMs(want));
+        const live: CoopActionName = elapsed === null ? 'none' : want;
+        const key = hero.key;
+        const changed = live !== key.name || (live !== 'none' && player.actionTick !== key.tick);
+        // A start still ahead on the delayed timeline waits; the next frame re-checks it.
+        if (changed && (elapsed === null || elapsed >= 0)) {
+          if (live === 'none') hero.action.stop();
+          else hero.action.begin(live, elapsed!);
+          hero.key = { name: live, tick: player.actionTick };
+        }
         hero.animAcc += dt;
+        if (!hero.action.active()) hero.animator.setActivity(player.airborne ? 'jumpIdle' : null);
         if (frustum && hero.animAcc < OFFSCREEN_STEP_SEC) {
           const p = hero.root.position;
           if (!inFrustum(frustum, p.x, p.y + 0.9, p.z)) continue;
         }
+        if (hero.action.active()) hero.action.tick(hero.animAcc);
         hero.animator.update(hero.animAcc, player.speed);
         hero.animAcc = 0;
       }

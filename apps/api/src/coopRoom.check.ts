@@ -2,7 +2,32 @@ import assert from 'node:assert/strict';
 import { Client, Predict } from '@colyseus/sdk';
 import { COOP_PROTOCOL_VERSION, COOP_ROOM, type CoopPlayer } from '@peak/contracts';
 import { CONFIG } from '@peak/game-config';
+import { createClockEstimator, seededRandom, serverNow } from '@peak/sim';
 import { createServer } from './server';
+
+// Pure clock: up 10 ms, down 40 ms, server clock 500 ms ahead. Sent 1000, received 1050,
+// server stamped 1510. Estimate 485 is within half the 50 ms round trip of the true 500.
+{
+  const est = createClockEstimator(CONFIG.net.clockSamples);
+  est.add({ clientSendMs: 100, serverMs: 9999, clientRecvMs: 900 }); // slow, wrong offset
+  est.add({ clientSendMs: 1000, serverMs: 1510, clientRecvMs: 1050 });
+  const off = est.offsetMs()!;
+  assert.ok(Math.abs(off - 500) <= 25, `clock offset ${off}`);
+  assert.equal(serverNow(2000, off), 2000 + off);
+  // Negative round trip is ignored.
+  est.add({ clientSendMs: 5000, serverMs: 0, clientRecvMs: 4000 });
+  assert.equal(est.offsetMs(), off);
+}
+
+// Seeded: same event id, same sequence; another id differs.
+{
+  const take = (id: string) => {
+    const next = seededRandom(id);
+    return [next(), next(), next(), next()];
+  };
+  assert.deepEqual(take('break:oak-3:17'), take('break:oak-3:17'));
+  assert.notDeepEqual(take('break:oak-3:17'), take('break:oak-3:18'));
+}
 
 const PORT = 3599;
 const server = createServer();
@@ -61,6 +86,21 @@ assert.ok(x > 1 && x < 1 + CONFIG.net.maxSpeedMps * 0.3, `speed clamp: ${x}`);
 assert.ok(Number.isFinite(seen()!.speed), 'NaN speed replicated');
 await until('bound clamp', () => Math.abs(seen()!.x - CONFIG.net.boundM) < 0.01 || seen()!.x > 10);
 assert.ok(seen()!.x <= CONFIG.net.boundM);
+
+// Clock: the server echoes pings. On loopback the offset is near zero.
+{
+  const clock = createClockEstimator(CONFIG.net.clockSamples);
+  a.onMessage('clock', (m: { t: number; serverMs: number }) =>
+    clock.add({ clientSendMs: m.t, serverMs: m.serverMs, clientRecvMs: Date.now() }),
+  );
+  for (let i = 0; i < 8; i++) {
+    a.send('clock', { t: Date.now() });
+    await sleep(20);
+  }
+  await until('clock pong', () => clock.offsetMs() !== null);
+  const off = clock.offsetMs()!;
+  assert.ok(Math.abs(off) < 50, `loopback clock offset ${off}`);
+}
 
 // Room fills up.
 const c = await client.joinById(a.roomId, opts('c'));

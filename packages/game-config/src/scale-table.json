@@ -1355,6 +1355,24 @@
       "hp": 168,
       "breakProfile": "wood",
       "notes": "Lab watchtower section (Watchtower_Sections, blender-peak-chunk-tower.py): lab-only height LAB_TOWER_HEIGHT_M (10.5 m), not the shared watchtowerHeight; box = largest section tower_b_0 measured at that scale; live box = measured mesh"
+    },
+    "prop-destruction-lumbermill-section": {
+      "shape": "box",
+      "halfExtents": [
+        1.5,
+        2.8,
+        1.6
+      ],
+      "position": [
+        0.000,
+        2.6,
+        0.000
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Lab lumbermill section (Lumbermill_Sections, blender-peak-chunk-lumbermill.py) at 5.5 m. Box is an approximate largest-piece estimate, not measured; tune after the host playtest"
     }
   }
 }

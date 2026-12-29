@@ -2082,6 +2082,21 @@ export type NetConfig = {
   boundM: number;
   snapM: number;
   spawnOffsets: { x: number; z: number }[];
+  /** Clock ping samples kept for the offset estimate (sim/clock). */
+  clockSamples: number;
+  /** Client clock ping interval. */
+  clockPingMs: number;
+  /** Server range for a client's hit on a shared breakable (metres). */
+  breakReachM: number;
+  /** Server pose history window for rewinding hits (ms). */
+  poseHistoryMs: number;
+  /** Largest lead of a hit's attack tick over the server clock (ms). */
+  hitClockSlackMs: number;
+  /** Reach slack on a server-checked melee hit (metres). */
+  hitSlackM: number;
+  reviveHoldSec: number;
+  reviveReachM: number;
+  reviveHpFrac: number;
 };
 
 export type HelpConfig = {
