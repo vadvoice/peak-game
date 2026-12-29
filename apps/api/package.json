@@ -16,6 +16,7 @@
     "check-hostiles-server": "tsx src/hostiles.check.ts",
     "check-hostiles-two-client": "tsx src/hostiles.twoClient.check.ts",
     "check-combat-authority": "tsx src/combatAuthority.check.ts",
+    "check-breakables": "tsx src/breakables.check.ts",
     "check-spirit": "tsx src/spirit.check.ts",
     "check-allies": "tsx src/allies.check.ts"
   },

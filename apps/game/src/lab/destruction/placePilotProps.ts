@@ -81,8 +81,14 @@ export type DestructionPilotHandles = {
   seats: () => SeatSource[];
   /** Shared break queue; cannon impacts go through it too. */
   budget: ChaosBudget;
-  reset: () => void;
+  /**
+   * 'shared' restores only the server-tracked props (co-op reset notice); 'local' only the
+   * untracked state (kegs, fuses, debris); 'all' is the solo reset.
+   */
+  reset: (scope?: ResetScope) => void;
 };
+
+export type ResetScope = 'all' | 'local' | 'shared';
 
 export type PlacePilotPropsOptions = {
   layout: Pick<
@@ -416,18 +422,21 @@ export async function placePilotProps(
     pushCombatTargets,
     seats: () => seats,
     budget,
-    reset() {
-      // Caller clears debris first; then restore every prop.
+    reset(scope: ResetScope = 'all') {
+      // Caller clears debris first; then restore the props in scope.
       budget.clear();
-      fuses.length = 0;
-      lit.clear();
-      igniting = null;
-      igniteSec = 0;
-      spent = false;
-      chips.clear();
+      if (scope !== 'shared') {
+        fuses.length = 0;
+        lit.clear();
+        igniting = null;
+        igniteSec = 0;
+        spent = false;
+        chips.clear();
+        for (const keg of kegs) keg.reset();
+      }
+      if (scope === 'local') return;
       for (const oak of oaks) oak.reset();
       for (const barrel of barrels) barrel.reset();
-      for (const keg of kegs) keg.reset();
       for (const wall of walls) wall.reset();
       for (const piece of houseFurniture) piece.reset();
     },

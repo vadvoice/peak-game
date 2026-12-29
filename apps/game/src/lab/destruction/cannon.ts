@@ -306,7 +306,8 @@ export type CannonRig = {
     ball: boolean;
     cannons: { x: number; z: number; yaw: number; elevDeg: number; loaded: boolean; wrecked: boolean; postsAlive: boolean[]; pile: { x: number; z: number } }[];
   };
-  reset(): void;
+  /** 'shared' restores only the gun posts (server-tracked); 'local' everything else (body, aim, load); 'all' both. */
+  reset(scope?: 'all' | 'local' | 'shared'): void;
 };
 
 /** Break id of gun post piece `k` of cannon `i`: `post:0/flank-left-rear`. */
@@ -930,17 +931,26 @@ export function createCannonRig(
       if (hand.mode === 'free' && !hand.ball) return;
       Object.assign(hand, createHandState());
     },
-    reset() {
-      for (const f of flights) scene.remove(f.mesh);
-      flights.length = 0;
-      Object.assign(hand, createHandState());
-      handCannon = -1;
-      flinchLeft = 0;
+    reset(scope: 'all' | 'local' | 'shared' = 'all') {
+      const local = scope !== 'shared';
+      if (local) {
+        for (const f of flights) scene.remove(f.mesh);
+        flights.length = 0;
+        Object.assign(hand, createHandState());
+        handCannon = -1;
+        flinchLeft = 0;
+      }
       for (const u of units) {
-        for (const p of u.posts) p.reset();
+        if (scope !== 'local') {
+          for (const p of u.posts) p.reset();
+          for (const r of u.postRocks) r.settle();
+        }
+        if (!local) {
+          syncUnit(u);
+          continue;
+        }
         u.target.reset();
         u.rock.settle();
-        for (const r of u.postRocks) r.settle();
         u.x = u.home.x;
         u.z = u.home.z;
         u.yaw = 0;
@@ -952,6 +962,7 @@ export function createCannonRig(
         u.wheelRollM = 0;
         syncUnit(u);
       }
+      if (!local) return;
       preview.visible = false;
       carryMesh.visible = false;
       hintOut = null;

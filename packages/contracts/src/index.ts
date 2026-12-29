@@ -18,6 +18,9 @@ export type { CossackRank } from './rank';
 export {
   BREAK_DAMAGE_MAX,
   BreakableHitSchema,
+  BreakableResetDoneSchema,
+  COOP_BREAKABLE_RESET_DONE_MESSAGE,
+  COOP_BREAKABLE_RESET_MESSAGE,
   ClockPingSchema,
   ClockPongSchema,
   COOP_BREAK_MESSAGE,

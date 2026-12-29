@@ -3,7 +3,7 @@ import { COOP_ACTIONS } from './coopActions';
 
 export const COOP_ROOM = 'coop';
 /** Bump when the join options, pose input, room state or messages change shape. */
-export const COOP_PROTOCOL_VERSION = 7;
+export const COOP_PROTOCOL_VERSION = 8;
 
 export const JoinOptionsSchema = z.object({
   protocol: z.literal(COOP_PROTOCOL_VERSION),
@@ -38,8 +38,17 @@ export const BreakableHitSchema = z.object({
   damage: z.number().positive().max(BREAK_DAMAGE_MAX),
   /** Client-unique id (`sessionId:counter`); the server seeds the break from it and rejects a repeat. */
   eventId: z.string().min(1).max(64),
+  /** The hero's swing (one per beginSwing). Only a hero's blow carries it; the server takes one blow per prop per swing. */
+  swing: z.number().int().nonnegative().optional(),
 });
 export type BreakableHit = z.infer<typeof BreakableHitSchema>;
+
+/** Shared reset of the lab's breakables. A client asks (no payload); the server clears the book and tells everyone. */
+export const COOP_BREAKABLE_RESET_MESSAGE = 'breakable:reset';
+export const COOP_BREAKABLE_RESET_DONE_MESSAGE = 'breakable:resetDone';
+/** `serverMs` is when the server cleared the book: a break record started before it is stale. */
+export const BreakableResetDoneSchema = z.object({ serverMs: z.number().finite() });
+export type BreakableResetDone = z.infer<typeof BreakableResetDoneSchema>;
 
 /** A client's melee hit on a hostile, dummy or other target. The server rewinds and decides; see apps/api combatAuthority. */
 export const COOP_HIT_MESSAGE = 'hero:hit';

@@ -10,6 +10,8 @@ type BreakableSession = {
   sessionId: string;
   breakables(): Map<string, CoopBreakable>;
   hitBreakable(hit: BreakableHit): void;
+  resetBreakables(): void;
+  onBreakablesReset(handler: (serverMs: number) => void): void;
 };
 
 export type CoopBreakables = {
@@ -17,6 +19,10 @@ export type CoopBreakables = {
   wrap: (id: string, target: Damageable) => Damageable;
   /** Gives the break ids their local targets (the lab's props). Call once they exist. */
   bind: (targetOf: (id: string) => Damageable | undefined) => void;
+  /** Runs on every client when the server clears the book; restores the shared props and posts. */
+  onReset: (handler: () => void) => void;
+  /** Asks the server to clear the book (the shared reset). The local restore runs when the server answers. */
+  requestReset: () => void;
   /** Once per render frame. Applies each new broken record, late joiners included. */
   update: () => void;
 };
@@ -24,8 +30,17 @@ export type CoopBreakables = {
 /** Shared breakables for the co-op lab pad. Cosmetic debris stays local. */
 export function createCoopBreakables(session: BreakableSession): CoopBreakables {
   let targetOf: ((id: string) => Damageable | undefined) | null = null;
+  let resetHandler: (() => void) | null = null;
   const applied = new Set<string>();
+  // Break records started before this server time are from before the last reset.
+  let resetAt = -Infinity;
   let counter = 0;
+
+  session.onBreakablesReset((serverMs) => {
+    resetAt = serverMs;
+    applied.clear();
+    resetHandler?.();
+  });
 
   const wrap = (id: string, real: Damageable): Damageable =>
     new Proxy(real, {
@@ -33,12 +48,16 @@ export function createCoopBreakables(session: BreakableSession): CoopBreakables 
         if (key !== 'takeHit') return Reflect.get(target, key);
         return (hit: MeleeHit): HitResult => {
           if (!real.alive || !(hit.damage > 0)) return NO_HIT;
+          // An ally's blow on a prop is not a hero break: it stays local (wobble only, as below).
+          if (hit.ally) return real.takeHit({ ...hit, damage: WOBBLE_DAMAGE });
           counter += 1;
           session.hitBreakable({
             id,
             hitDir: Math.atan2(hit.dirZ, hit.dirX),
             damage: Math.min(hit.damage, BREAK_DAMAGE_MAX),
             eventId: `${session.sessionId}:${counter}`,
+            // Hero blows carry their swing (one blow per prop per swing); cannon and keg blows have none.
+            swing: hit.swing,
           });
           return real.takeHit({ ...hit, damage: WOBBLE_DAMAGE });
         };
@@ -50,10 +69,16 @@ export function createCoopBreakables(session: BreakableSession): CoopBreakables 
     bind(lookup) {
       targetOf = lookup;
     },
+    onReset(handler) {
+      resetHandler = handler;
+    },
+    requestReset() {
+      session.resetBreakables();
+    },
     update() {
       if (!targetOf) return;
       for (const rec of session.breakables().values()) {
-        if (rec.state !== 'broken' || applied.has(rec.id)) continue;
+        if (rec.state !== 'broken' || applied.has(rec.id) || rec.startTick < resetAt) continue;
         applied.add(rec.id);
         const target = targetOf(rec.id);
         // A released structure piece may already be down through its wall's local release.
