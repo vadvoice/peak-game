@@ -111,6 +111,8 @@ export const MAP_SFX = {
   clashMinSec: 2.5,
   clashJitterSec: 3,
   confirmGain: 0.6,
+  /** Opening a signal's mission dialog: the energy blade hum. */
+  signalGain: 0.5,
 } as const;
 
 /** Take-off cue on a jump; the double jump has its own, lighter clip. */

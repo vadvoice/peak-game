@@ -11,6 +11,7 @@ import { playOnBus } from '../audio/voices';
 const FOOT = ['sfx_foot_dirt_walk_01', 'sfx_foot_dirt_walk_02', 'sfx_foot_dirt_walk_03'];
 const CLASH = HIT_SURFACES.bladeArmor.clips;
 const CONFIRM = ['ui_confirm_01'];
+const SIGNAL = ['signal_blade_01'];
 
 const pathOf = (name: string): string =>
   (SOUND_FILES as Record<string, string>)[name] ?? `/audio/sfx/${name}.mp3`;
@@ -20,7 +21,7 @@ let loadStarted = false;
 export function preloadMapSfx(): void {
   if (loadStarted) return;
   loadStarted = true;
-  for (const name of [...FOOT, ...CLASH, ...CONFIRM]) void loadBuffer(name, pathOf(name));
+  for (const name of [...FOOT, ...CLASH, ...CONFIRM, ...SIGNAL]) void loadBuffer(name, pathOf(name));
 }
 
 const pitch = (): number => 0.92 + Math.random() * 0.16;
@@ -47,6 +48,11 @@ export function playFrontClash(nearness: number): void {
 /** A signal answered: a short confirm before the strip opens. */
 export function playAnswerChime(): void {
   play(CONFIRM, MAP_SFX.confirmGain, pitch(), 'ui');
+}
+
+/** Opening a signal: an energy blade swing with a hum. */
+export function playSignalOpen(): void {
+  play(SIGNAL, MAP_SFX.signalGain, pitch(), 'ui');
 }
 
 /** Per-front clash timer: a burning front clashes now and then while the hero is within clashRangeM. */

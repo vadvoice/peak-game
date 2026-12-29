@@ -7,7 +7,7 @@ import { DISTRESS_SIGNALS } from './geo';
 import { createHero, type HeroRig } from './hero';
 import { readLiberated } from './liberation';
 import { createMap } from './map';
-import { playAnswerChime, playFrontClash, playMapStep, preloadMapSfx, frontClashDelay, FRONT_CLASH_RANGE_M } from './mapSfx';
+import { playAnswerChime, playFrontClash, playMapStep, playSignalOpen, preloadMapSfx, frontClashDelay, FRONT_CLASH_RANGE_M } from './mapSfx';
 import { resumeAudio } from '../audio/context';
 import { createRipples } from './ripples';
 import { createDarkMatter, createMotes, createStarfield } from './sky';
@@ -181,6 +181,7 @@ function openDialog(id: string): void {
   dialogCall.textContent = `${s.call}${s.hot ? ' The hardest fight on this front.' : ''}`;
   dialogStatus.textContent = liberated.has(id) ? 'Already free. Ride back into the battle.' : 'Not yet answered.';
   dialogEl.hidden = false;
+  playSignalOpen();
 }
 
 function closeDialog(): void {
