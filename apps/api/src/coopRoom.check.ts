@@ -4,6 +4,19 @@ import { COOP_PROTOCOL_VERSION, COOP_ROOM, type CoopPlayer } from '@peak/contrac
 import { CONFIG } from '@peak/game-config';
 import { createClockEstimator, seededRandom, serverNow } from '@peak/sim';
 import { createServer } from './server';
+import { allDownHeroes } from './coopRoom';
+
+// All-down recovery: only when every ready, connected hero is down and the reset cooldown has passed.
+{
+  const hero = (downed: boolean, connected = true, ready = true) => ({ ready, connected, downed });
+  const cd = CONFIG.net.allDownResetSec * 1000;
+  assert.equal(allDownHeroes([hero(true), hero(false)], 10 * cd, -Infinity), null, 'one standing hero');
+  assert.equal(allDownHeroes([hero(true), hero(true, false)], 10 * cd, -Infinity)?.length, 1, 'a dropped hero is ignored');
+  assert.equal(allDownHeroes([hero(true), hero(true, true, false)], 10 * cd, -Infinity)?.length, 1, 'an unready hero is ignored');
+  assert.equal(allDownHeroes([], 10 * cd, -Infinity), null, 'no heroes');
+  assert.equal(allDownHeroes([hero(true), hero(true)], 10 * cd, 10 * cd - 1), null, 'inside the cooldown');
+  assert.equal(allDownHeroes([hero(true), hero(true)], 10 * cd, 10 * cd - cd)?.length, 2, 'cooldown just passed');
+}
 
 // Pure clock: up 10 ms, down 40 ms, server clock 500 ms ahead. Sent 1000, received 1050,
 // server stamped 1510. Estimate 485 is within half the 50 ms round trip of the true 500.

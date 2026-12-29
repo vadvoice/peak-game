@@ -164,6 +164,8 @@ export const CONFIG = {
     reviveReachM: 2.5,
     /** Share of max HP a revived hero gets back. */
     reviveHpFrac: 0.5,
+    /** All heroes downed: the room resets the shared world and stands them up, at most once per this many seconds. */
+    allDownResetSec: 3,
   },
   /** Help requests: fihury beacon, sworn and toloka answers. The H decree is parked. Design: docs/design/help-requests.md. */
   help: {
