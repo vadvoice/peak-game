@@ -10,6 +10,7 @@ import {
   HOSTILE_BLOCK,
   HOSTILE_CLASH,
   HOSTILE_DRAW,
+  HOSTILE_FALL_SUB,
   HOSTILE_ALERT_CRY,
   HOSTILE_CRY_CHANCE,
   HOSTILE_SFX,
@@ -88,6 +89,7 @@ export function playHostileHurtGrunt(archetype: HostileArchetype): void {
 
 export function playHostileDeathFall(archetype: HostileArchetype): void {
   play(sfxOf(archetype).death, `hostile-death-${archetype}`);
+  play(HOSTILE_FALL_SUB, 'hostile-fall-sub');
 }
 
 /** Short call when a duty guard spots the party (peace → alert). */

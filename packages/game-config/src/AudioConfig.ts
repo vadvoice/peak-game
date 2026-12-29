@@ -29,6 +29,7 @@ export const SOUND_FILES = {
   hostile_hurt_grunt_02: '/audio/sfx/hostile/hurt_grunt_02.mp3',
   hostile_death_fall_01: '/audio/sfx/hostile/death_fall_01.mp3',
   hostile_death_fall_02: '/audio/sfx/hostile/death_fall_02.mp3',
+  hostile_fall_sub_01: '/audio/sfx/hostile/fall_sub_01.mp3',
   hostile_alert_stub_01: '/audio/sfx/hostile/alert_stub_01.mp3',
   hostile_battle_cry_01: '/audio/sfx/hostile/battle_cry_01.mp3',
   hostile_battle_cry_02: '/audio/sfx/hostile/battle_cry_02.mp3',
@@ -188,6 +189,9 @@ export const HOSTILE_SFX = {
     cry: { clips: HOSTILE_CRY, gain: 0.46, rate: 0.8 },
   },
 } as const satisfies Record<string, HostileArchetypeSfx>;
+
+/** Body hits the ground: a sub drop and air whump under the death fall clip. */
+export const HOSTILE_FALL_SUB: SoundPool = { clips: ['hostile_fall_sub_01'], gain: 0.3, rate: 1 };
 
 /** A guard draws steel when it spots the hero (rate-limited with the alert cry, falloff applied there). */
 export const HOSTILE_DRAW: SoundPool = { clips: ['hostile_sword_draw_01'], gain: 0.4, rate: 1 };
