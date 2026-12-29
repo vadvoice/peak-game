@@ -10,3 +10,4 @@ export * from './breakables/catalog';
 export * from './breakables/book';
 export * from './ally/follow';
 export * from './ally/melee';
+export * from './cannon/rules';

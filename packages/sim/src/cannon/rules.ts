@@ -1,4 +1,23 @@
-import type { CannonPose, HeroDrive } from './cannonContract';
+/** What the hero's hands and body are doing for a carried or gripped object this step. */
+export type CannonPose =
+  | 'none'
+  | 'pickup'
+  | 'carry'
+  | 'load'
+  | 'ram'
+  | 'push'
+  | 'pull'
+  | 'grip'
+  | 'light'
+  | 'flinch'
+  | 'crank'
+  | 'traverse';
+
+/**
+ * Hero drive while gripping. The hero walks to (x, z) at `speedMps`, facing `yaw`.
+ * `backwards` is true while pulling (S): the legs play backwards.
+ */
+export type HeroDrive = { x: number; z: number; yaw: number; speedMps: number; backwards: boolean };
 
 /**
  * Pure hero-hand state machine and cannon motion maths for the lab cannon. No three.js, no Rapier.
@@ -248,4 +267,21 @@ export function driveFor(
 /** Camera yaw for aiming: from behind the barrel, swung by a side offset (radians in, out). */
 export function aimCamYaw(barrelYaw: number, sideDeg: number): number {
   return barrelYaw + Math.PI + (sideDeg * Math.PI) / 180;
+}
+
+/** A ballistic point: position (m) and velocity (m/s). */
+export type Ball = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
+
+/** One fixed-step ballistic update (semi-implicit Euler). Flight and aim preview both use it. */
+export function stepBall(b: Ball, dt: number, gravity: number): void {
+  b.vy += gravity * dt;
+  b.x += b.vx * dt;
+  b.y += b.vy * dt;
+  b.z += b.vz * dt;
+}
+
+/** Unit barrel direction for a yaw (hero facing basis, +Z at yaw 0) and elevation in radians. */
+export function barrelDir(yaw: number, elev: number): { x: number; y: number; z: number } {
+  const c = Math.cos(elev);
+  return { x: Math.sin(yaw) * c, y: Math.sin(elev), z: Math.cos(yaw) * c };
 }

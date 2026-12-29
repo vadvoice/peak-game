@@ -1,5 +1,5 @@
 /**
- * Shared contract between the cannon rules (cannon.ts / cannonRules.ts) and the hero animation
+ * Shared contract between the cannon rules (cannon.ts, @peak/sim cannon/rules) and the hero animation
  * layer (player/heavyPose.ts, mainCharacterController.ts), plus the cannon presentation layers
  * (cannonModel, gunPost, cannonAudio, cannonFx). Types only: no runtime code.
  */
