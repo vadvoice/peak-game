@@ -119,16 +119,8 @@ export type CreateShatterPropOptions = {
  * HP when wired as destructible: scale-table `prop-destruction-barrel`
  * (hp 84 / saberDamage 28 ≈ 3 hits).
  *
- * Wire into `createDestructibleProp` finishBreak (orchestrator / follow-up):
- * ```
- * const shatter = createShatterProp({ debris, intact: barrel, chunkSet, chunksRoot });
- * // after removePropBody + hide:
- * root.userData.finishBreak = (hit) => {
- *   alive = false; root.visible = false; removePropBody(...);
- *   shatter.shatter(hit.dirX, hit.dirZ, hit.impulse);
- * };
- * // resetLab: debris.clear(); shatter.reset();
- * ```
+ * Hits are presented by `createHitPresentation` in the lab barrel (placePilotProps);
+ * the break itself is the caller's `takeHit` -> `shatter` call. Reset: `debris.clear()` + `shatter.reset()`.
  */
 export function createShatterProp(opts: CreateShatterPropOptions): ShatterProp {
   const { debris, intact, chunkSet, chunksRoot } = opts;

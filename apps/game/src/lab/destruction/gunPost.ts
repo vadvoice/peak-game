@@ -3,7 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { DestructionChunkSet } from '@peak/game-config';
 import { cloneGltfScene, enableShadows, loadGltf } from '../../assets/loadGltf';
 import { loadShatterAssets } from '../../world/shatterProp';
-import { collectDistinctFlashMaterials } from '../../world/collapseWall';
+import { collectFlashMaterials } from '../../world/hitPresentation';
 import { markNoCollide } from './cannonModel';
 
 /**
@@ -60,7 +60,7 @@ function seat(root: THREE.Object3D, x: number, z: number): THREE.Box3 {
 function element(name: string, root: THREE.Object3D, x: number, z: number, chunks: ChunkAssets): GunPostElement {
   const box = seat(root, x, z);
   enableShadows(root);
-  const flashMaterials = collectDistinctFlashMaterials(root);
+  const flashMaterials = collectFlashMaterials(root, { distinct: true });
   // The base centre is (x, 0, z): the pivot sits there so the piece tilts about its foot. Moving `root`
   // by the same amount in the pivot keeps its placement unchanged.
   const pivot = new THREE.Group();

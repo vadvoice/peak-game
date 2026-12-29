@@ -23,9 +23,10 @@ import {
 import { PropRock } from '../../feel/propRock';
 import { groups, Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
-import { shareTintedMaterial } from '../../units/weapon';
 import { blast, createChaosBudget, type ChaosBudget } from '../../world/chaosBudget';
 import { createChipField, type ChipKind } from '../../world/chipField';
+import { type BreakProfile } from '../../world/destructibles';
+import { collectFlashMaterials, createHitPresentation, type HitPresentation } from '../../world/hitPresentation';
 import { createCollapseWall } from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
 import {
@@ -53,6 +54,7 @@ const CANOPY_REACH_M = 3;
 export type ShatterBarrel = Damageable & {
   readonly root: THREE.Object3D;
   readonly maxHp: number;
+  readonly breakProfile: BreakProfile;
   update: (dt: number) => void;
   reset: () => void;
 };
@@ -498,17 +500,18 @@ async function placeShatterProp(
   const maxHp = entry.hp!;
   let hp = maxHp;
   let alive = true;
-  const flashMaterials = shareTintedMaterial(intact, 0.1);
+  const flashMaterials = collectFlashMaterials(intact);
   if (onBreak) for (const m of flashMaterials) m.color.set(0xd8301c);
+  // Wobble stays off: PropRock already tips this root, and a second rotation writer would fight it.
+  const hits: HitPresentation = createHitPresentation({ root: intact, flashMaterials, wobble: false });
+  const breakProfile: BreakProfile = entry.breakProfile === 'soft' ? 'soft' : 'wood';
 
   const barrel: ShatterBarrel = {
     team: 'neutral',
     root: intact,
     maxHp,
-    flashMaterials:
-      flashMaterials.length > 0
-        ? flashMaterials
-        : [new THREE.MeshStandardMaterial({ color: 0x8b6914 })],
+    breakProfile,
+    flashMaterials,
     get alive() {
       return alive;
     },
@@ -526,6 +529,7 @@ async function placeShatterProp(
       if (hp > 0) {
         rock.kick(hit.dirX, hit.dirZ);
         shove(hit.dirX, hit.dirZ);
+        hits.hit({ dirX: hit.dirX, dirZ: hit.dirZ, hp, maxHp });
         return { hit: true, killed: false };
       }
       alive = false;
@@ -534,13 +538,19 @@ async function placeShatterProp(
         removePropBody(physics, tracked.body);
         tracked = null;
       }
+      // Squash off first: the chunks take their size from the intact root's scale.
+      hits.reset();
       shatter.shatter(hit.dirX, hit.dirZ, hit.impulse);
       onBreak?.(smashCenter.x, smashCenter.z);
       return { hit: true, killed: true, propBreak: true };
     },
-    update: (dt) => rock.update(dt),
+    update(dt) {
+      rock.update(dt);
+      hits.update(dt);
+    },
     reset() {
       shatter.reset();
+      hits.reset();
       moveBy(-movedX, -movedZ);
       rock.settle();
       hp = maxHp;

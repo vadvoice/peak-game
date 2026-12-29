@@ -423,6 +423,19 @@ export const COMBAT_TUNING = {
     >,
     /** Props take this share of the weight's hit-stop and trauma. */
     propScale: 0.8,
+    /** Prop hit flash: emissive colour by break profile, and how a hero blow's weight scales it. */
+    propFlash: {
+      /** Emissive per break profile: amber on dark wood; cool, dusty pale for leaf and cloth. */
+      palette: { wood: 0xffa040, soft: 0x9fc0d8 },
+      /** Emissive intensity of a flash at weight scale 1. */
+      intensity: 1.4,
+      /** Emissive ceiling after weight scaling, so bloom cannot blow out. */
+      intensityMax: 2,
+      /** Flash length and spark count multiplier per hero blow weight. Breaks carry no weight, so they use 1. */
+      weightScale: { light: 0.8, medium: 1, heavy: 1.3 },
+      /** Flash length ceiling (ms) after weight scaling. */
+      maxFlashMs: 110,
+    },
     /** Camera kick (metres) on a hero blow by tier, and on a hero hurt; settles in camKickSettleSec. */
     camKickM: { ally: 0, light: 0.05, medium: 0.08, heavy: 0.12, hurt: 0.1 },
     camKickSettleSec: 0.14,
@@ -969,6 +982,16 @@ export function assertComboMoves(): void {
     if (!(w.hitstopMs >= 0 && w.hitstopMs <= 134 && w.trauma >= 0 && w.trauma <= 1)) {
       throw new Error(`COMBAT_TUNING.juice.weights.${id}: hitstop 0..134 ms, trauma 0..1`);
     }
+  }
+  const pf = COMBAT_TUNING.juice.propFlash;
+  if (!(pf.intensity > 0 && pf.intensity <= pf.intensityMax && pf.intensityMax <= 4)) {
+    throw new Error('COMBAT_TUNING.juice.propFlash: 0 < intensity <= intensityMax <= 4');
+  }
+  if (!(pf.maxFlashMs >= COMBAT_TUNING.hitFlashMs)) {
+    throw new Error('COMBAT_TUNING.juice.propFlash.maxFlashMs must be >= hitFlashMs');
+  }
+  for (const [id, s] of Object.entries(pf.weightScale)) {
+    if (!(s > 0 && s <= 1.5)) throw new Error(`COMBAT_TUNING.juice.propFlash.weightScale.${id}: 0..1.5`);
   }
   const { ground, sprintCue, strikeDustPower, vault } = COMBAT_TUNING.juice;
   if (!(strikeDustPower > 0 && strikeDustPower <= 1)) {

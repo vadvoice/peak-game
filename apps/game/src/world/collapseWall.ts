@@ -21,6 +21,7 @@ import { PropRock } from '../feel/propRock';
 import { Layers } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { AuthoredChunkSpawn, DebrisPool } from './debrisPool';
+import { collectFlashMaterials } from './hitPresentation';
 import { worldVisibleBounds } from './seatBounds';
 import { addSeatedCollider } from './seatSolid';
 import { removePropBody, type TrackedCollider } from './staticColliders';
@@ -192,34 +193,6 @@ function addOpening(
   // Raycasts ignore `visible`, so the camera would stop at the doorway.
   box.raycast = () => {};
   piece.add(box);
-}
-
-export function collectDistinctFlashMaterials(
-  root: THREE.Object3D,
-): THREE.MeshStandardMaterial[] {
-  const map = new Map<THREE.Material, THREE.MeshStandardMaterial>();
-  const out: THREE.MeshStandardMaterial[] = [];
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const srcList = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const next: THREE.Material[] = [];
-    for (const src of srcList) {
-      if (!(src instanceof THREE.MeshStandardMaterial)) {
-        next.push(src);
-        continue;
-      }
-      let clone = map.get(src);
-      if (!clone) {
-        clone = src.clone();
-        clone.emissive = clone.emissive?.clone?.() ?? new THREE.Color(0x000000);
-        map.set(src, clone);
-        out.push(clone);
-      }
-      next.push(clone);
-    }
-    obj.material = next.length === 1 ? next[0]! : next;
-  });
-  return out;
 }
 
 /**
@@ -416,7 +389,7 @@ export async function createCollapseWall(
     enableShadows(debrisMesh);
     debris.prepareChunk(debrisMesh);
 
-    const flashMaterials = collectDistinctFlashMaterials(mesh);
+    const flashMaterials = collectFlashMaterials(mesh, { distinct: true });
     const maxHp = entry.hp!;
     if (def.opening) addOpening(mesh, bounds, def.opening);
     worldVisibleBounds(mesh, _smashBox);

@@ -1062,6 +1062,30 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('destructibles break squash scale invalid');
   }
+  if (!(destructibles.hitSquashShare >= 0 && destructibles.hitSquashShare <= 0.4)) {
+    fail('destructibles.hitSquashShare must be in 0..0.4');
+  }
+  if (!(destructibles.hitBulgeShare >= 0 && destructibles.hitBulgeShare <= 1)) {
+    fail('destructibles.hitBulgeShare must be in 0..1');
+  }
+  if (!(destructibles.hitSettleOmega > 0)) {
+    fail('destructibles.hitSettleOmega must be > 0');
+  }
+  if (!(destructibles.hitWobbleSec > 0 && destructibles.hitWobbleAmp >= 0)) {
+    fail('destructibles hit wobble sec/amp invalid');
+  }
+  if (!(destructibles.damageTintMix >= 0 && destructibles.damageTintMix <= 1)) {
+    fail('destructibles.damageTintMix must be in 0..1');
+  }
+  if (
+    !(
+      Number.isInteger(destructibles.damageTintColor) &&
+      destructibles.damageTintColor >= 0 &&
+      destructibles.damageTintColor <= 0xffffff
+    )
+  ) {
+    fail('destructibles.damageTintColor must be a 0xRRGGBB integer');
+  }
 
   const c = config.cannon;
   if (
@@ -2207,6 +2231,7 @@ export function assertGameConfig(config: GameConfig): void {
   if (!inRange(tip.chestM, 0, 3)) fail('visualSupport.interactTooltip.chestM must be in [0, 3]');
   if (!inRange(tip.villagerGapM, 0, 1)) fail('visualSupport.interactTooltip.villagerGapM must be in [0, 1]');
   if (!inRange(tip.cannonM, 0, 4)) fail('visualSupport.interactTooltip.cannonM must be in [0, 4]');
+  if (!inRange(tip.seatM, 0, 3)) fail('visualSupport.interactTooltip.seatM must be in [0, 3]');
   if (!inRange(vsup.beacon.beamHeightM, 4, 60)) fail('visualSupport.beacon.beamHeightM must be in [4, 60]');
   if (!inRange(vsup.beacon.beamRadiusM, 0.05, 2)) fail('visualSupport.beacon.beamRadiusM must be in [0.05, 2]');
   if (!inRange(vsup.beacon.pulseRingMaxM, 1, 12)) fail('visualSupport.beacon.pulseRingMaxM must be in [1, 12]');
@@ -2395,6 +2420,14 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('hub.hireCommitDelayMs must be an integer in [200, 3000]');
   if (!(hub.hireHoldSec > 0 && hub.hireHoldSec <= 3)) fail('hub.hireHoldSec must be in (0, 3]');
+  const seat = CONFIG.seat;
+  if (!(seat.holdSec > 0 && seat.holdSec <= 3)) fail('seat.holdSec must be in (0, 3]');
+  if (!(seat.reachM > 0 && seat.reachM <= 4)) fail('seat.reachM must be in (0, 4]');
+  if (!(seat.blendSec > 0 && seat.blendSec <= 2)) fail('seat.blendSec must be in (0, 2]');
+  for (const k of ['chair', 'stool'] as const) {
+    if (!inRange(seat[k].liftM, 0, 1.2)) fail(`seat.${k}.liftM must be in [0, 1.2]`);
+    if (!inRange(seat[k].forwardM, -0.5, 0.5)) fail(`seat.${k}.forwardM must be in [-0.5, 0.5]`);
+  }
   }
   if (!(hub.walkSpeed > 0.4 && hub.walkSpeed <= 3)) {
     fail('hub.walkSpeed must be in (0.4, 3]');

@@ -17,7 +17,7 @@ import { PropRock } from '../../feel/propRock';
 import type { DebrisPool } from '../../world/debrisPool';
 import { createShatterProp, type ShatterProp } from '../../world/shatterProp';
 import { buildGunPost, type GunPostAssets } from './gunPost';
-import { collectDistinctFlashMaterials } from '../../world/collapseWall';
+import { collectFlashMaterials } from '../../world/hitPresentation';
 import {
   createHandState,
   driveFor,
@@ -346,7 +346,7 @@ export function createCannonRig(
 
   const units: Unit[] = layout.map((at) => {
     const root = cloneCannonRoot(cannonAssets);
-    const bodyFlash = collectDistinctFlashMaterials(root);
+    const bodyFlash = collectFlashMaterials(root, { distinct: true });
     root.updateMatrixWorld(true);
     const barrel = named(root, 'cannon_barrel');
     const muzzle = named(root, 'cannon_muzzle');

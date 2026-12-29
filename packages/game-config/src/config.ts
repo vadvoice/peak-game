@@ -193,7 +193,7 @@ export const CONFIG = {
      * the ground, plus `villagerGapM` over `world.humanHeight` (head), not the body centre.
      * Cannon: above the lab ground (the trunnion).
      */
-    interactTooltip: { pickupM: 0.5, chestM: 0.9, villagerGapM: 0.3, cannonM: 2.2 },
+    interactTooltip: { pickupM: 0.5, chestM: 0.9, villagerGapM: 0.3, cannonM: 2.2, seatM: 1.1 },
     beacon: {
       beamHeightM: 26,
       beamRadiusM: 0.4,
@@ -975,6 +975,18 @@ export const CONFIG = {
     breakSquashMs: 50,
     breakSquashY: 0.72,
     breakSquashXz: 1.18,
+    /** Blow-axis squash depth on a non-fatal hit (fraction of rest scale). */
+    hitSquashShare: 0.12,
+    /** Perpendicular bulge as share of the blow-axis squash. */
+    hitBulgeShare: 0.5,
+    /** Settle spring omega (rad/s): higher returns to rest faster. */
+    hitSettleOmega: 18,
+    hitWobbleSec: 0.28,
+    hitWobbleAmp: 0.12,
+    /** Damage stage: colour lerp toward `damageTintColor` at hp 0 (scaled by lost hp). */
+    damageTintMix: 0.45,
+    /** Dirty, darkened tone (wood soot / dust) for the damage stage. */
+    damageTintColor: 0x3a2f24,
   },
   /** Lab destruction pilot — docs/destruction/pilot.md budgets. */
   destructionPilot: {
@@ -1708,6 +1720,14 @@ export const CONFIG = {
    * House centers ≥12 m apart. Path |x| ≲ 3.5 stays open.
    * East crofts dropped: river bank at hub z failed the channel test.
    */
+  /** Sit on a lab chair or stool: hold E beside it. `forwardM` moves the hip point toward the seat front; `liftM` is the seat top above the floor (both tuned by eye). */
+  seat: {
+    holdSec: 0.6,
+    reachM: 1.2,
+    blendSec: 0.25,
+    chair: { forwardM: 0.05, liftM: 0.4 },
+    stool: { forwardM: 0, liftM: 0.44 },
+  },
   hub: {
     well: { x: 0.6, z: 53.2 },
     houses: [

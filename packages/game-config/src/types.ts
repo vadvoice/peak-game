@@ -526,6 +526,20 @@ export type DestructiblesConfig = {
   breakSquashY: number;
   /** XZ scale factor during break squash. */
   breakSquashXz: number;
+  /** Peak scale drop along the blow axis on a non-fatal hit (fraction of rest). */
+  hitSquashShare: number;
+  /** Perpendicular bulge as a share of the blow-axis squash. */
+  hitBulgeShare: number;
+  /** Spring angular frequency (rad/s) that settles a hit squash back to rest. */
+  hitSettleOmega: number;
+  /** Hit wobble fade time (s). */
+  hitWobbleSec: number;
+  /** Hit wobble peak tilt (rad). */
+  hitWobbleAmp: number;
+  /** Max lerp of prop colour toward `damageTintColor` as hp reaches 0. */
+  damageTintMix: number;
+  /** Dirty, darkened tone the damage stage pulls the prop colour toward (hex). */
+  damageTintColor: number;
 };
 
 /**
@@ -1816,6 +1830,14 @@ export type FortConfig = {
 };
 
 /** Stage 3 hire hub on the elongated strip (P4). */
+export type SeatConfig = {
+  holdSec: number;
+  reachM: number;
+  blendSec: number;
+  chair: { forwardM: number; liftM: number };
+  stool: { forwardM: number; liftM: number };
+};
+
 export type HubConfig = {
   well: { x: number; z: number };
   houses: readonly HubHousePlacement[];
@@ -2078,7 +2100,7 @@ export type VisualSupportConfig = {
     bannerLifeSec: number;
     auraRadiusM: number;
   };
-  interactTooltip: { pickupM: number; chestM: number; villagerGapM: number; cannonM: number };
+  interactTooltip: { pickupM: number; chestM: number; villagerGapM: number; cannonM: number; seatM: number };
   beacon: {
     beamHeightM: number;
     beamRadiusM: number;
@@ -2136,6 +2158,7 @@ export type GameConfig = {
   visualSquad: VisualSquadConfig;
   spawn: SpawnConfig;
   hub: HubConfig;
+  seat: SeatConfig;
   fort: FortConfig;
   camp: CampConfig;
   groundPaint: GroundPaintConfig;
