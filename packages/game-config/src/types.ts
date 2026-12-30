@@ -1700,6 +1700,16 @@ export type MissionWaterConfig = {
     riverClearM: number;
     spacingM: number;
   };
+  marsh: {
+    chance: number;
+    padCount: readonly [number, number];
+    radiusM: number;
+    largeChance: number;
+    spacingM: number;
+    attempts: number;
+    padWidthM: { small: number; large: number };
+    liftM: number;
+  };
   surfaceOffsetM: number;
 };
 

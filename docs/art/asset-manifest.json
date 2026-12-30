@@ -6353,5 +6353,33 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Mission roads: signpost on the approach to each point of interest (build/roads.ts, CONFIG.missionRoads). Copied unchanged from refs/assets/nature/Kenney_Nature_Kit/Models/GLTF format/sign.glb. Native mesh bounds 0.30 x 0.41 x 0.07 m (X, Y, Z); scaled at runtime to CONFIG.missionRoads.signHeightM. Host playtest pending."
+  },
+  {
+    "id": "shipped-nature-lily-small",
+    "path": "apps/game/public/models/nature/lily_small.glb",
+    "role": "environment-prop-marsh",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — lily_small (GLTF format)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Marsh lily pad, small. Copied unchanged from refs/assets/nature/Kenney_Nature_Kit/Models/GLTF format/lily_small.glb. Native mesh bounds 0.189 x 0.040 x 0.218 m (X, Y, Z); scale at placement. Marsh planner not yet wired."
+  },
+  {
+    "id": "shipped-nature-lily-large",
+    "path": "apps/game/public/models/nature/lily_large.glb",
+    "role": "environment-prop-marsh",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — lily_large (GLTF format)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Marsh lily pad, large. Copied unchanged from refs/assets/nature/Kenney_Nature_Kit/Models/GLTF format/lily_large.glb. Native mesh bounds 0.272 x 0.098 x 0.314 m (X, Y, Z); scale at placement. Marsh planner not yet wired."
   }
 ]

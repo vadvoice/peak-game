@@ -1865,6 +1865,24 @@ export const CONFIG = {
       /** Two pond centres at least this far apart (m). */
       spacingM: 9,
     },
+    /** Marsh: lily pads on a pond (scenarios mission/features/water.ts planMarshes). Only ponds get one. */
+    marsh: {
+      /** Chance that a pond gets a marsh (one roll per pond). Rarer than ponds. */
+      chance: 0.35,
+      /** Pads per marsh [min, max]. A marsh short of the minimum is dropped. */
+      padCount: [4, 10],
+      /** Pad centres lie within this radius of the pond centre (m). Keep it inside the pond disc. */
+      radiusM: 2.4,
+      /** Share of pads that use the large model (0 to 1). */
+      largeChance: 0.4,
+      /** Two pads at least this far apart (m). */
+      spacingM: 0.9,
+      attempts: 60,
+      /** Rendered pad width (m) per model. The kit pads are flat, so they scale by width, not height. */
+      padWidthM: { small: 0.42, large: 0.6 },
+      /** Pad lift above the water surface (m), so it does not z-fight the disc. */
+      liftM: 0.02,
+    },
     /** Water surface height above the ground at the pond centre (m). */
     surfaceOffsetM: 0.05,
   },

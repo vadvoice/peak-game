@@ -8,7 +8,7 @@ import { planMeadow } from './meadow';
 import { planTravellers } from './travellers';
 import { planWildlife } from './wildlife';
 import { planBridges, planPaved, planSignposts } from './roads';
-import { planPonds } from './water';
+import { planMarshes, planPonds } from './water';
 
 export const FEATURE_PLANNERS: Record<FeatureKind, (spec: MapSpec, rng: Rng) => FeaturePiece[]> = {
   farmland: planFarmland,
@@ -23,6 +23,7 @@ export const FEATURE_PLANNERS: Record<FeatureKind, (spec: MapSpec, rng: Rng) => 
   signpost: planSignposts,
   paved: planPaved,
   pond: planPonds,
+  marsh: planMarshes,
 };
 
 /** Seeded: the same spec gives the same layers. Each feature type draws from its own stream. */

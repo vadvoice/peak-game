@@ -176,7 +176,7 @@ try {
     mistSeeds[mood.mistInHollows ? 'yes' : 'no'] += 1;
     for (const layer of layers) {
       if (layer.pieces.length > 0) featureSeeds[layer.kind] += 1;
-      if (isRoadKind(layer.kind) || layer.kind === 'pond') continue; // roads are checked in 5c, ponds in 5d
+      if (isRoadKind(layer.kind) || layer.kind === 'pond' || layer.kind === 'marsh') continue; // roads 5c, ponds 5d, marsh 5e
       if (LANDMARK_KINDS.includes(layer.kind) && layer.pieces.length > 0) landmarkSeeds[layer.kind] += 1;
       for (const p of layer.pieces) {
         featurePieces += 1;
@@ -252,6 +252,48 @@ try {
     }
   }
   assert.ok(pondSeeds.withPond > 0 && pondSeeds.withPond < SEEDS, `ponds should appear on some seeds only: ${JSON.stringify(pondSeeds)}`);
+
+  // 5e. Marsh: lily pads only near a pond (each pad within marsh.radiusM of its nearest pond centre), every
+  // marsh has padCount pads, and every pad is off the road and river bed, out of yards and settlements, and clear of spec points.
+  // Marsh shows on some seeds only, and on fewer seeds than ponds (it is rarer).
+  const mc = CONFIG.missionWater.marsh;
+  const marshSeeds = { withMarsh: 0, pads: 0 };
+  for (let seed = 1; seed <= SEEDS; seed += 1) {
+    const spec = generateMapSpec(TEMPLATE, seed, quiet);
+    const layers = planFeatures(spec);
+    const ponds = layers.find((l) => l.kind === 'pond')?.pieces ?? [];
+    const pads = layers.find((l) => l.kind === 'marsh')?.pieces ?? [];
+    if (pads.length > 0) marshSeeds.withMarsh += 1;
+    marshSeeds.pads += pads.length;
+    const points = [spec.start, ...spec.objects, ...spec.garrison, ...spec.pois.flatMap((p) => p.slots)];
+    const perPond = new Map();
+    for (const p of pads) {
+      assert.ok(['lily_small', 'lily_large'].includes(p.piece), `seed ${seed}: marsh piece ${p.piece}`);
+      assert.ok(existsSync(join(modelsDir, `nature/${p.piece}.glb`)), `${p.piece} model is not on disk`);
+      let best = -1;
+      let bestD = Infinity;
+      ponds.forEach((q, i) => {
+        const d = math.dist(p, q);
+        if (d < bestD) [best, bestD] = [i, d];
+      });
+      assert.ok(best >= 0 && bestD <= mc.radiusM + 1e-6, `seed ${seed}: lily pad ${bestD.toFixed(2)} m from the nearest pond, needs <= ${mc.radiusM}`);
+      perPond.set(best, (perPond.get(best) ?? 0) + 1);
+      assert.ok(math.distPointPolyline(p, spec.road.points) >= spec.road.halfWidthM, `seed ${seed}: lily pad on the road`);
+      if (spec.river) {
+        assert.ok(math.distPointPolyline(p, spec.river.centreline) >= spec.river.halfWidthM + fc.riverMarginM, `seed ${seed}: lily pad in the river bed`);
+      }
+      for (const q of spec.pois) {
+        const hx = q.footprint.halfXM + fc.yardMarginM;
+        const hz = q.footprint.halfZM + fc.yardMarginM;
+        assert.ok(!(Math.abs(p.x - q.x) <= hx && Math.abs(p.z - q.z) <= hz), `seed ${seed}: lily pad in the ${q.kind} yard`);
+        assert.ok(math.dist(p, q) >= Math.hypot(q.footprint.halfXM, q.footprint.halfZM) + fc.settlementPadM, `seed ${seed}: lily pad inside the ${q.kind} settlement radius`);
+      }
+      for (const q of points) assert.ok(math.dist(p, q) >= fc.pointClearM, `seed ${seed}: lily pad within ${fc.pointClearM} m of a spec point`);
+    }
+    for (const [i, n] of perPond) assert.ok(n >= mc.padCount[0] && n <= mc.padCount[1], `seed ${seed}: pond ${i} has ${n} lily pads, needs ${mc.padCount}`);
+  }
+  assert.ok(marshSeeds.withMarsh > 0, 'marsh never drawn over the seeds');
+  assert.ok(marshSeeds.withMarsh < pondSeeds.withPond, `marsh should be rarer than ponds: ${JSON.stringify(marshSeeds)} vs ${JSON.stringify(pondSeeds)}`);
 
   // 5c. Roads layer: one bridge per ford (centred on it, along the road), one signpost per point of interest
   // 3-5 m off the road edge, loose stones on the road before the gate. Road pieces stay out of the river bed,

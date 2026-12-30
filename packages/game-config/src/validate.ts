@@ -217,6 +217,15 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(mw.count[0] >= 0 && mw.count[0] <= mw.count[1])) fail('missionWater.pond.count must be [min, max] with min >= 0');
   if (!(mw.radiusM > 0 && mw.attempts > 0 && mw.spacingM > 0)) fail('missionWater.pond radiusM, attempts and spacingM must be > 0');
   if (!(mw.roadClearM >= 0 && mw.riverClearM >= 0)) fail('missionWater.pond clearances must be >= 0');
+  const mm = config.missionWater.marsh;
+  if (!(mm.chance >= 0 && mm.chance <= 1 && mm.largeChance >= 0 && mm.largeChance <= 1)) fail('missionWater.marsh chance and largeChance must be in [0, 1]');
+  if (!(mm.padCount[0] >= 0 && mm.padCount[0] <= mm.padCount[1])) fail('missionWater.marsh.padCount must be [min, max] with min >= 0');
+  if (!(mm.radiusM > 0 && mm.attempts > 0 && mm.spacingM > 0 && mm.padWidthM.small > 0 && mm.padWidthM.large > 0)) {
+    fail('missionWater.marsh radiusM, attempts, spacingM and padWidthM must be > 0');
+  }
+  if (!(mm.liftM >= 0)) fail('missionWater.marsh.liftM must be >= 0');
+  // Pads must float on the disc: the centre band plus half the widest pad stays inside the pond radius.
+  if (!(mm.radiusM + Math.max(mm.padWidthM.small, mm.padWidthM.large) / 2 <= mw.radiusM)) fail('missionWater.marsh.radiusM plus half a pad must fit in pond.radiusM');
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
   if (!(player.awarenessRingM > 0)) fail('player.awarenessRingM must be > 0');
