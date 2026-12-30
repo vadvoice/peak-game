@@ -51,4 +51,15 @@ export type MilitiaTuning = {
   downSec: number;
 };
 
-export type NpcTuning = { villager: VillagerTuning; militia: MilitiaTuning };
+/** Wander brain (travellers and wildlife): leash walk, idle, flee from the hero. Per species profile plus shared keys. */
+export type WanderTuning = {
+  walkSpeed: number;
+  idleSec: readonly [number, number];
+  leashM: number;
+  fleeRadiusM: number;
+  fleeSpeed: number;
+  fleeMarginM: number;
+  arriveR: number;
+};
+
+export type NpcTuning = { villager: VillagerTuning; militia: MilitiaTuning; wander: WanderTuning };
