@@ -69,7 +69,7 @@ export async function dressGeneratedCover(
 }
 
 /** The CoverageMap carries no seed; its settlements and road do, so the verge is stable per map. */
-function mapSeed(map: CoverageMap): number {
+export function mapSeed(map: CoverageMap): number {
   let h = 17;
   for (const s of map.settlements) h = Math.imul(h ^ Math.round(s.x * 10 + 1000), 16777619) ^ Math.round(s.z * 10 + 1000);
   for (const p of map.road.points) h = Math.imul(h ^ Math.round(p.z * 10 + 1000), 16777619);

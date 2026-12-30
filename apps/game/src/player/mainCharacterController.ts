@@ -140,6 +140,9 @@ export type RevengeView = {
   devReady: () => void;
 };
 
+/** One obstacle the hero's last KCC sweep touched (dev read-out for the playthrough's stuck log). */
+export type HeroContact = { body: number; shape: number; x: number; y: number; z: number; nx: number; nz: number };
+
 export type MainCharacter = Damageable & CombatHealth & {
   /** Plant the saber / fight bare-handed / recall. */
   revenge: RevengeView;
@@ -206,6 +209,8 @@ export type MainCharacter = Damageable & CombatHealth & {
   combatState: () => CombatState;
   /** Live kick move id, null when idle. Revenge spirit mirrors attacks from it. */
   combatMoveId: () => ComboMoveId | null;
+  /** Obstacles the last movement sweep hit (dev read-out; empty when free). */
+  contacts: () => HeroContact[];
   /** 0..1 through the live kick move (drives the revenge spirit's clip time). */
   combatProgress: () => number;
   /** Limb or blade a kick swings, from late windup to its last hit frame. */
@@ -273,6 +278,26 @@ export type MainCharacterOptions = {
   /** Skip Barbarian warm-earth tint (flat-palette lab meshes). */
   skipIdentity?: boolean;
 };
+
+function contactsOf(c: RAPIER.KinematicCharacterController): HeroContact[] {
+  const out: HeroContact[] = [];
+  for (let i = 0; i < c.numComputedCollisions(); i++) {
+    const hit = c.computedCollision(i);
+    const col = hit?.collider;
+    if (!hit || !col) continue;
+    const t = col.translation();
+    out.push({
+      body: col.parent()?.bodyType() ?? -1,
+      shape: col.shape.type,
+      x: t.x,
+      y: t.y,
+      z: t.z,
+      nx: hit.normal1.x,
+      nz: hit.normal1.z,
+    });
+  }
+  return out;
+}
 
 export async function createMainCharacter(
   physics: PhysicsWorld,
@@ -409,6 +434,7 @@ export async function createMainCharacter(
   let locoLocalX = 0;
   let locoLocalZ = 0;
   let hp: number = CONFIG.hp.max;
+  let lastContacts: HeroContact[] = [];
   const maxHp: number = CONFIG.hp.max;
   let alive = true;
   let downed = false;
@@ -1593,6 +1619,7 @@ export async function createMainCharacter(
       desired.x += kick.x;
       desired.z += kick.y;
       controller.computeColliderMovement(collider, desired);
+      lastContacts = contactsOf(controller);
       const mv = controller.computedMovement();
       // Sprinting into a wall: a bouncy bump. The hero rebounds off the wall, hops, and staggers.
       bumpCooldown = Math.max(0, bumpCooldown - dt);
@@ -1786,6 +1813,7 @@ export async function createMainCharacter(
     weaponBlade: () => weaponBlade,
     combatState: () => combat.state(),
     combatMoveId: () => combat.moveId(),
+    contacts: () => lastContacts,
     combatProgress: () => combat.progress(),
     strikeBlade: () => {
       const move = combat.move();

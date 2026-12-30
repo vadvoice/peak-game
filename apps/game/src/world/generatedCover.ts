@@ -148,6 +148,8 @@ export function planVerge(map: CoverageMap, rand: () => number): VergePiece[] {
       const d = roadDistance(map, x, z);
       if (roadWeight(map, x, z) > 0 || d < map.road.halfWidthM + map.road.featherM || d > reachBand) continue;
       if (map.river && riverDistX(map, x, z) < map.river.halfWidthM * 1.05) continue;
+      // A fort's flat yard and its gate stay open: a rail or crate there walls the gate off (validated in check-mission-spec).
+      if (map.stamps.some((st) => st.kind === 'fort' && Math.hypot(x - st.x, z - st.z) < st.innerM)) continue;
       placed += 1;
       if (rand() < cfg.vergeFenceShare) {
         const rotY = roadRotYAt(map, x, z) + (rand() - 0.5) * 0.1;

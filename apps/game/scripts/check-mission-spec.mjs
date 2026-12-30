@@ -268,6 +268,23 @@ try {
   }
   assert.ok(roadTotals.pavedSeeds > 0, 'paved stretch never drawn');
 
+  // 5d. Verge clutter (road fences, barrels, crates from planVerge, placed outside the spec) stays out of each fort's yard and gate.
+  const { mapSpecToCoverage } = await vite.ssrLoadModule('/src/mission/build/coverageFromSpec.ts');
+  const { mapSeed } = await vite.ssrLoadModule('/src/mission/build/terrain.ts');
+  const { planVerge } = await vite.ssrLoadModule('/src/world/generatedCover.ts');
+  const { makeRand } = await vite.ssrLoadModule('/src/world/farRing.ts');
+  let vergeTotal = 0;
+  for (let seed = 1; seed <= SEEDS; seed += 1) {
+    const spec = generateMapSpec(TEMPLATE, seed, quiet);
+    const map = mapSpecToCoverage(spec);
+    const verge = planVerge(map, makeRand(mapSeed(map)));
+    vergeTotal += verge.length;
+    for (const st of map.stamps.filter((s) => s.kind === 'fort')) {
+      const inYard = verge.filter((v) => Math.hypot(v.x - st.x, v.z - st.z) < st.innerM);
+      assert.deepEqual(inYard.map((v) => `${v.kind} (${v.x.toFixed(2)}, ${v.z.toFixed(2)})`), [], `seed ${seed}: verge piece in the fort yard`);
+    }
+  }
+
   // 6. No file under mission/gen imports three, Rapier, or anything under apps/.
   const files = readdirSync(genDir).filter((f) => f.endsWith('.ts')).map((f) => join(genDir, f));
   assert.ok(files.length > 0, 'no generator files found');
@@ -289,7 +306,7 @@ try {
 
   console.log(`check-mission-spec: roads ${roadTotals.bridges} bridges, ${roadTotals.signposts} signposts, ${roadTotals.paved} paved stones on ${roadTotals.pavedSeeds} seeds`);
   console.log(
-    `check-mission-spec: ok (${SEEDS} seeds valid, ${retries} sub-seed retries, ${noRetry} seeds with no retry (${((100 * noRetry) / SEEDS).toFixed(1)}%), ${regions.size} regions, river crossing share ${share.toFixed(3)} (${withRiver}/${SEEDS}), ${fordCount} fords for ${crossingCount} crossings, ${files.length} gen files clean, optional points 2/3/4: ${optionalHist[2]}/${optionalHist[3]}/${optionalHist[4]}, kinds ${JSON.stringify(optionalSeeds)}, features ${JSON.stringify(featureSeeds)} over ${featurePieces} pieces, landmarks ${JSON.stringify(landmarkSeeds)})`,
+    `check-mission-spec: ok (${SEEDS} seeds valid, ${retries} sub-seed retries, ${noRetry} seeds with no retry (${((100 * noRetry) / SEEDS).toFixed(1)}%), ${regions.size} regions, river crossing share ${share.toFixed(3)} (${withRiver}/${SEEDS}), ${fordCount} fords for ${crossingCount} crossings, ${files.length} gen files clean, optional points 2/3/4: ${optionalHist[2]}/${optionalHist[3]}/${optionalHist[4]}, kinds ${JSON.stringify(optionalSeeds)}, features ${JSON.stringify(featureSeeds)} over ${featurePieces} pieces, landmarks ${JSON.stringify(landmarkSeeds)}, verge ${vergeTotal} pieces with none in a fort yard)`,
   );
 } finally {
   await vite.close();

@@ -359,6 +359,28 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     hurt: (damage: number) => mainCharacter.takeHit({ damage, dirX: 0, dirZ: 1, impulse: 0, stagger: false }),
     /** Live combat move id (null when idle): tells a kick string from a sword string. */
     move: () => mainCharacter.combatMoveId(),
+    /** What the hero's last movement sweep hit (body type, shape, collider centre, normal). */
+    contacts: () => mainCharacter.contacts(),
+    /** Colliders whose centre lies within r m of (x, z), with body type, shape, collision groups and extents. */
+    nearby: (x: number, z: number, r: number) => {
+      const out: { body: number; shape: number; groups: number; x: number; y: number; z: number; he?: number[] }[] = [];
+      physics.world.colliders.forEach((c) => {
+        const t = c.translation();
+        if (Math.hypot(t.x - x, t.z - z) > r) return;
+        const s = c.shape;
+        const he = 'halfExtents' in s ? (s.halfExtents as { x: number; y: number; z: number }) : undefined;
+        out.push({
+          body: c.parent()?.bodyType() ?? -1,
+          shape: s.type,
+          groups: c.collisionGroups(),
+          x: +t.x.toFixed(2),
+          y: +t.y.toFixed(2),
+          z: +t.z.toFixed(2),
+          he: he ? [+he.x.toFixed(2), +he.y.toFixed(2), +he.z.toFixed(2)] : undefined,
+        });
+      });
+      return out;
+    },
     setDowned: (v: boolean) => {
       mainCharacter.downed = v;
     },

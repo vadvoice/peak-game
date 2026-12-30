@@ -76,7 +76,7 @@ async function run(plan) {
   const shots = mkdtempSync(join(tmpdir(), 'mission-playthrough-'));
   const problems = [];
   const t0 = Date.now();
-  const report = { swings: 0, sword: 0, fallback: 0, stuck: 0, unreachable: [], minHp: Infinity, targets: [], moves: {} };
+  const report = { swings: 0, sword: 0, fallback: 0, stuck: 0, stuckLog: [], unreachable: [], minHp: Infinity, targets: [], moves: {} };
   const held = new Set();
   /** @type {import('./lib/cdp.mjs').Cdp | undefined} */
   let cdp;
@@ -206,6 +206,10 @@ async function run(plan) {
         if (now - hist[0].t >= 2400 && moved < 0.5) {
           stuck++;
           report.stuck++;
+          // Log what the hero's last sweep touched: the blocker, not just the stall.
+          const contacts = await evalJs('window.__labHero.contacts()');
+          const near = await evalJs(`window.__labHero.nearby(${s.p.x}, ${s.p.z}, 3)`);
+          report.stuckLog.push({ at: [+s.p.x.toFixed(2), +s.p.z.toFixed(2)], target: [target.x, target.z], contacts: contacts.slice(0, 4).map((c) => ({ ...c, x: +c.x.toFixed(2), y: +c.y.toFixed(2), z: +c.z.toFixed(2) })), near });
           hist = [];
           await setKeys(new Set());
           await key('keyDown', ' ');
@@ -347,6 +351,7 @@ async function main() {
   if (r.navs.length) console.log(`  - navigations: ${r.navs.join(' | ')}`);
   console.log(`  - F openers by move (move id after press): ${JSON.stringify(r.report.moves)}`);
   for (const t of r.report.targets) console.log(`  - target ${JSON.stringify(t)}`);
+  for (const e of r.report.stuckLog) console.log(`  - stuck ${JSON.stringify(e)}`);
   if (r.report.unreachable.length) console.log(`  - unreachable by walking: ${JSON.stringify(r.report.unreachable)}`);
   if (r.problems.length) {
     console.error(`  - console/exceptions: ${r.problems.slice(0, 5).join(' | ')}`);
