@@ -155,7 +155,7 @@ try {
 
   // 5b. Features between the points of interest: each type drawn, seeded, and never on the road, in a yard,
   // on the river bed or near a spec point. Pieces must be shipped kit files on disk.
-  const { planFeatures, moodFor, TRAVELLER_ASSETS, WILDLIFE_ASSETS, LANDMARK_ASSETS } = await vite.ssrLoadModule(missionIndex);
+  const { planFeatures, moodFor, isRoadKind, TRAVELLER_ASSETS, WILDLIFE_ASSETS, LANDMARK_ASSETS } = await vite.ssrLoadModule(missionIndex);
   const { FEATURE_PLANNERS } = await vite.ssrLoadModule(featuresIndex);
   const { CONFIG, MISSION_LIFE } = await vite.ssrLoadModule(gameConfigIndex);
   const fc = CONFIG.missionFeatures;
@@ -176,6 +176,7 @@ try {
     mistSeeds[mood.mistInHollows ? 'yes' : 'no'] += 1;
     for (const layer of layers) {
       if (layer.pieces.length > 0) featureSeeds[layer.kind] += 1;
+      if (isRoadKind(layer.kind)) continue; // roads are checked in 5c
       if (LANDMARK_KINDS.includes(layer.kind) && layer.pieces.length > 0) landmarkSeeds[layer.kind] += 1;
       for (const p of layer.pieces) {
         featurePieces += 1;
@@ -221,6 +222,52 @@ try {
   for (const k of LANDMARK_KINDS) assert.ok(landmarkSeeds[k] > 0, `landmark ${k} never drawn over ${SEEDS} seeds`);
   assert.ok(mistSeeds.yes > 0 && mistSeeds.no > 0, `mist should occur on some seeds only: ${JSON.stringify(mistSeeds)}`);
 
+  // 5c. Roads layer: one bridge per ford (centred on it, along the road), one signpost per point of interest
+  // 3-5 m off the road edge, loose stones on the road before the gate. Road pieces stay out of the river bed,
+  // except the bridge on its ford.
+  const gateClearM = (await vite.ssrLoadModule(resolve(repoRoot, 'packages/scenarios/src/mission/gen/constants.ts'))).GATE_CLEAR_M;
+  const roadTotals = { bridges: 0, signposts: 0, paved: 0, pavedSeeds: 0 };
+  for (let seed = 1; seed <= SEEDS; seed += 1) {
+    const spec = generateMapSpec(TEMPLATE, seed, quiet);
+    const layers = planFeatures(spec);
+    const piecesOf = (kind) => layers.find((l) => l.kind === kind)?.pieces ?? [];
+    const hw = spec.road.halfWidthM;
+    const river = spec.river;
+
+    const fords = spec.pois.filter((p) => p.kind === 'ford');
+    const bridges = piecesOf('bridge');
+    assert.equal(bridges.length, fords.length, `seed ${seed}: ${bridges.length} bridges for ${fords.length} fords`);
+    for (const f of fords) {
+      assert.ok(bridges.some((b) => math.dist(b, f) < 0.05), `seed ${seed}: no bridge on the ford at (${f.x}, ${f.z})`);
+    }
+    for (const b of bridges) {
+      const dir = math.nearestSegmentDir(spec.road.points, b);
+      const diff = (((b.rotY - Math.atan2(dir.x, dir.z)) % Math.PI) + Math.PI) % Math.PI;
+      assert.ok(Math.min(diff, Math.PI - diff) < 1e-3, `seed ${seed}: bridge is not aligned to the road`);
+    }
+    roadTotals.bridges += bridges.length;
+
+    const signs = piecesOf('signpost');
+    assert.equal(signs.length, spec.pois.length, `seed ${seed}: ${signs.length} signposts for ${spec.pois.length} points of interest`);
+    for (const s of signs) {
+      const d = math.distPointPolyline(s, spec.road.points);
+      assert.ok(d >= hw + 3 - 1e-6 && d <= hw + 5 + 1e-6, `seed ${seed}: signpost ${d.toFixed(2)} m from the road centre, needs ${hw + 3}..${hw + 5}`);
+      if (river) assert.ok(math.distPointPolyline(s, river.centreline) >= river.halfWidthM, `seed ${seed}: signpost in the river`);
+    }
+    roadTotals.signposts += signs.length;
+
+    const paved = piecesOf('paved');
+    for (const s of paved) {
+      assert.ok(math.distPointPolyline(s, spec.road.points) <= hw + 1e-6, `seed ${seed}: paved stone off the road`);
+      assert.ok(math.dist(s, spec.objective.gate) >= gateClearM, `seed ${seed}: paved stone inside the gate clear space`);
+      if (river) assert.ok(math.distPointPolyline(s, river.centreline) >= river.halfWidthM, `seed ${seed}: paved stone in the river bed`);
+      assert.ok(existsSync(join(modelsDir, `nature/${s.piece}.glb`)), `${s.piece} model is not on disk`);
+    }
+    if (paved.length > 0) roadTotals.pavedSeeds += 1;
+    roadTotals.paved += paved.length;
+  }
+  assert.ok(roadTotals.pavedSeeds > 0, 'paved stretch never drawn');
+
   // 6. No file under mission/gen imports three, Rapier, or anything under apps/.
   const files = readdirSync(genDir).filter((f) => f.endsWith('.ts')).map((f) => join(genDir, f));
   assert.ok(files.length > 0, 'no generator files found');
@@ -240,6 +287,7 @@ try {
   }
   assert.deepEqual(violations, [], 'mission/gen must stay engine-free');
 
+  console.log(`check-mission-spec: roads ${roadTotals.bridges} bridges, ${roadTotals.signposts} signposts, ${roadTotals.paved} paved stones on ${roadTotals.pavedSeeds} seeds`);
   console.log(
     `check-mission-spec: ok (${SEEDS} seeds valid, ${retries} sub-seed retries, ${noRetry} seeds with no retry (${((100 * noRetry) / SEEDS).toFixed(1)}%), ${regions.size} regions, river crossing share ${share.toFixed(3)} (${withRiver}/${SEEDS}), ${fordCount} fords for ${crossingCount} crossings, ${files.length} gen files clean, optional points 2/3/4: ${optionalHist[2]}/${optionalHist[3]}/${optionalHist[4]}, kinds ${JSON.stringify(optionalSeeds)}, features ${JSON.stringify(featureSeeds)} over ${featurePieces} pieces, landmarks ${JSON.stringify(landmarkSeeds)})`,
   );

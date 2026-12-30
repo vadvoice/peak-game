@@ -2,7 +2,8 @@
 // planned in @peak/scenarios (mission/features); this only loads the kit pieces and seats them.
 import { CONFIG, Layers, MISSION_LIFE } from '@peak/game-config';
 import * as THREE from 'three';
-import { LANDMARK_ASSETS, type FeaturePiece, type MapSpec } from '@peak/scenarios';
+import { LANDMARK_ASSETS, isRoadKind, type FeaturePiece, type MapSpec } from '@peak/scenarios';
+import { dressGeneratedRoads } from './roads';
 import { dressGeneratedLife, isLifeKind } from './life';
 import { loadGltf, placeProp, temperNatureMaterials } from '../../assets/loadGltf';
 import type { PhysicsWorld } from '../../physics/world';
@@ -36,7 +37,7 @@ export async function dressGeneratedFeatures(
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
   root.name = 'generatedFeatures';
-  const pieces: FeaturePiece[] = (spec.features ?? []).filter((layer) => !isLifeKind(layer.kind)).flatMap((layer) => layer.pieces);
+  const pieces: FeaturePiece[] = (spec.features ?? []).filter((layer) => !isLifeKind(layer.kind) && !isRoadKind(layer.kind)).flatMap((layer) => layer.pieces);
   const names = [...new Set(pieces.map((p) => p.piece))];
   const templates = new Map<string, THREE.Object3D>();
   // Landmark pieces load from their own folders; every other piece is a nature kit file.
@@ -76,6 +77,7 @@ export async function dressGeneratedFeatures(
   // One draw call per piece kind: the clones above share geometry and material.
   batchByGeometry(root);
   await dressGeneratedLife(scene, sampler, spec);
+  await dressGeneratedRoads(scene, sampler, spec);
   scene.add(root);
   return root;
 }

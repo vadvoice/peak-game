@@ -4,6 +4,7 @@ export { generateMapSpec } from './gen/generate';
 export { validateMapSpec, gateBlockers, type Failure, type RuleId } from './gen/validate';
 export { REGIONS, TEMPLATES, POI_MODULES } from './registry';
 export { planFeatures } from './features';
+export { isRoadKind } from './features/roads';
 export { moodFor, type Mood } from './features/mood';
 export { TRAVELLER_ASSETS } from './features/travellers';
 export { WILDLIFE_ASSETS } from './features/wildlife';
