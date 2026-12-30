@@ -1767,6 +1767,11 @@ export const CONFIG = {
     vergeReachFactor: 1.6,
     vergeBandM: 4,
     vergeFenceShare: 0.35,
+    /** Grass fill pass: grid cell size and the radius a grass plant must fall within (m), the cover rule's grid. */
+    bareCellM: 10,
+    bareRadiusM: 8,
+    /** Grass fill pass: candidate draws per bare cell before the cell is left bare (blocked ground). */
+    bareFillAttempts: 24,
   },
   /** Generated mission map budget (ground only; see check-generated-budget.mjs). Densities above are capped here. */
   generatedBudget: {
@@ -1776,6 +1781,8 @@ export const CONFIG = {
     treePerAreaM2Max: 0.006,
     rockPerAreaM2Max: 0.002,
     vergePerAreaM2Max: 0.004,
+    /** Mission path only: sun shadow casters whose bounds lie beyond this distance (m) from the hero stop casting. */
+    shadowCullM: 15,
   },
   /** Generated mission maps: farmland, forest and meadow between the points of interest (scenarios mission/features, build/features.ts). */
   missionFeatures: {

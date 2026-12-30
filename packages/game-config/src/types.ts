@@ -1649,6 +1649,8 @@ export type GeneratedBudgetConfig = {
   treePerAreaM2Max: number;
   rockPerAreaM2Max: number;
   vergePerAreaM2Max: number;
+  /** Mission path only: sun shadow casters whose bounds lie beyond this distance (m) from the hero stop casting. */
+  shadowCullM: number;
 };
 
 export type MissionFeaturesConfig = {
@@ -1723,6 +1725,12 @@ export type GeneratedCoverConfig = {
   vergeBandM: number;
   /** Share of verge pieces that are fence runs (the rest are barrels and crates). */
   vergeFenceShare: number;
+  /** Grass fill pass: grid cell size (m) of the cover rule's grid. */
+  bareCellM: number;
+  /** Grass fill pass: a grass plant must fall within this radius of every grid cell centre (m). */
+  bareRadiusM: number;
+  /** Grass fill pass: candidate draws per bare cell before the cell is left bare. */
+  bareFillAttempts: number;
 };
 
 export type NearCoverConfig = {

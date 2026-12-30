@@ -71,6 +71,7 @@ import { createFlatGround } from './flatGround';
 import { primeHostiles, respawnHostiles } from './hostiles';
 import { resolveLabSceneId, unitsParam, type LabSceneConfig } from './config';
 import { createCannonRig } from './destruction/cannon';
+import { createShadowCull } from './destruction/shadowCull';
 import { loadGunPostAssets } from './destruction/gunPost';
 import { loadCannonAssets, loadCannonTextures } from './destruction/cannonModel';
 import { createCannonFx } from './destruction/cannonFx';
@@ -414,6 +415,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   timer.connect(document);
 
   const target = new THREE.Vector3();
+  // Generated missions only (they pass `ground`): far shadow casters stop casting, to fit the scene budget.
+  const shadowCull = opts.ground ? createShadowCull(scene, target, CONFIG.generatedBudget.shadowCullM) : null;
   const sunScreenUv = new THREE.Vector2(0.5, 0.7);
   let accumulator = 0;
   let aimingCamera = false;
@@ -985,6 +988,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     }
     input.endFrame();
     renderer.info.reset();
+    shadowCull?.();
     shadowRefresh.tick(dt);
     if (cameraFocus) {
       camera.position.copy(cameraFocus.eye);

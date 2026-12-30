@@ -28,6 +28,31 @@ function firstMesh(root: THREE.Object3D): THREE.Mesh | null {
   return found;
 }
 
+/**
+ * Generated-branch grass tuft: an eight-sided cone with the source tuft's bounding box (footprint, height,
+ * base at min y), so scale and grounding match the source. 8 triangles against the tuft's 132-224.
+ */
+function tuftGeometry(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  src.computeBoundingBox();
+  const bb = src.boundingBox!;
+  const cx = (bb.min.x + bb.max.x) / 2;
+  const cz = (bb.min.z + bb.max.z) / 2;
+  const rx = (bb.max.x - bb.min.x) / 2;
+  const rz = (bb.max.z - bb.min.z) / 2;
+  const pos: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i / 8) * Math.PI * 2;
+    const a1 = ((i + 1) / 8) * Math.PI * 2;
+    pos.push(cx + Math.cos(a0) * rx, bb.min.y, cz + Math.sin(a0) * rz);
+    pos.push(cx + Math.cos(a1) * rx, bb.min.y, cz + Math.sin(a1) * rz);
+    pos.push(cx, bb.max.y, cz);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Clone + same one-shot remint as temperNatureMaterials. */
 function instanceNatureMaterial(src: THREE.Material): THREE.Material {
   const mat = src.clone();
@@ -137,6 +162,8 @@ export async function addGrassClumps(
     bank: number;
     slope: number;
     h: number;
+    /** Generated branch draws this source as a low-triangle tuft (tuftGeometry). */
+    tuft?: boolean;
   }> = [
     {
       scene: grassGltf.scene,
@@ -144,6 +171,7 @@ export async function addGrassClumps(
       bank: 28,
       slope: Math.floor(slopeN * 0.38),
       h: grassH,
+      tuft: true,
     },
     {
       scene: largeGltf.scene,
@@ -151,6 +179,7 @@ export async function addGrassClumps(
       bank: 18,
       slope: Math.floor(slopeN * 0.22),
       h: grassH * 1.15,
+      tuft: true,
     },
     {
       scene: leafsGltf.scene,
@@ -188,7 +217,7 @@ export async function addGrassClumps(
     const count = map.densities
       ? Math.round((coverTarget(map, 'grass') * src.slope) / slopeSum)
       : src.verge + src.bank + src.slope;
-    const geo = mesh.geometry;
+    const geo = map.densities && src.tuft ? tuftGeometry(mesh.geometry) : mesh.geometry;
     const mat = instanceNatureMaterial(
       Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material,
     );

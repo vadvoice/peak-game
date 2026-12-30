@@ -58,8 +58,11 @@ const MEASURE = `(() => {
   sun.shadow.camera.updateMatrixWorld();
   const cam = mul(camera.projectionMatrix.elements, camera.matrixWorldInverse.elements);
   const sh = mul(sun.shadow.camera.projectionMatrix.elements, sun.shadow.camera.matrixWorldInverse.elements);
-  const out = { mainCalls: 0, mainTris: 0, shadowCalls: 0, shadowTris: 0, meshes: 0 };
+  const out = { mainCalls: 0, mainTris: 0, shadowCalls: 0, shadowTris: 0, meshes: 0, groups: {} };
   scene.updateMatrixWorld(true);
+  // Per top-level scene group: worst-frame calls and triangles, so the breakdown names what to cut.
+  const top = (o) => { let q = o; while (q.parent && q.parent !== scene) q = q.parent; return q.name || q.type; };
+  const addGroup = (key, pass, tris) => { const e = out.groups[key] ??= { main: 0, shadow: 0, tris: 0 }; e[pass] += 1; e.tris += tris; };
   scene.traverse((o) => {
     if (!o.isMesh) return;
     out.meshes++;
@@ -67,8 +70,12 @@ const MEASURE = `(() => {
     const g = o.geometry;
     const base = (g.index?.count ?? g.attributes.position.count) / 3;
     const tris = o.isInstancedMesh ? base * o.count : base;
-    if (!o.frustumCulled || inFrustum(cam, o)) { out.mainCalls++; out.mainTris += tris; }
-    if (o.castShadow && (!o.frustumCulled || inFrustum(sh, o))) { out.shadowCalls++; out.shadowTris += tris; }
+    const main = !o.frustumCulled || inFrustum(cam, o);
+    const shadow = o.castShadow && (!o.frustumCulled || inFrustum(sh, o));
+    if (main) { out.mainCalls++; out.mainTris += tris; }
+    if (shadow) { out.shadowCalls++; out.shadowTris += tris; }
+    if (main) addGroup(top(o), 'main', tris);
+    if (shadow) addGroup(top(o), 'shadow', tris);
   });
   return JSON.stringify(out);
 })()`;
@@ -113,6 +120,9 @@ try {
       `seed ${seed}: worst frame ${calls} draw calls, ${Math.round(tris)} triangles ` +
         `(main ${m.mainCalls}/${Math.round(m.mainTris)}, shadow ${m.shadowCalls}/${Math.round(m.shadowTris)}, meshes ${m.meshes})`,
     );
+    for (const [k, v] of Object.entries(m.groups).sort((a, b) => b[1].tris - a[1].tris).slice(0, 14)) {
+      console.log(`  ${k}: main ${v.main}, shadow ${v.shadow}, ${Math.round(v.tris)} tris (main+shadow)`);
+    }
     cdp.ws.close();
     cdp = undefined;
   }

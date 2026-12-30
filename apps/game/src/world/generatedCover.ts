@@ -69,7 +69,33 @@ export function planCover(map: CoverageMap, cls: CoverClass, count: number, rand
     if (cls === 'tree' && out.some((p) => Math.hypot(p.x - x, p.z - z) < cfg.treeSpacingM)) continue;
     out.push({ x, z, rotY: rand() * Math.PI * 2 });
   }
+  if (cls === 'grass') fillBareGrass(map, out, rand);
   return out;
+}
+
+/**
+ * Grass fill pass: every grid cell (the cover rule's grid) with no grass within bareRadiusM gets one
+ * plant, drawn inside that radius and kept off blocked ground. The acceptance floor thins wild ground
+ * by chance; this closes the gaps without raising the density. Cells with no open ground stay bare.
+ */
+function fillBareGrass(map: CoverageMap, out: PlantPoint[], rand: () => number): void {
+  const cfg = CONFIG.generatedCover;
+  const b = map.bounds;
+  const reach = cfg.bareRadiusM - 1;
+  for (let cx = b.minX + cfg.bareCellM / 2; cx < b.maxX; cx += cfg.bareCellM) {
+    for (let cz = b.minZ + cfg.bareCellM / 2; cz < b.maxZ; cz += cfg.bareCellM) {
+      if (out.some((p) => Math.hypot(p.x - cx, p.z - cz) < cfg.bareRadiusM)) continue;
+      for (let a = 0; a < cfg.bareFillAttempts; a++) {
+        const ang = rand() * Math.PI * 2;
+        const r = reach * Math.sqrt(rand());
+        const x = cx + Math.cos(ang) * r;
+        const z = cz + Math.sin(ang) * r;
+        if (coverBlocked(map, x, z, 'grass')) continue;
+        out.push({ x, z, rotY: rand() * Math.PI * 2 });
+        break;
+      }
+    }
+  }
 }
 
 /** Road verge piece: a fence run (long axis along the road) or a barrel or crate. */
