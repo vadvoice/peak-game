@@ -1301,7 +1301,7 @@ export async function createMainCharacter(
             .addScaledVector(forward, -stickNow.z)
             .addScaledVector(right, stickNow.x);
           if (moveDir.lengthSq() <= 1e-6) {
-            // No stick: turn to the nearest live hostile in the swing's reach and forward cone, else camera forward.
+            // No stick: turn to the nearest live hostile in the swing's reach (any bearing), else camera forward.
             moveDir.copy(forward);
             const reach = hopak.hit
               ? hopak.hit.reachM + hopak.hit.radiusM + CONFIG.combat.swingAimSlackM
