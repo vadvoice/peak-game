@@ -57,6 +57,8 @@ export type DebrisPool = {
   capacity: () => number;
   /** Settled pieces drawn without a physics slot (0 without `rubbleCap`). */
   rubbleCount: () => number;
+  /** Mission path, after the boot compile: empty rubble batches stop being drawn. */
+  settleRubble: () => void;
   update: (dt: number) => void;
   sync: () => void;
   clear: () => void;
@@ -528,6 +530,7 @@ export function createDebrisPool(
     activeCount,
     capacity,
     rubbleCount: () => rubble?.count() ?? 0,
+    settleRubble: () => rubble?.settle(),
     update,
     sync,
     clear,

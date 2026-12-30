@@ -5,6 +5,7 @@ import {
   applyGroundVertexColors,
   createGroundPaintMaterial,
 } from './groundPaint';
+import { roadWeight, stripCoverageMap, type CoverageMap } from './coverageMap';
 import type { HeightSampler, WorldContext } from './types';
 
 export type LandformBounds = {
@@ -108,11 +109,12 @@ function stampFlat(
   return h + (target - h) * w;
 }
 
-/** Axis-aligned corridor flatten (path / fort slab). */
+/** Axis-aligned corridor flatten (road / fort slab), centred on x = cx. */
 function stampCorridor(
   h: number,
   x: number,
   z: number,
+  cx: number,
   halfW: number,
   minZ: number,
   maxZ: number,
@@ -120,7 +122,7 @@ function stampCorridor(
   target = 0,
 ): number {
   if (z < minZ - feather || z > maxZ + feather) return h;
-  const ax = Math.abs(x);
+  const ax = Math.abs(x - cx);
   const edgeX = halfW + feather;
   if (ax >= edgeX) return h;
   const wx = 1 - smoothstep(halfW, edgeX, ax);
@@ -135,34 +137,39 @@ function stampCorridor(
 }
 
 /**
- * East-side meander centerline (avoids combat path at x≈0).
+ * River centreline x at z for the map (strip: east-side meander, avoids the road at x≈0).
  * Shared with riverWater ribbon so XZ stays in the carved cut.
  */
-export function riverCenterX(z: number): number {
-  return (
-    20 +
-    5.5 * Math.sin((z - 10) * 0.055) +
-    2.2 * Math.sin((z + 40) * 0.12)
-  );
+export function riverCenterX(z: number, map: CoverageMap = stripCoverageMap()): number {
+  return map.river!.centreline(z);
 }
 
 /**
- * East-side river carve into the heightfield.
- * Centerline ~x=18–26; z spans most of the strip.
+ * River carve into the heightfield (strip: centreline ~x=18–26, z spans most of the strip).
+ * No river on the map = no carve.
  */
-function riverCarve(x: number, z: number, depth: number, halfW: number): number {
-  const center = riverCenterX(z);
+function riverCarve(x: number, z: number, map: CoverageMap): number {
+  const r = map.river;
+  if (!r) return 0;
+  const center = r.centreline(z);
   const d = Math.abs(x - center);
+  const halfW = r.halfWidthM;
   if (d >= halfW * 1.35) return 0;
   const bank = 1 - smoothstep(halfW * 0.35, halfW * 1.35, d);
   // Soft ends so river does not punch strip borders
-  const along = smoothstep(-65, -55, z) * (1 - smoothstep(70, 82, z));
-  return -depth * bank * along;
+  const [a, b, c, e] = r.carveFadeZ;
+  const along = smoothstep(a, b, z) * (1 - smoothstep(c, e, z));
+  let carve = -r.depthM * bank * along;
+  // Fords: the bed rises to bank level inside each ford disc (road crossings).
+  for (const f of r.fords) {
+    const fd = Math.hypot(x - f.x, z - f.z);
+    carve *= smoothstep(f.radiusM * 0.45, f.radiusM, fd);
+  }
+  return carve;
 }
 
 /** West overlook ridge — south/west of path, readable silhouette. */
-function overlookRaise(x: number, z: number, peak: number): number {
-  const { x: ox, z: oz } = CONFIG.landform.aps.overlook;
+function overlookRaise(x: number, z: number, ox: number, oz: number, peak: number): number {
   // Ridge spine around forced overlook AP; Z falloff ~±26 m
   const localZ = (z - oz) / 26;
   const along = Math.exp(-localZ * localZ);
@@ -182,12 +189,11 @@ function edgeRaise(
   z: number,
   peak: number,
   width: number,
+  bounds: LandformBounds,
 ): number {
-  const lf = CONFIG.landform;
-  const halfW = lf.stripWidthM * 0.5;
-  const halfL = lf.stripLengthM * 0.5;
-  const minZ = lf.stripCenterZ - halfL;
-  const maxZ = lf.stripCenterZ + halfL;
+  const halfW = (bounds.maxX - bounds.minX) * 0.5;
+  const minZ = bounds.minZ;
+  const maxZ = bounds.maxZ;
   const dEdge = Math.min(halfW - Math.abs(x), z - minZ, maxZ - z);
   if (dEdge >= width) return 0;
   const t = 1 - smoothstep(0, width, Math.max(0, dEdge));
@@ -200,86 +206,51 @@ function edgeRaise(
   return peak * t * t * jagged;
 }
 
-/** Soft mid-strip knolls so approach/east flanks undulate (not only west overlook). */
-function approachKnolls(x: number, z: number): number {
-  // East flank between path and river
-  const east =
-    1.6 *
-    Math.exp(-(((x - 11) / 5.5) ** 2)) *
-    Math.exp(-(((z - 8) / 22) ** 2));
-  // West mid approach (before overlook spine)
-  const west =
-    1.35 *
-    Math.exp(-(((x + 14) / 6) ** 2)) *
-    Math.exp(-(((z - 5) / 18) ** 2));
-  // South of fort: low hinterland roll
-  const south =
-    1.1 *
-    Math.exp(-(((x - 8) / 10) ** 2)) *
-    Math.exp(-(((z + 48) / 16) ** 2));
-  return east + west + south;
+/** Soft knolls from the map (the strip's three flank knolls; generated maps bring their own). */
+function knollSum(x: number, z: number, knolls: CoverageMap['relief']['knolls']): number {
+  let sum = 0;
+  for (const k of knolls) {
+    sum += k.amp * Math.exp(-(((x - k.x) / k.sx) ** 2)) * Math.exp(-(((z - k.z) / k.sz) ** 2));
+  }
+  return sum;
 }
 
 /**
  * Authored strip height — WORLD-GEN pass order on one chunk:
  * L1 macro rolls → L2 detail fBm + knolls/overlook → L3 river carve → L7 play stamps last.
  */
-function authorHeight(x: number, z: number): number {
-  const lf = CONFIG.landform;
+function authorHeight(x: number, z: number, map: CoverageMap, bounds: LandformBounds): number {
+  const rl = map.relief;
   // L1 — macro rolls (combat-cam scale)
   let h =
-    lf.rollAmpM *
-    Math.sin(x * lf.rollFreqX) *
-    Math.cos(z * lf.rollFreqZ);
-  h += 0.55 * lf.rollAmpM * Math.sin((x + z) * lf.rollFreqZ * 0.7);
-  // L2 — detail fBm + soft knolls + overlook ridge
-  h += fbm2(x * lf.noiseFreq, z * lf.noiseFreq) * lf.noiseAmpM;
-  h += approachKnolls(x, z);
-  h += overlookRaise(x, z, lf.overlookHeightM);
+    rl.rollAmpM *
+    Math.sin(x * rl.rollFreqX) *
+    Math.cos(z * rl.rollFreqZ);
+  h += 0.55 * rl.rollAmpM * Math.sin((x + z) * rl.rollFreqZ * 0.7);
+  // L2 — detail fBm + soft knolls + optional overlook ridge
+  h += fbm2(x * rl.noiseFreq, z * rl.noiseFreq) * rl.noiseAmpM;
+  h += knollSum(x, z, rl.knolls);
+  if (rl.overlook) h += overlookRaise(x, z, rl.overlook.x, rl.overlook.z, rl.overlook.peakM);
   // L3 — river carve (dual-sine interim; flow-accumulation is follow-up debt)
-  h += riverCarve(x, z, lf.riverDepthM, lf.riverHalfWidthM);
+  h += riverCarve(x, z, map);
 
-  // L7 — play stamps last (forced AP overrides + path corridor)
-  const { hireHub, fortYard } = lf.aps;
-  h = stampCorridor(
-    h,
-    x,
-    z,
-    lf.pathHalfWidthM,
-    lf.pathMinZ,
-    lf.pathMaxZ,
-    lf.pathFeatherM,
-    0,
-  );
-  h = stampFlat(
-    h,
-    x,
-    z,
-    hireHub.x,
-    hireHub.z,
-    lf.hubStampInnerM,
-    lf.hubStampOuterM,
-    0,
-  );
-  h = stampFlat(
-    h,
-    x,
-    z,
-    fortYard.x,
-    fortYard.z,
-    lf.fortStampInnerM,
-    lf.fortStampOuterM,
-    0,
-  );
-  // Fort approach slab widen (gate choke)
-  h = stampCorridor(h, x, z, 9, -40, -16, 3.5, 0);
+  // L7 — play stamps last: road polyline, then settlement discs and slabs
+  h += (0 - h) * roadWeight(map, x, z);
+  for (const s of map.stamps) {
+    h = stampFlat(h, x, z, s.x, s.z, s.innerM, s.outerM, s.height);
+  }
+  for (const s of map.slabs) {
+    h = stampCorridor(h, x, z, s.x, s.halfWidthM, s.minZ, s.maxZ, s.featherM, s.height);
+  }
 
-  // Hub / fort stamps flatten toward Y=0 and would fill the east channel.
+  // Hub / fort stamps flatten toward Y=0 and would fill the river channel.
   // Re-carve so the river bed survives play flats (same dual-sine as L3).
-  h += riverCarve(x, z, lf.riverDepthM, lf.riverHalfWidthM);
+  h += riverCarve(x, z, map);
 
-  // Perimeter rim last — mountain walls at strip AABB so hero cannot walk into void
-  h += edgeRaise(x, z, lf.edgeRaiseHeightM, lf.edgeRaiseWidthM);
+  // Perimeter rim last — mountain walls at the bounds so hero cannot walk into void
+  h += edgeRaise(x, z, map.rim.heightM, map.rim.widthM, bounds);
+  // A river that runs to the edge is cut through the rim so it stays continuous.
+  if (map.river?.throughRim) h += riverCarve(x, z, map);
 
   return h;
 }
@@ -333,6 +304,7 @@ function createGridSampler(
 export function buildLandformChunk(
   ctx: WorldContext,
   bounds: LandformBounds,
+  map: CoverageMap = stripCoverageMap(),
 ): void {
   const lf = CONFIG.landform;
   const width = bounds.maxX - bounds.minX;
@@ -351,7 +323,7 @@ export function buildLandformChunk(
     for (let iz = 0; iz < nz; iz++) {
       const z = bounds.minZ + (iz / nrows) * length;
       // Column-major: col(X) * (nrows+1) + row(Z)
-      heights[ix * nz + iz] = authorHeight(x, z);
+      heights[ix * nz + iz] = authorHeight(x, z, map, bounds);
     }
   }
 
@@ -402,7 +374,7 @@ export function buildLandformChunk(
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
   geo.computeVertexNormals();
-  applyGroundVertexColors(geo, stripSampler ?? positions);
+  applyGroundVertexColors(geo, stripSampler ?? positions, map);
 
   const mesh = new THREE.Mesh(geo, createGroundPaintMaterial());
   mesh.receiveShadow = true;

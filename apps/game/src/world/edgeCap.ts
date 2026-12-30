@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG, Layers } from '@peak/game-config';
+import { stripCoverageMap, type CoverageMap } from './coverageMap';
 import { loadGltf, temperStoneMaterials } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
 import {
@@ -7,6 +8,7 @@ import {
   createFixedBody,
 } from './staticColliders';
 import { mountSolid } from './seatSolid';
+import { mergeByMaterial } from './mergeByMaterial';
 import type { HeightSampler } from './types';
 
 type CliffKind =
@@ -49,18 +51,19 @@ function makeRand(seed0: number): () => number {
 function addContainmentWalls(
   physics: PhysicsWorld,
   sampler: HeightSampler,
+  b: CoverageMap['bounds'],
 ): void {
-  const { stripWidthM, stripLengthM, stripCenterZ, edgeRaiseHeightM } =
-    CONFIG.landform;
-  const halfW = stripWidthM * 0.5;
-  const halfL = stripLengthM * 0.5;
+  const { edgeRaiseHeightM } = CONFIG.landform;
+  const halfW = (b.maxX - b.minX) * 0.5;
+  const halfL = (b.maxZ - b.minZ) * 0.5;
+  const stripCenterZ = (b.minZ + b.maxZ) * 0.5;
   const inset = 1.2;
   const wallH = Math.max(edgeRaiseHeightM + 4, 14);
   const halfThick = 1.4;
-  const minZ = stripCenterZ - halfL + inset;
-  const maxZ = stripCenterZ + halfL - inset;
-  const minX = -halfW + inset;
-  const maxX = halfW - inset;
+  const minZ = b.minZ + inset;
+  const maxZ = b.maxZ - inset;
+  const minX = b.minX + inset;
+  const maxX = b.maxX - inset;
 
   const segments: Array<{
     x: number;
@@ -90,12 +93,12 @@ function addContainmentWalls(
 }
 
 /** Walk the strip perimeter and seed staggered cliff / tall-rock mounts. */
-function buildEdgePlacements(rand: () => number): EdgePlacement[] {
-  const { stripWidthM, stripLengthM, stripCenterZ } = CONFIG.landform;
+function buildEdgePlacements(rand: () => number, b: CoverageMap['bounds']): EdgePlacement[] {
+  const stripWidthM = b.maxX - b.minX;
+  const stripLengthM = b.maxZ - b.minZ;
   const halfW = stripWidthM * 0.5;
-  const halfL = stripLengthM * 0.5;
-  const minZ = stripCenterZ - halfL;
-  const maxZ = stripCenterZ + halfL;
+  const minZ = b.minZ;
+  const maxZ = b.maxZ;
   const kinds: CliffKind[] = [
     'large',
     'block',
@@ -201,12 +204,13 @@ export async function addStripEdgeCap(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   sampler: HeightSampler,
+  map: CoverageMap = stripCoverageMap(),
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
   root.name = 'stripEdgeCap';
   root.userData.skipCameraCollision = true;
 
-  addContainmentWalls(physics, sampler);
+  addContainmentWalls(physics, sampler, map.bounds);
 
   const [
     largeGltf,
@@ -243,7 +247,7 @@ export async function addStripEdgeCap(
   };
 
   const rand = makeRand(0xe06e);
-  const placements = buildEdgePlacements(rand);
+  const placements = buildEdgePlacements(rand, map.bounds);
 
   for (const p of placements) {
     const inst = scenes[p.kind].clone(true);
@@ -261,6 +265,8 @@ export async function addStripEdgeCap(
   }
 
   temperStoneMaterials(root);
+  // Generated maps only: the strip keeps one mesh per placed rock.
+  if (map.densities) mergeByMaterial(root);
   scene.add(root);
   return root;
 }

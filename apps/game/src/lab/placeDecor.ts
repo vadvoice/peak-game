@@ -13,7 +13,6 @@ const DECOR: Record<LabDecorKind, { url: string; h: number; solid: boolean }> = 
   cart: { url: '/models/props/Stall_Cart_Empty.gltf', h: 1.5, solid: true },
   stall: { url: '/models/props/Stall_Empty.gltf', h: 2.4, solid: true },
   anvil: { url: '/models/props/Anvil.gltf', h: 0.7, solid: true },
-  bucket: { url: '/models/props/Bucket_Wooden_1.gltf', h: 0.45, solid: true },
   cow: { url: '/models/animals/Cow.gltf', h: 1.3, solid: false },
   horse: { url: '/models/animals/Horse.gltf', h: 1.8, solid: false },
   donkey: { url: '/models/animals/Donkey.gltf', h: 1.4, solid: false },

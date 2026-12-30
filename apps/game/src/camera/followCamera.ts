@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
+import { COMBAT_TUNING, CONFIG, EAGLE_TUNING } from '@peak/game-config';
 import { Spring1D } from '../feel/springUtils';
 import type { InputActions } from '../input/actions';
 
@@ -30,6 +30,8 @@ export type FollowCamera = {
   setOverlookWeight: (weight: number) => void;
   /** 0 = hero framing, 1 = revenge giant framing (CONFIG.camera.revenge). Additive like overlook; zoom and orbit stay live. */
   setRevengeWeight: (weight: number) => void;
+  /** 0 = hero framing, 1 = look up for the Diving Eagle (EAGLE_TUNING.camera). Blends the look-at height only. */
+  setEagleWeight: (weight: number) => void;
   /** Exhausted: a slow vertical breath on the framing (CONFIG.player.staminaBreath*), eased in and out. */
   setBreathing: (on: boolean) => void;
   update: (
@@ -79,6 +81,7 @@ export function createFollowCamera(
   /** Director-driven mix into overlook pitch/distance/height/FOV (0..1). */
   let overlookWeight = 0;
   let revengeWeight = 0;
+  let eagleWeight = 0;
 
   const desiredPos = new THREE.Vector3();
   const lookAt = new THREE.Vector3();
@@ -146,6 +149,10 @@ export function createFollowCamera(
     revengeWeight = THREE.MathUtils.clamp(weight, 0, 1);
   };
 
+  const setEagleWeight = (weight: number): void => {
+    eagleWeight = THREE.MathUtils.clamp(weight, 0, 1);
+  };
+
   const update = (
     dt: number,
     input: InputActions,
@@ -211,6 +218,9 @@ export function createFollowCamera(
       useDistance += (revengeCfg.distance - cfg.distance) * bw;
       useHeight = THREE.MathUtils.lerp(useHeight, revengeCfg.height, bw);
       useLookH = THREE.MathUtils.lerp(cfg.lookAtHeight, revengeCfg.lookAtHeight, bw);
+    }
+    if (eagleWeight > 1e-4) {
+      useLookH = THREE.MathUtils.lerp(useLookH, EAGLE_TUNING.camera.lookAtM, eagleWeight);
     }
 
     useFov += fovPunch.updateUnderdamped(
@@ -311,6 +321,7 @@ export function createFollowCamera(
     punchFov,
     setOverlookWeight,
     setRevengeWeight,
+    setEagleWeight,
     setBreathing,
     update,
   };

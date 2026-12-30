@@ -1,0 +1,93 @@
+{
+  "id": "home_A_pilot",
+  "pieces": [
+    {
+      "id": "home_wall_front",
+      "grounded": true,
+      "asset": "/models/destruction/home_a/Home_A_Sections.gltf",
+      "node": "home_wall_front",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "home_wall_back",
+      "grounded": true,
+      "asset": "/models/destruction/home_a/Home_A_Sections.gltf",
+      "node": "home_wall_back",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "home_wall_left",
+      "grounded": true,
+      "asset": "/models/destruction/home_a/Home_A_Sections.gltf",
+      "node": "home_wall_left",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "home_wall_right",
+      "grounded": true,
+      "asset": "/models/destruction/home_a/Home_A_Sections.gltf",
+      "node": "home_wall_right",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "home_back_tower",
+      "grounded": true,
+      "asset": "/models/destruction/home_a/Home_A_Sections.gltf",
+      "node": "home_back_tower",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "home_door",
+      "grounded": false,
+      "asset": "/models/destruction/home_a/Home_A_Sections.gltf",
+      "node": "home_door",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "home_wall_front"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "home_roof",
+      "grounded": false,
+      "asset": "/models/destruction/home_a/Home_A_Sections.gltf",
+      "node": "home_roof",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "home_wall_front",
+        "home_wall_back",
+        "home_wall_left",
+        "home_wall_right"
+      ],
+      "minSupports": 3
+    }
+  ]
+}

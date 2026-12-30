@@ -8,6 +8,7 @@ export type {
   LabDecorKind,
   LabDummy,
   LabPoint,
+  LabScenery,
   LabSceneConfig,
   LabSceneId,
   LabShatterProp,

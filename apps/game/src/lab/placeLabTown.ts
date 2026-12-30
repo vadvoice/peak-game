@@ -21,9 +21,7 @@ const BUILDING: Record<LabTownBuildingKind, { url: string; asset: string }> = {
 
 const PROP: Record<LabTownPropKind, { url: string; asset: string }> = {
   crate: { url: '/models/props/Crate_Wooden.gltf', asset: 'shipped-crate-wooden' },
-  farmCrate: { url: '/models/props/FarmCrate_Apple.gltf', asset: 'shipped-farm-crate-apple' },
   barrelApples: { url: '/models/props/Barrel_Apples.gltf', asset: 'shipped-barrel-apples' },
-  bench: { url: '/models/props/Bench.gltf', asset: 'shipped-bench' },
 };
 
 /** The fort's well is 2 m tall, not the 1 m scale-table prop height. Same override as `fortYard`. */

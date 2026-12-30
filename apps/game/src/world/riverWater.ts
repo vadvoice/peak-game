@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
-import { riverCenterX } from './landform';
+import { stripCoverageMap, type CoverageMap } from './coverageMap';
 import type { HeightSampler } from './types';
 
 const STREAK_N = 64;
@@ -43,16 +43,22 @@ function getStreakTexture(): THREE.CanvasTexture {
 export function addRiverWater(
   scene: THREE.Scene,
   sampler: HeightSampler,
+  map: CoverageMap = stripCoverageMap(),
 ): THREE.Group {
   const root = new THREE.Group();
   root.name = 'riverWater';
   root.userData.skipCameraCollision = true;
+  const river = map.river;
+  if (!river) {
+    scene.add(root);
+    return root;
+  }
 
-  const halfW = CONFIG.landform.riverHalfWidthM * 0.92;
+  const halfW = river.halfWidthM * 0.92;
   const yOff = CONFIG.landform.waterSurfaceOffsetM;
   const segments = 48;
-  const zStart = 58;
-  const zEnd = -50;
+  const zStart = river.waterZ.from;
+  const zEnd = river.waterZ.to;
   const vertCount = (segments + 1) * 2;
   const positions = new Float32Array(vertCount * 3);
   const uvs = new Float32Array(vertCount * 2);
@@ -62,7 +68,7 @@ export function addRiverWater(
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
     const z = zStart + (zEnd - zStart) * t;
-    const cx = riverCenterX(z);
+    const cx = river.centreline(z);
     // Bed height from the same heightfield that carved the cut
     const bedY = sampler.sampleHeight(cx, z);
     const y = bedY + yOff;

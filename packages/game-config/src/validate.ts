@@ -144,10 +144,88 @@ export function assertGameConfig(config: GameConfig): void {
     nearCover,
     fauna,
     world,
+    standaloneWorld,
+    generatedCover,
+    generatedBudget: gb,
   } = config;
 
   const hexOk = (c: number): boolean =>
     Number.isInteger(c) && c >= 0 && c <= 0xffffff;
+
+  const sw = standaloneWorld;
+  for (const [key, v] of Object.entries(sw)) {
+    if (typeof v !== 'number') continue;
+    if (!Number.isFinite(v)) fail(`standaloneWorld.${key} must be finite`);
+    if (v <= 0 && key !== 'farRingBaseY' && key !== 'hazeHeightM') {
+      fail(`standaloneWorld.${key} must be positive`);
+    }
+  }
+  for (const key of [
+    'defaultSeed',
+    'terrainSegments',
+    'terrainOctaves',
+    'farRingCount',
+    'farRingBudget',
+    'farRingWidthSegments',
+    'farRingHeightSegments',
+    'hazeSegments',
+    'drawCallBudget',
+    'triangleCap',
+  ] as const) {
+    if (!Number.isInteger(sw[key]) || sw[key] < 0) fail(`standaloneWorld.${key} must be a non-negative integer`);
+  }
+  for (const key of ['fogColor', 'terrainLowColor', 'terrainHighColor', 'farRingColor', 'sunColor'] as const) {
+    if (!hexOk(sw[key])) fail(`standaloneWorld.${key} must be a 0xRRGGBB colour`);
+  }
+  const sd = sw.sunDirection;
+  if (![sd.x, sd.y, sd.z].every(Number.isFinite) || sd.x * sd.x + sd.y * sd.y + sd.z * sd.z === 0) {
+    fail('standaloneWorld.sunDirection must be a finite non-zero vector');
+  }
+  if (!(sw.farRingInnerRadiusM < sw.farRingOuterRadiusM)) fail('standaloneWorld.farRingInnerRadiusM must be < farRingOuterRadiusM');
+  if (!(sw.hazeRadiusM > sw.farRingOuterRadiusM)) fail('standaloneWorld.hazeRadiusM must exceed farRingOuterRadiusM');
+  if (!(sw.farRingMinWidthM <= sw.farRingMaxWidthM && sw.farRingMinHeightM <= sw.farRingMaxHeightM)) {
+    fail('standaloneWorld.farRingMin* must be <= farRingMax*');
+  }
+  if (!(sw.farRingCount <= sw.farRingBudget)) fail('standaloneWorld.farRingCount exceeds farRingBudget');
+  if (!(sw.farRingFogMix <= 1)) fail('standaloneWorld.farRingFogMix must be in (0, 1]');
+  if (!(sw.fogNearM < sw.fogFarM)) fail('standaloneWorld.fogNearM must be < fogFarM');
+  if (!(sw.cameraFarM > sw.hazeRadiusM)) fail('standaloneWorld.cameraFarM must exceed hazeRadiusM');
+  if (!(sw.cameraPitchLimitRad < Math.PI / 2)) fail('standaloneWorld.cameraPitchLimitRad must be < PI/2');
+  if (!(sw.terrainEdgeFadeM < sw.terrainSizeM / 2)) fail('standaloneWorld.terrainEdgeFadeM must be < terrainSizeM / 2');
+
+  if (!(Number.isInteger(gb.drawCalls) && gb.drawCalls > 0)) fail('generatedBudget.drawCalls must be a positive integer');
+  if (!(Number.isInteger(gb.triangles) && gb.triangles > 0)) fail('generatedBudget.triangles must be a positive integer');
+  const caps: Array<[keyof typeof generatedCover, number]> = [
+    ['grassPerAreaM2', gb.grassPerAreaM2Max],
+    ['treePerAreaM2', gb.treePerAreaM2Max],
+    ['rockPerAreaM2', gb.rockPerAreaM2Max],
+    ['vergePerAreaM2', gb.vergePerAreaM2Max],
+  ];
+  for (const [key, cap] of caps) {
+    if (!(cap > 0)) fail(`generatedBudget.${key}Max must be > 0`);
+    if (!(generatedCover[key] <= cap)) fail(`generatedCover.${key} exceeds generatedBudget.${key}Max`);
+  }
+
+  const mr = config.missionRoads;
+  if (!(mr.signBackM[0] >= 0 && mr.signBackM[0] <= mr.signBackM[1])) fail('missionRoads.signBackM must be [min, max] with min >= 0');
+  if (!(mr.signOffM[0] >= 0 && mr.signOffM[0] <= mr.signOffM[1])) fail('missionRoads.signOffM must be [min, max] with min >= 0');
+  if (!(mr.stones[0] >= 0 && mr.stones[0] <= mr.stones[1])) fail('missionRoads.stones must be [min, max] with min >= 0');
+  if (!(mr.pavedNearM >= 0 && mr.pavedNearM <= mr.pavedFarM)) fail('missionRoads.pavedNearM must be in [0, pavedFarM]');
+  if (!(mr.bridgeHeightM > 0 && mr.signHeightM > 0 && mr.stoneHeightM > 0)) fail('missionRoads piece heights must be > 0');
+
+  const mw = config.missionWater.pond;
+  if (!(mw.count[0] >= 0 && mw.count[0] <= mw.count[1])) fail('missionWater.pond.count must be [min, max] with min >= 0');
+  if (!(mw.radiusM > 0 && mw.attempts > 0 && mw.spacingM > 0)) fail('missionWater.pond radiusM, attempts and spacingM must be > 0');
+  if (!(mw.roadClearM >= 0 && mw.riverClearM >= 0)) fail('missionWater.pond clearances must be >= 0');
+  const mm = config.missionWater.marsh;
+  if (!(mm.chance >= 0 && mm.chance <= 1 && mm.largeChance >= 0 && mm.largeChance <= 1)) fail('missionWater.marsh chance and largeChance must be in [0, 1]');
+  if (!(mm.padCount[0] >= 0 && mm.padCount[0] <= mm.padCount[1])) fail('missionWater.marsh.padCount must be [min, max] with min >= 0');
+  if (!(mm.radiusM > 0 && mm.attempts > 0 && mm.spacingM > 0 && mm.padWidthM.small > 0 && mm.padWidthM.large > 0)) {
+    fail('missionWater.marsh radiusM, attempts, spacingM and padWidthM must be > 0');
+  }
+  if (!(mm.liftM >= 0)) fail('missionWater.marsh.liftM must be >= 0');
+  // Pads must float on the disc: the centre band plus half the widest pad stays inside the pond radius.
+  if (!(mm.radiusM + Math.max(mm.padWidthM.small, mm.padWidthM.large) / 2 <= mw.radiusM)) fail('missionWater.marsh.radiusM plus half a pad must fit in pond.radiusM');
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
   if (!(player.awarenessRingM > 0)) fail('player.awarenessRingM must be > 0');
@@ -1216,6 +1294,15 @@ export function assertGameConfig(config: GameConfig): void {
     )
   ) {
     fail('destructionPilot.rock invalid');
+  }
+  const { topple } = destructionPilot;
+  if (
+    ![topple.limitRad, topple.stiffness, topple.damping, topple.sleepRad, topple.sleepRadS].every(
+      (v) => Number.isFinite(v) && v > 0,
+    ) ||
+    !(topple.limitRad <= Math.PI)
+  ) {
+    fail('destructionPilot.topple must be finite and > 0, with limitRad in (0, pi]');
   }
 
   if (!(loot.interactRadius > 0.5 && loot.interactRadius <= 6)) {

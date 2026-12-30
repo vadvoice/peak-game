@@ -2,7 +2,8 @@ import type { HostileDutyPoi, HostileSpawn } from '@peak/game-config';
 
 export type LabSceneId = 'destruction' | 'stress';
 
-export type LabPoint = { x: number; z: number };
+/** `rotY`: heading in radians (0 = default). Used by wall runs and any piece that must face a way. */
+export type LabPoint = { x: number; z: number; rotY?: number };
 
 /** `yaw`: barrel heading at spawn (0 points down +z, π/2 points down +x). Defaults to 0. */
 export type LabCannonPoint = LabPoint & { pile: LabPoint; yaw?: number };
@@ -16,9 +17,40 @@ export type LabShatterPropKind =
   | 'table'
   | 'stall'
   | 'stallCart'
-  | 'wagon';
+  | 'wagon'
+  | 'farmCrateApple'
+  | 'bench'
+  | 'bucket'
+  // Hexagon pack pieces: intact + chunk sets, scaled to propHeight at runtime (placePilotProps).
+  | 'crateABig'
+  | 'crateASmall'
+  | 'crateBBig'
+  | 'crateBSmall'
+  | 'crateLongA'
+  | 'crateOpen'
+  | 'sack'
+  | 'pallet'
+  | 'wheelbarrow'
+  | 'weaponRack'
+  | 'ladder'
+  | 'bucketEmpty'
+  | 'bucketWater'
+  | 'bucketArrows'
+  | 'tent'
+  // Batch A (camp and trade) and batch B (quarry): appended so the earlier shatter ids stay put.
+  | 'barrel'
+  | 'crateLongB'
+  | 'crateLongC'
+  | 'crateLongEmpty'
+  | 'campfireLogs'
+  | 'resourceLumber'
+  | 'resourceStone';
 /** `rotY`: heading in radians about +y. Defaults to 0. */
 export type LabShatterProp = LabPoint & { kind: LabShatterPropKind; rotY?: number };
+
+/** Props that topple (struck until HP is gone, then fall about a base hinge). */
+export type LabToppleKind = 'gate' | 'target' | 'flagBlue' | 'flagRed';
+export type LabTopple = LabPoint & { kind: LabToppleKind; rotY?: number };
 
 /** Passive dummy; `y` is the capsule-centre offset above the feet. */
 export type LabDummy = LabPoint & { y: number };
@@ -26,7 +58,7 @@ export type LabDummy = LabPoint & { y: number };
 /** Library buildings the town places with colliders (`placeLabTown`). */
 export type LabTownBuildingKind = 'watchtower' | 'well' | 'market';
 /** Non-destructible library props the town scatters as cover. */
-export type LabTownPropKind = 'crate' | 'farmCrate' | 'barrelApples' | 'bench';
+export type LabTownPropKind = 'crate' | 'barrelApples';
 
 export type LabTownPiece<K> = LabPoint & { kind: K; rotY?: number };
 
@@ -47,7 +79,6 @@ export type LabDecorKind =
   | 'cart'
   | 'stall'
   | 'anvil'
-  | 'bucket'
   | 'cow'
   | 'horse'
   | 'donkey'
@@ -55,6 +86,10 @@ export type LabDecorKind =
 
 /** `solid`: a prop with a collider (the hero bumps into it); animals stay walk-through decor. */
 export type LabDecor = LabPoint & { kind: LabDecorKind; rotY?: number };
+
+/** Non-solid scenery: no collider, the hero walks through it. `campfire` is Kenney stones and logs; `rock` is a shipped rock. */
+export type LabSceneryKind = 'campfire' | 'rock';
+export type LabScenery = LabPoint & { kind: LabSceneryKind; rotY?: number };
 
 export type LabSceneConfig = {
   chromeTitle: string;
@@ -70,8 +105,20 @@ export type LabSceneConfig = {
   houses: readonly LabPoint[];
   /** Destructible watchtowers (the lab's sectioned tower; see `Watchtower_Sections`). */
   towers: readonly LabPoint[];
+  /** Castle tower landmark: three Kenney sections stacked to the lab tower height (see `Castle_Tower_Sections`). Optional. */
+  castleTowers?: readonly LabPoint[];
+  /** Toppling props: wood gate, archery target, flags. Optional. */
+  topples?: readonly LabTopple[];
+  /** Palisade runs: one fence.support.json run per point, centred on it. Optional. */
+  fences?: readonly LabPoint[];
   /** Destructible lumbermills (the lab's sectioned mill; see `Lumbermill_Sections`). Optional. */
   mills?: readonly LabPoint[];
+  /** Destructible wells (the lab's sectioned well; see `Well_Sections`). Optional. */
+  wells?: readonly LabPoint[];
+  /** Destructible markets (the lab's sectioned market; see `Market_Sections`). Optional. */
+  markets?: readonly LabPoint[];
+  /** Destructible blue Hexagon homes (the lab's sectioned home_A; see `Home_A_Sections`). Optional. */
+  homesA?: readonly LabPoint[];
   /** Library buildings and cover props around a well (optional). */
   town?: LabTown;
   /** Greybox cannons with their ball pile (optional; destruction scene only). */
@@ -79,6 +126,8 @@ export type LabSceneConfig = {
   dummies: readonly LabDummy[];
   /** Village life: shipped props and animals (optional). */
   decor?: readonly LabDecor[];
+  /** Non-solid scenery (campfires, rocks) from shipped models; no colliders. Optional. Appended last, so no key above moved. */
+  scenery?: readonly LabScenery[];
   hostiles: readonly HostileSpawn[];
   /** Hostiles skip duty and chase at once; otherwise they wait until the hero comes near. */
   hostilesAggroOnSpawn: boolean;
@@ -98,15 +147,8 @@ const TOWN_POSTS: readonly HostileDutyPoi[] = [
 ];
 const TOWN_PATROL_ROUTE = ['town_nw', 'town_ne', 'town_se', 'town_sw'] as const;
 const TOWN: LabTown = {
-  buildings: [
-    { kind: 'well', x: TOWN_WELL.x, z: TOWN_WELL.z },
-    { kind: 'market', x: 22, z: 13 },
-  ],
-  props: [
-    { kind: 'bench', x: 19, z: 5 },
-    { kind: 'bench', x: 25, z: 5 },
-    { kind: 'farmCrate', x: 18, z: 11 },
-  ],
+  buildings: [],
+  props: [],
   posts: TOWN_POSTS,
   patrolRoute: TOWN_PATROL_ROUTE,
 };
@@ -142,6 +184,8 @@ export const LAB_SCENES = {
       { kind: 'crate', x: 26, z: -1 },
       { kind: 'crate', x: 30, z: 0 },
       { kind: 'barrelApples', x: 26, z: 11 },
+      // Apple crate moved out of the town props: breakable like the other crates.
+      { kind: 'farmCrateApple', x: 18, z: 11 },
       { kind: 'stool', x: 6, z: -10 },
       { kind: 'chair', x: 30, z: 16 },
       { kind: 'table', x: -4, z: -18 },
@@ -149,13 +193,58 @@ export const LAB_SCENES = {
       { kind: 'stall', x: 23, z: -4, rotY: Math.PI },
       { kind: 'stallCart', x: 31, z: 8, rotY: 0.5 },
       { kind: 'wagon', x: 14, z: -12 },
+      // Town benches and bucket moved from decor and town cover: breakable like the crates.
+      { kind: 'bench', x: 19, z: 5 },
+      { kind: 'bench', x: 25, z: 5 },
+      { kind: 'bucket', x: 21, z: 6 },
+      // Hexagon pack pieces: deterministic grid south of the town (x -24..0, z 22..30), clear of the cannon lane and the hero start.
+      { kind: 'crateABig', x: -24, z: 22 },
+      { kind: 'crateASmall', x: -18, z: 22 },
+      { kind: 'crateBBig', x: -12, z: 22 },
+      { kind: 'crateBSmall', x: -6, z: 22 },
+      { kind: 'crateLongA', x: 0, z: 22 },
+      { kind: 'crateOpen', x: -24, z: 26 },
+      { kind: 'sack', x: -18, z: 26 },
+      { kind: 'pallet', x: -12, z: 26 },
+      { kind: 'wheelbarrow', x: -6, z: 26 },
+      { kind: 'weaponRack', x: 0, z: 26 },
+      { kind: 'ladder', x: -24, z: 30 },
+      { kind: 'bucketEmpty', x: -18, z: 30 },
+      { kind: 'bucketWater', x: -12, z: 30 },
+      { kind: 'bucketArrows', x: -6, z: 30 },
+      { kind: 'tent', x: 0, z: 30 },
+      // Batch A and B: a row south-east of the Hexagon grid (z 36), clear of the cannon lane and the hero start.
+      // Breaks beyond CONFIG.destructionPilot.chaos.farM from the hero get chips only, so these stay inside it.
+      { kind: 'barrel', x: -21, z: 30 },
+      { kind: 'crateLongB', x: -15.5, z: 33 },
+      { kind: 'crateLongC', x: -12, z: 36 },
+      { kind: 'crateLongEmpty', x: -6, z: 36 },
+      { kind: 'campfireLogs', x: 0, z: 36 },
+      { kind: 'resourceLumber', x: 6, z: 36 },
+      { kind: 'resourceStone', x: 12, z: 36 },
+    ],
+    // West field, clear of the cannon lane (z≈0, x -15..0) and the hero start. Palisade run ~25 m north-south, its gate at the north end.
+    fences: [{ x: -30, z: -12 }],
+    topples: [
+      { kind: 'gate', x: -30, z: -28 },
+      { kind: 'target', x: -34, z: 14 },
+      { kind: 'flagBlue', x: -36, z: -2 },
+      { kind: 'flagRed', x: 36, z: -26 },
     ],
     walls: [{ x: 0, z: 12 }],
     /** Destructible houses (the lab's own pieces): the walk-in cottage and the two town izbas. */
     houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }],
     towers: [{ x: 34, z: 8 }],
+    // Baked to 10.5 m in the asset, so placement takes position only. West of the cannon lane, clear of the fence run (x -30, z -24..0) and the hero start.
+    castleTowers: [{ x: -20, z: -18 }],
     // Baked to 5.5 m and quarter-turn yaw in the asset, so placement takes position only.
     mills: [{ x: 12, z: 14 }],
+    // Baked to 2 m in the asset, so placement takes position only.
+    wells: [TOWN_WELL],
+    // Baked to 3.6 m in the asset, so placement takes position only.
+    markets: [{ x: 22, z: 13 }],
+    // Baked to 4.5 m in the asset, so placement takes position only. Far south-east and north-east, clear of the hero start and every other point.
+    homesA: [{ x: 26, z: 28 }, { x: 20, z: -30 }],
     town: TOWN,
     // 15 m west of the walk-in house (0, 0), muzzle pointing straight at it (+x). The ball pile sits on the same 15 m circle, beside the carriage and off the line of fire.
     cannons: [{ x: -15, z: 0, pile: { x: -14.926, z: 1.49 }, yaw: Math.PI / 2 }],
@@ -174,7 +263,6 @@ export const LAB_SCENES = {
     decor: [
       { kind: 'barrel', x: 19, z: -2 },
       { kind: 'barrel', x: 19.8, z: -1.2 },
-      { kind: 'bucket', x: 21, z: 6 },
       { kind: 'cow', x: 14, z: 10, rotY: 2.2 },
       { kind: 'horse', x: 33, z: -4, rotY: -0.6 },
       { kind: 'donkey', x: 35, z: 2, rotY: 2.6 },

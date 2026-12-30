@@ -15,7 +15,7 @@ try {
   const { InputActions } = await vite.ssrLoadModule('/src/input/actions.ts');
 
   // Ring: the hub picks nothing, each slice centre picks its own skill.
-  const n = T.order.length;
+  const n = T.slices.length;
   assert.equal(sliceIndexAt(0, 0, n, T.wheel.deadzonePx), -1);
   for (let i = 0; i < n; i++) {
     const a = sliceAngle(i, n);
@@ -112,6 +112,35 @@ try {
   down('KeyW');
   assert.deepEqual(input.getMove(), { x: 0, z: -1 }, 'a new press walks again');
   up('KeyW');
+
+  // Command wheel: digits pick a slice only while Tab is held; otherwise 1-3 are the order keys.
+  down('Tab');
+  down('Digit4');
+  assert.equal(input.consumeWheelDigit(), 4, 'digit with Tab held picks a slice');
+  assert.equal(input.consumeWheelDigit(), 0, 'digit is consumed once');
+  assert.equal(input.consumeOrderFollow(), false, 'held Tab keeps digit 1 off the order keys');
+  down('Digit1');
+  assert.equal(input.consumeWheelDigit(), 1);
+  assert.equal(input.consumeOrderFollow(), false);
+  up('Tab');
+  down('Digit2');
+  assert.equal(input.consumeWheelDigit(), 0);
+  assert.equal(input.consumeOrderHold(), true, 'digit 2 without Tab is the Hold order key');
+  up('Digit2');
+  down('Digit5');
+  assert.equal(input.consumeWheelDigit(), 0, 'digit 5 without Tab does nothing');
+  up('Digit5');
+  input.requestOrder('charge');
+  assert.equal(input.consumeOrderCharge(), true, 'the wheel requests an order through the same flag as its key');
+
+  // Liquid readiness: full when ready, rising as the cooldown runs down, clamped to 0..1.
+  const { readiness, refuseText } = await vite.ssrLoadModule('/src/ui/commandSlots.ts');
+  assert.equal(readiness(0, 25), 1);
+  assert.equal(readiness(12.5, 25), 0.5);
+  assert.equal(readiness(40, 25), 0);
+  assert.equal(readiness(3, 0), 1, 'no cooldown length means ready');
+  assert.equal(refuseText('horn', 'cooling'), 'HORN IS ON COOLDOWN.');
+  assert.equal(refuseText('follow', 'unavailable'), 'NO SQUAD TO COMMAND.');
 
   console.log('check-skill-wheel: ok');
 } finally {

@@ -869,6 +869,20 @@
     "notes": "With fence_wood_straight.bin + hexagons_medieval.png. Kit: kaykit-medieval-hexagon-1.0. Scale: see packages/game-config/src/scale-table.json."
   },
   {
+    "id": "shipped-archery-target",
+    "path": "apps/game/public/models/props/target.gltf",
+    "role": "prop-archery-target",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — target",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "With target.bin + shared hexagons_medieval.png (props/). Kit: kaykit-medieval-hexagon-1.0. Scale: see packages/game-config/src/scale-table.json."
+  },
+  {
     "id": "shipped-fence-wood-straight-gate",
     "path": "apps/game/public/models/environment/fence_wood_straight_gate.gltf",
     "role": "environment-palisade-gate",
@@ -4199,6 +4213,132 @@
     "notes": "Lab destruction lumbermill. Offline cut of shipped-lumbermill by blender-peak-chunk-lumbermill.py into 13 sections; with Lumbermill_Sections.bin and lumbermill.support.json."
   },
   {
+    "id": "kaykit-home-a-blue-sections",
+    "path": "apps/game/public/models/destruction/home_a/Home_A_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack 1.0 — building_home_A_blue",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab home_A (blue) destruction house. Source building_home_A_blue.gltf (refs/assets/environment/KayKit_Medieval_Hexagon_Pack_1.0). Offline cut by blender-peak-chunk-home-a.py into 7 sections at 4.5 m: source wall shell replaced by closed box panels with door and window gaps; door, shutters, roof and back tower keep source geometry. Texture hexagons_medieval.png in the same folder. With Home_A_Sections.bin and home_A.support.json. Dimensions: native width 0.79, depth 0.85, height 0.93 m; lab 4.5 m tall, scale 4.8387, half extents x 1.92, y 2.25, z 2.07 m."
+  },
+  {
+    "id": "shipped-well-sections",
+    "path": "apps/game/public/models/destruction/well/Well_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — well",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab destruction well. Offline cut of shipped-well by blender-peak-chunk-well.py into ring, frame and roof sections plus a static ground base (well_base); with Well_Sections.bin and well.support.json."
+  },
+  {
+    "id": "kenney-castle-tower-base",
+    "path": "apps/game/public/models/props/castle_tower/tower-square-base.glb",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower-square-base",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Source module for the castle tower landmark. Native 1.0 x 1.0 x 1.01 m, one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+  },
+  {
+    "id": "kenney-castle-tower-mid",
+    "path": "apps/game/public/models/props/castle_tower/tower-square-mid.glb",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower-square-mid",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Source module for the castle tower landmark. Native 0.93 x 0.93 x 1.01 m (narrower than the base), one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+  },
+  {
+    "id": "kenney-castle-tower-top-roof",
+    "path": "apps/game/public/models/props/castle_tower/tower-square-top-roof.glb",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower-square-top-roof",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Source module for the castle tower landmark. Native 1.0 x 1.0 x 1.0 m, one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+  },
+  {
+    "id": "kenney-castle-tower-colormap",
+    "path": "apps/game/public/models/props/castle_tower/Textures/colormap.png",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — colormap texture",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Palette texture the three castle tower modules use. Copied from the kit's Textures folder beside the source GLBs; also written beside the sections (destruction/castle/colormap.png)."
+  },
+  {
+    "id": "kenney-castle-tower-stack",
+    "path": "apps/game/public/models/props/castle_tower/castle_tower_stack.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower stack (base, mid, top-roof)",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Intact reference: the three modules stacked and scaled to 10.5 m (native 3.02 m, scale about 3.4768), one glTF file. Written by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+  },
+  {
+    "id": "shipped-castle-tower-sections",
+    "path": "apps/game/public/models/destruction/castle/Castle_Tower_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower stack, cut into sections",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab destruction castle tower (landmark). Offline cut of the three kit modules by blender-peak-chunk-castle-tower.py into tower_base, tower_mid and tower_roof, baked to 10.5 m; with Castle_Tower_Sections.bin, colormap.png and castle.support.json. Kit: kenney-castle-kit."
+  },
+  {
+    "id": "shipped-market-sections",
+    "path": "apps/game/public/models/destruction/market/Market_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Builder Pack — market",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab destruction market. Offline cut of shipped-market by blender-peak-chunk-market.py into eight sections plus a static ground base (market_base); with Market_Sections.bin and market.support.json."
+  },
+  {
     "id": "shipped-house-round-tiles-textures",
     "path": "apps/game/public/models/destruction/house/T_RoundTiles_BaseColor.png",
     "role": "environment-destruction",
@@ -5317,5 +5457,957 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Two-hand brute windup: heavy soft thud with a cloth layer. Played for twoHandBrute."
+  },
+  {
+    "id": "shipped-hex-crate-a-big",
+    "path": "apps/game/public/models/props/crate_A_big.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_A_big",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With crate_A_big.bin + hexagons_medieval.png (props/). native bounds 0.21 x 0.21 x 0.21 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-crate-a-big-chunks",
+    "path": "apps/game/public/models/destruction/props/crate_a_big_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_A_big (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/crate_a_big.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-crate-a-big-chunks-json",
+    "path": "apps/game/public/data/destruction/crate_a_big.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_A_big (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for crate_a_big_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-crate-a-small",
+    "path": "apps/game/public/models/props/crate_A_small.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_A_small",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With crate_A_small.bin + hexagons_medieval.png (props/). native bounds 0.14 x 0.14 x 0.14 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-crate-a-small-chunks",
+    "path": "apps/game/public/models/destruction/props/crate_a_small_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_A_small (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/crate_a_small.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-crate-a-small-chunks-json",
+    "path": "apps/game/public/data/destruction/crate_a_small.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_A_small (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for crate_a_small_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-crate-b-big",
+    "path": "apps/game/public/models/props/crate_B_big.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_B_big",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With crate_B_big.bin + hexagons_medieval.png (props/). native bounds 0.21 x 0.21 x 0.21 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-crate-b-big-chunks",
+    "path": "apps/game/public/models/destruction/props/crate_b_big_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_B_big (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/crate_b_big.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-crate-b-big-chunks-json",
+    "path": "apps/game/public/data/destruction/crate_b_big.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_B_big (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for crate_b_big_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-crate-b-small",
+    "path": "apps/game/public/models/props/crate_B_small.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_B_small",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With crate_B_small.bin + hexagons_medieval.png (props/). native bounds 0.14 x 0.14 x 0.14 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-crate-b-small-chunks",
+    "path": "apps/game/public/models/destruction/props/crate_b_small_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_B_small (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/crate_b_small.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-crate-b-small-chunks-json",
+    "path": "apps/game/public/data/destruction/crate_b_small.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_B_small (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for crate_b_small_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-crate-long-a",
+    "path": "apps/game/public/models/props/crate_long_A.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_long_A",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With crate_long_A.bin + hexagons_medieval.png (props/). native bounds 0.4 x 0.2 x 0.15 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-crate-long-a-chunks",
+    "path": "apps/game/public/models/destruction/props/crate_long_a_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_long_A (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/crate_long_a.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-crate-long-a-chunks-json",
+    "path": "apps/game/public/data/destruction/crate_long_a.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_long_A (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for crate_long_a_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-crate-open",
+    "path": "apps/game/public/models/props/crate_open.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_open",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With crate_open.bin + hexagons_medieval.png (props/). native bounds 0.332 x 0.2 x 0.206 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-crate-open-chunks",
+    "path": "apps/game/public/models/destruction/props/crate_open_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_open (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/crate_open.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-crate-open-chunks-json",
+    "path": "apps/game/public/data/destruction/crate_open.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — crate_open (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for crate_open_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-sack",
+    "path": "apps/game/public/models/props/sack.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — sack",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With sack.bin + hexagons_medieval.png (props/). native bounds 0.107 x 0.16 x 0.065 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-sack-chunks",
+    "path": "apps/game/public/models/destruction/props/sack_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — sack (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/sack.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-sack-chunks-json",
+    "path": "apps/game/public/data/destruction/sack.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — sack (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for sack_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-pallet",
+    "path": "apps/game/public/models/props/pallet.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — pallet",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With pallet.bin + hexagons_medieval.png (props/). native bounds 0.3 x 0.3 x 0.08 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-pallet-chunks",
+    "path": "apps/game/public/models/destruction/props/pallet_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — pallet (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/pallet.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-pallet-chunks-json",
+    "path": "apps/game/public/data/destruction/pallet.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — pallet (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for pallet_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-wheelbarrow",
+    "path": "apps/game/public/models/props/wheelbarrow.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — wheelbarrow",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With wheelbarrow.bin + hexagons_medieval.png (props/). native bounds 0.238 x 0.506 x 0.188 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-wheelbarrow-chunks",
+    "path": "apps/game/public/models/destruction/props/wheelbarrow_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — wheelbarrow (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/wheelbarrow.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-wheelbarrow-chunks-json",
+    "path": "apps/game/public/data/destruction/wheelbarrow.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — wheelbarrow (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for wheelbarrow_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-weaponrack",
+    "path": "apps/game/public/models/props/weaponrack.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — weaponrack",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With weaponrack.bin + hexagons_medieval.png (props/). native bounds 0.2 x 0.13 x 0.24 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-weaponrack-chunks",
+    "path": "apps/game/public/models/destruction/props/weaponrack_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — weaponrack (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/weaponrack.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-weaponrack-chunks-json",
+    "path": "apps/game/public/data/destruction/weaponrack.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — weaponrack (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for weaponrack_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-ladder",
+    "path": "apps/game/public/models/props/ladder.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — ladder",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With ladder.bin + hexagons_medieval.png (props/). native bounds 0.253 x 0.051 x 0.77 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-ladder-chunks",
+    "path": "apps/game/public/models/destruction/props/ladder_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — ladder (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/ladder.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-ladder-chunks-json",
+    "path": "apps/game/public/data/destruction/ladder.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — ladder (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for ladder_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-bucket-empty",
+    "path": "apps/game/public/models/props/bucket_empty.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_empty",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With bucket_empty.bin + hexagons_medieval.png (props/). native bounds 0.14 x 0.14 x 0.125 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-bucket-empty-chunks",
+    "path": "apps/game/public/models/destruction/props/bucket_empty_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_empty (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/bucket_empty.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-bucket-empty-chunks-json",
+    "path": "apps/game/public/data/destruction/bucket_empty.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_empty (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for bucket_empty_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-bucket-water",
+    "path": "apps/game/public/models/props/bucket_water.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_water",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With bucket_water.bin + hexagons_medieval.png (props/). native bounds 0.14 x 0.14 x 0.105 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-bucket-water-chunks",
+    "path": "apps/game/public/models/destruction/props/bucket_water_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_water (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/bucket_water.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-bucket-water-chunks-json",
+    "path": "apps/game/public/data/destruction/bucket_water.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_water (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for bucket_water_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-bucket-arrows",
+    "path": "apps/game/public/models/props/bucket_arrows.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_arrows",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With bucket_arrows.bin + hexagons_medieval.png (props/). native bounds 0.14 x 0.142 x 0.231 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-bucket-arrows-chunks",
+    "path": "apps/game/public/models/destruction/props/bucket_arrows_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_arrows (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/bucket_arrows.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-bucket-arrows-chunks-json",
+    "path": "apps/game/public/data/destruction/bucket_arrows.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — bucket_arrows (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for bucket_arrows_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-tent",
+    "path": "apps/game/public/models/props/tent.gltf",
+    "role": "environment-prop-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — tent",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Tier A destruction prop intact model. With tent.bin + hexagons_medieval.png (props/). native bounds 0.516 x 0.516 x 0.516 m (X x Y x Z, Y up is the glTF Y). Scale: none yet, native units; add a targetKey scale row before placement."
+  },
+  {
+    "id": "shipped-hex-tent-chunks",
+    "path": "apps/game/public/models/destruction/props/tent_chunks.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — tent (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py. Companion: public/data/destruction/tent.chunks.json. Native units."
+  },
+  {
+    "id": "shipped-hex-tent-chunks-json",
+    "path": "apps/game/public/data/destruction/tent.chunks.json",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — tent (derived chunks)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Chunk set for tent_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+  },
+  {
+    "id": "shipped-hex-props-atlas",
+    "path": "apps/game/public/models/props/hexagons_medieval.png",
+    "role": "environment-atlas",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack — props atlas",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Shared texture for the Hexagon props glTFs in models/props/ (decoration/props copy). Not the same file as models/environment/hexagons_medieval.png (fence atlas)."
+  },
+    {
+      "id": "shipped-hex-crate-long-b",
+      "path": "apps/game/public/models/props/crate_long_B.gltf",
+      "role": "environment-prop-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_B",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Tier A destruction prop intact model. With crate_long_B.bin + hexagons_medieval.png (props/). native bounds 0.4 x 0.15 x 0.2 m (X x Y x Z, Y up is the glTF Y). Scale: propHeight 1 m at runtime (placeProp), like crate_long_A. Row prop-destruction-crate-long-b."
+    },
+    {
+      "id": "shipped-hex-crate-long-b-chunks",
+      "path": "apps/game/public/models/destruction/props/crate_long_b_chunks.glb",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_B (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, PEAK_CHUNK_MAX_TRIS_RATIO=3.0 (tris ratio 1.60; low-poly intact, cap faces add tris). Companion: public/data/destruction/crate_long_b.chunks.json. Native units."
+    },
+    {
+      "id": "shipped-hex-crate-long-b-chunks-json",
+      "path": "apps/game/public/data/destruction/crate_long_b.chunks.json",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_B (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Chunk set for crate_long_b_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+    },
+    {
+      "id": "shipped-hex-crate-long-c",
+      "path": "apps/game/public/models/props/crate_long_C.gltf",
+      "role": "environment-prop-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_C",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Tier A destruction prop intact model. With crate_long_C.bin + hexagons_medieval.png (props/). native bounds 0.4 x 0.1985 x 0.2 m (X x Y x Z, Y up is the glTF Y). Scale: propHeight 1 m at runtime (placeProp), like crate_long_A. Row prop-destruction-crate-long-c."
+    },
+    {
+      "id": "shipped-hex-crate-long-c-chunks",
+      "path": "apps/game/public/models/destruction/props/crate_long_c_chunks.glb",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_C (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, PEAK_CHUNK_MAX_TRIS_RATIO=3.0 (tris ratio 1.72; low-poly intact, cap faces add tris). Companion: public/data/destruction/crate_long_c.chunks.json. Native units."
+    },
+    {
+      "id": "shipped-hex-crate-long-c-chunks-json",
+      "path": "apps/game/public/data/destruction/crate_long_c.chunks.json",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_C (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Chunk set for crate_long_c_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+    },
+    {
+      "id": "shipped-hex-crate-long-empty",
+      "path": "apps/game/public/models/props/crate_long_empty.gltf",
+      "role": "environment-prop-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_empty",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Tier A destruction prop intact model. With crate_long_empty.bin + hexagons_medieval.png (props/). native bounds 0.4 x 0.15 x 0.2 m (X x Y x Z, Y up is the glTF Y). Scale: propHeight 1 m at runtime (placeProp), like crate_long_A. Row prop-destruction-crate-long-empty."
+    },
+    {
+      "id": "shipped-hex-crate-long-empty-chunks",
+      "path": "apps/game/public/models/destruction/props/crate_long_empty_chunks.glb",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_empty (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, PEAK_CHUNK_MAX_TRIS_RATIO=3.0 (tris ratio 2.86; low-poly intact, cap faces add tris). Companion: public/data/destruction/crate_long_empty.chunks.json. Native units."
+    },
+    {
+      "id": "shipped-hex-crate-long-empty-chunks-json",
+      "path": "apps/game/public/data/destruction/crate_long_empty.chunks.json",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — crate_long_empty (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Chunk set for crate_long_empty_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+    },
+    {
+      "id": "shipped-hex-resource-lumber",
+      "path": "apps/game/public/models/props/resource_lumber.gltf",
+      "role": "environment-prop-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — resource_lumber",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Tier A destruction prop intact model. With resource_lumber.bin + hexagons_medieval.png (props/). native bounds 0.686 x 0.21 x 0.33 m (X x Y x Z, Y up is the glTF Y). Scale: 0.5 m tall at runtime (explicit height in SHATTER_PROP_SPECS). Row prop-destruction-resource-lumber."
+    },
+    {
+      "id": "shipped-hex-resource-lumber-chunks",
+      "path": "apps/game/public/models/destruction/props/resource_lumber_chunks.glb",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — resource_lumber (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, PEAK_CHUNK_MAX_TRIS_RATIO=3.0 (tris ratio 2.45; low-poly intact, cap faces add tris). Companion: public/data/destruction/resource_lumber.chunks.json. Native units."
+    },
+    {
+      "id": "shipped-hex-resource-lumber-chunks-json",
+      "path": "apps/game/public/data/destruction/resource_lumber.chunks.json",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — resource_lumber (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Chunk set for resource_lumber_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+    },
+    {
+      "id": "shipped-hex-resource-stone",
+      "path": "apps/game/public/models/props/resource_stone.gltf",
+      "role": "environment-prop-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — resource_stone",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Tier A destruction prop intact model. With resource_stone.bin + hexagons_medieval.png (props/). native bounds 0.421 x 0.28 x 0.355 m (X x Y x Z, Y up is the glTF Y). Scale: 0.6 m tall at runtime (explicit height in SHATTER_PROP_SPECS). Row prop-destruction-resource-stone."
+    },
+    {
+      "id": "shipped-hex-resource-stone-chunks",
+      "path": "apps/game/public/models/destruction/props/resource_stone_chunks.glb",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — resource_stone (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Destruction chunks: 4 slabs from one mid-height bisect and one mid-span bisect per half, cut by blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, PEAK_CHUNK_MAX_TRIS_RATIO=3.0 (tris ratio 1.52; low-poly intact, cap faces add tris). Companion: public/data/destruction/resource_stone.chunks.json. Native units."
+    },
+    {
+      "id": "shipped-hex-resource-stone-chunks-json",
+      "path": "apps/game/public/data/destruction/resource_stone.chunks.json",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "KayKit Medieval Hexagon Pack — resource_stone (derived chunks)",
+        "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+        "author": "Kay Lousberg"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Chunk set for resource_stone_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+    },
+    {
+      "id": "shipped-campfire-logs-chunks",
+      "path": "apps/game/public/models/destruction/props/campfire_logs_chunks.glb",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "Kenney Nature Kit — campfire_logs (derived chunks)",
+        "url": "https://kenney.nl/assets/nature-kit",
+        "author": "Kenney"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Destruction chunks: 4 vertical quarters of the flat log ring (two plane bisects, default up axis), cut by blender-peak-chunk-box.py with PEAK_CHUNK_MAX_TRIS_RATIO=3.0 (tris ratio 1.73). Companion: public/data/destruction/campfire_logs.chunks.json. Native units; placed at 0.443 m tall (shipped-campfire-logs scale)."
+    },
+    {
+      "id": "shipped-campfire-logs-chunks-json",
+      "path": "apps/game/public/data/destruction/campfire_logs.chunks.json",
+      "role": "environment-destruction",
+      "source": {
+        "kind": "third_party",
+        "name": "Kenney Nature Kit — campfire_logs (derived chunks)",
+        "url": "https://kenney.nl/assets/nature-kit",
+        "author": "Kenney"
+      },
+      "license": "CC0-1.0",
+      "ai_generated": false,
+      "notes": "Chunk set for campfire_logs_chunks.glb (DestructionChunkSet). Generated by blender-peak-chunk-box.py; deterministic on rerun."
+    },
+  {
+    "id": "shipped-bridge-stone-round",
+    "path": "apps/game/public/models/props/bridge_stoneRound.glb",
+    "role": "environment-road-bridge",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — bridge_stoneRound (GLTF format)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mission roads: one bridge per ford (build/roads.ts, CONFIG.missionRoads). Copied unchanged from refs/assets/nature/Kenney_Nature_Kit/Models/GLTF format/bridge_stoneRound.glb. Native mesh bounds 1.04 x 0.45 x 1.04 m (X, Y, Z); scaled at runtime to CONFIG.missionRoads.bridgeHeightM. Host playtest pending."
+  },
+  {
+    "id": "shipped-sign",
+    "path": "apps/game/public/models/props/sign.glb",
+    "role": "environment-road-sign",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — sign (GLTF format)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mission roads: signpost on the approach to each point of interest (build/roads.ts, CONFIG.missionRoads). Copied unchanged from refs/assets/nature/Kenney_Nature_Kit/Models/GLTF format/sign.glb. Native mesh bounds 0.30 x 0.41 x 0.07 m (X, Y, Z); scaled at runtime to CONFIG.missionRoads.signHeightM. Host playtest pending."
+  },
+  {
+    "id": "shipped-nature-lily-small",
+    "path": "apps/game/public/models/nature/lily_small.glb",
+    "role": "environment-prop-marsh",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — lily_small (GLTF format)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Marsh lily pad, small. Copied unchanged from refs/assets/nature/Kenney_Nature_Kit/Models/GLTF format/lily_small.glb. Native mesh bounds 0.189 x 0.040 x 0.218 m (X, Y, Z); scale at placement. Marsh planner not yet wired."
+  },
+  {
+    "id": "shipped-nature-lily-large",
+    "path": "apps/game/public/models/nature/lily_large.glb",
+    "role": "environment-prop-marsh",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit — lily_large (GLTF format)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Marsh lily pad, large. Copied unchanged from refs/assets/nature/Kenney_Nature_Kit/Models/GLTF format/lily_large.glb. Native mesh bounds 0.272 x 0.098 x 0.314 m (X, Y, Z); scale at placement. Marsh planner not yet wired."
+  },
+  {
+    "id": "eagle-birds-raw-user-model",
+    "path": "apps/game/public/models/birds/eagle.glb",
+    "role": "birds",
+    "source": {
+      "kind": "original",
+      "name": "User-supplied eagle model (refs/tmp/eagle simplified.blend), cleaned per docs/art/model-creation-pipeline.md by apps/game/scripts/eagle/adopt_simplified_eagle.py: Merge by Distance, decimate to about 7k tris (skipped, already under budget), six flat colours, mirror, dissolve, shade smooth by angle, skinned with Body/WingL/WingR/Tail",
+      "url": "",
+      "author": "user"
+    },
+    "license": "project-owned",
+    "ai_generated": false,
+    "notes": "Flying eagle, wings raised, rigged (Body root, WingL, WingR, Tail; skin by apps/game/scripts/eagle/adopt_simplified_eagle.py; axes in birds/eagle-rig.json; no animations, no image textures, six flat material colours). About 4.1k tris, 4 joints, 6 materials, 234 KB. Y-up glTF, beak toward +Z, lowest point Y=0, height 1.9 units. Source is the user's own model; ai_generated set false (provenance not stated, confirm)."
   }
 ]

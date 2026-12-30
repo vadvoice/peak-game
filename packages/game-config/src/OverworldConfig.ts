@@ -31,6 +31,8 @@ export const OVERWORLD_TUNING = {
     minDistance: 6,
     maxDistance: 26,
     height: 6.5,
+    /** Look-at height above the hero (m). Raised so the sky flock sits in frame. */
+    lookAtHeight: 3.5,
     /** Drag sensitivity, radians per pixel. */
     orbitPerPx: 0.006,
     /** Wheel zoom, units per wheel delta pixel. */

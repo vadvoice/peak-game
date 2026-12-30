@@ -33,7 +33,8 @@ export type SeatMode = 'upright' | 'conform' | 'embed';
  * `building` = per-mesh cuboids for KayKit Stone/White/Metal (izba walls);
  * `workshop` = per-mesh cuboids excluding Beige apron (mill/market + cargo);
  * `rail` = thin fence wall + flat top cap (jump-landable);
- * `shell` = hollow wagon: floor slab + four wall plates.
+ * `shell` = hollow wagon: floor slab + four wall plates;
+ * `deck` = thin slab across the top of the mesh (walkable bridge; space beneath stays open).
  */
 export type ColliderBounds =
   | 'visible'
@@ -42,10 +43,13 @@ export type ColliderBounds =
   | 'building'
   | 'workshop'
   | 'rail'
-  | 'shell';
+  | 'shell'
+  | 'deck';
 
 /** Footprint slab half-height (m) — walk-under / near geometry stays freer. */
 const FOOTPRINT_HALF_Y = 0.22;
+/** Deck slab thickness (m), measured down from the mesh top. */
+const DECK_THICKNESS_M = 0.24;
 
 export type SeatedColliderOptions = {
   /** Scales box half-extents (destructible pad). */
@@ -499,6 +503,13 @@ export function addSeatedCollider(
     clampRailHalfThickness(_box, CONFIG.physics.railHalfThickness);
     const cap = railCapBox(_box, CONFIG.physics.railCapHalfHeight);
     const collider = addCuboidsFromBoxes(physics, body, [_box.clone(), cap], pad, membership);
+    return { body, collider };
+  }
+
+  if (mode === 'deck') {
+    _box.min.y = _box.max.y - DECK_THICKNESS_M;
+    const box = cuboidFromBox(_box, pad);
+    const collider = addBodyCuboid(physics, body, box.half, box.center, membership);
     return { body, collider };
   }
 

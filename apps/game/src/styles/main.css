@@ -442,16 +442,41 @@ canvas {
   pointer-events: none;
 }
 
-.action-slot-sweep {
+/* Liquid cooldown (experiment, the one exception to the matte rule): the fill rises as the cooldown runs down.
+   --fill is 0..1 (1 = ready). A wobbling blob on the surface sells the liquid. */
+.action-slot-liquid {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 1;
-  background: linear-gradient(
-    to top,
-    rgba(8, 6, 4, 0.78) calc(var(--cd, 0) * 100%),
-    transparent 0
-  );
+  height: calc(var(--fill, 1) * 100%);
+  background: linear-gradient(to top, #6b2e12 0%, #d9582b 60%, #ffb547 100%);
+  opacity: 0.72;
+  transition: height 0.12s linear;
   pointer-events: none;
+}
+
+.action-slot-liquid::before {
+  content: '';
+  position: absolute;
+  left: -15%;
+  top: calc(var(--space-1) * -1);
+  width: 130%;
+  height: var(--space-2);
+  border-radius: 45%;
+  background: #ffb547;
+  animation: liquid-surface 1.6s linear infinite;
+}
+
+@keyframes liquid-surface {
+  0% { border-radius: 45% 55% 50% 50%; transform: translateX(-3%); }
+  50% { border-radius: 52% 48% 46% 54%; transform: translateX(3%); }
+  100% { border-radius: 45% 55% 50% 50%; transform: translateX(-3%); }
+}
+
+.action-slot.is-cooling .action-slot-liquid {
+  opacity: 0.55;
 }
 
 .action-slot-cd {
@@ -543,7 +568,8 @@ canvas {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .action-slot.is-flash {
+  .action-slot.is-flash,
+  .action-slot-liquid::before {
     animation: none;
   }
 }

@@ -1,6 +1,7 @@
 import { SKILL_WHEEL_TUNING } from '@peak/game-config';
 import type { Order } from '../ai/orders';
 import { kenneyIcon, kenneyIconUrl } from './icons';
+import { ORDER_SLOTS } from './commandSlots';
 
 export type ActionSlotId =
   | 'follow'
@@ -14,7 +15,7 @@ export type ActionSlotId =
 export type ActionBar = {
   root: HTMLElement;
   setOrder: (order: Order) => void;
-  /** Sweep overlay: remaining/duration in seconds. duration<=0 clears. */
+  /** Liquid cooldown: remaining/duration in seconds. The liquid rises as it recharges; duration<=0 clears. */
   setCooldown: (
     id: 'dash' | 'horn',
     remainingSec: number,
@@ -35,28 +36,9 @@ type SlotDef = {
   group: 'orders' | 'combat' | 'utility';
 };
 
+/** Shared with the skill wheel: the orders come from ORDER_SLOTS, so both show the same label, icon and key. */
 const SLOTS: readonly SlotDef[] = [
-  {
-    id: 'follow',
-    key: '1',
-    label: 'Form Up',
-    icon: '/ui/icons/follow.svg',
-    group: 'orders',
-  },
-  {
-    id: 'hold',
-    key: '2',
-    label: 'Hold',
-    icon: kenneyIconUrl('stop'),
-    group: 'orders',
-  },
-  {
-    id: 'charge',
-    key: '3',
-    label: 'Charge',
-    icon: kenneyIconUrl('next'),
-    group: 'orders',
-  },
+  ...ORDER_SLOTS.map((o): SlotDef => ({ ...o, group: 'orders' })),
   {
     id: 'saber',
     key: 'F',
@@ -106,7 +88,7 @@ export function createActionBar(parent: HTMLElement): ActionBar {
   tray.className = 'action-bar-tray';
 
   const slots = new Map<ActionSlotId, HTMLElement>();
-  const sweeps = new Map<'dash' | 'horn', HTMLElement>();
+  const liquids = new Map<'dash' | 'horn', HTMLElement>();
   const cdText = new Map<'dash' | 'horn', HTMLElement>();
   /** Last written cooldown values, so per-frame calls only touch the DOM on change. */
   const cdLast = new Map<'dash' | 'horn', { ratio: number; label: string }>();
@@ -148,14 +130,14 @@ export function createActionBar(parent: HTMLElement): ActionBar {
     slot.append(icon, keyBadge, name);
 
     if (def.id === 'dash' || def.id === 'horn') {
-      const sweep = document.createElement('div');
-      sweep.className = 'action-slot-sweep';
-      sweep.hidden = true;
+      const liquid = document.createElement('div');
+      liquid.className = 'action-slot-liquid';
+      liquid.setAttribute('aria-hidden', 'true');
       const text = document.createElement('span');
       text.className = 'action-slot-cd';
       text.hidden = true;
-      slot.append(sweep, text);
-      sweeps.set(def.id, sweep);
+      slot.append(liquid, text);
+      liquids.set(def.id, liquid);
       cdText.set(def.id, text);
     }
 
@@ -190,33 +172,31 @@ export function createActionBar(parent: HTMLElement): ActionBar {
     remainingSec: number,
     durationSec: number,
   ): void => {
-    const sweep = sweeps.get(id);
+    const liquid = liquids.get(id);
     const text = cdText.get(id);
-    if (!sweep || !text) return;
+    if (!liquid || !text) return;
     const ready = remainingSec <= 0 || durationSec <= 0;
     if (ready) {
       cdLast.delete(id);
-      sweep.hidden = true;
       text.hidden = true;
-      sweep.style.setProperty('--cd', '0');
+      liquid.style.setProperty('--fill', '1');
       slots.get(id)?.classList.remove('is-cooling');
       return;
     }
-    // Quantise to 1/200 of the sweep: finer steps are invisible and this runs every frame.
-    const ratio = Math.round(Math.min(1, Math.max(0, remainingSec / durationSec)) * 200) / 200;
+    // Quantise to 1/200: finer steps are invisible and this runs every frame.
+    const fill = Math.round((1 - Math.min(1, Math.max(0, remainingSec / durationSec))) * 200) / 200;
     const label =
       remainingSec >= 1
         ? String(Math.ceil(remainingSec))
         : remainingSec.toFixed(1);
-    sweep.hidden = false;
     text.hidden = false;
-    if (cdLast.get(id)?.ratio !== ratio) {
-      sweep.style.setProperty('--cd', String(ratio));
+    if (cdLast.get(id)?.ratio !== fill) {
+      liquid.style.setProperty('--fill', String(fill));
     }
     if (cdLast.get(id)?.label !== label) {
       text.textContent = label;
     }
-    cdLast.set(id, { ratio, label });
+    cdLast.set(id, { ratio: fill, label });
     slots.get(id)?.classList.add('is-cooling');
   };
 

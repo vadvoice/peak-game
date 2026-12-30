@@ -374,6 +374,10 @@ export type CombatConfig = {
     getUpTimeScale: number;
     maxFallSec: number;
   };
+  /** No stick held: a hero F / LMB swing turns to the nearest live hostile in reach and this forward cone (camera forward). */
+  swingAimConeDot: number;
+  /** Extra aim reach (m) past the swing's reach + radius, for the hostile body. */
+  swingAimSlackM: number;
 };
 
 export type DummyConfig = {
@@ -622,6 +626,19 @@ export type DestructionPilotConfig = {
   collapseStaggerSecMax: number;
   /** Unsupported pieces: sideways nudge and topple speed as they drop. */
   collapseDrop: { impulse: number; toppleRadS: number };
+  /** Topple prop spring and rest tuning. */
+  topple: {
+    /** Rest angle (rad). */
+    limitRad: number;
+    /** Spring pull toward the limit. */
+    stiffness: number;
+    /** Damping. */
+    damping: number;
+    /** Sleep threshold on the angle error (rad). */
+    sleepRad: number;
+    /** Sleep threshold on the spin (rad/s). */
+    sleepRadS: number;
+  };
   oakHitsToFellMin: number;
   oakHitsToFellMax: number;
   /** Soft p95 frame budget during collapse (ms). */
@@ -1623,6 +1640,150 @@ export type GroundPaintConfig = {
 };
 
 /** Near-camera instanced short cover (non-solid). */
+/** Generated mission map cover (grass, trees, rocks): densities per m² of map, thinned by wildness. */
+/** Generated mission features between the points of interest (scenarios mission/features). */
+/** Budget for a generated mission map's ground (apps/game check-generated-budget.mjs; seeds 1-5). */
+export type GeneratedBudgetConfig = {
+  /** Draw calls for the ground (renderer.info: an InstancedMesh is one call). */
+  drawCalls: number;
+  /** Triangles for the ground, instances counted. */
+  triangles: number;
+  /** Density caps: the generatedCover densities (per m²) must not exceed these. */
+  grassPerAreaM2Max: number;
+  treePerAreaM2Max: number;
+  rockPerAreaM2Max: number;
+  vergePerAreaM2Max: number;
+  /** Mission path only: sun shadow casters whose bounds lie beyond this distance (m) from the hero stop casting. */
+  shadowCullM: number;
+};
+
+export type MissionFeaturesConfig = {
+  pointClearM: number;
+  riverMarginM: number;
+  yardMarginM: number;
+  settlementPadM: number;
+  footprintGapM: number;
+  heroClearM: number;
+  cropKeepOutM: number;
+  fenceHalfThickM: number;
+  footprintM: Record<'fence' | 'tree' | 'mound' | 'stone' | 'stoneB' | 'wall' | 'rubble' | 'tent' | 'barrel' | 'sack' | 'wheelbarrow' | 'campfire' | 'traveller' | 'peddler_cart' | 'animal' | 'sign' | 'bridge' | 'paved' | 'pad', number>;
+  farm: {
+    count: readonly [number, number];
+    attempts: number;
+    fieldHalfM: readonly [number, number];
+    rowSpacingM: number;
+    pieceSpacingM: number;
+    fieldGapM: number;
+    minPieces: number;
+    fallowChance: number;
+    fenceChance: number;
+    fenceSpacingM: number;
+    roadClearM: number;
+  };
+  forest: {
+    count: readonly [number, number];
+    clusterRadiusM: number;
+    treesPerCluster: readonly [number, number];
+    clearingChance: number;
+    clearingRadiusM: number;
+    treeSpacingM: number;
+    roadClearM: number;
+  };
+  meadow: {
+    count: readonly [number, number];
+    patchRadiusM: number;
+    piecesPerPatch: readonly [number, number];
+    pieceSpacingM: number;
+    roadClearM: number;
+  };
+  heightsM: { crop: number; fence: number; grass: number; bush: number };
+};
+
+/** Generated mission water (scenarios mission/features/water.ts). */
+export type MissionWaterConfig = {
+  pond: {
+    count: readonly [number, number];
+    radiusM: number;
+    attempts: number;
+    roadClearM: number;
+    riverClearM: number;
+    spacingM: number;
+  };
+  marsh: {
+    chance: number;
+    padCount: readonly [number, number];
+    radiusM: number;
+    largeChance: number;
+    spacingM: number;
+    attempts: number;
+    padWidthM: { small: number; large: number };
+    liftM: number;
+  };
+  surfaceOffsetM: number;
+};
+
+export type MissionRoadsConfig = {
+  signBackM: readonly [number, number];
+  signOffM: readonly [number, number];
+  signAttempts: number;
+  signScanM: number;
+  pavedNearM: number;
+  pavedFarM: number;
+  stones: readonly [number, number];
+  stoneAttempts: number;
+  stoneGapM: number;
+  bridgeHeightM: number;
+  signHeightM: number;
+  stoneHeightM: number;
+};
+
+export type GeneratedCoverConfig = {
+  /** Grass clump target per m² of map (the strip uses fixed counts; see landform.slopeGrassCount). */
+  grassPerAreaM2: number;
+  /** Tree target per m² of map; thinned near settlements. */
+  treePerAreaM2: number;
+  /** Rock target per m² of map; thinned near settlements. */
+  rockPerAreaM2: number;
+  /** Acceptance floor for grass at a settlement centre (1 in the wild). */
+  grassMinAccept: number;
+  /** Acceptance floor for trees at a settlement centre (1 in the wild). */
+  treeMinAccept: number;
+  /** Acceptance floor for rocks at a settlement centre (1 in the wild). */
+  rockMinAccept: number;
+  /** Share of tree and rock candidates drawn along the river banks (always accepted there). */
+  bankShare: number;
+  /** Bank candidates sit at halfWidth × this from the centreline, plus span below. */
+  bankInnerRatio: number;
+  /** Bank candidate spread (halfWidth × this). */
+  bankSpanRatio: number;
+  /** No cover inside settlement radius × this (yards, footprints). */
+  settlementClearFactor: number;
+  /** Trees and rocks keep this far (m) beyond the road edge. */
+  treeRoadClearM: number;
+  /** Minimum centre spacing between trees (m). */
+  treeSpacingM: number;
+  /** Rejection-sampling budget: attempts per wanted plant. */
+  attemptsPerCount: number;
+  /** Road verge pieces per m² of a settlement's reach disc (world/generatedCover.ts planVerge). */
+  vergePerAreaM2: number;
+  /** Verge reach: settlement radius × this. */
+  vergeReachFactor: number;
+  /** Verge band width beyond the road feather (m). */
+  vergeBandM: number;
+  /** Share of verge pieces that are fence runs (the rest are barrels and crates). */
+  vergeFenceShare: number;
+  /** Verge pieces: minimum centre-to-centre spacing (m). */
+  vergeMinSpacingM: number;
+  /** Verge pieces: clear distance (m) from the road's start-to-end line (the walker's line). */
+  vergeWalkClearM: number;
+  /** Grass fill pass: grid cell size (m) of the cover rule's grid. */
+  bareCellM: number;
+  /** Grass fill pass: a grass plant must fall within this radius of every grid cell centre (m). */
+  bareRadiusM: number;
+  /** Grass fill pass: candidate draws per bare cell before the cell is left bare. */
+  bareFillAttempts: number;
+};
+
 export type NearCoverConfig = {
   /** Full density inside this radius of the MainCharacter (m). */
   fullRadiusM: number;
@@ -2182,9 +2343,109 @@ export type GameConfig = {
   camp: CampConfig;
   groundPaint: GroundPaintConfig;
   nearCover: NearCoverConfig;
+  generatedCover: GeneratedCoverConfig;
+  missionFeatures: MissionFeaturesConfig;
+  missionWater: MissionWaterConfig;
+  missionRoads: MissionRoadsConfig;
+  generatedBudget: GeneratedBudgetConfig;
   fauna: FaunaConfig;
   world: WorldScaleConfig;
+  standaloneWorld: StandaloneWorldConfig;
   devTools: DevToolsConfig;
+};
+
+/** Standalone `world.html` landscape page (seeded terrain, far hill ring, fog, free camera). */
+export type StandaloneWorldConfig = {
+  /** Seed used when the URL has no `?seed=`. */
+  defaultSeed: number;
+  /** Cap on devicePixelRatio for the canvas. */
+  maxPixelRatio: number;
+  /** Terrain square side (m). */
+  terrainSizeM: number;
+  /** Terrain grid cells per side (vertices = (segments+1)^2). */
+  terrainSegments: number;
+  /** Max terrain height above the base plane (m). */
+  terrainHeightM: number;
+  /** Value-noise cell size (m); bigger = broader hills. */
+  terrainNoiseCellM: number;
+  /** Noise octaves summed for the height field. */
+  terrainOctaves: number;
+  /** Distance from the terrain edge over which height eases to 0 (m). */
+  terrainEdgeFadeM: number;
+  /** Vertex colour at height 0. */
+  terrainLowColor: number;
+  /** Vertex colour at max height. */
+  terrainHighColor: number;
+  /** Hill count in the far ring (one InstancedMesh). */
+  farRingCount: number;
+  /** Upper bound the check script enforces on farRingCount. */
+  farRingBudget: number;
+  /** Inner radius of the far ring ellipse (m from centre). */
+  farRingInnerRadiusM: number;
+  /** Outer radius of the far ring ellipse (m). */
+  farRingOuterRadiusM: number;
+  /** Z radius as a fraction of X radius (ellipse squash). */
+  farRingAspect: number;
+  /** Hill horizontal radius range (m), random per hill. */
+  farRingMinWidthM: number;
+  farRingMaxWidthM: number;
+  /** Hill height range (m), random per hill. */
+  farRingMinHeightM: number;
+  farRingMaxHeightM: number;
+  /** Y of the hill bases. */
+  farRingBaseY: number;
+  /** Hill base colour before the fog mix. */
+  farRingColor: number;
+  /** 0..1 share of fog colour mixed into the hill colour. */
+  farRingFogMix: number;
+  /** Hill hemisphere segments around. */
+  farRingWidthSegments: number;
+  /** Hill hemisphere segments from pole to rim. */
+  farRingHeightSegments: number;
+  /** Radius of the flat haze disc under the terrain (m). */
+  hazeRadiusM: number;
+  /** Circle segments of the haze disc. */
+  hazeSegments: number;
+  /** Haze disc Y. */
+  hazeHeightM: number;
+  /** Fog and background colour (sky). */
+  fogColor: number;
+  /** Linear fog start distance (m). */
+  fogNearM: number;
+  /** Linear fog end distance (m). */
+  fogFarM: number;
+  /** Ambient light intensity. */
+  ambientIntensity: number;
+  /** Sun light colour. */
+  sunColor: number;
+  /** Sun light intensity. */
+  sunIntensity: number;
+  /** Sun position vector (light points toward the origin). */
+  sunDirection: Vec3;
+  /** Camera vertical field of view (deg). */
+  cameraFovDeg: number;
+  /** Camera near plane (m). */
+  cameraNearM: number;
+  /** Camera far plane (m). */
+  cameraFarM: number;
+  /** Camera eye height above the base plane (m). */
+  cameraHeightM: number;
+  /** Camera start Z (m). */
+  cameraStartZ: number;
+  /** WASD free-move speed (m/s). */
+  cameraSpeedMps: number;
+  /** Arrow-key look speed (rad/s). */
+  cameraLookRadPerSec: number;
+  /** Mouse-drag look sensitivity (rad per CSS px). */
+  cameraMouseRadPerPx: number;
+  /** Max pitch up or down (rad). */
+  cameraPitchLimitRad: number;
+  /** Largest frame step used for movement (s). */
+  maxStepSec: number;
+  /** Max draw calls for terrain + far ring + haze. */
+  drawCallBudget: number;
+  /** Max triangles for the whole page scene. */
+  triangleCap: number;
 };
 
 /** Developer tools panel (gear, top left). Set `inProduction` false before a public release. */

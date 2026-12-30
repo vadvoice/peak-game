@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, MISSION_LIFE } from '@peak/game-config';
 import { syncAtmosphereFog } from './fog';
 
 export type Atmosphere = {
@@ -136,9 +136,11 @@ export function createAtmosphere(
 
   const densityForCameraY = (y: number): number => {
     const dens = CONFIG.atmosphere.fogDensity;
-    if (!(hazeHeightRefM > 0) || hazeHeightMul >= 1) return dens;
-    const t = THREE.MathUtils.clamp(y / hazeHeightRefM, 0, 1);
-    return THREE.MathUtils.lerp(dens, dens * hazeHeightMul, t);
+    const low = hazeHeightRefM > 0 ? THREE.MathUtils.clamp(y / hazeHeightRefM, 0, 1) : 1;
+    let out = hazeHeightRefM > 0 && hazeHeightMul < 1 ? THREE.MathUtils.lerp(dens, dens * hazeHeightMul, low) : dens;
+    // Mission mist (scene.userData.mistInHollows, set by the mission terrain): thickest low down, gone by the haze height.
+    if (scene.userData.mistInHollows) out *= THREE.MathUtils.lerp(MISSION_LIFE.mist.densityMul, 1, low);
+    return out;
   };
 
   const syncSunSkyFog = (cameraY: number): void => {

@@ -138,6 +138,44 @@ try {
     ], 'all four base wedges: all 13 pieces are down');
   }
 
+  // Well (pilot): the frame's uprights carry the roof; the ring is ground-level and the base never breaks.
+  {
+    const wellText = readFileSync(new URL('well.support.json', dir), 'utf8');
+    const data = JSON.parse(wellText);
+    assert.equal(data.id, 'well_pilot');
+    assert.equal(data.pieces.length, 3, 'well: 3 pieces (the ground base is not in the graph)');
+    const gltf = JSON.parse(readFileSync(new URL('../public/models/destruction/well/Well_Sections.gltf', import.meta.url), 'utf8'));
+    for (const piece of data.pieces) {
+      assert.ok(gltf.nodes.some((n) => n.name === piece.id), `well ${piece.id}: no node ${piece.id} in ${piece.asset}`);
+    }
+    assert.ok(gltf.nodes.some((n) => n.name === 'well_base'), 'well: static base node exported');
+
+    const g = createSupportGraph(data);
+    assert.deepEqual(lost(g, 'well_ring'), [], 'ring gone: the frame still holds the roof');
+    g.reset();
+    assert.deepEqual(lost(g, 'well_frame'), ['well_roof'], 'frame gone: the roof falls');
+  }
+
+  // Market (pilot): the back posts and wall, with the front posts, carry the roof (any two); the canopy rests on the stand and crates.
+  {
+    const marketText = readFileSync(new URL('market.support.json', dir), 'utf8');
+    const data = JSON.parse(marketText);
+    assert.equal(data.id, 'market_pilot');
+    assert.equal(data.pieces.length, 8, 'market: 8 pieces (the ground base is not in the graph)');
+    const gltf = JSON.parse(readFileSync(new URL('../public/models/destruction/market/Market_Sections.gltf', import.meta.url), 'utf8'));
+    for (const piece of data.pieces) {
+      assert.ok(gltf.nodes.some((n) => n.name === piece.id), `market ${piece.id}: no node ${piece.id} in ${piece.asset}`);
+    }
+    assert.ok(gltf.nodes.some((n) => n.name === 'market_base'), 'market: static base node exported');
+
+    const g = createSupportGraph(data);
+    assert.deepEqual(lost(g, 'market_posts_back'), [], 'one back post group gone: the roof holds on two supports');
+    assert.deepEqual(lost(g, 'market_wall_back'), ['market_roof'], 'back wall and back posts gone: one support left, the roof falls');
+    g.reset();
+    assert.deepEqual(lost(g, 'market_crates_front'), [], 'front crates gone: the canopy holds on the stand');
+    assert.deepEqual(lost(g, 'market_stand'), ['market_canopy'], 'stand gone too: the canopy falls');
+  }
+
   // Lumbermill (pilot): walls carry the cabin and tower, posts and a wall carry the shed, the tower carries the cap.
   {
     const millText = readFileSync(new URL('lumbermill.support.json', dir), 'utf8');

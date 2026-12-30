@@ -1,0 +1,63 @@
+{
+  "id": "resource_stone",
+  "intactAsset": "/models/props/resource_stone.gltf",
+  "chunksAsset": "/models/destruction/props/resource_stone_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.10527,
+        0.07,
+        0.17845
+      ],
+      "localPosition": [
+        -0.10528,
+        0.07,
+        0.00234
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.10527,
+        0.07,
+        0.17883
+      ],
+      "localPosition": [
+        0.10527,
+        0.07,
+        0.00177
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.09827,
+        0.07,
+        0.17519
+      ],
+      "localPosition": [
+        -0.09828,
+        0.21,
+        -0.00112
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.09827,
+        0.07,
+        0.17519
+      ],
+      "localPosition": [
+        0.09827,
+        0.21,
+        -0.00168
+      ]
+    }
+  ]
+}

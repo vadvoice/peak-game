@@ -17,6 +17,15 @@ const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = '/tmp/skill-wheel-shots';
 const W = 1280;
 const H = 800;
+/** Poll a condition until it is true or `ms` passes; returns whether it became true. */
+async function waitUntil(check, ms) {
+  const t = Date.now();
+  while (Date.now() - t < ms) {
+    if (await check()) return true;
+    await sleep(200);
+  }
+  return false;
+}
 const KEYS = { KeyW: ['w', 87], KeyS: ['s', 83], KeyA: ['a', 65], KeyD: ['d', 68], Tab: ['Tab', 9] };
 const T = await loadWheelTuning(GAME_DIR);
 const exceptions = [];
@@ -25,7 +34,7 @@ let shotIndex = 0;
 
 async function evalJs(expression, awaitPromise = false) {
   const r = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
-  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text ?? 'eval failed');
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? 'eval failed');
   return r.result.value;
 }
 async function shot(label) {
@@ -53,7 +62,7 @@ async function pick(id, label) {
   await sleep(120);
   await key('keyDown', 'Tab');
   await sleep(250);
-  const a = id === null ? null : (T.order.indexOf(id) * 2 * Math.PI) / T.order.length;
+  const a = id === null ? null : (T.slices.indexOf(id) * 2 * Math.PI) / T.slices.length;
   const x = a === null ? W / 2 : W / 2 + Math.sin(a) * 110;
   const y = a === null ? H / 2 : H / 2 - Math.cos(a) * 110;
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(x), y: Math.round(y) });
@@ -88,29 +97,49 @@ async function main() {
     await sleep(2000);
     const cast = makeWheelCaster({ cdp, evalJs, T, width: W, height: H });
 
+    // Lab hostiles shove the hero: step back to spawn first (clearPack).
+    // Back to the lab spawn: the old 30 m move (__labPack.place) moves the hero, not the pack, and can drop it off the floor.
+    const clearPack = async () => {
+      await evalJs('window.__labRespawn()');
+      await waitUntil(() => evalJs('window.__labHero.revenge().grounded'), 4000);
+    };
     for (const id of T.order) {
       const before = (await activations()).length;
-      await cast(id);
+      // Hostiles knock the hero down mid-dance and a downed hero cancels it: step out of the pack, then wait, bounded, until the hero is up
+      // (and, for a summon, until it is allowed: the hero is not busy and the cooldown is over).
+      await clearPack();
+      const ready = await waitUntil(() => evalJs(`!window.__labHero.downed() && ${id === 'revenge' ? 'window.__labHero.revenge().canPlant' : 'true'}`), 8000);
+      if (!ready) {
+        const why = await evalJs('JSON.stringify({ down: window.__labHero.downed(), pos: window.__labHero.pos(), rev: window.__labHero.revenge() })');
+        results.push([`${id} ready to cast`, false, `hero down or summon not allowed after 8 s: ${why}`]);
+        continue;
+      }
+      const opened = await cast(id);
+      const castPhase = await phase();
       // The skill fires after the lock-in (visual.fireCollapseSec) and the dance is already idle when cast() returns.
       await sleep(T.visual.fireCollapseSec * 1000 + 200);
       const fired = (await activations()).slice(before);
-      results.push([`${id} dance fires`, fired.length === 1 && fired[0] === id, JSON.stringify(fired)]);
+      const after = JSON.stringify(await state());
+      results.push([`${id} dance fires`, fired.length === 1 && fired[0] === id, `${JSON.stringify(fired)} dance ${after}, cast ${opened}, wheel ${castPhase}, hero ${JSON.stringify(await evalJs('window.__labHero.revenge()'))}`]);
       await sleep(1500);
     }
 
     // Wrong step mid-dance, screenshots along the way.
-    // Lab hostiles shove the hero: step out of the fight first (clearPack), then compare against the same stretch with no keys down.
-    const clearPack = () => evalJs('(() => { const p = window.__labHero.pos(); window.__labPack.place(p.x - 30, p.z + 30); })()');
     const before = (await activations()).length;
-    await pick('revenge', 'ring');
+    // Beacon has no cooldown, so the wrong-step run does not depend on the revenge timer.
+    await clearPack();
+    await waitUntil(() => evalJs('!window.__labHero.downed()'), 8000);
+    await pick('beacon', 'ring');
     await shot('dance-start');
+    await sleep(300);
+    const started = (await state()).id === 'beacon';
     await clearPack();
     await sleep(2000);
     const i0 = await heroPos();
     await sleep(1400);
     const p0 = await heroPos();
     const drift = Math.hypot(p0.x - i0.x, p0.z - i0.z);
-    const steps = T.skills.revenge.steps;
+    const steps = T.skills.beacon.steps;
     for (const s of steps.slice(0, 4)) await tap(STEP_CODE[s], 250);
     await sleep(400);
     await shot('dance-mid');
@@ -122,23 +151,35 @@ async function main() {
     const missPhase = await phase();
     results.push([
       'wrong step ends the dance',
-      mid.done === 4 && missed.id === null && missPhase === 'idle' && (await activations()).length === before,
-      `done ${mid.done}, id ${missed.id}, phase ${missPhase}`,
+      started && mid.done === 4 && missed.id === null && missPhase === 'idle' && (await activations()).length === before,
+      `started ${started}, done ${mid.done}, id ${missed.id}, phase ${missPhase}`,
     ]);
     const walked = Math.hypot(p1.x - p0.x, p1.z - p0.z);
     results.push(['hero does not walk while dancing', walked < drift + 0.5, `${walked.toFixed(3)} m, idle ${drift.toFixed(3)} m`]);
 
     // After the miss the hero has control again: hold D and expect real displacement.
     await clearPack();
-    await sleep(400);
+    // The pack clear teleports the hero; let the physics settle (bounded) before measuring, so the teleport is not read as walking.
+    let prev = await heroPos();
+    for (let k = 0, still = 0; k < 60 && still < 3; k++) {
+      await sleep(250);
+      const now = await heroPos();
+      still = Math.hypot(now.x - prev.x, now.z - prev.z) < 0.02 ? still + 1 : 0;
+      prev = now;
+    }
     const w0 = await heroPos();
+    // The lab runs at low frame rates under machine load, so hold D until the hero has moved, bounded to 3 s.
     await key('keyDown', 'KeyD');
-    await sleep(700);
+    let moved = 0;
+    const tw = Date.now();
+    while (Date.now() - tw < 3000 && moved <= 0.3) {
+      await sleep(150);
+      const now = await heroPos();
+      moved = Math.hypot(now.x - w0.x, now.z - w0.z);
+    }
     await key('keyUp', 'KeyD');
-    await sleep(200);
-    const w1 = await heroPos();
-    const moved = Math.hypot(w1.x - w0.x, w1.z - w0.z);
-    results.push(['hero walks again after the miss', moved > 0.3, `${moved.toFixed(3)} m in 700 ms`]);
+    const hs = await evalJs('(() => ({ downed: window.__labHero.downed(), rev: window.__labHero.revenge().phase, pos: window.__labHero.pos() }))()');
+    results.push(['hero walks again after the miss', moved > 0.3, `${moved.toFixed(3)} m in ${Date.now() - tw} ms, downed ${hs.downed}, revenge ${hs.rev}, pos ${JSON.stringify(hs.pos)}, dance ${JSON.stringify(await state())}`]);
 
     await pick(null);
     results.push(['hub release leaves the dance', (await state()).id === null, '']);

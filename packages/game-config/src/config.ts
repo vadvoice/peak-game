@@ -562,6 +562,10 @@ export const CONFIG = {
       staffEuler: { x: 0, y: 0, z: 0 },
       bowNockLocal: { x: -0.212, y: 0, z: 0 },
     },
+    /** No stick held: a hero F / LMB swing turns to the nearest live hostile in reach within this cone (dot vs facing). -1 = any bearing: a 60° front cone left targets at the side unhit. */
+    swingAimConeDot: -1,
+    /** Added to the swing reach for that aim pick: hostile body radius, since the sphere tests the collider. */
+    swingAimSlackM: 0.5,
   },
   dummy: {
     maxHp: 100,
@@ -1018,6 +1022,19 @@ export const CONFIG = {
     collapseStaggerSecMax: 0.8,
     /** Pieces that lose their support drop: a nudge plus enough spin to topple a standing panel. */
     collapseDrop: { impulse: 0.5, toppleRadS: 0.9 },
+    /** Topple prop (struck until its HP is gone, then swings about its base hinge). The kick speed is `collapseDrop.toppleRadS`. */
+    topple: {
+      /** Rest angle (rad): a full 90 degrees, the prop lies flat. */
+      limitRad: Math.PI * 0.5,
+      /** Spring pull toward the limit. */
+      stiffness: 60,
+      /** Damping; underdamped so it rocks once and settles. */
+      damping: 9,
+      /** Sleep when the angle error is below this (rad). */
+      sleepRad: 0.01,
+      /** Sleep when the spin is below this (rad/s). */
+      sleepRadS: 0.05,
+    },
     oakHitsToFellMin: 4,
     oakHitsToFellMax: 6,
     p95FrameMsBudget: 16.7,
@@ -1735,18 +1752,200 @@ export const CONFIG = {
     /** Tip sway frequency (Hz). */
     windHz: 0.6,
   },
+  /** Generated mission maps: grass, trees and rocks by density (world/generatedCover.ts). */
+  generatedCover: {
+    grassPerAreaM2: 0.035,
+    treePerAreaM2: 0.006,
+    rockPerAreaM2: 0.002,
+    grassMinAccept: 0.6,
+    treeMinAccept: 0.15,
+    rockMinAccept: 0.15,
+    bankShare: 0.5,
+    bankInnerRatio: 1.15,
+    bankSpanRatio: 2.2,
+    settlementClearFactor: 1,
+    treeRoadClearM: 3,
+    treeSpacingM: 3.2,
+    attemptsPerCount: 40,
+    vergePerAreaM2: 0.004,
+    vergeReachFactor: 1.6,
+    vergeBandM: 4,
+    vergeFenceShare: 0.35,
+    /** Verge pieces: minimum centre-to-centre spacing (m), and clear distance (m) from the road's start-to-end line. */
+    vergeMinSpacingM: 3,
+    vergeWalkClearM: 3,
+    /** Grass fill pass: grid cell size and the radius a grass plant must fall within (m), the cover rule's grid. */
+    bareCellM: 10,
+    bareRadiusM: 8,
+    /** Grass fill pass: candidate draws per bare cell before the cell is left bare (blocked ground). */
+    bareFillAttempts: 24,
+  },
+  /** Generated mission map budget (ground only; see check-generated-budget.mjs). Densities above are capped here. */
+  generatedBudget: {
+    drawCalls: 150,
+    triangles: 360000,
+    grassPerAreaM2Max: 0.035,
+    treePerAreaM2Max: 0.006,
+    rockPerAreaM2Max: 0.002,
+    vergePerAreaM2Max: 0.004,
+    /** Mission path only: sun shadow casters whose bounds lie beyond this distance (m) from the hero stop casting. */
+    shadowCullM: 15,
+  },
+  /** Mission roads: bridges on fords, signposts by points of interest, paved loose stones before the gate (scenarios mission/features/roads.ts, build/roads.ts). */
+  missionRoads: {
+    /** Signpost: distance along the road from the point (m), and off the road edge (m). */
+    signBackM: [6, 40],
+    signOffM: [3, 5],
+    signAttempts: 40,
+    /** Fixed scan along the road when the random draws miss (m each way, 1 m steps). */
+    signScanM: 60,
+    /** Paved stretch: road arc length before the gate (m), and stone count. */
+    pavedNearM: 6,
+    pavedFarM: 20,
+    stones: [10, 16],
+    stoneAttempts: 6,
+    /** Loose stones keep this gap from each other (m). */
+    stoneGapM: 0.8,
+    /** Rendered heights (m) of the shipped models; the builder fits each model to its height. */
+    bridgeHeightM: 1.0,
+    signHeightM: 1.4,
+    stoneHeightM: 0.12,
+  },
+  /** Generated mission maps: farmland, forest and meadow between the points of interest (scenarios mission/features, build/features.ts). */
+  missionFeatures: {
+    /** Clear distance from spec objects, POI slots, garrison posts and the start. */
+    pointClearM: 3,
+    /** Clear space beyond a river bed. */
+    riverMarginM: 1,
+    /** Beyond a point of interest's footprint (yard). */
+    yardMarginM: 4,
+    /** Settlement radius = footprint diagonal + this pad. */
+    settlementPadM: 6,
+    /** Clear space kept between two placed footprints of different pieces (m). Used by features/rules.ts clearOf. */
+    footprintGapM: 0.1,
+    /** Ground crops are walked through, but a solid keeps this radius clear of each crop so trees and landmarks stay out of fields (m). */
+    cropKeepOutM: 1.2,
+    /** Clear space kept between any placed shape and the hero's spawn point (m). Checked by check-feature-overlap. */
+    heroClearM: 2,
+    /** Half thickness (m) of a fence panel across its run: fence_simple is 0.07 m deep at its model scale, fitted to 1.1 m tall. */
+    fenceHalfThickM: 0.11,
+    /**
+     * Footprint radius (m) per placed piece, used by the overlap guard and check-feature-overlap. Estimates from the
+     * shipped GLB bounds scaled to each piece's fitted height (heightsM / landmarks.heightsM). Ground cover (crops,
+     * grass, plants) has no footprint: it is walked through. Pond discs use missionWater.pond.radiusM.
+     */
+    footprintM: {
+      /** Fence panel: half the fitted length (fence_simple is 1 m long, 0.345 m tall, fitted to 1.1 m: about 3.2 m). */
+      fence: 1.6,
+      /** Tree trunk, the solid's collider. The canopy overhangs; the trunk is what the guard keeps apart. */
+      tree: 0.5,
+      /** Landmark pieces: circumscribed radius of the shipped GLB at its fitted height (corner distance, not the long half side alone). */
+      mound: 2.4,
+      stone: 1.7,
+      stoneB: 1.0,
+      wall: 1.1,
+      rubble: 1.6,
+      tent: 1.6,
+      barrel: 0.55,
+      sack: 1.05,
+      wheelbarrow: 1.35,
+      campfire: 1.0,
+      /** Traveller on foot (human models, fitted to about 1.7 m). Estimate. */
+      traveller: 0.8,
+      peddler_cart: 0.9,
+      /** Wildlife animal. Estimate: the Quaternius bounds are not Y-up, so no clean fit. */
+      animal: 0.9,
+      /** Signpost on the verge. Estimate (the sign model is not shipped yet). */
+      sign: 0.3,
+      /** Stone bridge on a ford. Estimate (the bridge model is not shipped yet). */
+      bridge: 2.0,
+      /** Loose road stone (rock_smallA / rock_smallB, fitted to missionRoads.stoneHeightM). */
+      paved: 0.15,
+      /** Lily pad (flat; radius from the pad width). */
+      pad: 0.3,
+    },
+    farm: {
+      count: [1, 3],
+      attempts: 24,
+      fieldHalfM: [7, 12],
+      rowSpacingM: 2.6,
+      pieceSpacingM: 2.4,
+      fieldGapM: 6,
+      minPieces: 10,
+      /** Share of rows left fallow (dirt row). */
+      fallowChance: 0.2,
+      fenceChance: 0.6,
+      /** Along the edge between panels: the fitted panel length (footprintM.fence x 2) plus footprintGapM, so ends do not double up. */
+      fenceSpacingM: 3.3,
+      roadClearM: 3,
+    },
+    forest: {
+      count: [2, 4],
+      clusterRadiusM: 9,
+      treesPerCluster: [5, 10],
+      /** Chance a cluster has an open clearing at its centre. */
+      clearingChance: 0.5,
+      clearingRadiusM: 6,
+      treeSpacingM: 3.2,
+      roadClearM: 6,
+    },
+    meadow: {
+      count: [2, 4],
+      patchRadiusM: 9,
+      piecesPerPatch: [6, 14],
+      pieceSpacingM: 1.2,
+      roadClearM: 2,
+    },
+    /** Piece heights in metres (trees take the canopy range from `world`). */
+    heightsM: { crop: 0.7, fence: 1.1, grass: 0.6, bush: 1.2 },
+  },
+  /** Generated mission water: ponds in the open (scenarios mission/features/water.ts, build/water.ts). */
+  missionWater: {
+    pond: {
+      count: [0, 2],
+      /** Disc radius (m). One size, so the planned piece needs no extra field. */
+      radiusM: 3.5,
+      attempts: 40,
+      /** Clear space between the disc edge and the road edge (m). */
+      roadClearM: 3,
+      /** Clear space between the disc edge and the river bed edge (m). */
+      riverClearM: 3,
+      /** Two pond centres at least this far apart (m). */
+      spacingM: 9,
+    },
+    /** Marsh: lily pads on a pond (scenarios mission/features/water.ts planMarshes). Only ponds get one. */
+    marsh: {
+      /** Chance that a pond gets a marsh (one roll per pond). Rarer than ponds. */
+      chance: 0.35,
+      /** Pads per marsh [min, max]. A marsh short of the minimum is dropped. */
+      padCount: [4, 10],
+      /** Pad centres lie within this radius of the pond centre (m). Keep it inside the pond disc. */
+      radiusM: 2.4,
+      /** Share of pads that use the large model (0 to 1). */
+      largeChance: 0.4,
+      /** Two pads at least this far apart (m). */
+      spacingM: 0.9,
+      attempts: 60,
+      /** Rendered pad width (m) per model. The kit pads are flat, so they scale by width, not height. */
+      padWidthM: { small: 0.42, large: 0.6 },
+      /** Pad lift above the water surface (m), so it does not z-fight the disc. */
+      liftM: 0.02,
+    },
+    /** Water surface height above the ground at the pond centre (m). */
+    surfaceOffsetM: 0.05,
+  },
   /**
    * Village hire hub (Stage 3 / P4) — irregular khutir facing the well.
    * House centers ≥12 m apart. Path |x| ≲ 3.5 stays open.
    * East crofts dropped: river bank at hub z failed the channel test.
    */
-  /** Sit on a lab chair or stool: hold E beside it. `forwardM` shifts the sitter toward the seat front; `liftM` lifts the mesh above the floor (0: the sit clip carries the hips down). Tune both by eye. */
+  /** Sit on a lab chair or stool: hold E beside it. `forwardM` shifts the sitter toward the seat front; `liftM` lifts the mesh above the floor (0: the sit clip carries the hips down). forwardM ≈ the hips' setback in Sit_Chair_Idle (the hips sit ~0.27 m behind the mesh origin), so the pelvis lands over the seat centre. Tune by eye. */
   seat: {
     holdSec: 0.6,
     reachM: 1.2,
     blendSec: 0.25,
-    chair: { forwardM: 0.05, liftM: 0 },
-    stool: { forwardM: 0, liftM: 0 },
+    chair: { forwardM: 0.315, liftM: 0 },
+    stool: { forwardM: 0.315, liftM: 0 },
   },
   hub: {
     well: { x: 0.6, z: 53.2 },
@@ -2195,6 +2394,99 @@ export const CONFIG = {
     bannerHeight: 3.2,
     rulerPosts: [1, 2],
   },
+  /** Standalone `world.html` page: seeded landscape, far hill ring, fog. Separate from the strip, lab and overworld. */
+  standaloneWorld: {
+    /** Seed used when the URL has no `?seed=`. */
+    defaultSeed: 1337,
+    /** Cap on devicePixelRatio for the canvas. */
+    maxPixelRatio: 2,
+    /** Terrain square side (m). */
+    terrainSizeM: 400,
+    /** Terrain grid cells per side (vertices = (segments+1)^2). */
+    terrainSegments: 96,
+    /** Max terrain height above the base plane (m). */
+    terrainHeightM: 14,
+    /** Value-noise cell size (m); bigger = broader hills. */
+    terrainNoiseCellM: 70,
+    /** Noise octaves summed for the height field. */
+    terrainOctaves: 3,
+    /** Distance from the terrain edge over which height eases to 0 (m). */
+    terrainEdgeFadeM: 60,
+    /** Vertex colour at height 0. */
+    terrainLowColor: 0x4f5b3a,
+    /** Vertex colour at max height. */
+    terrainHighColor: 0x9c8a5a,
+    /** Hill count in the far ring (one InstancedMesh). */
+    farRingCount: 48,
+    /** Upper bound the check script enforces on farRingCount. */
+    farRingBudget: 64,
+    /** Inner radius of the far ring ellipse (m from centre); beyond the terrain corners. */
+    farRingInnerRadiusM: 270,
+    /** Outer radius of the far ring ellipse (m). */
+    farRingOuterRadiusM: 360,
+    /** Z radius as a fraction of X radius (ellipse squash). */
+    farRingAspect: 0.8,
+    /** Hill horizontal radius range (m), random per hill. */
+    farRingMinWidthM: 35,
+    farRingMaxWidthM: 80,
+    /** Hill height range (m), random per hill. */
+    farRingMinHeightM: 12,
+    farRingMaxHeightM: 34,
+    /** Y of the hill bases; slightly under the haze disc so they rise out of it. */
+    farRingBaseY: -1.5,
+    /** Hill base colour before the fog mix. */
+    farRingColor: 0x5f6b5a,
+    /** 0..1 share of fog colour mixed into the hill colour (pre-fog haze). */
+    farRingFogMix: 0.2,
+    /** Hill hemisphere segments around (low-poly silhouette). */
+    farRingWidthSegments: 7,
+    /** Hill hemisphere segments from pole to rim. */
+    farRingHeightSegments: 4,
+    /** Radius of the flat haze disc under the terrain (m); past fogFarM it is pure fog colour. */
+    hazeRadiusM: 480,
+    /** Circle segments of the haze disc. */
+    hazeSegments: 48,
+    /** Haze disc Y; just under the terrain edge (0) so the terrain covers it. */
+    hazeHeightM: -0.05,
+    /** Fog and background colour (sky). */
+    fogColor: 0xb9b29a,
+    /** Linear fog start distance (m). */
+    fogNearM: 160,
+    /** Linear fog end distance (m); far ring fades to fog colour by here. */
+    fogFarM: 700,
+    /** Ambient light intensity. */
+    ambientIntensity: 0.75,
+    /** Sun light colour. */
+    sunColor: 0xffe2b0,
+    /** Sun light intensity. */
+    sunIntensity: 0.9,
+    /** Sun position vector (light points from here toward the origin). */
+    sunDirection: { x: -0.5, y: 0.8, z: -0.35 },
+    /** Camera vertical field of view (deg). */
+    cameraFovDeg: 60,
+    /** Camera near plane (m). */
+    cameraNearM: 0.5,
+    /** Camera far plane (m); must exceed the haze radius. */
+    cameraFarM: 1000,
+    /** Camera eye height above the base plane (m). */
+    cameraHeightM: 6,
+    /** Camera start Z (m); starts looking toward -Z at the centre. */
+    cameraStartZ: 160,
+    /** WASD free-move speed (m/s). */
+    cameraSpeedMps: 14,
+    /** Arrow-key look speed (rad/s). */
+    cameraLookRadPerSec: 1.4,
+    /** Mouse-drag look sensitivity (rad per CSS px). */
+    cameraMouseRadPerPx: 0.0025,
+    /** Max pitch up or down (rad). */
+    cameraPitchLimitRad: 1.2,
+    /** Largest frame step used for movement (s); caps the step after a stall. */
+    maxStepSec: 0.1,
+    /** Max draw calls for terrain + far ring + haze (the check enforces this). */
+    drawCallBudget: 3,
+    /** Max triangles for the whole page scene (the check enforces this). */
+    triangleCap: 30000,
+  },
   devTools: {
     inProduction: true,
   },
@@ -2207,3 +2499,106 @@ export function partyHireableMax(
 ): number {
   return Math.max(0, maxIncludingMainCharacter - 1);
 }
+
+/**
+ * Life between the points of interest on generated maps (scenarios mission/features, apps mission/build/life.ts).
+ * Outside CONFIG: CONFIG is `satisfies GameConfig`, and the GameConfig type lives in types.ts, which this block does not touch.
+ * shortcut: move into CONFIG with a type entry in types.ts, when types.ts is free.
+ */
+export const MISSION_LIFE = {
+  travellers: {
+    /** Groups per kind, drawn then scaled by the kind's region weight. */
+    count: [1, 3],
+    /** Lateral offset beyond the road half width (m): beside the road, never on it. */
+    shoulderM: [0.6, 2.2],
+    /** Along-road gap between members of one group (m). */
+    memberGapM: 2.2,
+    /** Min distance between any two traveller pieces (m). */
+    spacingM: 1.5,
+    /** Fitted model heights (m). */
+    heightsM: { peddler: 1.75, pilgrim: 1.7, refugee: 1.7, peddler_cart: 1.5 },
+    /** Travellers that walk a loop on the road shoulder (build/life.ts). Each is its own draw call per mesh, so keep low. */
+    routedMax: 2,
+    /** Walking speed along the loop (m/s). */
+    routeSpeedMps: 1.2,
+    /** Out-and-back loop length along the shoulder (m). */
+    routeLengthM: [12, 24],
+  },
+  wildlife: {
+    /** Herds per species, drawn then scaled by the species' region weight. */
+    count: [1, 2],
+    /** Herd members (m for the herd spread is groupRadiusM). */
+    groupSize: [1, 3],
+    groupRadiusM: 4,
+    /** Clear of the road corridor beyond its half width (m). */
+    roadClearM: 8,
+  },
+  mist: {
+    /** Multiplier on CONFIG.atmosphere.fogDensity for a region whose mood has mist in hollows. */
+    densityMul: 2,
+  },
+  /** Animated life (build/life.ts): a skinned piece is one draw call per mesh, so only the nearest few play. */
+  anim: {
+    /** Most life pieces animated at once. The rest stay baked poses. */
+    /** Each skinned piece is 4-7 draw calls (one per mesh); the generated budget has ~3 spare, so keep this low. */
+    maxAnimated: 2,
+    /** Only pieces this close to the spawn (m) may animate. */
+    radiusM: 60,
+    /** Largest frame step fed to the mixer (s); a stall does not jump a loop. */
+    maxStepSec: 0.1,
+  },
+  /** Landmarks between the points of interest (scenarios mission/features/landmarks.ts). Static kit pieces. */
+  landmarks: {
+    /** Landmarks per kind, drawn then scaled by the kind's region weight. */
+    count: { burial: [1, 2], ruin: [1, 2], abandoned_camp: [1, 2] },
+    weights: {
+      burial: { steppe: 1, 'forest-steppe': 0.6 },
+      ruin: { steppe: 0.6, 'forest-steppe': 1 },
+      abandoned_camp: { steppe: 0.8, 'forest-steppe': 0.8 },
+    },
+    /** Clear of the road corridor beyond its half width (m). */
+    roadClearM: 5,
+    /** Min distance between pieces of two different landmarks (m). */
+    clearM: 4,
+    /** Anchor draws per landmark before it is skipped. */
+    attempts: 24,
+    /** Burial mound: standing stones on a ring round the mound. */
+    stones: { count: [2, 4], ringM: [4.5, 6.5] },
+    /** Ruin: wall sections on an arc, and loose rubble. */
+    ruin: { walls: [2, 3], arcRadiusM: [3, 4.5], rubble: [1, 2] },
+    /** Fitted model heights (m), by piece key. */
+    heightsM: {
+      mound: 2.2,
+      stone: 2.8,
+      stoneB: 2.4,
+      wall: 2.6,
+      rubble: 0.9,
+      tent: 2.2,
+      barrel: 1,
+      sack: 0.7,
+      wheelbarrow: 0.9,
+      campfire: 0.3,
+    },
+  },
+} as const;
+
+/**
+ * Generated mission gate, outside CONFIG like MISSION_LIFE (CONFIG is `satisfies GameConfig`; types.ts is not touched).
+ * openingM = the lab gate's door cut: 0.32 native x 4.615 (fenceHeight 3.0 / model height 0.65) = 1.48 m.
+ */
+export const MISSION_GATE = {
+  openingM: 1.48,
+  heroMarginM: 0.3,
+} as const;
+
+/**
+ * Mission crops (apps/game/src/world/cropField.ts): wind sway in the vertex shader, and the melee fall.
+ * Sway is metres at the top of a stalk; the wave is the length of one ripple across the field.
+ */
+export const CROP_FX = {
+  swayAmpM: 0.08,
+  swayHz: 0.6,
+  swayWaveM: 7,
+  fallSec: 0.4,
+  fallRad: Math.PI / 2,
+} as const;

@@ -1,0 +1,63 @@
+{
+  "id": "resource_lumber",
+  "intactAsset": "/models/props/resource_lumber.gltf",
+  "chunksAsset": "/models/destruction/props/resource_lumber_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.16799,
+        0.0525,
+        0.16487
+      ],
+      "localPosition": [
+        -0.16955,
+        0.0525,
+        0.00199
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.16994,
+        0.0525,
+        0.16487
+      ],
+      "localPosition": [
+        0.16838,
+        0.0525,
+        0.00124
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.17149,
+        0.0525,
+        0.15787
+      ],
+      "localPosition": [
+        -0.17305,
+        0.1575,
+        0.00199
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.17149,
+        0.0525,
+        0.15787
+      ],
+      "localPosition": [
+        0.16993,
+        0.1575,
+        0.00124
+      ]
+    }
+  ]
+}

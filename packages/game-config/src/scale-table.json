@@ -420,6 +420,13 @@
       "runtimeScale": 11.5328,
       "notes": "native Y=0.2775m \u2192 bannerHeight=3.2m (scale 11.5328)"
     },
+    "shipped-archery-target": {
+      "path": "apps/game/public/models/props/target.gltf",
+      "nativeHeight": 0.302,
+      "targetKey": "allyHeight",
+      "runtimeScale": 4.6358,
+      "notes": "Hexagon pack target (KayKit, CC0). native Y=0.302m \u2192 allyHeight=1.4m (scale 4.6358); a stand-height target, reuses the ally key until a targetHeight key exists"
+    },
     "shipped-crops-wheat-a": {
       "path": "apps/game/public/models/nature/crops_wheatStageA.glb",
       "nativeHeight": 0.3349,
@@ -808,6 +815,24 @@
       "breakProfile": "wood",
       "notes": "local crate @ propHeight scale 1.0742; ~4 MainCharacter sabers @ 28 dmg"
     },
+    "prop-stone": {
+      "shape": "box",
+      "halfExtents": [
+        0.16,
+        0.25,
+        0.16
+      ],
+      "position": [
+        0,
+        0.25,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Mission landmark standing stone (rock_tallA/C). Box is canonical 1 m (propHeight); callers pass scale = stone height (~2.8 m). HP ~5 sabers @ 28 dmg"
+    },
     "prop-loot-chest-iron": {
       "shape": "box",
       "halfExtents": [
@@ -1004,6 +1029,24 @@
       "breakProfile": "wood",
       "notes": "Destruction pilot crate (intact+chunks); scale via shipped-crate-wooden"
     },
+    "prop-destruction-farm-crate-apple": {
+      "shape": "box",
+      "halfExtents": [
+        0.80,
+        0.27,
+        0.47
+      ],
+      "position": [
+        0.000,
+        0.24,
+        0.000
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Lab apple crate (farm_crate_apple.chunks.json) at 0.55 m, the hub height. Box is the chunk union scaled from the native 0.244 m to 0.55 m; not measured, tune after the host playtest"
+    },
     "prop-destruction-barrel-apples": {
       "shape": "box",
       "halfExtents": [
@@ -1039,6 +1082,26 @@
       "hp": 28,
       "breakProfile": "wood",
       "notes": "Destruction pilot stool (intact+chunks); scale via shipped-stool (targetKey stoolHeight)"
+    },
+    "prop-destruction-bench": {
+      "shape": "box",
+      "halfExtents": [0.7, 0.28, 0.25],
+      "position": [0, 0.28, 0],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Lab town bench (intact+chunks), same model and box as prop-hub-bench; hp 56: mid light wood"
+    },
+    "prop-destruction-bucket": {
+      "shape": "box",
+      "halfExtents": [0.2, 0.225, 0.2],
+      "position": [0, 0.225, 0],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
+      "breakProfile": "wood",
+      "notes": "Lab wooden bucket (intact+chunks), box estimated from the 0.45 m height; tune after playtest; hp 28: light wood, stool class"
     },
     "prop-destruction-chair": {
       "shape": "box",
@@ -1373,6 +1436,496 @@
       "hp": 168,
       "breakProfile": "wood",
       "notes": "Lab lumbermill section (Lumbermill_Sections, blender-peak-chunk-lumbermill.py) at 5.5 m. Box is an approximate largest-piece estimate, not measured; tune after the host playtest"
+    },
+    "prop-destruction-well-section": {
+      "shape": "box",
+      "halfExtents": [
+        0.85,
+        1.0,
+        0.85
+      ],
+      "position": [
+        0.000,
+        1.0,
+        0.000
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Lab well sections (Well_Sections, blender-peak-chunk-well.py) at 2 m. Box is an approximate whole-well estimate from the native bounds, not measured; tune after the host playtest"
+    },
+    "prop-destruction-home-a-section": {
+      "shape": "box",
+      "halfExtents": [
+        1.92,
+        2.25,
+        2.07
+      ],
+      "position": [
+        0.0,
+        2.25,
+        0.0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 140,
+      "breakProfile": "wood",
+      "notes": "Lab home_A sections (Home_A_Sections, blender-peak-chunk-home-a.py) at 4.5 m. Box is the whole-house bounds from the cut, not measured; tune after the host playtest"
+    },
+    "prop-destruction-market-section": {
+      "shape": "box",
+      "halfExtents": [
+        1.5,
+        1.0,
+        1.5
+      ],
+      "position": [
+        0.000,
+        1.0,
+        0.000
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Lab market sections (Market_Sections, blender-peak-chunk-market.py) at 3.6 m. Box is an approximate largest-piece estimate, not measured; tune after the host playtest"
+    },
+    "prop-destruction-castle-section": {
+      "shape": "box",
+      "halfExtents": [
+        1.738,
+        1.756,
+        1.738
+      ],
+      "position": [
+        0.0,
+        1.756,
+        0.0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Lab castle tower sections (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py) at 10.5 m, the lab tower height. Box is the largest section (base or roof) measured at that scale; live collider is the measured mesh"
+    },
+    "prop-destruction-crate-a-big": {
+      "shape": "box",
+      "halfExtents": [
+        0.105,
+        0.105,
+        0.105
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.105
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_A_big native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 84: crate class (prop-destruction-crate; bucket precedent prop-hub-crate)"
+    },
+    "prop-destruction-crate-a-small": {
+      "shape": "box",
+      "halfExtents": [
+        0.07,
+        0.07,
+        0.07
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.07
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_A_small native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 28: light wood, stool class (prop-destruction-stool)"
+    },
+    "prop-destruction-crate-b-big": {
+      "shape": "box",
+      "halfExtents": [
+        0.105,
+        0.105,
+        0.105
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.105
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_B_big native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 84: crate class (prop-destruction-crate; bucket precedent prop-hub-crate)"
+    },
+    "prop-destruction-crate-b-small": {
+      "shape": "box",
+      "halfExtents": [
+        0.07,
+        0.07,
+        0.07
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.07
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_B_small native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 28: light wood, stool class (prop-destruction-stool)"
+    },
+    "prop-destruction-crate-long-a": {
+      "shape": "box",
+      "halfExtents": [
+        0.2,
+        0.1,
+        0.075
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.075
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_long_A native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 84: crate class (prop-destruction-crate; bucket precedent prop-hub-crate)"
+    },
+    "prop-destruction-crate-open": {
+      "shape": "box",
+      "halfExtents": [
+        0.166,
+        0.1,
+        0.103
+      ],
+      "position": [
+        0.066,
+        0.0,
+        0.097
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_open native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 84: crate class (prop-destruction-crate; bucket precedent prop-hub-crate)"
+    },
+    "prop-destruction-sack": {
+      "shape": "box",
+      "halfExtents": [
+        0.053,
+        0.08,
+        0.032
+      ],
+      "position": [
+        0.0,
+        0.006,
+        0.03
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack sack native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 28: light wood, stool class (prop-destruction-stool)"
+    },
+    "prop-destruction-pallet": {
+      "shape": "box",
+      "halfExtents": [
+        0.15,
+        0.15,
+        0.04
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.04
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack pallet native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 56: mid light wood, between stool and crate"
+    },
+    "prop-destruction-wheelbarrow": {
+      "shape": "box",
+      "halfExtents": [
+        0.119,
+        0.253,
+        0.094
+      ],
+      "position": [
+        0.0,
+        -0.04,
+        0.094
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 112,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack wheelbarrow native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 112: stall/cart class (prop-destruction-stall-cart, wagon)"
+    },
+    "prop-destruction-weaponrack": {
+      "shape": "box",
+      "halfExtents": [
+        0.1,
+        0.065,
+        0.12
+      ],
+      "position": [
+        0.0,
+        0.005,
+        0.12
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack weaponrack native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 84: crate class (prop-destruction-crate; bucket precedent prop-hub-crate)"
+    },
+    "prop-destruction-ladder": {
+      "shape": "box",
+      "halfExtents": [
+        0.127,
+        0.025,
+        0.385
+      ],
+      "position": [
+        0.0,
+        -0.008,
+        0.385
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack ladder native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 56: mid light wood, between stool and crate"
+    },
+    "prop-destruction-bucket-empty": {
+      "shape": "box",
+      "halfExtents": [
+        0.07,
+        0.07,
+        0.063
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.063
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack bucket_empty native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 84: crate class (prop-destruction-crate; bucket precedent prop-hub-crate)"
+    },
+    "prop-destruction-bucket-water": {
+      "shape": "box",
+      "halfExtents": [
+        0.07,
+        0.07,
+        0.053
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.053
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack bucket_water native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 84: crate class (prop-destruction-crate; bucket precedent prop-hub-crate)"
+    },
+    "prop-destruction-bucket-arrows": {
+      "shape": "box",
+      "halfExtents": [
+        0.07,
+        0.071,
+        0.116
+      ],
+      "position": [
+        0.0,
+        -0.001,
+        0.116
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack bucket_arrows native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 84: crate class (prop-destruction-crate; bucket precedent prop-hub-crate)"
+    },
+    "prop-destruction-tent": {
+      "shape": "box",
+      "halfExtents": [
+        0.258,
+        0.258,
+        0.258
+      ],
+      "position": [
+        0.0,
+        0.0,
+        0.258
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 112,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack tent native box (blender-peak-chunk-box.py, intact+chunks). Native meters; the lab shatter scales it to propHeight at runtime (placeProp), so no assets row. hp 112: stall/cart class (prop-destruction-stall-cart, wagon)"
+    },
+    "prop-destruction-palisade-gate": {
+      "shape": "box",
+      "halfExtents": [2.61, 1.5, 2.66],
+      "position": [0.0, 1.5, 0.0],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Wood gate (fence_wood_straight_gate, shipped-fence-wood-straight-gate) at fenceHeight 3 m; box scaled from the native bounds. hp 84: crate class (prop-destruction-crate), a gate is heavier than a stool but lighter than a wall"
+    },
+    "prop-destruction-archery-target": {
+      "shape": "box",
+      "halfExtents": [0.56, 0.7, 0.33],
+      "position": [0.0, 0.7, 0.0],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack target (shipped-archery-target) at allyHeight 1.4 m; box scaled from the native bounds. hp 56: mid light wood, bench and hub-fence class (prop-destruction-bench)"
+    },
+    "prop-destruction-flag": {
+      "shape": "box",
+      "halfExtents": [0.32, 1.6, 1.52],
+      "position": [0.0, 1.6, 0.0],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
+      "breakProfile": "wood",
+      "notes": "Hexagon/environment flag (shipped-flag-blue, shipped-flag-red) at bannerHeight 3.2 m; box scaled from the native bounds. hp 28: a cloth pole is light, stool class (prop-destruction-stool)"
+    },
+    "prop-destruction-fence-section": {
+      "shape": "box",
+      "halfExtents": [0.27, 1.5, 2.73],
+      "position": [0.0, 1.5, 0.0],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 56,
+      "breakProfile": "wood",
+      "notes": "Palisade piece (Fence_Sections: fence_panel and fence_post, fence.support.json) at the fence_wood_straight scale (shipped-fence-wood-straight, 5.4544). Box is the panel; posts are thinner. hp 56: fence class (prop-fence-post, prop-hub-fence)"
+    },
+    "prop-destruction-crate-long-b": {
+      "shape": "box",
+      "halfExtents": [
+        1.333,
+        0.5,
+        0.667
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_long_B native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to propHeight 1 m (scale 6.67 on native Y 0.15) (lab shatter placeProp), so the server nav box matches the placed prop. hp 84: crate class (prop-destruction-crate-long-a)"
+    },
+    "prop-destruction-crate-long-c": {
+      "shape": "box",
+      "halfExtents": [
+        1.007,
+        0.5,
+        0.504
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_long_C native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to propHeight 1 m (scale 5.04 on native Y 0.1985) (lab shatter placeProp), so the server nav box matches the placed prop. hp 84: crate class (prop-destruction-crate-long-a)"
+    },
+    "prop-destruction-crate-long-empty": {
+      "shape": "box",
+      "halfExtents": [
+        1.333,
+        0.5,
+        0.667
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_long_empty native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to propHeight 1 m (scale 6.67 on native Y 0.15) (lab shatter placeProp), so the server nav box matches the placed prop. hp 28: light wood, empty crate (stool class)"
+    },
+    "prop-destruction-resource-lumber": {
+      "shape": "box",
+      "halfExtents": [
+        0.817,
+        0.25,
+        0.393
+      ],
+      "position": [
+        0,
+        0.25,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack resource_lumber native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to 0.5 m tall (scale 2.38 on native Y 0.21) (lab shatter placeProp), so the server nav box matches the placed prop. hp 84: wood class (prop-destruction-crate-long-a)"
+    },
+    "prop-destruction-resource-stone": {
+      "shape": "box",
+      "halfExtents": [
+        0.451,
+        0.3,
+        0.381
+      ],
+      "position": [
+        0,
+        0.3,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack resource_stone native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to 0.6 m tall (scale 2.14 on native Y 0.28) (lab shatter placeProp), so the server nav box matches the placed prop. hp 168: stone class (prop-destruction-well-section); breakProfile wood, the only other profile is soft"
+    },
+    "prop-destruction-campfire-logs": {
+      "shape": "box",
+      "halfExtents": [
+        1.033,
+        0.2215,
+        1.033
+      ],
+      "position": [
+        0,
+        0.2215,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Kenney Nature Kit campfire_logs (blender-peak-chunk-box.py, default up axis: the logs lie flat, so the cuts are four vertical quarters; budget 3.0). Row in runtime metres: native Y 0.0626 m scaled to 0.443 m (campfire log scale 7.08, shipped-campfire-logs). hp 84: wood class (prop-destruction-crate-long-a)"
     }
   }
 }

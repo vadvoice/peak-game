@@ -35,6 +35,7 @@ Do not use `house.glb` for C. It is one merged mesh, so it has no pieces to put 
 13. **Cannon gun post placement.** The gun post is built at the cannon's rest yaw (`cannons[].yaw` in `apps/game/src/lab/config.ts`) and stays fixed while the barrel traverses. The flanks frame the muzzle lane, so the barrel's rest direction runs between them. Flank and lane offsets live in `apps/game/src/lab/destruction/gunPost.ts` (`buildGunPost`), not in `CONFIG`.
 14. **Modelled cannon (lab).** The cannon is `public/models/destruction/cannon/cannon.gltf`, built by `scripts/blender-peak-cannon.py` (iron and bronze roughness 0.55, metal 0: a deliberate deviation from the art brief's 0.7 rule). `cannonModel.ts` loads it; `cannon.ts` aims and fires from the `cannon_barrel` node (origin at the trunnion) and the `cannon_muzzle` node. Solid boxes per part (carriage, barrel, cheeks, wheels) sit on the cannon's fixed body; the trail is left open so the hero can stand at the rear point. Wreck rule: the cannon is a combat target with `CONFIG.destructionPilot.cannonHp`; its lethal hit spawns the `cannon.chunks.json` set through the shatter path, and a wrecked cannon takes no aim, load or shot (a lit fuse is cancelled). Its gun post and ball pile stay as they were. Reset restores the body, colliders and firing. Shortcut: the barrel's collider stays level at the default elevation while the barrel elevates. Not verified in game. Host playtest pending.
 15. **Gun post (lab): stones and walls only.** The post is six breakable pieces: four wall pieces (flanks, `post/wall-narrow.glb`) and two corner stones (`post/rocks-large.glb`). The keg, bucket, rammer and ball stack are gone. Each piece is a breakable part through the same `breakablePart` as the cannon body: a hit below its HP wobbles it (`PropRock` on its base-centre pivot, `CONFIG.destructionPilot.rock.wall`), a lethal hit spawns its own chunk set (`post/wall_chunks.glb` for walls, `post/rock_chunks.glb` for stones) and disables its colliders. Placement: two flank walls per side of the carriage, the front pair beside the muzzle lane (open), the rear pair beside the carriage and clear of the cannonball pile, and the two stones behind at the rear, clear of the rear stand point (positions in `gunPost.ts`). Each piece's Damageable carries its own mesh materials as `flashMaterials` (collected like the house walls), so a hit blinks that piece; the cannon body flashes its own glTF materials the same way. Reset restores every piece and settles its wobble. HP: `CONFIG.cannon.postWallHp` for every piece. Not verified in game. Host playtest pending.
+16. **Ground layer stays; the rest splits.** If a model has a ground layer (sand disc, stone plinth, flat stones), that layer is one static node in the cut: it never breaks, is not in the support graph, and is drawn by the placement code, because the collapse code draws only graph pieces. Everything above the ground is split into breakable pieces wherever the model's islands allow it. Where it does not (a single closed mesh with no islands to split), say so in the model's section and leave it unbroken.
 
 ### Known traps in the current code
 
@@ -192,11 +193,55 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 - Each set is one intact glTF, one chunk JSON and one chunk GLB, cut offline by `apps/game/scripts/blender-peak-chunk-prop.py`. The stool, chair and table cut forces the Z up axis (`PEAK_CHUNK_UP_AXIS=z`); the script header lists the exact env for each set.
 - Collider and break HP rows: `prop-destruction-crate`, `-barrel-apples`, `-stool`, `-chair`, `-table`, `-stall`, `-stall-cart`, `-wagon` in `scale-table.json`. Height targets are the `CONFIG.world` keys named there.
 - Town stall, stall cart and wagon take explicit heights (2.4, 1.5, 1.5 m) in `SHATTER_PROP_SPECS` (`height`), not `propHeight`, so they match their decor heights; their collider rows are sized to match. Other shatter props use the `CONFIG.world` key.
-- Held, not wired: bench, farm crate and bucket. Their native shortest axis is the up axis, so the lab scale would make them far too big. Their chunk sets exist under `public/data/destruction/` but no layout uses them.
+- Town bench and wooden bucket are breakable shatter props now (moved out of the static town cover and decor). Their rows are `prop-destruction-bench` and `-bucket`; their shatter ids come after the original set, so existing ids stay put.
+- Hexagon pack pieces (crate A/B big and small, long crate, open crate, sack, pallet, wheelbarrow, weapon rack, ladder, three buckets, tent) are shatter kinds with their own intact, chunk JSON and chunk GLB, and collider rows named `prop-destruction-<id>`. They scale to `propHeight` at runtime through `placeProp`, so their native sizes need no assets row; the native box halfExtents in their rows are not used by the lab shatter path. They are placed in a grid south of the town, appended to `shatterProps`. Check: `apps/game/scripts/check-hex-shatter.mjs`.
+
+- Batch A and B shatter kinds (appended after the Hexagon block): `barrel` (existing Barrel set), `crateLongB`, `crateLongC`, `crateLongEmpty`, `campfireLogs`, `resourceLumber`, `resourceStone`. Cut by `blender-peak-chunk-box.py` (`PEAK_CHUNK_UP_AXIS=z`, budget 3.0 for these low-poly pieces; campfire logs keep the default up axis since the ring lies flat). Piles and logs take explicit heights; collider rows are in runtime metres. Check: `apps/game/scripts/check-batch-ab.mjs` (static, then headless break and reset). `check-hex-shatter.mjs` now finds its block by position, not as the tail of the list.
+- Trees (`tree_single_A/B`, `trees_A/B`) are not breakable yet: the Hexagon trees are open card meshes with one atlas material (80 to 85 percent of edges non-manifold, 18 to 180 loose islands), so the Fell cut is not clean. `fellTree.ts` also hard-wires the oak assets and HP row.
 
 ## Lumbermill (lab)
 
 - Lab-town lumbermill is a 13-piece collapse structure: four generated hollow walls, two lean-to posts, a split roof (cabin half, shed half), a tower with its cap, and loose logs, saw and bench. Load rules are in `lumbermill.support.json` and checked by `check-support-graph`.
 - Stone base is a static visual, not in the graph, and never breaks. Placement is in the lab config (`mills`); the town no longer lists the lumbermill as a static building.
 - Generator: `apps/game/scripts/blender-peak-chunk-lumbermill.py`. Height and yaw are baked into the export, not set at runtime.
+- Host playtest pending.
+
+## Well (lab)
+
+- Lab well is a 3-piece collapse structure: a stone ring and a frame (grounded), and a roof that rests on the frame's uprights. Load rules are in `well.support.json` and checked by `check-support-graph`.
+- Ground layer (sand disc, stone plinth, flat stones) is the static `well_base` node: never breaks, not in the graph. It is drawn by `placePilotProps.ts`, since the collapse code draws only graph pieces.
+- Placement is in the scenario (`wells`); the town no longer lists the well as a static building. Collider row `prop-destruction-well-section`.
+- Generator: `apps/game/scripts/blender-peak-chunk-well.py`. Height is baked into the export (2 m), not set at runtime.
+- Host playtest pending.
+
+## Market (lab)
+
+- Lab market is an 8-piece collapse structure: back posts, back wall, front posts, a roof, front stand, front crates, a handcart and a canopy beam. The roof rests on any two of its three supports (back posts, back wall, front posts). The canopy rests on the stand and crates. Load rules are in `market.support.json` and checked by `check-support-graph`.
+- Ground layer (sand disc, stone plinth, flat stones) is the static `market_base` node, per locked decision 16. It is drawn by `placePilotProps.ts` and never breaks.
+- Placement is in the scenario (`markets`); the town no longer lists the market as a static building. Collider row `prop-destruction-market-section`.
+- Generator: `apps/game/scripts/blender-peak-chunk-market.py`. Height is baked into the export (3.6 m), not set at runtime.
+- Host playtest pending.
+
+## Topples and palisade (lab)
+
+- Layout keys `topples` (gate, archery target, two flags) and `fences` (one palisade run). Toppling props are placed by `placeTopple` with `createToppleProp`: a struck prop loses its HP, then swings about its base hinge and lies down. Its standing collider leaves on the fall and returns on reset. The palisade is a `fence.support.json` collapse run, built at native size and scaled as a group to the fence height, so its pieces fall by support like the wall. Ids are `topple:N` and `fence:N/<piece>`, registered in the breakable catalog; reset runs in the solo `all` scope. Collider rows are `prop-destruction-palisade-gate`, `prop-destruction-archery-target`, `prop-destruction-flag` and `prop-destruction-fence-section`.
+- Co-op: the server range check uses each palisade run's centre with the piece radius, so the far pieces of a long run are out of reach for a hero standing at the other end. Shortcut, to upgrade when runs get per-piece positions.
+- Check: `apps/game/scripts/check-topples-lab.mjs` (static placement and clearance, then a headless topple and two-piece break with reset).
+- Host playtest pending.
+
+## Batch C: small buildings (not shipped)
+
+- Result: none of the four Hexagon blue buildings (`blacksmith`, `tavern`, `home_A`, `home_B`) is shipped. Skipped, not broken.
+- Cap tool: `apps/game/scripts/blender-peak-building-cap.py` (run on a `/tmp` copy). It welds coincident verts, reports boundary edges, non-manifold edges and open islands, fills loops with `bmesh.ops.holes_fill` (repeated passes), reports again, and exports a GLB only when the result has zero boundary and zero non-manifold edges.
+- Measured boundary edges and open islands before and after the cap: dated in `docs/log/phase-log.md`.
+- Why skipped: the remaining loops are authored openings, the doors that run to the floor, the window and shutter cut-outs, and the gable slivers. Closing them would turn doors and windows into flat wall and change the look. `holes_fill` also stalls on those loops, so no building reaches zero open boundaries even if the look is ignored.
+- Nothing shipped, so there is no batch C support graph, chunk set, lab layout key, scale-table row, catalog row, manifest row or check script. `check-batch-c.mjs` was not written because there is nothing to break. `check-support-graph` still passes on the existing seven graphs.
+- Revisit only with a hand-modelled wall (or a Blender pass that cuts the door and window holes as deliberate sub-panels with their own material), not with a blanket fill.
+
+## Batch D: castle tower landmark (lab)
+
+- Lab landmark: a 3-section collapse structure from the Kenney Castle Kit square tower (base, mid, top-roof), stacked to the lab tower height (`LAB_TOWER_HEIGHT_M`, the same as the lab watchtower). The base is grounded, the mid rests on the base and the roof rests on the mid (`castle.support.json`, `minSupports` 1). Base down takes the whole tower; mid down takes the roof; roof down takes nothing. Checked by `check-batch-d.mjs`.
+- No ground layer and no chunk set: the pieces fall whole, as the well and market do. The kit's modules are each one closed island, so none is cut.
+- Placement is in the lab scene (`castleTowers`), a new key so `towers` (the sectioned watchtower) is unchanged. Collider row `prop-destruction-castle-section`; its box is the largest section, and the live collider is the measured mesh.
+- Generator: `apps/game/scripts/blender-peak-chunk-castle-tower.py`. Height is baked into the export, not set at runtime. The intact stack is written beside the source modules as `castle_tower_stack.glb`.
 - Host playtest pending.

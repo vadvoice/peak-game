@@ -1,0 +1,63 @@
+{
+  "id": "weaponrack",
+  "intactAsset": "/models/props/weaponrack.gltf",
+  "chunksAsset": "/models/destruction/props/weaponrack_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.05,
+        0.06,
+        0.065
+      ],
+      "localPosition": [
+        -0.05,
+        0.06,
+        -0.005
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.05,
+        0.06,
+        0.065
+      ],
+      "localPosition": [
+        0.05,
+        0.06,
+        -0.005
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.05,
+        0.06,
+        0.035
+      ],
+      "localPosition": [
+        -0.05,
+        0.18,
+        -0.035
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.05,
+        0.06,
+        0.035
+      ],
+      "localPosition": [
+        0.05,
+        0.18,
+        -0.035
+      ]
+    }
+  ]
+}

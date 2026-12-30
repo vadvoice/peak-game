@@ -1,0 +1,63 @@
+{
+  "id": "ladder",
+  "intactAsset": "/models/props/ladder.gltf",
+  "chunksAsset": "/models/destruction/props/ladder_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.0633,
+        0.1925,
+        0.02537
+      ],
+      "localPosition": [
+        -0.06331,
+        0.1925,
+        0.00787
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.0633,
+        0.1925,
+        0.02537
+      ],
+      "localPosition": [
+        0.0633,
+        0.1925,
+        0.00787
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.0633,
+        0.1925,
+        0.02537
+      ],
+      "localPosition": [
+        -0.06331,
+        0.5775,
+        0.00787
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.06317,
+        0.1925,
+        0.02537
+      ],
+      "localPosition": [
+        0.06317,
+        0.5775,
+        0.00787
+      ]
+    }
+  ]
+}

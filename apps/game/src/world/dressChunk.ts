@@ -15,6 +15,7 @@ import type {
 import { FORT_SMOKE_SOURCES } from '../villages/fortYard';
 import { addRiverWater } from './riverWater';
 import { createNightLanterns, type LanternSpot, type NightLanterns } from '../rendering/nightLanterns';
+import { stripCoverageMap, type CoverageMap } from './coverageMap';
 import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
@@ -27,6 +28,8 @@ export type DressChunkArgs = {
   softFoliage?: SoftFoliageSystem;
   /** Skip nature kit + edge cliffs (loaded after Play). */
   criticalOnly?: boolean;
+  /** Coverage map; default is the strip. */
+  map?: CoverageMap;
 };
 
 export type DressChunkResult = {
@@ -52,8 +55,9 @@ export async function dressChunk(
     softFoliage,
     criticalOnly,
   } = args;
+  const map = args.map ?? stripCoverageMap();
 
-  addRiverWater(scene, sampler);
+  addRiverWater(scene, sampler, map);
 
   const destructibles = await buildStripChunk(
     physics,
@@ -61,7 +65,7 @@ export async function dressChunk(
     debris,
     breakBudget,
     sampler,
-    { softFoliage, criticalOnly },
+    { softFoliage, criticalOnly, map },
   );
 
   const smokeSources = [

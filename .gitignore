@@ -59,6 +59,7 @@ pnpm-debug.log*
 # --- Build outputs ---
 dist/
 build/
+!apps/game/src/mission/build/
 out/
 *.local
 

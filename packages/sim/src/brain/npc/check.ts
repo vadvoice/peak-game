@@ -6,7 +6,8 @@ import { createBrain, stepBrain, type Brain } from '../machine';
 import { createSeatBook } from './seats';
 import { createCycleState, VILLAGER_BRAIN, type VillagerCtx } from './villager';
 import { MILITIA_BRAIN, type MilitiaCtx } from './militia';
-import type { MilitiaTuning, NpcPoi, VillagerTuning } from './types';
+import type { MilitiaTuning, NpcPoi, VillagerTuning, WanderTuning } from './types';
+import { createWanderCtx, WANDER_BRAIN, type WanderCtx } from './wander';
 
 
 /** One step with the app's integration: the body moves by its own intent velocity. */
@@ -153,5 +154,85 @@ function villager(owner: number, seats = createSeatBook()): { b: Brain<VillagerC
   assert(c.hp === c.maxHp && b.state === 'return', `militia revives at full hp and heads back (hp ${c.hp}, ${b.state})`);
 }
 
+// Wander: deterministic LCG for the injected rand.
+function lcg(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const WT: WanderTuning = {
+  walkSpeed: 1,
+  idleSec: [2, 4],
+  leashM: 6,
+  fleeRadiusM: 4,
+  fleeSpeed: 2,
+  fleeMarginM: 2,
+  arriveR: 0.3,
+};
+
+function wanderAt(x: number, z: number, rand = lcg(7)): { b: Brain<WanderCtx>; c: WanderCtx } {
+  const c = createWanderCtx(WT, rand, x, z);
+  return { b: createBrain(WANDER_BRAIN, c), c };
+}
+
+// Idle with injected rand: the first idle lasts within idleSec and then walks.
+{
+  const { b, c } = wanderAt(0, 0, () => 0);
+  assert(b.state === 'idle' && Math.abs(c.idleLeft - WT.idleSec[0]) < 1e-9, `idle lasts idleSec[0] at rand 0 (got ${c.idleLeft})`);
+  for (let i = 0; i < 25 && b.state === 'idle'; i++) move(b, c, 0.1);
+  assert(b.state === 'walk', `idle ends in walk (got ${b.state})`);
+}
+
+// Walk moves toward the goal at walkSpeed and returns to idle on arrival.
+{
+  const { b, c } = wanderAt(0, 0, lcg(3));
+  for (let i = 0; i < 200 && b.state !== 'walk'; i++) move(b, c, 0.1);
+  const gx = c.goalX;
+  const gz = c.goalZ;
+  const d0 = Math.hypot(gx - c.x, gz - c.z);
+  stepBrain(b, c, 0.1);
+  const along = ((c.vx * (gx - c.x)) + (c.vz * (gz - c.z))) / Math.max(1e-9, Math.hypot(c.vx, c.vz) * d0);
+  assert(Math.abs(Math.hypot(c.vx, c.vz) - WT.walkSpeed) < 1e-6, `walk at walkSpeed (got ${Math.hypot(c.vx, c.vz)})`);
+  assert(along > 0.99, `walk heads at the goal (cos ${along})`);
+  for (let i = 0; i < 400 && b.state === 'walk'; i++) move(b, c, 0.1);
+  assert(b.state === 'idle', `walk ends in idle on arrival (got ${b.state})`);
+  assert(Math.hypot(c.goalX - c.x, c.goalZ - c.z) <= WT.arriveR + WT.walkSpeed * 0.1 + 1e-9, 'arrival within arriveR');
+}
+
+// Leash: over a long run the body never leaves the disc around home.
+{
+  const { b, c } = wanderAt(3, -2, lcg(11));
+  let far = 0;
+  for (let i = 0; i < 6000; i++) {
+    move(b, c, 0.1);
+    far = Math.max(far, Math.hypot(c.x - 3, c.z + 2));
+  }
+  assert(far <= WT.leashM + 1e-6, `stays inside the leash (max ${far.toFixed(3)} m, leash ${WT.leashM})`);
+  assert(far > WT.leashM * 0.5, `actually wanders (max ${far.toFixed(3)} m)`);
+}
+
+// Flee: a hero inside fleeRadius sends it straight away; it resumes (idle, then walk) once clear.
+{
+  const { b, c } = wanderAt(0, 0, lcg(5));
+  c.heroX = 2;
+  c.heroZ = 0;
+  stepBrain(b, c, 0.1);
+  assert(b.state === 'flee', `flees a hero inside fleeRadius (got ${b.state})`);
+  assert(c.vx < 0 && Math.abs(c.vz) < 1e-9, `flee runs away from the hero (vx ${c.vx})`);
+  assert(Math.abs(Math.hypot(c.vx, c.vz) - WT.fleeSpeed) < 1e-9, 'flee at fleeSpeed');
+  for (let i = 0; i < 100 && b.state === 'flee'; i++) move(b, c, 0.1);
+  assert(b.state === 'idle', `resumes to idle once clear (got ${b.state})`);
+  assert(Math.hypot(c.heroX - c.x, c.heroZ - c.z) >= WT.fleeRadiusM + WT.fleeMarginM, 'resumes only outside radius plus margin');
+  let walked = false;
+  for (let i = 0; i < 200 && !walked; i++) {
+    move(b, c, 0.1);
+    walked = b.state === 'walk';
+  }
+  assert(walked, 'walks again after the flee idle');
+}
+
 declare const console: { log: (m: string) => void };
-console.log('check-brain-npc: ok (villager flee, cower, cycle resume, seat release; militia alarm, strike, leash return, down)');
+console.log('check-brain-npc: ok (villager flee, cower, cycle resume, seat release; militia alarm, strike, leash return, down; wander idle, walk, leash, flee and resume)');

@@ -1,0 +1,36 @@
+{
+  "bones": {
+    "body": "Body",
+    "wingL": "WingL",
+    "wingR": "WingR"
+  },
+  "tailBone": "Tail",
+  "flapAxis": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "flapSign": {
+    "wingL": -1,
+    "wingR": 1
+  },
+  "foldAxis": [
+    -0.0214,
+    0.9981,
+    -0.0576
+  ],
+  "foldSign": {
+    "wingL": 1,
+    "wingR": -1
+  },
+  "foldAxis2": [
+    -0.0284,
+    -0.2684,
+    -0.9629
+  ],
+  "foldSign2": {
+    "wingL": 1,
+    "wingR": -1
+  },
+  "foldRad2": 1.2
+}

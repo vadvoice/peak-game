@@ -1,0 +1,33 @@
+{
+  "heightfieldRapier": {
+    "nrows": 96,
+    "ncols": 48,
+    "sha256": "047961a76510474f7a8af03c40f6b484d75a6140db1330b404cdda6dc2585a01"
+  },
+  "heightSamples": {
+    "count": 106281,
+    "sha256": "09bbb109c853773c178cae49ed7ca5dec469363b7c35376923db231e122f00a1"
+  },
+  "riverCentreline": {
+    "count": 881,
+    "sha256": "b02e6f6819eab0be0f5b87b3891be3cc3ef6ba001ae9858f214fd9a60279c474"
+  },
+  "paintColours": {
+    "count": 14259,
+    "sha256": "d2cb10339b87a516e745c570597d8028659447fc1a41d625d3fe5a58fb7307bc"
+  },
+  "nearCoverDensity": {
+    "count": 106281,
+    "sha256": "2d28fe72ba3e66b1870bd57398c0c01f3e8c9c89de54d54605b2fea70304485a"
+  },
+  "grassClumps": {
+    "families": 5,
+    "instances": 634,
+    "matricesSha256": "626708793b4a590acb0e61c7796ac5ee9f0e5567348d43fe84878992dd31e25b",
+    "coloursSha256": "f8feca86488990b61aff5d726b442eca720a094b806a929c82d8c633307c3a1d"
+  },
+  "natureKit": {
+    "objects": 284,
+    "sha256": "730ac798a1e2ad96fcf7f261a2818bbdfc539265e0421f6983e9c41791c44fb9"
+  }
+}
