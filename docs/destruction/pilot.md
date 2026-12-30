@@ -196,6 +196,9 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 - Town bench and wooden bucket are breakable shatter props now (moved out of the static town cover and decor). Their rows are `prop-destruction-bench` and `-bucket`; their shatter ids come after the original set, so existing ids stay put.
 - Hexagon pack pieces (crate A/B big and small, long crate, open crate, sack, pallet, wheelbarrow, weapon rack, ladder, three buckets, tent) are shatter kinds with their own intact, chunk JSON and chunk GLB, and collider rows named `prop-destruction-<id>`. They scale to `propHeight` at runtime through `placeProp`, so their native sizes need no assets row; the native box halfExtents in their rows are not used by the lab shatter path. They are placed in a grid south of the town, appended to `shatterProps`. Check: `apps/game/scripts/check-hex-shatter.mjs`.
 
+- Batch A and B shatter kinds (appended after the Hexagon block): `barrel` (existing Barrel set), `crateLongB`, `crateLongC`, `crateLongEmpty`, `campfireLogs`, `resourceLumber`, `resourceStone`. Cut by `blender-peak-chunk-box.py` (`PEAK_CHUNK_UP_AXIS=z`, budget 3.0 for these low-poly pieces; campfire logs keep the default up axis since the ring lies flat). Piles and logs take explicit heights; collider rows are in runtime metres. Check: `apps/game/scripts/check-batch-ab.mjs` (static, then headless break and reset). `check-hex-shatter.mjs` now finds its block by position, not as the tail of the list.
+- Trees (`tree_single_A/B`, `trees_A/B`) are not breakable yet: the Hexagon trees are open card meshes with one atlas material (80 to 85 percent of edges non-manifold, 18 to 180 loose islands), so the Fell cut is not clean. `fellTree.ts` also hard-wires the oak assets and HP row.
+
 ## Lumbermill (lab)
 
 - Lab-town lumbermill is a 13-piece collapse structure: four generated hollow walls, two lean-to posts, a split roof (cabin half, shed half), a tower with its cap, and loose logs, saw and bench. Load rules are in `lumbermill.support.json` and checked by `check-support-graph`.
@@ -225,3 +228,8 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 - Co-op: the server range check uses each palisade run's centre with the piece radius, so the far pieces of a long run are out of reach for a hero standing at the other end. Shortcut, to upgrade when runs get per-piece positions.
 - Check: `apps/game/scripts/check-topples-lab.mjs` (static placement and clearance, then a headless topple and two-piece break with reset).
 - Host playtest pending.
+
+## Batch C: small buildings (not shipped)
+
+- Hexagon blue `blacksmith`, `tavern`, `home_A` and `home_B` are not cut. Each is one OBJ mesh of open shells: 131 to 344 boundary edges per building, and 16 to 51 of 20 to 68 face islands have open edges. Collapse needs closed islands (as the well does) and Shatter needs capped bisects, so neither is clean. Filling the holes would change the authored panels; not done here.
+- Nothing shipped, so no batch C support graph, chunk set, lab layout key or check script exists. `check-support-graph` still passes on the existing seven graphs.

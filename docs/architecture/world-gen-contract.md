@@ -249,6 +249,17 @@ generateChunk(input) → {
 → buildLandformChunk / settlement dress / dressChunk consume outputs
 ```
 
+## 10b. Generated map cover (rules)
+
+Applies to generated mission maps (`mission/build/terrain.ts`, `dressGeneratedCover`). The strip keeps its fixed counts and hand lists.
+
+- Densities are per m² of map in `CONFIG.generatedCover`; counts are density × area. Wild ground takes more plants; settlements thin them by acceptance (`world/generatedCover.ts`).
+- No tree or rock on the road (road edge plus `treeRoadClearM`), in a settlement's clear radius, or in a stamp footprint. No grass on the road. The river channel is clear of all cover.
+- Trees and rocks keep the river bank band; grass stays non-solid.
+- Road verge fences and clutter (`planVerge`, `addGeneratedVerge`) sit by settlements, in a band just beyond the road feather. Never on the road or in the river channel. Pieces are static.
+- The far ring (`world/farRing.ts`, shared with the standalone world) sits past the map's corners, so it reads as horizon and never inside the play area.
+- Every plant position is finite. The cover check (`scripts/check-generated-terrain.mjs`) fails a grid cell that has no plant within the check's bare radius, unless the cell is on the road or just outside a yard.
+
 ## 11. Non-goals
 
 - REDengine / ZBrush / SpeedTree as Peak toolchain.
@@ -276,6 +287,7 @@ Hand-touched AAA quality remains a **bar** (“every play cell intentional via s
 ## Related
 
 - [settlement-build-rules.md](./settlement-build-rules.md) — road-first khutir lots, entry, river treatment, seed rebuild
+- [procedural-missions.md](./procedural-missions.md) — mission templates, POI composition and mission checks built on this contract (draft)
 - [open-world-regions.md](./open-world-regions.md) — depth stack, streaming, region catalog names
 - [region-palettes.md](../art/region-palettes.md) — region × dress role → shipped mesh (which asset)
 - [ground-and-vegetation.md](../art/ground-and-vegetation.md) — heightfield paint, plant LOD, nature-picture budget
