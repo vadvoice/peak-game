@@ -1,0 +1,63 @@
+{
+  "id": "campfire_logs",
+  "intactAsset": "/models/nature/campfire_logs.glb",
+  "chunksAsset": "/models/destruction/props/campfire_logs_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.07296,
+        0.0313,
+        0.07296
+      ],
+      "localPosition": [
+        -0.07296,
+        -0.0187,
+        0.07296
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.07296,
+        0.0313,
+        0.07296
+      ],
+      "localPosition": [
+        -0.07296,
+        -0.0187,
+        -0.07296
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.07296,
+        0.0313,
+        0.07296
+      ],
+      "localPosition": [
+        0.07296,
+        -0.0187,
+        0.07296
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.07296,
+        0.0313,
+        0.07296
+      ],
+      "localPosition": [
+        0.07296,
+        -0.0187,
+        -0.07296
+      ]
+    }
+  ]
+}

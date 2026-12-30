@@ -1,0 +1,63 @@
+{
+  "id": "crate_long_c",
+  "intactAsset": "/models/props/crate_long_C.gltf",
+  "chunksAsset": "/models/destruction/props/crate_long_c_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.1,
+        0.04964,
+        0.1
+      ],
+      "localPosition": [
+        -0.1,
+        0.04964,
+        -0.0
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.1,
+        0.04964,
+        0.1
+      ],
+      "localPosition": [
+        0.1,
+        0.04964,
+        -0.0
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.1,
+        0.04964,
+        0.1
+      ],
+      "localPosition": [
+        -0.1,
+        0.14891,
+        -0.0
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.1,
+        0.02536,
+        0.1
+      ],
+      "localPosition": [
+        0.1,
+        0.12464,
+        -0.0
+      ]
+    }
+  ]
+}
