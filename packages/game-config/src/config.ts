@@ -1753,13 +1753,13 @@ export const CONFIG = {
    * House centers ≥12 m apart. Path |x| ≲ 3.5 stays open.
    * East crofts dropped: river bank at hub z failed the channel test.
    */
-  /** Sit on a lab chair or stool: hold E beside it. `forwardM` shifts the sitter toward the seat front; `liftM` lifts the mesh above the floor (0: the sit clip carries the hips down). Tune both by eye. */
+  /** Sit on a lab chair or stool: hold E beside it. `forwardM` shifts the sitter toward the seat front; `liftM` lifts the mesh above the floor (0: the sit clip carries the hips down). forwardM ≈ the hips' setback in Sit_Chair_Idle (the hips sit ~0.27 m behind the mesh origin), so the pelvis lands over the seat centre. Tune by eye. */
   seat: {
     holdSec: 0.6,
     reachM: 1.2,
     blendSec: 0.25,
-    chair: { forwardM: 0.05, liftM: 0 },
-    stool: { forwardM: 0, liftM: 0 },
+    chair: { forwardM: 0.315, liftM: 0 },
+    stool: { forwardM: 0.315, liftM: 0 },
   },
   hub: {
     well: { x: 0.6, z: 53.2 },
