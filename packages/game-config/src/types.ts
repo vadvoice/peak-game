@@ -374,6 +374,10 @@ export type CombatConfig = {
     getUpTimeScale: number;
     maxFallSec: number;
   };
+  /** No stick held: a hero F / LMB swing turns to the nearest live hostile in reach and this forward cone (camera forward). */
+  swingAimConeDot: number;
+  /** Extra aim reach (m) past the swing's reach + radius, for the hostile body. */
+  swingAimSlackM: number;
 };
 
 export type DummyConfig = {

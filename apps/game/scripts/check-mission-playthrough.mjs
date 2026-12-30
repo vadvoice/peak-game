@@ -268,8 +268,9 @@ async function run(plan) {
             await sleep(TICK_MS);
             continue;
           }
-          // Hold the stick toward the target: a sword string aims from the stick during windup, else from the camera.
-          await setKeys(s.keys);
+          // First target: no stick, so the swing itself turns the hero to the nearest hostile in reach.
+          // Later targets keep the stick toward the target.
+          await setKeys(report.targets.length === 0 ? new Set() : s.keys);
 
           await swing();
           swings++;

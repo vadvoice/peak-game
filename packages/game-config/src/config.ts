@@ -562,6 +562,10 @@ export const CONFIG = {
       staffEuler: { x: 0, y: 0, z: 0 },
       bowNockLocal: { x: -0.212, y: 0, z: 0 },
     },
+    /** No stick held: a hero F / LMB swing turns to the nearest live hostile in reach and this forward cone (camera forward). */
+    swingAimConeDot: 0.5,
+    /** Added to the swing reach for that aim pick: hostile body radius, since the sphere tests the collider. */
+    swingAimSlackM: 0.5,
   },
   dummy: {
     maxHp: 100,

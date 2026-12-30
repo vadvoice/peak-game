@@ -1300,7 +1300,26 @@ export async function createMainCharacter(
             .set(0, 0, 0)
             .addScaledVector(forward, -stickNow.z)
             .addScaledVector(right, stickNow.x);
-          if (moveDir.lengthSq() <= 1e-6) moveDir.copy(forward);
+          if (moveDir.lengthSq() <= 1e-6) {
+            // No stick: turn to the nearest live hostile in the swing's reach and forward cone, else camera forward.
+            moveDir.copy(forward);
+            const reach = hopak.hit
+              ? hopak.hit.reachM + hopak.hit.radiusM + CONFIG.combat.swingAimSlackM
+              : 0;
+            const at = body.translation();
+            let nearest = Infinity;
+            for (const t of hostiles) {
+              if (!t.alive) continue;
+              const p = t.position();
+              const dx = p.x - at.x;
+              const dz = p.z - at.z;
+              const dist = Math.hypot(dx, dz);
+              if (dist < 1e-6 || dist > reach || dist >= nearest) continue;
+              if ((dx * forward.x + dz * forward.z) / dist < CONFIG.combat.swingAimConeDot) continue;
+              nearest = dist;
+              moveDir.set(dx, 0, dz);
+            }
+          }
           easeYawToward(
             Math.atan2(moveDir.x, moveDir.z),
             dt,
