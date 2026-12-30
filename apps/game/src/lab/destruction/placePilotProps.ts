@@ -108,7 +108,7 @@ export type ResetScope = 'all' | 'local' | 'shared';
 export type PlacePilotPropsOptions = {
   layout: Pick<
     LabSceneConfig,
-    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'mills' | 'wells' | 'markets' | 'fences' | 'topples'
+    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'castleTowers' | 'mills' | 'wells' | 'markets' | 'fences' | 'topples'
   >;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
@@ -414,7 +414,7 @@ export async function placePilotProps(
     root.add(ground);
   };
   const placeStructure = async (
-    name: 'wall' | 'house' | 'watchtower' | 'lumbermill' | 'well' | 'market' | 'fence',
+    name: 'wall' | 'house' | 'watchtower' | 'castle' | 'lumbermill' | 'well' | 'market' | 'fence',
     { x, z }: LabPoint,
     sid: string,
   ): Promise<CollapseWall> => {
@@ -472,6 +472,7 @@ export async function placePilotProps(
       ...layout.walls.map((at, i) => placeStructure('wall', at, breakableId('wall', i))),
       ...(layout.fences ?? []).map((at, i) => placeStructure('fence', at, breakableId('fence', i))),
       ...layout.towers.map((at, i) => placeStructure('watchtower', at, breakableId('tower', i))),
+      ...(layout.castleTowers ?? []).map((at, i) => placeStructure('castle', at, breakableId('castle', i))),
       ...(layout.mills ?? []).map((at, i) => placeStructure('lumbermill', at, breakableId('mill', i))),
       ...(layout.wells ?? []).map(async (at, i) => {
         await addGroundLayer('well', at);

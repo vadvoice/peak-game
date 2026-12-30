@@ -104,6 +104,8 @@ export type LabSceneConfig = {
   houses: readonly LabPoint[];
   /** Destructible watchtowers (the lab's sectioned tower; see `Watchtower_Sections`). */
   towers: readonly LabPoint[];
+  /** Castle tower landmark: three Kenney sections stacked to the lab tower height (see `Castle_Tower_Sections`). Optional. */
+  castleTowers?: readonly LabPoint[];
   /** Toppling props: wood gate, archery target, flags. Optional. */
   topples?: readonly LabTopple[];
   /** Palisade runs: one fence.support.json run per point, centred on it. Optional. */
@@ -230,6 +232,8 @@ export const LAB_SCENES = {
     /** Destructible houses (the lab's own pieces): the walk-in cottage and the two town izbas. */
     houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }],
     towers: [{ x: 34, z: 8 }],
+    // Baked to 10.5 m in the asset, so placement takes position only. West of the cannon lane, clear of the fence run (x -30, z -24..0) and the hero start.
+    castleTowers: [{ x: -20, z: -18 }],
     // Baked to 5.5 m and quarter-turn yaw in the asset, so placement takes position only.
     mills: [{ x: 12, z: 14 }],
     // Baked to 2 m in the asset, so placement takes position only.

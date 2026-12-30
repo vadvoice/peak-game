@@ -4227,6 +4227,90 @@
     "notes": "Lab destruction well. Offline cut of shipped-well by blender-peak-chunk-well.py into ring, frame and roof sections plus a static ground base (well_base); with Well_Sections.bin and well.support.json."
   },
   {
+    "id": "kenney-castle-tower-base",
+    "path": "apps/game/public/models/props/castle_tower/tower-square-base.glb",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower-square-base",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Source module for the castle tower landmark. Native 1.0 x 1.0 x 1.01 m, one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+  },
+  {
+    "id": "kenney-castle-tower-mid",
+    "path": "apps/game/public/models/props/castle_tower/tower-square-mid.glb",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower-square-mid",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Source module for the castle tower landmark. Native 0.93 x 0.93 x 1.01 m (narrower than the base), one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+  },
+  {
+    "id": "kenney-castle-tower-top-roof",
+    "path": "apps/game/public/models/props/castle_tower/tower-square-top-roof.glb",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower-square-top-roof",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Source module for the castle tower landmark. Native 1.0 x 1.0 x 1.0 m, one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+  },
+  {
+    "id": "kenney-castle-tower-colormap",
+    "path": "apps/game/public/models/props/castle_tower/Textures/colormap.png",
+    "role": "environment-fort",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — colormap texture",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Palette texture the three castle tower modules use. Copied from the kit's Textures folder beside the source GLBs; also written beside the sections (destruction/castle/colormap.png)."
+  },
+  {
+    "id": "kenney-castle-tower-stack",
+    "path": "apps/game/public/models/props/castle_tower/castle_tower_stack.glb",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower stack (base, mid, top-roof)",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Intact reference: the three modules stacked and scaled to 10.5 m (native 3.02 m, scale about 3.4768), one glTF file. Written by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+  },
+  {
+    "id": "shipped-castle-tower-sections",
+    "path": "apps/game/public/models/destruction/castle/Castle_Tower_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit — tower stack, cut into sections",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab destruction castle tower (landmark). Offline cut of the three kit modules by blender-peak-chunk-castle-tower.py into tower_base, tower_mid and tower_roof, baked to 10.5 m; with Castle_Tower_Sections.bin, colormap.png and castle.support.json. Kit: kenney-castle-kit."
+  },
+  {
     "id": "shipped-market-sections",
     "path": "apps/game/public/models/destruction/market/Market_Sections.gltf",
     "role": "environment-destruction",

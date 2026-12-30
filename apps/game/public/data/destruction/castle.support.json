@@ -1,0 +1,46 @@
+{
+  "id": "castle_pilot",
+  "pieces": [
+    {
+      "id": "tower_base",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "tower_base",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "tower_mid",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "tower_mid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_base"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "tower_roof",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "tower_roof",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "restsOn": [
+        "tower_mid"
+      ],
+      "minSupports": 1
+    }
+  ]
+}

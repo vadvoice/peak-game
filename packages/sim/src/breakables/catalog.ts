@@ -14,6 +14,8 @@ export type CatalogLayout = {
   shatterProps: readonly (Point & { kind: string })[];
   walls: readonly Point[];
   towers: readonly Point[];
+  /** Castle tower landmark (castle.support.json, three stacked sections). Optional. */
+  castleTowers?: readonly Point[];
   /** Palisade runs (fence.support.json, centred on the point). */
   fences?: readonly Point[];
   /** Toppling props: gate, target, flags (`LabTopple`). */
@@ -47,12 +49,13 @@ export type CatalogTuning = {
   postWallHp: number;
 };
 
-export type StructureKind = 'wall' | 'tower' | 'mill' | 'well' | 'market' | 'house' | 'fence';
+export type StructureKind = 'wall' | 'tower' | 'castle' | 'mill' | 'well' | 'market' | 'house' | 'fence';
 
 /** Support graph file per structure kind (`public/data/destruction/<name>.support.json`). */
 export const STRUCTURE_GRAPH: Record<StructureKind, string> = {
   wall: 'wall',
   tower: 'watchtower',
+  castle: 'castle',
   mill: 'lumbermill',
   well: 'well',
   market: 'market',
@@ -143,6 +146,7 @@ export const PIECE_COLLIDER: Record<string, string> = {
   'Lumbermill_Sections.gltf': 'prop-destruction-lumbermill-section',
   'Well_Sections.gltf': 'prop-destruction-well-section',
   'Market_Sections.gltf': 'prop-destruction-market-section',
+  'Castle_Tower_Sections.gltf': 'prop-destruction-castle-section',
   'Lantern_Wall.gltf': 'prop-destruction-lantern',
   'Fence_Sections.gltf': 'prop-destruction-fence-section',
 };
@@ -191,6 +195,7 @@ export function buildBreakableCatalog(
   const structureLists: [StructureKind, readonly Point[]][] = [
     ['wall', layout.walls],
     ['tower', layout.towers],
+    ['castle', layout.castleTowers ?? []],
     ['mill', layout.mills ?? []],
     ['well', layout.wells ?? []],
     ['market', layout.markets ?? []],

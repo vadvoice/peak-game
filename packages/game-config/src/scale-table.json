@@ -1455,6 +1455,24 @@
       "breakProfile": "wood",
       "notes": "Lab market sections (Market_Sections, blender-peak-chunk-market.py) at 3.6 m. Box is an approximate largest-piece estimate, not measured; tune after the host playtest"
     },
+    "prop-destruction-castle-section": {
+      "shape": "box",
+      "halfExtents": [
+        1.738,
+        1.756,
+        1.738
+      ],
+      "position": [
+        0.0,
+        1.756,
+        0.0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Lab castle tower sections (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py) at 10.5 m, the lab tower height. Box is the largest section (base or roof) measured at that scale; live collider is the measured mesh"
+    },
     "prop-destruction-crate-a-big": {
       "shape": "box",
       "halfExtents": [
