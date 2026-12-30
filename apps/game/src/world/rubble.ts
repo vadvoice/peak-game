@@ -6,6 +6,8 @@ type RubbleBatch = {
   vertices: number;
   indices: number;
   free: number[];
+  /** Pieces currently drawn from this batch. */
+  live: number;
 };
 
 type RubblePiece = { batch: RubbleBatch; id: number }[];
@@ -17,6 +19,8 @@ export type Rubble = {
   add: (chunk: THREE.Object3D) => void;
   count: () => number;
   clear: () => void;
+  /** Mission path, after the boot compile: hide batches with no live piece (they draw nothing). */
+  settle: () => void;
 };
 
 function meshesOf(root: THREE.Object3D): THREE.Mesh[] {
@@ -39,6 +43,10 @@ function layoutKey(geo: THREE.BufferGeometry): string {
 export function createRubble(scene: THREE.Scene, cap: number): Rubble {
   const batches = new Map<string, RubbleBatch>();
   const pieces: RubblePiece[] = [];
+  let settled = false;
+  const sync = (batch: RubbleBatch): void => {
+    if (settled) batch.mesh.visible = batch.live > 0;
+  };
 
   const batchFor = (mesh: THREE.Mesh): RubbleBatch => {
     const { geometry: geo, material } = mesh;
@@ -61,7 +69,7 @@ export function createRubble(scene: THREE.Scene, cap: number): Rubble {
       batched.sortObjects = false;
       batched.raycast = () => {};
       scene.add(batched);
-      batch = { mesh: batched, geometryIds: new Map(), vertices: 0, indices: 0, free: [] };
+      batch = { mesh: batched, geometryIds: new Map(), vertices: 0, indices: 0, free: [], live: 0 };
       batches.set(key, batch);
     }
     if (!batch.geometryIds.has(geo)) {
@@ -88,6 +96,8 @@ export function createRubble(scene: THREE.Scene, cap: number): Rubble {
     for (const { batch, id } of piece) {
       batch.mesh.setVisibleAt(id, false);
       batch.free.push(id);
+      batch.live -= 1;
+      sync(batch);
     }
   };
 
@@ -105,6 +115,8 @@ export function createRubble(scene: THREE.Scene, cap: number): Rubble {
           batch.mesh.setGeometryIdAt(id, geometryId);
           batch.mesh.setMatrixAt(id, mesh.matrixWorld);
           batch.mesh.setVisibleAt(id, true);
+          batch.live += 1;
+          sync(batch);
           return { batch, id };
         }),
       );
@@ -113,6 +125,10 @@ export function createRubble(scene: THREE.Scene, cap: number): Rubble {
     clear() {
       for (const piece of pieces) release(piece);
       pieces.length = 0;
+    },
+    settle() {
+      settled = true;
+      for (const batch of batches.values()) sync(batch);
     },
   };
 }

@@ -719,6 +719,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   let helpClock = 0;
 
   renderer.compile(scene, camera);
+  // Generated missions: empty rubble batches are hidden only after the compile built their programs.
+  if (opts.ground) debris.settleRubble();
 
   // DEV close-up: pins the camera on a point (eye, at) after follow; null = normal follow.
   let cameraFocus: { eye: THREE.Vector3; at: THREE.Vector3 } | null = null;

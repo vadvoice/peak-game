@@ -8,7 +8,7 @@ import {
   createFixedBody,
 } from './staticColliders';
 import { mountSolid } from './seatSolid';
-import { batchByGeometry } from './batchByGeometry';
+import { mergeByMaterial } from './mergeByMaterial';
 import type { HeightSampler } from './types';
 
 type CliffKind =
@@ -266,7 +266,7 @@ export async function addStripEdgeCap(
 
   temperStoneMaterials(root);
   // Generated maps only: the strip keeps one mesh per placed rock.
-  if (map.densities) batchByGeometry(root);
+  if (map.densities) mergeByMaterial(root);
   scene.add(root);
   return root;
 }

@@ -10,7 +10,7 @@ import {
 import type { PhysicsWorld } from '../physics/world';
 import { stripCoverageMap, wildnessOn, type CoverageMap } from './coverageMap';
 import { coverTarget, planCover } from './generatedCover';
-import { batchByGeometry } from './batchByGeometry';
+import { mergeByMaterial } from './mergeByMaterial';
 import { groundedInstanceY } from './seatBounds';
 import { mountSolid } from './seatSolid';
 import { jitterTint } from '../assets/propTint';
@@ -221,7 +221,9 @@ export async function addGrassClumps(
     const mat = instanceNatureMaterial(
       Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material,
     );
-    const instanced = new THREE.InstancedMesh(geo, mat, count);
+    // Generated maps: the plant list comes first; the grass fill pass can add past `count`, so the buffer takes its length.
+    const pts = map.densities ? planCover(map, 'grass', count, rand) : [];
+    const instanced = new THREE.InstancedMesh(geo, mat, map.densities ? pts.length : count);
     // Grass and bush clumps receive the sun but do not cast (thousands of shadow draws).
     instanced.castShadow = false;
     instanced.receiveShadow = true;
@@ -237,7 +239,6 @@ export async function addGrassClumps(
 
     if (map.densities) {
       // Generated map: density-driven scatter, no strip verge or fringe lists.
-      const pts = planCover(map, 'grass', count, rand);
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i]!;
         _dummy.rotation.set(0, p.rotY, 0);
@@ -758,7 +759,7 @@ export async function addNatureKitProps(
     });
   }
   // Generated maps: one draw call per tree and rock kind (the strip keeps its clones).
-  if (map.densities) batchByGeometry(root);
+  if (map.densities) mergeByMaterial(root);
   scene.add(root);
   return root;
 }
