@@ -2527,3 +2527,12 @@ export const MISSION_LIFE = {
     },
   },
 } as const;
+
+/**
+ * Generated mission gate, outside CONFIG like MISSION_LIFE (CONFIG is `satisfies GameConfig`; types.ts is not touched).
+ * openingM = the lab gate's door cut: 0.32 native x 4.615 (fenceHeight 3.0 / model height 0.65) = 1.48 m.
+ */
+export const MISSION_GATE = {
+  openingM: 1.48,
+  heroMarginM: 0.3,
+} as const;

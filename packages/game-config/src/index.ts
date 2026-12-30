@@ -5,7 +5,7 @@ import { assertGameConfig } from './validate';
 assertGameConfig(CONFIG);
 assertComboMoves();
 
-export { CONFIG, MISSION_LIFE, partyHireableMax } from './config';
+export { CONFIG, MISSION_GATE, MISSION_LIFE, partyHireableMax } from './config';
 export { COMBAT_TUNING, COMBO_MOVES } from './CombatConfig';
 export { OVERWORLD_TUNING } from './OverworldConfig';
 export { SKILL_WHEEL_TUNING } from './SkillWheelConfig';

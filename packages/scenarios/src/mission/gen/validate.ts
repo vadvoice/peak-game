@@ -1,4 +1,5 @@
 // Rules a MapSpec must pass before the builder sees it. Pure: no three.js, no Rapier, no apps/* imports.
+import { CONFIG, MISSION_GATE } from '@peak/game-config';
 import type { MapSpec, PlacedObject, PoiPlacement, PoiSlot, Vec2 } from '../types';
 import {
   dist,
@@ -36,7 +37,8 @@ export type RuleId =
   | 'river-edge-to-edge'
   | 'point-spacing'
   | 'relied-breakable-near'
-  | 'gate-clear';
+  | 'gate-clear'
+  | 'gate-opening';
 
 export type Failure = { rule: RuleId; detail: string };
 
@@ -71,6 +73,12 @@ export function validateMapSpec(spec: MapSpec): Failure[] {
     fail('gate-clear', 'gate is outside the fort yard');
   }
   for (const o of gateBlockers(spec)) fail('gate-clear', `${o.kind} at ${at(o)} blocks the gate`);
+  // The gate's door cut must pass the hero's capsule (diameter) plus a margin. Config-level: the same answer for every seed.
+  const { openingM, heroMarginM } = MISSION_GATE;
+  const heroWidthM = 2 * CONFIG.player.capsuleRadius;
+  if (openingM < heroWidthM + heroMarginM) {
+    fail('gate-opening', `gate opening ${openingM} m is under the hero width ${heroWidthM} m plus ${heroMarginM} m`);
+  }
 
   // Corridors: nothing on the road, nothing in the river.
   const roadClear = spec.road.halfWidthM + CORRIDOR_MARGIN_M;
