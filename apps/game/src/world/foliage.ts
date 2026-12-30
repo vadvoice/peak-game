@@ -8,12 +8,13 @@ import {
   temperStoneMaterials,
 } from '../assets/loadGltf';
 import type { PhysicsWorld } from '../physics/world';
-import { riverCenterX } from './landform';
+import { stripCoverageMap, wildnessOn, type CoverageMap } from './coverageMap';
+import { coverTarget, planCover } from './generatedCover';
+import { batchByGeometry } from './batchByGeometry';
 import { groundedInstanceY } from './seatBounds';
 import { mountSolid } from './seatSolid';
 import { jitterTint } from '../assets/propTint';
 import { blocksPlayCorridor } from './playCorridor';
-import { wildness } from './settlement';
 import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
@@ -42,15 +43,18 @@ function makeRand(seed0: number): () => number {
   };
 }
 
-function nearRiverBank(x: number, z: number): boolean {
-  const cx = riverCenterX(z);
-  const d = Math.abs(x - cx);
-  const half = CONFIG.landform.riverHalfWidthM;
-  return d > half * 0.9 && d < half * 2.4 && z > -55 && z < 70;
+function nearRiverBank(x: number, z: number, map: CoverageMap): boolean {
+  const r = map.river;
+  if (!r) return false;
+  const d = Math.abs(x - r.centreline(z));
+  const half = r.halfWidthM;
+  const [lo, hi] = r.bankZ;
+  return d > half * 0.9 && d < half * 2.4 && z > lo && z < hi;
 }
 
-function inRiverChannel(x: number, z: number): boolean {
-  return Math.abs(x - riverCenterX(z)) < CONFIG.landform.riverHalfWidthM * 1.05;
+function inRiverChannel(x: number, z: number, map: CoverageMap): boolean {
+  const r = map.river;
+  return r !== null && Math.abs(x - r.centreline(z)) < r.halfWidthM * 1.05;
 }
 
 function distToSegment(
@@ -77,14 +81,15 @@ function millLandmark(): { x: number; z: number } | null {
   return null;
 }
 
-function bankLaneEnd(): { x: number; z: number } {
+/** Needs a river on the map (the bank lane runs from the well to the river bank). */
+function bankLaneEnd(map: CoverageMap): { x: number; z: number } {
+  const r = map.river!;
   const z = CONFIG.hub.well.z;
-  const half = CONFIG.landform.riverHalfWidthM;
-  return { x: riverCenterX(z) - half * 1.15, z };
+  return { x: r.centreline(z) - r.halfWidthM * 1.15, z };
 }
 
 /** Keep camp sit-ring, mill/bank lanes, and the well pad walkable. */
-function onLivedWalk(x: number, z: number): boolean {
+function onLivedWalk(x: number, z: number, map: CoverageMap): boolean {
   const fire = CONFIG.camp.fire;
   if (Math.hypot(x - fire.x, z - fire.z) < 3.4) return true;
   const well = CONFIG.hub.well;
@@ -93,8 +98,10 @@ function onLivedWalk(x: number, z: number): boolean {
   if (mill && distToSegment(x, z, well.x, well.z, mill.x, mill.z) < 2.1) {
     return true;
   }
-  const bank = bankLaneEnd();
-  if (distToSegment(x, z, well.x, well.z, bank.x, bank.z) < 2.1) return true;
+  if (map.river) {
+    const bank = bankLaneEnd(map);
+    if (distToSegment(x, z, well.x, well.z, bank.x, bank.z) < 2.1) return true;
+  }
   if (distToSegment(x, z, fire.x, fire.z, well.x, well.z) < 2.0) return true;
   return false;
 }
@@ -106,6 +113,7 @@ export async function addGrassClumps(
   scene: THREE.Scene,
   sampler: HeightSampler = { sampleHeight: () => 0 },
   softFoliage?: SoftFoliageSystem,
+  map: CoverageMap = stripCoverageMap(),
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
   root.name = 'grassClumps';
@@ -168,11 +176,18 @@ export async function addGrassClumps(
   ];
 
   const rand = makeRand(17);
+  const P = map.placement;
+  const road = map.road;
+  const roadX = road.points[0].x;
+  // Generated maps split the density target by the slope share (same ratios as the strip's counts).
+  const slopeSum = sources.reduce((n, s) => n + s.slope, 0);
 
   for (const src of sources) {
     const mesh = firstMesh(src.scene);
     if (!mesh) continue;
-    const count = src.verge + src.bank + src.slope;
+    const count = map.densities
+      ? Math.round((coverTarget(map, 'grass') * src.slope) / slopeSum)
+      : src.verge + src.bank + src.slope;
     const geo = mesh.geometry;
     const mat = instanceNatureMaterial(
       Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material,
@@ -191,19 +206,38 @@ export async function addGrassClumps(
     const plantY = (x: number, z: number, scaleY: number): number =>
       groundedInstanceY(geoMinY, scaleY, sampler.sampleHeight(x, z));
 
+    if (map.densities) {
+      // Generated map: density-driven scatter, no strip verge or fringe lists.
+      const pts = planCover(map, 'grass', count, rand);
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i]!;
+        _dummy.rotation.set(0, p.rotY, 0);
+        const s = baseScale * (0.7 + rand() * 0.85);
+        const sy = s * (0.8 + rand() * 0.45);
+        _dummy.position.set(p.x, plantY(p.x, p.z, sy), p.z);
+        _dummy.scale.set(s, sy, s);
+        _dummy.updateMatrix();
+        instanced.setMatrixAt(i, _dummy.matrix);
+        instanced.setColorAt(i, jitterTint(i));
+      }
+      instanced.count = pts.length;
+      instanced.instanceMatrix.needsUpdate = true;
+      root.add(instanced);
+      continue;
+    }
+
     let placed = 0;
     // Path verge band — camp/hub mouth through fort approach (kept readable next to combat strip)
-    const vergeZ0 = CONFIG.landform.pathMinZ + 2;
-    const vergeZ1 = Math.min(64, CONFIG.landform.pathMaxZ + 6);
+    const [vergeZ0, vergeZ1] = P.grassVergeZ;
     for (let i = 0; i < src.verge; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const along = vergeZ0 + (i / Math.max(1, src.verge - 1)) * (vergeZ1 - vergeZ0);
       const lateral = side * (3.2 + (i % 9) * 0.45 + rand() * 2.4);
-      const x = lateral + (rand() - 0.5) * 0.8;
+      const x = roadX + lateral + (rand() - 0.5) * 0.8;
       const z = along + (rand() - 0.5) * 1.2;
-      if (inRiverChannel(x, z) || onLivedWalk(x, z)) continue;
+      if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
       // Man→wild: thinner tufts in the open wild stretch, denser near settlements.
-      if (rand() > 0.42 + 0.58 * (1 - wildness(x, z))) continue;
+      if (rand() > 0.42 + 0.58 * (1 - wildnessOn(map, x, z))) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.75 + rand() * 0.7);
       const sy = s * (0.85 + rand() * 0.35);
@@ -219,25 +253,26 @@ export async function addGrassClumps(
     // River-bank reeds / bushes — walk the west bank; keep the channel and landing lane clear.
     let bankPlaced = 0;
     let bankAttempts = 0;
+    const bankTarget = map.river ? src.bank : 0;
     while (
-      bankPlaced < src.bank &&
+      bankPlaced < bankTarget &&
       placed < count &&
-      bankAttempts < src.bank * 16
+      bankAttempts < bankTarget * 16
     ) {
       bankAttempts++;
-      const z = -48 + rand() * 116;
-      const cx = riverCenterX(z);
-      const half = CONFIG.landform.riverHalfWidthM;
+      const z = P.grassBankZ.from + rand() * P.grassBankZ.by;
+      const cx = map.river!.centreline(z);
+      const half = map.river!.halfWidthM;
       const inland = rand() > 0.28;
       const side = inland ? -1 : 1;
       const x = cx + side * (half * 1.12 + rand() * 3.4);
-      if (inRiverChannel(x, z)) continue;
-      if (!nearRiverBank(x, z)) continue;
-      if (onLivedWalk(x, z)) continue;
+      if (inRiverChannel(x, z, map)) continue;
+      if (!nearRiverBank(x, z, map)) continue;
+      if (onLivedWalk(x, z, map)) continue;
       if (
-        Math.abs(x) < CONFIG.landform.pathHalfWidthM + 1.1 &&
-        z > -40 &&
-        z < 58
+        Math.abs(x - roadX) < road.halfWidthM + 1.1 &&
+        z > road.points[0].z &&
+        z < road.points[1].z
       ) {
         continue;
       }
@@ -260,8 +295,8 @@ export async function addGrassClumps(
       const fire = CONFIG.camp.fire;
       const x = fire.x - 2.2 - rand() * 8 + (rand() - 0.5) * 10;
       const z = 50 + rand() * 22;
-      if (onLivedWalk(x, z) || inRiverChannel(x, z)) continue;
-      if (Math.abs(x) < 3.4 && z < 58) continue;
+      if (onLivedWalk(x, z, map) || inRiverChannel(x, z, map)) continue;
+      if (Math.abs(x - roadX) < 3.4 && z < road.points[1].z) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.7 + rand() * 0.65);
       const sy = s * (0.85 + rand() * 0.3);
@@ -286,11 +321,11 @@ export async function addGrassClumps(
     ) {
       endCapAttempts++;
       const side = rand() > 0.5 ? 1 : -1;
-      const x = side * (8 + rand() * 22);
-      const z = -65 + rand() * 25;
+      const x = side * (P.grassEndCapX.from + rand() * P.grassEndCapX.by);
+      const z = P.grassEndCapZ.from + rand() * P.grassEndCapZ.by;
       if (blocksPlayCorridor(x, z)) continue;
-      if (inRiverChannel(x, z) || onLivedWalk(x, z)) continue;
-      if (Math.abs(x) < 7) continue;
+      if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
+      if (Math.abs(x - roadX) < 7) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.75 + rand() * 0.9);
       const sy = s * (0.85 + rand() * 0.4);
@@ -306,19 +341,19 @@ export async function addGrassClumps(
     const maxAttempts = src.slope * 12;
     while (placed < count && attempts < maxAttempts) {
       attempts++;
-      const x = (rand() - 0.5) * 72;
-      const z = -55 + rand() * 120;
+      const x = (rand() - 0.5) * P.grassSlopeXSpan;
+      const z = P.grassSlopeZ.from + rand() * P.grassSlopeZ.by;
       if (blocksPlayCorridor(x, z)) continue;
-      if (inRiverChannel(x, z) || onLivedWalk(x, z)) continue;
+      if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
       // Man→wild: reject more often near hub/fort
-      if (rand() > 0.18 + 0.82 * wildness(x, z)) continue;
+      if (rand() > 0.18 + 0.82 * wildnessOn(map, x, z)) continue;
       // Bias: prefer |height| or river banks / west ridge so curves read planted
       const y = sampler.sampleHeight(x, z);
-      const bank = nearRiverBank(x, z);
+      const bank = nearRiverBank(x, z, map);
       const ridge = x < -16 && z > 0 && z < 55;
-      const endCap = z < -40 && z > -65 && Math.abs(x) > 8;
+      const endCap = z < -40 && z > -65 && Math.abs(x - roadX) > 8;
       const slopeHint =
-        Math.abs(y) > 0.45 || bank || ridge || endCap || Math.abs(x) > 8;
+        Math.abs(y) > 0.45 || bank || ridge || endCap || Math.abs(x - roadX) > 8;
       if (!slopeHint && rand() > 0.28) continue;
 
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
@@ -336,11 +371,11 @@ export async function addGrassClumps(
     );
     while (placed < fillCap) {
       const side = rand() > 0.5 ? 1 : -1;
-      const x = side * (10 + rand() * 24);
-      const z = -50 + rand() * 110;
+      const x = side * (P.grassFillSideX.from + rand() * P.grassFillSideX.by);
+      const z = P.grassFillZ.from + rand() * P.grassFillZ.by;
       if (blocksPlayCorridor(x, z)) continue;
-      if (inRiverChannel(x, z) || onLivedWalk(x, z)) continue;
-      if (rand() > 0.28 + 0.72 * wildness(x, z)) continue;
+      if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
+      if (rand() > 0.28 + 0.72 * wildnessOn(map, x, z)) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const s = baseScale * (0.7 + rand() * 0.8);
       _dummy.position.set(x, plantY(x, z, s), z);
@@ -371,10 +406,35 @@ type TreeKind =
 type RockKind = 'smallA' | 'smallB' | 'largeA';
 
 /** Dense Kenney tree masses + rocks — verge frames + slope/ridge/bank cover. */
+/** Hub bank landing rocks, inland of the walk (only with a river). */
+function landingRocks(
+  map: CoverageMap,
+): Array<{ kind: RockKind; x: number; z: number; h: number; rotY: number }> {
+  const { rockHeight } = CONFIG.world;
+  const landing = bankLaneEnd(map);
+  return [
+    {
+      kind: 'smallB',
+      x: landing.x - 1.1,
+      z: CONFIG.hub.well.z + 4.4,
+      h: rockHeight * 0.95,
+      rotY: 0.7,
+    },
+    {
+      kind: 'smallA',
+      x: landing.x - 2.6,
+      z: CONFIG.hub.well.z - 6.4,
+      h: rockHeight,
+      rotY: 1.9,
+    },
+  ];
+}
+
 export async function addNatureKitProps(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   sampler: HeightSampler = { sampleHeight: () => 0 },
+  map: CoverageMap = stripCoverageMap(),
 ): Promise<THREE.Group> {
   const root = new THREE.Group();
   root.name = 'natureKit';
@@ -429,6 +489,8 @@ export async function addNatureKitProps(
     'detailed',
   ];
   const rand = makeRand(91);
+  const P = map.placement;
+  const roadX = map.road.points[0].x;
 
   const trees: Array<{
     kind: TreeKind;
@@ -436,7 +498,7 @@ export async function addNatureKitProps(
     z: number;
     canopyT: number;
     rotY: number;
-  }> = [
+  }> = map.densities ? [] : [
     // Dark foreground frames (behind camera / near spawn)
     { kind: 'tall', x: -9.5, z: 16, canopyT: 0.95, rotY: 0.3 },
     { kind: 'fat', x: 10.2, z: 15, canopyT: 0.8, rotY: 1.4 },
@@ -504,8 +566,21 @@ export async function addNatureKitProps(
     { kind: 'fat', x: 32.5, z: -35, canopyT: 0.88, rotY: 1.2 },
   ];
 
+  // Generated map: density-driven trees (no hand list; the strip's hand list is off here).
+  if (map.densities) {
+    for (const p of planCover(map, 'tree', coverTarget(map, 'tree'), rand)) {
+      trees.push({
+        kind: treeKinds[Math.floor(rand() * treeKinds.length)]!,
+        x: p.x,
+        z: p.z,
+        canopyT: 0.25 + rand() * 0.7,
+        rotY: p.rotY,
+      });
+    }
+  }
+
   // Procedural slope / ridge / bank trees — every trunk blocks.
-  const slopeTreeN = CONFIG.landform.slopeTreeCount;
+  const slopeTreeN = map.densities ? 0 : CONFIG.landform.slopeTreeCount;
   const handTreeN = trees.length;
   let treeAttempts = 0;
   while (trees.length < handTreeN + slopeTreeN && treeAttempts < slopeTreeN * 20) {
@@ -515,25 +590,25 @@ export async function addNatureKitProps(
     let z: number;
     if (roll < 0.32) {
       // West overlook ridge flanks
-      x = -18 - rand() * 16;
-      z = 4 + rand() * 48;
-    } else if (roll < 0.7) {
+      x = P.treeRidgeX.from + rand() * P.treeRidgeX.by;
+      z = P.treeRidgeZ.from + rand() * P.treeRidgeZ.by;
+    } else if (roll < 0.7 && map.river) {
       // River banks — denser man→wild mass along the meander
-      z = -48 + rand() * 105;
-      const cx = riverCenterX(z);
+      z = P.treeBankZ.from + rand() * P.treeBankZ.by;
+      const cx = map.river.centreline(z);
       const side = rand() > 0.5 ? 1 : -1;
-      x = cx + side * (CONFIG.landform.riverHalfWidthM * 1.15 + rand() * 4.5);
+      x = cx + side * (map.river.halfWidthM * P.treeBankOffset.from + rand() * P.treeBankOffset.by);
     } else {
       // Mid flanks / knolls
-      x = (rand() > 0.5 ? 1 : -1) * (9 + rand() * 22);
-      z = -50 + rand() * 108;
+      x = (rand() > 0.5 ? 1 : -1) * (P.treeFlankX.from + rand() * P.treeFlankX.by);
+      z = P.treeFlankZ.from + rand() * P.treeFlankZ.by;
     }
     if (blocksPlayCorridor(x, z)) continue;
-    if (inRiverChannel(x, z) || onLivedWalk(x, z)) continue;
+    if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
     const mill = millLandmark();
     if (mill && Math.hypot(x - mill.x, z - mill.z) < 7.5) continue;
-    if (Math.abs(x) > 36) continue;
-    if (rand() > 0.16 + 0.84 * wildness(x, z)) continue;
+    if (Math.abs(x - roadX) > P.treeMaxAbsX) continue;
+    if (rand() > 0.16 + 0.84 * wildnessOn(map, x, z)) continue;
     // Avoid stacking on hand-placed verge trees
     let tooClose = false;
     for (const t of trees) {
@@ -561,7 +636,7 @@ export async function addNatureKitProps(
     z: number;
     h: number;
     rotY: number;
-  }> = [
+  }> = map.densities ? [] : [
     { kind: 'largeA', x: -5.5, z: 14, h: rockHeight * 1.15, rotY: 0.4 },
     { kind: 'largeA', x: 6.2, z: 13.5, h: rockHeight * 1.1, rotY: 1.7 },
     { kind: 'smallA', x: -4.0, z: 11, h: rockHeight, rotY: 0.2 },
@@ -569,20 +644,7 @@ export async function addNatureKitProps(
     { kind: 'largeA', x: 5.5, z: -19, h: rockHeight * 1.2, rotY: 0.6 },
     { kind: 'smallA', x: -5.2, z: -23, h: rockHeight, rotY: 1.5 },
     // Hub bank landing — inland of the walk, embed-seated
-    {
-      kind: 'smallB',
-      x: bankLaneEnd().x - 1.1,
-      z: CONFIG.hub.well.z + 4.4,
-      h: rockHeight * 0.95,
-      rotY: 0.7,
-    },
-    {
-      kind: 'smallA',
-      x: bankLaneEnd().x - 2.6,
-      z: CONFIG.hub.well.z - 6.4,
-      h: rockHeight,
-      rotY: 1.9,
-    },
+    ...(map.river && !map.densities ? landingRocks(map) : []),
     // North end-cap ground fill (flanks only — keep gate throat clear)
     { kind: 'largeA', x: -10.5, z: -46, h: rockHeight * 1.15, rotY: 0.8 },
     { kind: 'largeA', x: 11.0, z: -51, h: rockHeight * 1.1, rotY: 2.1 },
@@ -593,25 +655,25 @@ export async function addNatureKitProps(
   ];
 
   const rockKinds: RockKind[] = ['smallA', 'smallB', 'largeA'];
-  const slopeRockN = CONFIG.landform.slopeRockCount;
+  const slopeRockN = map.densities ? 0 : CONFIG.landform.slopeRockCount;
   const handRockN = rocks.length;
   let rockAttempts = 0;
   while (rocks.length < handRockN + slopeRockN && rockAttempts < slopeRockN * 16) {
     rockAttempts++;
-    const z = -50 + rand() * 105;
+    const z = P.rockZ.from + rand() * P.rockZ.by;
     let x: number;
-    if (rand() < 0.62) {
+    if (map.river && rand() < 0.62) {
       // Prefer river banks over path-adjacent flanks
-      const cx = riverCenterX(z);
-      x = cx + (rand() > 0.5 ? 1 : -1) * (CONFIG.landform.riverHalfWidthM + 1 + rand() * 3);
+      const cx = map.river.centreline(z);
+      x = cx + (rand() > 0.5 ? 1 : -1) * (map.river.halfWidthM + P.rockBankOffset.from + rand() * P.rockBankOffset.by);
     } else {
-      x = (rand() > 0.5 ? 1 : -1) * (10 + rand() * 22);
+      x = (rand() > 0.5 ? 1 : -1) * (P.rockFlankX.from + rand() * P.rockFlankX.by);
     }
     if (blocksPlayCorridor(x, z)) continue;
-    if (inRiverChannel(x, z) || onLivedWalk(x, z)) continue;
-    if (rand() > 0.14 + 0.86 * wildness(x, z)) continue;
+    if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
+    if (rand() > 0.14 + 0.86 * wildnessOn(map, x, z)) continue;
     // Keep procedural rocks off the immediate path verge
-    if (Math.abs(x) < 6.5) continue;
+    if (Math.abs(x - roadX) < 6.5) continue;
     const kind = rockKinds[Math.floor(rand() * rockKinds.length)]!;
     rocks.push({
       kind,
@@ -620,6 +682,19 @@ export async function addNatureKitProps(
       h: rockHeight * (kind === 'largeA' ? 1.0 + rand() * 0.25 : 0.75 + rand() * 0.45),
       rotY: rand() * Math.PI * 2,
     });
+  }
+
+  if (map.densities) {
+    for (const p of planCover(map, 'rock', coverTarget(map, 'rock'), rand)) {
+      const kind = rockKinds[Math.floor(rand() * rockKinds.length)]!;
+      rocks.push({
+        kind,
+        x: p.x,
+        z: p.z,
+        h: rockHeight * (kind === 'largeA' ? 1.0 + rand() * 0.25 : 0.75 + rand() * 0.45),
+        rotY: p.rotY,
+      });
+    }
   }
 
   // Remint tree templates once before clone (shared mats). Rocks stay out of nature remint.
@@ -653,6 +728,8 @@ export async function addNatureKitProps(
       mode: 'embed',
     });
   }
+  // Generated maps: one draw call per tree and rock kind (the strip keeps its clones).
+  if (map.densities) batchByGeometry(root);
   scene.add(root);
   return root;
 }

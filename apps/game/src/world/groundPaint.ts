@@ -1,8 +1,15 @@
 import * as THREE from 'three';
 import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import type { DustGround } from '../feel/dustPool';
-import { riverCenterX } from './landform';
-import { blocksPlayCorridor, wildness } from './playCorridor';
+import {
+  fortStamp,
+  riverDistX,
+  roadWeight,
+  stripCoverageMap,
+  wildnessOn,
+  type CoverageMap,
+} from './coverageMap';
+import { blocksPlayCorridor } from './playCorridor';
 import type { HeightSampler } from './types';
 
 type PaintUniforms = {
@@ -107,11 +114,11 @@ function millLandmark(): { x: number; z: number } | null {
   return null;
 }
 
-/** East bank-lane end: river bank at the well's Z, inland of the waterline. */
-function bankLaneEnd(): { x: number; z: number } {
+/** East bank-lane end: river bank at the well's Z, inland of the waterline. Needs a river. */
+function bankLaneEnd(map: CoverageMap): { x: number; z: number } {
+  const river = map.river!;
   const z = CONFIG.hub.well.z;
-  const half = CONFIG.landform.riverHalfWidthM;
-  return { x: riverCenterX(z) - half * 1.15, z };
+  return { x: river.centreline(z) - river.halfWidthM * 1.15, z };
 }
 
 function bakeGrainCanvas(size: number): HTMLCanvasElement {
@@ -276,9 +283,9 @@ function paintAt(
   x: number,
   z: number,
   slope: number,
+  map: CoverageMap,
 ): THREE.Color {
   const paint = groundPaint();
-  const lf = CONFIG.landform;
   _grass.set(paint.grassColor);
   _earth.set(paint.earthColor);
   _path.set(paint.pathColor);
@@ -286,7 +293,7 @@ function paintAt(
   _yard.set(paint.yardColor);
   _rock.set(paint.slopeRockColor);
 
-  const wild = wildness(x, z);
+  const wild = wildnessOn(map, x, z);
   // Wild flanks stay grass-led; packed earth only rises near POIs.
   _out.copy(_grass).lerp(_earth, (1 - wild) * 0.28);
   _scratch.copy(_grass).lerp(_earth, 0.18 + (1 - wild) * 0.22);
@@ -296,10 +303,13 @@ function paintAt(
   const slopeW = smoothstep(0.28, 0.72, slope);
   _out.lerp(_rock, slopeW * 0.88);
 
-  const riverD = Math.abs(x - riverCenterX(z));
-  const half = lf.riverHalfWidthM;
-  const along =
-    smoothstep(-62, -52, z) * (1 - smoothstep(68, 80, z));
+  const river = map.river;
+  const riverD = riverDistX(map, x, z);
+  const half = river ? river.halfWidthM : 0;
+  const [pa, pb, pc, pd] = river ? river.paintFadeZ : [0, 0, 0, 0];
+  const along = river
+    ? smoothstep(pa, pb, z) * (1 - smoothstep(pc, pd, z))
+    : 0;
   const bankW =
     smoothstep(half * 0.38, half * 0.88, riverD) *
     (1 - smoothstep(half * 1.15, half * 2.55, riverD)) *
@@ -312,11 +322,11 @@ function paintAt(
 
   const well = CONFIG.hub.well;
   const maidanW = 1 - smoothstep(8.5, 15.5, Math.hypot(x - well.x, z - well.z));
-  const { fortYard } = lf.aps;
-  const fortD = Math.hypot(x - fortYard.x, z - fortYard.z);
+  const fort = fortStamp(map);
+  const fortD = Math.hypot(x - fort.x, z - fort.z);
   let yardW = Math.max(
     maidanW,
-    1 - smoothstep(lf.fortStampInnerM * 0.8, lf.fortStampOuterM, fortD),
+    1 - smoothstep(fort.innerM * 0.8, fort.outerM, fortD),
   );
   for (const house of CONFIG.hub.houses) {
     const hd = Math.hypot(x - house.x, z - house.z);
@@ -340,9 +350,11 @@ function paintAt(
       1 - smoothstep(laneHalf, laneHalf + 0.85, dMill),
     );
   }
-  const bankEnd = bankLaneEnd();
-  const dBank = distToSegment(x, z, well.x, well.z, bankEnd.x, bankEnd.z);
-  laneW = Math.max(laneW, 1 - smoothstep(laneHalf, laneHalf + 0.85, dBank));
+  if (river) {
+    const bankEnd = bankLaneEnd(map);
+    const dBank = distToSegment(x, z, well.x, well.z, bankEnd.x, bankEnd.z);
+    laneW = Math.max(laneW, 1 - smoothstep(laneHalf, laneHalf + 0.85, dBank));
+  }
   _scratch.copy(_path).lerp(_earth, 0.22);
   _out.lerp(_scratch, laneW);
   _out.multiplyScalar(1 - paint.edgeRimDarken * edgeRim(laneW));
@@ -357,23 +369,17 @@ function paintAt(
   _scratch.copy(_earth).lerp(_grass, 0.22);
   _out.lerp(_scratch, campW);
 
-  const pathHalf = lf.pathHalfWidthM;
-  const pathFeather = lf.pathFeatherM;
-  const ax = Math.abs(x);
-  let pathW = 0;
-  if (z >= lf.pathMinZ - pathFeather && z <= lf.pathMaxZ + pathFeather) {
-    const wx = 1 - smoothstep(pathHalf, pathHalf + pathFeather, ax);
-    const wz =
-      z < lf.pathMinZ
-        ? 1 - smoothstep(lf.pathMinZ - pathFeather, lf.pathMinZ, z)
-        : z > lf.pathMaxZ
-          ? 1 - smoothstep(lf.pathMaxZ, lf.pathMaxZ + pathFeather, z)
-          : 1;
-    pathW = wx * wz;
-  }
+  const road = map.road;
+  const ax = Math.abs(x - road.points[0]!.x);
+  let pathW = roadWeight(map, x, z);
   // Fort approach slab reads as the same worn dirt corridor.
-  if (ax < 9 && z > -38 && z < -16) {
-    pathW = Math.max(pathW, 1 - smoothstep(7.2, 9.4, ax));
+  for (const slab of map.slabs) {
+    if (ax < slab.halfWidthM && z > slab.paintZ[0] && z < slab.paintZ[1]) {
+      pathW = Math.max(
+        pathW,
+        1 - smoothstep(slab.paintEdgeM[0], slab.paintEdgeM[1], ax),
+      );
+    }
   }
   _out.lerp(_path, pathW);
   _out.multiplyScalar(1 - paint.edgeRimDarken * edgeRim(pathW));
@@ -388,6 +394,7 @@ function paintAt(
 export function applyGroundVertexColors(
   geo: THREE.BufferGeometry,
   positionsOrSampler: ArrayLike<number> | HeightSampler,
+  map: CoverageMap = stripCoverageMap(),
 ): void {
   const attr = geo.getAttribute('position');
   if (!attr) return;
@@ -407,7 +414,7 @@ export function applyGroundVertexColors(
     const x = positions[o]!;
     const z = positions[o + 2]!;
     const slope = sampleSlope(x, z, sampler, nrm, i);
-    const col = paintAt(x, z, slope);
+    const col = paintAt(x, z, slope, map);
     colors[o] = col.r;
     colors[o + 1] = col.g;
     colors[o + 2] = col.b;
@@ -417,33 +424,43 @@ export function applyGroundVertexColors(
 }
 
 /** Cover density 0–1: thinner on path / packed yards, meadow at camp, denser wild. */
-export function nearCoverDensity(x: number, z: number): number {
-  const riverD = Math.abs(x - riverCenterX(z));
-  if (riverD < CONFIG.landform.riverHalfWidthM * 0.95 && z > -50 && z < 58) {
+export function nearCoverDensity(
+  x: number,
+  z: number,
+  map: CoverageMap = stripCoverageMap(),
+): number {
+  const river = map.river;
+  const riverD = riverDistX(map, x, z);
+  if (
+    river &&
+    riverD < river.halfWidthM * 0.95 &&
+    z > river.wetZ[0] &&
+    z < river.wetZ[1]
+  ) {
     return 0;
   }
+  const road = map.road;
 
   const fire = campFire();
   const campD = Math.hypot(x - fire.x, z - fire.z);
   // Camp sits inside the hub clear radius; meadow still needs blades at spawn.
-  if (campD < 11.5 && Math.abs(x) > CONFIG.landform.pathHalfWidthM + 1.2) {
+  if (campD < 11.5 && Math.abs(x - road.points[0].x) > road.halfWidthM + 1.2) {
     return 0.62;
   }
 
   const well = CONFIG.hub.well;
   const maidanD = Math.hypot(x - well.x, z - well.z);
-  const { fortYard } = CONFIG.landform.aps;
-  const fortD = Math.hypot(x - fortYard.x, z - fortYard.z);
+  const fort = fortStamp(map);
+  const fortD = Math.hypot(x - fort.x, z - fort.z);
 
   if (blocksPlayCorridor(x, z)) {
-    if (maidanD < 14 || fortD < CONFIG.landform.fortStampInnerM) return 0.14;
+    if (maidanD < 14 || fortD < fort.innerM) return 0.14;
     return 0.1;
   }
 
-  const bank =
-    riverD > CONFIG.landform.riverHalfWidthM * 0.9 &&
-    riverD < CONFIG.landform.riverHalfWidthM * 2.4;
-  const wild = wildness(x, z);
+  const half = river ? river.halfWidthM : 0;
+  const bank = river !== null && riverD > half * 0.9 && riverD < half * 2.4;
+  const wild = wildnessOn(map, x, z);
   let dens = 0.32 + 0.68 * wild + (bank ? 0.14 : 0);
   if (maidanD < 16) dens = Math.min(dens, 0.22);
   return clamp01(dens);
@@ -455,17 +472,25 @@ export function sampleDustGround(
   z: number,
   sampler: HeightSampler,
   out: DustGround,
+  map: CoverageMap = stripCoverageMap(),
 ): void {
-  out.color.copy(paintAt(x, z, 0));
-  const { riverHalfWidthM, waterSurfaceOffsetM } = CONFIG.landform;
-  const center = riverCenterX(z);
-  // Same reach as the water ribbon, plus the damp edge of its bank.
-  if (Math.abs(x - center) < riverHalfWidthM * 1.1 && z > -50 && z < 58) {
-    out.kind = 'wet';
-    out.surfaceY = sampler.sampleHeight(center, z) + waterSurfaceOffsetM;
-    return;
+  out.color.copy(paintAt(x, z, 0, map));
+  const { waterSurfaceOffsetM } = CONFIG.landform;
+  const river = map.river;
+  if (river) {
+    const center = river.centreline(z);
+    // Same reach as the water ribbon, plus the damp edge of its bank.
+    if (
+      Math.abs(x - center) < river.halfWidthM * 1.1 &&
+      z > river.wetZ[0] &&
+      z < river.wetZ[1]
+    ) {
+      out.kind = 'wet';
+      out.surfaceY = sampler.sampleHeight(center, z) + waterSurfaceOffsetM;
+      return;
+    }
   }
-  if (nearCoverDensity(x, z) > COMBAT_TUNING.juice.dust.leafCover) {
+  if (nearCoverDensity(x, z, map) > COMBAT_TUNING.juice.dust.leafCover) {
     out.kind = 'grass';
   }
 }

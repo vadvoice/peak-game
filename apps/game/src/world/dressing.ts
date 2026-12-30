@@ -9,11 +9,12 @@ import {
   type DestructibleBreakBudget,
   type DestructibleProp,
 } from './destructibles';
-import { riverCenterX } from './landform';
+import { nearSettlementOn, stripCoverageMap, type CoverageMap } from './coverageMap';
 import { mountSolid, placeOnGround, solidify, type SeatMode } from './seatSolid';
-import { nearSettlement } from './settlement';
 import type { HeightSampler } from './types';
 import { createContactBlobs } from '../rendering/contactShadows';
+import { planVerge } from './generatedCover';
+import { batchByGeometry } from './batchByGeometry';
 
 type PlaceOpts = {
   x: number;
@@ -42,6 +43,7 @@ export async function addPathVerge(
   debris: DebrisPool,
   breakBudget: DestructibleBreakBudget,
   sampler: HeightSampler = { sampleHeight: () => 0 },
+  map: CoverageMap = stripCoverageMap(),
 ): Promise<{ root: THREE.Group; destructibles: DestructibleProp[] }> {
   const root = new THREE.Group();
   root.name = 'pathVerge';
@@ -69,28 +71,28 @@ export async function addPathVerge(
   const well = CONFIG.hub.well;
   const mill = CONFIG.hub.landmarks.find((m) => m.kind === 'lumbermill');
   const bankZ = well.z;
-  const bankHalf = CONFIG.landform.riverHalfWidthM;
-  /** Inland of the west waterline at the well Z — same landing as the bank lane. */
-  const bankX = riverCenterX(bankZ) - bankHalf * 1.35;
+  const roadX = map.road.points[0].x;
+  /** Inland of the west waterline at the well Z — same landing as the bank lane. TODO no river: x 0. */
+  const bankX = map.river ? map.river.centreline(bankZ) - map.river.halfWidthM * 1.35 : 0;
 
   // Sparse settlement-only rails (hub mouth + fort approach). No mid-wilderness.
   const fencePosts: Array<{ x: number; z: number; rotY: number; low?: boolean }> =
     [
       // Hub mouth — road leaves the khutir toward the fort (−Z). Open throat; rails stay on the path edge.
-      { x: -edge, z: 47.2, rotY: alongWest + 0.03 },
-      { x: edge, z: 45.4, rotY: alongEast - 0.02 },
-      { x: -edge, z: 42.6, rotY: alongWest - 0.04, low: true },
-      { x: edge, z: 38.2, rotY: alongEast + 0.03 },
-      { x: -edge, z: 35.4, rotY: alongWest + 0.05, low: true },
+      { x: roadX - edge, z: 47.2, rotY: alongWest + 0.03 },
+      { x: roadX + edge, z: 45.4, rotY: alongEast - 0.02 },
+      { x: roadX - edge, z: 42.6, rotY: alongWest - 0.04, low: true },
+      { x: roadX + edge, z: 38.2, rotY: alongEast + 0.03 },
+      { x: roadX - edge, z: 35.4, rotY: alongWest + 0.05, low: true },
       // Fort approach — east denser, gaps for uniqueness
-      { x: edge, z: -12, rotY: alongEast + 0.04, low: true },
-      { x: -edge + 0.1, z: -15, rotY: alongWest + 0.06 },
-      { x: edge + 0.15, z: -18, rotY: alongEast - 0.03 },
-      { x: -edge, z: -21, rotY: alongWest - 0.05, low: true },
+      { x: roadX + edge, z: -12, rotY: alongEast + 0.04, low: true },
+      { x: roadX - edge + 0.1, z: -15, rotY: alongWest + 0.06 },
+      { x: roadX + edge + 0.15, z: -18, rotY: alongEast - 0.03 },
+      { x: roadX - edge, z: -21, rotY: alongWest - 0.05, low: true },
     ];
 
   for (const p of fencePosts) {
-    if (!nearSettlement(p.x, p.z)) continue;
+    if (!nearSettlementOn(map, p.x, p.z)) continue;
     const postH = p.low ? fenceH * 0.75 : fenceH;
     const mesh = placeVisual(p.low ? fenceLowGltf.scene : fenceGltf.scene, root, {
       x: p.x,
@@ -153,7 +155,7 @@ export async function addPathVerge(
   ];
 
   for (const c of clutter) {
-    if (!nearSettlement(c.x, c.z)) continue;
+    if (!nearSettlementOn(map, c.x, c.z)) continue;
     const h = c.h ?? propH;
     const colliderId = c.kind === 'barrel' ? 'prop-barrel' : 'prop-crate';
     const mesh = placeVisual(
@@ -236,4 +238,59 @@ export async function addPathVerge(
   blobs.flush();
   scene.add(root);
   return { root, destructibles };
+}
+
+/**
+ * Generated maps: road verge fences and clutter by density (`planVerge`), placed by the planner.
+ * shortcut: generated verge pieces are static (no debris pool or break budget here, the caller's
+ * signature is fixed); wire `createDestructibleProp` like `addPathVerge` when they should break.
+ */
+export async function addGeneratedVerge(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  sampler: HeightSampler,
+  map: CoverageMap,
+  rand: () => number,
+): Promise<void> {
+  const pieces = planVerge(map, rand);
+  const root = new THREE.Group();
+  root.name = 'generatedVerge';
+  root.userData.skipCameraCollision = true;
+  const [fenceGltf, fenceLowGltf, barrelGltf, crateGltf] = await Promise.all([
+    loadGltf('/models/nature/fence_simple.glb'),
+    loadGltf('/models/nature/fence_simpleLow.glb'),
+    loadGltf('/models/props/Barrel.gltf'),
+    loadGltf('/models/props/Crate_Wooden.gltf'),
+  ]);
+  const fenceH = targetHeightFor('shipped-fence-simple', CONFIG.world);
+  const propH = targetHeightFor('shipped-barrel', CONFIG.world);
+  const blobsAt: Array<{ x: number; z: number }> = [];
+  for (const p of pieces) {
+    if (p.kind === 'fence') {
+      const mesh = placeVisual(p.low ? fenceLowGltf.scene : fenceGltf.scene, root, {
+        x: p.x,
+        z: p.z,
+        rotY: p.rotY,
+        targetHeight: p.low ? fenceH * 0.75 : fenceH,
+        sampler,
+      });
+      solidify(physics, mesh, sampler, Layers.PROP, { mode: 'conform', colliderBounds: 'rail' });
+    } else {
+      const mesh = placeVisual(p.kind === 'barrel' ? barrelGltf.scene : crateGltf.scene, root, {
+        x: p.x,
+        z: p.z,
+        rotY: p.rotY,
+        targetHeight: propH,
+        sampler,
+      });
+      solidify(physics, mesh, sampler, Layers.PROP);
+    }
+    blobsAt.push({ x: p.x, z: p.z });
+  }
+  batchByGeometry(root);
+  const blobs = createContactBlobs(root, 'contactBlobsProps');
+  blobs.setCount(blobsAt.length);
+  blobsAt.forEach(({ x, z }, i) => blobs.setAt(i, x, sampler.sampleHeight(x, z), z, CONFIG.visualPass.contactShadowRadiusM));
+  blobs.flush();
+  scene.add(root);
 }

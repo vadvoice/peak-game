@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import { nearCoverDensity } from './groundPaint';
+import { stripCoverageMap, type CoverageMap } from './coverageMap';
 import type { HeightSampler } from './types';
 
 export type NearCover = {
@@ -109,7 +110,10 @@ uniform float uWindHz;`,
  * Instanced near-camera blades. Non-solid; density LOD around the Hetman.
  * GPU tip sway via vertex wind (amp 0 under prefers-reduced-motion).
  */
-export function createNearCover(scene: THREE.Scene): NearCover {
+export function createNearCover(
+  scene: THREE.Scene,
+  map: CoverageMap = stripCoverageMap(),
+): NearCover {
   const cfg = CONFIG.nearCover;
   const maxInstances = Math.max(1, Math.floor(cfg.maxInstances));
   const fadeR = Math.max(cfg.fullRadiusM + 0.5, cfg.fadeRadiusM);
@@ -162,7 +166,7 @@ export function createNearCover(scene: THREE.Scene): NearCover {
     const x = (ix + 0.5) * cell + jx;
     const z = (iz + 0.5) * cell + jz;
     let value: CellCover = null;
-    if (hash2(ix * 3, iz * 5) <= nearCoverDensity(x, z)) {
+    if (hash2(ix * 3, iz * 5) <= nearCoverDensity(x, z, map)) {
       value = {
         x,
         y: sampler.sampleHeight(x, z),

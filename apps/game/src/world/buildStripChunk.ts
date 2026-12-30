@@ -11,6 +11,7 @@ import { addStripEdgeCap } from './edgeCap';
 import { addGrassClumps, addNatureKitProps } from './foliage';
 import { createPathPaintMaterial } from './groundPaint';
 import type { SoftFoliageSystem } from './softFoliage';
+import { stripCoverageMap, type CoverageMap } from './coverageMap';
 import type { HeightSampler } from './types';
 
 export type BuildStripChunkOptions = {
@@ -20,6 +21,8 @@ export type BuildStripChunkOptions = {
    * Nature kit + edge cliffs load later via `dressStripBackground`.
    */
   criticalOnly?: boolean;
+  /** Coverage map; default is the strip. */
+  map?: CoverageMap;
 };
 
 /**
@@ -37,14 +40,17 @@ export async function buildStripChunk(
 ): Promise<DestructibleProp[]> {
   const softFoliage = opts.softFoliage;
   const criticalOnly = opts.criticalOnly === true;
+  const map = opts.map ?? stripCoverageMap();
+  const roadX = map.road.points[0].x;
 
   // Visual path strip on the flattened heightfield corridor (no physics — sampler is ground truth).
-  const pathY = sampler.sampleHeight(0, 10) + 0.03;
+  // TODO visual path box centre z (10) and length (110) are strip literals, not derived from map.road.
+  const pathY = sampler.sampleHeight(roadX, 10) + 0.03;
   const path = new THREE.Mesh(
-    new THREE.BoxGeometry(4.5, 0.06, 110),
+    new THREE.BoxGeometry(map.road.halfWidthM * 2, 0.06, 110),
     createPathPaintMaterial(),
   );
-  path.position.set(0, pathY, 10);
+  path.position.set(roadX, pathY, 10);
   path.receiveShadow = true;
   path.userData.skipCameraCollision = true;
   scene.add(path);
@@ -58,12 +64,13 @@ export async function buildStripChunk(
     debris,
     breakBudget,
     sampler,
+    map,
   );
-  await addGrassClumps(scene, sampler, softFoliage);
+  await addGrassClumps(scene, sampler, softFoliage, map);
   if (!criticalOnly) {
-    await addNatureKitProps(physics, scene, sampler);
+    await addNatureKitProps(physics, scene, sampler, map);
     // Perimeter mountains + containment walls — finish strip edge, no void fall-off
-    await addStripEdgeCap(physics, scene, sampler);
+    await addStripEdgeCap(physics, scene, sampler, map);
   }
   return destructibles;
 }
@@ -73,7 +80,8 @@ export async function dressStripBackground(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   sampler: HeightSampler,
+  map: CoverageMap = stripCoverageMap(),
 ): Promise<void> {
-  await addNatureKitProps(physics, scene, sampler);
-  await addStripEdgeCap(physics, scene, sampler);
+  await addNatureKitProps(physics, scene, sampler, map);
+  await addStripEdgeCap(physics, scene, sampler, map);
 }

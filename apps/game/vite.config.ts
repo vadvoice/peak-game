@@ -18,6 +18,7 @@ export default defineConfig({
         main: path.resolve(rootDir, 'index.html'),
         strip: path.resolve(rootDir, 'strip.html'),
         lab: path.resolve(rootDir, 'lab.html'),
+        world: path.resolve(rootDir, 'world.html'),
       },
     },
   },
