@@ -108,7 +108,7 @@ export type ResetScope = 'all' | 'local' | 'shared';
 export type PlacePilotPropsOptions = {
   layout: Pick<
     LabSceneConfig,
-    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'castleTowers' | 'mills' | 'wells' | 'markets' | 'fences' | 'topples'
+    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'castleTowers' | 'mills' | 'wells' | 'markets' | 'homesA' | 'fences' | 'topples'
   >;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
@@ -414,8 +414,8 @@ export async function placePilotProps(
     root.add(ground);
   };
   const placeStructure = async (
-    name: 'wall' | 'house' | 'watchtower' | 'castle' | 'lumbermill' | 'well' | 'market' | 'fence',
-    { x, z }: LabPoint,
+    name: 'wall' | 'house' | 'home_A' | 'watchtower' | 'castle' | 'lumbermill' | 'well' | 'market' | 'fence',
+    { x, z, rotY }: LabPoint,
     sid: string,
   ): Promise<CollapseWall> => {
     // A palisade run is one scaled group, so its pieces, colliders and fall keep one scale.
@@ -433,6 +433,7 @@ export async function placePilotProps(
       graph: await loadSupportGraph(name),
       debris: fence ? woodDebris : stoneDebris,
       origin: fence ? { x: FENCE_RUN_CENTRE_X, y: 0, z: 0 } : { x, y: 0, z },
+      rotY,
       takeSlot: budget.takeSlot,
       wrapTarget: wrapTarget ? (pid, d) => wrapTarget(pieceBreakableId(sid, pid), d) : undefined,
     });
@@ -482,6 +483,7 @@ export async function placePilotProps(
         await addGroundLayer('market', at);
         return placeStructure('market', at, breakableId('market', i));
       }),
+      ...(layout.homesA ?? []).map((at, i) => placeStructure('home_A', at, breakableId('homeA', i))),
       ...layout.houses.map(async (at, i) => {
         const house = await placeStructure('house', at, breakableId('house', i));
         houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris, i)));

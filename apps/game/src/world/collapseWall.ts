@@ -94,6 +94,8 @@ export type CreateCollapseWallOptions = {
   debris: DebrisPool;
   /** World pose of the assembled structure. */
   origin?: { x: number; y: number; z: number };
+  /** Heading of the whole structure (radians). Pieces follow the root's world matrix. */
+  rotY?: number;
   /** Shared per-frame release budget; replaces `collapseReleasesPerFrame` when given. */
   takeSlot?: () => boolean;
   /** Lets the caller hand out a wrapped target per piece (co-op routes hits through the server). */
@@ -195,6 +197,7 @@ export async function createCollapseWall(
   const root = new THREE.Group();
   root.name = 'pilotWall';
   root.position.set(origin.x, origin.y, origin.z);
+  root.rotation.y = opts.rotY ?? 0;
   parent.add(root);
 
   const support: SupportGraph = createSupportGraph(graphJson);

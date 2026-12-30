@@ -323,11 +323,8 @@ function paintAt(
   const well = CONFIG.hub.well;
   const maidanW = 1 - smoothstep(8.5, 15.5, Math.hypot(x - well.x, z - well.z));
   const fort = fortStamp(map);
-  const fortD = Math.hypot(x - fort.x, z - fort.z);
-  let yardW = Math.max(
-    maidanW,
-    1 - smoothstep(fort.innerM * 0.8, fort.outerM, fortD),
-  );
+  let yardW = maidanW;
+  if (fort) yardW = Math.max(yardW, 1 - smoothstep(fort.innerM * 0.8, fort.outerM, Math.hypot(x - fort.x, z - fort.z)));
   for (const house of CONFIG.hub.houses) {
     const hd = Math.hypot(x - house.x, z - house.z);
     yardW = Math.max(yardW, 1 - smoothstep(3.4, 6.8, hd));
@@ -451,10 +448,10 @@ export function nearCoverDensity(
   const well = CONFIG.hub.well;
   const maidanD = Math.hypot(x - well.x, z - well.z);
   const fort = fortStamp(map);
-  const fortD = Math.hypot(x - fort.x, z - fort.z);
+  const fortD = fort ? Math.hypot(x - fort.x, z - fort.z) : Infinity;
 
   if (blocksPlayCorridor(x, z)) {
-    if (maidanD < 14 || fortD < fort.innerM) return 0.14;
+    if (maidanD < 14 || (fort && fortD < fort.innerM)) return 0.14;
     return 0.1;
   }
 
