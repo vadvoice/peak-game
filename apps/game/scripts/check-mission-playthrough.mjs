@@ -24,7 +24,7 @@ const SEED = 2;
 const WIN_TEXT = 'Signal answered';
 const STOP_DIST = 2.2; // metres from the target when the swings start
 const MELEE_DIST = 1.9; // closer than this, the hero stops and swings
-const SWING_MAX = 8;
+const SWING_MAX = 24;
 const WALK_MAX_MS = 60000;
 const TICK_MS = 150;
 const KEYS = {
@@ -44,7 +44,9 @@ async function missionPlan() {
     const { fortGarrisonIndexes } = await vite.ssrLoadModule('/src/mission/objectives/holdGate.ts');
     const spec = generateMapSpec(TEMPLATE, SEED, () => {});
     const fort = fortGarrisonIndexes(spec).map((i) => ({ index: i, x: spec.garrison[i].x, z: spec.garrison[i].z }));
-    return { start: { x: spec.start.x, z: spec.start.z }, fort };
+    // The yard is walled: the gate on the south face is the way in, a straight line from outside hits the palisade.
+    const gate = spec.objective.gate;
+    return { start: { x: spec.start.x, z: spec.start.z }, fort, gate: { x: gate.x, z: gate.z + 2 } };
   } finally {
     await vite.close();
   }
@@ -74,7 +76,7 @@ async function run(plan) {
   const shots = mkdtempSync(join(tmpdir(), 'mission-playthrough-'));
   const problems = [];
   const t0 = Date.now();
-  const report = { swings: 0, sword: 0, fallback: 0, stuck: 0, unreachable: [], minHp: Infinity, targets: [] };
+  const report = { swings: 0, sword: 0, fallback: 0, stuck: 0, unreachable: [], minHp: Infinity, targets: [], moves: {} };
   const held = new Set();
   /** @type {import('./lib/cdp.mjs').Cdp | undefined} */
   let cdp;
@@ -189,6 +191,8 @@ async function run(plan) {
       let hist = [];
       let stuck = 0;
       while (Date.now() < deadline) {
+        // A kill elsewhere (a swing can clip two hostiles) can win the mission and leave the page.
+        if (await hasWin()) return { ok: true, dist: 0, stuck };
         const s = await steerKeys(target);
         if (s.dist <= STOP_DIST) {
           await setKeys(new Set());
@@ -220,11 +224,17 @@ async function run(plan) {
       return { ok: false, dist: (await steerKeys(target)).dist, stuck };
     };
 
-    // F is the melee key (kick or sword string); LMB melee needs pointer lock, which headless Chrome refuses.
+    // F is the melee key: a fresh opener rolls kick or sword 50/50, so press F only when idle (a live kick
+    // string would chain kicks). LMB melee needs pointer lock, which headless Chrome refuses.
     const swing = async () => {
+      for (let i = 0; i < 40 && (await evalJs('window.__labHero.move()')) !== null; i++) await sleep(100);
       await key('keyDown', 'f');
       await sleep(60);
       await key('keyUp', 'f');
+      report.moves = report.moves ?? {};
+      await sleep(40);
+      const m = await evalJs('window.__labHero.move()');
+      report.moves[m ?? 'idle'] = (report.moves[m ?? 'idle'] ?? 0) + 1;
     };
 
     let fortShot;
@@ -236,6 +246,8 @@ async function run(plan) {
       remaining.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
       const t = remaining.shift();
       const tStart = Date.now();
+      // Through the gate first while outside the yard, then the garrison post inside it.
+      if (p.z < plan.gate.z) await walkTo(plan.gate);
       const walk = await walkTo(t);
       if (!fortShot) fortShot = await shot('2-fort');
       if (!walk.ok) {
@@ -245,21 +257,23 @@ async function run(plan) {
       // A drop in the live target count is taken as the sword landing (it can also count a prop; the win line is the real check).
       let landed = false;
       if (walk.ok) {
-        for (let n = 0; n < SWING_MAX && !landed; n++) {
+        for (let n = 0; n < SWING_MAX && !landed && !(await hasWin()); n++) {
           const s = await steerKeys(t);
           if (s.dist > MELEE_DIST) {
             await setKeys(s.keys);
             await sleep(TICK_MS);
             continue;
           }
-          await setKeys(new Set());
-          const before = await alive();
+          // Hold the stick toward the target: a sword string aims from the stick during windup, else from the camera.
+          await setKeys(s.keys);
+
           await swing();
           swings++;
           report.swings++;
           await sleep(550);
           await checkHp();
-          landed = (await alive()) < before;
+          // The target's own alive flag: a count of all combat targets can drop for another body.
+          landed = !(await evalJs('window.__labProps.hostileHp()'))[t.index]?.alive;
         }
       }
       // Sword did not land within the budget: the test read-out finishes the hostile (counted as fallback).
@@ -269,6 +283,8 @@ async function run(plan) {
         const hit = await evalJs(`window.__labProps.hitHostile(${t.index}, 9999)`);
         if (!hit?.hit) report.targets.push({ index: t.index, note: `hitHostile no hit ${JSON.stringify(hit)}` });
       }
+      // The first target must fall to the sword itself (no read-out).
+      if (report.targets.length === 0) assert.equal(method, 'sword', 'first fort hostile was not killed by F');
       if (method === 'sword') report.sword++;
       else report.fallback++;
       report.targets.push({ index: t.index, method, swings, walkMs: Date.now() - tStart, dist: +walk.dist.toFixed(1), stuck: walk.stuck });
@@ -280,9 +296,11 @@ async function run(plan) {
     while (Date.now() - tWin < 5000 && !(await hasWin())) await sleep(250);
     won = await hasWin();
     const winShot = won ? await shot('3-win') : null;
-    const aliveEnd = await alive();
-    await setKeys(new Set());
-    await checkHp();
+    // The win starts a return to the map after a delay, so the page can be gone by now.
+    const aliveEnd = await alive().catch(() => 'page left');
+    await setKeys(new Set()).catch(() => {});
+    if (won) await checkHp().catch(() => {});
+    else await checkHp();
     assert.ok(won, `win line did not appear (alive ${aliveStart} -> ${aliveEnd})`);
     return {
       won,
@@ -327,6 +345,7 @@ async function main() {
   console.log(`calibration: W sign ${r.calib.sW} (moved ${r.calib.dW} m), D sign ${r.calib.sD} (moved ${r.calib.dD} m)`);
   console.log(`shots: ${Object.values(r.shots).filter(Boolean).join(' ')}`);
   if (r.navs.length) console.log(`  - navigations: ${r.navs.join(' | ')}`);
+  console.log(`  - F openers by move (move id after press): ${JSON.stringify(r.report.moves)}`);
   for (const t of r.report.targets) console.log(`  - target ${JSON.stringify(t)}`);
   if (r.report.unreachable.length) console.log(`  - unreachable by walking: ${JSON.stringify(r.report.unreachable)}`);
   if (r.problems.length) {

@@ -357,6 +357,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     cam: () => ({ fov: camera.fov, x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     /** Lethal or partial blow from the lab's own check; goes through takeHit like a real strike. */
     hurt: (damage: number) => mainCharacter.takeHit({ damage, dirX: 0, dirZ: 1, impulse: 0, stagger: false }),
+    /** Live combat move id (null when idle): tells a kick string from a sword string. */
+    move: () => mainCharacter.combatMoveId(),
     setDowned: (v: boolean) => {
       mainCharacter.downed = v;
     },
@@ -629,6 +631,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
         const p = best.position();
         return { ...r, x: p.x, z: p.z, dist: bestD, hp: (best as Damageable & { hp?: number }).hp, alive: best.alive };
       },
+      /** Live hostile hp by list index (test read-out for the sword checks). */
+      hostileHp: () => hostiles.map((e) => ({ hp: +e.hp.toFixed(1), alive: e.alive, phase: e.brain.phase })),
       /** A blow to one hostile by list index (test read-out; the nearest-target rule above can pick a prop). */
       hitHostile: (index: number, damage: number) => {
         const e = hostiles[index];
