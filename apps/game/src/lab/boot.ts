@@ -25,7 +25,7 @@ import { createDustPool } from '../feel/dustPool';
 import { createJuiceSystem } from '../feel/juice';
 import { InputActions } from '../input/actions';
 import { createPhysicsDebugRenderer } from '../physics/debugRenderer';
-import { createPhysicsWorld, stepPhysics } from '../physics/world';
+import { createPhysicsWorld, stepPhysics, type PhysicsWorld } from '../physics/world';
 import { createMainCharacter } from '../player/mainCharacterController';
 import { resolveHeroBodyOptions } from '../player/resolveBodyGlb';
 import { createAtmosphere } from '../rendering/atmosphere';
@@ -77,6 +77,7 @@ import { createCannonFx } from './destruction/cannonFx';
 import { placePilotProps } from './destruction/placePilotProps';
 import { placeLabTown } from './placeLabTown';
 import { placeDecor } from './placeDecor';
+import { placeScenery } from './scenery';
 import { createLabStatsHud } from './destruction/statsHud';
 
 /** Dev-tools spawn cap; matches the strip. */
@@ -95,7 +96,19 @@ function countAwakeDynamicBodies(world: {
 }
 
 /** The lab pad: hero, combat, destruction, cannon and dev tools in one scene. */
-export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise<void> {
+/** Optional hooks; without them the lab runs as before. */
+export type BootLabOptions = {
+  /** Fired once, the first frame every hostile is down. */
+  onAllHostilesDown?: () => void;
+  /** Fired on every alive/dead change of hostile `index` (list order), respawns included. */
+  onHostileState?: (index: number, alive: boolean) => void;
+  /** Overrides the page title from the layout. */
+  chromeTitle?: string;
+  /** Replaces the flat lab ground with a built terrain (generated missions). */
+  ground?: (physics: PhysicsWorld, scene: THREE.Scene) => void | Promise<void>;
+};
+
+export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: BootLabOptions = {}): Promise<void> {
   applyStoredTuning();
   preloadSfx();
   preloadHostileSfx();
@@ -104,6 +117,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   preloadCannonAudio();
 
   const { renderer, scene, camera } = createRenderer(app);
+  (window as unknown as { __readout?: unknown }).__readout = { scene, renderer }; // TEMP-READOUT
   const { sun } = addLights(scene);
   syncSun(sun, new THREE.Vector3(0, 0, 0));
   const atmosphere = createAtmosphere(scene, sun, renderer);
@@ -113,7 +127,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   renderer.info.autoReset = false;
 
   const physics = await createPhysicsWorld();
-  createFlatGround(physics, scene, layout.groundHalfExtentM);
+  if (opts.ground) await opts.ground(physics, scene);
+  else createFlatGround(physics, scene, layout.groundHalfExtentM);
 
   const clips = await loadCharacterClips();
   // Built before co-op starts: remote heroes and their hit effects use the same juice and dust.
@@ -226,6 +241,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
   await Promise.all([
     layout.town ? placeLabTown(physics, scene, layout.town) : null,
     layout.decor ? placeDecor(physics, scene, layout.decor) : null,
+    layout.scenery ? placeScenery(scene, layout.scenery) : null,
   ]);
 
   const cannonFx = createCannonFx(
@@ -609,6 +625,13 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
         const p = best.position();
         return { ...r, x: p.x, z: p.z, dist: bestD, hp: (best as Damageable & { hp?: number }).hp, alive: best.alive };
       },
+      /** A blow to one hostile by list index (test read-out; the nearest-target rule above can pick a prop). */
+      hitHostile: (index: number, damage: number) => {
+        const e = hostiles[index];
+        if (!e || !e.alive) return { hit: false, killed: false, alive: false };
+        const r = e.takeHit({ damage, dirX: 1, dirZ: 0, impulse: 0, stagger: false });
+        return { ...r, alive: e.alive };
+      },
     };
   }
 
@@ -620,9 +643,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
     composer,
     sunTarget: target,
   };
+  let hostilesDownFired = false;
+  const hostileAlive: boolean[] = [];
   const devSpec: DevToolsSpec = {
     page: 'lab',
-    title: layout.chromeTitle,
+    title: opts.chromeTitle ?? layout.chromeTitle,
     hero: {
       reset: () => resetLab(),
       readyRevenge: () => mainCharacter.revenge.devReady(),
@@ -945,6 +970,18 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig): Promise
 
     cannonPrompt.layout(camera, renderer.domElement);
     threatTips.update(camera, renderer.domElement, hostiles, mainCharacter.body.translation());
+    if (!hostilesDownFired && opts.onAllHostilesDown && hostiles.length > 0 && hostiles.every((e) => !e.alive)) {
+      hostilesDownFired = true;
+      opts.onAllHostilesDown();
+    }
+    if (opts.onHostileState) {
+      for (let i = 0; i < hostiles.length; i++) {
+        if (hostileAlive[i] !== hostiles[i].alive) {
+          hostileAlive[i] = hostiles[i].alive;
+          opts.onHostileState(i, hostileAlive[i]);
+        }
+      }
+    }
     input.endFrame();
     renderer.info.reset();
     shadowRefresh.tick(dt);

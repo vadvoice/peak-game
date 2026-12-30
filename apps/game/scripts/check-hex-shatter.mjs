@@ -59,13 +59,15 @@ async function staticChecks() {
     const layout = LAB_SCENES.destruction;
     const shatter = layout.shatterProps;
     const kinds = shatter.map((p) => p.kind);
-    const hexPts = shatter.slice(-HEX_KINDS.length);
+    // Hexagon block sits after the earlier kinds; batch A and B kinds are appended after it.
+    const hexStart = EXISTING_PREFIX.length;
+    const hexPts = shatter.slice(hexStart, hexStart + HEX_KINDS.length);
 
     check('existing shatter ids unchanged', () => {
       assert.deepEqual(kinds.slice(0, EXISTING_PREFIX.length), EXISTING_PREFIX);
     });
-    check('hexagon kinds appended at the end', () => {
-      assert.deepEqual(kinds.slice(-HEX_KINDS.length), HEX_KINDS);
+    check('hexagon kinds follow the earlier kinds', () => {
+      assert.deepEqual(kinds.slice(hexStart, hexStart + HEX_KINDS.length), HEX_KINDS);
     });
 
     for (const kind of HEX_KINDS) {
@@ -94,7 +96,7 @@ async function staticChecks() {
 
     check('placements clear', () => {
       const others = [
-        ...layout.oaks, ...layout.barrels, ...layout.kegs, ...shatter.slice(0, -HEX_KINDS.length),
+        ...layout.oaks, ...layout.barrels, ...layout.kegs, ...shatter.slice(0, hexStart), ...shatter.slice(hexStart + HEX_KINDS.length),
         ...layout.walls, ...layout.houses, ...layout.towers, ...layout.mills, ...layout.markets,
         ...layout.wells, ...layout.cannons, ...layout.dummies, ...layout.decor, ...layout.hostiles,
       ];

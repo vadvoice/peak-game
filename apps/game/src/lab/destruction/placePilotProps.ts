@@ -315,6 +315,48 @@ export const SHATTER_PROP_SPECS: Record<LabShatterPropKind, ShatterPropSpec> = {
     colliderId: 'prop-destruction-tent',
     targetKey: 'propHeight',
   },
+  // Batch A and B. Long crates take propHeight like crate_long_A; the piles and logs take explicit heights (see notes in scale-table.json).
+  barrel: BARREL_SPEC,
+  crateLongB: {
+    intactUrl: '/models/props/crate_long_B.gltf',
+    chunksJsonUrl: '/data/destruction/crate_long_b.chunks.json',
+    colliderId: 'prop-destruction-crate-long-b',
+    targetKey: 'propHeight',
+  },
+  crateLongC: {
+    intactUrl: '/models/props/crate_long_C.gltf',
+    chunksJsonUrl: '/data/destruction/crate_long_c.chunks.json',
+    colliderId: 'prop-destruction-crate-long-c',
+    targetKey: 'propHeight',
+  },
+  crateLongEmpty: {
+    intactUrl: '/models/props/crate_long_empty.gltf',
+    chunksJsonUrl: '/data/destruction/crate_long_empty.chunks.json',
+    colliderId: 'prop-destruction-crate-long-empty',
+    targetKey: 'propHeight',
+  },
+  // Native Y 0.0626 m; 0.443 m is the scale the shipped campfire ring uses (shipped-campfire-logs).
+  campfireLogs: {
+    intactUrl: '/models/nature/campfire_logs.glb',
+    chunksJsonUrl: '/data/destruction/campfire_logs.chunks.json',
+    colliderId: 'prop-destruction-campfire-logs',
+    targetKey: 'propHeight',
+    height: 0.443,
+  },
+  resourceLumber: {
+    intactUrl: '/models/props/resource_lumber.gltf',
+    chunksJsonUrl: '/data/destruction/resource_lumber.chunks.json',
+    colliderId: 'prop-destruction-resource-lumber',
+    targetKey: 'propHeight',
+    height: 0.5,
+  },
+  resourceStone: {
+    intactUrl: '/models/props/resource_stone.gltf',
+    chunksJsonUrl: '/data/destruction/resource_stone.chunks.json',
+    colliderId: 'prop-destruction-resource-stone',
+    targetKey: 'propHeight',
+    height: 0.6,
+  },
 };
 
 /** Oaks, shatter barrels and props, collapse walls and houses at the scene's layout points. */
