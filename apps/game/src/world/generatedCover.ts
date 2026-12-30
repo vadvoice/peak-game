@@ -126,6 +126,15 @@ function roadRotYAt(map: CoverageMap, x: number, z: number): number {
   return rot;
 }
 
+/** Distance from (x, z) to the segment a→b. */
+function segmentDistance(a: { x: number; z: number }, b: { x: number; z: number }, x: number, z: number): number {
+  const vx = b.x - a.x;
+  const vz = b.z - a.z;
+  const len2 = vx * vx + vz * vz;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / len2)) : 0;
+  return Math.hypot(x - (a.x + vx * t), z - (a.z + vz * t));
+}
+
 /**
  * Road verge fences and clutter near settlements, by density: per settlement, pieces per m² of its
  * reach disc, placed in the band just beyond the road feather (never on the road, never in the river).
@@ -135,6 +144,8 @@ export function planVerge(map: CoverageMap, rand: () => number): VergePiece[] {
   const cfg = CONFIG.generatedCover;
   const out: VergePiece[] = [];
   const reachBand = map.road.halfWidthM + map.road.featherM + cfg.vergeBandM;
+  const first = map.road.points[0];
+  const last = map.road.points[map.road.points.length - 1];
   for (const s of map.settlements) {
     const reach = s.radiusM * cfg.vergeReachFactor;
     const count = Math.round(cfg.vergePerAreaM2 * Math.PI * reach * reach);
@@ -150,6 +161,10 @@ export function planVerge(map: CoverageMap, rand: () => number): VergePiece[] {
       if (map.river && riverDistX(map, x, z) < map.river.halfWidthM * 1.05) continue;
       // A fort's flat yard and its gate stay open: a rail or crate there walls the gate off (validated in check-mission-spec).
       if (map.stamps.some((st) => st.kind === 'fort' && Math.hypot(x - st.x, z - st.z) < st.innerM)) continue;
+      // The walker's line from the road's start to its end (the gate) stays clear: verge rails there trap the hero.
+      if (first && last && segmentDistance(first, last, x, z) < cfg.vergeWalkClearM) continue;
+      // Pieces keep a minimum spacing, so no two form a rail corner or a crowded pair.
+      if (out.some((p) => Math.hypot(p.x - x, p.z - z) < cfg.vergeMinSpacingM)) continue;
       placed += 1;
       if (rand() < cfg.vergeFenceShare) {
         const rotY = roadRotYAt(map, x, z) + (rand() - 0.5) * 0.1;

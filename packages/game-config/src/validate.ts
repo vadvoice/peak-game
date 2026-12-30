@@ -213,6 +213,11 @@ export function assertGameConfig(config: GameConfig): void {
   if (!(mr.pavedNearM >= 0 && mr.pavedNearM <= mr.pavedFarM)) fail('missionRoads.pavedNearM must be in [0, pavedFarM]');
   if (!(mr.bridgeHeightM > 0 && mr.signHeightM > 0 && mr.stoneHeightM > 0)) fail('missionRoads piece heights must be > 0');
 
+  const mw = config.missionWater.pond;
+  if (!(mw.count[0] >= 0 && mw.count[0] <= mw.count[1])) fail('missionWater.pond.count must be [min, max] with min >= 0');
+  if (!(mw.radiusM > 0 && mw.attempts > 0 && mw.spacingM > 0)) fail('missionWater.pond radiusM, attempts and spacingM must be > 0');
+  if (!(mw.roadClearM >= 0 && mw.riverClearM >= 0)) fail('missionWater.pond clearances must be >= 0');
+
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
   if (!(player.awarenessRingM > 0)) fail('player.awarenessRingM must be > 0');
   if (!(player.sprintSpeed >= player.walkSpeed)) {

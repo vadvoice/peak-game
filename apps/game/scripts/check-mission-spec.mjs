@@ -176,7 +176,7 @@ try {
     mistSeeds[mood.mistInHollows ? 'yes' : 'no'] += 1;
     for (const layer of layers) {
       if (layer.pieces.length > 0) featureSeeds[layer.kind] += 1;
-      if (isRoadKind(layer.kind)) continue; // roads are checked in 5c
+      if (isRoadKind(layer.kind) || layer.kind === 'pond') continue; // roads are checked in 5c, ponds in 5d
       if (LANDMARK_KINDS.includes(layer.kind) && layer.pieces.length > 0) landmarkSeeds[layer.kind] += 1;
       for (const p of layer.pieces) {
         featurePieces += 1;
@@ -221,6 +221,37 @@ try {
   // Each landmark kind appears on some seeds (not only on the odd one).
   for (const k of LANDMARK_KINDS) assert.ok(landmarkSeeds[k] > 0, `landmark ${k} never drawn over ${SEEDS} seeds`);
   assert.ok(mistSeeds.yes > 0 && mistSeeds.no > 0, `mist should occur on some seeds only: ${JSON.stringify(mistSeeds)}`);
+
+  // 5d. Ponds: the disc (radius r) clears the river bed, the road, every yard and settlement, and the spec points;
+  // ponds stay apart. Some seeds have ponds (the feature-kind loop above already requires that).
+  const wc = CONFIG.missionWater.pond;
+  const pondSeeds = { withPond: 0, ponds: 0 };
+  for (let seed = 1; seed <= SEEDS; seed += 1) {
+    const spec = generateMapSpec(TEMPLATE, seed, quiet);
+    const ponds = planFeatures(spec).find((l) => l.kind === 'pond')?.pieces ?? [];
+    if (ponds.length > 0) pondSeeds.withPond += 1;
+    pondSeeds.ponds += ponds.length;
+    const r = wc.radiusM;
+    const points = [spec.start, ...spec.objects, ...spec.garrison, ...spec.pois.flatMap((p) => p.slots)];
+    for (const [i, p] of ponds.entries()) {
+      assert.equal(p.piece, 'pond', `seed ${seed}: pond piece name`);
+      const roadD = math.distPointPolyline(p, spec.road.points);
+      assert.ok(roadD >= spec.road.halfWidthM + wc.roadClearM + r - 1e-6, `seed ${seed}: pond ${roadD.toFixed(2)} m from the road centre, disc needs ${spec.road.halfWidthM + wc.roadClearM + r}`);
+      if (spec.river) {
+        const riverD = math.distPointPolyline(p, spec.river.centreline);
+        assert.ok(riverD >= spec.river.halfWidthM + wc.riverClearM + r - 1e-6, `seed ${seed}: pond ${riverD.toFixed(2)} m from the river centre, needs ${spec.river.halfWidthM + wc.riverClearM + r}`);
+      }
+      for (const q of spec.pois) {
+        const hx = q.footprint.halfXM + fc.yardMarginM + r;
+        const hz = q.footprint.halfZM + fc.yardMarginM + r;
+        assert.ok(!(Math.abs(p.x - q.x) <= hx && Math.abs(p.z - q.z) <= hz), `seed ${seed}: pond in the ${q.kind} yard`);
+        assert.ok(math.dist(p, q) >= Math.hypot(q.footprint.halfXM, q.footprint.halfZM) + fc.settlementPadM + r, `seed ${seed}: pond inside the ${q.kind} settlement radius`);
+      }
+      for (const q of points) assert.ok(math.dist(p, q) >= fc.pointClearM + r, `seed ${seed}: pond within ${fc.pointClearM + r} m of a spec point`);
+      for (const o of ponds.slice(i + 1)) assert.ok(math.dist(p, o) >= wc.spacingM, `seed ${seed}: ponds ${math.dist(p, o).toFixed(2)} m apart`);
+    }
+  }
+  assert.ok(pondSeeds.withPond > 0 && pondSeeds.withPond < SEEDS, `ponds should appear on some seeds only: ${JSON.stringify(pondSeeds)}`);
 
   // 5c. Roads layer: one bridge per ford (centred on it, along the road), one signpost per point of interest
   // 3-5 m off the road edge, loose stones on the road before the gate. Road pieces stay out of the river bed,

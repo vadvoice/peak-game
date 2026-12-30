@@ -78,7 +78,7 @@ export type MapSpec = {
 };
 
 /** Feature types between the points of interest. One planner file each under mission/features/. */
-export type FeatureKind = 'farmland' | 'forest' | 'meadow' | 'travellers' | 'wildlife' | 'burial' | 'ruin' | 'abandoned_camp' | 'bridge' | 'signpost' | 'paved';
+export type FeatureKind = 'farmland' | 'forest' | 'meadow' | 'travellers' | 'wildlife' | 'burial' | 'ruin' | 'abandoned_camp' | 'bridge' | 'signpost' | 'paved' | 'pond';
 /** One placed kit piece: a shipped Kenney file name under `models/nature/` at a ground point. */
 export type FeaturePiece = Vec2 & { piece: string; rotY: number };
 /** One feature type's placements for a map. The builder turns these into scene objects. */

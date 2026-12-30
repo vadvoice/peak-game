@@ -1767,6 +1767,9 @@ export const CONFIG = {
     vergeReachFactor: 1.6,
     vergeBandM: 4,
     vergeFenceShare: 0.35,
+    /** Verge pieces: minimum centre-to-centre spacing (m), and clear distance (m) from the road's start-to-end line. */
+    vergeMinSpacingM: 3,
+    vergeWalkClearM: 3,
     /** Grass fill pass: grid cell size and the radius a grass plant must fall within (m), the cover rule's grid. */
     bareCellM: 10,
     bareRadiusM: 8,
@@ -1847,6 +1850,23 @@ export const CONFIG = {
     },
     /** Piece heights in metres (trees take the canopy range from `world`). */
     heightsM: { crop: 0.7, fence: 1.1, grass: 0.6, bush: 1.2 },
+  },
+  /** Generated mission water: ponds in the open (scenarios mission/features/water.ts, build/water.ts). */
+  missionWater: {
+    pond: {
+      count: [0, 2],
+      /** Disc radius (m). One size, so the planned piece needs no extra field. */
+      radiusM: 3.5,
+      attempts: 40,
+      /** Clear space between the disc edge and the road edge (m). */
+      roadClearM: 3,
+      /** Clear space between the disc edge and the river bed edge (m). */
+      riverClearM: 3,
+      /** Two pond centres at least this far apart (m). */
+      spacingM: 9,
+    },
+    /** Water surface height above the ground at the pond centre (m). */
+    surfaceOffsetM: 0.05,
   },
   /**
    * Village hire hub (Stage 3 / P4) — irregular khutir facing the well.

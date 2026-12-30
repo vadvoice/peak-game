@@ -21,7 +21,8 @@
  *   (f) far ring: the build adds one instanced hill ring of CONFIG.standaloneWorld.farRingCount with
  *       finite instance matrices and colours;
  *   (g) road verge (generated planner, planVerge): every piece is finite, off the road (road weight 0
- *       and centre beyond the road half width), and at least one seed has verge pieces.
+ *       and centre beyond the road half width), pieces are at least vergeMinSpacingM apart, and at least
+ *       one seed has verge pieces.
  *
  * Usage (from apps/game): node scripts/check-generated-terrain.mjs
  * Last line: CHECK-GENERATED-TERRAIN ok | FAIL: <reason>.
@@ -226,11 +227,21 @@ try {
     }
 
     // (g) road verge: finite, off the road.
-    for (const p of gen.planVerge(map, makeRand(seed))) {
+    const verge = gen.planVerge(map, makeRand(seed));
+    for (const p of verge) {
       vergeTotal += 1;
       if (![p.x, p.z, p.rotY].every(Number.isFinite)) fail(`seed ${seed}: verge piece not finite`);
       else if (coverage.roadWeight(map, p.x, p.z) > 0 || corridor.roadDistance(map, p.x, p.z) < map.road.halfWidthM) {
         fail(`seed ${seed}: verge ${p.kind} on the road at (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`);
+      }
+    }
+    // (g) verge spacing: no two pieces closer than CONFIG.generatedCover.vergeMinSpacingM.
+    for (let i = 0; i < verge.length; i++) {
+      for (let j = i + 1; j < verge.length; j++) {
+        const d = Math.hypot(verge[i].x - verge[j].x, verge[i].z - verge[j].z);
+        if (d < CONFIG.generatedCover.vergeMinSpacingM) {
+          fail(`seed ${seed}: verge pieces ${d.toFixed(2)} m apart at (${verge[i].x.toFixed(1)}, ${verge[i].z.toFixed(1)})`);
+        }
       }
     }
 

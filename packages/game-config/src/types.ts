@@ -1690,6 +1690,19 @@ export type MissionFeaturesConfig = {
   heightsM: { crop: number; fence: number; grass: number; bush: number };
 };
 
+/** Generated mission water (scenarios mission/features/water.ts). */
+export type MissionWaterConfig = {
+  pond: {
+    count: readonly [number, number];
+    radiusM: number;
+    attempts: number;
+    roadClearM: number;
+    riverClearM: number;
+    spacingM: number;
+  };
+  surfaceOffsetM: number;
+};
+
 export type MissionRoadsConfig = {
   signBackM: readonly [number, number];
   signOffM: readonly [number, number];
@@ -1740,6 +1753,10 @@ export type GeneratedCoverConfig = {
   vergeBandM: number;
   /** Share of verge pieces that are fence runs (the rest are barrels and crates). */
   vergeFenceShare: number;
+  /** Verge pieces: minimum centre-to-centre spacing (m). */
+  vergeMinSpacingM: number;
+  /** Verge pieces: clear distance (m) from the road's start-to-end line (the walker's line). */
+  vergeWalkClearM: number;
   /** Grass fill pass: grid cell size (m) of the cover rule's grid. */
   bareCellM: number;
   /** Grass fill pass: a grass plant must fall within this radius of every grid cell centre (m). */
@@ -2309,6 +2326,7 @@ export type GameConfig = {
   nearCover: NearCoverConfig;
   generatedCover: GeneratedCoverConfig;
   missionFeatures: MissionFeaturesConfig;
+  missionWater: MissionWaterConfig;
   missionRoads: MissionRoadsConfig;
   generatedBudget: GeneratedBudgetConfig;
   fauna: FaunaConfig;
