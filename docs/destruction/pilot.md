@@ -231,5 +231,9 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 
 ## Batch C: small buildings (not shipped)
 
-- Hexagon blue `blacksmith`, `tavern`, `home_A` and `home_B` are not cut. Each is one OBJ mesh of open shells: 131 to 344 boundary edges per building, and 16 to 51 of 20 to 68 face islands have open edges. Collapse needs closed islands (as the well does) and Shatter needs capped bisects, so neither is clean. Filling the holes would change the authored panels; not done here.
-- Nothing shipped, so no batch C support graph, chunk set, lab layout key or check script exists. `check-support-graph` still passes on the existing seven graphs.
+- Result: none of the four Hexagon blue buildings (`blacksmith`, `tavern`, `home_A`, `home_B`) is shipped. Skipped, not broken.
+- Cap tool: `apps/game/scripts/blender-peak-building-cap.py` (run on a `/tmp` copy). It welds coincident verts, reports boundary edges, non-manifold edges and open islands, fills loops with `bmesh.ops.holes_fill` (repeated passes), reports again, and exports a GLB only when the result has zero boundary and zero non-manifold edges.
+- Measured boundary edges and open islands before and after the cap: dated in `docs/log/phase-log.md`.
+- Why skipped: the remaining loops are authored openings, the doors that run to the floor, the window and shutter cut-outs, and the gable slivers. Closing them would turn doors and windows into flat wall and change the look. `holes_fill` also stalls on those loops, so no building reaches zero open boundaries even if the look is ignored.
+- Nothing shipped, so there is no batch C support graph, chunk set, lab layout key, scale-table row, catalog row, manifest row or check script. `check-batch-c.mjs` was not written because there is nothing to break. `check-support-graph` still passes on the existing seven graphs.
+- Revisit only with a hand-modelled wall (or a Blender pass that cuts the door and window holes as deliberate sub-panels with their own material), not with a blanket fill.
