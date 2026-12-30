@@ -1764,6 +1764,114 @@
       "hp": 56,
       "breakProfile": "wood",
       "notes": "Palisade piece (Fence_Sections: fence_panel and fence_post, fence.support.json) at the fence_wood_straight scale (shipped-fence-wood-straight, 5.4544). Box is the panel; posts are thinner. hp 56: fence class (prop-fence-post, prop-hub-fence)"
+    },
+    "prop-destruction-crate-long-b": {
+      "shape": "box",
+      "halfExtents": [
+        1.333,
+        0.5,
+        0.667
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_long_B native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to propHeight 1 m (scale 6.67 on native Y 0.15) (lab shatter placeProp), so the server nav box matches the placed prop. hp 84: crate class (prop-destruction-crate-long-a)"
+    },
+    "prop-destruction-crate-long-c": {
+      "shape": "box",
+      "halfExtents": [
+        1.007,
+        0.5,
+        0.504
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_long_C native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to propHeight 1 m (scale 5.04 on native Y 0.1985) (lab shatter placeProp), so the server nav box matches the placed prop. hp 84: crate class (prop-destruction-crate-long-a)"
+    },
+    "prop-destruction-crate-long-empty": {
+      "shape": "box",
+      "halfExtents": [
+        1.333,
+        0.5,
+        0.667
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 28,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack crate_long_empty native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to propHeight 1 m (scale 6.67 on native Y 0.15) (lab shatter placeProp), so the server nav box matches the placed prop. hp 28: light wood, empty crate (stool class)"
+    },
+    "prop-destruction-resource-lumber": {
+      "shape": "box",
+      "halfExtents": [
+        0.817,
+        0.25,
+        0.393
+      ],
+      "position": [
+        0,
+        0.25,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack resource_lumber native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to 0.5 m tall (scale 2.38 on native Y 0.21) (lab shatter placeProp), so the server nav box matches the placed prop. hp 84: wood class (prop-destruction-crate-long-a)"
+    },
+    "prop-destruction-resource-stone": {
+      "shape": "box",
+      "halfExtents": [
+        0.451,
+        0.3,
+        0.381
+      ],
+      "position": [
+        0,
+        0.3,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 168,
+      "breakProfile": "wood",
+      "notes": "Hexagon pack resource_stone native box (blender-peak-chunk-box.py, PEAK_CHUNK_UP_AXIS=z, budget 3.0). Row is in runtime metres: native box scaled to 0.6 m tall (scale 2.14 on native Y 0.28) (lab shatter placeProp), so the server nav box matches the placed prop. hp 168: stone class (prop-destruction-well-section); breakProfile wood, the only other profile is soft"
+    },
+    "prop-destruction-campfire-logs": {
+      "shape": "box",
+      "halfExtents": [
+        1.033,
+        0.2215,
+        1.033
+      ],
+      "position": [
+        0,
+        0.2215,
+        0
+      ],
+      "rotationY": 0,
+      "destructible": true,
+      "hp": 84,
+      "breakProfile": "wood",
+      "notes": "Kenney Nature Kit campfire_logs (blender-peak-chunk-box.py, default up axis: the logs lie flat, so the cuts are four vertical quarters; budget 3.0). Row in runtime metres: native Y 0.0626 m scaled to 0.443 m (campfire log scale 7.08, shipped-campfire-logs). hp 84: wood class (prop-destruction-crate-long-a)"
     }
   }
 }

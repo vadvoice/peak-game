@@ -1636,6 +1636,95 @@ export type GroundPaintConfig = {
 };
 
 /** Near-camera instanced short cover (non-solid). */
+/** Generated mission map cover (grass, trees, rocks): densities per m² of map, thinned by wildness. */
+/** Generated mission features between the points of interest (scenarios mission/features). */
+/** Budget for a generated mission map's ground (apps/game check-generated-budget.mjs; seeds 1-5). */
+export type GeneratedBudgetConfig = {
+  /** Draw calls for the ground (renderer.info: an InstancedMesh is one call). */
+  drawCalls: number;
+  /** Triangles for the ground, instances counted. */
+  triangles: number;
+  /** Density caps: the generatedCover densities (per m²) must not exceed these. */
+  grassPerAreaM2Max: number;
+  treePerAreaM2Max: number;
+  rockPerAreaM2Max: number;
+  vergePerAreaM2Max: number;
+};
+
+export type MissionFeaturesConfig = {
+  pointClearM: number;
+  riverMarginM: number;
+  yardMarginM: number;
+  settlementPadM: number;
+  farm: {
+    count: readonly [number, number];
+    attempts: number;
+    fieldHalfM: readonly [number, number];
+    rowSpacingM: number;
+    pieceSpacingM: number;
+    fieldGapM: number;
+    minPieces: number;
+    fallowChance: number;
+    fenceChance: number;
+    fenceSpacingM: number;
+    roadClearM: number;
+  };
+  forest: {
+    count: readonly [number, number];
+    clusterRadiusM: number;
+    treesPerCluster: readonly [number, number];
+    clearingChance: number;
+    clearingRadiusM: number;
+    treeSpacingM: number;
+    roadClearM: number;
+  };
+  meadow: {
+    count: readonly [number, number];
+    patchRadiusM: number;
+    piecesPerPatch: readonly [number, number];
+    pieceSpacingM: number;
+    roadClearM: number;
+  };
+  heightsM: { crop: number; fence: number; grass: number; bush: number };
+};
+
+export type GeneratedCoverConfig = {
+  /** Grass clump target per m² of map (the strip uses fixed counts; see landform.slopeGrassCount). */
+  grassPerAreaM2: number;
+  /** Tree target per m² of map; thinned near settlements. */
+  treePerAreaM2: number;
+  /** Rock target per m² of map; thinned near settlements. */
+  rockPerAreaM2: number;
+  /** Acceptance floor for grass at a settlement centre (1 in the wild). */
+  grassMinAccept: number;
+  /** Acceptance floor for trees at a settlement centre (1 in the wild). */
+  treeMinAccept: number;
+  /** Acceptance floor for rocks at a settlement centre (1 in the wild). */
+  rockMinAccept: number;
+  /** Share of tree and rock candidates drawn along the river banks (always accepted there). */
+  bankShare: number;
+  /** Bank candidates sit at halfWidth × this from the centreline, plus span below. */
+  bankInnerRatio: number;
+  /** Bank candidate spread (halfWidth × this). */
+  bankSpanRatio: number;
+  /** No cover inside settlement radius × this (yards, footprints). */
+  settlementClearFactor: number;
+  /** Trees and rocks keep this far (m) beyond the road edge. */
+  treeRoadClearM: number;
+  /** Minimum centre spacing between trees (m). */
+  treeSpacingM: number;
+  /** Rejection-sampling budget: attempts per wanted plant. */
+  attemptsPerCount: number;
+  /** Road verge pieces per m² of a settlement's reach disc (world/generatedCover.ts planVerge). */
+  vergePerAreaM2: number;
+  /** Verge reach: settlement radius × this. */
+  vergeReachFactor: number;
+  /** Verge band width beyond the road feather (m). */
+  vergeBandM: number;
+  /** Share of verge pieces that are fence runs (the rest are barrels and crates). */
+  vergeFenceShare: number;
+};
+
 export type NearCoverConfig = {
   /** Full density inside this radius of the MainCharacter (m). */
   fullRadiusM: number;
@@ -2195,9 +2284,107 @@ export type GameConfig = {
   camp: CampConfig;
   groundPaint: GroundPaintConfig;
   nearCover: NearCoverConfig;
+  generatedCover: GeneratedCoverConfig;
+  missionFeatures: MissionFeaturesConfig;
+  generatedBudget: GeneratedBudgetConfig;
   fauna: FaunaConfig;
   world: WorldScaleConfig;
+  standaloneWorld: StandaloneWorldConfig;
   devTools: DevToolsConfig;
+};
+
+/** Standalone `world.html` landscape page (seeded terrain, far hill ring, fog, free camera). */
+export type StandaloneWorldConfig = {
+  /** Seed used when the URL has no `?seed=`. */
+  defaultSeed: number;
+  /** Cap on devicePixelRatio for the canvas. */
+  maxPixelRatio: number;
+  /** Terrain square side (m). */
+  terrainSizeM: number;
+  /** Terrain grid cells per side (vertices = (segments+1)^2). */
+  terrainSegments: number;
+  /** Max terrain height above the base plane (m). */
+  terrainHeightM: number;
+  /** Value-noise cell size (m); bigger = broader hills. */
+  terrainNoiseCellM: number;
+  /** Noise octaves summed for the height field. */
+  terrainOctaves: number;
+  /** Distance from the terrain edge over which height eases to 0 (m). */
+  terrainEdgeFadeM: number;
+  /** Vertex colour at height 0. */
+  terrainLowColor: number;
+  /** Vertex colour at max height. */
+  terrainHighColor: number;
+  /** Hill count in the far ring (one InstancedMesh). */
+  farRingCount: number;
+  /** Upper bound the check script enforces on farRingCount. */
+  farRingBudget: number;
+  /** Inner radius of the far ring ellipse (m from centre). */
+  farRingInnerRadiusM: number;
+  /** Outer radius of the far ring ellipse (m). */
+  farRingOuterRadiusM: number;
+  /** Z radius as a fraction of X radius (ellipse squash). */
+  farRingAspect: number;
+  /** Hill horizontal radius range (m), random per hill. */
+  farRingMinWidthM: number;
+  farRingMaxWidthM: number;
+  /** Hill height range (m), random per hill. */
+  farRingMinHeightM: number;
+  farRingMaxHeightM: number;
+  /** Y of the hill bases. */
+  farRingBaseY: number;
+  /** Hill base colour before the fog mix. */
+  farRingColor: number;
+  /** 0..1 share of fog colour mixed into the hill colour. */
+  farRingFogMix: number;
+  /** Hill hemisphere segments around. */
+  farRingWidthSegments: number;
+  /** Hill hemisphere segments from pole to rim. */
+  farRingHeightSegments: number;
+  /** Radius of the flat haze disc under the terrain (m). */
+  hazeRadiusM: number;
+  /** Circle segments of the haze disc. */
+  hazeSegments: number;
+  /** Haze disc Y. */
+  hazeHeightM: number;
+  /** Fog and background colour (sky). */
+  fogColor: number;
+  /** Linear fog start distance (m). */
+  fogNearM: number;
+  /** Linear fog end distance (m). */
+  fogFarM: number;
+  /** Ambient light intensity. */
+  ambientIntensity: number;
+  /** Sun light colour. */
+  sunColor: number;
+  /** Sun light intensity. */
+  sunIntensity: number;
+  /** Sun position vector (light points toward the origin). */
+  sunDirection: Vec3;
+  /** Camera vertical field of view (deg). */
+  cameraFovDeg: number;
+  /** Camera near plane (m). */
+  cameraNearM: number;
+  /** Camera far plane (m). */
+  cameraFarM: number;
+  /** Camera eye height above the base plane (m). */
+  cameraHeightM: number;
+  /** Camera start Z (m). */
+  cameraStartZ: number;
+  /** WASD free-move speed (m/s). */
+  cameraSpeedMps: number;
+  /** Arrow-key look speed (rad/s). */
+  cameraLookRadPerSec: number;
+  /** Mouse-drag look sensitivity (rad per CSS px). */
+  cameraMouseRadPerPx: number;
+  /** Max pitch up or down (rad). */
+  cameraPitchLimitRad: number;
+  /** Largest frame step used for movement (s). */
+  maxStepSec: number;
+  /** Max draw calls for terrain + far ring + haze. */
+  drawCallBudget: number;
+  /** Max triangles for the whole page scene. */
+  triangleCap: number;
 };
 
 /** Developer tools panel (gear, top left). Set `inProduction` false before a public release. */

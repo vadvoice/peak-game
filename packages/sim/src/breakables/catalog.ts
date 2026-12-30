@@ -109,6 +109,13 @@ export const SHATTER_COLLIDER: Record<string, string> = {
   bucketWater: 'prop-destruction-bucket-water',
   bucketArrows: 'prop-destruction-bucket-arrows',
   tent: 'prop-destruction-tent',
+  barrel: 'prop-destruction-barrel',
+  crateLongB: 'prop-destruction-crate-long-b',
+  crateLongC: 'prop-destruction-crate-long-c',
+  crateLongEmpty: 'prop-destruction-crate-long-empty',
+  campfireLogs: 'prop-destruction-campfire-logs',
+  resourceLumber: 'prop-destruction-resource-lumber',
+  resourceStone: 'prop-destruction-resource-stone',
 };
 
 /** Kind of a toppling prop (`LabToppleKind`) → scale-table collider id. */

@@ -1748,6 +1748,79 @@ export const CONFIG = {
     /** Tip sway frequency (Hz). */
     windHz: 0.6,
   },
+  /** Generated mission maps: grass, trees and rocks by density (world/generatedCover.ts). */
+  generatedCover: {
+    grassPerAreaM2: 0.035,
+    treePerAreaM2: 0.006,
+    rockPerAreaM2: 0.002,
+    grassMinAccept: 0.6,
+    treeMinAccept: 0.15,
+    rockMinAccept: 0.15,
+    bankShare: 0.5,
+    bankInnerRatio: 1.15,
+    bankSpanRatio: 2.2,
+    settlementClearFactor: 1,
+    treeRoadClearM: 3,
+    treeSpacingM: 3.2,
+    attemptsPerCount: 40,
+    vergePerAreaM2: 0.004,
+    vergeReachFactor: 1.6,
+    vergeBandM: 4,
+    vergeFenceShare: 0.35,
+  },
+  /** Generated mission map budget (ground only; see check-generated-budget.mjs). Densities above are capped here. */
+  generatedBudget: {
+    drawCalls: 150,
+    triangles: 360000,
+    grassPerAreaM2Max: 0.035,
+    treePerAreaM2Max: 0.006,
+    rockPerAreaM2Max: 0.002,
+    vergePerAreaM2Max: 0.004,
+  },
+  /** Generated mission maps: farmland, forest and meadow between the points of interest (scenarios mission/features, build/features.ts). */
+  missionFeatures: {
+    /** Clear distance from spec objects, POI slots, garrison posts and the start. */
+    pointClearM: 3,
+    /** Clear space beyond a river bed. */
+    riverMarginM: 1,
+    /** Beyond a point of interest's footprint (yard). */
+    yardMarginM: 4,
+    /** Settlement radius = footprint diagonal + this pad. */
+    settlementPadM: 6,
+    farm: {
+      count: [1, 3],
+      attempts: 24,
+      fieldHalfM: [7, 12],
+      rowSpacingM: 2.6,
+      pieceSpacingM: 2.4,
+      fieldGapM: 6,
+      minPieces: 10,
+      /** Share of rows left fallow (dirt row). */
+      fallowChance: 0.2,
+      fenceChance: 0.6,
+      fenceSpacingM: 2.4,
+      roadClearM: 3,
+    },
+    forest: {
+      count: [2, 4],
+      clusterRadiusM: 9,
+      treesPerCluster: [5, 10],
+      /** Chance a cluster has an open clearing at its centre. */
+      clearingChance: 0.5,
+      clearingRadiusM: 6,
+      treeSpacingM: 3.2,
+      roadClearM: 6,
+    },
+    meadow: {
+      count: [2, 4],
+      patchRadiusM: 9,
+      piecesPerPatch: [6, 14],
+      pieceSpacingM: 1.2,
+      roadClearM: 2,
+    },
+    /** Piece heights in metres (trees take the canopy range from `world`). */
+    heightsM: { crop: 0.7, fence: 1.1, grass: 0.6, bush: 1.2 },
+  },
   /**
    * Village hire hub (Stage 3 / P4) — irregular khutir facing the well.
    * House centers ≥12 m apart. Path |x| ≲ 3.5 stays open.
@@ -2208,6 +2281,99 @@ export const CONFIG = {
     bannerHeight: 3.2,
     rulerPosts: [1, 2],
   },
+  /** Standalone `world.html` page: seeded landscape, far hill ring, fog. Separate from the strip, lab and overworld. */
+  standaloneWorld: {
+    /** Seed used when the URL has no `?seed=`. */
+    defaultSeed: 1337,
+    /** Cap on devicePixelRatio for the canvas. */
+    maxPixelRatio: 2,
+    /** Terrain square side (m). */
+    terrainSizeM: 400,
+    /** Terrain grid cells per side (vertices = (segments+1)^2). */
+    terrainSegments: 96,
+    /** Max terrain height above the base plane (m). */
+    terrainHeightM: 14,
+    /** Value-noise cell size (m); bigger = broader hills. */
+    terrainNoiseCellM: 70,
+    /** Noise octaves summed for the height field. */
+    terrainOctaves: 3,
+    /** Distance from the terrain edge over which height eases to 0 (m). */
+    terrainEdgeFadeM: 60,
+    /** Vertex colour at height 0. */
+    terrainLowColor: 0x4f5b3a,
+    /** Vertex colour at max height. */
+    terrainHighColor: 0x9c8a5a,
+    /** Hill count in the far ring (one InstancedMesh). */
+    farRingCount: 48,
+    /** Upper bound the check script enforces on farRingCount. */
+    farRingBudget: 64,
+    /** Inner radius of the far ring ellipse (m from centre); beyond the terrain corners. */
+    farRingInnerRadiusM: 270,
+    /** Outer radius of the far ring ellipse (m). */
+    farRingOuterRadiusM: 360,
+    /** Z radius as a fraction of X radius (ellipse squash). */
+    farRingAspect: 0.8,
+    /** Hill horizontal radius range (m), random per hill. */
+    farRingMinWidthM: 35,
+    farRingMaxWidthM: 80,
+    /** Hill height range (m), random per hill. */
+    farRingMinHeightM: 12,
+    farRingMaxHeightM: 34,
+    /** Y of the hill bases; slightly under the haze disc so they rise out of it. */
+    farRingBaseY: -1.5,
+    /** Hill base colour before the fog mix. */
+    farRingColor: 0x5f6b5a,
+    /** 0..1 share of fog colour mixed into the hill colour (pre-fog haze). */
+    farRingFogMix: 0.2,
+    /** Hill hemisphere segments around (low-poly silhouette). */
+    farRingWidthSegments: 7,
+    /** Hill hemisphere segments from pole to rim. */
+    farRingHeightSegments: 4,
+    /** Radius of the flat haze disc under the terrain (m); past fogFarM it is pure fog colour. */
+    hazeRadiusM: 480,
+    /** Circle segments of the haze disc. */
+    hazeSegments: 48,
+    /** Haze disc Y; just under the terrain edge (0) so the terrain covers it. */
+    hazeHeightM: -0.05,
+    /** Fog and background colour (sky). */
+    fogColor: 0xb9b29a,
+    /** Linear fog start distance (m). */
+    fogNearM: 160,
+    /** Linear fog end distance (m); far ring fades to fog colour by here. */
+    fogFarM: 700,
+    /** Ambient light intensity. */
+    ambientIntensity: 0.75,
+    /** Sun light colour. */
+    sunColor: 0xffe2b0,
+    /** Sun light intensity. */
+    sunIntensity: 0.9,
+    /** Sun position vector (light points from here toward the origin). */
+    sunDirection: { x: -0.5, y: 0.8, z: -0.35 },
+    /** Camera vertical field of view (deg). */
+    cameraFovDeg: 60,
+    /** Camera near plane (m). */
+    cameraNearM: 0.5,
+    /** Camera far plane (m); must exceed the haze radius. */
+    cameraFarM: 1000,
+    /** Camera eye height above the base plane (m). */
+    cameraHeightM: 6,
+    /** Camera start Z (m); starts looking toward -Z at the centre. */
+    cameraStartZ: 160,
+    /** WASD free-move speed (m/s). */
+    cameraSpeedMps: 14,
+    /** Arrow-key look speed (rad/s). */
+    cameraLookRadPerSec: 1.4,
+    /** Mouse-drag look sensitivity (rad per CSS px). */
+    cameraMouseRadPerPx: 0.0025,
+    /** Max pitch up or down (rad). */
+    cameraPitchLimitRad: 1.2,
+    /** Largest frame step used for movement (s); caps the step after a stall. */
+    maxStepSec: 0.1,
+    /** Max draw calls for terrain + far ring + haze (the check enforces this). */
+    drawCallBudget: 3,
+    /** Max triangles for the whole page scene (the check enforces this). */
+    triangleCap: 30000,
+  },
   devTools: {
     inProduction: true,
   },
@@ -2220,3 +2386,36 @@ export function partyHireableMax(
 ): number {
   return Math.max(0, maxIncludingMainCharacter - 1);
 }
+
+/**
+ * Life between the points of interest on generated maps (scenarios mission/features, apps mission/build/life.ts).
+ * Outside CONFIG: CONFIG is `satisfies GameConfig`, and the GameConfig type lives in types.ts, which this block does not touch.
+ * shortcut: move into CONFIG with a type entry in types.ts, when types.ts is free.
+ */
+export const MISSION_LIFE = {
+  travellers: {
+    /** Groups per kind, drawn then scaled by the kind's region weight. */
+    count: [1, 3],
+    /** Lateral offset beyond the road half width (m): beside the road, never on it. */
+    shoulderM: [0.6, 2.2],
+    /** Along-road gap between members of one group (m). */
+    memberGapM: 2.2,
+    /** Min distance between any two traveller pieces (m). */
+    spacingM: 1.5,
+    /** Fitted model heights (m). */
+    heightsM: { peddler: 1.75, pilgrim: 1.7, refugee: 1.7, peddler_cart: 1.5 },
+  },
+  wildlife: {
+    /** Herds per species, drawn then scaled by the species' region weight. */
+    count: [1, 2],
+    /** Herd members (m for the herd spread is groupRadiusM). */
+    groupSize: [1, 3],
+    groupRadiusM: 4,
+    /** Clear of the road corridor beyond its half width (m). */
+    roadClearM: 8,
+  },
+  mist: {
+    /** Multiplier on CONFIG.atmosphere.fogDensity for a region whose mood has mist in hollows. */
+    densityMul: 2,
+  },
+} as const;

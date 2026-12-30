@@ -35,7 +35,15 @@ export type LabShatterPropKind =
   | 'bucketEmpty'
   | 'bucketWater'
   | 'bucketArrows'
-  | 'tent';
+  | 'tent'
+  // Batch A (camp and trade) and batch B (quarry): appended so the earlier shatter ids stay put.
+  | 'barrel'
+  | 'crateLongB'
+  | 'crateLongC'
+  | 'crateLongEmpty'
+  | 'campfireLogs'
+  | 'resourceLumber'
+  | 'resourceStone';
 /** `rotY`: heading in radians about +y. Defaults to 0. */
 export type LabShatterProp = LabPoint & { kind: LabShatterPropKind; rotY?: number };
 
@@ -78,6 +86,10 @@ export type LabDecorKind =
 /** `solid`: a prop with a collider (the hero bumps into it); animals stay walk-through decor. */
 export type LabDecor = LabPoint & { kind: LabDecorKind; rotY?: number };
 
+/** Non-solid scenery: no collider, the hero walks through it. `campfire` is Kenney stones and logs; `rock` is a shipped rock. */
+export type LabSceneryKind = 'campfire' | 'rock';
+export type LabScenery = LabPoint & { kind: LabSceneryKind; rotY?: number };
+
 export type LabSceneConfig = {
   chromeTitle: string;
   groundHalfExtentM: number;
@@ -109,6 +121,8 @@ export type LabSceneConfig = {
   dummies: readonly LabDummy[];
   /** Village life: shipped props and animals (optional). */
   decor?: readonly LabDecor[];
+  /** Non-solid scenery (campfires, rocks) from shipped models; no colliders. Optional. Appended last, so no key above moved. */
+  scenery?: readonly LabScenery[];
   hostiles: readonly HostileSpawn[];
   /** Hostiles skip duty and chase at once; otherwise they wait until the hero comes near. */
   hostilesAggroOnSpawn: boolean;
@@ -194,6 +208,15 @@ export const LAB_SCENES = {
       { kind: 'bucketWater', x: -12, z: 30 },
       { kind: 'bucketArrows', x: -6, z: 30 },
       { kind: 'tent', x: 0, z: 30 },
+      // Batch A and B: a row south-east of the Hexagon grid (z 36), clear of the cannon lane and the hero start.
+      // Breaks beyond CONFIG.destructionPilot.chaos.farM from the hero get chips only, so these stay inside it.
+      { kind: 'barrel', x: -21, z: 30 },
+      { kind: 'crateLongB', x: -15.5, z: 33 },
+      { kind: 'crateLongC', x: -12, z: 36 },
+      { kind: 'crateLongEmpty', x: -6, z: 36 },
+      { kind: 'campfireLogs', x: 0, z: 36 },
+      { kind: 'resourceLumber', x: 6, z: 36 },
+      { kind: 'resourceStone', x: 12, z: 36 },
     ],
     // West field, clear of the cannon lane (z≈0, x -15..0) and the hero start. Palisade run ~25 m north-south, its gate at the north end.
     fences: [{ x: -30, z: -12 }],

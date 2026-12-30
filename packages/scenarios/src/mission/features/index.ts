@@ -1,0 +1,24 @@
+// Feature registry: one planner per feature type. Add a type by adding its file and one line here.
+import { rngFor } from '../math';
+import type { FeatureKind, FeatureLayer, FeaturePiece, MapSpec, Rng } from '../types';
+import { planFarmland } from './farmland';
+import { planForest } from './forest';
+import { planMeadow } from './meadow';
+import { planTravellers } from './travellers';
+import { planWildlife } from './wildlife';
+
+export const FEATURE_PLANNERS: Record<FeatureKind, (spec: MapSpec, rng: Rng) => FeaturePiece[]> = {
+  farmland: planFarmland,
+  forest: planForest,
+  meadow: planMeadow,
+  travellers: planTravellers,
+  wildlife: planWildlife,
+};
+
+/** Seeded: the same spec gives the same layers. Each feature type draws from its own stream. */
+export function planFeatures(spec: MapSpec): FeatureLayer[] {
+  return (Object.keys(FEATURE_PLANNERS) as FeatureKind[]).map((kind, i) => ({
+    kind,
+    pieces: FEATURE_PLANNERS[kind](spec, rngFor(spec.seed, 500 + i)),
+  }));
+}

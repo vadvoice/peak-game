@@ -144,10 +144,67 @@ export function assertGameConfig(config: GameConfig): void {
     nearCover,
     fauna,
     world,
+    standaloneWorld,
+    generatedCover,
+    generatedBudget: gb,
   } = config;
 
   const hexOk = (c: number): boolean =>
     Number.isInteger(c) && c >= 0 && c <= 0xffffff;
+
+  const sw = standaloneWorld;
+  for (const [key, v] of Object.entries(sw)) {
+    if (typeof v !== 'number') continue;
+    if (!Number.isFinite(v)) fail(`standaloneWorld.${key} must be finite`);
+    if (v <= 0 && key !== 'farRingBaseY' && key !== 'hazeHeightM') {
+      fail(`standaloneWorld.${key} must be positive`);
+    }
+  }
+  for (const key of [
+    'defaultSeed',
+    'terrainSegments',
+    'terrainOctaves',
+    'farRingCount',
+    'farRingBudget',
+    'farRingWidthSegments',
+    'farRingHeightSegments',
+    'hazeSegments',
+    'drawCallBudget',
+    'triangleCap',
+  ] as const) {
+    if (!Number.isInteger(sw[key]) || sw[key] < 0) fail(`standaloneWorld.${key} must be a non-negative integer`);
+  }
+  for (const key of ['fogColor', 'terrainLowColor', 'terrainHighColor', 'farRingColor', 'sunColor'] as const) {
+    if (!hexOk(sw[key])) fail(`standaloneWorld.${key} must be a 0xRRGGBB colour`);
+  }
+  const sd = sw.sunDirection;
+  if (![sd.x, sd.y, sd.z].every(Number.isFinite) || sd.x * sd.x + sd.y * sd.y + sd.z * sd.z === 0) {
+    fail('standaloneWorld.sunDirection must be a finite non-zero vector');
+  }
+  if (!(sw.farRingInnerRadiusM < sw.farRingOuterRadiusM)) fail('standaloneWorld.farRingInnerRadiusM must be < farRingOuterRadiusM');
+  if (!(sw.hazeRadiusM > sw.farRingOuterRadiusM)) fail('standaloneWorld.hazeRadiusM must exceed farRingOuterRadiusM');
+  if (!(sw.farRingMinWidthM <= sw.farRingMaxWidthM && sw.farRingMinHeightM <= sw.farRingMaxHeightM)) {
+    fail('standaloneWorld.farRingMin* must be <= farRingMax*');
+  }
+  if (!(sw.farRingCount <= sw.farRingBudget)) fail('standaloneWorld.farRingCount exceeds farRingBudget');
+  if (!(sw.farRingFogMix <= 1)) fail('standaloneWorld.farRingFogMix must be in (0, 1]');
+  if (!(sw.fogNearM < sw.fogFarM)) fail('standaloneWorld.fogNearM must be < fogFarM');
+  if (!(sw.cameraFarM > sw.hazeRadiusM)) fail('standaloneWorld.cameraFarM must exceed hazeRadiusM');
+  if (!(sw.cameraPitchLimitRad < Math.PI / 2)) fail('standaloneWorld.cameraPitchLimitRad must be < PI/2');
+  if (!(sw.terrainEdgeFadeM < sw.terrainSizeM / 2)) fail('standaloneWorld.terrainEdgeFadeM must be < terrainSizeM / 2');
+
+  if (!(Number.isInteger(gb.drawCalls) && gb.drawCalls > 0)) fail('generatedBudget.drawCalls must be a positive integer');
+  if (!(Number.isInteger(gb.triangles) && gb.triangles > 0)) fail('generatedBudget.triangles must be a positive integer');
+  const caps: Array<[keyof typeof generatedCover, number]> = [
+    ['grassPerAreaM2', gb.grassPerAreaM2Max],
+    ['treePerAreaM2', gb.treePerAreaM2Max],
+    ['rockPerAreaM2', gb.rockPerAreaM2Max],
+    ['vergePerAreaM2', gb.vergePerAreaM2Max],
+  ];
+  for (const [key, cap] of caps) {
+    if (!(cap > 0)) fail(`generatedBudget.${key}Max must be > 0`);
+    if (!(generatedCover[key] <= cap)) fail(`generatedCover.${key} exceeds generatedBudget.${key}Max`);
+  }
 
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
   if (!(player.awarenessRingM > 0)) fail('player.awarenessRingM must be > 0');
