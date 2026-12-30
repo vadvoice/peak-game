@@ -19,6 +19,7 @@ import { between, mm, pick, pickInt, rngFor, shuffle, xAtZ } from '../math';
 import {
   LAYOUT,
   MAP_MAX_Z_M,
+  NEAR_BREAK_KINDS,
   MAP_MIN_Z_M,
   MAX_ATTEMPTS,
   MAX_RIVER_TRIES,
@@ -26,6 +27,8 @@ import {
   ROAD_HALF_WIDTH_M,
 } from './constants';
 import { validateMapSpec, type RuleId } from './validate';
+
+const isNear = (kind: PoiKind) => (NEAR_BREAK_KINDS as readonly PoiKind[]).includes(kind);
 
 /** Rules a river candidate must pass (checked against the already placed layout). */
 const RIVER_RULES: RuleId[] = ['river-crossing', 'ford-per-crossing', 'river-clear-of-pois', 'river-edge-to-edge', 'river-corridor'];
@@ -86,17 +89,21 @@ function buildSpec(t: MissionTemplate, seed: number, rng: Rng): MapSpec | null {
     ...drawOptional(t, rng),
   ];
   const sideOf = (i: number) => (i % 2 === 0 ? mainSide : -mainSide);
+  // Near kinds (breakables the mission relies on) take their own band inside the chaos radius; the rest share the far band.
   const zOf = new Map<number, number>();
   for (const side of [mainSide, -mainSide]) {
-    const idx = sideKinds.map((_, i) => i).filter((i) => sideOf(i) === side);
-    const m = idx.length;
-    const bands = shuffle(rng, idx.map((_, j) => j));
-    idx.forEach((i, j) => {
-      const span = LAYOUT.sideZM[1] - LAYOUT.sideZM[0];
-      const lo = LAYOUT.sideZM[0] + (span * bands[j]) / m;
-      const hi = LAYOUT.sideZM[0] + (span * (bands[j] + 1)) / m;
-      zOf.set(i, between(rng, lo + LAYOUT.sideBandMarginM, hi - LAYOUT.sideBandMarginM));
-    });
+    for (const near of [true, false]) {
+      const idx = sideKinds.map((_, i) => i).filter((i) => sideOf(i) === side && isNear(sideKinds[i]) === near);
+      const m = idx.length;
+      const [zLo, zHi] = near ? LAYOUT.nearZM : LAYOUT.sideZM;
+      const bands = shuffle(rng, idx.map((_, j) => j));
+      idx.forEach((i, j) => {
+        const span = zHi - zLo;
+        const lo = zLo + (span * bands[j]) / m;
+        const hi = zLo + (span * (bands[j] + 1)) / m;
+        zOf.set(i, between(rng, lo + LAYOUT.sideBandMarginM, hi - LAYOUT.sideBandMarginM));
+      });
+    }
   }
   sideKinds.forEach((kind, i) => {
     const side = sideOf(i);

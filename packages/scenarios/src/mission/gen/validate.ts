@@ -16,6 +16,9 @@ import {
   POINT_SPACING_M,
   RIVER_CROSS_GATE_M,
   RIVER_CROSS_START_M,
+  BREAK_NEAR_M,
+  GATE_CLEAR_M,
+  NEAR_BREAK_KINDS,
   START_GARRISON_CLEAR_M,
 } from './constants';
 
@@ -31,7 +34,9 @@ export type RuleId =
   | 'ford-per-crossing'
   | 'river-clear-of-pois'
   | 'river-edge-to-edge'
-  | 'point-spacing';
+  | 'point-spacing'
+  | 'relied-breakable-near'
+  | 'gate-clear';
 
 export type Failure = { rule: RuleId; detail: string };
 
@@ -39,6 +44,11 @@ const EPS = 1e-6;
 /** A ford is matched to a crossing within this distance (mm rounding in the spec). */
 const FORD_TOL_M = 0.05;
 const at = (p: Vec2) => `(${p.x}, ${p.z})`;
+
+/** Objects (any kind, scenery included) that stand within GATE_CLEAR_M of the objective gate. Empty when the gate is open. */
+export function gateBlockers(spec: MapSpec): PlacedObject[] {
+  return spec.objects.filter((o) => dist(o, spec.objective.gate) < GATE_CLEAR_M);
+}
 
 /** Returns every failed rule; an empty array means the spec is valid. */
 export function validateMapSpec(spec: MapSpec): Failure[] {
@@ -55,6 +65,12 @@ export function validateMapSpec(spec: MapSpec): Failure[] {
     fail('gate-on-road', 'road does not run from start to gate');
   }
   if (!gateSlot || dist(gateSlot, gate) > EPS) fail('gate-on-road', 'objective gate is not the fort gate slot');
+  // The gate is an open approach: inside the fort footprint, and no object stands on or beside it.
+  // The gate sits on the south face; millimetre rounding of the placed fort centre gets a 1 mm tolerance.
+  if (Math.abs(gate.x - fort.x) > fort.footprint.halfXM + 1e-3 || Math.abs(gate.z - fort.z) > fort.footprint.halfZM + 1e-3) {
+    fail('gate-clear', 'gate is outside the fort yard');
+  }
+  for (const o of gateBlockers(spec)) fail('gate-clear', `${o.kind} at ${at(o)} blocks the gate`);
 
   // Corridors: nothing on the road, nothing in the river.
   const roadClear = spec.road.halfWidthM + CORRIDOR_MARGIN_M;
@@ -100,6 +116,20 @@ export function validateMapSpec(spec: MapSpec): Failure[] {
       if (d < POINT_SPACING_M && !ownSlot(a, b)) {
         fail('point-spacing', `${a.label} and ${b.label} are ${d.toFixed(2)} m apart`);
       }
+    }
+  }
+
+  // Relied-on breakables: the khutir's and the camp's breakables (not scenery) stand within the chaos radius of
+  // the start, so their breaks throw chunks, not only chips. The fort is exempt: its gate is >= 80 m out and its
+  // garrison is hostiles, which take no chaos. A point belongs to a POI when it lies inside that POI's footprint.
+  for (const o of spec.objects) {
+    if (o.kind === 'campfire' || o.kind === 'rock') continue;
+    const owner = spec.pois.find(
+      (p) => (NEAR_BREAK_KINDS as readonly string[]).includes(p.kind) &&
+        Math.abs(o.x - p.x) <= p.footprint.halfXM && Math.abs(o.z - p.z) <= p.footprint.halfZM,
+    );
+    if (owner && dist(o, spec.start) > BREAK_NEAR_M) {
+      fail('relied-breakable-near', `${o.kind} of the ${owner.kind} at ${at(o)} is ${dist(o, spec.start).toFixed(2)} m from the start (max ${BREAK_NEAR_M})`);
     }
   }
 

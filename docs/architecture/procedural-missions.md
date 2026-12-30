@@ -84,6 +84,8 @@ Each objective has a win test and a fail test. The launch set is deliberately sm
 
 `hold_gate` is the default, so a generated mission works on day one with the existing win flow.
 
+**Gate rule (`gate-clear`).** The gate is an open approach: it sits on the fort's south face inside the yard, and no object (scenery included) stands within `GATE_CLEAR_M` of it. The win test does not read the gate; a spec whose gate is blocked is refused when the objective is built.
+
 ## 6. Garrison and encounters
 
 - Fort yard garrison: placed inside the yard, never in the combat clear mask.
@@ -97,6 +99,7 @@ Each objective has a win test and a fail test. The launch set is deliberately sm
 - Placed only from bricks that have a breakable archetype (see the destruction pilot).
 - Each POI carries its own breakables. A khutir's crates, barrels and stalls; a fort's palisade and gate; a camp's tent and sacks; a woodcut's trees.
 - Support-graph structures (watchtower, palisade run, house) are placed only as whole pieces, never cut.
+- **Chaos radius (`relied-breakable-near`).** A break beyond `CONFIG.destructionPilot.chaos.farM` from the start gets chips only. So the breakables of the khutir and the camp, which the player is meant to smash, stand within that radius of the start. The side bands for those two kinds sit nearest the start (`LAYOUT.nearZM`). The fort is exempt: its gate lies out past the radius, and its garrison is hostiles, which take no chaos.
 - The `dressing` field in the template decides which archetypes appear.
 
 ## 8. Checks
@@ -109,6 +112,7 @@ Mission-level checks run after the world-gen checks (contract §9). On a hard fa
 4. Garrison and destructible counts are within `CONFIG` budgets.
 5. Same seed gives the same mission (determinism test: generate twice, compare hashes).
 6. The mission is winnable headlessly (a scripted run clears the objective).
+7. Rule checks: the relied-on breakable radius and the gate rule (`apps/game/scripts/check-mission-rules.mjs`).
 
 ## 9. Open questions
 

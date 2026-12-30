@@ -40,6 +40,7 @@ from mathutils import Vector
 INPUT = os.environ.get("PEAK_CAP_INPUT", "")
 OUTPUT = os.environ.get("PEAK_CAP_OUTPUT", "")
 WELD = float(os.environ.get("PEAK_CAP_WELD", "1e-5"))
+CAP_PASSES = 4
 
 
 def ensure_object_mode() -> None:
@@ -171,15 +172,23 @@ def cap(ob: bpy.types.Object) -> int:
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.mode_set(mode="EDIT")
-    bm = bmesh.from_edit_mesh(ob.data)
-    bm.edges.ensure_lookup_table()
-    edges = [e for e in bm.edges if len(e.link_faces) == 1]
-    if edges:
+    first = 0
+    # Repeat: a pass can leave loops that share a vertex with another loop; a second pass closes them.
+    for n in range(CAP_PASSES):
+        bm = bmesh.from_edit_mesh(ob.data)
+        bm.edges.ensure_lookup_table()
+        edges = [e for e in bm.edges if len(e.link_faces) == 1]
+        if not edges:
+            break
+        if n == 0:
+            first = len(edges)
         bmesh.ops.holes_fill(bm, edges=edges, sides=0)
+        bmesh.update_edit_mesh(ob.data)
+    bm = bmesh.from_edit_mesh(ob.data)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bmesh.update_edit_mesh(ob.data)
     bpy.ops.object.mode_set(mode="OBJECT")
-    return len(edges)
+    return first
 
 
 def main() -> None:
@@ -199,7 +208,7 @@ def main() -> None:
         "welded_verts": merged,
         "pass": ok,
     }))
-    if OUTPUT:
+    if OUTPUT and ok:  # never export a shell that still has open boundaries
         ensure_object_mode()
         bpy.ops.object.select_all(action="DESELECT")
         ob.select_set(True)

@@ -2418,4 +2418,47 @@ export const MISSION_LIFE = {
     /** Multiplier on CONFIG.atmosphere.fogDensity for a region whose mood has mist in hollows. */
     densityMul: 2,
   },
+  /** Animated life (build/life.ts): a skinned piece is one draw call per mesh, so only the nearest few play. */
+  anim: {
+    /** Most life pieces animated at once. The rest stay baked poses. */
+    /** Each skinned piece is 4-7 draw calls (one per mesh); the generated budget has ~3 spare, so keep this low. */
+    maxAnimated: 2,
+    /** Only pieces this close to the spawn (m) may animate. */
+    radiusM: 60,
+    /** Largest frame step fed to the mixer (s); a stall does not jump a loop. */
+    maxStepSec: 0.1,
+  },
+  /** Landmarks between the points of interest (scenarios mission/features/landmarks.ts). Static kit pieces. */
+  landmarks: {
+    /** Landmarks per kind, drawn then scaled by the kind's region weight. */
+    count: { burial: [1, 2], ruin: [1, 2], abandoned_camp: [1, 2] },
+    weights: {
+      burial: { steppe: 1, 'forest-steppe': 0.6 },
+      ruin: { steppe: 0.6, 'forest-steppe': 1 },
+      abandoned_camp: { steppe: 0.8, 'forest-steppe': 0.8 },
+    },
+    /** Clear of the road corridor beyond its half width (m). */
+    roadClearM: 5,
+    /** Min distance between pieces of two different landmarks (m). */
+    clearM: 4,
+    /** Anchor draws per landmark before it is skipped. */
+    attempts: 24,
+    /** Burial mound: standing stones on a ring round the mound. */
+    stones: { count: [2, 4], ringM: [4.5, 6.5] },
+    /** Ruin: wall sections on an arc, and loose rubble. */
+    ruin: { walls: [2, 3], arcRadiusM: [3, 4.5], rubble: [1, 2] },
+    /** Fitted model heights (m), by piece key. */
+    heightsM: {
+      mound: 2.2,
+      stone: 2.8,
+      stoneB: 2.4,
+      wall: 2.6,
+      rubble: 0.9,
+      tent: 2.2,
+      barrel: 1,
+      sack: 0.7,
+      wheelbarrow: 0.9,
+      campfire: 0.3,
+    },
+  },
 } as const;

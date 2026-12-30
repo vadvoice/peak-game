@@ -2,7 +2,7 @@
 // rocks and edge from one MapSpec.
 import { CONFIG } from '@peak/game-config';
 import * as THREE from 'three';
-import type { MapSpec } from '@peak/scenarios';
+import { moodFor, type MapSpec } from '@peak/scenarios';
 import type { PhysicsWorld } from '../../physics/world';
 import { addRiverWater } from '../../world/riverWater';
 import { createNearCover, type NearCover } from '../../world/nearCover';
@@ -37,6 +37,8 @@ export function buildGeneratedTerrain(
   spec: MapSpec,
 ): GeneratedTerrain {
   const map = mapSpecToCoverage(spec);
+  // Read by the atmosphere's fog every frame (rendering/atmosphere.ts): the mood's hollow mist.
+  scene.userData.mistInHollows = moodFor(spec).mistInHollows;
   // The landform layer does not read `sun`; the strip passes the real light.
   const ctx: WorldContext = { scene, physics, sun: undefined as unknown as THREE.DirectionalLight, config: CONFIG };
   buildLandformChunk(ctx, map.bounds, map);

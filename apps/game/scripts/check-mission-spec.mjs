@@ -155,7 +155,7 @@ try {
 
   // 5b. Features between the points of interest: each type drawn, seeded, and never on the road, in a yard,
   // on the river bed or near a spec point. Pieces must be shipped kit files on disk.
-  const { planFeatures, moodFor, TRAVELLER_ASSETS, WILDLIFE_ASSETS } = await vite.ssrLoadModule(missionIndex);
+  const { planFeatures, moodFor, TRAVELLER_ASSETS, WILDLIFE_ASSETS, LANDMARK_ASSETS } = await vite.ssrLoadModule(missionIndex);
   const { FEATURE_PLANNERS } = await vite.ssrLoadModule(featuresIndex);
   const { CONFIG, MISSION_LIFE } = await vite.ssrLoadModule(gameConfigIndex);
   const fc = CONFIG.missionFeatures;
@@ -164,6 +164,8 @@ try {
   const mistSeeds = { yes: 0, no: 0 };
   const featureSeeds = Object.fromEntries(Object.keys(FEATURE_PLANNERS).map((k) => [k, 0]));
   let featurePieces = 0;
+  const LANDMARK_KINDS = ['burial', 'ruin', 'abandoned_camp'];
+  const landmarkSeeds = Object.fromEntries(LANDMARK_KINDS.map((k) => [k, 0]));
   for (let seed = 1; seed <= SEEDS; seed += 1) {
     const spec = generateMapSpec(TEMPLATE, seed, quiet);
     const layers = planFeatures(spec);
@@ -174,6 +176,7 @@ try {
     mistSeeds[mood.mistInHollows ? 'yes' : 'no'] += 1;
     for (const layer of layers) {
       if (layer.pieces.length > 0) featureSeeds[layer.kind] += 1;
+      if (LANDMARK_KINDS.includes(layer.kind) && layer.pieces.length > 0) landmarkSeeds[layer.kind] += 1;
       for (const p of layer.pieces) {
         featurePieces += 1;
         const roadD = math.distPointPolyline(p, spec.road.points);
@@ -206,11 +209,16 @@ try {
           assert.ok(math.dist(p, q) >= fc.pointClearM, `seed ${seed}: ${layer.kind} ${p.piece} within ${fc.pointClearM} m of a spec point`);
         }
         if (LIFE_ASSETS[p.piece]) assert.ok(existsSync(join(modelsDir, LIFE_ASSETS[p.piece])), `${p.piece} model is not on disk`);
-        else assert.ok(existsSync(join(modelsDir, 'nature', `${p.piece}.glb`)), `${p.piece}.glb is not on disk`);
+        else {
+          const file = LANDMARK_ASSETS[p.piece] ?? `nature/${p.piece}.glb`;
+          assert.ok(existsSync(join(modelsDir, file)), `${file} is not on disk`);
+        }
       }
     }
   }
   for (const [k, n] of Object.entries(featureSeeds)) assert.ok(n > 0, `feature ${k} never drawn over ${SEEDS} seeds`);
+  // Each landmark kind appears on some seeds (not only on the odd one).
+  for (const k of LANDMARK_KINDS) assert.ok(landmarkSeeds[k] > 0, `landmark ${k} never drawn over ${SEEDS} seeds`);
   assert.ok(mistSeeds.yes > 0 && mistSeeds.no > 0, `mist should occur on some seeds only: ${JSON.stringify(mistSeeds)}`);
 
   // 6. No file under mission/gen imports three, Rapier, or anything under apps/.
@@ -233,7 +241,7 @@ try {
   assert.deepEqual(violations, [], 'mission/gen must stay engine-free');
 
   console.log(
-    `check-mission-spec: ok (${SEEDS} seeds valid, ${retries} sub-seed retries, ${noRetry} seeds with no retry (${((100 * noRetry) / SEEDS).toFixed(1)}%), ${regions.size} regions, river crossing share ${share.toFixed(3)} (${withRiver}/${SEEDS}), ${fordCount} fords for ${crossingCount} crossings, ${files.length} gen files clean, optional points 2/3/4: ${optionalHist[2]}/${optionalHist[3]}/${optionalHist[4]}, kinds ${JSON.stringify(optionalSeeds)}, features ${JSON.stringify(featureSeeds)} over ${featurePieces} pieces)`,
+    `check-mission-spec: ok (${SEEDS} seeds valid, ${retries} sub-seed retries, ${noRetry} seeds with no retry (${((100 * noRetry) / SEEDS).toFixed(1)}%), ${regions.size} regions, river crossing share ${share.toFixed(3)} (${withRiver}/${SEEDS}), ${fordCount} fords for ${crossingCount} crossings, ${files.length} gen files clean, optional points 2/3/4: ${optionalHist[2]}/${optionalHist[3]}/${optionalHist[4]}, kinds ${JSON.stringify(optionalSeeds)}, features ${JSON.stringify(featureSeeds)} over ${featurePieces} pieces, landmarks ${JSON.stringify(landmarkSeeds)})`,
   );
 } finally {
   await vite.close();

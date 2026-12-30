@@ -1,8 +1,8 @@
 // Turns a MapSpec's feature layers (farmland, forest, meadow) into scene objects. The placements are
 // planned in @peak/scenarios (mission/features); this only loads the kit pieces and seats them.
-import { CONFIG, Layers } from '@peak/game-config';
+import { CONFIG, Layers, MISSION_LIFE } from '@peak/game-config';
 import * as THREE from 'three';
-import type { FeaturePiece, MapSpec } from '@peak/scenarios';
+import { LANDMARK_ASSETS, type FeaturePiece, type MapSpec } from '@peak/scenarios';
 import { dressGeneratedLife, isLifeKind } from './life';
 import { loadGltf, placeProp, temperNatureMaterials } from '../../assets/loadGltf';
 import type { PhysicsWorld } from '../../physics/world';
@@ -15,6 +15,8 @@ const isSolid = (piece: string) => piece.startsWith('tree_') || piece.startsWith
 
 /** Metres for a non-solid piece, by name. Trees take the canopy range; the solid pieces use `mountSolid`. */
 function heightOf(piece: string): number {
+  const landmark = MISSION_LIFE.landmarks.heightsM as Record<string, number>;
+  if (piece in landmark) return landmark[piece]!;
   const h = CONFIG.missionFeatures.heightsM;
   if (piece.startsWith('crops_')) return h.crop;
   if (piece.startsWith('fence_')) return h.fence;
@@ -37,7 +39,8 @@ export async function dressGeneratedFeatures(
   const pieces: FeaturePiece[] = (spec.features ?? []).filter((layer) => !isLifeKind(layer.kind)).flatMap((layer) => layer.pieces);
   const names = [...new Set(pieces.map((p) => p.piece))];
   const templates = new Map<string, THREE.Object3D>();
-  const gltfs = await Promise.all(names.map((n) => loadGltf(`/models/nature/${n}.glb`)));
+  // Landmark pieces load from their own folders; every other piece is a nature kit file.
+  const gltfs = await Promise.all(names.map((n) => loadGltf(`/models/${LANDMARK_ASSETS[n] ?? `nature/${n}.glb`}`)));
   names.forEach((n, i) => {
     const scene = gltfs[i]!.scene;
     if (n.startsWith('tree_')) temperNatureMaterials(scene);

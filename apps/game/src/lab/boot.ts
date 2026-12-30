@@ -117,8 +117,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   preloadCannonAudio();
 
   const { renderer, scene, camera } = createRenderer(app);
-  (window as unknown as { __readout?: unknown }).__readout = { scene, renderer }; // TEMP-READOUT
   const { sun } = addLights(scene);
+  // Dev read-out for the scene budget check (scripts/check-mission-scene-budget.mjs).
+  if (import.meta.env.DEV) (window as unknown as { __sceneBudget?: unknown }).__sceneBudget = { scene, camera, sun };
   syncSun(sun, new THREE.Vector3(0, 0, 0));
   const atmosphere = createAtmosphere(scene, sun, renderer);
   const composer = createComposer(renderer, scene, camera);
