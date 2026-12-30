@@ -4213,6 +4213,20 @@
     "notes": "Lab destruction lumbermill. Offline cut of shipped-lumbermill by blender-peak-chunk-lumbermill.py into 13 sections; with Lumbermill_Sections.bin and lumbermill.support.json."
   },
   {
+    "id": "kaykit-home-a-blue-sections",
+    "path": "apps/game/public/models/destruction/home_a/Home_A_Sections.gltf",
+    "role": "environment-destruction",
+    "source": {
+      "kind": "third_party",
+      "name": "KayKit Medieval Hexagon Pack 1.0 — building_home_A_blue",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab home_A (blue) destruction house. Source building_home_A_blue.gltf (refs/assets/environment/KayKit_Medieval_Hexagon_Pack_1.0). Offline cut by blender-peak-chunk-home-a.py into 7 sections at 4.5 m: source wall shell replaced by closed box panels with door and window gaps; door, shutters, roof and back tower keep source geometry. Texture hexagons_medieval.png in the same folder. With Home_A_Sections.bin and home_A.support.json. Dimensions: native width 0.79, depth 0.85, height 0.93 m; lab 4.5 m tall, scale 4.8387, half extents x 1.92, y 2.25, z 2.07 m."
+  },
+  {
     "id": "shipped-well-sections",
     "path": "apps/game/public/models/destruction/well/Well_Sections.gltf",
     "role": "environment-destruction",
@@ -6381,5 +6395,19 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Marsh lily pad, large. Copied unchanged from refs/assets/nature/Kenney_Nature_Kit/Models/GLTF format/lily_large.glb. Native mesh bounds 0.272 x 0.098 x 0.314 m (X, Y, Z); scale at placement. Marsh planner not yet wired."
+  },
+  {
+    "id": "eagle-birds-raw-user-model",
+    "path": "apps/game/public/models/birds/eagle.glb",
+    "role": "birds",
+    "source": {
+      "kind": "original",
+      "name": "User-supplied eagle model (refs/tmp/eagle simplified.blend), cleaned per docs/art/model-creation-pipeline.md by apps/game/scripts/eagle/adopt_simplified_eagle.py: Merge by Distance, decimate to about 7k tris (skipped, already under budget), six flat colours, mirror, dissolve, shade smooth by angle, skinned with Body/WingL/WingR/Tail",
+      "url": "",
+      "author": "user"
+    },
+    "license": "project-owned",
+    "ai_generated": false,
+    "notes": "Flying eagle, wings raised, rigged (Body root, WingL, WingR, Tail; skin by apps/game/scripts/eagle/adopt_simplified_eagle.py; axes in birds/eagle-rig.json; no animations, no image textures, six flat material colours). About 4.1k tris, 4 joints, 6 materials, 234 KB. Y-up glTF, beak toward +Z, lowest point Y=0, height 1.9 units. Source is the user's own model; ai_generated set false (provenance not stated, confirm)."
   }
 ]

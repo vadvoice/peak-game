@@ -5,14 +5,15 @@ import { assertGameConfig } from './validate';
 assertGameConfig(CONFIG);
 assertComboMoves();
 
-export { CONFIG, MISSION_GATE, MISSION_LIFE, partyHireableMax } from './config';
+export { CONFIG, CROP_FX, MISSION_GATE, MISSION_LIFE, partyHireableMax } from './config';
 export { COMBAT_TUNING, COMBO_MOVES } from './CombatConfig';
 export { OVERWORLD_TUNING } from './OverworldConfig';
 export { SKILL_WHEEL_TUNING } from './SkillWheelConfig';
+export { EAGLE_TUNING } from './EagleConfig';
 export { BRAIN_HOSTILE } from './BrainHostileConfig';
 export { BRAIN_SQUAD } from './BrainSquadConfig';
 export { BRAIN_NPC } from './BrainNpcConfig';
-export type { DanceStep, SkillWheelId } from './SkillWheelConfig';
+export type { DanceStep, SkillWheelId, WheelOrderId, WheelSliceId } from './SkillWheelConfig';
 export type {
   CombatAction,
   CombatContext,

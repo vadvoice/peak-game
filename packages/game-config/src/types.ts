@@ -1662,6 +1662,11 @@ export type MissionFeaturesConfig = {
   riverMarginM: number;
   yardMarginM: number;
   settlementPadM: number;
+  footprintGapM: number;
+  heroClearM: number;
+  cropKeepOutM: number;
+  fenceHalfThickM: number;
+  footprintM: Record<'fence' | 'tree' | 'mound' | 'stone' | 'stoneB' | 'wall' | 'rubble' | 'tent' | 'barrel' | 'sack' | 'wheelbarrow' | 'campfire' | 'traveller' | 'peddler_cart' | 'animal' | 'sign' | 'bridge' | 'paved' | 'pad', number>;
   farm: {
     count: readonly [number, number];
     attempts: number;

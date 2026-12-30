@@ -1821,6 +1821,49 @@ export const CONFIG = {
     yardMarginM: 4,
     /** Settlement radius = footprint diagonal + this pad. */
     settlementPadM: 6,
+    /** Clear space kept between two placed footprints of different pieces (m). Used by features/rules.ts clearOf. */
+    footprintGapM: 0.1,
+    /** Ground crops are walked through, but a solid keeps this radius clear of each crop so trees and landmarks stay out of fields (m). */
+    cropKeepOutM: 1.2,
+    /** Clear space kept between any placed shape and the hero's spawn point (m). Checked by check-feature-overlap. */
+    heroClearM: 2,
+    /** Half thickness (m) of a fence panel across its run: fence_simple is 0.07 m deep at its model scale, fitted to 1.1 m tall. */
+    fenceHalfThickM: 0.11,
+    /**
+     * Footprint radius (m) per placed piece, used by the overlap guard and check-feature-overlap. Estimates from the
+     * shipped GLB bounds scaled to each piece's fitted height (heightsM / landmarks.heightsM). Ground cover (crops,
+     * grass, plants) has no footprint: it is walked through. Pond discs use missionWater.pond.radiusM.
+     */
+    footprintM: {
+      /** Fence panel: half the fitted length (fence_simple is 1 m long, 0.345 m tall, fitted to 1.1 m: about 3.2 m). */
+      fence: 1.6,
+      /** Tree trunk, the solid's collider. The canopy overhangs; the trunk is what the guard keeps apart. */
+      tree: 0.5,
+      /** Landmark pieces: circumscribed radius of the shipped GLB at its fitted height (corner distance, not the long half side alone). */
+      mound: 2.4,
+      stone: 1.7,
+      stoneB: 1.0,
+      wall: 1.1,
+      rubble: 1.6,
+      tent: 1.6,
+      barrel: 0.55,
+      sack: 1.05,
+      wheelbarrow: 1.35,
+      campfire: 1.0,
+      /** Traveller on foot (human models, fitted to about 1.7 m). Estimate. */
+      traveller: 0.8,
+      peddler_cart: 0.9,
+      /** Wildlife animal. Estimate: the Quaternius bounds are not Y-up, so no clean fit. */
+      animal: 0.9,
+      /** Signpost on the verge. Estimate (the sign model is not shipped yet). */
+      sign: 0.3,
+      /** Stone bridge on a ford. Estimate (the bridge model is not shipped yet). */
+      bridge: 2.0,
+      /** Loose road stone (rock_smallA / rock_smallB, fitted to missionRoads.stoneHeightM). */
+      paved: 0.15,
+      /** Lily pad (flat; radius from the pad width). */
+      pad: 0.3,
+    },
     farm: {
       count: [1, 3],
       attempts: 24,
@@ -1832,7 +1875,8 @@ export const CONFIG = {
       /** Share of rows left fallow (dirt row). */
       fallowChance: 0.2,
       fenceChance: 0.6,
-      fenceSpacingM: 2.4,
+      /** Along the edge between panels: the fitted panel length (footprintM.fence x 2) plus footprintGapM, so ends do not double up. */
+      fenceSpacingM: 3.3,
       roadClearM: 3,
     },
     forest: {
@@ -2473,6 +2517,12 @@ export const MISSION_LIFE = {
     spacingM: 1.5,
     /** Fitted model heights (m). */
     heightsM: { peddler: 1.75, pilgrim: 1.7, refugee: 1.7, peddler_cart: 1.5 },
+    /** Travellers that walk a loop on the road shoulder (build/life.ts). Each is its own draw call per mesh, so keep low. */
+    routedMax: 2,
+    /** Walking speed along the loop (m/s). */
+    routeSpeedMps: 1.2,
+    /** Out-and-back loop length along the shoulder (m). */
+    routeLengthM: [12, 24],
   },
   wildlife: {
     /** Herds per species, drawn then scaled by the species' region weight. */
@@ -2539,4 +2589,16 @@ export const MISSION_LIFE = {
 export const MISSION_GATE = {
   openingM: 1.48,
   heroMarginM: 0.3,
+} as const;
+
+/**
+ * Mission crops (apps/game/src/world/cropField.ts): wind sway in the vertex shader, and the melee fall.
+ * Sway is metres at the top of a stalk; the wave is the length of one ripple across the field.
+ */
+export const CROP_FX = {
+  swayAmpM: 0.08,
+  swayHz: 0.6,
+  swayWaveM: 7,
+  fallSec: 0.4,
+  fallRad: Math.PI / 2,
 } as const;

@@ -133,6 +133,10 @@ export type RevengeView = {
   /** World xz where the saber was planted, or null. Caller may override. */
   plantedAt: () => { x: number; z: number } | null;
   setPlantedAt: (p: { x: number; z: number } | null) => void;
+  /** Would a summon start now (armed, off cooldown, grounded, not busy). The wheel greys the revenge slice when false. */
+  canPlant: () => boolean;
+  /** Hero busy with a dash, jump, command gesture, combat or hitstun (the summon is refused). */
+  busy: () => boolean;
   /** Same guards as the wheel's summon (armed, off cooldown, grounded). False when refused. */
   requestPlant: () => boolean;
   requestRecall: () => boolean;
@@ -647,6 +651,8 @@ export async function createMainCharacter(
     setPlantedAt(p) {
       plantedAt = p ? { x: p.x, z: p.z } : null;
     },
+    canPlant: () => canPlant(revengeState, controller.computedGrounded(), busyForPlant()),
+    busy: () => busyForPlant(),
     requestPlant,
     requestRecall,
     devReady() {
