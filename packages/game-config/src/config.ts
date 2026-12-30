@@ -1784,6 +1784,26 @@ export const CONFIG = {
     /** Mission path only: sun shadow casters whose bounds lie beyond this distance (m) from the hero stop casting. */
     shadowCullM: 15,
   },
+  /** Mission roads: bridges on fords, signposts by points of interest, paved loose stones before the gate (scenarios mission/features/roads.ts, build/roads.ts). */
+  missionRoads: {
+    /** Signpost: distance along the road from the point (m), and off the road edge (m). */
+    signBackM: [6, 40],
+    signOffM: [3, 5],
+    signAttempts: 40,
+    /** Fixed scan along the road when the random draws miss (m each way, 1 m steps). */
+    signScanM: 60,
+    /** Paved stretch: road arc length before the gate (m), and stone count. */
+    pavedNearM: 6,
+    pavedFarM: 20,
+    stones: [10, 16],
+    stoneAttempts: 6,
+    /** Loose stones keep this gap from each other (m). */
+    stoneGapM: 0.8,
+    /** Rendered heights (m) of the shipped models; the builder fits each model to its height. */
+    bridgeHeightM: 1.0,
+    signHeightM: 1.4,
+    stoneHeightM: 0.12,
+  },
   /** Generated mission maps: farmland, forest and meadow between the points of interest (scenarios mission/features, build/features.ts). */
   missionFeatures: {
     /** Clear distance from spec objects, POI slots, garrison posts and the start. */

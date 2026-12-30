@@ -1690,6 +1690,21 @@ export type MissionFeaturesConfig = {
   heightsM: { crop: number; fence: number; grass: number; bush: number };
 };
 
+export type MissionRoadsConfig = {
+  signBackM: readonly [number, number];
+  signOffM: readonly [number, number];
+  signAttempts: number;
+  signScanM: number;
+  pavedNearM: number;
+  pavedFarM: number;
+  stones: readonly [number, number];
+  stoneAttempts: number;
+  stoneGapM: number;
+  bridgeHeightM: number;
+  signHeightM: number;
+  stoneHeightM: number;
+};
+
 export type GeneratedCoverConfig = {
   /** Grass clump target per m² of map (the strip uses fixed counts; see landform.slopeGrassCount). */
   grassPerAreaM2: number;
@@ -2294,6 +2309,7 @@ export type GameConfig = {
   nearCover: NearCoverConfig;
   generatedCover: GeneratedCoverConfig;
   missionFeatures: MissionFeaturesConfig;
+  missionRoads: MissionRoadsConfig;
   generatedBudget: GeneratedBudgetConfig;
   fauna: FaunaConfig;
   world: WorldScaleConfig;

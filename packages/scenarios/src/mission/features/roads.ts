@@ -15,22 +15,8 @@ export const BRIDGE_PIECE = 'bridge_stoneRound';
 export const SIGN_PIECE = 'sign';
 export const STONE_PIECES = ['rock_smallA', 'rock_smallB'] as const;
 
-// shortcut: tunables live here, not in CONFIG; move to CONFIG.missionFeatures.roads when the layer is playtested.
-const ROADS = {
-  /** Signpost: distance along the road from the point, and off the road edge. */
-  signBackM: [6, 40] as const,
-  signOffM: [3, 5] as const,
-  signAttempts: 40,
-  /** Fixed scan along the road when the random draws miss (metres each way, 1 m steps). */
-  signScanM: 60,
-  /** Paved stretch: road arc length before the gate, and stone count. */
-  pavedNearM: 6,
-  pavedFarM: 20,
-  stones: [10, 16] as const,
-  stoneAttempts: 6,
-  /** Loose stones keep this gap from each other (m). */
-  stoneGapM: 0.8,
-};
+// Tunables (sign distances, paved stretch, stone count) live in CONFIG.missionRoads.
+const ROADS = CONFIG.missionRoads;
 
 const TAU = Math.PI * 2;
 

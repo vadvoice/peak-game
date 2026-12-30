@@ -206,6 +206,13 @@ export function assertGameConfig(config: GameConfig): void {
     if (!(generatedCover[key] <= cap)) fail(`generatedCover.${key} exceeds generatedBudget.${key}Max`);
   }
 
+  const mr = config.missionRoads;
+  if (!(mr.signBackM[0] >= 0 && mr.signBackM[0] <= mr.signBackM[1])) fail('missionRoads.signBackM must be [min, max] with min >= 0');
+  if (!(mr.signOffM[0] >= 0 && mr.signOffM[0] <= mr.signOffM[1])) fail('missionRoads.signOffM must be [min, max] with min >= 0');
+  if (!(mr.stones[0] >= 0 && mr.stones[0] <= mr.stones[1])) fail('missionRoads.stones must be [min, max] with min >= 0');
+  if (!(mr.pavedNearM >= 0 && mr.pavedNearM <= mr.pavedFarM)) fail('missionRoads.pavedNearM must be in [0, pavedFarM]');
+  if (!(mr.bridgeHeightM > 0 && mr.signHeightM > 0 && mr.stoneHeightM > 0)) fail('missionRoads piece heights must be > 0');
+
   if (!(player.walkSpeed > 0)) fail('player.walkSpeed must be > 0');
   if (!(player.awarenessRingM > 0)) fail('player.awarenessRingM must be > 0');
   if (!(player.sprintSpeed >= player.walkSpeed)) {
