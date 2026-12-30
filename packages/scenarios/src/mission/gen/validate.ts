@@ -59,18 +59,21 @@ export function validateMapSpec(spec: MapSpec): Failure[] {
   const pts = spec.road.points;
   const gate = spec.objective.gate;
   const fort: PoiPlacement | undefined = spec.pois.find((p) => p.kind === 'fort');
-  if (!fort) return [{ rule: 'gate-on-road', detail: 'no fort placed' }];
+  // The gate holder: the fort, or the ford when the template has no fort. It also holds the garrison posts.
+  const holder: PoiPlacement | undefined = fort ?? spec.pois.find((p) => p.kind === 'ford');
+  if (!holder) return [{ rule: 'gate-on-road', detail: 'no fort or ford placed' }];
 
-  // Gate: the road runs from the start to the gate, and the objective gate is the fort's gate slot.
-  const gateSlot = fort.slots.find((s) => s.id === 'gate');
+  // Gate: the road runs from the start to the gate, and the objective gate is the holder's gate slot
+  // (the fort gate, or the ford crossing).
+  const gateSlot = holder.slots.find((s) => s.role === 'gate' || s.role === 'ford');
   if (dist(pts[0], spec.start) > EPS || dist(pts[pts.length - 1], gate) > EPS) {
     fail('gate-on-road', 'road does not run from start to gate');
   }
-  if (!gateSlot || dist(gateSlot, gate) > EPS) fail('gate-on-road', 'objective gate is not the fort gate slot');
-  // The gate is an open approach: inside the fort footprint, and no object stands on or beside it.
+  if (!gateSlot || dist(gateSlot, gate) > EPS) fail('gate-on-road', 'objective gate is not the gate slot');
+  // The gate is an open approach: inside the holder's footprint, and no object stands on or beside it.
   // The gate sits on the south face; millimetre rounding of the placed fort centre gets a 1 mm tolerance.
-  if (Math.abs(gate.x - fort.x) > fort.footprint.halfXM + 1e-3 || Math.abs(gate.z - fort.z) > fort.footprint.halfZM + 1e-3) {
-    fail('gate-clear', 'gate is outside the fort yard');
+  if (Math.abs(gate.x - holder.x) > holder.footprint.halfXM + 1e-3 || Math.abs(gate.z - holder.z) > holder.footprint.halfZM + 1e-3) {
+    fail('gate-clear', 'gate is outside the gate yard');
   }
   for (const o of gateBlockers(spec)) fail('gate-clear', `${o.kind} at ${at(o)} blocks the gate`);
   // The gate's door cut must pass the hero's capsule (diameter) plus a margin. Config-level: the same answer for every seed.
@@ -141,13 +144,13 @@ export function validateMapSpec(spec: MapSpec): Failure[] {
     }
   }
 
-  // Garrison: every unit inside the fort footprint (inset), on a real post.
-  const { halfXM, halfZM, insetM } = fort.footprint;
+  // Garrison: every unit inside the holder's footprint (inset), on a real post.
+  const { halfXM, halfZM, insetM } = holder.footprint;
   for (const g of spec.garrison) {
-    const inside = Math.abs(g.x - fort.x) <= halfXM - insetM && Math.abs(g.z - fort.z) <= halfZM - insetM;
-    if (!inside) fail('garrison-in-fort', `${g.homePostId} unit at ${at(g)} is outside the fort`);
-    if (!fort.slots.some((s) => s.id === g.homePostId)) {
-      fail('garrison-in-fort', `${g.homePostId} is not a fort post`);
+    const inside = Math.abs(g.x - holder.x) <= halfXM - insetM && Math.abs(g.z - holder.z) <= halfZM - insetM;
+    if (!inside) fail('garrison-in-fort', `${g.homePostId} unit at ${at(g)} is outside the ${holder.kind}`);
+    if (!holder.slots.some((s) => s.id === g.homePostId)) {
+      fail('garrison-in-fort', `${g.homePostId} is not a ${holder.kind} post`);
     }
     if (dist(g, spec.start) < START_GARRISON_CLEAR_M) {
       fail('garrison-clear-of-start', `unit at ${at(g)} is within ${START_GARRISON_CLEAR_M} m of the start`);
@@ -170,9 +173,10 @@ export function validateMapSpec(spec: MapSpec): Failure[] {
   if (spec.river) {
     if (crossings.length === 0) fail('river-crossing', 'river does not cross the road');
     for (const c of crossings) {
-      if (c.z < spec.start.z || c.z > gate.z) fail('river-crossing', `crossing at ${at(c)} is beyond the start or the gate`);
+      // With a fort the crossing is kept short of the gate; without one the crossing is the gate.
+      if (c.z < spec.start.z || (fort && c.z > gate.z)) fail('river-crossing', `crossing at ${at(c)} is beyond the start or the gate`);
       if (dist(c, spec.start) < RIVER_CROSS_START_M) fail('river-crossing', `crossing at ${at(c)} is within ${RIVER_CROSS_START_M} m of the start`);
-      if (dist(c, gate) < RIVER_CROSS_GATE_M) fail('river-crossing', `crossing at ${at(c)} is within ${RIVER_CROSS_GATE_M} m of the gate`);
+      if (fort && dist(c, gate) < RIVER_CROSS_GATE_M) fail('river-crossing', `crossing at ${at(c)} is within ${RIVER_CROSS_GATE_M} m of the gate`);
     }
   }
 

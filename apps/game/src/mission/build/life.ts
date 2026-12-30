@@ -1,9 +1,11 @@
 // Life between the points of interest: travellers and wildlife. No colliders and not in the lab's breakable or
 // hostile lists, so they never block the road or the combat. Placements are planned in @peak/scenarios.
-// Most pieces are posed once and baked into one merged mesh per model part (one draw call per part). The nearest few
-// to the spawn stay skinned and loop their clip on one shared AnimationMixer: a skinned mesh is a draw call of its own.
+// Every piece is its own holder, moved each frame by its wander brain (@peak/sim brain/npc/wander): a leash walk,
+// idle, and a run away from the hero (lifeHero) when near. Static pieces fold to one mesh per material inside their
+// holder. The nearest few with a clip stay skinned and loop their clip on one shared AnimationMixer.
 // Skinning matches three's own (SkinnedMesh.applyBoneTransform), so the baked look is the same.
-import { CONFIG, MISSION_LIFE } from '@peak/game-config';
+import { BRAIN_NPC, CONFIG, MISSION_LIFE } from '@peak/game-config';
+import { createBrain, createWanderCtx, stepBrain, WANDER_BRAIN, type Brain, type WanderCtx, type WanderTuning } from '@peak/sim';
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { TRAVELLER_ASSETS, WILDLIFE_ASSETS, type FeatureKind, type MapSpec } from '@peak/scenarios';
@@ -19,6 +21,15 @@ const CHARACTER_CLIPS = { general: '/models/animations/Rig_Medium_General.glb', 
 /** Attributes handled by name when baking; every other attribute is copied as-is. Skin weights are dropped. */
 const CORE = new Set(['position', 'normal', 'tangent']);
 const SKIN_ONLY = new Set(['skinIndex', 'skinWeight']);
+const TAU = Math.PI * 2;
+/** Longest brain step (s) after a stall, such as a background tab. shortcut: a fixed cap, not a config key. */
+const BRAIN_MAX_STEP_SEC = 1;
+
+/**
+ * The hero's ground position, read by the wander brain as its flee percept. The lab writes it each frame.
+ * Far away until then, so nothing flees a hero that has not been reported.
+ */
+export const lifeHero = { x: Number.POSITIVE_INFINITY, z: Number.POSITIVE_INFINITY };
 
 /** True for the layers this file builds. features.ts skips them, so they are not loaded as nature kit pieces. */
 export const isLifeKind = (kind: FeatureKind): boolean => LIFE_KINDS.includes(kind);
@@ -26,6 +37,13 @@ export const isLifeKind = (kind: FeatureKind): boolean => LIFE_KINDS.includes(ki
 function heightOf(piece: string): number {
   if (piece in WILDLIFE_ASSETS) return CONFIG.fauna.species[piece as keyof typeof CONFIG.fauna.species].heightM;
   return (MISSION_LIFE.travellers.heightsM as Record<string, number>)[piece]!;
+}
+
+/** Wander tuning for one piece: its species profile plus the shared keys. */
+function wanderTuning(piece: string): WanderTuning {
+  const w = BRAIN_NPC.wander;
+  const profile = !(piece in WILDLIFE_ASSETS) ? w.traveller : GRAZING.has(piece) ? w.grazer : w.wildlife;
+  return { ...profile, arriveR: w.arriveR, fleeMarginM: w.fleeMarginM };
 }
 
 /** Vertex data for one merged mesh: every placed clone of one source mesh, in `root` space. */
@@ -62,7 +80,7 @@ function poseDir(attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
   return _o.set(_d4.x, _d4.y, _d4.z).applyMatrix3(_normalM).normalize();
 }
 
-/** Appends one posed clone of `mesh` to `bake`. `root` is the life group (identity transform in practice). */
+/** Appends one posed clone of `mesh` to `bake`. `root` is the piece's holder, so the baked mesh moves with it. */
 function bakeInto(bake: Bake, mesh: THREE.Mesh, root: THREE.Object3D): void {
   const g = mesh.geometry;
   const pos = g.getAttribute('position');
@@ -109,7 +127,26 @@ function mergedMesh(bake: Bake, name: string): THREE.Mesh {
   return mesh;
 }
 
-/** Adds the spec's travellers and wildlife to `scene` (one group). Same spec gives the same objects. */
+/**
+ * Folds the posed clone `inst` (a child of `holder`) into one mesh per material inside the holder, then drops the
+ * clone. Baked in holder space, so the holder can move the whole piece.
+ */
+function bakePiece(holder: THREE.Group, inst: THREE.Object3D, piece: string): void {
+  holder.updateMatrixWorld(true);
+  const bakes = new Map<string, Bake>();
+  inst.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const attrs = Object.keys(o.geometry.attributes).sort().join(',');
+    const key = `${(o.material as THREE.Material).uuid}|${attrs}`;
+    let bake = bakes.get(key);
+    if (!bake) bakes.set(key, (bake = newBake(o)));
+    bakeInto(bake, o, holder);
+  });
+  holder.remove(inst);
+  for (const bake of bakes.values()) holder.add(mergedMesh(bake, `life:${piece}`));
+}
+
+/** Adds the spec's travellers and wildlife to `scene` (one group). Same spec gives the same placement. */
 export async function dressGeneratedLife(scene: THREE.Scene, sampler: HeightSampler, spec: MapSpec): Promise<void> {
   const pieces = (spec.features ?? []).filter((l) => isLifeKind(l.kind)).flatMap((l) => l.pieces);
   if (pieces.length === 0) return;
@@ -132,13 +169,9 @@ export async function dressGeneratedLife(scene: THREE.Scene, sampler: HeightSamp
   const mixer = new THREE.AnimationMixer(root);
   const clones = pieces.map((p) => {
     const gltf = gltfs.get(ASSETS[p.piece]!)!;
-    const inst = SkeletonUtils.clone(gltf.scene);
-    const clip = clipFor(p.piece, gltf);
-    if (clip) mixer.clipAction(clip, inst).play();
-    return { p, inst, clip, animated: false };
+    return { p, inst: SkeletonUtils.clone(gltf.scene), clip: clipFor(p.piece, gltf), animated: false };
   });
-  mixer.update(0);
-  // The nearest skinned pieces (with a clip) to the spawn play; the rest are baked from this same first pose.
+  // The nearest pieces with a clip to the spawn play, so the skinned budget stays low.
   const anim = MISSION_LIFE.anim;
   // shortcut: picked by distance to the spawn at build, not re-picked as the hero walks; upgrade if the budget allows.
   const nearest = clones
@@ -148,42 +181,63 @@ export async function dressGeneratedLife(scene: THREE.Scene, sampler: HeightSamp
     .sort((a, b) => a.d - b.d)
     .slice(0, anim.maxAnimated);
   for (const e of nearest) e.c.animated = true;
+  // Every clip plays; the ones not animated are paused, so they hold the pose from update(0) (the baked look).
+  for (const c of clones) if (c.clip) mixer.clipAction(c.clip, c.inst).play().paused = !c.animated;
+  mixer.update(0);
 
-  // Keyed by model file, source material and attribute set: primitives that share a material merge into one draw.
-  const bakes = new Map<string, Bake>();
-  const matIds = new Map<THREE.Material, number>();
+  const moving: { holder: THREE.Group; ctx: WanderCtx; brain: Brain<WanderCtx>; yaw: number }[] = [];
   for (const { p, inst, animated } of clones) {
-    placeProp(inst, { targetHeight: heightOf(p.piece), feetY: sampler.sampleHeight(p.x, p.z) });
     const holder = new THREE.Group();
-    holder.position.set(p.x, 0, p.z);
-    holder.rotation.y = p.rotY;
+    // Feet at the holder origin; the holder is placed on the ground each frame.
+    placeProp(inst, { targetHeight: heightOf(p.piece) });
     holder.add(inst);
+    root.add(holder);
     if (animated) {
-      root.add(holder);
       enableShadows(holder);
-      continue;
+    } else {
+      bakePiece(holder, inst, p.piece);
     }
-    holder.updateMatrixWorld(true);
-    const url = ASSETS[p.piece]!;
-    inst.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      if (!matIds.has(o.material as THREE.Material)) matIds.set(o.material as THREE.Material, matIds.size);
-      const attrs = Object.keys(o.geometry.attributes).sort().join(',');
-      const key = `${url}#${matIds.get(o.material as THREE.Material)}#${attrs}`;
-      let bake = bakes.get(key);
-      if (!bake) bakes.set(key, (bake = newBake(o)));
-      bakeInto(bake, o, root);
-    });
+    const ctx = createWanderCtx(wanderTuning(p.piece), Math.random, p.x, p.z);
+    // Start partway through the first idle so the scene is not frozen at load (idles run up to 16 s).
+    ctx.idleLeft *= Math.random();
+    // Start facing the placed heading; the brain turns the body from here.
+    ctx.faceX = Math.sin(p.rotY);
+    ctx.faceZ = Math.cos(p.rotY);
+    moving.push({ holder, ctx, brain: createBrain(WANDER_BRAIN, ctx), yaw: p.rotY });
   }
-  for (const [key, bake] of bakes) root.add(mergedMesh(bake, `life:${key}`));
-  if (nearest.length > 0) {
-    // Scene render hook: runs once per render() before bones are updated, so the step lands in the same frame.
-    let last = performance.now();
-    scene.onBeforeRender = () => {
-      const now = performance.now();
-      mixer.update(Math.min(anim.maxStepSec, (now - last) / 1000));
-      last = now;
-    };
-  }
+
+  // Pose a piece from its brain: ground height under it, heading eased toward its facing intent.
+  const pose = (m: (typeof moving)[number], dt: number) => {
+    const { ctx } = m;
+    m.holder.position.set(ctx.x, sampler.sampleHeight(ctx.x, ctx.z), ctx.z);
+    if (ctx.faceX !== 0 || ctx.faceZ !== 0) {
+      const target = Math.atan2(ctx.faceX, ctx.faceZ);
+      const diff = ((target - m.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      m.yaw += diff * (1 - Math.exp(-BRAIN_NPC.faceEase * dt));
+    }
+    m.holder.rotation.y = m.yaw;
+    m.holder.updateMatrixWorld(true); // the hook runs after the scene's matrix update, so this frame's pose is set here
+  };
+  for (const m of moving) pose(m, 0);
+
+  // Scene render hook: runs once per render() before bones are updated, so the step lands in the same frame.
+  // Registered whenever there is a piece, so every piece moves even with no skinned clip and no route.
+  let last = performance.now();
+  scene.onBeforeRender = () => {
+    const now = performance.now();
+    const elapsed = (now - last) / 1000;
+    last = now;
+    mixer.update(Math.min(anim.maxStepSec, elapsed));
+    // The brain runs on real time: anim.maxStepSec (0.1 s) is a clip cap, and at a few fps it froze idles and walks.
+    const dt = Math.min(BRAIN_MAX_STEP_SEC, elapsed);
+    for (const m of moving) {
+      m.ctx.heroX = lifeHero.x;
+      m.ctx.heroZ = lifeHero.z;
+      stepBrain(m.brain, m.ctx, dt);
+      m.ctx.x += m.ctx.vx * dt;
+      m.ctx.z += m.ctx.vz * dt;
+      pose(m, dt);
+    }
+  };
   scene.add(root);
 }

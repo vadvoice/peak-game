@@ -3,6 +3,7 @@ import type { MissionTemplate, PoiKind, PoiModule, Region } from './types';
 import { steppe } from './regions/steppe';
 import { forestSteppe } from './regions/forest-steppe';
 import { wildField } from './templates/wild-field';
+import { fordAmbush } from './templates/ford-ambush';
 import { khutir } from './pois/khutir';
 import { fort } from './pois/fort';
 import { camp } from './pois/camp';
@@ -19,6 +20,7 @@ export const REGIONS: Record<string, Region> = {
 
 export const TEMPLATES: Record<string, MissionTemplate> = {
   [wildField.id]: wildField,
+  [fordAmbush.id]: fordAmbush,
 };
 
 export const POI_MODULES: Record<PoiKind, PoiModule> = {

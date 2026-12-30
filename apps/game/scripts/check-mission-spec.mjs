@@ -26,7 +26,10 @@ function checkRiverRules(spec, seed, { dist, distPolylineRect, nearestSegmentDir
   const cross = polylineCrossings(spec.road.points, c);
   assert.ok(cross.length >= 1, `seed ${seed}: river does not cross the road`);
   for (const q of cross) {
-    assert.ok(dist(q, spec.start) >= 15 && dist(q, gate) >= 12 && q.z > 0 && q.z < gate.z, `seed ${seed}: crossing ${JSON.stringify(q)} misplaced`);
+    // With a fort the crossing is short of the gate; without one (ford-ambush) the crossing is the gate itself.
+    const fortless = !spec.pois.some((p) => p.kind === 'fort');
+    const atGate = fortless ? dist(q, gate) < 0.05 : dist(q, gate) >= 12 && q.z < gate.z;
+    assert.ok(dist(q, spec.start) >= 15 && atGate && q.z > 0, `seed ${seed}: crossing ${JSON.stringify(q)} misplaced`);
     const fords = spec.pois.filter((p) => p.kind === 'ford' && dist(p, q) < 0.05);
     assert.equal(fords.length, 1, `seed ${seed}: crossing needs exactly one ford`);
     const f = fords[0];
@@ -128,6 +131,23 @@ try {
   for (const k of OPTIONAL_KINDS) assert.ok(optionalSeeds[k] > 0, `${k} never drawn over ${SEEDS} seeds`);
   for (const k of NEW_OBJECT_KINDS) assert.ok(objectSeeds[k] > 0, `object ${k} never placed over ${SEEDS} seeds`);
 
+  // 4c. The fort-less template (ford-ambush): every seed validates and is plain JSON; no fort; its one ford is
+  // the objective gate and holds the garrison from its own posts.
+  for (let seed = 1; seed <= SEEDS; seed += 1) {
+    const spec = generateMapSpec('ford-ambush', seed, quiet);
+    assert.deepEqual(validateMapSpec(spec), [], `ford-ambush seed ${seed} fails validation`);
+    assert.deepEqual(JSON.parse(JSON.stringify(spec)), spec, `ford-ambush seed ${seed} is not plain JSON`);
+    assert.ok(!spec.pois.some((p) => p.kind === 'fort'), `ford-ambush seed ${seed} has a fort`);
+    const fords = spec.pois.filter((p) => p.kind === 'ford');
+    assert.equal(fords.length, 1, `ford-ambush seed ${seed}: ${fords.length} fords`);
+    assert.ok(spec.river, `ford-ambush seed ${seed} has no river`);
+    assert.deepEqual({ x: fords[0].x, z: fords[0].z }, spec.objective.gate, `ford-ambush seed ${seed}: gate is not the ford`);
+    const postIds = new Set(fords[0].slots.filter((s) => s.role === 'post').map((s) => s.id));
+    assert.ok(spec.garrison.length >= 3 && spec.garrison.length <= 6, `ford-ambush seed ${seed}: garrison ${spec.garrison.length}`);
+    for (const g of spec.garrison) assert.ok(postIds.has(g.homePostId), `ford-ambush seed ${seed}: ${g.homePostId} is not a ford post`);
+    checkRiverRules(spec, seed, math);
+  }
+
   // 5. The validator catches real breaks (guards against a validator that always passes).
   const good = generateMapSpec(TEMPLATE, 1, quiet);
   const outside = structuredClone(good);
@@ -186,10 +206,12 @@ try {
           // Beside the road, never on it: at least half a metre clear, within the shoulder and one member gap of it.
           const lifeT = MISSION_LIFE.travellers;
           assert.ok(roadD >= hw + 0.5 - 1e-6 && roadD <= hw + lifeT.shoulderM[1] + 2 * lifeT.memberGapM, `seed ${seed}: traveller ${p.piece} is ${roadD.toFixed(2)} m from the road`);
-          // Faces along the road: rotY is the segment bearing, or its reverse.
-          const dir = math.nearestSegmentDir(spec.road.points, p);
-          const diff = (((p.rotY - Math.atan2(dir.x, dir.z)) % Math.PI) + Math.PI) % Math.PI;
-          assert.ok(Math.min(diff, Math.PI - diff) < 1e-6, `seed ${seed}: traveller ${p.piece} does not face along the road`);
+          // Faces along the road: rotY is the segment bearing, or its reverse. Routed walkers face their loop instead (check-traveller-routes).
+          if (!p.route) {
+            const dir = math.nearestSegmentDir(spec.road.points, p);
+            const diff = (((p.rotY - Math.atan2(dir.x, dir.z)) % Math.PI) + Math.PI) % Math.PI;
+            assert.ok(Math.min(diff, Math.PI - diff) < 1e-6, `seed ${seed}: traveller ${p.piece} does not face along the road`);
+          }
         } else if (layer.kind === 'wildlife') {
           assert.ok(roadD >= hw + MISSION_LIFE.wildlife.roadClearM, `seed ${seed}: wildlife ${p.piece} is ${roadD.toFixed(2)} m from the road`);
         } else {

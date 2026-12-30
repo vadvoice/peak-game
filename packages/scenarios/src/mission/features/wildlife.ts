@@ -2,7 +2,7 @@
 import { CONFIG, MISSION_LIFE } from '@peak/game-config';
 import { between, mm, pickInt } from '../math';
 import type { FeaturePiece, MapSpec, Rng } from '../types';
-import { FEATURE_AREA, drawCount, openSpot, regionWeight } from './rules';
+import { FEATURE_AREA, clearOf, drawCount, openSpot, radiusOf, regionWeight } from './rules';
 
 /** Species keys match CONFIG.fauna.species (heights come from there). Region weight per species. */
 export const WILDLIFE_WEIGHTS: Record<string, Record<string, number>> = {
@@ -26,7 +26,7 @@ export const WILDLIFE_ASSETS: Record<string, string> = {
   donkey: 'animals/Donkey.gltf',
 };
 
-export function planWildlife(spec: MapSpec, rng: Rng): FeaturePiece[] {
+export function planWildlife(spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] {
   const c = MISSION_LIFE.wildlife;
   const open = openSpot(spec, c.roadClearM);
   const out: FeaturePiece[] = [];
@@ -44,6 +44,7 @@ export function planWildlife(spec: MapSpec, rng: Rng): FeaturePiece[] {
         const z = mm(cz + Math.sin(ang) * r);
         if (!open(x, z)) continue;
         if (out.some((o) => Math.hypot(o.x - x, o.z - z) < CONFIG.missionFeatures.pointClearM)) continue;
+        if (!clearOf([...taken, ...out], x, z, radiusOf(species))) continue;
         out.push({ x, z, piece: species, rotY: mm(rng() * Math.PI * 2) });
         placed += 1;
       }

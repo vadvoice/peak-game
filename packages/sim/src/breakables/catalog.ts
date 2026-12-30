@@ -24,6 +24,8 @@ export type CatalogLayout = {
   wells?: readonly Point[];
   markets?: readonly Point[];
   houses: readonly Point[];
+  /** Blue Hexagon home (home_A.support.json, seven pieces). Optional. */
+  homesA?: readonly Point[];
   /** Cannon rest yaw per cannon (`LabCannonPoint`); the gun post turns with it. */
   cannons?: readonly (Point & { yaw?: number })[];
 };
@@ -49,7 +51,7 @@ export type CatalogTuning = {
   postWallHp: number;
 };
 
-export type StructureKind = 'wall' | 'tower' | 'castle' | 'mill' | 'well' | 'market' | 'house' | 'fence';
+export type StructureKind = 'wall' | 'tower' | 'castle' | 'mill' | 'well' | 'market' | 'house' | 'homeA' | 'fence';
 
 /** Support graph file per structure kind (`public/data/destruction/<name>.support.json`). */
 export const STRUCTURE_GRAPH: Record<StructureKind, string> = {
@@ -60,6 +62,7 @@ export const STRUCTURE_GRAPH: Record<StructureKind, string> = {
   well: 'well',
   market: 'market',
   house: 'house',
+  homeA: 'home_A',
   fence: 'fence',
 };
 
@@ -145,6 +148,7 @@ export const PIECE_COLLIDER: Record<string, string> = {
   'Watchtower_Sections.gltf': 'prop-destruction-watchtower-section',
   'Lumbermill_Sections.gltf': 'prop-destruction-lumbermill-section',
   'Well_Sections.gltf': 'prop-destruction-well-section',
+  'Home_A_Sections.gltf': 'prop-destruction-home-a-section',
   'Market_Sections.gltf': 'prop-destruction-market-section',
   'Castle_Tower_Sections.gltf': 'prop-destruction-castle-section',
   'Lantern_Wall.gltf': 'prop-destruction-lantern',
@@ -200,6 +204,7 @@ export function buildBreakableCatalog(
     ['well', layout.wells ?? []],
     ['market', layout.markets ?? []],
     ['house', layout.houses],
+    ['homeA', layout.homesA ?? []],
     ['fence', layout.fences ?? []],
   ];
   for (const [kind, points] of structureLists) {

@@ -2,7 +2,8 @@ import type { HostileDutyPoi, HostileSpawn } from '@peak/game-config';
 
 export type LabSceneId = 'destruction' | 'stress';
 
-export type LabPoint = { x: number; z: number };
+/** `rotY`: heading in radians (0 = default). Used by wall runs and any piece that must face a way. */
+export type LabPoint = { x: number; z: number; rotY?: number };
 
 /** `yaw`: barrel heading at spawn (0 points down +z, π/2 points down +x). Defaults to 0. */
 export type LabCannonPoint = LabPoint & { pile: LabPoint; yaw?: number };
@@ -116,6 +117,8 @@ export type LabSceneConfig = {
   wells?: readonly LabPoint[];
   /** Destructible markets (the lab's sectioned market; see `Market_Sections`). Optional. */
   markets?: readonly LabPoint[];
+  /** Destructible blue Hexagon homes (the lab's sectioned home_A; see `Home_A_Sections`). Optional. */
+  homesA?: readonly LabPoint[];
   /** Library buildings and cover props around a well (optional). */
   town?: LabTown;
   /** Greybox cannons with their ball pile (optional; destruction scene only). */
@@ -240,6 +243,8 @@ export const LAB_SCENES = {
     wells: [TOWN_WELL],
     // Baked to 3.6 m in the asset, so placement takes position only.
     markets: [{ x: 22, z: 13 }],
+    // Baked to 4.5 m in the asset, so placement takes position only. Far south-east and north-east, clear of the hero start and every other point.
+    homesA: [{ x: 26, z: 28 }, { x: 20, z: -30 }],
     town: TOWN,
     // 15 m west of the walk-in house (0, 0), muzzle pointing straight at it (+x). The ball pile sits on the same 15 m circle, beside the carriage and off the line of fire.
     cannons: [{ x: -15, z: 0, pile: { x: -14.926, z: 1.49 }, yaw: Math.PI / 2 }],

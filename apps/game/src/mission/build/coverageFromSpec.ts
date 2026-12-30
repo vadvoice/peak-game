@@ -7,6 +7,7 @@ import { stripCoverageMap, type CoverageMap, type Point } from '../../world/cove
 /** Map area per template (data, not CONFIG). Must reach the fort, which sits near z 85–105 with its yard. */
 const MAP_AREA: Record<string, { halfWidthM: number; minZ: number; maxZ: number }> = {
   'wild-field': { halfWidthM: 80, minZ: -40, maxZ: 150 },
+  'ford-ambush': { halfWidthM: 80, minZ: -40, maxZ: 150 },
 };
 
 /** Settlement radius per point kind: the flat, wildness-0 zone around its centre. */

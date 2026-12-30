@@ -1,9 +1,9 @@
 // Landmarks: steppe burial mounds with standing stones, ruins and abandoned camps. Each is a small group of shipped
 // kit pieces round one anchor; the anchor and every piece pass openSpot. Static pieces, no collider.
-import { MISSION_LIFE } from '@peak/game-config';
+import { CONFIG, MISSION_LIFE } from '@peak/game-config';
 import { between, mm, pick, pickInt } from '../math';
 import type { FeaturePiece, MapSpec, Rng } from '../types';
-import { FEATURE_AREA, drawCount, openSpot, regionWeight } from './rules';
+import { FEATURE_AREA, clearOf, drawCount, openSpot, radiusOf, regionWeight } from './rules';
 
 export type LandmarkKind = 'burial' | 'ruin' | 'abandoned_camp';
 
@@ -42,9 +42,12 @@ const SHAPES: Record<LandmarkKind, (rng: Rng) => Member[]> = {
     const n = pickInt(rng, c.walls[0], c.walls[1]);
     const r = between(rng, c.arcRadiusM[0], c.arcRadiusM[1]);
     const a0 = rng() * TAU;
+    // Walls sit end to end: the arc step spans one wall plus the gap, so neighbours touch but do not overlap.
+    const span = 2 * CONFIG.missionFeatures.footprintM.wall + CONFIG.missionFeatures.footprintGapM;
+    const step = 2 * Math.asin(Math.min(1, span / (2 * r)));
     const out: Member[] = [];
     for (let i = 0; i < n; i++) {
-      const a = a0 + i * 0.4;
+      const a = a0 + i * step;
       out.push({ piece: 'wall', dx: Math.cos(a) * r, dz: Math.sin(a) * r, rot: -a });
     }
     const rubble = pickInt(rng, c.rubble[0], c.rubble[1]);
@@ -65,7 +68,7 @@ const SHAPES: Record<LandmarkKind, (rng: Rng) => Member[]> = {
   ],
 };
 
-function planLandmark(kind: LandmarkKind, spec: MapSpec, rng: Rng): FeaturePiece[] {
+function planLandmark(kind: LandmarkKind, spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] {
   const c = MISSION_LIFE.landmarks;
   const open = openSpot(spec, c.roadClearM);
   const count = drawCount(rng, c.count[kind], regionWeight(spec.regionId, c.weights[kind]));
@@ -83,7 +86,13 @@ function planLandmark(kind: LandmarkKind, spec: MapSpec, rng: Rng): FeaturePiece
         piece: m.piece,
         rotY: mm(turn + m.rot),
       }));
-      const ok = placed.every((p) => open(p.x, p.z) && out.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= c.clearM));
+      // Each piece keeps clear of earlier layers, earlier landmarks and earlier pieces of this landmark.
+      const ok = placed.every(
+        (p, i) =>
+          open(p.x, p.z) &&
+          out.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= c.clearM) &&
+          clearOf([...taken, ...out, ...placed.slice(0, i)], p.x, p.z, radiusOf(p.piece)),
+      );
       if (ok) {
         out.push(...placed);
         break;
@@ -93,6 +102,7 @@ function planLandmark(kind: LandmarkKind, spec: MapSpec, rng: Rng): FeaturePiece
   return out;
 }
 
-export const planBurial = (spec: MapSpec, rng: Rng): FeaturePiece[] => planLandmark('burial', spec, rng);
-export const planRuin = (spec: MapSpec, rng: Rng): FeaturePiece[] => planLandmark('ruin', spec, rng);
-export const planAbandonedCamp = (spec: MapSpec, rng: Rng): FeaturePiece[] => planLandmark('abandoned_camp', spec, rng);
+export const planBurial = (spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] => planLandmark('burial', spec, rng, taken);
+export const planRuin = (spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] => planLandmark('ruin', spec, rng, taken);
+export const planAbandonedCamp = (spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] =>
+  planLandmark('abandoned_camp', spec, rng, taken);

@@ -1,6 +1,6 @@
 // Turns a MapSpec's feature layers (farmland, forest, meadow) into scene objects. The placements are
 // planned in @peak/scenarios (mission/features); this only loads the kit pieces and seats them.
-import { CONFIG, Layers, MISSION_LIFE } from '@peak/game-config';
+import { CONFIG, Layers, MISSION_LIFE, targetHeightFor } from '@peak/game-config';
 import * as THREE from 'three';
 import { LANDMARK_ASSETS, isRoadKind, type FeaturePiece, type MapSpec } from '@peak/scenarios';
 import { dressGeneratedRoads } from './roads';
@@ -9,7 +9,11 @@ import { dressGeneratedWater } from './water';
 import { loadGltf, placeProp, temperNatureMaterials } from '../../assets/loadGltf';
 import type { PhysicsWorld } from '../../physics/world';
 import { batchByGeometry } from '../../world/batchByGeometry';
-import { mountSolid } from '../../world/seatSolid';
+import { createCropField, type CropField } from '../../world/cropField';
+import { mountSolid, placeOnGround } from '../../world/seatSolid';
+import { createDestructibleProp, type DestructibleBreakBudget, type DestructibleProp } from '../../world/destructibles';
+import type { DebrisPool } from '../../world/debrisPool';
+import { BREAK_COLLIDER } from './breakPieces';
 import type { HeightSampler } from '../../world/types';
 
 /** Trees and fences stand on the solid layer; crops, grass and bushes are walked through. */
@@ -35,10 +39,18 @@ export async function dressGeneratedFeatures(
   scene: THREE.Scene,
   sampler: HeightSampler,
   spec: MapSpec,
-): Promise<THREE.Group> {
+  /** Breakable landmark pieces need the lab's debris pool and break budget; without them they stay as they were. */
+  breaks?: { debris: DebrisPool; budget: DestructibleBreakBudget },
+): Promise<{ root: THREE.Group; destructibles: DestructibleProp[]; crops: CropField }> {
   const root = new THREE.Group();
   root.name = 'generatedFeatures';
-  const pieces: FeaturePiece[] = (spec.features ?? []).filter((layer) => !isLifeKind(layer.kind) && !isRoadKind(layer.kind) && layer.kind !== 'pond' && layer.kind !== 'marsh').flatMap((layer) => layer.pieces);
+  // Breakables sit outside `root`: batchByGeometry would merge them, and each one hides on its own break.
+  const breakRoot = new THREE.Group();
+  breakRoot.name = 'generatedBreakables';
+  const destructibles: DestructibleProp[] = [];
+  const propH = targetHeightFor('shipped-barrel', CONFIG.world);
+  // Trees are lab oaks (toLabScene), so they are not dressed here.
+  const pieces: FeaturePiece[] = (spec.features ?? []).filter((layer) => !isLifeKind(layer.kind) && !isRoadKind(layer.kind) && layer.kind !== 'pond' && layer.kind !== 'marsh').flatMap((layer) => layer.pieces).filter((p) => !p.piece.startsWith('tree_'));
   const names = [...new Set(pieces.map((p) => p.piece))];
   const templates = new Map<string, THREE.Object3D>();
   // Landmark pieces load from their own folders; every other piece is a nature kit file.
@@ -46,12 +58,22 @@ export async function dressGeneratedFeatures(
   names.forEach((n, i) => {
     const scene = gltfs[i]!.scene;
     if (n.startsWith('tree_')) temperNatureMaterials(scene);
+    // Standing crops sway and can be mown; fallow dirt rows stay still.
+    if (n.startsWith('crops_') && n !== 'crops_dirtRow') scene.traverse((o) => { if (o instanceof THREE.Mesh) o.userData.crop = true; });
     templates.set(n, scene);
   });
+  const crops = createCropField();
 
   const { treeCanopyMin, treeCanopyMax } = CONFIG.world;
   for (const p of pieces) {
     const inst = templates.get(p.piece)!.clone(true);
+    const breakId = breaks ? BREAK_COLLIDER[p.piece] : undefined;
+    if (breakId) {
+      const h = heightOf(p.piece);
+      placeOnGround(inst, breakRoot, { x: p.x, z: p.z, rotY: p.rotY, targetHeight: h });
+      destructibles.push(createDestructibleProp(physics, breaks!.debris, breaks!.budget, breakId, inst, h / propH, sampler));
+      continue;
+    }
     if (isSolid(p.piece)) {
       // Canopy height comes from the tree's planned rotation (already seeded), so no extra draw here.
       const canopyT = p.piece.startsWith('tree_') ? (p.rotY / (Math.PI * 2)) % 1 : 0;
@@ -77,9 +99,11 @@ export async function dressGeneratedFeatures(
   }
   // One draw call per piece kind: the clones above share geometry and material.
   batchByGeometry(root);
+  for (const o of root.children) if (o instanceof THREE.InstancedMesh && o.userData.crop) crops.attach(o);
   await dressGeneratedLife(scene, sampler, spec);
-  await dressGeneratedRoads(scene, sampler, spec);
+  await dressGeneratedRoads(physics, scene, sampler, spec);
   await dressGeneratedWater(scene, sampler, spec);
   scene.add(root);
-  return root;
+  scene.add(breakRoot);
+  return { root, destructibles, crops };
 }

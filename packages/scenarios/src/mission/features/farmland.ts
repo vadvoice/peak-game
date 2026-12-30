@@ -3,7 +3,7 @@
 import { CONFIG } from '@peak/game-config';
 import { between, mm, pick } from '../math';
 import type { FeaturePiece, MapSpec, Rng } from '../types';
-import { FEATURE_AREA, drawCount, openSpot, regionWeight } from './rules';
+import { FEATURE_AREA, clearOf, drawCount, openSpot, radiusOf, regionWeight } from './rules';
 
 export const FARMLAND_WEIGHTS: Record<string, number> = { steppe: 1, 'forest-steppe': 0.5 };
 const CROPS = ['crops_wheatStageA', 'crops_wheatStageB', 'crops_cornStageC', 'crops_leafsStageB'];
@@ -12,7 +12,12 @@ const FENCE = 'fence_simple';
 
 type Field = { cx: number; cz: number; a: number; hu: number; hv: number };
 
-export function planFarmland(spec: MapSpec, rng: Rng): FeaturePiece[] {
+/** Field-local (u, v) to world (x, z), as the planner rounds it. */
+function worldXZ(f: Field, u: number, v: number): [number, number] {
+  return [mm(f.cx + u * Math.cos(f.a) - v * Math.sin(f.a)), mm(f.cz + u * Math.sin(f.a) + v * Math.cos(f.a))];
+}
+
+export function planFarmland(spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] {
   const c = CONFIG.missionFeatures.farm;
   const open = openSpot(spec, c.roadClearM);
   const fields = drawCount(rng, c.count, regionWeight(spec.regionId, FARMLAND_WEIGHTS));
@@ -29,7 +34,9 @@ export function planFarmland(spec: MapSpec, rng: Rng): FeaturePiece[] {
       };
       const r = Math.hypot(field.hu, field.hv);
       if (placed.some((o) => Math.hypot(o.x - field.cx, o.z - field.cz) < o.r + r + c.fieldGapM)) continue;
-      const pieces = fieldPieces(rng, field, open);
+      // The spawn stands clear of every field: a field round the start would leave a bare patch under the hero.
+      if (Math.hypot(field.cx - spec.start.x, field.cz - spec.start.z) < r + CONFIG.missionFeatures.heroClearM) continue;
+      const pieces = fieldPieces(rng, field, open, [...taken, ...out]);
       if (pieces.length < c.minPieces) continue;
       placed.push({ x: field.cx, z: field.cz, r });
       out.push(...pieces);
@@ -39,7 +46,7 @@ export function planFarmland(spec: MapSpec, rng: Rng): FeaturePiece[] {
   return out;
 }
 
-function fieldPieces(rng: Rng, f: Field, open: (x: number, z: number) => boolean): FeaturePiece[] {
+function fieldPieces(rng: Rng, f: Field, open: (x: number, z: number) => boolean, others: readonly FeaturePiece[]): FeaturePiece[] {
   const c = CONFIG.missionFeatures.farm;
   const cos = Math.cos(f.a);
   const sin = Math.sin(f.a);
@@ -49,19 +56,27 @@ function fieldPieces(rng: Rng, f: Field, open: (x: number, z: number) => boolean
     const z = mm(f.cz + u * sin + v * cos);
     if (open(x, z)) out.push({ x, z, piece, rotY: mm(f.a) });
   };
+  // A fence panel runs along its edge: the model's long (x) axis turns to the edge, so the sign of the turn is flipped.
+  // Side edges (along v) turn a quarter more. A panel that would land on a placed piece is skipped (corners repeat).
+  const fence = (x: number, z: number, rotY: number) => {
+    // Only fence panels are checked here: the field's own crops sit inside the fence, not against it.
+    if (open(x, z) && clearOf([...others, ...out.filter((p) => p.piece === FENCE)], x, z, radiusOf(FENCE))) out.push({ x, z, piece: FENCE, rotY: mm(rotY) });
+  };
   const crop = pick(rng, CROPS);
   for (let v = -f.hv + c.rowSpacingM / 2; v < f.hv; v += c.rowSpacingM) {
     const piece = rng() < c.fallowChance ? FALLOW : crop;
     for (let u = -f.hu; u < f.hu; u += c.pieceSpacingM) add(u, v, piece);
   }
   if (rng() < c.fenceChance) {
+    const turnU = -f.a;
+    const turnV = -f.a - Math.PI / 2;
     for (let u = -f.hu; u <= f.hu; u += c.fenceSpacingM) {
-      add(u, -f.hv, FENCE);
-      add(u, f.hv, FENCE);
+      fence(...worldXZ(f, u, -f.hv), turnU);
+      fence(...worldXZ(f, u, f.hv), turnU);
     }
     for (let v = -f.hv; v <= f.hv; v += c.fenceSpacingM) {
-      add(-f.hu, v, FENCE);
-      add(f.hu, v, FENCE);
+      fence(...worldXZ(f, -f.hu, v), turnV);
+      fence(...worldXZ(f, f.hu, v), turnV);
     }
   }
   return out;

@@ -1,21 +1,15 @@
 // Ponds: small shallow water discs in the open. Marsh: lily pads scattered on a pond (only near a pond).
 // Tunables live in CONFIG.missionWater. The builder (apps/game build/water.ts) makes one disc per pond.
 import { CONFIG } from '@peak/game-config';
-import { between, dist, distPointPolyline, mm, pickInt, rngFor } from '../math';
+import { between, dist, distPointPolyline, mm, pickInt } from '../math';
 import type { FeaturePiece, MapSpec, Rng } from '../types';
-import { FEATURE_AREA, openSpot } from './rules';
+import { FEATURE_AREA, clearOf, openSpot, radiusOf } from './rules';
 
 /** Piece name for a pond. Not a kit file: the builder draws it as a water disc. */
 export const POND_PIECE = 'pond';
 /** Lily pad pieces: shipped kit files under models/nature/ (lily_small.glb, lily_large.glb). */
 export const LILY_PIECES = ['lily_small', 'lily_large'] as const;
-/**
- * The rng stream planFeatures gives planPonds (500 + the pond's index in FEATURE_PLANNERS, which is 11).
- * planMarshes replays it to get the same ponds. check-mission-spec asserts every marsh sits on a pond, so a reorder fails there.
- */
-const POND_RNG_STREAM = 511;
-
-export function planPonds(spec: MapSpec, rng: Rng): FeaturePiece[] {
+export function planPonds(spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] {
   const c = CONFIG.missionWater.pond;
   const fc = CONFIG.missionFeatures;
   const r = c.radiusM;
@@ -39,18 +33,21 @@ export function planPonds(spec: MapSpec, rng: Rng): FeaturePiece[] {
     if (inSettlement) continue;
     if (points.some((o) => dist(p, o) < fc.pointClearM + r)) continue;
     if (out.some((o) => dist(o, p) < c.spacingM)) continue;
+    if (!clearOf([...taken, ...out], x, z, r)) continue;
     out.push({ x, z, piece: POND_PIECE, rotY: 0 });
   }
   return out;
 }
 
 /** Marsh: lily pads on a pond. Each pond rolls once for a marsh; a marsh short of padCount[0] pads is dropped. */
-export function planMarshes(spec: MapSpec, rng: Rng): FeaturePiece[] {
+export function planMarshes(spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] {
   const c = CONFIG.missionWater.marsh;
   // Pads float on the disc, which already clears road, river, yards and settlements; openSpot re-checks them.
   const open = openSpot(spec, 0);
+  // Pads may sit inside their own pond disc, so the disc itself is not a blocker.
+  const solid = taken.filter((p) => p.piece !== POND_PIECE);
   const out: FeaturePiece[] = [];
-  for (const pond of planPonds(spec, rngFor(spec.seed, POND_RNG_STREAM))) {
+  for (const pond of taken.filter((p) => p.piece === POND_PIECE)) {
     if (rng() >= c.chance) continue;
     const want = pickInt(rng, c.padCount[0], c.padCount[1]);
     const start = out.length;
@@ -61,6 +58,7 @@ export function planMarshes(spec: MapSpec, rng: Rng): FeaturePiece[] {
       const z = mm(pond.z + d * Math.sin(a));
       if (!open(x, z)) continue;
       if (out.some((o) => dist(o, { x, z }) < c.spacingM)) continue;
+      if (!clearOf([...solid, ...out], x, z, radiusOf('lily_small'))) continue;
       const piece = rng() < c.largeChance ? 'lily_large' : 'lily_small';
       out.push({ x, z, piece, rotY: between(rng, 0, Math.PI * 2) });
     }

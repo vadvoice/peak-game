@@ -5,7 +5,7 @@ import { CONFIG } from '@peak/game-config';
 import { between, dist, distPointPolyline, mm, pickInt } from '../math';
 import type { FeaturePiece, FeatureKind, MapSpec, Rng, Vec2 } from '../types';
 import { GATE_CLEAR_M } from '../gen/constants';
-import { FEATURE_AREA } from './rules';
+import { FEATURE_AREA, clearOf, radiusOf } from './rules';
 
 export const ROAD_KINDS: readonly FeatureKind[] = ['bridge', 'signpost', 'paved'];
 export const isRoadKind = (kind: FeatureKind): boolean => ROAD_KINDS.includes(kind);
@@ -89,7 +89,7 @@ function signSpot(spec: MapSpec): (x: number, z: number) => boolean {
  * One signpost per point of interest: on the verge, on the start side of the point (else past it), on the side
  * the point lies on, off the road edge by `signOffM`. Random draws first; if none fits, a fixed scan.
  */
-export function planSignposts(spec: MapSpec, rng: Rng): FeaturePiece[] {
+export function planSignposts(spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] {
   const hw = spec.road.halfWidthM;
   const open = signSpot(spec);
   const out: FeaturePiece[] = [];
@@ -105,7 +105,7 @@ export function planSignposts(spec: MapSpec, rng: Rng): FeaturePiece[] {
       const r = arcAt(spec.road.points, s);
       const x = mm(r.x - r.dz * side * (hw + offM));
       const z = mm(r.z + r.dx * side * (hw + offM));
-      if (!open(x, z)) return null;
+      if (!open(x, z) || !clearOf([...taken, ...out], x, z, radiusOf(SIGN_PIECE))) return null;
       return { x, z, piece: SIGN_PIECE, rotY: mm(Math.atan2(r.dx, r.dz)) };
     };
     let placed: FeaturePiece | null = null;
@@ -128,7 +128,7 @@ export function planSignposts(spec: MapSpec, rng: Rng): FeaturePiece[] {
 }
 
 /** Loose stones on the road between `pavedNearM` and `pavedFarM` before the fort gate. Stones may lie on the road. */
-export function planPaved(spec: MapSpec, rng: Rng): FeaturePiece[] {
+export function planPaved(spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]): FeaturePiece[] {
   const pts = spec.road.points;
   const gateArc = arcOf(pts, spec.objective.gate);
   const lo = Math.max(0, gateArc - ROADS.pavedFarM);
@@ -145,7 +145,9 @@ export function planPaved(spec: MapSpec, rng: Rng): FeaturePiece[] {
       const z = mm(r.z + r.dx * across);
       if (!pavedSpot(spec, x, z, river)) continue;
       if (out.some((o) => dist(o, { x, z }) < ROADS.stoneGapM)) continue;
-      out.push({ x, z, piece: STONE_PIECES[i % STONE_PIECES.length]!, rotY: mm(rng() * TAU) });
+      const piece = STONE_PIECES[i % STONE_PIECES.length]!;
+      if (!clearOf([...taken, ...out], x, z, radiusOf(piece))) continue;
+      out.push({ x, z, piece, rotY: mm(rng() * TAU) });
       break;
     }
   }

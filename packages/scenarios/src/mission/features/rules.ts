@@ -1,7 +1,40 @@
 // Shared placement rules for every feature type. Pure: no three.js, no Rapier, no apps/* imports.
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, MISSION_LIFE } from '@peak/game-config';
 import { dist, distPointPolyline } from '../math';
-import type { MapSpec, Rng, Vec2 } from '../types';
+import type { FeaturePiece, MapSpec, Rng, Vec2 } from '../types';
+
+/** Ground cover is walked through: no footprint, so it never blocks and is never blocked. */
+const GROUND_COVER = ['crops_', 'grass', 'plant_'];
+
+/** Footprint radius (m) of a placed piece, from CONFIG.missionFeatures.footprintM. Throws on a name it does not know. */
+export function radiusOf(piece: string): number {
+  const f = CONFIG.missionFeatures.footprintM as Record<string, number>;
+  if (piece === 'pond') return CONFIG.missionWater.pond.radiusM;
+  if (piece.startsWith('fence_')) return f.fence!;
+  if (piece.startsWith('tree_')) return f.tree!;
+  if (piece.startsWith('rock_small')) return f.paved!;
+  if (piece.startsWith('lily_')) return f.pad!;
+  if (piece.startsWith('bridge_')) return f.bridge!;
+  if (piece in CONFIG.fauna.species) return f.animal!;
+  if (piece in MISSION_LIFE.travellers.heightsM) return piece === 'peddler_cart' ? f.peddler_cart! : f.traveller!;
+  if (piece in f) return f[piece]!;
+  if (GROUND_COVER.some((p) => piece.startsWith(p))) return 0;
+  throw new Error(`radiusOf: no footprint for piece "${piece}"`);
+}
+
+/**
+ * True when a footprint of `radiusM` at (x, z) keeps `footprintGapM` clear of every solid piece in `list`.
+ * A zero radius (ground cover) always fits. Crops count as a keep-out ring (cropKeepOutM), so solids stay out of fields.
+ * Callers pass every earlier layer plus their own pieces.
+ */
+export function clearOf(list: readonly FeaturePiece[], x: number, z: number, radiusM: number): boolean {
+  if (radiusM <= 0) return true;
+  const gap = CONFIG.missionFeatures.footprintGapM;
+  return list.every((o) => {
+    const r = o.piece.startsWith('crops_') ? CONFIG.missionFeatures.cropKeepOutM : radiusOf(o.piece);
+    return r <= 0 || dist(o, { x, z }) >= radiusM + r + gap;
+  });
+}
 
 /** Map extent features may fill. Mirrors MAP_AREA in apps/game/src/mission/build/coverageFromSpec.ts ('wild-field'). */
 export const FEATURE_AREA = { halfWidthM: 80, minZ: -40, maxZ: 150 };

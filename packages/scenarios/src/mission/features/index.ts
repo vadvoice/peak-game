@@ -10,7 +10,10 @@ import { planWildlife } from './wildlife';
 import { planBridges, planPaved, planSignposts } from './roads';
 import { planMarshes, planPonds } from './water';
 
-export const FEATURE_PLANNERS: Record<FeatureKind, (spec: MapSpec, rng: Rng) => FeaturePiece[]> = {
+/** `taken` = every piece of the layers planned before this one. A planner keeps clear of them (rules.ts clearOf). */
+export type FeaturePlanner = (spec: MapSpec, rng: Rng, taken: readonly FeaturePiece[]) => FeaturePiece[];
+
+export const FEATURE_PLANNERS: Record<FeatureKind, FeaturePlanner> = {
   farmland: planFarmland,
   forest: planForest,
   meadow: planMeadow,
@@ -26,10 +29,15 @@ export const FEATURE_PLANNERS: Record<FeatureKind, (spec: MapSpec, rng: Rng) => 
   marsh: planMarshes,
 };
 
-/** Seeded: the same spec gives the same layers. Each feature type draws from its own stream. */
+/**
+ * Seeded: the same spec gives the same layers. Each feature type draws from its own stream. Layers plan in
+ * registry order, so a later layer keeps clear of every earlier one (no two pieces overlap across layers).
+ */
 export function planFeatures(spec: MapSpec): FeatureLayer[] {
-  return (Object.keys(FEATURE_PLANNERS) as FeatureKind[]).map((kind, i) => ({
-    kind,
-    pieces: FEATURE_PLANNERS[kind](spec, rngFor(spec.seed, 500 + i)),
-  }));
+  const layers: FeatureLayer[] = [];
+  (Object.keys(FEATURE_PLANNERS) as FeatureKind[]).forEach((kind, i) => {
+    const taken = layers.flatMap((l) => l.pieces);
+    layers.push({ kind, pieces: FEATURE_PLANNERS[kind](spec, rngFor(spec.seed, 500 + i), taken) });
+  });
+  return layers;
 }

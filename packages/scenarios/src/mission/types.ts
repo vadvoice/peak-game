@@ -79,8 +79,10 @@ export type MapSpec = {
 
 /** Feature types between the points of interest. One planner file each under mission/features/. */
 export type FeatureKind = 'farmland' | 'forest' | 'meadow' | 'travellers' | 'wildlife' | 'burial' | 'ruin' | 'abandoned_camp' | 'bridge' | 'signpost' | 'paved' | 'pond' | 'marsh';
-/** One placed kit piece: a shipped Kenney file name under `models/nature/` at a ground point. */
-export type FeaturePiece = Vec2 & { piece: string; rotY: number };
+/** A walking loop: `points` is a ring (the last point links back to the first); the piece starts `startM` along it. */
+export type RouteSpec = { points: Vec2[]; speedMps: number; startM: number };
+/** One placed kit piece: a shipped Kenney file name under `models/nature/` at a ground point. A routed piece walks `route`; x/z is its start. */
+export type FeaturePiece = Vec2 & { piece: string; rotY: number; route?: RouteSpec };
 /** One feature type's placements for a map. The builder turns these into scene objects. */
 export type FeatureLayer = { kind: FeatureKind; pieces: FeaturePiece[] };
 

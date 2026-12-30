@@ -16,10 +16,14 @@ export async function bootMission(app: HTMLElement, templateId: string, rawSeed:
   const objective = createObjective(spec);
   let won = false;
   await bootLab(app, toLabScene(spec), {
-    ground: async (physics, scene) => {
+    ground: async (physics, scene, breaks) => {
       const terrain = buildGeneratedTerrain(physics, scene, spec);
       await dressGeneratedCover(physics, scene, terrain.sampler, terrain.map);
-      await dressGeneratedFeatures(physics, scene, terrain.sampler, spec);
+      const features = await dressGeneratedFeatures(physics, scene, terrain.sampler, spec, breaks);
+      breaks.crops = features.crops;
+      // DEV read-out for the wheat check (scripts/check-crop-browser.mjs).
+      if (import.meta.env.DEV) (window as unknown as { __cropField?: unknown }).__cropField = features.crops;
+      return features.destructibles;
     },
     onHostileState: (index, alive) => {
       objective.onHostileState(index, alive);

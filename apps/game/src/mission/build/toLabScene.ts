@@ -49,8 +49,10 @@ export const OBJECT_TARGET: Record<ObjectKind, ObjectTarget> = {
 };
 
 export function toLabScene(spec: MapSpec): LabSceneConfig {
+  // The garrison holds the fort, or the ford when the template has no fort (the ford's posts).
+  const holder = spec.pois.find((p) => p.kind === 'fort') ?? spec.pois.find((p) => p.kind === 'ford');
+  if (!holder) throw new Error(`toLabScene: ${spec.templateId} seed ${spec.seed} has no fort or ford`);
   const fort = spec.pois.find((p) => p.kind === 'fort');
-  if (!fort) throw new Error(`toLabScene: ${spec.templateId} seed ${spec.seed} has no fort`);
 
   const layout: Record<LayoutKey, LabPoint[]> = {
     oaks: [],
@@ -62,25 +64,31 @@ export function toLabScene(spec: MapSpec): LabSceneConfig {
     wells: [],
     markets: [],
   };
+  // Forest trees are breakable lab oaks (fell-tree physics), not static solids.
+  for (const layer of spec.features ?? []) {
+    for (const p of layer.pieces) if (p.piece.startsWith('tree_')) layout.oaks.push({ x: p.x, z: p.z });
+  }
   const shatterProps: LabShatterProp[] = [];
   const scenery: LabScenery[] = [];
   for (const o of spec.objects) {
     const target = OBJECT_TARGET[o.kind];
     if ('shatter' in target) shatterProps.push({ kind: target.shatter, x: o.x, z: o.z, rotY: o.rotY });
     else if ('scenery' in target) scenery.push({ kind: target.scenery, x: o.x, z: o.z, rotY: o.rotY });
-    else layout[target.layout].push({ x: o.x, z: o.z });
+    else layout[target.layout].push({ x: o.x, z: o.z, rotY: o.rotY });
   }
 
   // Palisade: the lab's fence run is north-south with no rotation, so one run stands on each side wall.
-  const fences: LabPoint[] = [
-    { x: fort.x - fort.footprint.halfXM, z: fort.z },
-    { x: fort.x + fort.footprint.halfXM, z: fort.z },
-  ];
+  const fences: LabPoint[] = fort
+    ? [
+        { x: fort.x - fort.footprint.halfXM, z: fort.z },
+        { x: fort.x + fort.footprint.halfXM, z: fort.z },
+      ]
+    : [];
   // The gate sits on the south face: the lab's topple with rotY 0 runs north-south, so turn it east-west.
   const topples: LabTopple[] = [{ kind: 'gate', x: spec.objective.gate.x, z: spec.objective.gate.z, rotY: Math.PI / 2 }];
 
-  // Garrison posts: every fort post slot, so each unit's homePostId resolves.
-  const posts: HostileDutyPoi[] = fort.slots
+  // Garrison posts: every post slot of the holder, so each unit's homePostId resolves.
+  const posts: HostileDutyPoi[] = holder.slots
     .filter((s) => s.role === 'post')
     .map((s) => ({ id: s.id, kind: 'post', x: s.x, z: s.z, faceYaw: Math.PI, durationSec: POST_DURATION_SEC }));
   const hostiles: HostileSpawn[] = spec.garrison.map((g) => ({

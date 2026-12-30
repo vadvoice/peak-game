@@ -9,7 +9,7 @@
  * Last line: CHECK-MISSION-PLAYTHROUGH ok | FAIL.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,9 +20,9 @@ const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WIN_W = 1280;
 const WIN_H = 800;
 const TEMPLATE = 'wild-field';
-const SEED = 2;
+const SEED = Number(process.env.MISSION_SEED ?? 2); // env override for multi-seed runs
 const WIN_TEXT = 'Signal answered';
-const STOP_DIST = 2.2; // metres from the target when the swings start
+const STOP_DIST = 1.5; // metres from the target when the walk stops; inside MELEE_DIST so the swing starts
 const MELEE_DIST = 1.9; // closer than this, the hero stops and swings
 const SWING_MAX = 24;
 const WALK_MAX_MS = 60000;
@@ -73,7 +73,9 @@ async function run(plan) {
   });
   await vite.listen();
   const { proc: chrome, profile } = launchChrome({ port: chromeDebug, winW: WIN_W, winH: WIN_H });
-  const shots = mkdtempSync(join(tmpdir(), 'mission-playthrough-'));
+  // MISSION_SHOTS keeps the screenshots in a folder you name (for review); default is a temp folder.
+  const shots = process.env.MISSION_SHOTS ?? mkdtempSync(join(tmpdir(), 'mission-playthrough-'));
+  if (process.env.MISSION_SHOTS) mkdirSync(shots, { recursive: true });
   const problems = [];
   const t0 = Date.now();
   const report = { swings: 0, sword: 0, fallback: 0, stuck: 0, stuckLog: [], unreachable: [], minHp: Infinity, targets: [], moves: {} };
@@ -251,7 +253,8 @@ async function run(plan) {
       const t = remaining.shift();
       const tStart = Date.now();
       // Through the gate first while outside the yard, then the garrison post inside it.
-      if (p.z < plan.gate.z) await walkTo(plan.gate);
+      let gateWalk = null;
+      if (p.z < plan.gate.z) gateWalk = await walkTo(plan.gate);
       const walk = await walkTo(t);
       if (!fortShot) fortShot = await shot('2-fort');
       if (!walk.ok) {
@@ -289,6 +292,9 @@ async function run(plan) {
         if (!hit?.hit) report.targets.push({ index: t.index, note: `hitHostile no hit ${JSON.stringify(hit)}` });
       }
       // The first target must fall to the sword itself (no read-out).
+      if (report.targets.length === 0 && method !== 'sword') {
+        console.log(`first target diag: gateWalk ${JSON.stringify(gateWalk)} hero ${JSON.stringify(await hero())} walkOk ${walk.ok} dist ${walk.dist.toFixed(2)} swings ${swings} stuckLog ${JSON.stringify(report.stuckLog.slice(-3))}`);
+      }
       if (report.targets.length === 0) assert.equal(method, 'sword', 'first fort hostile was not killed by F');
       if (method === 'sword') report.sword++;
       else report.fallback++;

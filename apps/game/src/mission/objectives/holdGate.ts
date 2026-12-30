@@ -10,11 +10,11 @@ export type MissionObjective = {
   readonly won: boolean;
 };
 
-/** Indexes into spec.garrison whose home post is a post slot of the fort. */
+/** Indexes into spec.garrison whose home post is a post slot of the holder: the fort, or the ford when there is no fort. */
 export function fortGarrisonIndexes(spec: MapSpec): number[] {
-  const fort = spec.pois.find((p) => p.kind === 'fort');
-  if (!fort) throw new Error(`mission ${spec.templateId} seed ${spec.seed} has no fort`);
-  const posts = new Set(fort.slots.filter((s) => s.role === 'post').map((s) => s.id));
+  const holder = spec.pois.find((p) => p.kind === 'fort') ?? spec.pois.find((p) => p.kind === 'ford');
+  if (!holder) throw new Error(`mission ${spec.templateId} seed ${spec.seed} has no garrison holder`);
+  const posts = new Set(holder.slots.filter((s) => s.role === 'post').map((s) => s.id));
   return spec.garrison.flatMap((g, i) => (posts.has(g.homePostId) ? [i] : []));
 }
 

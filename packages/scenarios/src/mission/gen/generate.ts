@@ -9,6 +9,7 @@ import type {
   PoiKind,
   PoiLayout,
   PoiPlacement,
+  PoiSlot,
   Region,
   RiverSpec,
   Rng,
@@ -27,6 +28,12 @@ import {
   ROAD_HALF_WIDTH_M,
 } from './constants';
 import { validateMapSpec, type RuleId } from './validate';
+import { fordPosts } from '../pois/ford';
+
+/** A template with no fort ends its road at the ford: the crossing is drawn in this z band (its gate). */
+const FORD_GATE_ZM = [50, 70] as const;
+/** Side points of a fort-less template stay this far short of the ford gate. */
+const FORD_SIDE_GATE_M = 6;
 
 const isNear = (kind: PoiKind) => (NEAR_BREAK_KINDS as readonly PoiKind[]).includes(kind);
 
@@ -61,17 +68,29 @@ export function generateMapSpec(
 
 /** Null when a drawn river cannot clear the layout: the sub-seed is rejected, not left without its river. */
 function buildSpec(t: MissionTemplate, seed: number, rng: Rng): MapSpec | null {
-  if (!t.required.includes('fort')) throw new Error(`template ${t.id}: fort must be required (it ends the road)`);
+  // A template with a fort ends its road at the fort's gate. Without one, the ford is the gate (and is required).
+  const hasFort = t.required.includes('fort');
+  if (!hasFort && !t.required.includes('ford')) throw new Error(`template ${t.id}: needs a fort or a ford to end the road`);
   const region = REGIONS[pick(rng, t.regionPool)];
   const lightPreset = pick(rng, region.lightPresets);
   const start: Vec2 = { x: 0, z: 0 };
 
-  // Fort first: its gate ends the road.
-  const fortAnchor: PoiAnchor = { id: 'fort', x: 0, z: between(rng, LAYOUT.fortZM[0], LAYOUT.fortZM[1]), rotY: 0 };
-  const fortLayout = build('fort', rng, fortAnchor);
-  const gateSlot = fortLayout.slots.find((s) => s.id === 'gate');
-  if (!gateSlot) throw new Error('fort layout has no gate slot');
-  const gate: Vec2 = { x: gateSlot.x, z: gateSlot.z };
+  // Fort first: its gate ends the road. Without a fort, the gate is drawn here and the river is cut across it below.
+  const placements: PoiPlacement[] = [];
+  const layouts: PoiLayout[] = [];
+  let fortLayout: PoiLayout | null = null;
+  let gate: Vec2;
+  if (hasFort) {
+    const fortAnchor: PoiAnchor = { id: 'fort', x: 0, z: between(rng, LAYOUT.fortZM[0], LAYOUT.fortZM[1]), rotY: 0 };
+    fortLayout = build('fort', rng, fortAnchor);
+    const gateSlot = fortLayout.slots.find((s) => s.id === 'gate');
+    if (!gateSlot) throw new Error('fort layout has no gate slot');
+    gate = { x: gateSlot.x, z: gateSlot.z };
+    placements.push(placement('fort', fortAnchor, fortLayout));
+    layouts.push(fortLayout);
+  } else {
+    gate = { x: 0, z: between(rng, FORD_GATE_ZM[0], FORD_GATE_ZM[1]) };
+  }
 
   // Road: start to gate, with an optional bend at mid-road.
   const bend = rng() < region.bendChance;
@@ -81,11 +100,9 @@ function buildSpec(t: MissionTemplate, seed: number, rng: Rng): MapSpec | null {
   // Side points of interest: the first on a random side, later ones on the opposite side. Each point is offset
   // from the road at its own z (the bend moves the road), and the points on one side take separate z bands
   // of the side span, so two points on a side never stack.
-  const placements: PoiPlacement[] = [placement('fort', fortAnchor, fortLayout)];
-  const layouts: PoiLayout[] = [fortLayout];
   const mainSide = rng() < 0.5 ? -1 : 1;
   const sideKinds: PoiKind[] = [
-    ...t.required.filter((k) => k !== 'fort'),
+    ...t.required.filter((k) => k !== 'fort' && k !== 'ford'),
     ...drawOptional(t, rng),
   ];
   const sideOf = (i: number) => (i % 2 === 0 ? mainSide : -mainSide);
@@ -95,7 +112,8 @@ function buildSpec(t: MissionTemplate, seed: number, rng: Rng): MapSpec | null {
     for (const near of [true, false]) {
       const idx = sideKinds.map((_, i) => i).filter((i) => sideOf(i) === side && isNear(sideKinds[i]) === near);
       const m = idx.length;
-      const [zLo, zHi] = near ? LAYOUT.nearZM : LAYOUT.sideZM;
+      const [zLo, zRange] = near ? LAYOUT.nearZM : LAYOUT.sideZM;
+      const zHi = hasFort ? zRange : Math.min(zRange, gate.z - FORD_SIDE_GATE_M);
       const bands = shuffle(rng, idx.map((_, j) => j));
       idx.forEach((i, j) => {
         const span = zHi - zLo;
@@ -119,16 +137,9 @@ function buildSpec(t: MissionTemplate, seed: number, rng: Rng): MapSpec | null {
     layouts.push(layout);
   });
 
-
-  // Garrison: a random subset of the fort's posts, each with an archetype from the template.
-  const posts = fortLayout.slots.filter((s) => s.role === 'post');
-  const count = Math.min(pickInt(rng, t.threat.garrison[0], t.threat.garrison[1]), posts.length);
-  const garrison: GarrisonUnit[] = shuffle(rng, posts)
-    .slice(0, count)
-    .map((p) => ({ x: p.x, z: p.z, archetype: pick(rng, t.threat.archetypes), homePostId: p.id }));
-
+  // Garrison (with a fort): a random subset of the fort's posts, each with an archetype from the template.
+  // Without a fort, it is drawn from the ford's posts once the river is placed.
   const objects: PlacedObject[] = layouts.flatMap((l) => l.objects);
-
   const base: MapSpec = {
     version: 1,
     seed,
@@ -140,15 +151,27 @@ function buildSpec(t: MissionTemplate, seed: number, rng: Rng): MapSpec | null {
     river: null,
     pois: placements,
     objects,
-    garrison,
+    garrison: fortLayout ? garrisonFrom(fortLayout.slots, t, rng) : [],
     objective: { kind: t.objective, gate },
   };
 
   // River and ford last: the river is drawn around the placed layout, and its crossing is the ford POI.
-  if (rng() >= region.riverChance) return base;
+  // A template with no fort always has its river (its ford is required), so the river chance is not drawn.
+  const riverDrawn = hasFort ? rng() < region.riverChance : true;
+  if (!riverDrawn) return base;
   const drawn = riverFor(region, rng, base);
   if (!drawn) return null;
-  return { ...base, river: drawn.river, pois: [...placements, drawn.ford] };
+  const garrison = fortLayout ? base.garrison : garrisonFrom(drawn.ford.slots, t, rng);
+  return { ...base, river: drawn.river, pois: [...placements, drawn.ford], garrison };
+}
+
+/** A random subset of the holder's post slots (at most the garrison count), each with an archetype from the template. */
+function garrisonFrom(slots: PoiSlot[], t: MissionTemplate, rng: Rng): GarrisonUnit[] {
+  const posts = slots.filter((s) => s.role === 'post');
+  const count = Math.min(pickInt(rng, t.threat.garrison[0], t.threat.garrison[1]), posts.length);
+  return shuffle(rng, posts)
+    .slice(0, count)
+    .map((p) => ({ x: p.x, z: p.z, archetype: pick(rng, t.threat.archetypes), homePostId: p.id }));
 }
 
 function build(kind: PoiKind, rng: Rng, anchor: PoiAnchor): PoiLayout {
@@ -190,12 +213,14 @@ function drawOptional(t: MissionTemplate, rng: Rng): PoiKind[] {
  * Candidates are drawn from the seed until one clears the placed layout; none clearing rejects the sub-seed.
  */
 function riverFor(region: Region, rng: Rng, base: MapSpec): { river: RiverSpec; ford: PoiPlacement } | null {
+  // Without a fort the crossing is the gate itself, so the river is cut at the gate's z and the ford holds the garrison.
+  const fordless = !base.pois.some((p) => p.kind === 'fort');
   const lo = LAYOUT.riverCrossMinZM;
   const hi = base.objective.gate.z - RIVER_CROSS_GATE_M;
-  if (hi <= lo) return null;
+  if (!fordless && hi <= lo) return null;
   for (let tries = 0; tries < MAX_RIVER_TRIES; tries++) {
-    const z = between(rng, lo, hi);
-    const at: Vec2 = { x: mm(xAtZ(base.road.points, z)), z };
+    const z = fordless ? base.objective.gate.z : between(rng, lo, hi);
+    const at: Vec2 = { x: fordless ? base.objective.gate.x : mm(xAtZ(base.road.points, z)), z };
     const side = rng() < 0.5 ? -1 : 1;
     const x = between(rng, region.riverXM[0], region.riverXM[1]);
     // Two straight north legs at the map's sides, joined by a short diagonal across the road at the crossing.
@@ -212,7 +237,8 @@ function riverFor(region: Region, rng: Rng, base: MapSpec): { river: RiverSpec; 
       depthM: region.riverDepthM,
     };
     const fordAnchor: PoiAnchor = { id: 'ford', x: at.x, z: at.z, rotY: 0 };
-    const ford = placement('ford', fordAnchor, build('ford', rng, fordAnchor));
+    const fordPoi = placement('ford', fordAnchor, build('ford', rng, fordAnchor));
+    const ford = fordless ? { ...fordPoi, slots: [...fordPoi.slots, ...fordPosts(fordAnchor)] } : fordPoi;
     const failures = validateMapSpec({ ...base, river, pois: [...base.pois, ford] });
     if (failures.every((f) => !RIVER_RULES.includes(f.rule))) return { river, ford };
   }
