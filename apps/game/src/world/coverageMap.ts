@@ -262,11 +262,9 @@ export function roadWeight(map: CoverageMap, x: number, z: number): number {
   return best;
 }
 
-/** The fort yard stamp (paint and cover read its footprint). */
-export function fortStamp(map: CoverageMap): CoverageMap['stamps'][number] {
-  const fort = map.stamps.find((s) => s.kind === 'fort');
-  if (!fort) throw new Error('coverageMap: no fort stamp');
-  return fort;
+/** The fort yard stamp (paint and cover read its footprint). Undefined on a map with no fort. */
+export function fortStamp(map: CoverageMap): CoverageMap['stamps'][number] | undefined {
+  return map.stamps.find((s) => s.kind === 'fort');
 }
 
 /** Near-settlement test used by the verge dress: within the largest settlement radius. */
