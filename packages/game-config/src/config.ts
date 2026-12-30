@@ -1018,6 +1018,19 @@ export const CONFIG = {
     collapseStaggerSecMax: 0.8,
     /** Pieces that lose their support drop: a nudge plus enough spin to topple a standing panel. */
     collapseDrop: { impulse: 0.5, toppleRadS: 0.9 },
+    /** Topple prop (struck until its HP is gone, then swings about its base hinge). The kick speed is `collapseDrop.toppleRadS`. */
+    topple: {
+      /** Rest angle (rad): a full 90 degrees, the prop lies flat. */
+      limitRad: Math.PI * 0.5,
+      /** Spring pull toward the limit. */
+      stiffness: 60,
+      /** Damping; underdamped so it rocks once and settles. */
+      damping: 9,
+      /** Sleep when the angle error is below this (rad). */
+      sleepRad: 0.01,
+      /** Sleep when the spin is below this (rad/s). */
+      sleepRadS: 0.05,
+    },
     oakHitsToFellMin: 4,
     oakHitsToFellMax: 6,
     p95FrameMsBudget: 16.7,

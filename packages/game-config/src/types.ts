@@ -622,6 +622,19 @@ export type DestructionPilotConfig = {
   collapseStaggerSecMax: number;
   /** Unsupported pieces: sideways nudge and topple speed as they drop. */
   collapseDrop: { impulse: number; toppleRadS: number };
+  /** Topple prop spring and rest tuning. */
+  topple: {
+    /** Rest angle (rad). */
+    limitRad: number;
+    /** Spring pull toward the limit. */
+    stiffness: number;
+    /** Damping. */
+    damping: number;
+    /** Sleep threshold on the angle error (rad). */
+    sleepRad: number;
+    /** Sleep threshold on the spin (rad/s). */
+    sleepRadS: number;
+  };
   oakHitsToFellMin: number;
   oakHitsToFellMax: number;
   /** Soft p95 frame budget during collapse (ms). */

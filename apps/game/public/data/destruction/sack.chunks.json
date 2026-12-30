@@ -1,0 +1,63 @@
+{
+  "id": "sack",
+  "intactAsset": "/models/props/sack.gltf",
+  "chunksAsset": "/models/destruction/props/sack_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.02663,
+        0.03234,
+        0.03985
+      ],
+      "localPosition": [
+        -0.02662,
+        0.02989,
+        0.03394
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.02657,
+        0.03234,
+        0.03989
+      ],
+      "localPosition": [
+        0.02657,
+        0.02989,
+        0.03399
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.02656,
+        0.03198,
+        0.03989
+      ],
+      "localPosition": [
+        -0.02655,
+        0.03025,
+        -0.04579
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.02663,
+        0.03198,
+        0.03985
+      ],
+      "localPosition": [
+        0.02664,
+        0.03025,
+        -0.04575
+      ]
+    }
+  ]
+}

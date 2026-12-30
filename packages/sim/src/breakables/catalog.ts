@@ -14,6 +14,10 @@ export type CatalogLayout = {
   shatterProps: readonly (Point & { kind: string })[];
   walls: readonly Point[];
   towers: readonly Point[];
+  /** Palisade runs (fence.support.json, centred on the point). */
+  fences?: readonly Point[];
+  /** Toppling props: gate, target, flags (`LabTopple`). */
+  topples?: readonly (Point & { kind: string })[];
   mills?: readonly Point[];
   wells?: readonly Point[];
   markets?: readonly Point[];
@@ -43,7 +47,7 @@ export type CatalogTuning = {
   postWallHp: number;
 };
 
-export type StructureKind = 'wall' | 'tower' | 'mill' | 'well' | 'market' | 'house';
+export type StructureKind = 'wall' | 'tower' | 'mill' | 'well' | 'market' | 'house' | 'fence';
 
 /** Support graph file per structure kind (`public/data/destruction/<name>.support.json`). */
 export const STRUCTURE_GRAPH: Record<StructureKind, string> = {
@@ -53,6 +57,7 @@ export const STRUCTURE_GRAPH: Record<StructureKind, string> = {
   well: 'well',
   market: 'market',
   house: 'house',
+  fence: 'fence',
 };
 
 export type CatalogPiece = SupportPiece & { asset: string };
@@ -61,7 +66,7 @@ export type CatalogGraph = { id: string; pieces: readonly CatalogPiece[] };
 
 export type BreakableEntry = {
   id: string;
-  kind: 'oak' | 'barrel' | 'shatter' | 'piece' | 'furniture' | 'post';
+  kind: 'oak' | 'barrel' | 'shatter' | 'topple' | 'piece' | 'furniture' | 'post';
   /** Full hp, from the scale-table row. */
   hp: number;
   /** Hit centre. A structure piece uses its structure's origin. */
@@ -87,6 +92,31 @@ export const SHATTER_COLLIDER: Record<string, string> = {
   stallCart: 'prop-destruction-stall-cart',
   farmCrateApple: 'prop-destruction-farm-crate-apple',
   wagon: 'prop-destruction-wagon',
+  bench: 'prop-destruction-bench',
+  bucket: 'prop-destruction-bucket',
+  crateABig: 'prop-destruction-crate-a-big',
+  crateASmall: 'prop-destruction-crate-a-small',
+  crateBBig: 'prop-destruction-crate-b-big',
+  crateBSmall: 'prop-destruction-crate-b-small',
+  crateLongA: 'prop-destruction-crate-long-a',
+  crateOpen: 'prop-destruction-crate-open',
+  sack: 'prop-destruction-sack',
+  pallet: 'prop-destruction-pallet',
+  wheelbarrow: 'prop-destruction-wheelbarrow',
+  weaponRack: 'prop-destruction-weaponrack',
+  ladder: 'prop-destruction-ladder',
+  bucketEmpty: 'prop-destruction-bucket-empty',
+  bucketWater: 'prop-destruction-bucket-water',
+  bucketArrows: 'prop-destruction-bucket-arrows',
+  tent: 'prop-destruction-tent',
+};
+
+/** Kind of a toppling prop (`LabToppleKind`) → scale-table collider id. */
+export const TOPPLE_COLLIDER: Record<string, string> = {
+  gate: 'prop-destruction-palisade-gate',
+  target: 'prop-destruction-archery-target',
+  flagBlue: 'prop-destruction-flag',
+  flagRed: 'prop-destruction-flag',
 };
 
 /** Map building asset basename → scale-table collider id (structure pieces). */
@@ -107,6 +137,7 @@ export const PIECE_COLLIDER: Record<string, string> = {
   'Well_Sections.gltf': 'prop-destruction-well-section',
   'Market_Sections.gltf': 'prop-destruction-market-section',
   'Lantern_Wall.gltf': 'prop-destruction-lantern',
+  'Fence_Sections.gltf': 'prop-destruction-fence-section',
 };
 
 /** Id of the `index`th layout point of a kind: `oak:2`, `barrel:0`, `wall:1`. */
@@ -144,6 +175,11 @@ export function buildBreakableCatalog(
     if (!colliderId) throw new Error(`breakables: no collider for shatter kind ${p.kind}`);
     entries.push({ id: breakableId('shatter', i), kind: 'shatter', hp: colliderHp(colliderId), x: p.x, z: p.z, radiusM: 1 });
   });
+  (layout.topples ?? []).forEach((p, i) => {
+    const colliderId = TOPPLE_COLLIDER[p.kind];
+    if (!colliderId) throw new Error(`breakables: no collider for topple kind ${p.kind}`);
+    entries.push({ id: breakableId('topple', i), kind: 'topple', hp: colliderHp(colliderId), x: p.x, z: p.z, radiusM: 1 });
+  });
 
   const structureLists: [StructureKind, readonly Point[]][] = [
     ['wall', layout.walls],
@@ -152,6 +188,7 @@ export function buildBreakableCatalog(
     ['well', layout.wells ?? []],
     ['market', layout.markets ?? []],
     ['house', layout.houses],
+    ['fence', layout.fences ?? []],
   ];
   for (const [kind, points] of structureLists) {
     const graph = graphs[kind];

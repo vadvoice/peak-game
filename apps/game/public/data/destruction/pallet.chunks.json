@@ -1,0 +1,63 @@
+{
+  "id": "pallet",
+  "intactAsset": "/models/props/pallet.gltf",
+  "chunksAsset": "/models/destruction/props/pallet_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.075,
+        0.04,
+        0.075
+      ],
+      "localPosition": [
+        -0.075,
+        0.04,
+        0.075
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.075,
+        0.04,
+        0.075
+      ],
+      "localPosition": [
+        -0.075,
+        0.04,
+        -0.075
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.075,
+        0.04,
+        0.075
+      ],
+      "localPosition": [
+        0.075,
+        0.04,
+        0.075
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.075,
+        0.04,
+        0.075
+      ],
+      "localPosition": [
+        0.075,
+        0.04,
+        -0.075
+      ]
+    }
+  ]
+}

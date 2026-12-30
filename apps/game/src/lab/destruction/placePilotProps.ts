@@ -42,16 +42,29 @@ import {
   loadShatterAssets,
 } from '../../world/shatterProp';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
+import { createToppleProp, type ToppleProp } from '../../world/toppleProp';
 import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig, LabShatterPropKind } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 import type { SeatSource } from '../seats';
-import { breakableId, pieceBreakableId } from '@peak/sim';
+import { breakableId, pieceBreakableId, TOPPLE_COLLIDER } from '@peak/sim';
+import type { LabTopple, LabToppleKind } from '@peak/scenarios';
 
 const FLAT = { sampleHeight: () => 0 };
 const _smashBox = new THREE.Box3();
 /** Fallen canopy centre, measured from the trunk. */
 const CANOPY_REACH_M = 3;
+/** Palisade pieces are built at native size; the run is scaled by the lab fence scale (its shipped row). */
+const FENCE_SCALE = SCALE_TABLE.assets['shipped-fence-wood-straight']!.runtimeScale!;
+/** The run sits at native x -1 (Fence_Sections); this origin centres it on the layout point. */
+const FENCE_RUN_CENTRE_X = 1;
+/** Topple models and the world height each is fitted to (CONFIG.world key). */
+const TOPPLE_MODEL: Record<LabToppleKind, { url: string; targetKey: WorldHeightKey }> = {
+  gate: { url: '/models/environment/fence_wood_straight_gate.gltf', targetKey: 'fenceHeight' },
+  target: { url: '/models/props/target.gltf', targetKey: 'allyHeight' },
+  flagBlue: { url: '/models/environment/flag_blue.gltf', targetKey: 'bannerHeight' },
+  flagRed: { url: '/models/environment/flag_red.gltf', targetKey: 'bannerHeight' },
+};
 
 export type ShatterBarrel = Damageable & {
   readonly root: THREE.Object3D;
@@ -95,7 +108,7 @@ export type ResetScope = 'all' | 'local' | 'shared';
 export type PlacePilotPropsOptions = {
   layout: Pick<
     LabSceneConfig,
-    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'mills' | 'wells' | 'markets'
+    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'mills' | 'wells' | 'markets' | 'fences' | 'topples'
   >;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
@@ -137,7 +150,7 @@ const BARREL_SPEC: ShatterPropSpec = {
   colliderId: 'prop-destruction-barrel',
   targetKey: 'propHeight',
 };
-const SHATTER_PROP_SPECS: Record<LabShatterPropKind, ShatterPropSpec> = {
+export const SHATTER_PROP_SPECS: Record<LabShatterPropKind, ShatterPropSpec> = {
   crate: {
     intactUrl: '/models/props/Crate_Wooden.gltf',
     chunksJsonUrl: '/data/destruction/crate.chunks.json',
@@ -197,6 +210,111 @@ const SHATTER_PROP_SPECS: Record<LabShatterPropKind, ShatterPropSpec> = {
     targetKey: 'propHeight',
     height: 1.5,
   },
+  bench: {
+    intactUrl: '/models/props/Bench.gltf',
+    chunksJsonUrl: '/data/destruction/bench.chunks.json',
+    colliderId: 'prop-destruction-bench',
+    targetKey: 'propHeight',
+    // Town bench height (the decor bench), not the 1 m crate height.
+    height: 0.6,
+  },
+  bucket: {
+    intactUrl: '/models/props/Bucket_Wooden_1.gltf',
+    chunksJsonUrl: '/data/destruction/bucket.chunks.json',
+    colliderId: 'prop-destruction-bucket',
+    targetKey: 'propHeight',
+    height: 0.45,
+  },
+  crateABig: {
+    intactUrl: '/models/props/crate_A_big.gltf',
+    chunksJsonUrl: '/data/destruction/crate_a_big.chunks.json',
+    colliderId: 'prop-destruction-crate-a-big',
+    targetKey: 'propHeight',
+  },
+  crateASmall: {
+    intactUrl: '/models/props/crate_A_small.gltf',
+    chunksJsonUrl: '/data/destruction/crate_a_small.chunks.json',
+    colliderId: 'prop-destruction-crate-a-small',
+    targetKey: 'propHeight',
+  },
+  crateBBig: {
+    intactUrl: '/models/props/crate_B_big.gltf',
+    chunksJsonUrl: '/data/destruction/crate_b_big.chunks.json',
+    colliderId: 'prop-destruction-crate-b-big',
+    targetKey: 'propHeight',
+  },
+  crateBSmall: {
+    intactUrl: '/models/props/crate_B_small.gltf',
+    chunksJsonUrl: '/data/destruction/crate_b_small.chunks.json',
+    colliderId: 'prop-destruction-crate-b-small',
+    targetKey: 'propHeight',
+  },
+  crateLongA: {
+    intactUrl: '/models/props/crate_long_A.gltf',
+    chunksJsonUrl: '/data/destruction/crate_long_a.chunks.json',
+    colliderId: 'prop-destruction-crate-long-a',
+    targetKey: 'propHeight',
+  },
+  crateOpen: {
+    intactUrl: '/models/props/crate_open.gltf',
+    chunksJsonUrl: '/data/destruction/crate_open.chunks.json',
+    colliderId: 'prop-destruction-crate-open',
+    targetKey: 'propHeight',
+  },
+  sack: {
+    intactUrl: '/models/props/sack.gltf',
+    chunksJsonUrl: '/data/destruction/sack.chunks.json',
+    colliderId: 'prop-destruction-sack',
+    targetKey: 'propHeight',
+  },
+  pallet: {
+    intactUrl: '/models/props/pallet.gltf',
+    chunksJsonUrl: '/data/destruction/pallet.chunks.json',
+    colliderId: 'prop-destruction-pallet',
+    targetKey: 'propHeight',
+  },
+  wheelbarrow: {
+    intactUrl: '/models/props/wheelbarrow.gltf',
+    chunksJsonUrl: '/data/destruction/wheelbarrow.chunks.json',
+    colliderId: 'prop-destruction-wheelbarrow',
+    targetKey: 'propHeight',
+  },
+  weaponRack: {
+    intactUrl: '/models/props/weaponrack.gltf',
+    chunksJsonUrl: '/data/destruction/weaponrack.chunks.json',
+    colliderId: 'prop-destruction-weaponrack',
+    targetKey: 'propHeight',
+  },
+  ladder: {
+    intactUrl: '/models/props/ladder.gltf',
+    chunksJsonUrl: '/data/destruction/ladder.chunks.json',
+    colliderId: 'prop-destruction-ladder',
+    targetKey: 'propHeight',
+  },
+  bucketEmpty: {
+    intactUrl: '/models/props/bucket_empty.gltf',
+    chunksJsonUrl: '/data/destruction/bucket_empty.chunks.json',
+    colliderId: 'prop-destruction-bucket-empty',
+    targetKey: 'propHeight',
+  },
+  bucketWater: {
+    intactUrl: '/models/props/bucket_water.gltf',
+    chunksJsonUrl: '/data/destruction/bucket_water.chunks.json',
+    colliderId: 'prop-destruction-bucket-water',
+    targetKey: 'propHeight',
+  },
+  bucketArrows: {
+    intactUrl: '/models/props/bucket_arrows.gltf',
+    chunksJsonUrl: '/data/destruction/bucket_arrows.chunks.json',
+    colliderId: 'prop-destruction-bucket-arrows',
+    targetKey: 'propHeight',
+  },
+  tent: {
+    intactUrl: '/models/props/tent.gltf',
+    chunksJsonUrl: '/data/destruction/tent.chunks.json',
+    colliderId: 'prop-destruction-tent',
+    targetKey: 'propHeight',
+  },
 };
 
 /** Oaks, shatter barrels and props, collapse walls and houses at the scene's layout points. */
@@ -254,16 +372,25 @@ export async function placePilotProps(
     root.add(ground);
   };
   const placeStructure = async (
-    name: 'wall' | 'house' | 'watchtower' | 'lumbermill' | 'well' | 'market',
+    name: 'wall' | 'house' | 'watchtower' | 'lumbermill' | 'well' | 'market' | 'fence',
     { x, z }: LabPoint,
     sid: string,
   ): Promise<CollapseWall> => {
+    // A palisade run is one scaled group, so its pieces, colliders and fall keep one scale.
+    const fence = name === 'fence';
+    let host: THREE.Object3D = root;
+    if (fence) {
+      host = new THREE.Group();
+      host.position.set(x, 0, z);
+      host.scale.setScalar(FENCE_SCALE);
+      root.add(host);
+    }
     const wall = await createCollapseWall({
       physics,
-      parent: root,
+      parent: host,
       graph: await loadSupportGraph(name),
-      debris: stoneDebris,
-      origin: { x, y: 0, z },
+      debris: fence ? woodDebris : stoneDebris,
+      origin: fence ? { x: FENCE_RUN_CENTRE_X, y: 0, z: 0 } : { x, y: 0, z },
       takeSlot: budget.takeSlot,
       wrapTarget: wrapTarget ? (pid, d) => wrapTarget(pieceBreakableId(sid, pid), d) : undefined,
     });
@@ -301,6 +428,7 @@ export async function placePilotProps(
     ),
     Promise.all([
       ...layout.walls.map((at, i) => placeStructure('wall', at, breakableId('wall', i))),
+      ...(layout.fences ?? []).map((at, i) => placeStructure('fence', at, breakableId('fence', i))),
       ...layout.towers.map((at, i) => placeStructure('watchtower', at, breakableId('tower', i))),
       ...(layout.mills ?? []).map((at, i) => placeStructure('lumbermill', at, breakableId('mill', i))),
       ...(layout.wells ?? []).map(async (at, i) => {
@@ -318,6 +446,8 @@ export async function placePilotProps(
       }),
     ]),
   ]);
+
+  const topples = await Promise.all((layout.topples ?? []).map((at, i) => placeTopple(physics, root, at, i)));
 
   const furnitureById = new Map(houseFurniture.map((f) => [f.breakId, f]));
   for (const piece of houseFurniture) {
@@ -347,6 +477,7 @@ export async function placePilotProps(
       d,
     ),
   );
+  topples.forEach((t, i) => direct.set(breakableId('topple', i), t.prop));
   const targetOf = (id: string): Damageable | undefined => {
     const furniture = furnitureById.get(id);
     if (furniture) return furniture;
@@ -396,6 +527,7 @@ export async function placePilotProps(
       budget.update(dt, viewerX, viewerZ);
       updateFellTrees(oaks, dt);
       for (const barrel of barrels) barrel.update(dt);
+      for (const t of topples) t.update(dt);
       for (const keg of kegs) keg.update(dt);
       for (const wall of walls) wall.update(dt);
       chips.update(dt);
@@ -464,8 +596,52 @@ export async function placePilotProps(
       if (scope === 'local') return;
       for (const oak of oaks) oak.reset();
       for (const barrel of barrels) barrel.reset();
+      for (const t of topples) t.reset();
       for (const wall of walls) wall.reset();
       for (const piece of houseFurniture) piece.reset();
+    },
+  };
+}
+
+type PlacedTopple = { prop: ToppleProp; update(dt: number): void; reset(): void };
+
+/**
+ * A toppling prop: fitted and placed like a shatter prop, struck until its HP is gone. Its standing
+ * collider leaves on the fall and returns on reset.
+ */
+async function placeTopple(
+  physics: PhysicsWorld,
+  parent: THREE.Object3D,
+  at: LabTopple,
+  index: number,
+): Promise<PlacedTopple> {
+  const spec = TOPPLE_MODEL[at.kind];
+  const model = cloneGltfScene((await loadGltf(spec.url)).scene);
+  enableShadows(model);
+  placeProp(model, { targetHeight: CONFIG.world[spec.targetKey] });
+  model.rotation.y = at.rotY ?? 0;
+  model.position.x += at.x;
+  model.position.z += at.z;
+  parent.add(model);
+  const prop = createToppleProp({
+    id: breakableId('topple', index),
+    root: model,
+    parent,
+    rowId: TOPPLE_COLLIDER[at.kind]!,
+  });
+  let tracked: TrackedCollider | null = solidify(physics, model, FLAT, Layers.PROP);
+  return {
+    prop,
+    update(dt) {
+      prop.update(dt);
+      if (tracked && prop.state !== 'intact' && prop.state !== 'damaged') {
+        removePropBody(physics, tracked.body);
+        tracked = null;
+      }
+    },
+    reset() {
+      prop.reset();
+      tracked ??= solidify(physics, model, FLAT, Layers.PROP);
     },
   };
 }

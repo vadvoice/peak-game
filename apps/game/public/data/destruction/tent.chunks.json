@@ -1,0 +1,63 @@
+{
+  "id": "tent",
+  "intactAsset": "/models/props/tent.gltf",
+  "chunksAsset": "/models/destruction/props/tent_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.129,
+        0.258,
+        0.129
+      ],
+      "localPosition": [
+        -0.129,
+        0.258,
+        0.129
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.129,
+        0.258,
+        0.129
+      ],
+      "localPosition": [
+        -0.129,
+        0.258,
+        -0.129
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.129,
+        0.258,
+        0.129
+      ],
+      "localPosition": [
+        0.129,
+        0.258,
+        0.129
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.129,
+        0.258,
+        0.129
+      ],
+      "localPosition": [
+        0.129,
+        0.258,
+        -0.129
+      ]
+    }
+  ]
+}

@@ -193,7 +193,8 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 - Each set is one intact glTF, one chunk JSON and one chunk GLB, cut offline by `apps/game/scripts/blender-peak-chunk-prop.py`. The stool, chair and table cut forces the Z up axis (`PEAK_CHUNK_UP_AXIS=z`); the script header lists the exact env for each set.
 - Collider and break HP rows: `prop-destruction-crate`, `-barrel-apples`, `-stool`, `-chair`, `-table`, `-stall`, `-stall-cart`, `-wagon` in `scale-table.json`. Height targets are the `CONFIG.world` keys named there.
 - Town stall, stall cart and wagon take explicit heights (2.4, 1.5, 1.5 m) in `SHATTER_PROP_SPECS` (`height`), not `propHeight`, so they match their decor heights; their collider rows are sized to match. Other shatter props use the `CONFIG.world` key.
-- Held, not wired: bench, farm crate and bucket. Their native shortest axis is the up axis, so the lab scale would make them far too big. Their chunk sets exist under `public/data/destruction/` but no layout uses them.
+- Town bench and wooden bucket are breakable shatter props now (moved out of the static town cover and decor). Their rows are `prop-destruction-bench` and `-bucket`; their shatter ids come after the original set, so existing ids stay put.
+- Hexagon pack pieces (crate A/B big and small, long crate, open crate, sack, pallet, wheelbarrow, weapon rack, ladder, three buckets, tent) are shatter kinds with their own intact, chunk JSON and chunk GLB, and collider rows named `prop-destruction-<id>`. They scale to `propHeight` at runtime through `placeProp`, so their native sizes need no assets row; the native box halfExtents in their rows are not used by the lab shatter path. They are placed in a grid south of the town, appended to `shatterProps`. Check: `apps/game/scripts/check-hex-shatter.mjs`.
 
 ## Lumbermill (lab)
 
@@ -216,4 +217,11 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 - Ground layer (sand disc, stone plinth, flat stones) is the static `market_base` node, per locked decision 16. It is drawn by `placePilotProps.ts` and never breaks.
 - Placement is in the scenario (`markets`); the town no longer lists the market as a static building. Collider row `prop-destruction-market-section`.
 - Generator: `apps/game/scripts/blender-peak-chunk-market.py`. Height is baked into the export (3.6 m), not set at runtime.
+- Host playtest pending.
+
+## Topples and palisade (lab)
+
+- Layout keys `topples` (gate, archery target, two flags) and `fences` (one palisade run). Toppling props are placed by `placeTopple` with `createToppleProp`: a struck prop loses its HP, then swings about its base hinge and lies down. Its standing collider leaves on the fall and returns on reset. The palisade is a `fence.support.json` collapse run, built at native size and scaled as a group to the fence height, so its pieces fall by support like the wall. Ids are `topple:N` and `fence:N/<piece>`, registered in the breakable catalog; reset runs in the solo `all` scope. Collider rows are `prop-destruction-palisade-gate`, `prop-destruction-archery-target`, `prop-destruction-flag` and `prop-destruction-fence-section`.
+- Co-op: the server range check uses each palisade run's centre with the piece radius, so the far pieces of a long run are out of reach for a hero standing at the other end. Shortcut, to upgrade when runs get per-piece positions.
+- Check: `apps/game/scripts/check-topples-lab.mjs` (static placement and clearance, then a headless topple and two-piece break with reset).
 - Host playtest pending.

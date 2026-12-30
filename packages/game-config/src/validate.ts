@@ -1217,6 +1217,15 @@ export function assertGameConfig(config: GameConfig): void {
   ) {
     fail('destructionPilot.rock invalid');
   }
+  const { topple } = destructionPilot;
+  if (
+    ![topple.limitRad, topple.stiffness, topple.damping, topple.sleepRad, topple.sleepRadS].every(
+      (v) => Number.isFinite(v) && v > 0,
+    ) ||
+    !(topple.limitRad <= Math.PI)
+  ) {
+    fail('destructionPilot.topple must be finite and > 0, with limitRad in (0, pi]');
+  }
 
   if (!(loot.interactRadius > 0.5 && loot.interactRadius <= 6)) {
     fail('loot.interactRadius must be in (0.5, 6]');

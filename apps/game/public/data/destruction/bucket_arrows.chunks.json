@@ -1,0 +1,63 @@
+{
+  "id": "bucket_arrows",
+  "intactAsset": "/models/props/bucket_arrows.gltf",
+  "chunksAsset": "/models/destruction/props/bucket_arrows_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.07,
+        0.05782,
+        0.03441
+      ],
+      "localPosition": [
+        0.0,
+        0.05782,
+        0.03559
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.07,
+        0.05782,
+        0.03559
+      ],
+      "localPosition": [
+        0.0,
+        0.05782,
+        -0.03441
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.06538,
+        0.05782,
+        0.03559
+      ],
+      "localPosition": [
+        0.0,
+        0.17347,
+        0.03676
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.06642,
+        0.05025,
+        0.0337
+      ],
+      "localPosition": [
+        -0.00104,
+        0.1659,
+        -0.03253
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "wheelbarrow",
+  "intactAsset": "/models/props/wheelbarrow.gltf",
+  "chunksAsset": "/models/destruction/props/wheelbarrow_chunks.glb",
+  "chunks": [
+    {
+      "id": "chunk_00",
+      "node": "chunk_00",
+      "halfExtents": [
+        0.0595,
+        0.0915,
+        0.12642
+      ],
+      "localPosition": [
+        -0.0595,
+        0.09152,
+        0.16646
+      ]
+    },
+    {
+      "id": "chunk_01",
+      "node": "chunk_01",
+      "halfExtents": [
+        0.0595,
+        0.0915,
+        0.12642
+      ],
+      "localPosition": [
+        0.0595,
+        0.09152,
+        0.16646
+      ]
+    },
+    {
+      "id": "chunk_02",
+      "node": "chunk_02",
+      "halfExtents": [
+        0.0595,
+        0.09421,
+        0.12642
+      ],
+      "localPosition": [
+        -0.0595,
+        0.09421,
+        -0.08638
+      ]
+    },
+    {
+      "id": "chunk_03",
+      "node": "chunk_03",
+      "halfExtents": [
+        0.0595,
+        0.09421,
+        0.12642
+      ],
+      "localPosition": [
+        0.0595,
+        0.09421,
+        -0.08638
+      ]
+    }
+  ]
+}
