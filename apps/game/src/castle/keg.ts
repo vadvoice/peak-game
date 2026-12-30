@@ -5,7 +5,7 @@ import type { Damageable } from '../combat/melee';
 import type { PhysicsWorld } from '../physics/world';
 import { blast, type ChaosBudget } from '../world/chaosBudget';
 import type { DebrisPool } from '../world/debrisPool';
-import { BARREL_SPEC, placeShatterProp } from '../world/shatterPlacement';
+import { BARREL_SPEC, placeShatterProp, type ShatterBarrel } from '../world/shatterPlacement';
 import type { HeightSampler } from '../world/types';
 
 const kegCfg = CONFIG.destructionPilot.keg;
@@ -41,9 +41,9 @@ const immediate: ChaosBudget = {
  * uses `BARREL_SPEC` and, when it breaks, blasts: radial falloff damage and shove on `targets`
  * (radius, damage and impulse from `CONFIG.destructionPilot.keg`), and knockdown on `people`
  * (`personDamage`, `personHitstunSec`, `personKnockback`, `personLaunchVy`).
- * shortcut: no chained fuse between kegs (the lab re-ignites neighbours); `sampler` is unused
- * because `placeShatterProp` solidifies on a flat sampler, so kegs sit at y 0. Upgrade both
- * together when `placeShatterProp` takes a sampler.
+ * Chained: a break sets off live kegs within `radiusM` after `fuseSec` (the lab's fuse, on a timer
+ * off the frame loop). shortcut: `sampler` is unused because `placeShatterProp` solidifies on a
+ * flat sampler, so kegs sit at y 0 on slopes. Upgrade when `placeShatterProp` takes a sampler.
  */
 /** Live hero and hostiles for the blast, set by the strip once they exist (read at blast time). */
 let castleKegPeople: (() => Damageable[]) | undefined;
@@ -64,6 +64,17 @@ export async function placeCastleKegs(
   root.name = 'castleKegs';
   scene.add(root);
 
+  const handles: { x: number; z: number; barrel: ShatterBarrel }[] = [];
+  /** A lethal burst on each live keg in reach, after the fuse; each break chains onward. */
+  const chain = (x: number, z: number): void => {
+    setTimeout(() => {
+      for (const h of handles) {
+        if (!h.barrel.alive || Math.hypot(h.x - x, h.z - z) > kegCfg.radiusM) continue;
+        h.barrel.takeHit({ damage: Infinity, dirX: 0, dirZ: -1, impulse: kegCfg.impulse, stagger: false });
+      }
+    }, kegCfg.fuseSec * 1000);
+  };
+
   const blastAt = (x: number, z: number): void => {
     blast(immediate, opts.targets?.() ?? [], x, z);
     const people = opts.people ?? castleKegPeople;
@@ -74,9 +85,10 @@ export async function placeCastleKegs(
         reaction: PERSON_REACTION,
       });
     }
+    chain(x, z);
   };
 
-  await Promise.all(
+  const placed = await Promise.all(
     kegs.map((at) =>
       placeShatterProp(physics, root, debris, at, {
         ...BARREL_SPEC,
@@ -84,4 +96,5 @@ export async function placeCastleKegs(
       }),
     ),
   );
+  kegs.forEach((at, i) => handles.push({ x: at.x, z: at.z, barrel: placed[i]! }));
 }
