@@ -15,6 +15,7 @@ import { createRipples } from './ripples';
 import { createDarkMatter, createMotes, createStarfield } from './sky';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
 import { createCoopPanel } from './coopPanel';
+import { createSkyBirds, type SkyBirds } from '../life/skyBirds';
 
 const app = document.getElementById('app')!;
 preloadMapSfx();
@@ -168,6 +169,19 @@ renderer.domElement.addEventListener(
 // Hero state and the answer prompt.
 const heroPos = new THREE.Vector3();
 const heroVel = new THREE.Vector3();
+// Sky birds circle the hero, as on the strip. The map is flat (y = 0), so the ground height is zero.
+let skyBirds: SkyBirds | null = null;
+createSkyBirds(
+  scene,
+  () => ({ x: heroPos.x, z: heroPos.z }),
+  () => 0,
+)
+  .then((birds) => {
+    skyBirds = birds;
+  })
+  .catch((err: unknown) => {
+    console.warn('Sky birds could not load; the overworld runs without them.', err);
+  });
 let heroYaw = 0;
 let stride = 0;
 let footSide = 1;
@@ -340,7 +354,7 @@ function wrapAngle(a: number): number {
 let topDown = false;
 function updateCamera(): void {
   const { height } = OVERWORLD_TUNING.camera;
-  const target = new THREE.Vector3(heroPos.x, 1.2, heroPos.z);
+  const target = new THREE.Vector3(heroPos.x, OVERWORLD_TUNING.camera.lookAtHeight, heroPos.z);
   if (topDown) {
     camera.position.set(heroPos.x, 260, heroPos.z + 0.001);
     camera.lookAt(heroPos.x, 0, heroPos.z);
@@ -391,6 +405,7 @@ const tick = (timestamp?: number): void => {
   const t = timer.getElapsed();
   elapsed = t;
   updateHeroMotion(dt);
+  skyBirds?.update(dt, t);
   if (!updateDive(t)) updateCamera();
   updatePrompt();
   updateFrontSound(dt);

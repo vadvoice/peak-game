@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { Cdp, connectPage, freePort, launchChrome, sleep, startVite, waitHttp } from './lib/cdp.mjs';
 
 const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
+/** Hand-authored distress signals on the overworld (apps/game/src/overworld/geo.ts). */
+const SIGNAL_COUNT = 11;
 const KEY_CODES = {
   KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, ShiftLeft: 16,
 };
@@ -92,12 +94,14 @@ async function main() {
     console.log(`walk ok: W ${movedW.toFixed(2)} u, D ${movedD.toFixed(2)} u`);
 
     const count = await evalJs("document.querySelector('.ow-count').textContent");
-    if (!count.includes('0 / 10')) throw new Error(`fresh profile should show 0 / 10, got "${count}"`);
+    if (!count.includes(`0 / ${SIGNAL_COUNT}`)) throw new Error(`fresh profile should show 0 / ${SIGNAL_COUNT}, got "${count}"`);
 
     // Stand next to Lviv and answer the signal.
     const lviv = await evalJs("window.__overworld.signal('lviv')");
     if (!lviv) throw new Error('lviv signal not found');
     await evalJs(`window.__overworld.place(${lviv.x + 1.2}, ${lviv.z})`);
+    // Let a frame refresh the nearest signal: the walk above may leave the prompt on another signal (Inhul Ford sits near the start).
+    await sleep(300);
     await waitFor("!document.getElementById('interact-world-prompt').hidden", 5000, 'the E tooltip');
     await keyHold('KeyE', 120);
     await waitFor("!document.querySelector('.ow-dialog').hidden", 5000, 'the mission dialog');
@@ -117,7 +121,7 @@ async function main() {
     await waitFor("location.pathname === '/' && document.querySelector('.ow-count')", 40000, 'return to the map');
     const stored = await evalJs("localStorage.getItem('volya.liberated')");
     if (!stored || !JSON.parse(stored).includes('lviv')) throw new Error(`lviv not recorded: ${stored}`);
-    await waitFor("document.querySelector('.ow-count').textContent.includes('1 / 10')", 5000, 'the answered count');
+    await waitFor(`document.querySelector('.ow-count').textContent.includes('1 / ${SIGNAL_COUNT}')`, 5000, 'the answered count');
     console.log(`recorded: ${stored}`);
 
     message = 'CHECK-OVERWORLD-WALK ok';

@@ -67,6 +67,8 @@ export const DISTRESS_SIGNALS: readonly DistressSignal[] = [
   { id: 'feodosia', name: 'Feodosia', lon: 35.38, lat: 45.03, hot: true, call: 'Robbers are selling captives off the southern quay. Stop the sale.' },
   // Open steppe between the Dnipro and the Crimean isthmus: generated mission, not a hand-built strip.
   { id: 'wild-field', name: 'The Wild Field', lon: 33.4, lat: 47.2, hot: false, route: '/world.html', call: 'Raiders camp on the open steppe and drive off the herds. Find their fires before dark.' },
+  // River crossing on the Inhul steppe, north-west of the Wild Field: generated ford-ambush mission.
+  { id: 'ford-ambush', name: 'Inhul Ford', lon: 32.0, lat: 48.9, hot: false, route: '/world.html', call: 'Raiders hold the ford and rob every cart that tries to cross. Break their line.' },
 ];
 
 /** Page and query that start a signal's mission. */
