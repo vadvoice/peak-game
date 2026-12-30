@@ -31,10 +31,13 @@ export class InputActions {
   private orderFollowPressed = false;
   private orderHoldPressed = false;
   private orderChargePressed = false;
+  /** Digit 1..9 pressed while the wheel key is held (0 = none). Read by the skill wheel. */
+  private wheelDigit = 0;
   private orderClearPressed = false;
   private hornPressed = false;
   private helpBeaconPressed = false;
   private revengePressed = false;
+  private eaglePressed = false;
   private interactPressed = false;
   private debugPhysicsPressed = false;
   private debugTimeOfDayPressed = false;
@@ -155,6 +158,7 @@ export class InputActions {
   activateSkill(id: SkillWheelId): void {
     if (id === 'horn') this.hornPressed = true;
     else if (id === 'revenge') this.revengePressed = true;
+    else if (id === 'eagle') this.eaglePressed = true;
     else this.helpBeaconPressed = true;
   }
 
@@ -205,6 +209,20 @@ export class InputActions {
     return false;
   }
 
+  /** Digit (1..9) pressed while the wheel key was held, or 0. Consumed once. */
+  consumeWheelDigit(): number {
+    const d = this.wheelDigit;
+    this.wheelDigit = 0;
+    return d;
+  }
+
+  /** The skill wheel picked a squad order: raise the same edge flag its key used. */
+  requestOrder(cmd: 'follow' | 'hold' | 'charge'): void {
+    if (cmd === 'follow') this.orderFollowPressed = true;
+    else if (cmd === 'hold') this.orderHoldPressed = true;
+    else this.orderChargePressed = true;
+  }
+
   /** Edge-triggered clear orders (Escape). */
   consumeOrderClear(): boolean {
     if (this.orderClearPressed) {
@@ -227,6 +245,15 @@ export class InputActions {
   consumeRevenge(): boolean {
     if (this.revengePressed) {
       this.revengePressed = false;
+      return true;
+    }
+    return false;
+  }
+
+  /** Edge-consumed: the Diving Eagle strike (chosen on the skill wheel). */
+  consumeEagle(): boolean {
+    if (this.eaglePressed) {
+      this.eaglePressed = false;
       return true;
     }
     return false;
@@ -375,14 +402,14 @@ export class InputActions {
       }
     }
     if (e.code === 'KeyF' && !this.dancing && !this.wheelBusy) this.shovePressed = true;
-    if (e.code === 'Digit1' || e.code === 'Numpad1') {
-      this.orderFollowPressed = true;
-    }
-    if (e.code === 'Digit2' || e.code === 'Numpad2') {
-      this.orderHoldPressed = true;
-    }
-    if (e.code === 'Digit3' || e.code === 'Numpad3') {
-      this.orderChargePressed = true;
+    // Digits pick a wheel slice while Tab is held; otherwise 1-3 are the order keys.
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
+    if (digit && this.wheelKeyHeld) {
+      this.wheelDigit = Number(digit);
+    } else {
+      if (digit === '1') this.orderFollowPressed = true;
+      if (digit === '2') this.orderHoldPressed = true;
+      if (digit === '3') this.orderChargePressed = true;
     }
     if (e.code === 'Escape') {
       this.orderClearPressed = true;

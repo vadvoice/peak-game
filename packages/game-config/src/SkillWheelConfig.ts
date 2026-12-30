@@ -5,12 +5,26 @@
  * The skill fires only on the last step. The game never pauses.
  * Times in s, distances in px. Design: docs/systems/skill-wheel.md.
  */
+const SKILL_ORDER = ['horn', 'revenge', 'beacon', 'eagle'] as const;
+/** Squad orders on the wheel: the same three as the command bar's order keys 1, 2, 3. */
+const WHEEL_ORDER_IDS = ['follow', 'hold', 'charge'] as const;
+
 export const SKILL_WHEEL_TUNING = {
   /** Hold to open the ring. Release commits the slice under the cursor (or cancels over the hub). */
   key: 'Tab',
   keyLabel: 'Tab',
-  /** Slice order, clockwise from straight up. */
-  order: ['horn', 'revenge', 'beacon'] as const,
+  /** Skill slice order (the dance skills), clockwise from straight up. */
+  order: SKILL_ORDER,
+  /** Every wheel slice clockwise from straight up: the squad orders, then the skills. Digit keys 1..N pick by index. */
+  slices: [...WHEEL_ORDER_IDS, ...SKILL_ORDER] as const,
+  /** Liquid look (experiment, the one exception to the matte rule). Fill-surface wave amplitude (px) and speed (Hz), rim wobble on hover (px), hub wobble (px), fill-level ease (1/s). */
+  liquid: {
+    waveAmpPx: 4,
+    waveHz: 0.9,
+    rimWobblePx: 2.2,
+    hubWobblePx: 2.5,
+    levelEase: 5,
+  },
   wheel: {
     /** Inside this radius the cursor is over the hub: releasing cancels. */
     deadzonePx: 78,
@@ -63,6 +77,18 @@ export const SKILL_WHEEL_TUNING = {
         [0.75, 0.1],
         [0, 0.8],
         [-0.75, 0.1],
+      ],
+    },
+    /** The Diving Eagle: a trident-shaped constellation (three prongs), danced as a dive: back, then up. */
+    eagle: {
+      label: 'EAGLE',
+      steps: ['B', 'F', 'L', 'R', 'F'],
+      nodes: [
+        [-0.55, -0.7],
+        [-0.55, 0],
+        [0, 0.7],
+        [0.55, 0],
+        [0.55, -0.7],
       ],
     },
   },
@@ -189,4 +215,6 @@ export const SKILL_WHEEL_TUNING = {
 } as const;
 
 export type SkillWheelId = (typeof SKILL_WHEEL_TUNING.order)[number];
+export type WheelOrderId = (typeof WHEEL_ORDER_IDS)[number];
+export type WheelSliceId = (typeof SKILL_WHEEL_TUNING.slices)[number];
 export type DanceStep = 'F' | 'B' | 'L' | 'R';

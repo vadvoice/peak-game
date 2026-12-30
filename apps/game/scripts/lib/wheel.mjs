@@ -53,13 +53,13 @@ export function makeWheelCaster({ cdp, evalJs, T, width, height }) {
   }
 
   return async function cast(id) {
-    const index = T.order.indexOf(id);
+    const index = T.slices.indexOf(id);
     if (index < 0) throw new Error(`unknown skill ${id}`);
     await glide(cx, cy, 4);
     await sleep(150);
     await keyEvent('keyDown');
     await sleep(120);
-    const a = (index * 2 * Math.PI) / T.order.length;
+    const a = (index * 2 * Math.PI) / T.slices.length;
     await glide(cx + Math.sin(a) * 110, cy - Math.cos(a) * 110, 8);
     await sleep(120);
     await keyEvent('keyUp');
