@@ -3,7 +3,7 @@ import './overworld.css';
 import * as THREE from 'three';
 import { OVERWORLD_TUNING } from '@peak/game-config';
 import { createBeacons, type BeaconHandle } from './beacons';
-import { DISTRESS_SIGNALS } from './geo';
+import { DISTRESS_SIGNALS, missionUrl } from './geo';
 import { createHero, type HeroRig } from './hero';
 import { readLiberated } from './liberation';
 import { createMap } from './map';
@@ -194,7 +194,7 @@ function closeDialog(): void {
 }
 
 /** Dive into a signal: the camera drops into its beacon, memory ink rises, then the battle loads. */
-const dive = { active: false, t0: 0, dur: 0, id: '', name: '', rings: 0 };
+const dive = { active: false, t0: 0, dur: 0, url: '', name: '', rings: 0 };
 const diveTo = new THREE.Vector3();
 const diveFrom = new THREE.Vector3();
 
@@ -214,7 +214,7 @@ function answer(id: string): void {
   dive.active = true;
   dive.t0 = elapsed;
   dive.dur = calm ? OVERWORLD_TUNING.dive.reducedDuration : OVERWORLD_TUNING.dive.duration;
-  dive.id = id;
+  dive.url = missionUrl(signal);
   dive.name = signal.name;
   dive.rings = 0;
   diveFrom.copy(heroPos);
@@ -246,7 +246,7 @@ function updateDive(t: number): boolean {
   }
   if (p >= 1) {
     dive.active = false;
-    window.location.assign(`/strip.html?mission=${encodeURIComponent(dive.id)}`);
+    window.location.assign(dive.url);
   }
   return true;
 }

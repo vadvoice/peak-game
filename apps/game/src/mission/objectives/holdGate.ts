@@ -1,0 +1,35 @@
+// `hold_gate` objective: won when every fort garrison hostile is down. The gate itself is not checked yet.
+// Indexes are positions in spec.garrison; toLabScene builds the lab hostiles in that same order.
+import type { MapSpec } from '@peak/scenarios';
+
+export type MissionObjective = {
+  /** Called on every alive/dead change of lab hostile `index`, respawns included. */
+  onHostileState(index: number, alive: boolean): void;
+  /** True once every fort garrison hostile is down. */
+  readonly won: boolean;
+};
+
+/** Indexes into spec.garrison whose home post is a post slot of the fort. */
+export function fortGarrisonIndexes(spec: MapSpec): number[] {
+  const fort = spec.pois.find((p) => p.kind === 'fort');
+  if (!fort) throw new Error(`mission ${spec.templateId} seed ${spec.seed} has no fort`);
+  const posts = new Set(fort.slots.filter((s) => s.role === 'post').map((s) => s.id));
+  return spec.garrison.flatMap((g, i) => (posts.has(g.homePostId) ? [i] : []));
+}
+
+export function createObjective(spec: MapSpec): MissionObjective {
+  if (spec.objective.kind !== 'hold_gate') throw new Error(`unknown objective ${spec.objective.kind}`);
+  const fort = new Set(fortGarrisonIndexes(spec));
+  if (fort.size === 0) throw new Error(`mission ${spec.templateId} seed ${spec.seed} has no fort garrison`);
+  const down = new Set<number>();
+  return {
+    onHostileState(index, alive) {
+      if (!fort.has(index)) return;
+      if (alive) down.delete(index);
+      else down.add(index);
+    },
+    get won() {
+      return down.size === fort.size;
+    },
+  };
+}

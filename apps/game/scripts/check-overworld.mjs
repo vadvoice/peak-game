@@ -37,6 +37,13 @@ try {
     assert.ok(Math.hypot(p.x, p.z) < T.map.worldRadius, `${s.name} is reachable inside the world radius`);
   }
   assert.ok(G.DISTRESS_SIGNALS.length >= 6, 'enough distress signals to explore');
+  assert.equal(G.DISTRESS_SIGNALS.length, 10, 'ten signals: nine hand-built and the generated wild field');
+
+  // The generated signal routes to world.html; the others keep the strip.
+  const wild = G.DISTRESS_SIGNALS.find((s) => s.id === 'wild-field');
+  assert.ok(wild, 'wild-field signal exists');
+  assert.equal(G.missionUrl(wild), '/world.html?mission=wild-field', 'wild-field routes to world.html');
+  assert.equal(G.missionUrl(G.DISTRESS_SIGNALS.find((s) => s.id === 'lviv')), '/strip.html?mission=lviv', 'lviv keeps the strip route');
 
   // Hot fronts (red) lie on the northern, eastern or southern border, and there are several.
   const hot = G.DISTRESS_SIGNALS.filter((x) => x.hot);

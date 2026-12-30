@@ -1,0 +1,240 @@
+// Self-check for the pure mission layer: `node apps/game/scripts/check-mission-spec.mjs`.
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+
+const appRoot = fileURLToPath(new URL('..', import.meta.url));
+const repoRoot = resolve(appRoot, '../..');
+const appsDir = resolve(repoRoot, 'apps');
+const genDir = resolve(repoRoot, 'packages/scenarios/src/mission/gen');
+const missionIndex = resolve(repoRoot, 'packages/scenarios/src/mission/index.ts');
+const missionMath = resolve(repoRoot, 'packages/scenarios/src/mission/math.ts');
+const featuresIndex = resolve(repoRoot, 'packages/scenarios/src/mission/features/index.ts');
+const gameConfigIndex = resolve(repoRoot, 'packages/game-config/src/index.ts');
+
+/** Independent geometry for each river seed: crossing position, one ford on it, bed clear of fort and khutir. */
+function checkRiverRules(spec, seed, { dist, distPolylineRect, nearestSegmentDir, polylineCrossings }) {
+  if (!spec.river) {
+    assert.ok(!spec.pois.some((p) => p.kind === 'ford'), `seed ${seed}: ford without a river`);
+    return;
+  }
+  const c = spec.river.centreline;
+  const hw = spec.river.halfWidthM;
+  const gate = spec.objective.gate;
+  const cross = polylineCrossings(spec.road.points, c);
+  assert.ok(cross.length >= 1, `seed ${seed}: river does not cross the road`);
+  for (const q of cross) {
+    assert.ok(dist(q, spec.start) >= 15 && dist(q, gate) >= 12 && q.z > 0 && q.z < gate.z, `seed ${seed}: crossing ${JSON.stringify(q)} misplaced`);
+    const fords = spec.pois.filter((p) => p.kind === 'ford' && dist(p, q) < 0.05);
+    assert.equal(fords.length, 1, `seed ${seed}: crossing needs exactly one ford`);
+    const f = fords[0];
+    const dir = nearestSegmentDir(spec.road.points, f);
+    const along = f.footprint.halfXM * Math.abs(dir.x) + f.footprint.halfZM * Math.abs(dir.z);
+    assert.ok(along > hw, `seed ${seed}: ford spans ${along} m along the road, bed half-width ${hw}`);
+  }
+  assert.ok(c[0].z <= -40 && c[c.length - 1].z >= 150, `seed ${seed}: river not edge to edge`);
+  for (const p of spec.pois) {
+    if (p.kind === 'ford') continue;
+    assert.ok(distPolylineRect(c, p.x, p.z, p.footprint.halfXM, p.footprint.halfZM) >= hw, `seed ${seed}: river through ${p.kind}`);
+  }
+}
+
+/** Optional side kinds: the points the template draws beyond khutir and fort, each seed. */
+const OPTIONAL_KINDS = ['camp', 'woodcut', 'quarry', 'market', 'watchtower'];
+/** Object kinds the new points place; each must appear across the seeds. */
+const NEW_OBJECT_KINDS = ['oak', 'tent', 'sack', 'wheelbarrow', 'stall', 'market', 'watchtower', 'campfire', 'rock'];
+
+/** Every object stands clear of the road corridor (road half width plus the margin), read here, not from the validator. */
+function checkRoadCorridor(spec, seed, { distPointPolyline }) {
+  const clear = spec.road.halfWidthM + 1;
+  for (const o of spec.objects) {
+    const d = distPointPolyline(o, spec.road.points);
+    assert.ok(d >= clear, `seed ${seed}: ${o.kind} at (${o.x}, ${o.z}) is ${d.toFixed(2)} m from the road, needs ${clear}`);
+  }
+}
+
+const vite = await createServer({
+  root: appRoot,
+  server: { middlewareMode: true, ws: false },
+  appType: 'custom',
+  logLevel: 'error',
+});
+
+try {
+  const { generateMapSpec, validateMapSpec } = await vite.ssrLoadModule(missionIndex);
+  const math = await vite.ssrLoadModule(missionMath);
+  const TEMPLATE = 'wild-field';
+  const quiet = () => {};
+
+  // 1. 300 seeds: each generates, passes every rule, and is plain JSON.
+  const SEEDS = 300;
+  const outputs = new Set();
+  const regions = new Set();
+  let withRiver = 0;
+  let retries = 0;
+  let noRetry = 0;
+  let fordCount = 0;
+  let crossingCount = 0;
+  const optionalSeeds = Object.fromEntries(OPTIONAL_KINDS.map((k) => [k, 0]));
+  const objectSeeds = Object.fromEntries(NEW_OBJECT_KINDS.map((k) => [k, 0]));
+  const optionalHist = [0, 0, 0, 0, 0];
+  for (let seed = 1; seed <= SEEDS; seed += 1) {
+    const rejects = [];
+    const spec = generateMapSpec(TEMPLATE, seed, (m) => rejects.push(m));
+    retries += rejects.length;
+    if (rejects.length === 0) noRetry += 1;
+    assert.deepEqual(validateMapSpec(spec), [], `seed ${seed} fails validation`);
+    assert.deepEqual(JSON.parse(JSON.stringify(spec)), spec, `seed ${seed} is not plain JSON`);
+    outputs.add(JSON.stringify(spec));
+    regions.add(spec.regionId);
+    if (spec.river) withRiver += 1;
+    checkRiverRules(spec, seed, math);
+    checkRoadCorridor(spec, seed, math);
+    const optional = spec.pois.filter((p) => OPTIONAL_KINDS.includes(p.kind));
+    optionalHist[optional.length] += 1;
+    assert.equal(new Set(optional.map((p) => p.kind)).size, optional.length, `seed ${seed}: optional point repeats a kind`);
+    assert.ok(optional.length <= 4, `seed ${seed}: ${optional.length} optional points, max 4`);
+    for (const k of OPTIONAL_KINDS) if (optional.some((p) => p.kind === k)) optionalSeeds[k] += 1;
+    for (const k of NEW_OBJECT_KINDS) if (spec.objects.some((o) => o.kind === k)) objectSeeds[k] += 1;
+    fordCount += spec.pois.filter((p) => p.kind === 'ford').length;
+    crossingCount += spec.river ? math.polylineCrossings(spec.road.points, spec.river.centreline).length : 0;
+  }
+
+  // 2. Different seeds give different maps.
+  assert.equal(outputs.size, SEEDS, 'seeds must produce distinct maps');
+
+  // 3. Same seed gives identical JSON.
+  for (const seed of [1, 7, 4242]) {
+    assert.equal(
+      JSON.stringify(generateMapSpec(TEMPLATE, seed, quiet)),
+      JSON.stringify(generateMapSpec(TEMPLATE, seed, quiet)),
+      `seed ${seed} not deterministic`,
+    );
+  }
+
+  // 4. Both regions and the river both occur across seeds.
+  assert.equal(regions.size, 2, 'both regions must be drawn');
+  assert.ok(withRiver > 0 && withRiver < SEEDS, 'river should appear on some seeds only');
+  // Every river crosses the road (checked per seed above), so the crossing share is the river share.
+  const share = withRiver / SEEDS;
+  assert.ok(share >= 0.6 && share <= 0.8, `river crossing share ${share} outside 0.60..0.80`);
+  assert.equal(fordCount, crossingCount, 'one ford per crossing');
+
+  // 4b. Optional points: 2 to 4 per seed, no repeats, each count and each kind drawn at least once, each object kind placed.
+  assert.equal(optionalHist[0] + optionalHist[1], 0, `optional points must be 2 to 4 per seed: ${optionalHist}`);
+  for (const n of [2, 3, 4]) assert.ok(optionalHist[n] > 0, `${n} optional points must occur: ${optionalHist}`);
+  for (const k of OPTIONAL_KINDS) assert.ok(optionalSeeds[k] > 0, `${k} never drawn over ${SEEDS} seeds`);
+  for (const k of NEW_OBJECT_KINDS) assert.ok(objectSeeds[k] > 0, `object ${k} never placed over ${SEEDS} seeds`);
+
+  // 5. The validator catches real breaks (guards against a validator that always passes).
+  const good = generateMapSpec(TEMPLATE, 1, quiet);
+  const outside = structuredClone(good);
+  outside.garrison[0].x = 999;
+  assert.ok(validateMapSpec(outside).some((f) => f.rule === 'garrison-in-fort'), 'garrison outside fort not caught');
+  const onRoad = structuredClone(good);
+  onRoad.objects.push({ kind: 'crate', x: 0, z: 10, rotY: 0 });
+  assert.ok(validateMapSpec(onRoad).some((f) => f.rule === 'road-corridor'), 'object on road not caught');
+  assert.throws(() => generateMapSpec('no-such-template', 1, quiet), /unknown template/);
+  // Ford and river negatives: each mutation must trip its rule.
+  const riverSeed = [...Array(SEEDS).keys()].map((i) => generateMapSpec(TEMPLATE, i + 1, quiet)).find((sp) => sp.river);
+  const noFord = structuredClone(riverSeed);
+  noFord.pois = noFord.pois.filter((p) => p.kind !== 'ford');
+  assert.ok(validateMapSpec(noFord).some((f) => f.rule === 'ford-per-crossing'), 'missing ford not caught');
+  const late = structuredClone(riverSeed);
+  late.river.centreline[1].z = late.objective.gate.z + 5;
+  assert.ok(validateMapSpec(late).some((f) => f.rule === 'river-crossing'), 'crossing past the gate not caught');
+  const cut = structuredClone(riverSeed);
+  cut.river.centreline[0].z = -10;
+  assert.ok(validateMapSpec(cut).some((f) => f.rule === 'river-edge-to-edge'), 'river short of the edge not caught');
+  const crowd = structuredClone(riverSeed);
+  const post = crowd.pois.find((p) => p.kind === 'fort').slots.find((s) => s.role === 'post');
+  crowd.objects.push({ kind: 'crate', x: post.x + 1, z: post.z, rotY: 0 });
+  assert.ok(validateMapSpec(crowd).some((f) => f.rule === 'point-spacing'), 'object 1 m from a post not caught');
+
+  // 5b. Features between the points of interest: each type drawn, seeded, and never on the road, in a yard,
+  // on the river bed or near a spec point. Pieces must be shipped kit files on disk.
+  const { planFeatures, moodFor, TRAVELLER_ASSETS, WILDLIFE_ASSETS } = await vite.ssrLoadModule(missionIndex);
+  const { FEATURE_PLANNERS } = await vite.ssrLoadModule(featuresIndex);
+  const { CONFIG, MISSION_LIFE } = await vite.ssrLoadModule(gameConfigIndex);
+  const fc = CONFIG.missionFeatures;
+  const modelsDir = resolve(repoRoot, 'apps/game/public/models');
+  const LIFE_ASSETS = { ...TRAVELLER_ASSETS, ...WILDLIFE_ASSETS };
+  const mistSeeds = { yes: 0, no: 0 };
+  const featureSeeds = Object.fromEntries(Object.keys(FEATURE_PLANNERS).map((k) => [k, 0]));
+  let featurePieces = 0;
+  for (let seed = 1; seed <= SEEDS; seed += 1) {
+    const spec = generateMapSpec(TEMPLATE, seed, quiet);
+    const layers = planFeatures(spec);
+    if (seed <= 3) assert.equal(JSON.stringify(planFeatures(spec)), JSON.stringify(layers), `seed ${seed} features not deterministic`);
+    const points = [spec.start, ...spec.objects, ...spec.garrison, ...spec.pois.flatMap((p) => p.slots)];
+    const mood = moodFor(spec);
+    assert.equal(mood.lightPreset, spec.lightPreset, `seed ${seed}: mood changes the time of day`);
+    mistSeeds[mood.mistInHollows ? 'yes' : 'no'] += 1;
+    for (const layer of layers) {
+      if (layer.pieces.length > 0) featureSeeds[layer.kind] += 1;
+      for (const p of layer.pieces) {
+        featurePieces += 1;
+        const roadD = math.distPointPolyline(p, spec.road.points);
+        const hw = spec.road.halfWidthM;
+        if (layer.kind === 'travellers') {
+          // Beside the road, never on it: at least half a metre clear, within the shoulder and one member gap of it.
+          const lifeT = MISSION_LIFE.travellers;
+          assert.ok(roadD >= hw + 0.5 - 1e-6 && roadD <= hw + lifeT.shoulderM[1] + 2 * lifeT.memberGapM, `seed ${seed}: traveller ${p.piece} is ${roadD.toFixed(2)} m from the road`);
+          // Faces along the road: rotY is the segment bearing, or its reverse.
+          const dir = math.nearestSegmentDir(spec.road.points, p);
+          const diff = (((p.rotY - Math.atan2(dir.x, dir.z)) % Math.PI) + Math.PI) % Math.PI;
+          assert.ok(Math.min(diff, Math.PI - diff) < 1e-6, `seed ${seed}: traveller ${p.piece} does not face along the road`);
+        } else if (layer.kind === 'wildlife') {
+          assert.ok(roadD >= hw + MISSION_LIFE.wildlife.roadClearM, `seed ${seed}: wildlife ${p.piece} is ${roadD.toFixed(2)} m from the road`);
+        } else {
+          assert.ok(roadD >= hw + 1, `seed ${seed}: ${layer.kind} ${p.piece} is ${roadD.toFixed(2)} m from the road`);
+        }
+        if (spec.river) {
+          const riverD = math.distPointPolyline(p, spec.river.centreline);
+          assert.ok(riverD >= spec.river.halfWidthM + 1, `seed ${seed}: ${layer.kind} ${p.piece} is in the river`);
+        }
+        for (const q of spec.pois) {
+          const hx = q.footprint.halfXM + fc.yardMarginM;
+          const hz = q.footprint.halfZM + fc.yardMarginM;
+          assert.ok(!(Math.abs(p.x - q.x) <= hx && Math.abs(p.z - q.z) <= hz), `seed ${seed}: ${layer.kind} ${p.piece} in the ${q.kind} yard`);
+          const reach = Math.hypot(q.footprint.halfXM, q.footprint.halfZM) + fc.settlementPadM;
+          assert.ok(math.dist(p, q) >= reach, `seed ${seed}: ${layer.kind} ${p.piece} inside the ${q.kind} settlement radius`);
+        }
+        for (const q of points) {
+          assert.ok(math.dist(p, q) >= fc.pointClearM, `seed ${seed}: ${layer.kind} ${p.piece} within ${fc.pointClearM} m of a spec point`);
+        }
+        if (LIFE_ASSETS[p.piece]) assert.ok(existsSync(join(modelsDir, LIFE_ASSETS[p.piece])), `${p.piece} model is not on disk`);
+        else assert.ok(existsSync(join(modelsDir, 'nature', `${p.piece}.glb`)), `${p.piece}.glb is not on disk`);
+      }
+    }
+  }
+  for (const [k, n] of Object.entries(featureSeeds)) assert.ok(n > 0, `feature ${k} never drawn over ${SEEDS} seeds`);
+  assert.ok(mistSeeds.yes > 0 && mistSeeds.no > 0, `mist should occur on some seeds only: ${JSON.stringify(mistSeeds)}`);
+
+  // 6. No file under mission/gen imports three, Rapier, or anything under apps/.
+  const files = readdirSync(genDir).filter((f) => f.endsWith('.ts')).map((f) => join(genDir, f));
+  assert.ok(files.length > 0, 'no generator files found');
+  const importRe = /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
+  const violations = [];
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8');
+    for (const [, spec] of text.matchAll(importRe)) {
+      const bad =
+        spec === 'three' ||
+        spec.startsWith('three/') ||
+        spec.startsWith('@dimforge/rapier3d-compat') ||
+        spec.startsWith('apps/') ||
+        (spec.startsWith('.') && resolve(dirname(file), spec).startsWith(appsDir + sep));
+      if (bad) violations.push(`${file}: imports '${spec}'`);
+    }
+  }
+  assert.deepEqual(violations, [], 'mission/gen must stay engine-free');
+
+  console.log(
+    `check-mission-spec: ok (${SEEDS} seeds valid, ${retries} sub-seed retries, ${noRetry} seeds with no retry (${((100 * noRetry) / SEEDS).toFixed(1)}%), ${regions.size} regions, river crossing share ${share.toFixed(3)} (${withRiver}/${SEEDS}), ${fordCount} fords for ${crossingCount} crossings, ${files.length} gen files clean, optional points 2/3/4: ${optionalHist[2]}/${optionalHist[3]}/${optionalHist[4]}, kinds ${JSON.stringify(optionalSeeds)}, features ${JSON.stringify(featureSeeds)} over ${featurePieces} pieces)`,
+  );
+} finally {
+  await vite.close();
+}
