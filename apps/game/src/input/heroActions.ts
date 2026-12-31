@@ -18,7 +18,7 @@ import type { createDeathOverlay } from '../ui/deathOverlay';
 import type { createFollowCamera } from '../camera/followCamera';
 import type { createOrderToast } from '../ui/orderToast';
 import type { MainCharacterWeaponKind } from '../units/weapon';
-import { playLootGold, playLootOpen, playLootWeaponHeavy, playLootWeaponLight } from '../audio/sfx';
+import { playCoinDeny, playLootGold, playLootOpen, playLootWeaponHeavy, playLootWeaponLight } from '../audio/sfx';
 import { sampleHeight } from '../world/landform';
 import { seatCandidate as toSeatCandidate } from '../seats/seats';
 import { stripSeats as listStripSeats } from '../world/stripBreakables';
@@ -208,6 +208,7 @@ export function createHeroActions(d: HeroActionDeps) {
           }
         } else if (nearVillager && !canAfford) {
           coinHud.deny();
+          playCoinDeny();
           toast.show('Need 2 coins', undefined, 'locked');
         }
       }

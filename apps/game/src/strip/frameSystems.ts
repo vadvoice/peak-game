@@ -84,7 +84,7 @@ import {
   tickHubPoiAudio,
 } from '../audio/worldAudio';
 import { setMusic } from '../audio/music';
-import {
+import { playCoinClink,
   playArrowWhoosh,
   playBoltTravel,
   playBowDraw,
@@ -454,7 +454,10 @@ function effectSystems(c: FrameContext): FrameSystem[] {
                 const t = mainCharacter.body.translation();
                 return { x: t.x, y: t.y, z: t.z };
               },
-              () => c.wallet.add(1),
+              () => {
+                c.wallet.add(1);
+                playCoinClink(c.wallet.coins);
+              },
             );
             playLootGold();
             continue;

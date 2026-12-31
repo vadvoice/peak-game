@@ -1,6 +1,6 @@
 import { CONFIG, partyHireableMax } from '@peak/game-config';
 import { seededRandom, type Wallet } from '@peak/sim';
-import { playHireConfirm } from '../audio/sfx';
+import { playCoinDeny, playCoinPay, playHireConfirm } from '../audio/sfx';
 import { createMainCharacter } from '../player/mainCharacterController';
 import { createActionBar } from '../ui/actionBar';
 import { createOrderToast } from '../ui/orderToast';
@@ -34,6 +34,7 @@ export function createHireFlow(d: HireFlowDeps) {
     // The hire costs coins; a short wallet stops it before the villager leaves the pool.
     if (!wallet.spend(CONFIG.economy.hireCost)) {
       coinHud.deny();
+      playCoinDeny();
       toast.show('Need 2 coins', undefined, 'locked');
       return;
     }
@@ -68,6 +69,7 @@ export function createHireFlow(d: HireFlowDeps) {
         if (result === 'hired') {
           actionBar.setSquadVisible(true);
           toast.show(`Hired! (${squad.allies.length} allies)`, undefined, 'plus');
+          playCoinPay();
           playHireConfirm();
           playAllyJoin();
         } else {
