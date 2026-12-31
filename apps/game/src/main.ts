@@ -230,13 +230,7 @@ async function boot(): Promise<void> {
   const lanterns = strip.lanterns;
   shell.setPhase('criticalWorld', 0.45);
 
-  const hireHub = await createHireHub(
-    physics,
-    scene,
-    debris,
-    destructibleBudget,
-    softFoliage,
-  );
+  const hireHub = await createHireHub(physics, scene, debris, destructibleBudget);
   destructibles.push(...hireHub.destructibles);
   const campfire = await createCampfire(
     physics,
@@ -295,7 +289,7 @@ async function boot(): Promise<void> {
       ),
       createSquad(physics, scene, openSpawn, clips, projectiles, rangedJuice),
       createEnemies(physics, scene, clips),
-      createGateBanner(physics, scene),
+      createGateBanner(scene),
     ]);
   // Castle garrison: lab hostiles inside the bailey, spawned like the encounter's.
   hostiles.push(
