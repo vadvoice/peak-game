@@ -1,6 +1,7 @@
 // Lab castle ring layout checks, on the scenario data only (placeLabCastle needs a loaded scene).
-// Assumptions: every piece is a 1.0 m square footprint centred on (x, z) (rotY ignored);
-// the cannon lane is the strip |z| < 3 m (cannon at z 0, muzzle +x); the lab ground is +/- groundHalfExtentM.
+// Footprints are the scale-table sizes: a wall piece or gate is 3.2 m square (native 1.0 m at a
+// 3.2061 scale), a tower is 8.0 m square (native 1.0 m at 8.0153). rotY is ignored for footprints
+// (the pieces are square). The cannon lane is |z| < 3 m. The lab ground is +/- groundHalfExtentM.
 // Run: `pnpm exec tsx --test src/lab/placeLabCastle.test.ts`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,47 +9,67 @@ import { LAB_SCENES, type LabCastlePiece } from '@peak/scenarios';
 
 const lab = LAB_SCENES.destruction;
 const ring: readonly LabCastlePiece[] = lab.castle ?? [];
-const FOOTPRINT_M = 1.0;
+const WALL_M = 3.2;
+const TOWER_M = 8.0;
 const LANE_HALF_M = 3;
-/** Max allowed overlap area between two footprints (m^2); touching is fine. */
 const OVERLAP_TOL_M2 = 0.01;
 
 const kinds = (k: LabCastlePiece['kind']) => ring.filter((p) => p.kind === k);
+const footprint = (p: LabCastlePiece) => (p.kind === 'tower' ? TOWER_M : WALL_M);
 
-test('ring has 4 towers, 1 gate and 6 straight walls', () => {
+test('ring has 4 towers, 1 gate and 19 straight walls (5 pieces per side, 20 in all between towers)', () => {
   assert.equal(kinds('tower').length, 4);
   assert.equal(kinds('gate').length, 1);
-  assert.equal(kinds('straight').length, 6);
+  assert.equal(kinds('straight').length, 19);
   assert.equal(kinds('corner').length, 0, 'no corner kit pieces in the lab ring');
-  assert.equal(ring.length, 11);
+  assert.equal(ring.length, 24);
 });
 
-test('towers sit on the four corners of the 20 m square centred (4, -29)', () => {
-  const corners = [
-    [-6, -39], [14, -39], [14, -19], [-6, -19],
-  ].map(([x, z]) => `${x},${z}`).sort();
+test('towers sit on the corners of a 24 m square centred (3, -35)', () => {
+  const corners = [[-9, -47], [15, -47], [15, -23], [-9, -23]].map(([x, z]) => `${x},${z}`).sort();
   const towers = kinds('tower').map((p) => `${p.x},${p.z}`).sort();
   assert.deepEqual(towers, corners);
 });
 
-test('gate sits on the south (hero) side of the ring', () => {
+test('each side has five pieces between its two tower squares, the south side holding the gate', () => {
+  const towers = kinds('tower');
+  const xs = towers.map((t) => t.x);
+  const zs = towers.map((t) => t.z);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+  // Pieces strictly between the tower edges on each run (a tower's half-width is TOWER_M / 2).
+  const edgeMinX = minX + TOWER_M / 2, edgeMaxX = maxX - TOWER_M / 2;
+  const edgeMinZ = minZ + TOWER_M / 2, edgeMaxZ = maxZ - TOWER_M / 2;
+  const north = ring.filter((p) => p.z === minZ && p.x > edgeMinX && p.x < edgeMaxX);
+  const south = ring.filter((p) => p.z === maxZ && p.x > edgeMinX && p.x < edgeMaxX);
+  const west = ring.filter((p) => p.x === minX && p.z > edgeMinZ && p.z < edgeMaxZ);
+  const east = ring.filter((p) => p.x === maxX && p.z > edgeMinZ && p.z < edgeMaxZ);
+  for (const [name, side] of [['north', north], ['south', south], ['west', west], ['east', east]] as const) {
+    assert.equal(side.length, 5, `${name} side has five pieces`);
+  }
+  assert.equal(south.filter((p) => p.kind === 'gate').length, 1, 'the gate is on the south side');
+  assert.equal(south.filter((p) => p.kind === 'straight').length, 4);
+});
+
+test('the gate is the middle piece of the south side', () => {
   const gate = kinds('gate')[0]!;
-  const maxZ = Math.max(...ring.map((p) => p.z));
-  assert.equal(gate.z, maxZ, 'gate is the southernmost piece');
-  assert.equal(gate.x, 4, 'gate is centred on the south side');
+  const southZ = Math.max(...kinds('tower').map((t) => t.z));
+  assert.equal(gate.z, southZ, 'gate sits on the south tower line');
+  const towerXs = kinds('tower').map((t) => t.x);
+  assert.equal(gate.x, (Math.min(...towerXs) + Math.max(...towerXs)) / 2, 'gate is centred between the south towers');
 });
 
 test('every piece stays inside the lab ground, footprint included', () => {
   const half = lab.groundHalfExtentM;
   for (const p of ring) {
-    assert.ok(Math.abs(p.x) + FOOTPRINT_M / 2 <= half, `${p.kind} x=${p.x} inside`);
-    assert.ok(Math.abs(p.z) + FOOTPRINT_M / 2 <= half, `${p.kind} z=${p.z} inside`);
+    const f = footprint(p) / 2;
+    assert.ok(Math.abs(p.x) + f <= half, `${p.kind} x=${p.x} inside`);
+    assert.ok(Math.abs(p.z) + f <= half, `${p.kind} z=${p.z} inside`);
   }
 });
 
 test('no ring piece is in the cannon lane', () => {
   for (const p of ring) {
-    assert.ok(Math.abs(p.z) >= LANE_HALF_M + FOOTPRINT_M / 2, `${p.kind} at z=${p.z} clears the lane`);
+    assert.ok(Math.abs(p.z) >= LANE_HALF_M + footprint(p) / 2, `${p.kind} at z=${p.z} clears the lane`);
   }
 });
 
@@ -57,8 +78,9 @@ test('ring pieces do not overlap each other beyond the tolerance', () => {
     for (let j = i + 1; j < ring.length; j++) {
       const a = ring[i]!;
       const b = ring[j]!;
-      const ox = Math.max(0, FOOTPRINT_M - Math.abs(a.x - b.x));
-      const oz = Math.max(0, FOOTPRINT_M - Math.abs(a.z - b.z));
+      const reach = (footprint(a) + footprint(b)) / 2;
+      const ox = Math.max(0, reach - Math.abs(a.x - b.x));
+      const oz = Math.max(0, reach - Math.abs(a.z - b.z));
       assert.ok(ox * oz <= OVERLAP_TOL_M2, `${a.kind}(${a.x},${a.z}) overlaps ${b.kind}(${b.x},${b.z})`);
     }
   }
