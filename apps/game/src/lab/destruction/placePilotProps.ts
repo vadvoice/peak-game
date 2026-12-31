@@ -3,55 +3,45 @@ import {
   CONFIG,
   SCALE_TABLE,
   type HitReaction,
-  type WorldHeightKey,
 } from '@peak/game-config';
 import {
-  cloneGltfScene,
-  enableShadows,
   loadGltf,
-  placeProp,
 } from '../../assets/loadGltf';
 import {
   type Damageable,
   type MeleeHit,
 } from '../../combat/melee';
 
-import { Layers } from '../../physics/layers';
 import type { PhysicsWorld } from '../../physics/world';
 import { blast, createChaosBudget, type ChaosBudget } from '../../world/chaosBudget';
 import { createChipField, type ChipKind } from '../../world/chipField';
-import { createCollapseWall, loadSupportGraph, type CollapseWall } from '../../world/collapseWall';
+import type { CollapseWall } from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
 import {
   createFellTree,
   updateFellTrees,
   type FellTreeJuiceDeps,
 } from '../../world/fellTree';
-import { solidify } from '../../world/seatSolid';
-import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
-import { createToppleProp, type ToppleProp } from '../../world/toppleProp';
 import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig } from '../config';
-import { BARREL_SPEC, placeShatterProp, SHATTER_PROP_SPECS, type ShatterBarrel } from '../../world/shatterPlacement';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 import type { SeatSource } from '../seats';
-import { breakableId, pieceBreakableId, TOPPLE_COLLIDER } from '@peak/sim';
-import type { LabTopple, LabToppleKind } from '@peak/scenarios';
+import { breakableId } from '@peak/sim';
+import { placeObject, type PlaceObjectDeps, type PlacedObject } from '../../objects/placeObject';
+import {
+  LAB_KEG_OBJECT,
+  LAB_SHATTER_OBJECT,
+  LAB_STRUCTURE_OBJECT,
+  LAB_TOPPLE_OBJECT,
+  type LabStructureKind,
+} from '../../objects/labKinds';
 
-const FLAT = { sampleHeight: () => 0 };
 /** Fallen canopy centre, measured from the trunk. */
 const CANOPY_REACH_M = 3;
 /** Palisade pieces are built at native size; the run is scaled by the lab fence scale (its shipped row). */
 const FENCE_SCALE = SCALE_TABLE.assets['shipped-fence-wood-straight']!.runtimeScale!;
 /** The run sits at native x -1 (Fence_Sections); this origin centres it on the layout point. */
 const FENCE_RUN_CENTRE_X = 1;
-/** Topple models and the world height each is fitted to (CONFIG.world key). */
-const TOPPLE_MODEL: Record<LabToppleKind, { url: string; targetKey: WorldHeightKey }> = {
-  gate: { url: '/models/environment/fence_wood_straight_gate.gltf', targetKey: 'fenceHeight' },
-  target: { url: '/models/props/target.gltf', targetKey: 'allyHeight' },
-  flagBlue: { url: '/models/environment/flag_blue.gltf', targetKey: 'bannerHeight' },
-  flagRed: { url: '/models/environment/flag_red.gltf', targetKey: 'bannerHeight' },
-};
 
 
 export type DestructionPilotHandles = {
@@ -76,7 +66,7 @@ export type DestructionPilotHandles = {
   budget: ChaosBudget;
   /**
    * 'shared' restores only the server-tracked props (co-op reset notice); 'local' only the
-   * untracked state (kegs, fuses, debris); 'all' is the solo reset.
+   * untracked state (kegs, fuses, debris, extra breakables); 'all' is the solo reset.
    */
   reset: (scope?: ResetScope) => void;
 };
@@ -97,6 +87,8 @@ export type PlacePilotPropsOptions = {
   onLit?: (x: number, z: number) => void;
   /** Co-op: wraps each shared breakable's target (by id) so hits go through the server. */
   wrapTarget?: (id: string, target: Damageable) => Damageable;
+  /** Placed breakables outside the pilot's layout (lab decor, town cover): hit, blasted, ticked and reset with the pilot. The array may fill after the call. */
+  extraBreakables?: readonly PlacedObject[];
 };
 
 const kegCfg = CONFIG.destructionPilot.keg;
@@ -119,11 +111,12 @@ export async function placePilotProps(
   const chips = createChipField(scene);
   const fuses: { x: number; z: number; sec: number }[] = [];
   /** Lit kegs and their seconds left to burn. */
-  const lit = new Map<ShatterBarrel, number>();
-  let igniting: ShatterBarrel | null = null;
+  const lit = new Map<PlacedObject, number>();
+  let igniting: PlacedObject | null = null;
   let igniteSec = 0;
   /** Hold E after a light: the hold must be let go before the next keg takes it. */
   let spent = false;
+  const extra = opts.extraBreakables ?? [];
 
   /** Every spawned chunk sheds chips; far ones shed only chips. */
   const debrisWithChips = (kind: ChipKind, perChunk: number): DebrisPool => ({
@@ -151,9 +144,20 @@ export async function placePilotProps(
   root.name = 'destructionPilotProps';
   scene.add(root);
 
-  const structures = new Map<string, CollapseWall>();
   const wrapTarget = opts.wrapTarget;
+  const deps: PlaceObjectDeps = {
+    physics,
+    parent: root,
+    debris: { wood: woodDebris, stone: stoneDebris },
+    budget,
+    wrapTarget,
+    onKegBreak(x, z) {
+      onBlast(x, z);
+      fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
+    },
+  };
   // The ground layer (sand disc, plinth) is the static `<kind>_base` node: nothing else draws it.
+  // Not part of ObjectDef, so the well and market keep it here.
   const addGroundLayer = async (kind: 'well' | 'market', { x, z }: LabPoint) => {
     const url = `/models/destruction/${kind}/${kind === 'well' ? 'Well' : 'Market'}_Sections.gltf`;
     const base = (await loadGltf(url)).scene.getObjectByName(`${kind}_base`);
@@ -162,61 +166,51 @@ export async function placePilotProps(
     ground.position.set(x, 0, z);
     root.add(ground);
   };
+  const structureById = new Map<string, CollapseWall>();
   const placeStructure = async (
-    name: 'wall' | 'house' | 'home_A' | 'watchtower' | 'castle' | 'lumbermill' | 'well' | 'market' | 'fence',
-    { x, z, rotY }: LabPoint,
+    name: LabStructureKind,
+    at: LabPoint,
     sid: string,
-  ): Promise<CollapseWall> => {
+  ): Promise<PlacedObject> => {
     // A palisade run is one scaled group, so its pieces, colliders and fall keep one scale.
-    const fence = name === 'fence';
-    let host: THREE.Object3D = root;
-    if (fence) {
-      host = new THREE.Group();
-      host.position.set(x, 0, z);
+    let placedAt: PlacedObject;
+    if (name !== 'fence') {
+      placedAt = await placeObject(deps, LAB_STRUCTURE_OBJECT[name], at, { key: sid });
+    } else {
+      const host = new THREE.Group();
+      host.position.set(at.x, 0, at.z);
       host.scale.setScalar(FENCE_SCALE);
       root.add(host);
+      placedAt = await placeObject(
+        { ...deps, parent: host },
+        LAB_STRUCTURE_OBJECT.fence,
+        { x: FENCE_RUN_CENTRE_X, z: 0, rotY: at.rotY },
+        { key: sid, debris: 'wood' },
+      );
     }
-    const wall = await createCollapseWall({
-      physics,
-      parent: host,
-      graph: await loadSupportGraph(name),
-      debris: fence ? woodDebris : stoneDebris,
-      origin: fence ? { x: FENCE_RUN_CENTRE_X, y: 0, z: 0 } : { x, y: 0, z },
-      rotY,
-      takeSlot: budget.takeSlot,
-      wrapTarget: wrapTarget ? (pid, d) => wrapTarget(pieceBreakableId(sid, pid), d) : undefined,
-    });
-    structures.set(sid, wall);
-    return wall;
+    structureById.set(sid, placedAt.wall!);
+    return placedAt;
   };
   const houseFurniture: HouseFurnitureBreak[] = [];
   const seats: SeatSource[] = [];
-  const [oaks, barrels, kegs, walls] = await Promise.all([
+  const [oaks, barrels, shatters, kegs, structures] = await Promise.all([
     Promise.all(
       layout.oaks.map(({ x, z }) =>
         createFellTree({ physics, parent: root, x, z, debris, juice: oakJuice }),
       ),
     ),
-    Promise.all([
-      ...layout.barrels.map((at) => placeShatterProp(physics, root, woodDebris, at, BARREL_SPEC)),
-      ...layout.shatterProps.map(async ({ kind, x, z, rotY }) => {
-        const prop = await placeShatterProp(physics, root, woodDebris, { x, z, rotY }, SHATTER_PROP_SPECS[kind]);
-        if (kind === 'chair' || kind === 'stool') {
-          seats.push({ kind, root: prop.root, get alive() { return prop.alive; } });
+    Promise.all(layout.barrels.map((at, i) => placeObject(deps, 'barrel', at, { key: breakableId('barrel', i) }))),
+    Promise.all(
+      layout.shatterProps.map(async ({ kind, x, z, rotY }, i) => {
+        const prop = await placeObject(deps, LAB_SHATTER_OBJECT[kind], { x, z, rotY }, { key: breakableId('shatter', i) });
+        if (prop.def.seat) {
+          seats.push({ kind: prop.def.seat, root: prop.root, get alive() { return prop.target!.alive; } });
         }
         return prop;
       }),
-    ]),
+    ),
     Promise.all(
-      layout.kegs.map((at) =>
-        placeShatterProp(physics, root, woodDebris, at, {
-          ...BARREL_SPEC,
-          onBreak: (x, z) => {
-            onBlast(x, z);
-            fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
-          },
-        }),
-      ),
+      layout.kegs.map((at, i) => placeObject(deps, LAB_KEG_OBJECT, at, { key: breakableId('keg', i) })),
     ),
     Promise.all([
       ...layout.walls.map((at, i) => placeStructure('wall', at, breakableId('wall', i))),
@@ -240,8 +234,11 @@ export async function placePilotProps(
       }),
     ]),
   ]);
+  const walls = structures.map((s) => s.wall!);
 
-  const topples = await Promise.all((layout.topples ?? []).map((at, i) => placeTopple(physics, root, at, i)));
+  const topples = await Promise.all(
+    (layout.topples ?? []).map((at, i) => placeObject(deps, LAB_TOPPLE_OBJECT[at.kind], at, { key: breakableId('topple', i) })),
+  );
 
   const furnitureById = new Map(houseFurniture.map((f) => [f.breakId, f]));
   for (const piece of houseFurniture) {
@@ -262,21 +259,17 @@ export async function placePilotProps(
     }
     return undefined;
   };
-  // Oaks, barrels and shatter props by breakable id. `barrels` holds the barrels, then the shatter props.
+  // Oaks, barrels, shatter props and topples by breakable id.
   const direct = new Map<string, Damageable>();
   oaks.forEach((d, i) => direct.set(breakableId('oak', i), d));
-  barrels.forEach((d, i) =>
-    direct.set(
-      i < layout.barrels.length ? breakableId('barrel', i) : breakableId('shatter', i - layout.barrels.length),
-      d,
-    ),
-  );
-  topples.forEach((t, i) => direct.set(breakableId('topple', i), t.prop));
+  barrels.forEach((b, i) => direct.set(breakableId('barrel', i), b.target!));
+  shatters.forEach((s, i) => direct.set(breakableId('shatter', i), s.target!));
+  topples.forEach((t, i) => direct.set(breakableId('topple', i), t.target!));
   const targetOf = (id: string): Damageable | undefined => {
     const furniture = furnitureById.get(id);
     if (furniture) return furniture;
     const slash = id.indexOf('/');
-    if (slash >= 0) return structures.get(id.slice(0, slash))?.damageableOf(id.slice(slash + 1));
+    if (slash >= 0) return structureById.get(id.slice(0, slash))?.damageableOf(id.slice(slash + 1));
     return direct.get(id);
   };
   const pushCombatTargets = (out: Damageable[]): void => {
@@ -284,9 +277,10 @@ export async function placePilotProps(
       if (!d.alive) continue;
       out.push(wrapTarget ? wrapTarget(id, d) : d);
     }
-    for (const keg of kegs) if (keg.alive) out.push(keg);
+    for (const keg of kegs) if (keg.target!.alive) out.push(keg.target!);
     for (const wall of walls) wall.pushCombatTargets(out);
     for (const piece of houseFurniture) if (piece.alive) out.push(wrapTarget ? wrapTarget(piece.breakId, piece) : piece);
+    for (const p of extra) if (p.target?.alive) out.push(p.target);
   };
   const aliveTargets = (): Damageable[] => {
     const out: Damageable[] = [];
@@ -312,26 +306,28 @@ export async function placePilotProps(
         }
       }
       for (const [keg, sec] of lit) {
-        if (!keg.alive) lit.delete(keg);
+        if (!keg.target!.alive) lit.delete(keg);
         else if (sec <= dt) {
           lit.delete(keg);
-          keg.takeHit(KEG_BURST);
+          keg.target!.takeHit(KEG_BURST);
         } else lit.set(keg, sec - dt);
       }
       budget.update(dt, viewerX, viewerZ);
       updateFellTrees(oaks, dt);
       for (const barrel of barrels) barrel.update(dt);
+      for (const s of shatters) s.update(dt);
       for (const t of topples) t.update(dt);
       for (const keg of kegs) keg.update(dt);
       for (const wall of walls) wall.update(dt);
+      for (const p of extra) p.update(dt);
       chips.update(dt);
     },
     kegIgnite(dt, hero, held) {
-      let best: ShatterBarrel | null = null;
+      let best: PlacedObject | null = null;
       let bestD = kegCfg.igniteReachM;
       for (const keg of kegs) {
-        if (!keg.alive || lit.has(keg)) continue;
-        const p = keg.position();
+        if (!keg.target!.alive || lit.has(keg)) continue;
+        const p = keg.target!.position();
         const d = Math.hypot(p.x - hero.x, p.z - hero.z);
         if (d <= bestD) {
           best = keg;
@@ -353,7 +349,7 @@ export async function placePilotProps(
       } else if (!spent) {
         igniteSec += dt;
         if (igniteSec >= kegCfg.lightHoldSec) {
-          const p = best.position();
+          const p = best.target!.position();
           lit.set(best, kegCfg.burnSec);
           onLit?.(p.x, p.z);
           igniting = null;
@@ -362,7 +358,7 @@ export async function placePilotProps(
         }
       }
       if (spent && held) return null;
-      const p = best.position();
+      const p = best.target!.position();
       return { x: p.x, z: p.z, progress: igniteSec / kegCfg.lightHoldSec };
     },
     breakAll() {
@@ -386,56 +382,15 @@ export async function placePilotProps(
         spent = false;
         chips.clear();
         for (const keg of kegs) keg.reset();
+        for (const p of extra) p.reset();
       }
       if (scope === 'local') return;
       for (const oak of oaks) oak.reset();
       for (const barrel of barrels) barrel.reset();
+      for (const s of shatters) s.reset();
       for (const t of topples) t.reset();
       for (const wall of walls) wall.reset();
       for (const piece of houseFurniture) piece.reset();
-    },
-  };
-}
-
-type PlacedTopple = { prop: ToppleProp; update(dt: number): void; reset(): void };
-
-/**
- * A toppling prop: fitted and placed like a shatter prop, struck until its HP is gone. Its standing
- * collider leaves on the fall and returns on reset.
- */
-async function placeTopple(
-  physics: PhysicsWorld,
-  parent: THREE.Object3D,
-  at: LabTopple,
-  index: number,
-): Promise<PlacedTopple> {
-  const spec = TOPPLE_MODEL[at.kind];
-  const model = cloneGltfScene((await loadGltf(spec.url)).scene);
-  enableShadows(model);
-  placeProp(model, { targetHeight: CONFIG.world[spec.targetKey] });
-  model.rotation.y = at.rotY ?? 0;
-  model.position.x += at.x;
-  model.position.z += at.z;
-  parent.add(model);
-  const prop = createToppleProp({
-    id: breakableId('topple', index),
-    root: model,
-    parent,
-    rowId: TOPPLE_COLLIDER[at.kind]!,
-  });
-  let tracked: TrackedCollider | null = solidify(physics, model, FLAT, Layers.PROP);
-  return {
-    prop,
-    update(dt) {
-      prop.update(dt);
-      if (tracked && prop.state !== 'intact' && prop.state !== 'damaged') {
-        removePropBody(physics, tracked.body);
-        tracked = null;
-      }
-    },
-    reset() {
-      prop.reset();
-      tracked ??= solidify(physics, model, FLAT, Layers.PROP);
     },
   };
 }

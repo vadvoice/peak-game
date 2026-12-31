@@ -54,7 +54,7 @@ async function staticChecks() {
     const { SHATTER_COLLIDER } = await vite.ssrLoadModule('@peak/sim');
     const { SCALE_TABLE } = await vite.ssrLoadModule('@peak/game-config');
     const { LAB_SCENES } = await vite.ssrLoadModule('@peak/scenarios');
-    const { SHATTER_PROP_SPECS } = await vite.ssrLoadModule('/src/lab/destruction/placePilotProps.ts');
+    const { SHATTER_PROP_SPECS } = await vite.ssrLoadModule('/src/world/shatterPlacement.ts');
 
     const layout = LAB_SCENES.destruction;
     const shatter = layout.shatterProps;

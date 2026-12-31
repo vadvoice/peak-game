@@ -9,7 +9,13 @@ import { placeLabTown } from '../lab/placeLabTown';
 import { placeScenery } from '../lab/scenery';
 import { cloneCannonRoot, loadCannonAssets, loadCannonTextures, type CannonAssets } from '../lab/destruction/cannonModel';
 import { placeOnGround, solidify } from '../world/seatSolid';
+import type { PlaceObjectDeps } from '../objects/placeObject';
 import type { KitAt, KitDeps } from './types';
+
+/** Library deps from a kit's: the kit's debris serves any break. */
+function kitObjectDeps(deps: KitDeps, parent: THREE.Object3D): PlaceObjectDeps {
+  return { physics: deps.physics, parent, debris: { wood: deps.debris, stone: deps.debris }, sampler: deps.sampler };
+}
 
 /** Same model URLs the castle uses, so every environment shows the same pieces. */
 const WALL_URL = '/models/destruction/wall/Wall_UnevenBrick_Straight.gltf';
@@ -102,7 +108,8 @@ export async function placeDecorKit(
   list: { kind: LabDecorKind; x: number; z: number; rotY?: number }[],
 ): Promise<void> {
   const decor: LabDecor[] = list.map((d) => ({ kind: d.kind, x: d.x, z: d.z, rotY: d.rotY }));
-  await placeDecor(deps.physics, deps.parent, decor);
+  // Castle decor stays walk-through and solid as before: the kit passes breakable false.
+  await placeDecor(kitObjectDeps(deps, deps.parent), decor, { breakable: false });
 }
 
 /** Campfires and rocks (no colliders) into the kit's parent. */
@@ -111,10 +118,10 @@ export async function placeSceneryKit(
   list: { kind: 'campfire' | 'rock'; x: number; z: number; rotY?: number }[],
 ): Promise<void> {
   const scenery: LabScenery[] = list.map((s) => ({ kind: s.kind, x: s.x, z: s.z, rotY: s.rotY }));
-  await placeScenery(deps.parent, scenery);
+  await placeScenery(kitObjectDeps(deps, deps.parent), scenery);
 }
 
 /** Lab library town (buildings and cover props) on the shared physics and height source. */
 export async function placeLibraryKit(deps: KitDeps, town: LabTown): Promise<void> {
-  await placeLabTown(deps.physics, deps.scene, town, deps.sampler);
+  await placeLabTown(kitObjectDeps(deps, deps.scene), town, { breakable: false });
 }

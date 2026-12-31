@@ -96,6 +96,7 @@ import { placePilotProps } from './destruction/placePilotProps';
 import { placeLabTown } from './placeLabTown';
 import { placeDecor } from './placeDecor';
 import { placeScenery } from './scenery';
+import type { PlaceObjectDeps, PlacedObject } from '../objects/placeObject';
 import { countAwakeDynamicBodies, createLabStatsHud } from './destruction/statsHud';
 import { lifeHero } from '../mission/build/life';
 
@@ -244,9 +245,12 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   const moveFxHandle = attachMoveFx(scene, dust);
   const follow = createFollowCamera(camera);
 
+  /** Lab decor and town cover: placed after the pilot, then hit, blasted and ticked with it. */
+  const looseBreakables: PlacedObject[] = [];
   const pilot = await placePilotProps(physics, scene, {
     layout,
     debris,
+    extraBreakables: looseBreakables,
     wrapTarget: sharedBreaks ? coop?.breakables.wrap : undefined,
     people() {
       const out: Damageable[] = [mainCharacter];
@@ -279,11 +283,19 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     },
   });
 
-  await Promise.all([
-    layout.town ? placeLabTown(physics, scene, layout.town) : null,
-    layout.decor ? placeDecor(physics, scene, layout.decor) : null,
-    layout.scenery ? placeScenery(scene, layout.scenery) : null,
+  const objectDeps: PlaceObjectDeps = {
+    physics,
+    parent: scene,
+    debris: { wood: debris, stone: debris },
+    budget: pilot.budget,
+    breakBudget: breaks.budget,
+  };
+  const placedDecor = await Promise.all([
+    layout.town ? placeLabTown(objectDeps, layout.town) : null,
+    layout.decor ? placeDecor(objectDeps, layout.decor) : null,
+    layout.scenery ? placeScenery(objectDeps, layout.scenery) : null,
   ]);
+  for (const list of placedDecor) if (list) looseBreakables.push(...list);
 
   const cannonFx = createCannonFx(
     scene,

@@ -45,11 +45,19 @@ export type LabShatterPropKind =
   | 'campfireLogs'
   | 'resourceLumber'
   | 'resourceStone';
+/** Runtime list of every shatter kind (the coverage test walks it; the union above stays the type). */
+export const LAB_SHATTER_PROP_KINDS = [
+  'crate', 'barrelApples', 'stool', 'chair', 'table', 'stall', 'stallCart', 'wagon', 'farmCrateApple', 'bench', 'bucket',
+  'crateABig', 'crateASmall', 'crateBBig', 'crateBSmall', 'crateLongA', 'crateOpen', 'sack', 'pallet', 'wheelbarrow',
+  'weaponRack', 'ladder', 'bucketEmpty', 'bucketWater', 'bucketArrows', 'tent',
+  'barrel', 'crateLongB', 'crateLongC', 'crateLongEmpty', 'campfireLogs', 'resourceLumber', 'resourceStone',
+] as const satisfies readonly LabShatterPropKind[];
 /** `rotY`: heading in radians about +y. Defaults to 0. */
 export type LabShatterProp = LabPoint & { kind: LabShatterPropKind; rotY?: number };
 
 /** Props that topple (struck until HP is gone, then fall about a base hinge). */
 export type LabToppleKind = 'gate' | 'target' | 'flagBlue' | 'flagRed';
+export const LAB_TOPPLE_KINDS = ['gate', 'target', 'flagBlue', 'flagRed'] as const satisfies readonly LabToppleKind[];
 export type LabTopple = LabPoint & { kind: LabToppleKind; rotY?: number };
 
 /** Passive dummy; `y` is the capsule-centre offset above the feet. */
@@ -59,6 +67,8 @@ export type LabDummy = LabPoint & { y: number };
 export type LabTownBuildingKind = 'watchtower' | 'well' | 'market';
 /** Non-destructible library props the town scatters as cover. */
 export type LabTownPropKind = 'crate' | 'barrelApples';
+export const LAB_TOWN_BUILDING_KINDS = ['watchtower', 'well', 'market'] as const satisfies readonly LabTownBuildingKind[];
+export const LAB_TOWN_PROP_KINDS = ['crate', 'barrelApples'] as const satisfies readonly LabTownPropKind[];
 
 export type LabTownPiece<K> = LabPoint & { kind: K; rotY?: number };
 
@@ -83,12 +93,14 @@ export type LabDecorKind =
   | 'horse'
   | 'donkey'
   | 'alpaca';
+export const LAB_DECOR_KINDS = ['barrel', 'crate', 'bench', 'cart', 'stall', 'anvil', 'cow', 'horse', 'donkey', 'alpaca'] as const satisfies readonly LabDecorKind[];
 
 /** `solid`: a prop with a collider (the hero bumps into it); animals stay walk-through decor. */
 export type LabDecor = LabPoint & { kind: LabDecorKind; rotY?: number };
 
 /** Non-solid scenery: no collider, the hero walks through it. `campfire` is Kenney stones and logs; `rock` is a shipped rock. */
 export type LabSceneryKind = 'campfire' | 'rock';
+export const LAB_SCENERY_KINDS = ['campfire', 'rock'] as const satisfies readonly LabSceneryKind[];
 export type LabScenery = LabPoint & { kind: LabSceneryKind; rotY?: number };
 
 export type LabSceneConfig = {
