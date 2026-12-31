@@ -39,6 +39,8 @@ export type ShatterBarrel = Damageable & {
 
 /** One destructible shatter prop: intact model, chunk set, scale-table collider and height target. */
 export type ShatterPropSpec = {
+  /** Object id that owns this prop (ADR-007): tags the intact root so its body reads `owner › part`. */
+  owner?: string;
   intactUrl: string;
   chunksJsonUrl: string;
   /** Scale-table collider id; its `hp` is the break HP. */
@@ -84,6 +86,7 @@ export async function placeShatterProp(
   ]);
 
   const intact = cloneGltfScene(intactGltf.scene);
+  if (spec.owner) intact.userData.objectId = spec.owner;
   enableShadows(intact);
   placeProp(intact, {
     targetHeight: spec.height ?? CONFIG.world[spec.targetKey],

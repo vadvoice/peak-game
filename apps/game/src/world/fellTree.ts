@@ -79,6 +79,8 @@ export type FellTreeJuiceDeps = {
 export type CreateFellTreeOptions = {
   physics: PhysicsWorld;
   parent: THREE.Object3D;
+  /** Object id that owns this tree (ADR-007): tags the root so its bodies read `owner › part`. */
+  owner?: string;
   x: number;
   z: number;
   yaw?: number;
@@ -241,6 +243,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
 
   const root = new THREE.Group();
   root.name = id;
+  if (opts.owner) root.userData.objectId = opts.owner;
   root.position.set(x, 0, z);
   root.rotation.y = yaw;
   parent.add(root);

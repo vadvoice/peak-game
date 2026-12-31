@@ -452,6 +452,22 @@ function addShellColliders(
  * `trunk` uses a support-band capsule so canopy airspace stays walkable.
  * New blocking kits must call this — a visual-only place leaves a hole units walk through.
  */
+const GENERIC_NODE_NAMES = new Set(['', 'Scene', 'prop']);
+
+/**
+ * Body name for a seated collider: `owner › part`, where owner is the nearest ancestor tagged with
+ * `userData.objectId` (set by `placeObject`). So a collapse block reads `citadel › Block_07`, not just its mesh name.
+ */
+export function seatBodyName(root: THREE.Object3D): string {
+  // glTF scene roots are named 'Scene' and carry no part name, so they read as the owner alone.
+  const part = GENERIC_NODE_NAMES.has(root.name) ? '' : root.name;
+  for (let o: THREE.Object3D | null = root; o; o = o.parent) {
+    const owner = o.userData.objectId as string | undefined;
+    if (owner) return !part || owner === part ? owner : `${owner} › ${part}`;
+  }
+  return part || 'prop';
+}
+
 export function addSeatedCollider(
   physics: PhysicsWorld,
   root: THREE.Object3D,
@@ -460,7 +476,7 @@ export function addSeatedCollider(
 ): TrackedCollider {
   root.getWorldPosition(_worldPos);
   root.getWorldQuaternion(_worldQuat);
-  const body = createFixedBody(physics, _worldPos, _worldQuat, root.name || 'prop');
+  const body = createFixedBody(physics, _worldPos, _worldQuat, seatBodyName(root));
   const pad = options.pad ?? 1;
   const mode = options.colliderBounds ?? 'visible';
 
@@ -578,7 +594,7 @@ export function addHullCollider(
 ): TrackedCollider {
   root.getWorldPosition(_worldPos);
   root.getWorldQuaternion(_worldQuat);
-  const body = createFixedBody(physics, _worldPos, _worldQuat, root.name || 'prop');
+  const body = createFixedBody(physics, _worldPos, _worldQuat, seatBodyName(root));
   const collider = addBodyHull(physics, body, points, membership);
   return { body, collider };
 }
@@ -595,7 +611,7 @@ export function addBoxColliders(
 ): TrackedCollider {
   root.getWorldPosition(_worldPos);
   root.getWorldQuaternion(_worldQuat);
-  const body = createFixedBody(physics, _worldPos, _worldQuat, root.name || 'prop');
+  const body = createFixedBody(physics, _worldPos, _worldQuat, seatBodyName(root));
   const collider = addCuboidsFromBoxes(physics, body, boxes, 1, membership);
   return { body, collider };
 }

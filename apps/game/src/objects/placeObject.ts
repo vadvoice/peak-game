@@ -86,12 +86,18 @@ function placed(
   update: (dt: number) => void,
   reset: () => void,
 ): PlacedObject {
+  // The owner tag: every body under this root is named `id › part` (see seatBodyName).
+  root.userData.objectId = id;
   return { id, def, root, target, wall, update, reset };
 }
 
 async function loadModel(id: ObjectId, def: ObjectDef): Promise<THREE.Object3D> {
   if (!def.model || !def.height) throw new Error(`${id}: needs a model and a height to place as a solid`);
-  return cloneGltfScene((await loadGltf(def.model)).scene);
+  const model = cloneGltfScene((await loadGltf(def.model)).scene);
+  // The id is the body name: seatSolid names the collider from root.name, and the dev label reads it back (ADR-007).
+  model.name = id;
+  model.userData.objectId = id;
+  return model;
 }
 
 /** Places one object at `at` in `deps.parent`. A flag decides breakage; nothing else does. */
@@ -152,6 +158,7 @@ async function placeBreakable(
   switch (breakage.mode) {
     case 'shatter': {
       const spec: ShatterPropSpec = shatterSpecOf(def);
+      spec.owner = id;
       if (breakage.onBreak === 'keg') {
         const onKeg = deps.onKegBreak;
         if (!onKeg) throw new Error(`${id}: a keg needs deps.onKegBreak`);
@@ -175,6 +182,7 @@ async function placeBreakable(
         rotY: at.rotY,
         takeSlot: deps.budget?.takeSlot,
         wrapTarget: wrap && key ? (pid, d) => wrap(pieceBreakableId(key, pid), d) : undefined,
+        owner: id,
         colliderBounds: breakage.colliderBounds,
       });
       if (def.groundLayer) {
@@ -242,6 +250,7 @@ async function placeBreakable(
         sampler,
         debris: deps.debris.wood,
         juice: deps.juice,
+        owner: id,
         intactUrl: def.model,
         fellUrl: breakage.fellModel,
         targetHeight: heightMetres(def.height!),

@@ -8,7 +8,7 @@
     "dev:lab": "vite --open /lab.html",
     "build": "vite build",
     "check-types": "tsc --noEmit",
-    "check-objects": "tsx --test src/objects/resolve.test.ts src/objects/lab-coverage.test.ts src/objects/strip-audit.test.ts src/objects/cannon.test.ts",
+    "check-objects": "tsx --test src/objects/resolve.test.ts src/objects/lab-coverage.test.ts src/objects/strip-audit.test.ts src/objects/cannon.test.ts src/objects/owner-name.test.ts",
     "check-hopak": "node scripts/check-hopak.mjs",
     "check-mission-breakables": "node scripts/check-mission-breakables.mjs",
     "check-interact-prompt": "node scripts/check-interact-prompt.mjs",

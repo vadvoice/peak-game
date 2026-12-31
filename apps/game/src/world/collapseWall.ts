@@ -92,6 +92,8 @@ export type CollapseWall = {
 export type CreateCollapseWallOptions = {
   physics: PhysicsWorld;
   parent: THREE.Object3D;
+  /** Object id that owns this wall (ADR-007): tags the root so its bodies read `owner › part`. */
+  owner?: string;
   graph: SupportGraphJson;
   debris: DebrisPool;
   /** World pose of the assembled structure. */
@@ -212,6 +214,7 @@ export async function createCollapseWall(
 
   const root = new THREE.Group();
   root.name = 'pilotWall';
+  if (opts.owner) root.userData.objectId = opts.owner;
   root.position.set(origin.x, origin.y, origin.z);
   root.rotation.y = opts.rotY ?? 0;
   parent.add(root);
