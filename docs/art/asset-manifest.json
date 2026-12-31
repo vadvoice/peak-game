@@ -6409,5 +6409,131 @@
     "license": "project-owned",
     "ai_generated": false,
     "notes": "Flying eagle, wings raised, rigged (Body root, WingL, WingR, Tail; skin by apps/game/scripts/eagle/adopt_simplified_eagle.py; axes in birds/eagle-rig.json; no animations, no image textures, six flat material colours). About 4.1k tris, 4 joints, 6 materials, 234 KB. Y-up glTF, beak toward +Z, lowest point Y=0, height 1.9 units. Source is the user's own model; ai_generated set false (provenance not stated, confirm)."
+  },
+  {
+    "id": "fell-tree-thin",
+    "path": "apps/game/public/models/destruction/fell_thin.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "Kenney Nature Kit \u2014 tree_thin_fall (cut by blender-peak-fell-tree.py)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pre-cut fell set (stump/log/canopy) for the lab fell-tree variants. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "fell-tree-cone",
+    "path": "apps/game/public/models/destruction/fell_cone.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "Kenney Nature Kit \u2014 tree_cone_fall (cut by blender-peak-fell-tree.py)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pre-cut fell set (stump/log/canopy) for the lab fell-tree variants. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "fell-tree-fat",
+    "path": "apps/game/public/models/destruction/fell_fat.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "Kenney Nature Kit \u2014 tree_fat_fall (cut by blender-peak-fell-tree.py)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pre-cut fell set (stump/log/canopy) for the lab fell-tree variants. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "fell-tree-tall",
+    "path": "apps/game/public/models/destruction/fell_tall.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "Kenney Nature Kit \u2014 tree_tall_fall (cut by blender-peak-fell-tree.py)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pre-cut fell set (stump/log/canopy) for the lab fell-tree variants. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "fell-tree-simple",
+    "path": "apps/game/public/models/destruction/fell_simple.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "Kenney Nature Kit \u2014 tree_simple_fall (cut by blender-peak-fell-tree.py)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pre-cut fell set (stump/log/canopy) for the lab fell-tree variants. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "fell-tree-detailed",
+    "path": "apps/game/public/models/destruction/fell_detailed.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "Kenney Nature Kit \u2014 tree_detailed_fall (cut by blender-peak-fell-tree.py)",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Pre-cut fell set (stump/log/canopy) for the lab fell-tree variants. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "fell-tree-kaykit-a",
+    "path": "apps/game/public/models/destruction/fell_kaykit_a.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "KayKit Medieval Builder Pack \u2014 detail_treeA (cut by blender-peak-fell-tree.py)",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mixed kit family (KayKit, flat-shaded) for tree variety beside the Kenney set. Lab-only fell variant. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "fell-tree-kaykit-b",
+    "path": "apps/game/public/models/destruction/fell_kaykit_b.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "KayKit Medieval Builder Pack \u2014 detail_treeB (cut by blender-peak-fell-tree.py)",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mixed kit family (KayKit, flat-shaded) for tree variety beside the Kenney set. Lab-only fell variant. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "fell-tree-kaykit-c",
+    "path": "apps/game/public/models/destruction/fell_kaykit_c.glb",
+    "role": "destruction-fell-tree",
+    "source": {
+      "kind": "derived",
+      "name": "KayKit Medieval Builder Pack \u2014 detail_treeC (cut by blender-peak-fell-tree.py)",
+      "url": "https://opengameart.org/content/kaykit-medieval-builder-pack-10",
+      "author": "Kay Lousberg"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Mixed kit family (KayKit, flat-shaded) for tree variety beside the Kenney set. Lab-only fell variant. Height from the intact model's scale-table row."
   }
 ]
