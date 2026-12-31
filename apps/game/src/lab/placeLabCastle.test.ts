@@ -30,8 +30,8 @@ test('ring has 4 towers, 2 gates (front and back) and 34 straight walls (9 piece
   assert.equal(ring.length, 40);
 });
 
-test('towers sit on the corners of a 36.8 m square centred (3, -50)', () => {
-  const corners = [[-15.4, -68.4], [21.4, -68.4], [21.4, -31.6], [-15.4, -31.6]].map(([x, z]) => `${x},${z}`).sort();
+test('towers sit on the corners of a 36.8 m square centred (3, -150)', () => {
+  const corners = [[-15.4, -168.4], [21.4, -168.4], [21.4, -131.6], [-15.4, -131.6]].map(([x, z]) => `${x},${z}`).sort();
   const towers = kinds('tower').map((p) => `${p.x},${p.z}`).sort();
   assert.deepEqual(towers, corners);
 });

@@ -13,14 +13,14 @@ import * as Scenarios from '@peak/scenarios';
 import { CASTLE_YARD, LAB_SCENES } from '@peak/scenarios';
 
 const CX = 3;
-const CZ = -50;
+const CZ = -150;
 const WALL_HALF_M = 1.6;
 const TOWER_HALF_M = 4;
 const CITADEL_HALF_M = 4;
 const LANE_HALF_M = 1.5;
-/** The gate lane: from the citadel door (z -46) out past the front gate (z -34) to the south. */
-const LANE_Z_MIN = -46;
-const LANE_Z_MAX = -22;
+/** The gate lane: from the citadel door (z -146) out past the front gate (z -134) to the south. */
+const LANE_Z_MIN = -146;
+const LANE_Z_MAX = -122;
 
 /** Conservative radius per kind: big kit pieces get more room. */
 const BIG = new Set(['market', 'well', 'tent', 'stallCart', 'wagon', 'stall', 'horse', 'cow', 'donkey', 'crateLongA', 'crateLongEmpty']);

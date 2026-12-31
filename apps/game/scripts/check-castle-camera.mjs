@@ -18,7 +18,7 @@ const OUT = '/tmp/castle-camera';
 const WIN_W = 1280;
 const WIN_H = 800;
 // Citadel origin in the destruction lab (citadels point) and its outer half-size.
-const CITADEL = { x: 3, z: -50 };
+const CITADEL = { x: 3, z: -150 };
 const OUTER_M = 4.0;
 
 async function main() {

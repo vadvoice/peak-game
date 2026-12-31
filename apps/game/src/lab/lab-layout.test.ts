@@ -1,6 +1,6 @@
 // Destruction lab layout: every placed point sits inside the ground, and no two placed objects
 // stand closer than the minimum spacing. The cannon's ball pile and the duty/village posts (anchor
-// points units stand on, not objects) are exempt.
+// points units stand on, not objects) are exempt. The `village` key repeats points already listed in the scene, so it is skipped too.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LAB_SCENES } from '@peak/scenarios';
@@ -17,7 +17,7 @@ function placedPoints(node: unknown, where: string, out: P[] = []): P[] {
   } else if (node && typeof node === 'object') {
     const o = node as Record<string, unknown>;
     if (typeof o.x === 'number' && typeof o.z === 'number') out.push({ x: o.x, z: o.z, where });
-    for (const [k, v] of Object.entries(o)) if (k !== 'pile' && k !== 'posts') placedPoints(v, `${where}.${k}`, out);
+    for (const [k, v] of Object.entries(o)) if (k !== 'pile' && k !== 'posts' && k !== 'village') placedPoints(v, `${where}.${k}`, out);
   }
   return out;
 }

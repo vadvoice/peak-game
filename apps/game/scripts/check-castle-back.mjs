@@ -18,7 +18,7 @@ const OUT = '/tmp/castle-back';
 const WIN_W = 1280;
 const WIN_H = 800;
 // Back wall centre z and the steps' geometry (see placeLabCastle.ts and the lab castle block).
-const WALL_Z = -68.4;
+const WALL_Z = -168.4;
 const WALL_HALF = 1.6;
 const STEP_DEPTH = 0.6;
 const STEP_RISE = 0.2;
