@@ -11,6 +11,9 @@ const wood = (model: string, m: number, collider: string): ObjectDef => ({
 });
 
 export const STRIP_HUB_OBJECTS = {
+  // Hub stalls: single breakables with a footprint collider (the hub's own bounds).
+  'hub-stall': { model: '/models/props/Stall_Empty.gltf', height: { asset: 'shipped-stall-empty' }, solid: true, breakable: true, breakage: { mode: 'single', collider: 'prop-hub-stall', colliderBounds: 'footprint' } },
+  'hub-stall-cart': { model: '/models/props/Stall_Cart_Empty.gltf', height: { asset: 'shipped-stall-cart-empty' }, solid: true, breakable: true, breakage: { mode: 'single', collider: 'prop-hub-stall', colliderBounds: 'footprint' } },
   'hub-bucket': wood('/models/props/Bucket_Wooden_1.gltf', 0.45, 'prop-hub-crate'),
   'hub-farm-crate-apple': wood('/models/props/FarmCrate_Apple.gltf', 0.55, 'prop-hub-crate'),
   'hub-farm-crate-empty': wood('/models/props/FarmCrate_Empty.gltf', 0.5, 'prop-hub-crate'),

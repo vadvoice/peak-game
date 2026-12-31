@@ -25,6 +25,8 @@ const townBuilding = (model: string, height: ObjectDef['height']): ObjectDef => 
 });
 
 export const STRUCTURE_OBJECTS = {
+  // Training dummy: a dynamic combat capsule (no model of its own); the lab and the strip place it through the library.
+  dummy: { solid: true, breakable: true, breakage: { mode: 'dummy' } },
   'town-watchtower': townBuilding('/models/environment/watchtower.glb', { asset: 'shipped-watchtower' }),
   'town-well': townBuilding('/models/environment/well.glb', { m: 2 }),
   'town-market': townBuilding('/models/environment/market.glb', { asset: 'shipped-market' }),

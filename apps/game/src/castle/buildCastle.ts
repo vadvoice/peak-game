@@ -41,7 +41,7 @@ export async function buildCastle(
 
   // Live oaks (fell on hit) and training dummies, through the strip's combat registry.
   await Promise.all(layout.oaks.map((o) => placeOak(deps, { x: o.x, z: o.z, yaw: o.yaw })));
-  placeDummies(deps, layout.dummies);
+  await placeDummies(deps, layout.dummies);
 
   // Causeway: the road's path paint over the flattened segment from the gate to the main road.
   const { a, b } = layout.causeway;

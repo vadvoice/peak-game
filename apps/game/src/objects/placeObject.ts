@@ -12,6 +12,7 @@ import { createCollapseWall, loadSupportGraph, type CollapseWall } from '../worl
 import type { DebrisPool } from '../world/debrisPool';
 import { createDestructibleProp, type DestructibleBreakBudget } from '../world/destructibles';
 import { createFellTree, type FellTreeJuiceDeps } from '../world/fellTree';
+import { createDummiesAt, updateDummies } from '../world/dummies';
 import { placeShatterProp, type ShatterPropSpec } from '../world/shatterPlacement';
 import { mountSolid, placeOnGround, solidify, type ColliderBounds } from '../world/seatSolid';
 import { removePropBody, type TrackedCollider } from '../world/staticColliders';
@@ -27,8 +28,10 @@ export type PlaceObjectDeps = {
   parent: THREE.Object3D;
   /** Shatter and fell breaks use wood; collapse uses stone unless the call asks for wood. */
   debris: { wood: DebrisPool; stone: DebrisPool };
-  /** Collapse structures draw their release slots from this per-frame budget. */
-  budget?: ChaosBudget;
+  /** Collapse structures draw their release slots from this per-frame budget (the strip passes just `takeSlot`). */
+  budget?: Pick<ChaosBudget, 'takeSlot'>;
+  /** Needed by `dummy` (its mesh is added to the scene). */
+  scene?: THREE.Scene;
   /** `single` breaks share this break-rate budget. */
   breakBudget?: DestructibleBreakBudget;
   juice?: FellTreeJuiceDeps;
@@ -51,6 +54,8 @@ export type PlaceObjectOpts = PlaceOpts & {
   dress?: (model: THREE.Object3D) => void;
   /** A `scaleOf` height: the placed object whose uniform scale this one copies. */
   scaleRef?: PlacedObject;
+  /** Overrides the def's height (metres), for pieces whose map data sets their own size. */
+  heightM?: number;
 };
 
 /** A placed object. `target` is the combat target of a single-piece breakable; `wall` of a collapse structure. */
@@ -64,7 +69,7 @@ export type PlacedObject = {
   reset(): void;
 };
 
-type At = { x: number; z: number; rotY?: number };
+type At = { x: number; z: number; rotY?: number; y?: number };
 
 const noop = (): void => {};
 
@@ -109,7 +114,7 @@ export async function placeObject(
       const native = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
       targetHeight = native * opts.scaleRef.root.scale.x;
     } else {
-      targetHeight = heightMetres(h);
+      targetHeight = opts.heightM ?? heightMetres(h);
     }
     const seat = {
       x: at.x,
@@ -162,7 +167,7 @@ async function placeBreakable(
         parent,
         graph: await loadSupportGraph(breakage.graph),
         debris: opts.debris === 'wood' ? deps.debris.wood : deps.debris.stone,
-        origin: { x: at.x, y: 0, z: at.z },
+        origin: { x: at.x, y: sampler.sampleHeight(at.x, at.z), z: at.z },
         rotY: at.rotY,
         takeSlot: deps.budget?.takeSlot,
         wrapTarget: wrap && key ? (pid, d) => wrap(pieceBreakableId(key, pid), d) : undefined,
@@ -182,9 +187,13 @@ async function placeBreakable(
     case 'single': {
       if (!deps.breakBudget) throw new Error(`${id}: a single breakable needs deps.breakBudget`);
       const model = await loadModel(id, def);
-      placeOnGround(model, parent, { x: at.x, z: at.z, rotY: at.rotY, targetHeight: heightMetres(def.height!) });
+      opts.dress?.(model);
+      placeOnGround(model, parent, { x: at.x, z: at.z, rotY: at.rotY, targetHeight: opts.heightM ?? heightMetres(def.height!) });
       // createDestructibleProp seats and blocks the model itself; its presentation ticks in updateDestructibles.
-      const prop = createDestructibleProp(physics, deps.debris.wood, deps.breakBudget, breakage.collider, model, 1, sampler);
+      const prop = createDestructibleProp(physics, deps.debris.wood, deps.breakBudget, breakage.collider, model, 1, sampler, {
+        mode: 'upright',
+        colliderBounds: breakage.colliderBounds,
+      });
       return placed(id, def, model, prop, null, noop, () => prop.reset());
     }
 
@@ -231,6 +240,14 @@ async function placeBreakable(
         juice: deps.juice,
       });
       return placed(id, def, tree.root, tree, null, (dt) => tree.update(dt), () => tree.reset());
+    }
+
+    case 'dummy': {
+      if (!deps.scene) throw new Error(`${id}: a dummy needs deps.scene`);
+      // Dynamic capsule with its own respawn: the dummy owns its body and mesh.
+      const [dummy] = createDummiesAt(physics, deps.scene, [{ x: at.x, y: at.y ?? 1, z: at.z }]);
+      if (!dummy) throw new Error(`${id}: createDummiesAt returned nothing`);
+      return placed(id, def, dummy.mesh, dummy, null, (dt) => updateDummies([dummy], dt), noop);
     }
   }
 }

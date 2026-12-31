@@ -18,9 +18,14 @@ import type { WorldHeightKey } from '../types';
 export type BreakageSpec =
   | { mode: 'shatter'; chunks: string; collider: string; onBreak?: 'keg' }
   | { mode: 'collapse'; graph: string }
-  | { mode: 'single'; collider: string }
+  | { mode: 'single'; collider: string; colliderBounds?: ColliderBoundsName }
   | { mode: 'topple'; collider: string }
-  | { mode: 'fell'; collider: string };
+  | { mode: 'fell'; collider: string }
+  /** A training dummy: a dynamic combat capsule that respawns. Has no model or height of its own. */
+  | { mode: 'dummy' };
+
+/** Collider shapes a single breakable can be built to (the destructible solidify bounds). */
+export type ColliderBoundsName = 'visible' | 'trunk' | 'footprint' | 'building' | 'workshop' | 'rail';
 
 /**
  * Target height: a `CONFIG.world` key, an explicit height in metres, a scale-table asset (its

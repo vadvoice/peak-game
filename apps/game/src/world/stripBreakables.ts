@@ -1,27 +1,26 @@
-// Breakable strip objects: houses (collapse, the lab's house), chairs and stools (shatter, the lab's props),
-// shatter props, and live oaks (fell). Shatter, fell and seat pieces are placed through the object library.
+// Breakable strip objects. Every one is placed through the object library (`placeObject`) and then
+// registered here once: its combat target, its per-frame update, and (for chairs and stools) its seat.
 import * as THREE from 'three';
-import { SCALE_TABLE } from '@peak/game-config';
-import { createDummiesAt, updateDummies, type Dummy } from './dummies';
-import type { LabShatterPropKind } from '@peak/scenarios';
+import { SCALE_TABLE, type ObjectId } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 import type { PhysicsWorld } from '../physics/world';
 import type { SeatKind, SeatSource } from '../lab/seats';
-import { createCollapseWall, loadSupportGraph, type CollapseWall } from './collapseWall';
+import type { CollapseWall } from './collapseWall';
 import type { DebrisPool } from './debrisPool';
 import { placeObject, type PlacedObject, type PlaceObjectDeps } from '../objects/placeObject';
 import { LAB_SHATTER_OBJECT } from '../objects/labKinds';
+import type { LabShatterPropKind } from '@peak/scenarios';
 import type { HeightSampler } from './types';
 
+/** Every live strip breakable, in placement order. */
+const entries: { placed: PlacedObject; seat?: SeatKind }[] = [];
+/** Collapse houses, for the DEV read-out (scripts/check-strip-houses.mjs). */
 const houses: CollapseWall[] = [];
-/** Shatter props (and seats): library objects with a target. */
-const shatters: PlacedObject[] = [];
 const seats: SeatSource[] = [];
-// DEV read-out for scripts/check-strip-houses.mjs.
 // shortcut: guarded so Node-side module loads (check scripts) do not touch `window`, no upgrade needed.
-if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __breakableHouses?: unknown }).__breakableHouses = houses;
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __breakableHouses?: unknown }).__breakableHouses = houses;
 
-/** Lab structures that collapse on the strip, by support graph (`public/data/destruction`). */
+/** Lab structures that collapse on the strip, by library id. */
 export type BreakableStructureKind = 'house' | 'home_A' | 'lumbermill' | 'watchtower' | 'castle' | 'wall' | 'fence';
 
 /** Palisade runs are built at native size and scaled by the lab fence scale (its shipped row). */
@@ -29,11 +28,31 @@ const FENCE_SCALE = SCALE_TABLE.assets['shipped-fence-wood-straight']!.runtimeSc
 /** The run sits at native x -1; this origin centres it on the placement point (as the lab does). */
 const FENCE_RUN_CENTRE_X = 1;
 
-const dummyList: Dummy[] = [];
-const trees: PlacedObject[] = [];
+/** One registration path: the placed object joins the target, update and seat lists. */
+function register(placed: PlacedObject, seat?: SeatKind): PlacedObject {
+  entries.push({ placed, seat });
+  if (placed.wall && placed.id === 'house') houses.push(placed.wall);
+  if (seat) seats.push({ kind: seat, root: placed.root, get alive() { return placed.target?.alive ?? false; } });
+  return placed;
+}
 
-function stripDeps(physics: PhysicsWorld, parent: THREE.Object3D, debris: DebrisPool, sampler?: HeightSampler): PlaceObjectDeps {
-  return { physics, parent, debris: { wood: debris, stone: debris }, juice: {}, sampler };
+function stripDeps(
+  physics: PhysicsWorld,
+  parent: THREE.Object3D,
+  debris: DebrisPool,
+  sampler?: HeightSampler,
+  takeSlot?: () => boolean,
+  scene?: THREE.Scene,
+): PlaceObjectDeps {
+  return {
+    physics,
+    parent,
+    debris: { wood: debris, stone: debris },
+    juice: {},
+    sampler,
+    budget: takeSlot ? { takeSlot } : undefined,
+    scene,
+  };
 }
 
 /** Places one breakable lab structure at a strip point, its base on the heightfield. */
@@ -46,27 +65,17 @@ export async function addBreakableStructure(
   sampler: HeightSampler,
   at: { x: number; z: number; rotY: number },
 ): Promise<void> {
-  // A fence run is one scaled group, so its pieces, colliders and fall keep one scale.
-  const fence = kind === 'fence';
-  let host: THREE.Object3D = parent;
-  if (fence) {
-    host = new THREE.Group();
+  const deps = stripDeps(physics, parent, debris, sampler, takeSlot);
+  if (kind === 'fence') {
+    // A fence run is one scaled group, so its pieces, colliders and fall keep one scale.
+    const host = new THREE.Group();
     host.position.set(at.x, 0, at.z);
     host.scale.setScalar(FENCE_SCALE);
     parent.add(host);
+    register(await placeObject({ ...deps, parent: host }, 'fence', { x: FENCE_RUN_CENTRE_X, z: 0, rotY: at.rotY }));
+    return;
   }
-  const wall = await createCollapseWall({
-    physics,
-    parent: host,
-    graph: await loadSupportGraph(kind),
-    debris,
-    origin: fence
-      ? { x: FENCE_RUN_CENTRE_X, y: 0, z: 0 }
-      : { x: at.x, y: sampler.sampleHeight(at.x, at.z), z: at.z },
-    rotY: at.rotY,
-    takeSlot,
-  });
-  houses.push(wall);
+  register(await placeObject(deps, kind as ObjectId, at));
 }
 
 /** Places one breakable house at a strip point, its base on the heightfield. */
@@ -89,25 +98,20 @@ export async function addSeatProp(
   kind: SeatKind,
   at: { x: number; z: number; rotY: number },
 ): Promise<void> {
-  const prop = await placeObject(stripDeps(physics, parent, debris), kind, at);
-  shatters.push(prop);
-  seats.push({ kind, root: prop.root, get alive() { return prop.target?.alive ?? false; } });
+  register(await placeObject(stripDeps(physics, parent, debris), kind, at), kind);
 }
 
-/** Combat targets of every live strip breakable (houses' pieces, chairs and stools). */
+/** Combat targets of every live strip breakable (house pieces, props, trees, dummies). */
 export function pushStripBreakableTargets(out: Damageable[]): void {
-  for (const house of houses) house.pushCombatTargets(out);
-  for (const d of dummyList) out.push(d);
-  for (const t of trees) if (t.target) out.push(t.target);
-  for (const prop of shatters) if (prop.target?.alive) out.push(prop.target);
+  for (const { placed } of entries) {
+    if (placed.wall) placed.wall.pushCombatTargets(out);
+    else if (placed.target && placed.target.alive) out.push(placed.target);
+  }
 }
 
 /** Per-frame update of the strip breakables. */
 export function updateStripBreakables(dt: number): void {
-  for (const house of houses) house.update(dt);
-  for (const prop of shatters) prop.update(dt);
-  updateDummies(dummyList, dt);
-  for (const t of trees) t.update(dt);
+  for (const { placed } of entries) placed.update(dt);
 }
 
 /** Seats the hero can sit on in the strip (live chairs and stools). */
@@ -117,7 +121,7 @@ export function stripSeats(): readonly SeatSource[] {
 
 /** Registers a library shatter prop placed elsewhere (verge clutter) as a strip target, updated per frame. */
 export function registerStripShatter(prop: PlacedObject): void {
-  shatters.push(prop);
+  register(prop);
 }
 
 /** Places one shatter prop (crate, barrel, stool, bucket, ...) and registers it as a combat target. */
@@ -128,12 +132,18 @@ export async function addShatterProp(
   kind: LabShatterPropKind,
   at: { x: number; z: number; rotY: number },
 ): Promise<void> {
-  shatters.push(await placeObject(stripDeps(physics, parent, debris), LAB_SHATTER_OBJECT[kind], at));
+  register(await placeObject(stripDeps(physics, parent, debris), LAB_SHATTER_OBJECT[kind], at));
 }
 
-/** Training dummies on the strip (combat targets, updated per frame like the breakables). */
-export function addStripDummies(physics: PhysicsWorld, scene: THREE.Scene, at: { x: number; z: number }[]): void {
-  dummyList.push(...createDummiesAt(physics, scene, at.map((p) => ({ x: p.x, y: 1, z: p.z }))));
+/** Training dummies on the strip (library `dummy`, combat targets updated per frame). */
+export async function addStripDummies(
+  physics: PhysicsWorld,
+  scene: THREE.Scene,
+  debris: DebrisPool,
+  at: { x: number; z: number }[],
+): Promise<void> {
+  const deps = stripDeps(physics, scene, debris, undefined, undefined, scene);
+  for (const p of at) register(await placeObject(deps, 'dummy', { x: p.x, z: p.z }));
 }
 
 /** A live oak that fells on hit (library `oak`), a combat target and updated per frame. */
@@ -144,5 +154,5 @@ export async function addStripOak(
   sampler: HeightSampler,
   at: { x: number; z: number; yaw: number },
 ): Promise<void> {
-  trees.push(await placeObject(stripDeps(physics, parent, debris, sampler), 'oak', { x: at.x, z: at.z, rotY: at.yaw }));
+  register(await placeObject(stripDeps(physics, parent, debris, sampler), 'oak', { x: at.x, z: at.z, rotY: at.yaw }));
 }
