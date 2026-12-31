@@ -23,7 +23,6 @@ import { createCombatAnimator } from './CombatAnimator';
 import { createHeroBlend } from './heroBlend';
 import { Spring3D } from '../feel/springUtils';
 import {
-  createRevengeState,
   isRevenge,
   tickRevenge,
 } from './revengeState';
@@ -54,6 +53,13 @@ import { stepMove } from './heroMove';
 import { stepLanding } from './heroLanding';
 import { makeRevenge } from './heroRevenge';
 import { applyCarryPose } from './heroCarryPose';
+import { beginCampStandUp, respawn, setRestActivity, tickCampStandUp } from './heroRest';
+import {
+  beginCommandGesture,
+  cancelCommandGesture,
+  playInteract,
+  playPickup,
+} from './heroCommands';
 import { canSeat, sitDown, startStandUp, stepSeat } from './heroSeat';
 import type { HeroRig } from './heroRig';
 import { createHeroState } from './heroState';
@@ -672,61 +678,20 @@ export async function createMainCharacter(
       return move.clip === 'kick' ? kickBlade : state.weaponBlade;
     },
     beginCommandGesture(kind, onPeak) {
-      if (!state.alive || state.downed) return false;
-      if (state.restActivity === 'sitFloorIdle' || state.campStandUpLeft > 0) return false;
-      if (dash.active() || jump.active() || command.active() || combat.active()) {
-        return false;
-      }
-      if (!controller.computedGrounded()) return false;
-      const began = command.tryBegin(kind, onPeak, reducedMotion);
-      if (!began) return false;
-      motion.impulseBark();
-      animator.playFull(began.clip, {
-        startAt: 0,
-        timeScale: began.timeScale,
-        fadeIn: 0.05,
-        fadeOut: began.kind === 'horn' ? 0.14 : 0.12,
-        endAt: began.endAt,
-        hold: began.kind === 'horn',
-      });
-      return true;
+      return beginCommandGesture(state, rig, kind, onPeak);
     },
     cancelCommandGesture(firePeak = false) {
-      if (!command.active()) return;
-      command.interrupt(firePeak);
-      animator.releaseFullBodyOneShot(0.1);
+      cancelCommandGesture(rig, firePeak);
     },
     commandGestureActive: () => command.active(),
     playPickup() {
-      if (!state.alive || state.downed || command.active() || combat.active()) return;
-      animator.playFull('pickup', { fadeIn: 0.05, fadeOut: 0.12 });
+      playPickup(state, rig);
     },
     playInteract() {
-      if (!state.alive || state.downed || command.active() || combat.active()) return;
-      animator.playFull('interact', { fadeIn: 0.05, fadeOut: 0.12 });
+      playInteract(state, rig);
     },
     setRestActivity(name) {
-      if (!state.alive || state.downed) return;
-      if (name === state.restActivity) return;
-      const prev = state.restActivity;
-      state.restActivity = name;
-      if (prev === 'lieIdle' && name !== 'lieIdle') {
-        animator.setActivity(null);
-        animator.playFull('lieStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
-      } else if (prev === 'sitIdle' && name !== 'sitIdle') {
-        animator.setActivity(null);
-        animator.playFull('sitChairStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
-      } else if (prev === 'sitFloorIdle' && name !== 'sitFloorIdle') {
-        animator.setActivity(null);
-        animator.playFull('sitFloorStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
-      }
-      if (!name) {
-        if (prev == null) animator.setActivity(null);
-        return;
-      }
-      // Enter rest: loop activity (Lie_Down / Sit_Chair_Down available via playFull).
-      // Camp floor sit starts already seated — skip Sit_Floor_Down.
-      animator.setActivity(name);
+      setRestActivity(state, rig, name);
     },
     setYaw(next) {
       state.yaw = next;
@@ -763,15 +728,10 @@ export async function createMainCharacter(
     },
     campSitLocked: () => state.restActivity === 'sitFloorIdle' || state.campStandUpLeft > 0,
     beginCampStandUp() {
-      if (!state.alive || state.downed) return;
-      if (state.campStandUpLeft > 0) return;
-      if (state.restActivity !== 'sitFloorIdle') return;
-      mainCharacter.setRestActivity(null);
-      state.campStandUpLeft = Math.max(clips.sitFloorStandUp.duration, 0.35);
+      beginCampStandUp(state, rig);
     },
     tickCampStandUp(dt) {
-      if (state.campStandUpLeft <= 0) return;
-      state.campStandUpLeft = Math.max(0, state.campStandUpLeft - dt);
+      tickCampStandUp(state, dt);
     },
     async equipWeapon(kind) {
       state.weaponKind = kind;
@@ -792,49 +752,7 @@ export async function createMainCharacter(
       );
     },
     respawn(spawnPos) {
-      stamina.reset();
-      state.revengeState = createRevengeState();
-      state.plantedAt = null;
-      state.hp = maxHp;
-      state.healShown = 0;
-      state.alive = true;
-      state.downed = false;
-      state.restActivity = null;
-      state.campStandUpLeft = 0;
-      animator.setActivity(null);
-      state.seat = null;
-      state.seatBlend = 0;
-      state.iFrames = CONFIG.hp.respawnInvulnSec;
-      state.hitstun = 0;
-      state.sinceHurt = 999;
-      state.knockVx = 0;
-      state.knockVz = 0;
-      state.lastMoveX = 0;
-      state.lastMoveZ = 0;
-      state.verticalVelocity = 0;
-        dash.reset();
-        jump.reset();
-        loco.reset();
-        clayRig.reset();
-        command.reset();
-        resetCombat();
-        motion.setDashOverlay('idle');
-      state.prevYaw = 0;
-      state.wasGrounded = true;
-      motion.reset();
-      animator.stopOneShots();
-      body.setNextKinematicTranslation({
-        x: spawnPos.x,
-        y: spawnPos.y,
-        z: spawnPos.z,
-      });
-      body.setTranslation(
-        { x: spawnPos.x, y: spawnPos.y, z: spawnPos.z },
-        true,
-      );
-      mesh.position.set(spawnPos.x, spawnPos.y, spawnPos.z);
-      prevPos.set(spawnPos.x, spawnPos.y, spawnPos.z);
-      visualLag.snap(0, 0, 0);
+      respawn(state, rig, spawnPos);
     },
     interpPosition,
     syncMesh(alpha = 1) {
