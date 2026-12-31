@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { PhysicsWorld } from '../physics/world';
-import { buildCastle } from '../castle/buildCastle';
 import { addBreakableHouse } from './stripBreakables';
 import { addPathVerge } from './dressing';
 import type { DebrisPool } from './debrisPool';
@@ -62,10 +61,6 @@ export async function buildStripChunk(
       .filter((b) => b.kind === 'house')
       .map((b) => addBreakableHouse(physics, scene, debris, () => breakBudget.tryConsumeBreak(), sampler, b)),
   );
-  // The castle's layout is strip-only: a generated map gets none of it.
-  if (map === stripCoverageMap()) {
-    await buildCastle(physics, scene, debris, () => breakBudget.tryConsumeBreak(), sampler);
-  }
   const { destructibles } = await addPathVerge(
     physics,
     scene,

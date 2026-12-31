@@ -1,6 +1,6 @@
 // Regression gate for the architecture work. Runs the pure (no browser) checks and the type check,
 // compares each result with docs/architecture/gate-baseline.json, and fails on any new failure.
-// Browser checks (check-lab, check-strip-houses, check-castle-strip, check-fight-parity, check-cannon-break)
+// Browser checks (check-lab, check-strip-houses, check-fight-parity, check-cannon-break)
 // are NOT run here: they need a headless browser, which the user runs by hand after the refactor.
 // Usage: node scripts/check-gate.mjs [--update-baseline]
 import { spawnSync } from 'node:child_process';
@@ -20,7 +20,6 @@ const PURE_CHECKS = [
   'check-batch-c',
   'check-bridge-deck',
   'check-camera',
-  'check-castle',
   'check-chaos',
   'check-charge-set',
   'check-chips',

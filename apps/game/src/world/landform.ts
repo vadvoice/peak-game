@@ -109,6 +109,14 @@ function stampFlat(
   return h + (target - h) * w;
 }
 
+/** Lumpy slope: fBm bump across a stamp's foot band, zero at the inner and outer edges so the flat top and foot hold. */
+function stampBump(x: number, z: number, cx: number, cz: number, innerR: number, outerR: number, amp: number): number {
+  const d = Math.hypot(x - cx, z - cz);
+  if (d <= innerR || d >= outerR) return 0;
+  const t = (d - innerR) / (outerR - innerR);
+  return amp * 4 * t * (1 - t) * fbm2(x * 0.09, z * 0.09);
+}
+
 /** Axis-aligned corridor flatten (road / fort slab), centred on x = cx. */
 function stampCorridor(
   h: number,
@@ -280,6 +288,7 @@ function authorHeight(x: number, z: number, map: CoverageMap, bounds: LandformBo
   const w = map.site ? warpToRound(x, z, map.site) : { x, z };
   for (const s of map.stamps) {
     h = stampFlat(h, w.x, w.z, s.x, s.z, s.innerM, s.outerM, s.height);
+    if (s.bumpM) h += stampBump(w.x, w.z, s.x, s.z, s.innerM, s.outerM, s.bumpM);
   }
   for (const s of map.slabs) {
     h = stampCorridor(h, x, z, s.x, s.halfWidthM, s.minZ, s.maxZ, s.featherM, s.height);

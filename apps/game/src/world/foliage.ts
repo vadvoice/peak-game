@@ -14,7 +14,7 @@ import { mergeByMaterial } from './mergeByMaterial';
 import { groundedInstanceY } from './seatBounds';
 import { mountSolid } from './seatSolid';
 import { jitterTint } from '../assets/propTint';
-import { blocksPlayCorridorFor } from './playCorridor';
+import { blocksPlayCorridor } from './playCorridor';
 import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
@@ -32,7 +32,7 @@ function firstMesh(root: THREE.Object3D): THREE.Mesh | null {
  * Generated-branch grass tuft: an eight-sided cone with the source tuft's bounding box (footprint, height,
  * base at min y), so scale and grounding match the source. 8 triangles against the tuft's 132-224.
  */
-function tuftGeometry(src: THREE.BufferGeometry): THREE.BufferGeometry {
+export function tuftGeometry(src: THREE.BufferGeometry): THREE.BufferGeometry {
   src.computeBoundingBox();
   const bb = src.boundingBox!;
   const cx = (bb.min.x + bb.max.x) / 2;
@@ -353,7 +353,7 @@ export async function addGrassClumps(
       const side = rand() > 0.5 ? 1 : -1;
       const x = side * (P.grassEndCapX.from + rand() * P.grassEndCapX.by);
       const z = P.grassEndCapZ.from + rand() * P.grassEndCapZ.by;
-      if (blocksPlayCorridorFor(map, x, z)) continue;
+      if (blocksPlayCorridor(x, z)) continue;
       if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
       if (Math.abs(x - roadX) < 7) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
@@ -373,7 +373,7 @@ export async function addGrassClumps(
       attempts++;
       const x = (rand() - 0.5) * P.grassSlopeXSpan;
       const z = P.grassSlopeZ.from + rand() * P.grassSlopeZ.by;
-      if (blocksPlayCorridorFor(map, x, z)) continue;
+      if (blocksPlayCorridor(x, z)) continue;
       if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
       // Man→wild: reject more often near hub/fort
       if (rand() > 0.18 + 0.82 * wildnessOn(map, x, z)) continue;
@@ -403,7 +403,7 @@ export async function addGrassClumps(
       const side = rand() > 0.5 ? 1 : -1;
       const x = side * (P.grassFillSideX.from + rand() * P.grassFillSideX.by);
       const z = P.grassFillZ.from + rand() * P.grassFillZ.by;
-      if (blocksPlayCorridorFor(map, x, z)) continue;
+      if (blocksPlayCorridor(x, z)) continue;
       if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
       if (rand() > 0.28 + 0.72 * wildnessOn(map, x, z)) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);

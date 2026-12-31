@@ -6,22 +6,13 @@ import {
   wildness as wildnessConfig,
 } from '@peak/game-config';
 
-import { inCastleClear } from '../castle/castleLayout';
-import { stripCoverageMap, type CoverageMap } from './coverageMap';
+import type { CoverageMap } from './coverageMap';
 
 const landform = () => CONFIG.landform;
 
 /** @see packages/game-config/src/faunaPlacement.ts */
 export function blocksPlayCorridor(x: number, z: number): boolean {
   return blocksPlayCorridorConfig(x, z, landform());
-}
-
-/**
- * Clearing for a map's foliage and paint. The castle's clear disc is strip-only: a generated
- * mission map keeps its own clearing and does not inherit strip coordinates.
- */
-export function blocksPlayCorridorFor(map: CoverageMap, x: number, z: number): boolean {
-  return blocksPlayCorridor(x, z) || (map === stripCoverageMap() && inCastleClear(x, z));
 }
 
 export function blocksPathCorridor(x: number, z: number): boolean {

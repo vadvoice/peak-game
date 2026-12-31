@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SCOPE = ['world', 'villages', 'castle'];
+const SCOPE = ['world', 'villages'];
 /** Files that define the solid helpers themselves: not placement sites. */
 const DEFINITIONS = new Set(['world/seatSolid.ts']);
 

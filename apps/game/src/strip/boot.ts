@@ -68,9 +68,7 @@ import { createHurtVignette } from '../ui/hurtVignette';
 import { createObjectiveHud } from '../ui/objectiveHud';
 import { createOrderToast } from '../ui/orderToast';
 import { loadCharacterClips } from '../units/characterAnimator';
-import { createEnemies, createEnemiesAt } from '../units/enemy';
-import { stripCastleLayout } from '../castle/castleLayout';
-import { setCastleKegPeople } from '../castle/keg';
+import { createEnemies } from '../units/enemy';
 import { createSquad } from '../units/squad';
 import { createFauna } from '../life/fauna';
 import { createAmbientPeople } from '../villages/ambientPeople';
@@ -178,10 +176,6 @@ export async function bootStrip(): Promise<StripRuntime> {
   shell.setPhase('criticalWorld', 0.75);
 
   const lootPickups = await createLootPickups(scene);
-  // Castle floor weapons (the lab's rule: tap E beside one to take it).
-  for (const w of stripCastleLayout().weapons) {
-    lootPickups.spawn({ kind: w.kind, fromX: w.x, fromY: 0, fromZ: w.z, toX: w.x, toZ: w.z });
-  }
   const lootChests = await createLootChests(physics, scene, lootPickups);
   shell.setPhase('criticalWorld', 1);
 
@@ -229,18 +223,7 @@ export async function bootStrip(): Promise<StripRuntime> {
       createEnemies(physics, scene, clips),
       createGateBanner(scene),
     ]);
-  // Castle garrison: lab hostiles inside the bailey, spawned like the encounter's.
-  hostiles.push(
-    ...(await createEnemiesAt(
-      physics,
-      scene,
-      clips,
-      stripCastleLayout().hostiles.map((p) => ({ x: p.x, z: p.z })),
-    )),
-  );
   hubFoes.push(...hostiles);
-  // Castle kegs blast the hero and live hostiles (the lab's people rule).
-  setCastleKegPeople(() => [mainCharacter, ...hostiles.filter((e) => e.alive)]);
   // Test seam (headless check-hub-militia): live guard and villager state at the hub.
   (window as unknown as { __hubProbe: () => unknown }).__hubProbe = () => ({
     militia: militiaPeople.militia.map((m) => {
