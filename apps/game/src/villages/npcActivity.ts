@@ -5,14 +5,14 @@ import {
   type HubActivityKind,
 } from '@peak/game-config';
 import {
-  createBrain,
   createCycleState,
-  stepBrain,
   VILLAGER_BRAIN,
   type Brain,
   type NpcThreat,
   type VillagerCtx,
 } from '@peak/sim';
+import { createNpc, type Npc } from '../npc/component';
+import type { NpcModel } from '../npc/model';
 import type { HitResult, MeleeHit } from '../combat/melee';
 import type { PhysicsWorld } from '../physics/world';
 import type { ActivitySlotBook } from '../ai/activityCycle';
@@ -29,6 +29,8 @@ export type Foe = {
 };
 
 export type ActivityNpc = Villager & {
+  /** The NPC component: the civilian brain and its context. The body (Villager) is driven by driveNpcBody. */
+  component: Npc<VillagerCtx>;
   brain: Brain<VillagerCtx>;
   ctx: VillagerCtx;
   /** Read-only view for worldAudio.tickHubPoiAudio (phase, actKind). */
@@ -78,8 +80,27 @@ export function attachVillagerBrain(
     faceX: 0,
     faceZ: 0,
   };
-  const brain = createBrain(VILLAGER_BRAIN, ctx);
+  // The visual is the villager's CharacterAnimator (a state machine, not a mixer). The model component wraps it:
+  // play(activity) sets the activity. The body (base.mesh) is placed by its physics body, so the component does not pose it.
+  const model: NpcModel = {
+    inst: base.visual,
+    play(name) {
+      base.animator.setActivity(name as ActivityAnimName | null);
+      return null;
+    },
+  };
+  const component = createNpc<VillagerCtx>({
+    def: VILLAGER_BRAIN,
+    ctx,
+    model,
+    holder: base.mesh,
+    place: false,
+    yaw: base.yaw,
+    faceEase: BRAIN_NPC.faceEase,
+  });
+  const brain = component.brain;
   return Object.assign(base, {
+    component,
     brain,
     ctx,
     activity: {
@@ -193,11 +214,12 @@ export function stepActivityNpc(
   dt: number,
   threats: readonly NpcThreat[],
 ): void {
-  const t = npc.body.translation();
-  npc.ctx.x = t.x;
-  npc.ctx.z = t.z;
-  npc.ctx.threats = threats;
-  stepBrain(npc.brain, npc.ctx, dt);
+  npc.component.think(dt, (c) => {
+    const t = npc.body.translation();
+    c.x = t.x;
+    c.z = t.z;
+    c.threats = threats;
+  });
   driveNpcBody(physics, npc, npc.ctx.vx, npc.ctx.vz, npc.ctx.faceX, npc.ctx.faceZ, dt);
 
   const s = npc.brain.state;
@@ -209,6 +231,6 @@ export function stepActivityNpc(
         : null;
   if (want !== npc.activityAnim) {
     npc.activityAnim = want;
-    npc.animator.setActivity(want);
+    npc.component.model?.play(want);
   }
 }
