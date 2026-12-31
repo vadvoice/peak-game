@@ -59,6 +59,7 @@ const PURE_CHECKS = [
   'check-revenge',
   'check-rock',
   'check-rubble',
+  'check-seeded-outcomes',
   'check-shuffle-bag',
   'check-sit',
   'check-skill-wheel-shimmer',
