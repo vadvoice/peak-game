@@ -18,7 +18,8 @@ const houses: CollapseWall[] = [];
 const shatters: PlacedObject[] = [];
 const seats: SeatSource[] = [];
 // DEV read-out for scripts/check-strip-houses.mjs.
-if (import.meta.env.DEV) (window as unknown as { __breakableHouses?: unknown }).__breakableHouses = houses;
+// shortcut: guarded so Node-side module loads (check scripts) do not touch `window`, no upgrade needed.
+if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __breakableHouses?: unknown }).__breakableHouses = houses;
 
 /** Lab structures that collapse on the strip, by support graph (`public/data/destruction`). */
 export type BreakableStructureKind = 'house' | 'home_A' | 'lumbermill' | 'watchtower' | 'castle' | 'wall' | 'fence';
