@@ -28,11 +28,10 @@ test('every model and chunk file exists under apps/game/public', () => {
   }
 });
 
-test('every breakage collider is a destructible prop-destruction entry with hp', () => {
+test('every breakage collider is a destructible scale-table row with hp', () => {
   for (const [id, def] of entries) {
     if (!def.breakage || !('collider' in def.breakage)) continue;
     const c = def.breakage.collider;
-    assert.ok(c.startsWith('prop-destruction-'), `${id}: collider ${c} is not a prop-destruction id`);
     const row = SCALE_TABLE.colliders[c];
     assert.ok(row, `${id}: collider ${c} not in scale-table.json`);
     assert.equal(row.destructible, true, `${id}: collider ${c} is not destructible`);
