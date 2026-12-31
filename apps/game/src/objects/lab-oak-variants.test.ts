@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LAB_SCENES } from '@peak/scenarios';
 import { breakableId } from '@peak/sim';
-import { LAB_TREE_OBJECTS } from './labKinds';
+import { LAB_TREE_OBJECTS, labTreeKind } from './labKinds';
 
 const oakSpots = LAB_SCENES.destruction.oaks;
 
@@ -23,4 +23,11 @@ test('each oak spot gets a distinct breakable key', () => {
   const keys = oakSpots.map((_, i) => breakableId('oak', i));
   assert.equal(new Set(keys).size, oakSpots.length);
   assert.equal(breakableId('oak', 3), 'oak:3');
+});
+
+test('labTreeKind: spot 0 is the oak, spot 3 is tree_fat, and spot 10 wraps back to the oak', () => {
+  assert.equal(labTreeKind(0), 'oak');
+  assert.equal(labTreeKind(3), 'tree_fat');
+  assert.equal(labTreeKind(10), 'oak');
+  assert.equal(labTreeKind(13), 'tree_fat');
 });

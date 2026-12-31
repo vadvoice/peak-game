@@ -17,7 +17,7 @@ import type { DebrisPool } from '../../world/debrisPool';
 import type { FellTreeJuiceDeps } from '../../world/fellTree';
 import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig } from '../config';
-import { LAB_TREE_OBJECTS } from '../../objects/labKinds';
+import { labTreeKind } from '../../objects/labKinds';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 import type { SeatSource } from '../../seats/seats';
 import { breakableId } from '@peak/sim';
@@ -187,7 +187,7 @@ export async function placePilotProps(
       layout.oaks.map(({ x, z }, i) =>
         placeObject(
           { ...deps, debris: { wood: debris, stone: stoneDebris }, juice: oakJuice },
-          LAB_TREE_OBJECTS[i % LAB_TREE_OBJECTS.length]!,
+          labTreeKind(i),
           { x, z },
           { key: breakableId('oak', i) },
         ),

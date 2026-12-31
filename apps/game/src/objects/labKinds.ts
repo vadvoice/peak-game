@@ -62,6 +62,11 @@ export const LAB_TREE_OBJECTS = [
   'tree_kaykit_c',
 ] as const satisfies readonly ObjectId[];
 
+/** The tree kind for oak spot `i`: the list in turn, so every variant appears once per ten spots. */
+export function labTreeKind(i: number): ObjectId {
+  return LAB_TREE_OBJECTS[i % LAB_TREE_OBJECTS.length]!;
+}
+
 /** Keg: a shatter def with `onBreak: 'keg'`. */
 export const LAB_KEG_OBJECT = 'keg' satisfies ObjectId;
 
