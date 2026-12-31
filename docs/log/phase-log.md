@@ -8,6 +8,15 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 - The strip's own walled castle is removed (`apps/game/src/castle/`, its checks and `docs/architecture/strip-castle.md`). The lab castle is the only castle; the rule is in [settlement-build-rules](../architecture/settlement-build-rules.md).
 
+## 2026-12-31 — Castle village life
+
+- Six villagers (farmer, smith, woodcutter, carrier, trader, elder) run job loops over the village posts, routed on lanes. Rules: [world-gen-contract](../architecture/world-gen-contract.md) §10f. Brain: `packages/sim/src/brain/npc` (`lanes.ts`, `villager.ts`); data: `castleSite/village.ts`; runtime: `apps/game/src/lab/villageLanes.ts`, `villages/ambientPeople.ts`, `villages/villagerShout.ts`.
+- Fixed: villagers gave up a walk at full speed (the stuck test compared metres per frame, so a 60 Hz step always failed it). Stuck is now measured in m/s, and the travel timeout grows with route length.
+- Comic panic on a scare: screamer (zigzag run, waving upper body), hider (dash to a hide spot, crouch, peek), home-runner (dash to a door, huddle). Each scare picks the next act. Shouts float over the head with a synthesized yelp; no voice files ship.
+- Posts face what they work on (the farms faced away before). The trader lifts a sack at its sack post and drops it at the bridge; farmers and carriers carry a sack or bucket on the hand socket between their posts; a scare drops the goods. Rules: `apps/game/src/villages/carryRules.ts`.
+- Goal: NPCs were too dumb, so the villager routine now runs on the enemy's pieces. The stuck watch side-slides round an obstacle, then gives the goal up (the enemy's values); a progress watch gives up a walk that stops closing in; a notice beat (the enemy's alert linger) comes before any scare. Checks: `check-brain-npc` (a wall walk side-slides and gives up or reaches the goal; alert before flee).
+- Not done: lanes do not yet route flee runs; checks are headless (`check-brain-npc`, `villageLanes.test`, `villageLife.test`). Host playtest pending: whether the jobs read at a glance and whether the panic is funny.
+
 ## 2026-12-31 — Castle flora
 
 - Rule in [settlement-build-rules](../architecture/settlement-build-rules.md) (Castle siting): grass, bushes, flower patches and mushroom groups over the castle site, off the road, bridge, castle, palisade, towers, props and water.

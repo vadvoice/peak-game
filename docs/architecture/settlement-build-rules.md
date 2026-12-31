@@ -174,6 +174,8 @@ The strip has no castle now. The lab castle is the only castle, and it follows t
 
 **Garrison.** The plan carries about 30 hostile guards with `castle_*` ids, one per post, each running a duty routine from the hostile duty branch ([hostile-duty-rules](../systems/hostile-duty-rules.md)).
 
+**Village people.** The village beyond the moat has six villagers on job loops, routed on lanes and panicking as a crowd when scared. Rules and data: [world-gen-contract](world-gen-contract.md) §10f.
+
 ## Related
 
 - [world-gen-contract.md](./world-gen-contract.md) — land, APs, path, stamps, L8 ecology

@@ -298,6 +298,21 @@ Applies to the furnished ground around a castle ring (the lab's castle now; a ge
 - **Pieces clear the walls.** No yard piece overlaps a ring wall, gate, tower or the citadel, and no two yard pieces overlap (the yard test checks this with conservative per-kind radii).
 - **Breakables keep their index.** Yard entries append to the end of each scene list, so earlier breakable ids stay put.
 
+## 10f. Village life (rules)
+
+Applies to a village's people: its villagers, their job loops, their routes and their panic. Data lives in one plan; the brain is shared.
+
+- **Jobs, not scripts.** A villager's job is a named loop of post kinds (`BRAIN_NPC.villager.professions`). The brain runs the loop; the plan says where the posts are. A job whose posts are missing fails at spawn, not silently.
+- **Every job has its posts.** Each post kind a job uses exists in the village plan, and each villager starts from a home post of its own.
+- **Lanes are built, not drawn.** Walkable lanes come from one grid over the village box, kept clear of solids by the lane clearance (`LAB_VILLAGE.laneClearM` for the castle village). Fields and the moat are blocked. A post and its straight leg to the lanes stay clear of solids. No route crosses the moat.
+- **Routes are graph routes.** A villager walks the lane route to its post; with no lanes it walks straight (the strip hub). A goal that the lanes do not connect keeps the straight walk.
+- **Walks use the enemy's routine.** A walk that stops moving is side-slid round the obstacle by the enemy's stuck watch, then given up. A walk that stops getting closer to its waypoint is given up too, even while sliding. Travel timeouts grow with route length.
+- **Notice before reacting.** A threat in reach is first noticed: the villager turns to it and holds still for the enemy's alert linger, and only then scares. A threat that leaves during the beat is not reacted to.
+- **Scares pick one act.** A scare picks the next act in a fixed cycle over the villager's scare count, so a crowd shows all acts at once. A village without hide spots or homes keeps the plain flee.
+- **Panic stays in the village.** A screamer's zigzag stays in the village box; a hider or home-runner runs to a free post and holds it until the threat is clear, then frees it.
+
+Code: `packages/sim/src/brain/npc/lanes.ts` (lanes, route), `villager.ts` (loops, panic), `packages/game-config/src/BrainNpcConfig.ts` (`BRAIN_NPC.villager`), `packages/scenarios/src/castleSite/village.ts` (plan data), `apps/game/src/lab/villageLanes.ts` (lane build), tests `villageLanes.test.ts` and `villageLife.test.ts`.
+
 ## 11. Non-goals
 
 - REDengine / ZBrush / SpeedTree as Peak toolchain.
