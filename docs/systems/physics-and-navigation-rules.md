@@ -42,6 +42,12 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 ---
 
+### Stairs are ramps for physics
+
+- A visible stair keeps its steps; its physics is a sloped hull per tread (`hull` in the support graph, `addHullCollider`). Neighbouring treads form one continuous ramp, so a controller or a body walks up it without stepping each riser.
+- Each tread keeps its own collider, so breaking one leaves a gap, and the reset path rebuilds the same hull (`makeCollider` in `collapseWall.ts`).
+- Enemies are dynamic bodies, so they follow a ramp by a downward probe ahead of the body (`RAMP_PROBE_*` in `units/enemy.ts`): when the surface normal is walkable, vertical speed follows the slope. Hero, allies and villagers need no change.
+
 ## 3. Collision Layers & Bitmask Matrix
 
 - **LAW:** Pack membership and filter with `groups(membership, filter)` → `(membership << 16) | filter`.

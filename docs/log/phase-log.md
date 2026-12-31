@@ -4,7 +4,31 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## Snapshot notes (moved from the old GDD header and AGENTS.md)
 
-## 2026-12-31 — Physics name tags
+## 2026-12-31 — Keep stairs climbable (sloped tread hulls)
+
+- Hero, allies and enemies stalled on the keep stairs: each riser was a step the controller had to climb. Each tread now also has a sloped hull, so a flight is one ramp for physics; the visible steps are unchanged.
+- Reset bug fixed: `collapseWall` reset went back to the mesh collider and ignored the graph boxes. Creation and reset now use the same collider builder.
+- Enemies (dynamic bodies) follow a ramp by a downward probe ahead of the body. Hero, allies and villagers have no movement change.
+- `check-castle-walk` now runs at real walk (6.8) and sprint (11.5) speeds, with no speed cap. Enemy capsules at three sizes and 2 and 4 m/s reach the deck. The earlier check passed only because it capped speed at 3 m/s.
+- Not yet done: headless in-game stair run (hero, enemy and ally on the lab flight). Host playtest pending.
+
+## 2026-12-31 — Castle keep: 8 m, three storeys, crown, block destruction
+
+- Rebuilt the lab castle tower as a keep: 8 m square, three storeys of 3.6 m, a walkable deck, parapet with merlons, and a solid turret with a stepped pointed roof (14.2 m total).
+- Stairs: one 1.8 m flight per storey, fixed flush to the wall it runs along. Each tread is a thin slab one riser thick, supported by that wall, so the space below stays open. No window sits on that wall. `check-castle-walk` climbs all three flights at three lateral positions (mid, wall side, open edge) to the deck and back out.
+- Destruction: 202 block pieces, each with an explicit collider box and a support link. Treads, floor panels and wall blocks hold each other along shared faces, and each piece rests only on earlier supporters, so the graph is acyclic.
+- Camera: the cutaway tried earlier is removed. The follow camera stays behind the hero; inside the keep it eases in closer and lower (`CONFIG.camera.indoor`), and the wall pull-in may reach closer there. `check-castle-camera` measures inside against outside and saves shots.
+- Textures: wall, wood trim, rock trim and roof tiles from the shipped destruction kit folders, shared not copied.
+- Batch D (`check-batch-d`) passes: lab boots, castle breaks and resets, 0 console problems.
+- Piece count is above the 100–150 target in the plan, because each stair tread is one piece (a stepped profile cannot be one box). Debris cap is 240.
+- Host playtest pending.
+
+## 2026-12-31 — Castle tower rebuilt (walkable)
+
+- **Tower rebuilt (2026-12-31):** the lab castle tower is built from boxes by `blender-peak-chunk-castle-tower.py`, not cut from the Kenney kit. Ground floor with a south door and a two-flight stair hall; an upper floor with a stairwell opening; mid and roof rooms with one window per wall. Three sections, same ids and support rule. Dimensions are in the script header and constants.
+- **Walkable interior (2026-12-31):** castle breakage uses `colliderBounds: 'building'`, so each wall, stair and slab is its own collider. The hero's capsule walks in, up both flights, across the upper floor, and back out. `check-castle-walk` drives that route headless with the hero's controller settings.
+- **Found on the way (2026-12-31):** a stair that ends under an upper slab stalls the hero, because autostep needs head room above the step. The stairwell opens over the landing for that reason.
+- **Not done:** the roof room has no stair, so it is sealed. Camera clearance inside the tower is not checked on a host. `check-batch-d` cannot boot the lab while the castle kit units (`shipped-castle-*` asset ids) have no scale-table rows.
 
 - **Name tags (2026-12-31):** Shift+`` ` `` (physics wireframe) now puts a name tag on each body within 40 m of the camera, nearest first, capped at 60. Names come from `body.userData = { name }` at the body creation sites (hero, hostile, ally, villager, fauna, dummy, debris, landform, lab ground, cannon, gun post, strip edge); solid props take their root object's name (`prop` if none); unnamed bodies read `unnamed`. Code: `physics/debugLabels.ts`.
 - **Checks (2026-12-31):** `check-types` and `check-layers` (no new violations) are green. No browser run of the tags yet.
