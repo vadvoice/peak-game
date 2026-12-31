@@ -281,7 +281,7 @@ export const LAB_SCENES = {
       { kind: 'tower', x: 14, z: -39 },
       { kind: 'tower', x: 14, z: -19 },
       { kind: 'tower', x: -6, z: -19 },
-      { kind: 'gate', x: 4, z: -19 },
+      { kind: 'gate', x: 4, z: -19, rotY: Math.PI / 2 },
       { kind: 'straight', x: -1, z: -19 },
       { kind: 'straight', x: 9, z: -19 },
       { kind: 'straight', x: -1, z: -39 },
