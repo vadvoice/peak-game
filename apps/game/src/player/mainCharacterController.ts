@@ -16,26 +16,18 @@ import {
 } from '../feel/proceduralMotion';
 import { createCombatSystem } from '../combat/CombatSystem';
 import type { CombatEvents } from '../combat/events';
-import {
-  NO_HIT,
-  type HitResult,
-  type MeleeHit,
-} from '../combat/melee';
+import type { HitResult, MeleeHit } from '../combat/melee';
 import { Layers, groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
-import { createCombatAnimator, isSwordMove } from './CombatAnimator';
+import { createCombatAnimator } from './CombatAnimator';
 import { createHeroBlend } from './heroBlend';
 import { Spring3D } from '../feel/springUtils';
 import {
-  revengeMove,
   createRevengeState,
-  interruptPlant,
   isRevenge,
-  speedMul,
   tickRevenge,
 } from './revengeState';
 import { createCombatPhysics } from './CombatPhysics';
-import { pickHeroSpeed } from './heroSpeed';
 import { createHeavyPose } from './heavyPose';
 import { createAirTuck } from './airTuck';
 import { createVaultGhosts } from '../feel/vaultGhosts';
@@ -56,9 +48,12 @@ import type {
 } from './mainCharacterTypes';
 import { createStamina } from './stamina';
 import { stepDowned, tickDownedBody } from './heroDown';
+import { takeHitStep } from './heroHit';
+import { stepStrikes } from './heroStrike';
+import { stepMove } from './heroMove';
+import { stepLanding } from './heroLanding';
 import { makeRevenge } from './heroRevenge';
 import { applyCarryPose } from './heroCarryPose';
-import { stepJumpVertical } from './heroJumpStep';
 import { canSeat, sitDown, startStandUp, stepSeat } from './heroSeat';
 import type { HeroRig } from './heroRig';
 import { createHeroState } from './heroState';
@@ -77,8 +72,7 @@ import {
   type WeaponBlade,
 } from '../units/weapon';
 import { applyWarmRim } from '../rendering/warmRim';
-import { playFlipCue, playMoveCue, playMoveWindupCue } from '../audio/moveSfx';
-import { contactsOf, prefersReducedMotion, shortestYawDelta } from './heroHelpers';
+import { prefersReducedMotion } from './heroHelpers';
 
 export type { DashCameraLead };
 export type {
@@ -166,7 +160,6 @@ export async function createMainCharacter(
     fadeSec: COMBAT_TUNING.vaultGhost.fadeSec,
     opacity: COMBAT_TUNING.vaultGhost.opacity,
   });
-  const _vaultGhostPos = new THREE.Vector3();
   const motion = createProceduralMotion(visualRoot, restScale, 0.17, {
     tactile: true,
     footOffsetM: capsuleHeight / 2,
@@ -317,6 +310,16 @@ export async function createMainCharacter(
     });
   };
 
+  /** Vault touchdown: the full-power dust and the land event. Lives here so check-hopak finds the call. */
+  const vaultTouchdown = (events: CombatEvents): void => {
+    pushGroundBurst(events, 'impact', undefined, undefined, 1);
+    events.push({ kind: 'land' });
+  };
+  /** Vault route dust, traced behind the hero along `moveDir`. */
+  const pushVaultDust = (events: CombatEvents): void => {
+    pushGroundBurst(events, 'impact', -moveDir.x, -moveDir.z, COMBAT_TUNING.juice.vault.dustPower);
+  };
+
   const cancelCombat = (): void => {
     combat.cancel();
     combatPhysics.end();
@@ -337,6 +340,7 @@ export async function createMainCharacter(
     capsuleHalfHeight, capsuleRadius, capsuleHeight, maxHp, reducedMotion,
     facing, easeYawToward, feetY, pushGroundBurst, pushDashSkid, pushFootDust,
     cancelCombat, resetCombat,
+    tintIFrames, forward, right, moveDir, desired, pushVaultDust, vaultTouchdown,
   };
   const revenge = makeRevenge(state, rig);
 
@@ -415,88 +419,7 @@ export async function createMainCharacter(
     position: () => body.translation(),
     revenge: revenge.view,
     takeHit(hit: MeleeHit): HitResult {
-      const dashIFrames =
-        dash.phase() === 'windup' || dash.phase() === 'burst';
-      if (!state.alive || state.downed || hit.damage <= 0 || state.iFrames > 0 || dashIFrames || combat.invulnerable()) {
-        return NO_HIT;
-      }
-      state.hp = Math.max(0, state.hp - hit.damage);
-      state.iFrames = CONFIG.combat.mainCharacterIFramesMs / 1000;
-      state.hitstun = COMBAT_TUNING.heroHitstunSec;
-      state.sinceHurt = 0;
-      if (state.seat) {
-        state.seat = null;
-        state.seatBlend = 0;
-        animator.setActivity(null);
-      }
-      // A knockdown blow, or any blow landing while already down, slides the hero further.
-      // Once landed the hero lies where they fell: no slide until they are back up.
-      const slide = state.knockedDown
-        ? (state.knockLanded ? 0 : COMBAT_TUNING.heroKnockdown.slideMul)
-        : hit.knockdown ? COMBAT_TUNING.heroKnockdown.slideMul : 1;
-      const speed = CONFIG.combat.mainCharacterKnockback * slide;
-      state.knockVx = hit.dirX * speed;
-      state.knockVz = hit.dirZ * speed;
-      const heavy = hit.damage >= CONFIG.combat.saberDamage * 0.85;
-      if (!state.knockedDown) {
-        animator.playFull(heavy ? 'hitHeavy' : 'hit', {
-          fadeIn: 0.04,
-          fadeOut: 0.12,
-          endAt: heavy ? 0.55 : 0.45,
-        });
-      }
-      if (state.hp <= 0) {
-        state.alive = false;
-        state.downed = true;
-        state.knockedDown = false;
-        state.knockLeft = 0;
-        state.hp = 0;
-        state.restActivity = null;
-        state.campStandUpLeft = 0;
-        animator.setActivity(null);
-        dash.reset();
-        jump.reset();
-        loco.reset();
-        command.interrupt(true);
-        resetCombat();
-        state.revengeState = createRevengeState();
-        state.plantedAt = null;
-        motion.setDashOverlay('idle');
-        const deathClip = Math.random() < 0.5 ? 'death' : 'deathB';
-        animator.playFull(deathClip, { hold: true, fadeIn: 0.08 });
-        return { hit: true, killed: true, damage: hit.damage };
-      }
-      if (state.revengeState.phase === 'planting' || state.revengeState.phase === 'summoning') state.plantedAt = null;
-      if (state.revengeState.phase === 'summoning') {
-        // The taunt is still holding: let it go before locomotion takes the legs back.
-        heroBlend.leave();
-        animator.releaseFullBodyOneShot(COMBAT_TUNING.exitBlendSec);
-      }
-      state.revengeState = interruptPlant(state.revengeState);
-      if (dash.active()) {
-        dash.interrupt();
-        motion.setDashOverlay('idle');
-      }
-      if (combat.active()) cancelCombat();
-      if (jump.active()) jump.reset();
-      if (command.active()) {
-        command.interrupt(true);
-        animator.releaseFullBodyOneShot(0.1);
-      }
-      // Last: the resets above rewrite the `visualRoot` pose.
-      motion.impulseRecoil(hit.dirX, hit.dirZ, state.yaw);
-      const fell = hit.knockdown === true && !state.knockedDown;
-      if (fell) {
-        const kd = COMBAT_TUNING.heroKnockdown;
-        state.knockedDown = true;
-        state.knockLanded = false;
-        state.fallPeak = 0;
-        state.knockAge = 0;
-        state.knockLeft = kd.lieSec;
-        state.verticalVelocity = Math.max(state.verticalVelocity, kd.launchVy);
-        animator.playFull('lieDown', { hold: true, fadeIn: 0.08, timeScale: kd.fallTimeScale });
-      }
-      return { hit: true, killed: false, damage: hit.damage, knockedDown: fell };
+      return takeHitStep(state, rig, hit);
     },
     update(dt, input, cameraYaw, hostiles, events, frozen = false) {
       // Body is still at the previous step's translation here; the step below moves it.
@@ -704,567 +627,17 @@ export async function createMainCharacter(
       const airDashTick = loco.tickAirDash(dt);
       const airDashing = airDashTick.active;
 
-      if (
-        combat.state() === 'GROUND_COMBO' &&
-        !revengeOn &&
-        controller.computedGrounded() &&
-        input.consumeJump()
-      ) {
-        combat.press('jump');
-      }
-      combatCtx.grounded = controller.computedGrounded();
-      const fallen = body.translation();
-      if (combatCtx.grounded) {
-        state.safeSpot = { x: fallen.x, y: fallen.y, z: fallen.z };
-      } else if (fallen.y < CONFIG.player.voidY && state.safeSpot) {
-        // shortcut: returns to the last grounded spot, which can be the edge itself; a sprint still aimed at the void falls again.
-        body.setTranslation({ x: state.safeSpot.x, y: state.safeSpot.y + 0.5, z: state.safeSpot.z }, true);
-        state.verticalVelocity = 0;
-        state.knockVx = 0;
-        state.knockVz = 0;
-      }
-      combatCtx.canStart =
-        state.revengeState.phase !== 'returning' &&
-        !dashing &&
-        !airDashing &&
-        !command.active() &&
-        !jump.blocksDash() &&
-        state.hitstun <= 0;
-      const combatTick = combat.tick(dt, combatCtx, state.vaultClip);
-      if (combatTick.ended) {
-        // Touchdown fires once the feet are back on the ground (see below).
-        if (state.vaultMove) state.vaultLanding = true;
-        state.vaultMove = false;
-        combatPhysics.end();
-        heroBlend.leave();
-      }
-      const hopak = combat.move();
-      const hopakU = combat.progress();
-      if (hopak && combatTick.began) {
-        combatSystem.beginSwing();
-        playMoveCue(combatTick.began);
-        playMoveWindupCue(combatTick.began);
-        playFlipCue(combatTick.began);
-        state.swingHit = false;
-        state.swingMissed = false;
-        const vaulting = hopak.state === 'VAULT';
-        const fx = Math.sin(state.yaw);
-        const fz = Math.cos(state.yaw);
-        combatPhysics.begin(
-          hopak,
-          vaulting ? state.vaultX * fz - state.vaultZ * fx : 0,
-          vaulting ? state.vaultX * fx + state.vaultZ * fz : 1,
-          combatCtx.grounded,
-        );
-        state.vaultMove = vaulting;
-        state.vaultRunM = 0;
-        state.ghostRunM = 0;
-        state.vaultLanding = false;
-        if (vaulting) {
-          const t = body.translation();
-          events.push({
-            kind: 'dashStart',
-            x: t.x,
-            y: feetY(t.y),
-            z: t.z,
-            dirX: state.vaultX,
-            dirZ: state.vaultZ,
-          });
-          if (combatCtx.grounded) {
-            pushGroundBurst(events, 'launch', undefined, undefined, COMBAT_TUNING.juice.vault.takeoffPower);
-          }
-        }
-        if (hopak.impulse) {
-          // Facing direction, as the curve lunge used during the strike.
-          combatPhysics.launchImpulse(hopak, fx, fz);
-          heroBlend.noteAttack();
-          // The mesh lags the kick: its spring starts opposite the impulse and settles back.
-          const gain = COMBAT_TUNING.visualRoot.impulseLagGain;
-          visualLag.velocity.x -= combatPhysics.impulse.x * gain;
-          visualLag.velocity.z -= combatPhysics.impulse.y * gain;
-        }
-        // Kill carried run speed so the lunge distance is the authored one.
-        loco.tickPlanar({
-          dt,
-          desiredX: 0,
-          desiredZ: 0,
-          maxSpeed: 0,
-          sprint: false,
-          grounded: combatCtx.grounded,
-          locked: true,
-        });
-        state.lastMoveX = 0;
-        state.lastMoveZ = 0;
-        if (hopak.state === 'AIR_COMBO') {
-          state.jumpCutArmed = false;
-          state.verticalVelocity = combatPhysics.hoverEntryVy(state.verticalVelocity);
-        }
-      }
-      const hopakLaunch = !!hopak?.launchesAirborne && combatTick.strikeBegan;
-      if (hopak?.slam && combatTick.strikeBegan && !combatCtx.grounded) {
-        state.verticalVelocity = -COMBAT_TUNING.slamVelocity;
-      }
-      if (hopak && combatTick.strikeBegan && !isRevenge(state.revengeState)) {
-        // Strike start: whoosh for every string; heavy blows stomp when grounded.
-        // The double-Shift vault has its own move cue; a generic swing whoosh on top would stack swings.
-        if (hopak.state !== 'VAULT') events.push({ kind: 'swing', source: 'mainCharacter', role: 'hero' });
-        if (controller.computedGrounded()) {
-          // Heavy chops and the double-Shift vault kick full dust; other strings use the tuned power.
-          const full = hopak.state === 'VAULT' || hopak.hit?.weight === 'heavy';
-          pushGroundBurst(events, 'impact', undefined, undefined, full ? 1 : COMBAT_TUNING.juice.strikeDustPower);
-        }
-        // Sword strikes part soft foliage (main.ts), as the saber always did.
-        if (isSwordMove(combat.moveId())) {
-          events.push({ kind: 'slashActive', source: 'mainCharacter' });
-        }
-        if (hopak.hit?.weight === 'heavy' && controller.computedGrounded()) {
-          const t = body.translation();
-          const f = facing();
-          events.push({
-            kind: 'groundBurst',
-            force: 'stomp',
-            x: t.x + f.x * capsuleRadius,
-            y: feetY(t.y),
-            z: t.z + f.z * capsuleRadius,
-            dirX: f.x,
-            dirZ: f.z,
-          });
-        }
-      }
-      if (hopak) {
-        const at = body.translation();
-        const sword = isSwordMove(combat.moveId());
-        const landed = combatSystem.sweep(
-          isRevenge(state.revengeState)
-            ? revengeMove(hopak)
-            : hopak,
-          combat.prevProgress(),
-          hopakU,
-          at.x,
-          at.y,
-          at.z,
-          state.yaw,
-          hostiles,
-          events,
-          // Loot weapon damage applies to the sword strings only; kicks are barefoot.
-          sword ? state.weaponDamageScale : 1,
-        );
-        if (landed > 0) state.swingHit = true;
-        else if (sword && !state.swingHit && !state.swingMissed && hopak.hit && hopakU >= hopak.hit.activeWindow[1]) {
-          state.swingMissed = true;
-          events.push({ kind: 'miss', source: 'mainCharacter' });
-        }
-        if (landed > 0 && hopak.hit?.stall) {
-          combatPhysics.stall();
-          state.verticalVelocity = combatPhysics.hoverEntryVy(state.verticalVelocity);
-        }
-      }
-      const jumpPlanted = jump.blocksMove();
-      const commandPlanted = command.blocksMove();
-      const move =
-        dashing ||
-        airDashing ||
-        jumpPlanted ||
-        commandPlanted ||
-        revengePlanting ||
-        state.hitstun > 0 ||
-        hopak || state.drive
-          ? { x: 0, z: 0 }
-          : input.getMove();
-      forward.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
-      right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
-      let speed = pickHeroSpeed(
-        sprintOn,
-        state.speedScale,
-        CONFIG.player.sprintSpeed,
-        CONFIG.player.walkSpeed,
-      ) * speedMul(state.revengeState);
-      if (revengeOn) {
-        // Cap from the move's component along facing (sin yaw, cos yaw). Near-zero (strafe) keeps the last pick, so it does not flicker.
-        const mx = -forward.x * move.z + right.x * move.x;
-        const mz = -forward.z * move.z + right.z * move.x;
-        const along = mx * Math.sin(state.yaw) + mz * Math.cos(state.yaw);
-        if (Math.abs(along) > 0.25) state.revengeReversing = along < 0;
-        speed = state.revengeReversing ? COMBAT_TUNING.revenge.backWalkMps : COMBAT_TUNING.revenge.walkMps;
-      }
-      // Body faces camera (strafe/back/dodge read); hold yaw on damage beats.
-      if (hopak) {
-        // Aim the kick during windup only; the strike commits its line.
-        if (hopak.state !== 'VAULT' && hopakU < hopak.anticipationEnd) {
-          moveDir
-            .set(0, 0, 0)
-            .addScaledVector(forward, -stickNow.z)
-            .addScaledVector(right, stickNow.x);
-          if (moveDir.lengthSq() <= 1e-6) {
-            // No stick: turn to the nearest live hostile in the swing's reach (any bearing), else camera forward.
-            moveDir.copy(forward);
-            const reach = hopak.hit
-              ? hopak.hit.reachM + hopak.hit.radiusM + CONFIG.combat.swingAimSlackM
-              : 0;
-            const at = body.translation();
-            let nearest = Infinity;
-            for (const t of hostiles) {
-              if (!t.alive) continue;
-              const p = t.position();
-              const dx = p.x - at.x;
-              const dz = p.z - at.z;
-              const dist = Math.hypot(dx, dz);
-              if (dist < 1e-6 || dist > reach || dist >= nearest) continue;
-              if ((dx * forward.x + dz * forward.z) / dist < CONFIG.combat.swingAimConeDot) continue;
-              nearest = dist;
-              moveDir.set(dx, 0, dz);
-            }
-          }
-          easeYawToward(
-            Math.atan2(moveDir.x, moveDir.z),
-            dt,
-            COMBAT_TUNING.turnRate,
-          );
-        }
-      } else {
-        easeYawToward(
-          Math.atan2(forward.x, forward.z),
-          dt,
-          CONFIG.player.yawLerp,
-        );
-      }
-
-      if (state.drive) state.yaw = state.drive.yaw;
-      let hopakX = 0;
-      let hopakZ = 0;
-      if (hopak || airDashing || dashing || commandPlanted) {
-        loco.breakSprint();
-      }
-      if (hopak) {
-        const lunge = combatPhysics.lunge(
-          hopak,
-          combat.prevProgress(),
-          hopakU,
-        );
-        const vaulting = hopak.state === 'VAULT';
-        moveDir.set(
-          vaulting ? state.vaultX : Math.sin(state.yaw),
-          0,
-          vaulting ? state.vaultZ : Math.cos(state.yaw),
-        );
-        hopakX = moveDir.x * lunge;
-        hopakZ = moveDir.z * lunge;
-        if (vaulting && controller.computedGrounded()) {
-          // Dust every `dustEveryM` of lunge traces the route, behind the hero.
-          state.vaultRunM += Math.abs(lunge);
-          const every = COMBAT_TUNING.juice.vault.dustEveryM;
-          if (state.vaultRunM >= every) {
-            state.vaultRunM -= every;
-            pushGroundBurst(events, 'impact', -moveDir.x, -moveDir.z, COMBAT_TUNING.juice.vault.dustPower);
-          }
-        }
-        if (vaulting) {
-          // Afterimages spread along the lunge, in the air too, so the flip reads.
-          state.ghostRunM += Math.abs(lunge);
-          const spacing = COMBAT_TUNING.vaultGhost.spacingM;
-          if (state.ghostRunM >= spacing) {
-            state.ghostRunM -= spacing;
-            visualRoot.getWorldPosition(_vaultGhostPos);
-            vaultGhosts.spawn(_vaultGhostPos, state.yaw);
-          }
-        }
-        state.horizontalSpeed = hopak.impulse
-          ? combatPhysics.impulse.length()
-          : lunge / Math.max(dt, 1e-5);
-        state.locoLocalX = 0;
-        state.locoLocalZ = 0;
-        state.forwardAccel = 0;
-      } else if (airDashing) {
-        const ad = loco.airDashDir();
-        moveDir.set(ad.x, 0, ad.z);
-        state.horizontalSpeed = airDashTick.speed;
-        state.lastMoveX = ad.x * airDashTick.speed;
-        state.lastMoveZ = ad.z * airDashTick.speed;
-        const fx = Math.sin(state.yaw);
-        const fz = Math.cos(state.yaw);
-        const rx = Math.cos(state.yaw);
-        const rz = -Math.sin(state.yaw);
-        state.locoLocalZ = ad.x * fx + ad.z * fz;
-        state.locoLocalX = ad.x * rx + ad.z * rz;
-        state.forwardAccel = 0;
-      } else if (!dashing && !commandPlanted) {
-        moveDir.set(0, 0, 0);
-        moveDir.addScaledVector(forward, -move.z);
-        moveDir.addScaledVector(right, move.x);
-        if (moveDir.lengthSq() > 1e-6) moveDir.normalize();
-        const planar = loco.tickPlanar({
-          dt,
-          desiredX: moveDir.x,
-          desiredZ: moveDir.z,
-          maxSpeed: speed,
-          sprint: sprintOn,
-          grounded: controller.computedGrounded(),
-          locked: jumpPlanted,
-        });
-        state.horizontalSpeed = planar.speed;
-        if (planar.cue === 'sprint') {
-          const inv = 1 / planar.speed;
-          pushGroundBurst(events, 'sprint', -planar.vx * inv, -planar.vz * inv);
-        } else if (planar.cue === 'skid') {
-          // A pivot has already zeroed the velocity; last tick's still points.
-          const was = Math.hypot(state.lastMoveX, state.lastMoveZ);
-          if (was > 1e-4) {
-            pushGroundBurst(
-              events,
-              'skid',
-              state.lastMoveX / was,
-              state.lastMoveZ / was,
-              Math.min(1, was / CONFIG.player.sprintSpeed),
-            );
-          }
-        }
-        state.lastMoveX = planar.vx;
-        state.lastMoveZ = planar.vz;
-        state.forwardAccel = planar.accel;
-        if (planar.pivoted) {
-          loco.emitPivot(body.translation(), events);
-        }
-        if (state.horizontalSpeed > 1e-4) {
-          const inv = 1 / state.horizontalSpeed;
-          const fx = Math.sin(state.yaw);
-          const fz = Math.cos(state.yaw);
-          const rx = Math.cos(state.yaw);
-          const rz = -Math.sin(state.yaw);
-          state.locoLocalZ = planar.vx * inv * fx + planar.vz * inv * fz;
-          state.locoLocalX = planar.vx * inv * rx + planar.vz * inv * rz;
-        } else {
-          state.locoLocalX = 0;
-          state.locoLocalZ = 0;
-        }
-      } else if (commandPlanted) {
-        state.horizontalSpeed = 0;
-        state.lastMoveX = 0;
-        state.lastMoveZ = 0;
-        state.locoLocalX = 0;
-        state.locoLocalZ = 0;
-        moveDir.set(0, 0, 0);
-      } else {
-        // Under full-body Dodge_*; local axes still match dash vs facing.
-        const fx = Math.sin(state.yaw);
-        const fz = Math.cos(state.yaw);
-        const rx = Math.cos(state.yaw);
-        const rz = -Math.sin(state.yaw);
-        state.locoLocalZ = dashDir.x * fx + dashDir.z * fz;
-        state.locoLocalX = dashDir.x * rx + dashDir.z * rz;
-      }
-
-      if (
-        !revengeOn &&
-        !dashing &&
-        !airDashing &&
-        !command.blocksMove() &&
-        input.consumeJump()
-      ) {
-        loco.queueJump();
-      } else if (revengeOn || command.blocksMove()) {
-        input.consumeJump();
-      }
-      const jumpStep = stepJumpVertical(state, rig, dt, input, events, {
-        dashing, airDashing, airDashBraking: airDashTick.braking, hopak, hopakU, hopakLaunch,
+      const { hopak, hopakU, combatTick, hopakLaunch } = stepStrikes(state, rig, dt, input, events, hostiles, {
+        revengeOn, dashing, airDashing,
       });
-      const prevVy = jumpStep.prevVy;
-      if (dashing) {
-        desired.x = dashDir.x * dashSeg + state.knockVx * dt;
-        desired.y = state.verticalVelocity * dt;
-        desired.z = dashDir.z * dashSeg + state.knockVz * dt;
-      } else if (airDashing) {
-        const ad = loco.airDashDir();
-        desired.x = ad.x * airDashTick.speed * dt + state.knockVx * dt;
-        desired.y = state.verticalVelocity * dt;
-        desired.z = ad.z * airDashTick.speed * dt + state.knockVz * dt;
-      } else if (hopak) {
-        desired.x = hopakX + state.knockVx * dt;
-        desired.y = state.verticalVelocity * dt;
-        desired.z = hopakZ + state.knockVz * dt;
-      } else if (jump.blocksMove()) {
-        desired.x = state.knockVx * dt;
-        desired.y = state.verticalVelocity * dt;
-        desired.z = state.knockVz * dt;
-      } else if (commandPlanted) {
-        desired.x = state.knockVx * dt;
-        desired.y = state.verticalVelocity * dt;
-        desired.z = state.knockVz * dt;
-      } else {
-        desired.x = state.lastMoveX * dt + state.knockVx * dt;
-        desired.y = state.verticalVelocity * dt;
-        desired.z = state.lastMoveZ * dt + state.knockVz * dt;
-      }
-
-      if (state.drive) {
-        const p = body.translation();
-        const dx = state.drive.x - p.x;
-        const dz = state.drive.z - p.z;
-        const d = Math.hypot(dx, dz);
-        const step = state.drive.speedMps * dt;
-        const k = d > step ? step / d : 1;
-        desired.x = dx * k + state.knockVx * dt;
-        desired.z = dz * k + state.knockVz * dt;
-      }
-      // Impulse from a revenge swing rides on top of whatever the branch chose, then decays.
-      const kick = combatPhysics.stepImpulse(dt);
-      desired.x += kick.x;
-      desired.z += kick.y;
-      controller.computeColliderMovement(collider, desired);
-      state.lastContacts = contactsOf(controller);
-      const mv = controller.computedMovement();
-      // Sprinting into a wall: a bouncy bump. The hero rebounds off the wall, hops, and staggers.
-      state.bumpCooldown = Math.max(0, state.bumpCooldown - dt);
-      const wanted = Math.hypot(desired.x, desired.z);
-      const moved = Math.hypot(mv.x, mv.z);
-      const bump = COMBAT_TUNING.sprintBump;
-      if (sprintOn && state.bumpCooldown <= 0 && state.hitstun <= 0 && wanted > 0.5 * CONFIG.player.sprintSpeed * dt && moved < wanted * bump.blockedRatio) {
-        const bx = desired.x / wanted;
-        const bz = desired.z / wanted;
-        state.knockVx = -bx * bump.bounceSpeed;
-        state.knockVz = -bz * bump.bounceSpeed;
-        if (controller.computedGrounded()) state.verticalVelocity = bump.hopSpeed;
-        state.hitstun = Math.max(state.hitstun, bump.stunSec);
-        state.bumpCooldown = bump.cooldownSec;
-        animator.playFull('hit', { fadeIn: 0.03, fadeOut: 0.12, endAt: 0.45 });
-        pushGroundBurst(events, 'sprint', -bx, -bz);
-      }
-      if (state.drive) {
-        // Legs follow the measured drive, so a blocked hero stops stepping.
-        state.horizontalSpeed = dt > 0 ? Math.hypot(mv.x, mv.z) / dt : 0;
-        state.locoLocalX = 0;
-        state.locoLocalZ = state.drive.backwards ? -1 : 1;
-      }
-      const pos = body.translation();
-      body.setNextKinematicTranslation({
-        x: pos.x + mv.x,
-        y: pos.y + mv.y,
-        z: pos.z + mv.z,
+      const { prevVy, launch, pos, mv } = stepMove(state, rig, dt, input, events, hostiles, {
+        cameraYaw, sprintOn, revengeOn, revengePlanting, dashing, dashDir, dashSeg, airDashing,
+        airDashTick, stickNow, hopak, hopakU, hopakLaunch,
       });
-      const phaseBeforeTravel = dash.phase();
-      dash.noteTravel(mv.x, mv.z, pos, events);
-      if (phaseBeforeTravel === 'burst' && dash.phase() === 'recover') {
-        pushDashSkid(events);
-        motion.setDashOverlay('recover');
-        animator.releaseFullBodyOneShot(CONFIG.player.dash.recoverMs / 1000);
-        state.horizontalSpeed = 0;
-      }
-
-      const groundedNow = controller.computedGrounded();
-      // One slam burst per touchdown frame: the slam move and the heavy landing below can both fire.
-      let slamPushed = false;
-      if (state.vaultLanding && groundedNow) {
-        state.vaultLanding = false;
-        pushGroundBurst(events, 'impact', undefined, undefined, 1);
-        events.push({ kind: 'land' });
-      }
-      if (
-        groundedNow &&
-        hopak?.slam &&
-        (combatTick.strikeBegan ||
-          (jump.airborne() && hopakU >= hopak.anticipationEnd))
-      ) {
-        pushGroundBurst(events, 'slam');
-        slamPushed = true;
-      }
-      if (!groundedNow && combat.active()) state.comboFlight = true;
-      if (groundedNow && hopak && jump.airborne()) {
-        // Slams and rolls ride through touchdown; air kicks yield to Jump_Land.
-        if (combat.noteLanded()) jump.reset();
-        else combatPhysics.end();
-      }
-      const landTick = jump.noteGrounded(groundedNow);
-      if (landTick.enteredLand) {
-        animator.playFull('jumpLand', {
-          fadeIn: 0.05,
-          fadeOut: 0.12,
-        });
-      }
-      if (state.wasGrounded && !groundedNow && jump.phase() === 'idle') {
-        jump.enterAir();
-        loco.noteLeftGround(false);
-        if (!hopak) animator.setActivity('jumpIdle');
-      }
-      let landedNow = false;
-      let impactSpeed = 0;
-      if (!state.wasGrounded && groundedNow) {
-        loco.noteLanded();
-        const heavyLanding = state.comboFlight;
-        state.comboFlight = false;
-        impactSpeed = Math.max(0, -prevVy);
-        if (heavyLanding) {
-          impactSpeed *= COMBAT_TUNING.landing.comboImpactMul;
-          if (!slamPushed) pushGroundBurst(events, 'slam');
-        }
-        motion.impulseLand(impactSpeed);
-        pushFootDust(events, 2);
-        if (prevVy < -CONFIG.juice.motion.landVyMin) {
-          loco.emitLand(impactSpeed, events);
-          // Hard landing kicks dust up; a harder hit throws more of it.
-          pushGroundBurst(events, 'impact', undefined, undefined, Math.min(1, impactSpeed / CONFIG.player.tactile.landImpactMax));
-        }
-        landedNow = true;
-        state.jumpCutArmed = false;
-      }
-      if (groundedNow && state.verticalVelocity < 0) {
-        state.verticalVelocity = 0;
-      }
-      state.wasGrounded = groundedNow;
-      loco.tickFootsteps(
-        dt,
-        groundedNow && !dashing && !airDashing,
-        {
-          x: pos.x,
-          y: feetY(pos.y + mv.y),
-          z: pos.z,
-        },
-        events,
-      );
-      loco.storeFeel({
-        vx: state.lastMoveX,
-        vz: state.lastMoveZ,
-        vy: state.verticalVelocity,
-        yaw: state.yaw,
-        moveDirX: moveDir.x,
-        moveDirZ: moveDir.z,
-        grounded: groundedNow,
-        accel: state.forwardAccel,
-        launched: jumpStep.launch,
-        landed: landedNow,
-        impactSpeed,
+      stepLanding(state, rig, dt, events, {
+        prevVy, launch, pos, mv, dashing, airDashing, sprintOn, hopak, hopakU,
+        strikeBegan: combatTick.strikeBegan,
       });
-
-      if (jump.phase() === 'air' && !combat.active()) {
-        animator.setActivity('jumpIdle');
-      }
-
-      mesh.rotation.y = state.yaw;
-
-      const yawRate = shortestYawDelta(state.prevYaw, state.yaw) / Math.max(dt, 1e-5);
-      state.prevYaw = state.yaw;
-      motion.update(dt, {
-        speed: state.horizontalSpeed,
-        // Kicks bank in `combatPhysics`, airborne included.
-        yawRate: hopak ? 0 : yawRate,
-        grounded: groundedNow,
-        sprinting:
-          !dashing &&
-          !airDashing &&
-          !jump.blocksMove() &&
-          !command.active() &&
-          !hopak &&
-          sprintOn &&
-          state.horizontalSpeed > 0.5,
-        stance: 'follow',
-        accel: state.forwardAccel,
-        vy: state.verticalVelocity,
-      });
-      airTuck.setTarget(combat.move()?.stunt && !combatCtx.grounded ? 1 : 0);
-      combatPhysics.applyStunt(dt, combat.move(), hopakU, yawRate);
-      tintIFrames(dt, !reducedMotion && combat.move()?.state === 'VAULT' && combat.invulnerable());
-      vaultGhosts.update(dt);
-      visualLag.update(dt);
-      const turnDust = motion.consumeDust();
-      if (turnDust !== 0) pushFootDust(events, turnDust);
     },
     tickDowned(dt) {
       tickDownedBody(state, rig, dt);

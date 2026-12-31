@@ -72,4 +72,11 @@ export type HeroRig = {
   pushFootDust: (events: CombatEvents, count: 1 | 2) => void;
   cancelCombat: () => void;
   resetCombat: () => void;
+  tintIFrames: (dt: number, on: boolean) => void;
+  forward: THREE.Vector3;
+  right: THREE.Vector3;
+  moveDir: THREE.Vector3;
+  desired: { x: number; y: number; z: number };
+  pushVaultDust: (events: CombatEvents) => void;
+  vaultTouchdown: (events: CombatEvents) => void;
 };
