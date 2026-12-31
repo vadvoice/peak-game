@@ -2186,6 +2186,16 @@ export type WeaponLoadoutConfig = {
   displayName: string;
 };
 
+/** Coin economy (per mission run). See config.ts `economy`. */
+export type EconomyConfig = {
+  startCoins: number;
+  startAllies: number;
+  chestCoins: number;
+  hireCost: number;
+  coinCollectSec: number;
+  coinPaySec: number;
+};
+
 export type LootConfig = {
   /** E radius for closed chests. */
   interactRadius: number;
@@ -2439,6 +2449,7 @@ export type GameConfig = {
   /** Lab-only destruction pilot budgets — not strip gameplay. */
   destructionPilot: DestructionPilotConfig;
   cannon: CannonConfig;
+  economy: EconomyConfig;
   loot: LootConfig;
   hp: HpConfig;
   fog: FogConfig;

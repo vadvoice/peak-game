@@ -1683,6 +1683,18 @@ export const CONFIG = {
    * Row at x≈6 m: ~1.8 m east of dirt edge (path 4.5 m wide), outside verge fence (~3.7 m).
    * Spacing along Z: half-depth ~0.89 + rowGapM 0.35 → center pitch 2.13 m.
    */
+  /**
+   * Coin economy (per mission run, not saved). Coins come from gold chests; a villager hire and a beacon hire each cost hireCost.
+   */
+  economy: {
+    startCoins: 0,
+    startAllies: 0,
+    chestCoins: 3,
+    hireCost: 2,
+    /** Flight time of one coin from a chest to the hero, and from the hero to a villager (s). */
+    coinCollectSec: 0.45,
+    coinPaySec: 0.4,
+  },
   loot: {
     interactRadius: 2.4,
     pickupRadius: 2.0,
