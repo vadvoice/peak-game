@@ -10,7 +10,7 @@ import type {
 } from '@peak/scenarios';
 
 /** Lab structure pieces placed as collapse structures (names used by the lab's placement code). */
-export type LabStructureKind = 'wall' | 'house' | 'home_A' | 'watchtower' | 'citadel' | 'lumbermill' | 'well' | 'market' | 'fence';
+export type LabStructureKind = 'wall' | 'house' | 'home_A' | 'watchtower' | 'citadel' | 'lumbermill' | 'well' | 'market' | 'fence' | 'tent_large';
 
 export const LAB_SHATTER_OBJECT = {
   crate: 'crate',
@@ -115,6 +115,7 @@ export const LAB_STRUCTURE_OBJECT = {
   wall: 'wall',
   house: 'house',
   home_A: 'home_A',
+  tent_large: 'tent_large',
   watchtower: 'watchtower',
   citadel: 'citadel',
   lumbermill: 'lumbermill',

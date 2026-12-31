@@ -8,6 +8,8 @@ import { STRIP_NATURE_OBJECTS } from './strip-nature';
 
 export type { BreakageSpec, HeightSpec, ObjectDef } from './types';
 export { objectDefProblems, assertObjectLibrary } from './validate';
+export { OBJECT_TAGS, type ObjectTag } from './tags';
+export { COMPOSITIONS, RELATION_M, compositionProblems, compositionGaps, type Composition, type PartRule } from './compositions';
 
 /** The one library. Ids are unique across families (a duplicate id is a test failure). */
 export const OBJECT_LIBRARY = {

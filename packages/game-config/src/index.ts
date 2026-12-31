@@ -189,5 +189,16 @@ export type {
   WorldHeightKey,
   WorldScaleConfig,
 } from './types';
-export { OBJECT_LIBRARY, OBJECT_FAMILIES, assertObjectLibrary, objectDefProblems } from './objects';
+export {
+  OBJECT_LIBRARY,
+  OBJECT_FAMILIES,
+  OBJECT_TAGS,
+  COMPOSITIONS,
+  RELATION_M,
+  assertObjectLibrary,
+  compositionGaps,
+  compositionProblems,
+  objectDefProblems,
+} from './objects';
+export type { Composition, ObjectTag, PartRule } from './objects';
 export type { BreakageSpec, HeightSpec, ObjectDef, ObjectId } from './objects';

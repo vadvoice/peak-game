@@ -6605,5 +6605,19 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Mixed kit family (KayKit, flat-shaded) for tree variety beside the Kenney set. Lab-only fell variant. Height from the intact model's scale-table row."
+  },
+  {
+    "id": "shipped-tent-large",
+    "path": "apps/game/public/models/environment/tent_large.glb",
+    "role": "environment-nature",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit \u2014 tent_detailedOpen",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Open-front tent, scaled to 3.2 m for the walk-in breakable (lab tent_large). Kit: kenney-nature-kit. Scale: packages/game-config/src/objects/structures.ts (height m: 3.2)."
   }
 ]

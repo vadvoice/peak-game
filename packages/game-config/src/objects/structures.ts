@@ -59,6 +59,15 @@ export const STRUCTURE_OBJECTS = {
   market: collapse('market', { level: 'organism', groundLayer: { model: '/models/destruction/market/Market_Sections.gltf', node: 'market_base' } }),
   home_A: collapse('home_A', { level: 'organism' }),
   house: collapse('house', { level: 'organism' }),
+  // Walk-in tent (Kenney open-front tent, scaled to 3.2 m). One body with hp; its collider is the canvas triangles, so the front stays open.
+  tent_large: {
+    level: 'organism',
+    model: '/models/environment/tent_large.glb',
+    height: { m: 3.2 },
+    solid: true,
+    breakable: true,
+    breakage: { mode: 'single', collider: 'prop-destruction-tent', colliderBounds: 'doorway' },
+  },
   gate: topple('/models/environment/fence_wood_straight_gate.gltf', 'fenceHeight', 'prop-destruction-palisade-gate'),
   target: topple('/models/props/target.gltf', 'allyHeight', 'prop-destruction-archery-target'),
   flagBlue: topple('/models/environment/flag_blue.gltf', 'bannerHeight', 'prop-destruction-flag'),

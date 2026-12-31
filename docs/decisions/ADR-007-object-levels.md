@@ -25,7 +25,7 @@ Atomic Design (Brad Frost) gives a shared vocabulary: small parts combine into l
 
 3. **Level is not breakage mode.** `collapse`, `shatter` and `single` describe how a thing breaks. The level describes what the thing is. A wall and a house both collapse, and only the house is an organism.
 
-4. **Composition rule (declared later).** An organism will list its parts by molecule id (`parts: ObjectId[]`) once the generator or the castle needs it. Until then the parts are implicit in the placer code. A part list must reference ids in the library and nothing else.
+4. **Composition rules.** An organism's parts are rules over part kinds (tags), not a list of ids: a count range, a relation (`around`, `near`, `stacked`) and an optional shape. Rules live in `compositions.ts` and are checked against the library. See [organism composition](../architecture/organism-composition.md).
 
 5. **Atoms are checked by reference.** Each molecule's atom references must resolve: colliders exist in the scale table with `destructible` and `hp`, chunk and model files exist, support graphs exist. `library.test.ts` already checks these. Extending the check is cheaper than an atom registry.
 

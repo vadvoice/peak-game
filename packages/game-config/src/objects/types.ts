@@ -28,7 +28,7 @@ export type BreakageSpec =
   | { mode: 'cannon' };
 
 /** Collider shapes a single breakable can be built to (the destructible solidify bounds). */
-export type ColliderBoundsName = 'visible' | 'trunk' | 'footprint' | 'building' | 'workshop' | 'rail';
+export type ColliderBoundsName = 'visible' | 'trunk' | 'footprint' | 'building' | 'workshop' | 'rail' | 'doorway';
 
 /**
  * Target height: a `CONFIG.world` key, an explicit height in metres, a scale-table asset (its
