@@ -55,6 +55,7 @@ Region IDs (`forest_steppe`, `dnipro`, `steppe`, `polissia`, `carpathians`, `pon
 6. **Scale** — `CONFIG.world.metersPerUnit === 1`.
 7. **Border honesty** — proxy ring may show ridges/trees; it must not advertise fake quest POIs the player cannot reach.
 8. **Hybrid control** — forced AP overrides always win placement; generator fills land/river/path/ecology between them.
+9. **Hits never write to the ground** — combat (strikes, stomps, hits, knockdowns) does not change the height grid, ground paint or paths. Dust and sparks are visual puffs only.
 
 ## 5. Hard vs soft constraints
 
