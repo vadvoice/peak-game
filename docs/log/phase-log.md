@@ -4,6 +4,13 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## Snapshot notes (moved from the old GDD header and AGENTS.md)
 
+## 2026-12-31 — Coin economy (strip)
+
+- Run wallet: start 0 coins and 0 allies (`CONFIG.economy`). Gold chests pay coins that fly to the hero and add on landing. A villager hire costs coins, paid on completion and refunded if the party is full. Beacon hires cost the same. Rule: [game-design](../design/game-design.md) §1.8. Pips on the E chip: [interact](../systems/interact-prompt-rules.md) §1.
+- Code: `packages/sim/src/economy.ts` (wallet, `economy.test.ts`), `apps/game/src/feel/coinFx.ts`, `ui/coinHud.ts`, `strip/hireFlow.ts`.
+- Sounds reuse the existing UI and impact pools, pitched. Dedicated coin clips not made yet.
+- Not done: lab castle wiring (castle chests and hireable castle villagers), a headless check of the loop, a host playtest of coin timing and counter placement.
+
 ## 2026-12-31 — Strip castle removed
 
 - The strip's own walled castle is removed (`apps/game/src/castle/`, its checks and `docs/architecture/strip-castle.md`). The lab castle is the only castle; the rule is in [settlement-build-rules](../architecture/settlement-build-rules.md).

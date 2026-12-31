@@ -24,6 +24,7 @@ Player-facing **`E`** interact read: Helldivers-style **gold key chip** projecte
 - **LAW:** **No** proximity `"Press E to…"` order toast — outcome toasts only (e.g. gold, hired, party full).
 - **LAW:** On successful `E` press: `actionBar.flash('interact')` + `interactPrompt.pulse()` (brief scale flash).
 - **LAW:** Props and characters **do not** move, bob, or get outline geometry for interact hinting.
+- **LAW:** A hire shows its cost as pips under the chip (one per coin; `CONFIG.economy.hireCost`). The pips dim when the run cannot pay. Pips are not text, so the chip stays E-only.
 
 ## 2. Target priority & range
 
