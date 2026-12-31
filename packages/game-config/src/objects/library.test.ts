@@ -49,7 +49,7 @@ test('every shatter entry has its chunk file under data/destruction', () => {
 });
 
 test('ids are unique across families', () => {
-  const familySize = Object.values(OBJECT_FAMILIES).reduce((n, fam) => n + Object.keys(fam).length, 0);
+  const familySize = Object.values(OBJECT_FAMILIES).reduce<number>((n, fam) => n + Object.keys(fam).length, 0);
   assert.equal(Object.keys(OBJECT_LIBRARY).length, familySize, 'an id appears in two families and one overwrote the other');
   for (const [id, def] of entries) {
     if (!def.breakable) continue;
