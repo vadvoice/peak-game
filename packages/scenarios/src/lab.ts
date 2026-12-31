@@ -185,7 +185,7 @@ function grid(cols: number, rows: number, z: number, dx: number, dz: number): La
 export const LAB_SCENES = {
   destruction: {
     chromeTitle: 'Lab — destruction, cannon, combat & town',
-    groundHalfExtentM: 40,
+    groundHalfExtentM: 60,
     hero: { x: 0, z: -6, yaw: 0 },
     // Oaks: the west grove and the north-east line are fellable; the rest keep clear of the cannon lane.
     oaks: [
@@ -306,7 +306,7 @@ export const LAB_SCENES = {
     /** Village life: shipped barrels, carts, stalls and grazing animals around the well and the town. */
     decor: [
       { kind: 'barrel', x: 19, z: -2 },
-      { kind: 'barrel', x: 19.8, z: -1.2 },
+      { kind: 'barrel', x: 20.5, z: -1.0 },
       { kind: 'cow', x: 14, z: 10, rotY: 2.2 },
       { kind: 'horse', x: 33, z: -4, rotY: -0.6 },
       { kind: 'donkey', x: 35, z: 2, rotY: 2.6 },
