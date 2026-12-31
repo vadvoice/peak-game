@@ -8,7 +8,7 @@ import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { CharacterClips } from '../units/characterAnimator';
 import { createAmbientPeople, type VillagerProbe } from '../villages/ambientPeople';
-import { villageLanes } from './villageLanes';
+import { villageLanes, type FenceSeg } from './villageLanes';
 import { batchByGeometry } from '../world/batchByGeometry';
 import { createCropField, type CropField } from '../world/cropField';
 import type { CoverageMap } from '../world/coverageMap';
@@ -46,9 +46,39 @@ type Village = CastleSitePlan['village'];
 export type LabVillageOpts = {
   /** A villager panicked: the shout and the yelp are the caller's (HUD text, audio). */
   onScare?: (act: PanicAct, owner: number, at: { x: number; z: number }) => void;
+  /** Lab fences (besides the palisade ring) the villagers keep off. */
+  fences?: readonly FenceSeg[];
 };
 
 /** Spawns the village's villagers on their job loops, over the village lanes. Throws on an unknown job. */
+/** Body height (m) above the ground at which the lanes ask the physics world what is solid. */
+const BODY_PROBE_Y_M = 0.8;
+/** Room (m) the lanes keep from a physical solid: about a villager's body radius. */
+const BODY_CLEAR_M = 0.9;
+
+/**
+ * The physics world as a blocked test: a point is blocked when a solid (sensors excluded) sits at body height at
+ * it or within BODY_CLEAR_M of it. The lanes then follow the real colliders, not the authored data alone.
+ */
+function physicalBlocked(deps: LabVillageDeps): (x: number, z: number) => boolean {
+  const { physics, sampler } = deps;
+  const hitAt = (x: number, z: number): boolean => {
+    let hit = false;
+    physics.world.intersectionsWithPoint(
+      { x, y: sampler.sampleHeight(x, z) + BODY_PROBE_Y_M, z },
+      () => {
+        hit = true;
+        return false;
+      },
+      physics.rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+    );
+    return hit;
+  };
+  const m = BODY_CLEAR_M;
+  const ring: [number, number][] = [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]];
+  return (x, z) => ring.some(([dx, dz]) => hitAt(x + dx, z + dz));
+}
+
 function villagerSpots(village: Village): { x: number; z: number; schedule: readonly string[] }[] {
   return village.villagers.map((vil, i) => {
     const home = village.posts.find((p) => p.id === vil.homeId);
@@ -75,7 +105,14 @@ export async function placeLabVillage(
 }> {
   const village = site.village;
   placeBridge(deps, site.bridge);
-  const lanes = villageLanes(village, site.trees, site.centre);
+  const lanes = villageLanes(
+    village,
+    site.trees,
+    site.centre,
+    [...site.palisade.runs, ...(opts.fences ?? [])],
+    physicalBlocked(deps),
+  );
+  /* TEMPDIAG */ for (const ms of [3000, 10000, 30000]) setTimeout(() => { let nf = 0; const y = deps.sampler.sampleHeight(-30, -28) + 0.8; deps.physics.world.intersectionsWithPoint({ x: -30, y, z: -28 }, () => { nf++; return true; }); console.log('TEMPDIAG after ' + ms + 'ms hits=' + nf); }, ms);
   const people = await createAmbientPeople(deps.physics, deps.scene, deps.clips, village.centre, undefined, {
     pois: village.posts as readonly HubActivityPoi[],
     villagers: villagerSpots(village),

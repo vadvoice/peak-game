@@ -21,7 +21,7 @@ import { carryFor } from '../villages/carryRules';
 const REF = CONFIG.castleSite.reference;
 const plan = planCastleSite(REF, CONFIG.castleSite.seed);
 const v = plan.village;
-const graph = villageLanes(v, plan.trees, REF);
+const graph = villageLanes(v, plan.trees, REF, plan.palisade.runs);
 const DT = 1 / 60;
 
 type Sim = { ctx: VillagerCtx; brain: ReturnType<typeof createBrain<VillagerCtx>>; job: string; kinds: Set<string> };

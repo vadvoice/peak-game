@@ -346,6 +346,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
         layout.site,
         {
           onScare: (act, owner, at) => villagerShout(combatText, act, owner, at, villageScares++),
+          fences: layout.fences,
         },
       )
     : null;
@@ -712,6 +713,15 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       /** DEV: the castle village's villagers (brain state, act, panic, hand item) and a noise blast at (x, z). */
       villagers: () => village?.villagers() ?? [],
       noise: (x: number, z: number) => village?.noise(x, z),
+      /** DEV: advance the village and physics by `sec` of sim time, unrendered (the headless frame rate is too low to wait on). */
+      fastForward: (sec: number) => {
+        const n = Math.round(sec / step);
+        for (let i = 0; i < n; i++) {
+          village?.update(step);
+          stepPhysics(physics);
+        }
+        village?.sync();
+      },
       foes: () =>
         hostiles
           .filter((e) => e.alive)

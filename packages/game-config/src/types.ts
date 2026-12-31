@@ -2391,6 +2391,8 @@ export type CastleSiteConfig = {
   villageHouses: number;
   /** Solid radius (m) a village house takes for villager lanes. */
   villageHouseRadiusM: number;
+  /** Half-size (m) of a village house's physical footprint: the lanes keep off the box, not a circle. */
+  villageHouseHalfM: { x: number; z: number };
   /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
   villageCentre: { x: number; z: number };
   /**

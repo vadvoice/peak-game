@@ -11,9 +11,10 @@ const REF = CONFIG.castleSite.reference;
 const plan = planCastleSite(REF, CONFIG.castleSite.seed);
 const v = plan.village;
 const trees = plan.trees;
-const graph = villageLanes(v, trees, REF);
+const palisade = plan.palisade.runs;
+const graph = villageLanes(v, trees, REF, palisade);
 const CLEAR = v.laneClearM;
-const solids = villageSolids(v, trees);
+const solids = villageSolids(v, trees, palisade);
 const castleBlock = (x: number, z: number) => {
   // Mirrors villageLanes: fields and moat are blocked for lane legs too.
   return v.fields.some((f) => x > f.x0 - 0.5 && x < f.x1 + 0.5 && z > f.z0 - 0.5 && z < f.z1 + 0.5);

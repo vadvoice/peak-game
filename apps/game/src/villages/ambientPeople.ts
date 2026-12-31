@@ -41,6 +41,8 @@ export type VillagerProbe = {
   /** The brain's walk intent (m/s) and its goal, the timer and whether it holds a seat. */
   intent: [number, number];
   goal: [number, number];
+  /** The next lane waypoint, or null when walking straight. */
+  aim: [number, number] | null;
   timer: number;
   seat: string | null;
   x: number;
@@ -188,6 +190,7 @@ export async function createAmbientPeople(
         stuckSec: n.ctx.cycle.watch.stuckSec,
         intent: [n.ctx.vx, n.ctx.vz],
         goal: [n.ctx.cycle.goalX, n.ctx.cycle.goalZ],
+        aim: n.ctx.cycle.path[0] ? [n.ctx.cycle.path[0].x, n.ctx.cycle.path[0].z] : null,
         timer: n.ctx.cycle.timer,
         seat: n.ctx.cycle.activityId,
         x: p.x,

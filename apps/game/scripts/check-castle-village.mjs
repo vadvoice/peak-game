@@ -93,10 +93,10 @@ async function main() {
     };
 
     // 1. Idle: each villager runs its job loop.
-    const idleEnd = Date.now() + IDLE_SEC * 1000;
-    while (Date.now() < idleEnd) {
+    // Sim time: the headless frame rate is far too low to wait on, so the DEV hook steps village and physics.
+    for (let s = 0; s < IDLE_SEC; s++) {
+      await evalJs('window.__labPack.fastForward(1)');
       await sample('idle');
-      await sleep(500);
     }
     const count = (await evalJs('window.__labPack.villagers().length'));
     if (count !== VILLAGERS) throw new Error(`expected ${VILLAGERS} villagers, got ${count}`);
@@ -110,15 +110,14 @@ async function main() {
     }
 
     // 2. Blasts: three in turn, sampling in between.
-    const blastStart = Date.now();
     let next = 0;
-    while (Date.now() - blastStart < BLAST_SEC * 1000) {
-      if (next < BLASTS.length && Date.now() - blastStart >= next * 3000) {
+    for (let s = 0; s < BLAST_SEC; s++) {
+      if (next < BLASTS.length && s >= next * 3) {
         const b = BLASTS[next++];
         await evalJs(`window.__labPack.noise(${b.x}, ${b.z})`);
       }
+      await evalJs('window.__labPack.fastForward(1)');
       await sample('blast');
-      await sleep(250);
     }
 
     const scared = [...seen.values()].filter((r) => r.scares > 0);

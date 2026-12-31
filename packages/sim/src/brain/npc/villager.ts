@@ -110,12 +110,14 @@ function abandon(c: VillagerCtx): void {
   releaseVillagerSeat(c.cycle, c.owner, c.seats, c.t.retrySec);
 }
 
-/** Waypoints from the villager to (x, z), or straight (empty) when there are no lanes or no lane connects them. */
-function routeTo(c: VillagerCtx, x: number, z: number): LanePoint[] {
+/**
+ * Waypoints from the villager to (x, z). Straight (empty) when there are no lanes; null when the lanes exist but
+ * do not reach the goal, so the caller picks another goal instead of walking through the walls.
+ */
+function routeTo(c: VillagerCtx, x: number, z: number): LanePoint[] | null {
   if (!c.lanes) return [];
   const r = routeLanes(c.lanes, c.x, c.z, x, z);
-  // A goal the lanes do not reach keeps the straight walk, as before lanes existed.
-  return r && r.length > 0 ? r : [];
+  return r && r.length > 0 ? r : null;
 }
 
 function pickPoi(c: VillagerCtx, kind: string): NpcPoi | null {
@@ -135,11 +137,11 @@ function pickPoi(c: VillagerCtx, kind: string): NpcPoi | null {
 }
 
 /** Sets the walk goal and its lane route, and grows the travel timeout with the route length. */
-function setGoal(c: VillagerCtx, x: number, z: number): void {
+function setGoal(c: VillagerCtx, x: number, z: number, path: LanePoint[]): void {
   const cy = c.cycle;
   cy.goalX = x;
   cy.goalZ = z;
-  cy.path = routeTo(c, x, z);
+  cy.path = path;
   const len = cy.path.length > 0 ? routeLength(c.x, c.z, cy.path) : Math.hypot(x - c.x, z - c.z);
   cy.timer = c.t.travelTimeoutSec + len / Math.max(0.1, c.walkSpeed);
   cy.watch.stuckSec = 0;
@@ -151,18 +153,26 @@ function tryAssignNext(c: VillagerCtx, kind: string): void {
   const cy = c.cycle;
   const poi = pickPoi(c, kind);
   if (poi) {
-    cy.activityId = poi.id;
-    cy.actKind = poi.kind;
-    cy.faceYaw = poi.faceYaw;
-    setGoal(c, poi.x, poi.z);
-    return;
+    const path = routeTo(c, poi.x, poi.z);
+    if (path !== null) {
+      cy.activityId = poi.id;
+      cy.actKind = poi.kind;
+      cy.faceYaw = poi.faceYaw;
+      setGoal(c, poi.x, poi.z, path);
+      return;
+    }
+    // Unreachable on the lanes: give the post back and let the next try pick another.
+    if (poi.exclusive) c.seats.release(poi.id, c.owner);
   }
   abandon(c);
   const walks = c.pois.filter((p) => p.kind === 'walk');
   if (walks.length > 0) {
     const w = walks[Math.floor(c.rand() * walks.length)]!;
-    setGoal(c, w.x, w.z);
-    cy.actKind = 'walk';
+    const path = routeTo(c, w.x, w.z);
+    if (path !== null) {
+      setGoal(c, w.x, w.z, path);
+      cy.actKind = 'walk';
+    }
   }
 }
 
@@ -368,7 +378,7 @@ function dashEnter(c: VillagerCtx): void {
   const cy = c.cycle;
   cy.activityId = poi?.id ?? null;
   cy.actKind = kind;
-  if (poi) setGoal(c, poi.x, poi.z);
+  if (poi) setGoal(c, poi.x, poi.z, routeTo(c, poi.x, poi.z) ?? []);
 }
 
 function dashTick(c: VillagerCtx, dt: number): string | void {
