@@ -100,6 +100,7 @@ import { markLiberated } from './overworld/liberation';
 import { createCombatHud } from './ui/CombatHud';
 import { hudState } from './ui/hudState';
 import { createHudBinding } from './ui/hudBinding';
+import { installStripProbes } from './devtools/stripProbes';
 import { CombatTextSystem } from './ui/CombatTextSystem';
 import { createHurtVignette } from './ui/hurtVignette';
 import { createObjectiveHud } from './ui/objectiveHud';
@@ -409,43 +410,7 @@ async function boot(): Promise<void> {
   const cullTarget = new THREE.Vector3();
   const shadowCull = createShadowCull(scene, cullTarget, CONFIG.generatedBudget.shadowCullM);
   let lastFrameMs = performance.now();
-  // DEV cannon read-out and hit, mirroring the lab's (scripts/check-strip-cannon.mjs).
-  if (import.meta.env.DEV) {
-    const w = window as unknown as {
-      __stripCannon?: () => unknown;
-      __stripCannonHit?: (part: number, damage: number) => boolean;
-    };
-    w.__stripCannon = () => ({ hint: cannons.hint(), ...cannons.debugState() });
-    w.__stripCannonHit = (part, damage) => cannons.hitPart(0, part, damage);
-  }
-  // DEV placement hook for scripts/shot-strip.mjs: stand the hero at (x, z) facing yaw.
-  if (import.meta.env.DEV) {
-    (window as unknown as { __stripPlace: (x: number, z: number, yaw: number) => void }).__stripPlace = (x, z, yaw) => {
-      const y = sampleHeight(x, z) + CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius + 0.2;
-      mainCharacter.body.setTranslation({ x, y, z }, true);
-      mainCharacter.setYaw(yaw);
-    };
-    // Fight probe for scripts/check-fight-parity.mjs: same shape as the lab's __labPack.
-    (window as unknown as { __stripPack: unknown }).__stripPack = {
-      hero: () => {
-        const t = mainCharacter.body.translation();
-        return { x: t.x, y: t.y, z: t.z, yaw: mainCharacter.yaw(), hp: mainCharacter.hp, knockedDown: mainCharacter.knockedDown, move: mainCharacter.combatMoveId() };
-      },
-      heal: () => {
-        mainCharacter.hp = mainCharacter.maxHp;
-      },
-      place: (x: number, z: number, yaw?: number) => {
-        const y = sampleHeight(x, z) + CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius + 0.2;
-        mainCharacter.body.setTranslation({ x, y, z }, true);
-        if (yaw !== undefined) mainCharacter.setYaw(yaw);
-      },
-      foes: () =>
-        hostiles.map((e) => {
-          const p = e.position();
-          return { archetype: e.archetype, phase: e.brain.phase, x: p.x, z: p.z, hp: e.hp, alive: e.alive };
-        }),
-    };
-  }
+  installStripProbes({ cannons, mainCharacter, hostiles });
   let aimingCamera = false;
   let eagleLift = 0; // eased 0..1 look-up while the eagle strike is out
   const eagle = await createEagleStrike({
