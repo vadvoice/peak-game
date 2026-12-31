@@ -4,6 +4,7 @@
  */
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import { seededRandom } from '@peak/sim';
 import {
   CONFIG,
   SCALE_TABLE,
@@ -230,7 +231,8 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
   } = opts;
   const sampler = opts.sampler ?? FLAT_SAMPLER;
   const id = opts.id ?? `fell-oak-${nextId++}`;
-  const seed = opts.seed ?? (Math.random() * 0x7fffffff) | 0;
+  // Shared outcome (HP, fall seed): keyed by tree id so every client fells the same oak in the same hits.
+  const seed = opts.seed ?? (seededRandom(`fell:${id}`)() * 0x7fffffff) | 0;
   const maxHp = resolveMaxHp(seed);
 
   const root = new THREE.Group();

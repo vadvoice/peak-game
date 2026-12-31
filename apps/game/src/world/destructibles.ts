@@ -1,6 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG, Layers, SCALE_TABLE } from '@peak/game-config';
+import { seededRandom } from '@peak/sim';
 import {
   NO_HIT,
   type Damageable,
@@ -76,10 +77,10 @@ function shardHalfExtents(colliderId: string, scale: number): THREE.Vector3 {
   return new THREE.Vector3(he[0]! * scale, he[1]! * scale, he[2]! * scale);
 }
 
-function randomShardCount(): number {
+function shardCount(rand: () => number): number {
   const { shardCountMin, shardCountMax } = CONFIG.destructibles;
   const span = shardCountMax - shardCountMin + 1;
-  return shardCountMin + Math.floor(Math.random() * span);
+  return shardCountMin + Math.floor(rand() * span);
 }
 
 /** Props with a live hit presentation or break squash; the rest are skipped each frame. */
@@ -160,6 +161,7 @@ export function createDestructibleProp(
   let alive = true;
   let breaking = false;
   let hp = maxHp;
+  let shardBreaks = 0;
   let bodyRemoved = false;
   const flashMaterials = collectFlashMaterials(root);
   const presentation = createHitPresentation({ root, flashMaterials, wobble: true });
@@ -177,6 +179,10 @@ export function createDestructibleProp(
     }
     if (breakProfile === 'wood' && budget.tryConsumeBreak()) {
       const half = shardHalfExtents(colliderId, scale);
+      // Shared outcome: every client releases the same piece count for the same break.
+      const rand = seededRandom(
+        `shards:${colliderId}:${smashCenter.x}:${smashCenter.y}:${smashCenter.z}:${shardBreaks++}`,
+      );
       debris.spawnBurst(
         smashCenter.x,
         smashCenter.y,
@@ -185,7 +191,7 @@ export function createDestructibleProp(
         hit.dirZ,
         hit.impulse,
         half,
-        randomShardCount(),
+        shardCount(rand),
       );
     }
   };
