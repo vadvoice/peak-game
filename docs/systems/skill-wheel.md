@@ -11,7 +11,7 @@ The command wheel holds the squad orders (Form Up, Hold, Charge) and the skills 
 3. **Dance.** The constellation rises above the hero and the step keys show above the action bar. Press the steps with WASD or arrows. The hero does not walk, jump or attack.
 4. **Right step:** more of the constellation links and lights; that tooltip turns transparent.
 5. **Wrong step:** the dance ends at once and the hero gets control back (move, jump, attack). The skill is not fired; the player must cast it again with Tab and the ring.
-6. **Last step:** the constellation collapses to the hand (lock-in, `SKILL_WHEEL_TUNING.visual.fireCollapseSec`), then the skill fires as the ring opens (`InputActions.activateSkill`). A knockdown during the lock-in cancels the cast.
+6. **Last step:** the constellation collapses to the hand (lock-in, `SKILL_WHEEL_TUNING.visual.fireCollapseSec`), then the skill is cast as the ring opens. Every spell casts the same way (`castSpell` in `ui/skillDance.ts`): the horn gesture plays and the cast sound (`playSpellCast`) sounds on completion. Horn and beacon fire at once (they bring their own gesture); eagle fires beside its gesture; revenge fires at the gesture's peak, since its summon is refused while a gesture is live. Each spell keeps its own effect sounds and animation. A knockdown during the lock-in cancels the cast.
 
 There is no timer and the game never pauses. The dance is left by a wrong step, knockdown, death, or holding Tab again (release on the hub to just quit).
 
