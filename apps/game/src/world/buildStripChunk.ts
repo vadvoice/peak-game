@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import { CONFIG } from '@peak/game-config';
 import type { PhysicsWorld } from '../physics/world';
 import { createFortYard } from '../villages/fortYard';
+import { buildCastle } from '../castle/buildCastle';
+import { addBreakableHouse } from './stripBreakables';
 import { addPathVerge } from './dressing';
 import type { DebrisPool } from './debrisPool';
 import type {
@@ -58,6 +61,15 @@ export async function buildStripChunk(
   // Palisade / gate colliders are created with each seated segment (no absolute boxes).
   // No gate-floor slab — heightfield + path stamp own the threshold (P1-02).
   await createFortYard(physics, scene, sampler);
+  await Promise.all(
+    CONFIG.fort.buildings
+      .filter((b) => b.kind === 'house')
+      .map((b) => addBreakableHouse(physics, scene, debris, () => breakBudget.tryConsumeBreak(), sampler, b)),
+  );
+  // The castle's layout is strip-only: a generated map gets none of it.
+  if (map === stripCoverageMap()) {
+    await buildCastle(physics, scene, debris, () => breakBudget.tryConsumeBreak(), sampler);
+  }
   const { destructibles } = await addPathVerge(
     physics,
     scene,

@@ -1854,7 +1854,9 @@ export type HubPropKind =
   | 'bench'
   | 'barrelApples'
   | 'wagon'
-  | 'anvil';
+  | 'anvil'
+  | 'chair'
+  | 'stool';
 
 export type HubPropPlacement = {
   kind: HubPropKind;
@@ -2003,6 +2005,8 @@ export type SeatConfig = {
 
 export type HubConfig = {
   well: { x: number; z: number };
+  /** The lab's cannon on the strip: rest point, yaw and the ball pile (the lab's `LabCannonPoint`). */
+  cannon: { x: number; z: number; yaw: number; pile: { x: number; z: number } };
   houses: readonly HubHousePlacement[];
   /** Market / lumbermill edge kits. */
   landmarks: readonly HubLandmarkPlacement[];
@@ -2303,6 +2307,37 @@ export type VisualSupportConfig = {
   };
 };
 
+/**
+ * Walled castle on the strip's west bench (apps/game/src/castle). Rings are radii from `centre`;
+ * the gate faces east, down a causeway to the main road.
+ */
+export type CastleConfig = {
+  centre: { x: number; z: number };
+  /** Keep wall ring and outer curtain wall ring (m). */
+  innerWallR: number;
+  outerWallR: number;
+  wallHeightM: number;
+  /** Half width of the gate opening in each wall ring (m). */
+  gateHalfM: number;
+  /** Target length of one wall segment; the ring rounds to whole segments (m). */
+  wallSegM: number;
+  moat: { radiusM: number; halfWidthM: number; depthM: number };
+  /** Flat platform under the castle and its village; feathers out to `outerM`. */
+  platform: { innerM: number; outerM: number };
+  /** Raised keep terrace inside the inner wall (second level). */
+  keepTerrace: { heightM: number; innerM: number; outerM: number };
+  causeway: { halfWidthM: number; featherM: number };
+  /** Castle-kit tower stacks: corner towers, mid-wall towers, keep (m). */
+  towerHeightM: number;
+  /** The breakable keep is the lab castle kit, native 10.5 m. */
+  keepHeightM: number;
+  cannonHeightM: number;
+  /** Peasant dwellings (breakable houses) on a ring beyond the moat. */
+  houses: { count: number; ringM: number; gateSkipRad: number };
+  /** Trees, rocks and grass stay out of this radius (m). */
+  clearRadiusM: number;
+};
+
 export type GameConfig = {
   visualSupport: VisualSupportConfig;
   help: HelpConfig;
@@ -2340,6 +2375,7 @@ export type GameConfig = {
   hub: HubConfig;
   seat: SeatConfig;
   fort: FortConfig;
+  castle: CastleConfig;
   camp: CampConfig;
   groundPaint: GroundPaintConfig;
   nearCover: NearCoverConfig;

@@ -1,37 +1,30 @@
 import * as THREE from 'three';
 import type { LabTown } from '@peak/scenarios';
-import { CONFIG, Layers } from '@peak/game-config';
-import { loadGltf } from '../assets/loadGltf';
-import { tintPropClone } from '../assets/propTint';
-import { placeDecor } from '../lab/placeDecor';
-import { placeLabTown } from '../lab/placeLabTown';
-import { placeScenery } from '../lab/scenery';
-import { cloneCannonRoot, loadCannonAssets, loadCannonTextures } from '../lab/destruction/cannonModel';
+import { CONFIG } from '@peak/game-config';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from '../world/debrisPool';
 import { createPathPaintMaterial } from '../world/groundPaint';
-import { addBreakableHouse, addBreakableStructure, addSeatProp, addShatterProp, addStripDummies, addStripOak, pushStripBreakableTargets } from '../world/stripBreakables';
-import { placeCastleKegs } from './keg';
-import { placeOnGround, solidify } from '../world/seatSolid';
-import type { Damageable } from '../combat/melee';
 import type { HeightSampler } from '../world/types';
+import type { KitDeps } from '../kit/types';
+import { placeBreakable, placeDummies, placeKegs, placeOak, placeShatter } from '../kit/breakables';
+import {
+  placeCannon,
+  placeDecorKit,
+  placeFlag,
+  placeGate,
+  placeLibraryKit,
+  placeSceneryKit,
+  placeTarget,
+  placeTowerStack,
+  placeWallSegment,
+} from '../kit/structures';
 import { stripCastleLayout, type CastleLayout } from './castleLayout';
 
-/** Castle-kit tower stack (three modules, one file), scaled per tower to its target height. */
-const TOWER_URL = '/models/props/castle_tower/castle_tower_stack.glb';
-/** Lab destruction wall piece: 2 m stone-brick straight, stretched to each segment's length. */
-const WALL_URL = '/models/destruction/wall/Wall_UnevenBrick_Straight.gltf';
-/** Lab palisade gate (its door is hidden, so it stands open) and archery target. */
-const GATE_URL = '/models/environment/fence_wood_straight_gate.gltf';
-const TARGET_URL = '/models/props/target.gltf';
-/** Lab flags, fitted to the banner height and set on the tower tops. */
-const FLAG_URL = { flagRed: '/models/environment/flag_red.gltf', flagBlue: '/models/environment/flag_blue.gltf' } as const;
-
 /**
- * Builds the strip castle: two wall rings with a gate each, towers and a breakable keep, the lab's
- * kit (well, market, crates, barrels, decor, scenery, shatter props, cannons, target, flags, gate),
- * breakable barracks, gatehouses and lumbermill, a causeway to the road, and breakable peasant
- * houses beyond the moat. Terrain (platform, keep terrace, moat, causeway) is in the coverage map.
+ * Builds the strip castle from the shared kit: wall rings, towers and a breakable keep, the lab's
+ * decor, scenery, shatter props, flags, gate, target and cannons, breakable barracks, gatehouses,
+ * lumbermill and houses, oaks and dummies, kegs, and a causeway to the road. Terrain (platform,
+ * keep terrace, moat, causeway) is in the coverage map; the layout is `castleLayout.ts`.
  */
 export async function buildCastle(
   physics: PhysicsWorld,
@@ -44,71 +37,37 @@ export async function buildCastle(
   const root = new THREE.Group();
   root.name = 'castle';
   scene.add(root);
+  const deps: KitDeps = { physics, scene, parent: root, debris, takeSlot, sampler };
 
-  const [towerGltf, wallGltf, gateGltf, targetGltf, flagRed, flagBlue] = await Promise.all([
-    loadGltf(TOWER_URL),
-    loadGltf(WALL_URL),
-    loadGltf(GATE_URL),
-    loadGltf(TARGET_URL),
-    loadGltf(FLAG_URL.flagRed),
-    loadGltf(FLAG_URL.flagBlue),
-  ]);
-  const flagTemplates = { flagRed: flagRed.scene, flagBlue: flagBlue.scene };
-  let slot = 0;
+  // Walls: the ring pieces, each stretched to its segment length.
+  await Promise.all(
+    layout.walls.map((seg) =>
+      placeWallSegment(deps, { x: seg.x, z: seg.z, rotY: seg.rotY }, seg.lengthM, CONFIG.castle.wallHeightM),
+    ),
+  );
 
-  // Wall segments: measure the piece's native length at the wall height once, then stretch each.
-  const wallH = CONFIG.castle.wallHeightM;
-  const probe = wallGltf.scene.clone(true);
-  placeOnGround(probe, new THREE.Group(), { x: 0, z: 0, rotY: 0, targetHeight: wallH });
-  const probeBox = new THREE.Box3().setFromObject(probe);
-  const nativeLen = probeBox.max.x - probeBox.min.x;
-  for (const seg of layout.walls) {
-    const mesh = wallGltf.scene.clone(true);
-    tintPropClone(mesh, slot++);
-    placeOnGround(mesh, root, { x: seg.x, z: seg.z, rotY: seg.rotY, targetHeight: wallH });
-    mesh.scale.x *= seg.lengthM / nativeLen;
-    solidify(physics, mesh, sampler, Layers.GROUND, { mode: 'conform' });
-  }
+  // Towers: the keep is breakable; corners and mid-wall towers are static stacks.
+  await Promise.all(
+    layout.towers.map((t) =>
+      t.kind === 'keep'
+        ? placeBreakable(deps, 'castle', { x: t.x, z: t.z, rotY: t.rotY })
+        : placeTowerStack(deps, { x: t.x, z: t.z, rotY: t.rotY }, t.heightM),
+    ),
+  );
+  await Promise.all(
+    layout.flags.map((f) =>
+      placeFlag(deps, f.kind, { x: f.x, z: f.z, rotY: f.rotY }, sampler.sampleHeight(f.x, f.z) + f.heightM),
+    ),
+  );
 
-  // Towers: static stacks for the corners and mid-wall; the keep is the breakable lab castle kit.
-  for (const t of layout.towers) {
-    if (t.kind === 'keep') {
-      await addBreakableStructure('castle', physics, root, debris, takeSlot, sampler, { x: t.x, z: t.z, rotY: t.rotY });
-      continue;
-    }
-    const mesh = towerGltf.scene.clone(true);
-    tintPropClone(mesh, slot++);
-    placeOnGround(mesh, root, { x: t.x, z: t.z, rotY: t.rotY, targetHeight: t.heightM });
-    solidify(physics, mesh, sampler, Layers.PROP, { colliderBounds: 'building' });
-  }
+  // The open wood gate, and the archery target in the bailey.
+  await placeGate(deps, { x: layout.gateDoor.x, z: layout.gateDoor.z, rotY: layout.gateDoor.rotY }, CONFIG.world.fenceHeight);
+  await placeTarget(deps, { x: layout.target.x, z: layout.target.z, rotY: layout.target.rotY }, CONFIG.world.allyHeight);
 
-  // Flags on the tower tops.
-  for (const f of layout.flags) {
-    const mesh = flagTemplates[f.kind].clone(true);
-    tintPropClone(mesh, slot++);
-    placeOnGround(mesh, root, { x: f.x, z: f.z, rotY: f.rotY, targetHeight: CONFIG.world.bannerHeight });
-    mesh.position.y = sampler.sampleHeight(f.x, f.z) + f.heightM;
-  }
-
-  // The wood gate, open: its door is hidden, as the fort's gate is.
-  const gate = gateGltf.scene.clone(true);
-  gate.traverse((obj) => {
-    if (/door/i.test(obj.name)) obj.visible = false;
-  });
-  placeOnGround(gate, root, { x: layout.gateDoor.x, z: layout.gateDoor.z, rotY: layout.gateDoor.rotY, targetHeight: CONFIG.world.fenceHeight });
-
-  // Archery target in the bailey: a solid stand.
-  const target = targetGltf.scene.clone(true);
-  placeOnGround(target, root, { x: layout.target.x, z: layout.target.z, rotY: layout.target.rotY, targetHeight: CONFIG.world.allyHeight });
-  solidify(physics, target, sampler, Layers.PROP);
-
-  // Greybox cannons: the lab's model, parked inside the inner wall and not fired.
-  await loadCannonTextures();
-  const cannonAssets = await loadCannonAssets();
-  for (const c of layout.cannons) {
-    const cannon = cloneCannonRoot(cannonAssets);
-    placeOnGround(cannon, root, { x: c.x, z: c.z, rotY: c.rotY, targetHeight: CONFIG.castle.cannonHeightM });
-  }
+  // Greybox cannons, parked inside the inner wall.
+  await Promise.all(
+    layout.cannons.map((c) => placeCannon(deps, { x: c.x, z: c.z, rotY: c.rotY }, CONFIG.castle.cannonHeightM)),
+  );
 
   // Lab library kit: the courtyard well and market, crates and barrels.
   const town: LabTown = {
@@ -121,41 +80,20 @@ export async function buildCastle(
     posts: [],
     patrolRoute: [],
   };
-  await placeLabTown(physics, scene, town, sampler);
+  await placeLibraryKit(deps, town);
+  await placeDecorKit(deps, layout.decor.map((d) => ({ kind: d.kind, x: d.x, z: d.z, rotY: d.rotY })));
+  await placeSceneryKit(deps, layout.scenery.map((s) => ({ kind: s.kind, x: s.x, z: s.z, rotY: s.rotY })));
 
-  // Lab decor (solid props and walk-through animals) and scenery.
-  await placeDecor(physics, root, layout.decor.map((d) => ({ kind: d.kind, x: d.x, z: d.z, rotY: d.rotY })));
-  await placeScenery(root, layout.scenery.map((s) => ({ kind: s.kind, x: s.x, z: s.z, rotY: s.rotY })));
+  // Shatter props (chairs and stools register as seats); kegs blast the strip's breakables.
+  await Promise.all(layout.shatter.map((s) => placeShatter(deps, s.kind, { x: s.x, z: s.z, rotY: s.rotY })));
+  await placeKegs(deps, layout.kegs);
 
-  // Shatter props: stools, buckets and barrels break like the lab's.
-  await Promise.all(
-    layout.shatter.map((s) =>
-      s.kind === 'chair' || s.kind === 'stool'
-        ? addSeatProp(physics, root, debris, s.kind, { x: s.x, z: s.z, rotY: s.rotY })
-        : addShatterProp(physics, root, debris, s.kind, { x: s.x, z: s.z, rotY: s.rotY }),
-    ),
-  );
-
-  // Breakable barracks, gatehouses and the lumbermill.
-  await Promise.all(
-    layout.breakables.map((b) =>
-      addBreakableStructure(b.kind, physics, root, debris, takeSlot, sampler, { x: b.x, z: b.z, rotY: b.rotY }),
-    ),
-  );
-
-  // Explosive kegs: a break blasts the strip's breakables in radius. Hero and hostile damage is not
-  // wired here (the castle has no people getter), so kegs hurt props and structures only.
-  await placeCastleKegs(physics, scene, debris, sampler, layout.kegs, {
-    targets: () => {
-      const out: Damageable[] = [];
-      pushStripBreakableTargets(out);
-      return out;
-    },
-  });
+  // Breakable barracks, gatehouses, lumbermill, wall section and fence run.
+  await Promise.all(layout.breakables.map((b) => placeBreakable(deps, b.kind, { x: b.x, z: b.z, rotY: b.rotY })));
 
   // Live oaks (fell on hit) and training dummies, through the strip's combat registry.
-  await Promise.all(layout.oaks.map((o) => addStripOak(physics, root, debris, sampler, { x: o.x, z: o.z, yaw: o.yaw })));
-  addStripDummies(physics, scene, layout.dummies);
+  await Promise.all(layout.oaks.map((o) => placeOak(deps, { x: o.x, z: o.z, yaw: o.yaw })));
+  placeDummies(deps, layout.dummies);
 
   // Causeway: the road's path paint over the flattened segment from the gate to the main road.
   const { a, b } = layout.causeway;
@@ -192,9 +130,5 @@ export async function buildCastle(
   }
 
   // Peasant dwellings: the lab's breakable house, beyond the moat.
-  await Promise.all(
-    layout.houses.map((h) =>
-      addBreakableHouse(physics, root, debris, takeSlot, sampler, { x: h.x, z: h.z, rotY: h.rotY }),
-    ),
-  );
+  await Promise.all(layout.houses.map((h) => placeBreakable(deps, 'house', { x: h.x, z: h.z, rotY: h.rotY })));
 }

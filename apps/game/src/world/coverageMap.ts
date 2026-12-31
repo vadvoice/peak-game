@@ -1,4 +1,5 @@
 import { CONFIG } from '@peak/game-config';
+import { stripCastleLayout } from '../castle/castleLayout';
 
 /**
  * Coverage map: the map description the strip's coverage layers read (landform, river water,
@@ -46,7 +47,11 @@ export type CoverageMap = {
   /** Edge rim: raised walls inside the bounds (height m, width m from the edge). */
   rim: { heightM: number; widthM: number };
   /** Flat discs (hub, fort yard): full flat inside innerM, feather to outerM, toward `height`. */
-  stamps: Array<{ kind: 'hub' | 'fort'; x: number; z: number; innerM: number; outerM: number; height: number }>;
+  stamps: Array<{ kind: 'hub' | 'fort' | 'castle'; x: number; z: number; innerM: number; outerM: number; height: number }>;
+  /** Water moats: a ring channel carved to `depthM`, open where `gapRad` (rad from +X) meets the gate. */
+  moats: Array<{ x: number; z: number; radiusM: number; halfWidthM: number; depthM: number; gapRad: number }>;
+  /** Flat causeways (segment, half width, feather): flattened to the play height like the road. */
+  causeways: Array<{ a: Point; b: Point; halfWidthM: number; featherM: number }>;
   /** Flat slabs along z: halfWidthM around x, from minZ to maxZ. `paintZ`/`paintEdgeM` drive paint only. */
   slabs: Array<{
     x: number;
@@ -119,6 +124,7 @@ export function stripCoverageMap(): CoverageMap {
   const { hireHub, fortYard } = lf.aps;
   const aps = lf.aps;
   const verge = lf.vergeSettlementRadiusM;
+  const castle = stripCastleLayout();
   strip = {
     river: {
       centreline: stripRiverCentreX,
@@ -166,6 +172,41 @@ export function stripCoverageMap(): CoverageMap {
         innerM: lf.fortStampInnerM,
         outerM: lf.fortStampOuterM,
         height: 0,
+      },
+      // Castle: a flat platform for the walls and village, and a raised keep terrace inside.
+      {
+        kind: 'castle',
+        x: castle.centre.x,
+        z: castle.centre.z,
+        innerM: CONFIG.castle.platform.innerM,
+        outerM: CONFIG.castle.platform.outerM,
+        height: 0,
+      },
+      {
+        kind: 'castle',
+        x: castle.centre.x,
+        z: castle.centre.z,
+        innerM: CONFIG.castle.keepTerrace.innerM,
+        outerM: CONFIG.castle.keepTerrace.outerM,
+        height: CONFIG.castle.keepTerrace.heightM,
+      },
+    ],
+    moats: [
+      {
+        x: castle.centre.x,
+        z: castle.centre.z,
+        radiusM: CONFIG.castle.moat.radiusM,
+        halfWidthM: CONFIG.castle.moat.halfWidthM,
+        depthM: CONFIG.castle.moat.depthM,
+        gapRad: castle.moatGapRad,
+      },
+    ],
+    causeways: [
+      {
+        a: castle.causeway.a,
+        b: castle.causeway.b,
+        halfWidthM: CONFIG.castle.causeway.halfWidthM,
+        featherM: CONFIG.castle.causeway.featherM,
       },
     ],
     slabs: [

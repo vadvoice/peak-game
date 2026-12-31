@@ -14,7 +14,7 @@ import { mergeByMaterial } from './mergeByMaterial';
 import { groundedInstanceY } from './seatBounds';
 import { mountSolid } from './seatSolid';
 import { jitterTint } from '../assets/propTint';
-import { blocksPlayCorridor } from './playCorridor';
+import { blocksPlayCorridorFor } from './playCorridor';
 import type { SoftFoliageSystem } from './softFoliage';
 import type { HeightSampler } from './types';
 
@@ -353,7 +353,7 @@ export async function addGrassClumps(
       const side = rand() > 0.5 ? 1 : -1;
       const x = side * (P.grassEndCapX.from + rand() * P.grassEndCapX.by);
       const z = P.grassEndCapZ.from + rand() * P.grassEndCapZ.by;
-      if (blocksPlayCorridor(x, z)) continue;
+      if (blocksPlayCorridorFor(map, x, z)) continue;
       if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
       if (Math.abs(x - roadX) < 7) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
@@ -373,7 +373,7 @@ export async function addGrassClumps(
       attempts++;
       const x = (rand() - 0.5) * P.grassSlopeXSpan;
       const z = P.grassSlopeZ.from + rand() * P.grassSlopeZ.by;
-      if (blocksPlayCorridor(x, z)) continue;
+      if (blocksPlayCorridorFor(map, x, z)) continue;
       if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
       // Man→wild: reject more often near hub/fort
       if (rand() > 0.18 + 0.82 * wildnessOn(map, x, z)) continue;
@@ -403,7 +403,7 @@ export async function addGrassClumps(
       const side = rand() > 0.5 ? 1 : -1;
       const x = side * (P.grassFillSideX.from + rand() * P.grassFillSideX.by);
       const z = P.grassFillZ.from + rand() * P.grassFillZ.by;
-      if (blocksPlayCorridor(x, z)) continue;
+      if (blocksPlayCorridorFor(map, x, z)) continue;
       if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
       if (rand() > 0.28 + 0.72 * wildnessOn(map, x, z)) continue;
       _dummy.rotation.set(0, rand() * Math.PI * 2, 0);
@@ -633,7 +633,7 @@ export async function addNatureKitProps(
       x = (rand() > 0.5 ? 1 : -1) * (P.treeFlankX.from + rand() * P.treeFlankX.by);
       z = P.treeFlankZ.from + rand() * P.treeFlankZ.by;
     }
-    if (blocksPlayCorridor(x, z)) continue;
+    if (blocksPlayCorridorFor(map, x, z)) continue;
     if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
     const mill = millLandmark();
     if (mill && Math.hypot(x - mill.x, z - mill.z) < 7.5) continue;
@@ -699,7 +699,7 @@ export async function addNatureKitProps(
     } else {
       x = (rand() > 0.5 ? 1 : -1) * (P.rockFlankX.from + rand() * P.rockFlankX.by);
     }
-    if (blocksPlayCorridor(x, z)) continue;
+    if (blocksPlayCorridorFor(map, x, z)) continue;
     if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
     if (rand() > 0.14 + 0.86 * wildnessOn(map, x, z)) continue;
     // Keep procedural rocks off the immediate path verge

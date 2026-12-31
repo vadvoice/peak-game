@@ -183,6 +183,13 @@ function addOpening(
   piece.add(box);
 }
 
+/** A support graph from `public/data/destruction/<name>.support.json`. */
+export async function loadSupportGraph(name: string): Promise<SupportGraphJson> {
+  const r = await fetch(`/data/destruction/${name}.support.json`);
+  if (!r.ok) throw new Error(`${name}.support.json ${r.status}`);
+  return r.json() as Promise<SupportGraphJson>;
+}
+
 /**
  * Wall or house: per-piece Damageable + support-graph collapse into debris pool.
  */

@@ -1232,10 +1232,11 @@ export const CONFIG = {
   },
   /** Stream B — strip AABB + heightfield authoring. */
   landform: {
-    stripWidthM: 80,
+    /** Widened from 80 so the castle, its moat and its village fit on the west bench. */
+    stripWidthM: 200,
     stripLengthM: 160,
     stripCenterZ: 10,
-    cellsX: 48,
+    cellsX: 120,
     cellsZ: 96,
     /** Multi-meter soft noise so mid/approach undulates (was 0.55 — reads flat). */
     noiseAmpM: 2.8,
@@ -1949,6 +1950,8 @@ export const CONFIG = {
   },
   hub: {
     well: { x: 0.6, z: 53.2 },
+    // Placement to check on screen: east of the hub lane, clear of the well and the yard clutter.
+    cannon: { x: 9, z: 24, yaw: 0, pile: { x: 10.6, z: 24 } },
     houses: [
       /** Nudged west from −14.2 so the maidan market keeps a roof walk gap. */
       { x: -14.8, z: 46.8, rotY: 1.1626 },
@@ -2007,6 +2010,8 @@ export const CONFIG = {
       { kind: 'farmCrateApple', x: -23.2, z: 44.6, rotY: -0.3, height: 0.55 },
       { kind: 'farmCrateEmpty', x: -23.4, z: 58.6, rotY: 0.4, height: 0.5 },
       { kind: 'barrelApples', x: -20.7, z: 53.4, rotY: 0.25, height: 0.95 },
+      { kind: 'chair', x: 2.4, z: 58.9, rotY: 0.9 },
+      { kind: 'stool', x: 2.2, z: 56.4, rotY: 0.3 },
     ],
     crops: [
       // South west bed
@@ -2248,6 +2253,24 @@ export const CONFIG = {
    * Mid-strip forest wildlife (Quaternius UAA). Atmosphere only — see
    * docs/systems/fauna-behaviour-rules.md.
    */
+  /** Strip castle: walled keep, moat river, gatehouses, breakable peasant houses (apps/game/src/castle). */
+  castle: {
+    centre: { x: -36, z: -4 },
+    innerWallR: 12,
+    outerWallR: 22,
+    wallHeightM: 4.2,
+    gateHalfM: 2,
+    wallSegM: 3.2,
+    moat: { radiusM: 27, halfWidthM: 2.2, depthM: 1.6 },
+    platform: { innerM: 38, outerM: 44 },
+    keepTerrace: { heightM: 1.6, innerM: 5, outerM: 8 },
+    causeway: { halfWidthM: 2.2, featherM: 2 },
+    towerHeightM: 10.5,
+    keepHeightM: 10.5,
+    cannonHeightM: 1.4,
+    houses: { count: 10, ringM: 35, gateSkipRad: 0.45 },
+    clearRadiusM: 48,
+  },
   fauna: {
     maxCount: 14,
     minForestWildness: 0.45,

@@ -9,7 +9,7 @@ import {
   wildnessOn,
   type CoverageMap,
 } from './coverageMap';
-import { blocksPlayCorridor } from './playCorridor';
+import { blocksPlayCorridorFor } from './playCorridor';
 import type { HeightSampler } from './types';
 
 type PaintUniforms = {
@@ -450,7 +450,7 @@ export function nearCoverDensity(
   const fort = fortStamp(map);
   const fortD = fort ? Math.hypot(x - fort.x, z - fort.z) : Infinity;
 
-  if (blocksPlayCorridor(x, z)) {
+  if (blocksPlayCorridorFor(map, x, z)) {
     if (maidanD < 14 || (fort && fortD < fort.innerM)) return 0.14;
     return 0.1;
   }

@@ -2583,6 +2583,8 @@ export function assertGameConfig(config: GameConfig): void {
     'barrelApples',
     'wagon',
     'anvil',
+    'chair',
+    'stool',
   ]);
   for (const p of hub.props) {
     if (!propKinds.has(p.kind)) {

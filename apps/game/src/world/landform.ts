@@ -168,6 +168,34 @@ function riverCarve(x: number, z: number, map: CoverageMap): number {
   return carve;
 }
 
+/** Causeway weight 0..1: 1 on the segment, feathered to 0 at halfWidth + feather. */
+function causewayWeight(c: CoverageMap['causeways'][number], x: number, z: number): number {
+  const vx = c.b.x - c.a.x;
+  const vz = c.b.z - c.a.z;
+  const len2 = vx * vx + vz * vz;
+  const t = len2 > 0 ? clamp01(((x - c.a.x) * vx + (z - c.a.z) * vz) / len2) : 0;
+  const d = Math.hypot(x - (c.a.x + vx * t), z - (c.a.z + vz * t));
+  return 1 - smoothstep(c.halfWidthM, c.halfWidthM + c.featherM, d);
+}
+
+/**
+ * Moat ring carve. The bed dips to `depthM` along the ring, and eases back up toward the gate
+ * sector (`gapRad` from +X), so the causeway crosses on dry ground.
+ */
+function moatCarve(x: number, z: number, moats: CoverageMap['moats']): number {
+  let carve = 0;
+  for (const m of moats) {
+    const dx = x - m.x;
+    const dz = z - m.z;
+    const dd = Math.abs(Math.hypot(dx, dz) - m.radiusM);
+    if (dd >= m.halfWidthM * 1.35) continue;
+    const bank = 1 - smoothstep(m.halfWidthM * 0.35, m.halfWidthM * 1.35, dd);
+    const toGate = smoothstep(m.gapRad * 0.6, m.gapRad, Math.abs(Math.atan2(dz, dx)));
+    carve -= m.depthM * bank * toGate;
+  }
+  return carve;
+}
+
 /** West overlook ridge — south/west of path, readable silhouette. */
 function overlookRaise(x: number, z: number, ox: number, oz: number, peak: number): number {
   // Ridge spine around forced overlook AP; Z falloff ~±26 m
@@ -242,6 +270,11 @@ function authorHeight(x: number, z: number, map: CoverageMap, bounds: LandformBo
   for (const s of map.slabs) {
     h = stampCorridor(h, x, z, s.x, s.halfWidthM, s.minZ, s.maxZ, s.featherM, s.height);
   }
+  for (const c of map.causeways) {
+    h += (0 - h) * causewayWeight(c, x, z);
+  }
+  // Moat ring after the stamps, so the castle's flat platform does not fill it back in.
+  h += moatCarve(x, z, map.moats);
 
   // Hub / fort stamps flatten toward Y=0 and would fill the river channel.
   // Re-carve so the river bed survives play flats (same dual-sine as L3).

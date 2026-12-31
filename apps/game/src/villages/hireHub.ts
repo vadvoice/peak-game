@@ -18,6 +18,7 @@ import {
 import { tintPropClone } from '../assets/propTint';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from '../world/debrisPool';
+import { addBreakableHouse, addSeatProp } from '../world/stripBreakables';
 import {
   createDestructibleProp,
   isDestructibleEntry,
@@ -76,6 +77,8 @@ const PROP_URL: Record<HubPropKind, string> = {
   stall: '/models/props/Stall_Empty.gltf',
   stallCart: '/models/props/Stall_Cart_Empty.gltf',
   bucket: '/models/props/Bucket_Wooden_1.gltf',
+  chair: '/models/props/Chair_1.gltf',
+  stool: '/models/props/Stool.gltf',
   farmCrateApple: '/models/props/FarmCrate_Apple.gltf',
   farmCrateEmpty: '/models/props/FarmCrate_Empty.gltf',
   bench: '/models/props/Bench.gltf',
@@ -88,6 +91,8 @@ const PROP_ASSET: Record<HubPropKind, string> = {
   stall: 'shipped-stall-empty',
   stallCart: 'shipped-stall-cart-empty',
   bucket: 'shipped-bucket-wooden',
+  chair: 'shipped-chair-1',
+  stool: 'shipped-stool',
   farmCrateApple: 'shipped-farm-crate-apple',
   farmCrateEmpty: 'shipped-farm-crate-empty',
   bench: 'shipped-bench',
@@ -138,11 +143,9 @@ export async function createHireHub(
 
   const hub = CONFIG.hub;
   const terrain = { sampleHeight };
-  const houseH = targetHeightFor('shipped-house', CONFIG.world);
   const farmH = targetHeightFor('shipped-farm-plot', CONFIG.world);
 
   const uniqueUrls = new Set<string>([
-    '/models/environment/house.glb',
     '/models/environment/well.glb',
     '/models/environment/farm_plot.glb',
     ...Object.values(LANDMARK_URL),
@@ -187,17 +190,9 @@ export async function createHireHub(
     membership: Layers.PROP,
   });
 
-  for (const h of hub.houses) {
-    mountSolid(physics, clone('/models/environment/house.glb'), root, {
-      x: h.x,
-      z: h.z,
-      rotY: h.rotY,
-      targetHeight: houseH * 0.95,
-      sampler: terrain,
-      membership: Layers.PROP,
-      colliderBounds: 'building',
-    });
-  }
+  await Promise.all(
+    hub.houses.map((h) => addBreakableHouse(physics, root, debris, () => breakBudget.tryConsumeBreak(), terrain, h)),
+  );
 
   for (const lm of hub.landmarks) {
     // Per-mesh structure cuboids (hay/cargo kept; Beige apron dropped).
@@ -268,6 +263,11 @@ export async function createHireHub(
     const propKind: HubPropKind = p.kind;
     const targetHeight =
       p.height ?? targetHeightFor(PROP_ASSET[propKind], CONFIG.world);
+    if (propKind === 'chair' || propKind === 'stool') {
+      // Lab seat props: shatter like the lab's, and the hero can sit on them (stripBreakables.ts).
+      await addSeatProp(physics, root, debris, propKind, p);
+      continue;
+    }
     const woodId = HUB_WOOD_COLLIDER[propKind];
     if (woodId && isDestructibleEntry(woodId)) {
       const mesh = clone(PROP_URL[propKind]);

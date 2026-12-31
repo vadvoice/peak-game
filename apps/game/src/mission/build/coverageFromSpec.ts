@@ -173,6 +173,9 @@ export function mapSpecToCoverage(spec: MapSpec): CoverageMap {
     stamps,
     // The fort's approach slab is strip-only (the road reaches the fort gate directly).
     slabs: [],
+    // The castle moat and causeway are strip-only, like the approach slab.
+    moats: [],
+    causeways: [],
     settlements: spec.pois.map((p) => ({ x: p.x, z: p.z, radiusM: SETTLEMENT_RADIUS_M[p.kind] })),
     bounds,
     densities: {

@@ -13,7 +13,7 @@ import type {
   DestructibleProp,
 } from './destructibles';
 import { FORT_SMOKE_SOURCES } from '../villages/fortYard';
-import { addRiverWater } from './riverWater';
+import { addMoatWater, addRiverWater } from './riverWater';
 import { createNightLanterns, type LanternSpot, type NightLanterns } from '../rendering/nightLanterns';
 import { stripCoverageMap, type CoverageMap } from './coverageMap';
 import type { SoftFoliageSystem } from './softFoliage';
@@ -58,6 +58,7 @@ export async function dressChunk(
   const map = args.map ?? stripCoverageMap();
 
   addRiverWater(scene, sampler, map);
+  addMoatWater(scene, sampler, map);
 
   const destructibles = await buildStripChunk(
     physics,

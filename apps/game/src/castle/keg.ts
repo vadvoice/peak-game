@@ -42,8 +42,7 @@ const immediate: ChaosBudget = {
  * (radius, damage and impulse from `CONFIG.destructionPilot.keg`), and knockdown on `people`
  * (`personDamage`, `personHitstunSec`, `personKnockback`, `personLaunchVy`).
  * Chained: a break sets off live kegs within `radiusM` after `fuseSec` (the lab's fuse, on a timer
- * off the frame loop). shortcut: `sampler` is unused because `placeShatterProp` solidifies on a
- * flat sampler, so kegs sit at y 0 on slopes. Upgrade when `placeShatterProp` takes a sampler.
+ * off the frame loop). Seated on `sampler`, so kegs follow the strip's slopes.
  */
 /** Live hero and hostiles for the blast, set by the strip once they exist (read at blast time). */
 let castleKegPeople: (() => Damageable[]) | undefined;
@@ -59,7 +58,6 @@ export async function placeCastleKegs(
   kegs: readonly { x: number; z: number; rotY?: number }[],
   opts: CastleKegTargets = {},
 ): Promise<void> {
-  void sampler;
   const root = new THREE.Group();
   root.name = 'castleKegs';
   scene.add(root);
@@ -93,8 +91,20 @@ export async function placeCastleKegs(
       placeShatterProp(physics, root, debris, at, {
         ...BARREL_SPEC,
         onBreak: blastAt,
-      }),
+      }, sampler),
     ),
   );
   kegs.forEach((at, i) => handles.push({ x: at.x, z: at.z, barrel: placed[i]! }));
+
+  // DEV read-out for scripts/check-castle-keg.mjs: keg state, seating height, and a break on one keg.
+  if (import.meta.env.DEV) {
+    (window as unknown as { __castleKegs?: unknown }).__castleKegs = {
+      radiusM: kegCfg.radiusM,
+      kegs: () => handles.map((h) => ({ x: h.x, z: h.z, alive: h.barrel.alive, y: h.barrel.root.position.y, groundY: sampler.sampleHeight(h.x, h.z) })),
+      breakAt: (i: number) => {
+        const h = handles[i];
+        if (h) h.barrel.takeHit({ damage: Infinity, dirX: 0, dirZ: -1, impulse: kegCfg.impulse, stagger: false });
+      },
+    };
+  }
 }

@@ -107,6 +107,8 @@ export async function createFortYard(
   }
 
   for (const b of fort.buildings) {
+    // Houses are breakable (world/breakableHouses.ts), placed by the strip builder.
+    if (b.kind === 'house') continue;
     const tableH = targetHeightFor(BUILDING_ASSET[b.kind], CONFIG.world);
     const targetHeight =
       b.kind === 'well' ? 2.0 : tableH * (b.heightScale ?? 1);
