@@ -595,7 +595,6 @@ async function boot(): Promise<void> {
   const encounter = createEncounter({
     hostiles,
     banner,
-    objective,
     toast,
   });
   if (import.meta.env.DEV && missionId) {
@@ -1413,6 +1412,7 @@ async function boot(): Promise<void> {
     });
     combatText.update(dt, camera);
     hpHud.sync();
+    objective.sync();
     actionBar.sync();
     hpHud.render(camera);
     // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.

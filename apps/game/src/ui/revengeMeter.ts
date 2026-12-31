@@ -1,17 +1,14 @@
-export type RevengeMeterState = {
-  phase: string;
-  /** Seconds until the next summon is allowed (0 = ready). */
-  cooldown: number;
-};
+import { hudState } from './hudState';
 
 export type RevengeMeter = {
-  render: (state: RevengeMeterState) => void;
+  /** Reads hudState.revenge; writes the DOM only when the shown text changes. Call once per frame. */
+  render: () => void;
   dispose: () => void;
 };
 
 /**
  * Spirit of Revenge status line, top centre: READY, a cooldown countdown, or the phase.
- * No bar: nothing fills it. Writes the DOM only when the text changes.
+ * No bar: nothing fills it.
  */
 export function createRevengeMeter(app: HTMLElement): RevengeMeter {
   const root = document.createElement('div');
@@ -33,20 +30,24 @@ export function createRevengeMeter(app: HTMLElement): RevengeMeter {
   });
   app.appendChild(root);
 
-  let last = '';
-  const textFor = (s: RevengeMeterState): string => {
-    if (s.phase === 'armed') return s.cooldown > 0 ? `SPIRIT OF REVENGE · ${Math.ceil(s.cooldown)}s` : 'SPIRIT OF REVENGE · READY';
-    if (s.phase === 'summoning' || s.phase === 'planting') return 'SPIRIT OF REVENGE · RISING';
-    if (s.phase === 'unarmed') return 'SPIRIT OF REVENGE · ACTIVE';
+  const textFor = (phase: string, cooldownSecs: number): string => {
+    if (phase === 'armed') return cooldownSecs > 0 ? `SPIRIT OF REVENGE · ${cooldownSecs}s` : 'SPIRIT OF REVENGE · READY';
+    if (phase === 'summoning' || phase === 'planting') return 'SPIRIT OF REVENGE · RISING';
+    if (phase === 'unarmed') return 'SPIRIT OF REVENGE · ACTIVE';
     return 'SPIRIT OF REVENGE · RETURNING';
   };
 
+  // Compare the inputs first, so the countdown string is built only when a second changes.
+  let lastPhase = '';
+  let lastSecs = -1;
   return {
-    render(state) {
-      const text = textFor(state);
-      if (text === last) return;
-      last = text;
-      root.textContent = text;
+    render() {
+      const r = hudState.revenge;
+      const secs = r.cooldown > 0 ? Math.ceil(r.cooldown) : 0;
+      if (r.phase === lastPhase && secs === lastSecs) return;
+      lastPhase = r.phase;
+      lastSecs = secs;
+      root.textContent = textFor(r.phase, secs);
     },
     dispose() {
       root.remove();

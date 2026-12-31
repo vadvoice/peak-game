@@ -3,6 +3,7 @@ import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import type { MainCharacter } from '../player/mainCharacterController';
 import { heroHidden } from '../player/revengeState';
 import { createRevengeMeter } from '../ui/revengeMeter';
+import { hudState } from '../ui/hudState';
 import { createRevengeAura } from './revengeAura';
 import { createRevengeRitual } from './revengeRitual';
 import { createRevengeSpirit } from './revengeSpirit';
@@ -187,7 +188,9 @@ export async function createRevengeFx(deps: RevengeFxDeps): Promise<RevengeFx> {
       return camW;
     },
     renderHud() {
-      meter.render({ phase: hero.revenge.phase, cooldown: hero.revenge.cooldown });
+      hudState.revenge.phase = hero.revenge.phase;
+      hudState.revenge.cooldown = hero.revenge.cooldown;
+      meter.render();
     },
   };
 }
