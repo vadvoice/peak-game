@@ -14,6 +14,7 @@ import type { WorldHeightKey } from '../types';
  * - `single`: one collider with hp, debris from the pool (no chunk set shipped).
  * - `topple`: one body that falls over when it is hit.
  * - `fell`: a live tree that fells on hit.
+ * - `cannon`: a greybox cannon (carriage, barrel, wheels, gun post) built by the cannon rig from its own shipped assets.
  */
 export type BreakageSpec =
   | { mode: 'shatter'; chunks: string; collider: string; onBreak?: 'keg' }
@@ -22,7 +23,9 @@ export type BreakageSpec =
   | { mode: 'topple'; collider: string }
   | { mode: 'fell'; collider: string }
   /** A training dummy: a dynamic combat capsule that respawns. Has no model or height of its own. */
-  | { mode: 'dummy' };
+  | { mode: 'dummy' }
+  /** A cannon: built by the cannon rig (no model or height of its own). */
+  | { mode: 'cannon' };
 
 /** Collider shapes a single breakable can be built to (the destructible solidify bounds). */
 export type ColliderBoundsName = 'visible' | 'trunk' | 'footprint' | 'building' | 'workshop' | 'rail';

@@ -6,9 +6,9 @@ export function objectDefProblems(id: string, def: ObjectDef): string[] {
   const bad = (msg: string) => out.push(`${id}: ${msg}`);
   if (def.breakable && !def.breakage) bad('breakable but no breakage spec');
   if (!def.breakable && def.breakage) bad('has breakage but breakable is false');
-  if (def.breakage && def.breakage.mode !== 'collapse' && def.breakage.mode !== 'dummy' && (!def.model || !def.height)) bad('needs model and height');
+  if (def.breakage && def.breakage.mode !== 'collapse' && def.breakage.mode !== 'dummy' && def.breakage.mode !== 'cannon' && (!def.model || !def.height)) bad('needs model and height');
   if (def.breakage?.mode === 'collapse' && (def.model || def.height)) bad('collapse takes its pieces from the graph, not model/height');
-  if (def.breakage && !['shatter', 'collapse', 'single', 'topple', 'fell', 'dummy'].includes(def.breakage.mode)) {
+  if (def.breakage && !['shatter', 'collapse', 'single', 'topple', 'fell', 'dummy', 'cannon'].includes(def.breakage.mode)) {
     bad('unknown breakage mode');
   }
   if (def.breakage?.mode === 'shatter' && !def.breakage.chunks.startsWith('/data/destruction/')) bad('shatter chunks must live under /data/destruction/');

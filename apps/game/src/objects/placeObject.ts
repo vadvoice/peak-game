@@ -41,6 +41,8 @@ export type PlaceObjectDeps = {
   wrapTarget?: (id: string, target: Damageable) => Damageable;
   /** Ground height sampler; flat when omitted. */
   sampler?: HeightSampler;
+  /** Needed by `cannon`: the caller's cannon rig adds one cannon per placement. */
+  cannons?: { add(at: { x: number; z: number; rotY?: number; pile: { x: number; z: number } }): { root: THREE.Object3D; index: number } };
 };
 
 export type PlaceObjectOpts = PlaceOpts & {
@@ -56,6 +58,8 @@ export type PlaceObjectOpts = PlaceOpts & {
   scaleRef?: PlacedObject;
   /** Overrides the def's height (metres), for pieces whose map data sets their own size. */
   heightM?: number;
+  /** Cannon: its ball pile's ground point (placement data). Required for the 'cannon' mode. */
+  pile?: { x: number; z: number };
 };
 
 /** A placed object. `target` is the combat target of a single-piece breakable; `wall` of a collapse structure. */
@@ -248,6 +252,14 @@ async function placeBreakable(
       const [dummy] = createDummiesAt(physics, deps.scene, [{ x: at.x, y: at.y ?? 1, z: at.z }]);
       if (!dummy) throw new Error(`${id}: createDummiesAt returned nothing`);
       return placed(id, def, dummy.mesh, dummy, null, (dt) => updateDummies([dummy], dt), noop);
+    }
+
+    case 'cannon': {
+      if (!deps.cannons) throw new Error(`${id}: a cannon needs deps.cannons (the cannon rig)`);
+      if (!opts.pile) throw new Error(`${id}: a cannon needs its pile point (opts.pile)`);
+      // The rig owns the cannon's colliders, break targets and per-frame update, so no target here.
+      const handle = deps.cannons.add({ x: at.x, z: at.z, rotY: at.rotY, pile: opts.pile });
+      return placed(id, def, handle.root, null, null, noop, noop);
     }
   }
 }
