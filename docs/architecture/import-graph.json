@@ -1,0 +1,6547 @@
+{
+  "generatedBy": "apps/game/scripts/gen-import-graph.mjs",
+  "note": "Generated file. Do not edit by hand. Regex scan of static and dynamic imports.",
+  "counts": {
+    "edges": 1838,
+    "unresolved": 0
+  },
+  "externalPackages": {
+    "@colyseus/sdk": 1,
+    "@dimforge/rapier3d-compat": 22,
+    "node:assert/strict": 1,
+    "three": 163,
+    "three/addons/libs/meshopt_decoder.module.js": 1,
+    "three/addons/loaders/GLTFLoader.js": 2,
+    "three/addons/objects/Sky.js": 1,
+    "three/addons/postprocessing/EffectComposer.js": 1,
+    "three/addons/postprocessing/OutputPass.js": 1,
+    "three/addons/postprocessing/RenderPass.js": 1,
+    "three/addons/postprocessing/ShaderPass.js": 2,
+    "three/addons/postprocessing/UnrealBloomPass.js": 1,
+    "three/addons/utils/BufferGeometryUtils.js": 1,
+    "three/addons/utils/SkeletonUtils.js": 7,
+    "three/examples/jsm/loaders/GLTFLoader.js": 1,
+    "zod": 6
+  },
+  "folderEdges": {
+    "apps/game/src -> apps/game/src": 1073,
+    "apps/game/src -> packages/contracts/src": 14,
+    "apps/game/src -> packages/game-config/src": 217,
+    "apps/game/src -> packages/scenarios/src": 19,
+    "apps/game/src -> packages/sim/src": 22,
+    "packages/contracts/src -> packages/contracts/src": 15,
+    "packages/game-config/src -> packages/game-config/dev-ports.json": 1,
+    "packages/game-config/src -> packages/game-config/src": 41,
+    "packages/scenarios/src -> packages/contracts/src": 2,
+    "packages/scenarios/src -> packages/game-config/src": 12,
+    "packages/scenarios/src -> packages/scenarios/src": 93,
+    "packages/sim/src -> packages/sim/src": 117
+  },
+  "unresolved": [],
+  "edges": [
+    {
+      "from": "apps/game/src/ai/chargeAvoid.ts",
+      "to": "apps/game/src/ai/obstacleSteer.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyBrain.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyBrain.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyBrain.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyBrain.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyBrain.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyPeace.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyPeace.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyPeace.ts",
+      "to": "apps/game/src/ai/enemyBrain.ts"
+    },
+    {
+      "from": "apps/game/src/ai/enemyPeace.ts",
+      "to": "apps/game/src/ai/hostileDuty.ts"
+    },
+    {
+      "from": "apps/game/src/ai/formation.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/heroCommands.ts",
+      "to": "apps/game/src/ui/actionBar.ts"
+    },
+    {
+      "from": "apps/game/src/ai/heroCommands.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/ai/heroCommands.ts",
+      "to": "apps/game/src/ai/orders.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/audio/allySfx.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/units/squadRole.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/ai/formation.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/ai/orders.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostOrders.ts",
+      "to": "apps/game/src/ai/obstacleSteer.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostileDuty.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/hostileDuty.ts",
+      "to": "apps/game/src/ai/activityCycle.ts"
+    },
+    {
+      "from": "apps/game/src/ai/obstacleSteer.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ai/obstacleSteer.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/ai/obstacleSteer.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/ai/obstacleSteer.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/assets/propTint.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/allySfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/allySfx.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/allySfx.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/allySfx.ts",
+      "to": "apps/game/src/audio/layeredSfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/ambience.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/ambience.ts",
+      "to": "apps/game/src/audio/buffers.ts"
+    },
+    {
+      "from": "apps/game/src/audio/ambience.ts",
+      "to": "apps/game/src/audio/loopLayer.ts"
+    },
+    {
+      "from": "apps/game/src/audio/buffers.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/cannonAudio.ts",
+      "to": "apps/game/src/lab/destruction/cannonContract.ts"
+    },
+    {
+      "from": "apps/game/src/audio/cannonAudio.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/cannonAudio.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/cannonAudio.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/context.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/danceSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/danceSfx.ts",
+      "to": "apps/game/src/ui/skillDance.ts"
+    },
+    {
+      "from": "apps/game/src/audio/danceSfx.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/danceSfx.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/danceSfx.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/duck.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/duck.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/eagleSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/eagleSfx.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/eagleSfx.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/eagleSfx.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/faunaSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/faunaSfx.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/heartbeat.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/heartbeat.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/heartbeat.ts",
+      "to": "apps/game/src/audio/loopLayer.ts"
+    },
+    {
+      "from": "apps/game/src/audio/heroSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/heroSfx.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/heroSfx.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hitSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hitSfx.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hostileSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hostileSfx.ts",
+      "to": "apps/game/src/audio/duck.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hostileSfx.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hostileSfx.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hostileSfxExtra.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hostileSfxExtra.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hostileSfxExtra.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/hostileSfxExtra.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/layeredSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/layeredSfx.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/loopLayer.ts",
+      "to": "apps/game/src/audio/buffers.ts"
+    },
+    {
+      "from": "apps/game/src/audio/loopLayer.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/moveSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/moveSfx.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/music.ts",
+      "to": "apps/game/src/audio/buffers.ts"
+    },
+    {
+      "from": "apps/game/src/audio/music.ts",
+      "to": "apps/game/src/audio/loopLayer.ts"
+    },
+    {
+      "from": "apps/game/src/audio/sfx.ts",
+      "to": "apps/game/src/audio/buffers.ts"
+    },
+    {
+      "from": "apps/game/src/audio/sfx.ts",
+      "to": "apps/game/src/audio/ambience.ts"
+    },
+    {
+      "from": "apps/game/src/audio/sfx.ts",
+      "to": "apps/game/src/audio/duck.ts"
+    },
+    {
+      "from": "apps/game/src/audio/sfx.ts",
+      "to": "apps/game/src/audio/music.ts"
+    },
+    {
+      "from": "apps/game/src/audio/sfx.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/sfx.ts",
+      "to": "apps/game/src/audio/shuffleBag.ts"
+    },
+    {
+      "from": "apps/game/src/audio/spiritSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/spiritSfx.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/spiritSfx.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/audio/spiritSfx.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/audio/voices.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/voices.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/audio/worldAudio.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/worldAudio.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/audio/worldAudio.ts",
+      "to": "apps/game/src/audio/buffers.ts"
+    },
+    {
+      "from": "apps/game/src/audio/worldAudio.ts",
+      "to": "apps/game/src/audio/duck.ts"
+    },
+    {
+      "from": "apps/game/src/audio/worldAudio.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/camera/followCamera.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/camera/followCamera.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/camera/followCamera.ts",
+      "to": "apps/game/src/input/actions.ts"
+    },
+    {
+      "from": "apps/game/src/camera/overlookDirector.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/camera/overlookDirector.ts",
+      "to": "apps/game/src/camera/followCamera.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "apps/game/src/world/groundPaint.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "apps/game/src/kit/types.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "apps/game/src/kit/breakables.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "apps/game/src/kit/structures.ts"
+    },
+    {
+      "from": "apps/game/src/castle/buildCastle.ts",
+      "to": "apps/game/src/castle/castleLayout.ts"
+    },
+    {
+      "from": "apps/game/src/castle/castleLayout.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/castle/castleLayout.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/castle/keg.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/castle/keg.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/castle/keg.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/castle/keg.ts",
+      "to": "apps/game/src/world/chaosBudget.ts"
+    },
+    {
+      "from": "apps/game/src/castle/keg.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/castle/keg.ts",
+      "to": "apps/game/src/world/shatterPlacement.ts"
+    },
+    {
+      "from": "apps/game/src/castle/keg.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/combat/CombatSystem.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/combat/CombatSystem.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/combat/CombatSystem.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/combat/CombatSystem.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/combat/CombatSystem.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/combat/CombatSystem.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/combat/chargeContact.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/combat/chargeContact.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/combat/chargeContact.ts",
+      "to": "apps/game/src/ai/orders.ts"
+    },
+    {
+      "from": "apps/game/src/combat/chargeContact.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/combat/chargeContact.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/combat/events.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/combat/events.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/combat/melee.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/combat/melee.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/combat/melee.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/combat/projectilePool.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/combat/projectilePool.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/combat/projectilePool.ts",
+      "to": "apps/game/src/feel/rangedJuice.ts"
+    },
+    {
+      "from": "apps/game/src/combat/projectilePool.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/combat/projectilePool.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/combat/projectilePool.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/combat/projectilePool.ts",
+      "to": "apps/game/src/combat/rangedHit.ts"
+    },
+    {
+      "from": "apps/game/src/combat/rangedHit.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/combat/rangedHit.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/combat/rangedHit.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/combat/strikeClock.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/index.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/index.ts",
+      "to": "apps/game/src/devtools/spec.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/index.ts",
+      "to": "apps/game/src/devtools/tuning.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/index.ts",
+      "to": "apps/game/src/devtools/spec.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/index.ts",
+      "to": "apps/game/src/devtools/panel.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/panel.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/panel.ts",
+      "to": "apps/game/src/devtools/tuning.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/panel.ts",
+      "to": "apps/game/src/devtools/spec.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/panel.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/panel.ts",
+      "to": "apps/game/src/devtools/devtools.css"
+    },
+    {
+      "from": "apps/game/src/devtools/tuning.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/devtools/tuning.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/feel/CombatJuice.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/CombatJuice.ts",
+      "to": "apps/game/src/camera/followCamera.ts"
+    },
+    {
+      "from": "apps/game/src/feel/CombatJuice.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/feel/CombatJuice.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/feel/CombatJuice.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/feel/CombatJuice.ts",
+      "to": "apps/game/src/feel/bladeSmear.ts"
+    },
+    {
+      "from": "apps/game/src/feel/CombatJuice.ts",
+      "to": "apps/game/src/feel/juice.ts"
+    },
+    {
+      "from": "apps/game/src/feel/bladeSmear.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/bladeSmear.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/hostileSfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/hostileSfxExtra.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/hitSfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/allySfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/layeredSfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/moveSfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/duck.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/audio/heroSfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/camera/followCamera.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/rendering/hitScreen.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/ui/actionBar.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/ui/CombatHud.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/ui/CombatTextSystem.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/ui/deathOverlay.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/ui/hpHud.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/ui/hurtVignette.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/feel/CombatJuice.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/feel/dustPool.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/feel/juice.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/feel/slashArc.ts"
+    },
+    {
+      "from": "apps/game/src/feel/combatFeedback.ts",
+      "to": "apps/game/src/feel/hordeFx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/commandFeel.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/commandFeel.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/feel/commandFeel.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/feel/commandMarkers.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/commandMarkers.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/feel/commandMarkers.ts",
+      "to": "apps/game/src/ai/orders.ts"
+    },
+    {
+      "from": "apps/game/src/feel/dustPool.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/dustPool.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/feel/dustPool.ts",
+      "to": "apps/game/src/feel/CombatJuice.ts"
+    },
+    {
+      "from": "apps/game/src/feel/dustPool.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/feel/eaglePath.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/eagleStrike.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/eagleStrike.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/feel/eagleStrike.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/feel/eagleStrike.ts",
+      "to": "apps/game/src/life/eagleRig.ts"
+    },
+    {
+      "from": "apps/game/src/feel/eagleStrike.ts",
+      "to": "apps/game/src/audio/eagleSfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/eagleStrike.ts",
+      "to": "apps/game/src/feel/eaglePath.ts"
+    },
+    {
+      "from": "apps/game/src/feel/eagleStrike.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/feel/groundDecals.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/groundDecals.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/feel/hitRecoil.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/hitRecoil.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/feel/hordeFx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/hordeFx.ts",
+      "to": "apps/game/src/feel/CombatJuice.ts"
+    },
+    {
+      "from": "apps/game/src/feel/hordeFx.ts",
+      "to": "apps/game/src/feel/slashArc.ts"
+    },
+    {
+      "from": "apps/game/src/feel/hordeFx.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/feel/hordeFx.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/feel/juice.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/juice.ts",
+      "to": "apps/game/src/feel/CombatJuice.ts"
+    },
+    {
+      "from": "apps/game/src/feel/juice.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/feel/juice.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/feel/moveFx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/moveFx.ts",
+      "to": "apps/game/src/feel/dustPool.ts"
+    },
+    {
+      "from": "apps/game/src/feel/moveFx.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/feel/moveFx.ts",
+      "to": "apps/game/src/rendering/contactShadows.ts"
+    },
+    {
+      "from": "apps/game/src/feel/proceduralMotion.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/proceduralMotion.ts",
+      "to": "apps/game/src/ai/orders.ts"
+    },
+    {
+      "from": "apps/game/src/feel/proceduralMotion.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/feel/proceduralMotion.ts",
+      "to": "apps/game/src/feel/hitRecoil.ts"
+    },
+    {
+      "from": "apps/game/src/feel/proceduralMotion.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/feel/propRock.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/propRock.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/feel/rangedFx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/rangedFx.ts",
+      "to": "apps/game/src/feel/rangedJuice.ts"
+    },
+    {
+      "from": "apps/game/src/feel/rangedFx.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/feel/rangedJuice.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/rangedJuice.ts",
+      "to": "apps/game/src/feel/groundDecals.ts"
+    },
+    {
+      "from": "apps/game/src/feel/rangedJuice.ts",
+      "to": "apps/game/src/feel/rangedFx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeAura.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeAura.ts",
+      "to": "apps/game/src/feel/revengeGlow.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeBlood.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeBlood.ts",
+      "to": "apps/game/src/feel/CombatJuice.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeClipTiming.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/player/revengeState.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/ui/revengeMeter.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/feel/revengeAura.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/feel/revengeRitual.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/feel/revengeSpirit.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/feel/revengeStrike.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/feel/revengeWeapon.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/feel/revengeWind.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeFx.ts",
+      "to": "apps/game/src/audio/spiritSfx.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeGlow.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeGlow.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeRitual.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeRitual.ts",
+      "to": "apps/game/src/player/revengeState.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeRitual.ts",
+      "to": "apps/game/src/feel/revengeBlood.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeRitual.ts",
+      "to": "apps/game/src/feel/revengeGlow.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeRitual.ts",
+      "to": "apps/game/src/feel/groundDecals.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpirit.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpirit.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpirit.ts",
+      "to": "apps/game/src/player/revengeState.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpirit.ts",
+      "to": "apps/game/src/feel/revengeAura.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpirit.ts",
+      "to": "apps/game/src/feel/revengeClipTiming.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpirit.ts",
+      "to": "apps/game/src/feel/revengeSpiritGraph.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpirit.ts",
+      "to": "apps/game/src/feel/spiritLocomotion.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpirit.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeSpiritGraph.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeStrike.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeWeapon.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeWeapon.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeWeapon.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/feel/revengeWind.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/slashArc.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/slashArc.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/feel/supportFx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/feel/supportFx.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/game/encounter.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/game/encounter.ts",
+      "to": "apps/game/src/units/enemy.ts"
+    },
+    {
+      "from": "apps/game/src/game/encounter.ts",
+      "to": "apps/game/src/world/banner.ts"
+    },
+    {
+      "from": "apps/game/src/game/encounter.ts",
+      "to": "apps/game/src/ui/objectiveHud.ts"
+    },
+    {
+      "from": "apps/game/src/game/encounter.ts",
+      "to": "apps/game/src/ui/orderToast.ts"
+    },
+    {
+      "from": "apps/game/src/game/encounter.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpController.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpController.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpController.ts",
+      "to": "apps/game/src/help/helpFeedback.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpController.ts",
+      "to": "apps/game/src/help/helpRequests.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpController.ts",
+      "to": "apps/game/src/help/helpVisuals.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpFeedback.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpFeedback.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpFeedback.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpFeedback.ts",
+      "to": "apps/game/src/help/helpRequests.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpFeedback.ts",
+      "to": "apps/game/src/help/helpFeedback.css"
+    },
+    {
+      "from": "apps/game/src/help/helpRequests.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpVisuals.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/help/helpVisuals.ts",
+      "to": "apps/game/src/help/helpRequests.ts"
+    },
+    {
+      "from": "apps/game/src/input/actions.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/kit/breakables.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/kit/breakables.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/kit/breakables.ts",
+      "to": "apps/game/src/castle/keg.ts"
+    },
+    {
+      "from": "apps/game/src/kit/breakables.ts",
+      "to": "apps/game/src/world/stripBreakables.ts"
+    },
+    {
+      "from": "apps/game/src/kit/breakables.ts",
+      "to": "apps/game/src/lab/seats.ts"
+    },
+    {
+      "from": "apps/game/src/kit/breakables.ts",
+      "to": "apps/game/src/kit/types.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "apps/game/src/assets/propTint.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "apps/game/src/lab/placeDecor.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "apps/game/src/lab/placeLabTown.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "apps/game/src/lab/scenery.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "apps/game/src/lab/destruction/cannonModel.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/kit/structures.ts",
+      "to": "apps/game/src/kit/types.ts"
+    },
+    {
+      "from": "apps/game/src/kit/types.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/kit/types.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/kit/types.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/audio/cannonAudio.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/audio/hostileSfx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/audio/hitSfx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/audio/moveSfx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ai/heroCommands.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/commandFeel.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/commandMarkers.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ai/enemyBrain.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ai/enemyPeace.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/camera/followCamera.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/combat/projectilePool.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/rangedJuice.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/revengeFx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/combatFeedback.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/slashArc.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/hordeFx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/supportFx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/moveFx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/CombatJuice.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/dustPool.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/juice.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/input/actions.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/physics/debugRenderer.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/player/resolveBodyGlb.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/rendering/atmosphere.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/rendering/createComposer.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/rendering/createRenderer.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/rendering/lanternLights.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/rendering/lights.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/rendering/sunScreenRays.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/rendering/timeOfDay.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/actionBar.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/skillWheel.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/commandSlots.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/skillDance.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/skillDanceVisuals.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/audio/danceSfx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/deathOverlay.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/heroAnimDebug.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/CombatHud.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/CombatTextSystem.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/hurtVignette.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/interactWorldPrompt.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/seatHold.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/world/lootPickups.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/seats.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/threatTooltip.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/orderToast.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/units/enemy.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/units/squad.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/world/cropField.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/world/chaosBudget.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/world/dummies.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/feel/eagleStrike.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/life/skyBirds.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/devtools/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/devtools/spec.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/help/helpController.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/flatGround.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/hostiles.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/config.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/destruction/cannon.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/destruction/shadowCull.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/destruction/gunPost.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/destruction/cannonModel.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/destruction/cannonFx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/destruction/placePilotProps.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/placeLabTown.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/placeDecor.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/scenery.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/lab/destruction/statsHud.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/mission/build/life.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/net/coop.ts"
+    },
+    {
+      "from": "apps/game/src/lab/boot.ts",
+      "to": "apps/game/src/net/coop.ts"
+    },
+    {
+      "from": "apps/game/src/lab/config.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/config.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/config.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/input/actions.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/world/chaosBudget.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/lab/config.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/lab/destruction/cannonContract.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/lab/destruction/cannonModel.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/feel/propRock.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/world/shatterProp.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/lab/destruction/gunPost.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannon.ts",
+      "to": "apps/game/src/world/hitPresentation.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannonContract.ts",
+      "to": "apps/game/src/player/heroCarry.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannonFx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannonFx.ts",
+      "to": "apps/game/src/lab/destruction/cannonContract.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannonFx.ts",
+      "to": "apps/game/src/lab/destruction/impactFx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannonModel.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannonModel.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/cannonModel.ts",
+      "to": "apps/game/src/world/shatterProp.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/gunPost.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/gunPost.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/gunPost.ts",
+      "to": "apps/game/src/world/shatterProp.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/gunPost.ts",
+      "to": "apps/game/src/world/hitPresentation.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/gunPost.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/gunPost.ts",
+      "to": "apps/game/src/lab/destruction/cannonModel.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/impactFx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/impactFx.ts",
+      "to": "apps/game/src/feel/dustPool.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/impactFx.ts",
+      "to": "apps/game/src/feel/juice.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/impactFx.ts",
+      "to": "apps/game/src/lab/destruction/cannonContract.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/world/seatBounds.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/lab/config.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placeHouseFurniture.ts",
+      "to": "apps/game/src/lab/seats.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/chaosBudget.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/chipField.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/collapseWall.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/fellTree.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/toppleProp.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/lab/config.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/world/shatterPlacement.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/lab/destruction/placeHouseFurniture.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "apps/game/src/lab/seats.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/destruction/placePilotProps.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/flatGround.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/flatGround.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/lab/flatGround.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/lab/hostiles.ts",
+      "to": "apps/game/src/units/enemy.ts"
+    },
+    {
+      "from": "apps/game/src/lab/hostiles.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/main.ts",
+      "to": "apps/game/src/styles/main.css"
+    },
+    {
+      "from": "apps/game/src/lab/main.ts",
+      "to": "apps/game/src/lab/config.ts"
+    },
+    {
+      "from": "apps/game/src/lab/main.ts",
+      "to": "apps/game/src/lab/boot.ts"
+    },
+    {
+      "from": "apps/game/src/lab/main.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeDecor.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeDecor.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeDecor.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeDecor.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeDecor.ts",
+      "to": "apps/game/src/lab/config.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeLabTown.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeLabTown.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeLabTown.ts",
+      "to": "apps/game/src/assets/propTint.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeLabTown.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeLabTown.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeLabTown.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeLabTown.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/lab/placeLabTown.ts",
+      "to": "apps/game/src/lab/config.ts"
+    },
+    {
+      "from": "apps/game/src/lab/scenery.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/scenery.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/lab/scenery.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/seatHold.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/lab/seats.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/lab/seats.ts",
+      "to": "apps/game/src/world/seatBounds.ts"
+    },
+    {
+      "from": "apps/game/src/lab/seats.ts",
+      "to": "apps/game/src/lab/seatHold.ts"
+    },
+    {
+      "from": "apps/game/src/life/animalAnimator.ts",
+      "to": "apps/game/src/life/faunaBehaviour.ts"
+    },
+    {
+      "from": "apps/game/src/life/eagleRig.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/life/eagleRig.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/ai/obstacleSteer.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/units/allyMove.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/life/animalAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/life/lod.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/audio/faunaSfx.ts"
+    },
+    {
+      "from": "apps/game/src/life/fauna.ts",
+      "to": "apps/game/src/life/faunaBehaviour.ts"
+    },
+    {
+      "from": "apps/game/src/life/faunaBehaviour.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/life/faunaBehaviour.ts",
+      "to": "apps/game/src/world/playCorridor.ts"
+    },
+    {
+      "from": "apps/game/src/life/skyBirds.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/life/skyBirds.ts",
+      "to": "apps/game/src/life/eagleRig.ts"
+    },
+    {
+      "from": "apps/game/src/life/skyBirds.ts",
+      "to": "apps/game/src/life/skyBirdsMath.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/styles/main.css"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ai/enemyPeace.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/eagleStrike.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/life/skyBirds.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ai/enemyBrain.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ai/heroCommands.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/ambience.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/hostileSfx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/hitSfx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/moveSfx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/faunaSfx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/worldAudio.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/music.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/sfx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/camera/followCamera.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/rendering/contactShadows.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/groundDecals.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/commandMarkers.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/supportFx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/hordeFx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/moveFx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/slashArc.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/camera/overlookDirector.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/combat/projectilePool.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/commandFeel.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/combatFeedback.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/CombatJuice.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/dustPool.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/juice.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/rangedJuice.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/game/encounter.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/input/actions.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/physics/debugRenderer.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/player/resolveBodyGlb.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/rendering/atmosphere.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/rendering/createComposer.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/rendering/forestAir.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/rendering/createRenderer.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/rendering/lights.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/rendering/sunScreenRays.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/rendering/timeOfDay.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/devtools/index.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/devtools/spec.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/actionBar.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/skillWheel.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/commandSlots.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/skillDance.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/skillDanceVisuals.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/danceSfx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/interactWorldPrompt.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/threatTooltip.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/heroAnimDebug.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/deathOverlay.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/bootLoader.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/overworld/geo.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/overworld/liberation.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/CombatHud.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/CombatTextSystem.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/hurtVignette.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/objectiveHud.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/orderToast.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/units/enemy.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/castle/castleLayout.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/castle/keg.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/units/squad.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/allySfx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/life/fauna.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/villages/ambientPeople.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/villages/hireHub.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/villages/villagePeople.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/units/militia.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/groundPaint.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/stripBreakables.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/lab/seatHold.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/lab/seats.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/feel/revengeFx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/lab/destruction/cannon.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/help/helpController.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/lab/destruction/statsHud.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/lab/destruction/shadowCull.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/lab/destruction/cannonFx.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/lab/destruction/cannonModel.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/lab/destruction/gunPost.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/audio/cannonAudio.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/chaosBudget.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/banner.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/buildStripChunk.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/composeStrip.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/dummies.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/campfire.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/lootChests.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/lootPickups.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/world/softFoliage.ts"
+    },
+    {
+      "from": "apps/game/src/main.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/coverageFromSpec.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/coverageFromSpec.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/coverageFromSpec.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/mission/build/roads.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/mission/build/life.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/mission/build/water.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/world/batchByGeometry.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/world/cropField.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/mission/build/breakPieces.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/features.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/life.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/life.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/life.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/life.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/life.ts",
+      "to": "apps/game/src/npc/component.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/life.ts",
+      "to": "apps/game/src/npc/bake.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/life.ts",
+      "to": "apps/game/src/npc/model.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/life.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/roads.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/roads.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/roads.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/roads.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/roads.ts",
+      "to": "apps/game/src/world/batchByGeometry.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/roads.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/roads.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/riverWater.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/nearCover.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/foliage.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/edgeCap.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/farRing.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/dressing.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/mission/build/coverageFromSpec.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/terrain.ts",
+      "to": "apps/game/src/mission/build/features.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/toLabScene.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/toLabScene.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/toLabScene.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/water.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/water.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/water.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/water.ts",
+      "to": "apps/game/src/world/batchByGeometry.ts"
+    },
+    {
+      "from": "apps/game/src/mission/build/water.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/mission/objectives/holdGate.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/breakables.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/breakables.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/net/clock.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/clock.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/clock.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/player/mainCharacterController.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/session.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/remoteHeroes.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/remoteHostiles.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/breakables.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/hits.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/session.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/remoteAllies.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/audio/layeredSfx.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/remoteFxRules.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/net/remoteSpirit.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/ui/coopHud.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/feel/dustPool.ts"
+    },
+    {
+      "from": "apps/game/src/net/coop.ts",
+      "to": "apps/game/src/feel/juice.ts"
+    },
+    {
+      "from": "apps/game/src/net/hits.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/hits.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAction.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAction.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAction.ts",
+      "to": "apps/game/src/player/CombatAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAction.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "apps/game/src/units/mainCharacterAccent.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "apps/game/src/rendering/warmRim.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "apps/game/src/audio/layeredSfx.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "apps/game/src/audio/allySfx.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteAllies.ts",
+      "to": "apps/game/src/net/remoteFxRules.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteDowned.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/life/lod.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/feel/bladeSmear.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/feel/dustPool.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/net/session.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/net/remoteAction.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/net/remoteDowned.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHeroes.ts",
+      "to": "apps/game/src/net/remoteFxRules.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/audio/layeredSfx.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/net/remoteFxRules.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/units/hostileArchetype.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteHostiles.ts",
+      "to": "apps/game/src/net/session.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteSpirit.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteSpirit.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteSpirit.ts",
+      "to": "apps/game/src/feel/revengeSpirit.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteSpirit.ts",
+      "to": "apps/game/src/player/revengeState.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteSpirit.ts",
+      "to": "apps/game/src/net/session.ts"
+    },
+    {
+      "from": "apps/game/src/net/remoteSpirit.ts",
+      "to": "apps/game/src/net/remoteAction.ts"
+    },
+    {
+      "from": "apps/game/src/net/session.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/session.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/net/session.ts",
+      "to": "apps/game/src/net/clock.ts"
+    },
+    {
+      "from": "apps/game/src/npc/bake.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/npc/component.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/npc/component.ts",
+      "to": "apps/game/src/npc/model.ts"
+    },
+    {
+      "from": "apps/game/src/npc/model.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/beacons.ts",
+      "to": "apps/game/src/overworld/geo.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/coopPanel.ts",
+      "to": "apps/game/src/overworld/coopCode.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/hero.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/hero.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/liberation.ts",
+      "to": "apps/game/src/overworld/geo.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/styles/main.css"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/overworld.css"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/beacons.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/geo.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/hero.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/liberation.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/map.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/mapSfx.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/audio/context.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/audio/music.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/signalCall.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/ripples.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/sky.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/ui/interactWorldPrompt.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/overworld/coopPanel.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/main.ts",
+      "to": "apps/game/src/life/skyBirds.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/map.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/map.ts",
+      "to": "apps/game/src/overworld/geo.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/map.ts",
+      "to": "apps/game/src/overworld/shaders.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/mapSfx.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/mapSfx.ts",
+      "to": "apps/game/src/audio/buffers.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/mapSfx.ts",
+      "to": "apps/game/src/audio/voices.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/signalCall.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/signalCall.ts",
+      "to": "apps/game/src/audio/loopLayer.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/signalCall.ts",
+      "to": "apps/game/src/audio/buffers.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/sky.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/overworld/sky.ts",
+      "to": "apps/game/src/overworld/shaders.ts"
+    },
+    {
+      "from": "apps/game/src/physics/debugRenderer.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/physics/layers.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/physics/world.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/ClaySpringRig.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/ClaySpringRig.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/player/ClaySpringRig.ts",
+      "to": "apps/game/src/player/StylizedLocomotionController.ts"
+    },
+    {
+      "from": "apps/game/src/player/CombatAnimator.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/CombatAnimator.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/player/CombatAnimator.ts",
+      "to": "apps/game/src/feel/revengeClipTiming.ts"
+    },
+    {
+      "from": "apps/game/src/player/CombatPhysics.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/StylizedLocomotionController.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/StylizedLocomotionController.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/player/StylizedLocomotionController.ts",
+      "to": "apps/game/src/feel/proceduralMotion.ts"
+    },
+    {
+      "from": "apps/game/src/player/StylizedLocomotionController.ts",
+      "to": "apps/game/src/feel/moveFx.ts"
+    },
+    {
+      "from": "apps/game/src/player/TactileMovementConfig.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/airTuck.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/airTuck.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/player/commandVerb.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/commandVerb.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/player/dash.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/dash.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/player/dash.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/player/dash.ts",
+      "to": "apps/game/src/feel/moveFx.ts"
+    },
+    {
+      "from": "apps/game/src/player/heavyPose.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/heavyPose.ts",
+      "to": "apps/game/src/player/heroCarry.ts"
+    },
+    {
+      "from": "apps/game/src/player/heroBlend.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/heroBlend.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/player/heroCarry.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/jump.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/feel/proceduralMotion.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/combat/CombatSystem.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/input/actions.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/CombatAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/heroBlend.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/revengeState.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/CombatPhysics.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/heroSpeed.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/heavyPose.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/airTuck.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/feel/vaultGhosts.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/heroCarry.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/dash.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/jump.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/StylizedLocomotionController.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/ClaySpringRig.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/stamina.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/player/commandVerb.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/units/mainCharacterAccent.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/rendering/warmRim.ts"
+    },
+    {
+      "from": "apps/game/src/player/mainCharacterController.ts",
+      "to": "apps/game/src/audio/moveSfx.ts"
+    },
+    {
+      "from": "apps/game/src/player/revengeState.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/atmosphere.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/atmosphere.ts",
+      "to": "apps/game/src/rendering/fog.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/contactShadows.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/createComposer.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/createComposer.ts",
+      "to": "apps/game/src/rendering/hitScreen.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/createComposer.ts",
+      "to": "apps/game/src/rendering/lanternLights.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/createRenderer.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/fog.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/forestAir.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/hitScreen.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/lanternLights.ts",
+      "to": "apps/game/src/rendering/timeOfDay.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/lights.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/nightLanterns.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/nightLanterns.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/nightLanterns.ts",
+      "to": "apps/game/src/rendering/lanternLights.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/nightLanterns.ts",
+      "to": "apps/game/src/rendering/timeOfDay.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/pinpricks.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/timeOfDay.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/timeOfDay.ts",
+      "to": "apps/game/src/rendering/atmosphere.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/timeOfDay.ts",
+      "to": "apps/game/src/rendering/createComposer.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/timeOfDay.ts",
+      "to": "apps/game/src/rendering/forestAir.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/timeOfDay.ts",
+      "to": "apps/game/src/rendering/lights.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/timeOfDay.ts",
+      "to": "apps/game/src/rendering/warmRim.ts"
+    },
+    {
+      "from": "apps/game/src/rendering/warmRim.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/boot.ts",
+      "to": "apps/game/src/standalone-world/main.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/boot.ts",
+      "to": "apps/game/src/standalone-world/missionBoot.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/main.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/main.ts",
+      "to": "apps/game/src/standalone-world/worldScene.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "apps/game/src/styles/main.css"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "apps/game/src/lab/boot.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "apps/game/src/mission/build/toLabScene.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "apps/game/src/mission/build/terrain.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "apps/game/src/mission/objectives/holdGate.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "apps/game/src/overworld/liberation.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/missionBoot.ts",
+      "to": "apps/game/src/standalone-world/missionSeed.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/worldScene.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/standalone-world/worldScene.ts",
+      "to": "apps/game/src/world/farRing.ts"
+    },
+    {
+      "from": "apps/game/src/ui/CombatHud.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/CombatHud.ts",
+      "to": "apps/game/src/ai/enemyBrain.ts"
+    },
+    {
+      "from": "apps/game/src/ui/CombatHud.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/ui/CombatHud.ts",
+      "to": "apps/game/src/ui/hpHud.ts"
+    },
+    {
+      "from": "apps/game/src/ui/CombatTextSystem.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/actionBar.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/actionBar.ts",
+      "to": "apps/game/src/ai/orders.ts"
+    },
+    {
+      "from": "apps/game/src/ui/actionBar.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/ui/actionBar.ts",
+      "to": "apps/game/src/ui/commandSlots.ts"
+    },
+    {
+      "from": "apps/game/src/ui/commandSlots.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/commandSlots.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/ui/coopHud.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/deathOverlay.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/heroAnimDebug.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/ui/hpHud.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/hpHud.ts",
+      "to": "apps/game/src/audio/heartbeat.ts"
+    },
+    {
+      "from": "apps/game/src/ui/hpHud.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/hurtVignette.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/icons.ts",
+      "to": "apps/game/src/styles/icons.css"
+    },
+    {
+      "from": "apps/game/src/ui/objectiveHud.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/ui/orderToast.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/orderToast.ts",
+      "to": "apps/game/src/ui/icons.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillDance.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillDance.ts",
+      "to": "apps/game/src/input/actions.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillDanceHint.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillDanceVisuals.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillDanceVisuals.ts",
+      "to": "apps/game/src/feel/softSprites.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillDanceVisuals.ts",
+      "to": "apps/game/src/ui/skillDance.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillDanceVisuals.ts",
+      "to": "apps/game/src/ui/skillDanceHint.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillWheel.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillWheel.ts",
+      "to": "apps/game/src/input/actions.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillWheel.ts",
+      "to": "apps/game/src/audio/danceSfx.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillWheel.ts",
+      "to": "apps/game/src/ui/commandSlots.ts"
+    },
+    {
+      "from": "apps/game/src/ui/skillWheel.ts",
+      "to": "apps/game/src/ui/skillWheelMath.ts"
+    },
+    {
+      "from": "apps/game/src/ui/threatTooltip.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/ui/threatTooltip.ts",
+      "to": "apps/game/src/units/enemy.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/feel/proceduralMotion.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/units/allyCombatFeel.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/units/allyMelee.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/units/allyMove.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/units/mainCharacterAccent.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/rendering/warmRim.ts"
+    },
+    {
+      "from": "apps/game/src/units/ally.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyCombatFeel.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyCombatFeel.ts",
+      "to": "apps/game/src/feel/proceduralMotion.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyCombatFeel.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyCombatFeel.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyCombatFeel.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/combat/projectilePool.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/combat/rangedHit.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/feel/rangedJuice.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/combat/strikeClock.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/ai/orders.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/units/allyCombatFeel.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/units/squadRole.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMelee.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMove.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMove.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMove.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/units/allyMove.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/characterAnimator.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/characterAnimator.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/units/characterAnimator.ts",
+      "to": "apps/game/src/player/heroSpeed.ts"
+    },
+    {
+      "from": "apps/game/src/units/characterAnimator.ts",
+      "to": "apps/game/src/units/clipMask.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/ai/hostileDuty.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/ai/enemyPeace.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/ai/enemyBrain.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/ai/obstacleSteer.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/feel/proceduralMotion.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/feel/groundDecals.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/feel/hordeFx.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/feel/hitRecoil.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/rendering/warmRim.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/units/hostileArchetype.ts"
+    },
+    {
+      "from": "apps/game/src/units/enemy.ts",
+      "to": "apps/game/src/units/hostileMelee.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileArchetype.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileArchetype.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileArchetype.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileArchetype.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileArchetype.ts",
+      "to": "apps/game/src/units/hostileLoadout.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileArchetype.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileLoadout.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileLoadout.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileLoadout.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "apps/game/src/combat/strikeClock.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "apps/game/src/ai/enemyBrain.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "apps/game/src/units/hostileArchetype.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "apps/game/src/feel/hordeFx.ts"
+    },
+    {
+      "from": "apps/game/src/units/hostileMelee.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "apps/game/src/life/lod.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "apps/game/src/units/villager.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "apps/game/src/villages/npcActivity.ts"
+    },
+    {
+      "from": "apps/game/src/units/militia.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/ai/hostOrders.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/ai/formation.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/ai/orders.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/ai/trail.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/combat/events.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/combat/projectilePool.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/feel/rangedJuice.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/combat/chargeContact.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/units/allyMove.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/units/allyMelee.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/squad.ts",
+      "to": "apps/game/src/units/villager.ts"
+    },
+    {
+      "from": "apps/game/src/units/squadRole.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/squadRole.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/feel/proceduralMotion.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/units/mainCharacterAccent.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/units/ally.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/units/allyCombatFeel.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/units/allyMelee.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/units/allyMove.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/units/villager.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/units/weapon.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/units/weapon.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/villages/ambientPeople.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/villages/ambientPeople.ts",
+      "to": "apps/game/src/life/lod.ts"
+    },
+    {
+      "from": "apps/game/src/villages/ambientPeople.ts",
+      "to": "apps/game/src/ai/activityCycle.ts"
+    },
+    {
+      "from": "apps/game/src/villages/ambientPeople.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/villages/ambientPeople.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/villages/ambientPeople.ts",
+      "to": "apps/game/src/units/villager.ts"
+    },
+    {
+      "from": "apps/game/src/villages/ambientPeople.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/villages/ambientPeople.ts",
+      "to": "apps/game/src/villages/npcActivity.ts"
+    },
+    {
+      "from": "apps/game/src/villages/fortYard.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/villages/fortYard.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/villages/fortYard.ts",
+      "to": "apps/game/src/assets/propTint.ts"
+    },
+    {
+      "from": "apps/game/src/villages/fortYard.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/villages/fortYard.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/villages/fortYard.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/villages/fortYard.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/assets/propTint.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/world/stripBreakables.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/villages/hireHub.ts",
+      "to": "apps/game/src/world/softFoliage.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/npc/component.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/npc/model.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/ai/activityCycle.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/ai/obstacleSteer.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/units/allyMove.ts"
+    },
+    {
+      "from": "apps/game/src/villages/npcActivity.ts",
+      "to": "apps/game/src/units/villager.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "apps/game/src/life/lod.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "apps/game/src/ai/activityCycle.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "apps/game/src/units/characterAnimator.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "apps/game/src/units/villager.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/villages/villagePeople.ts",
+      "to": "apps/game/src/villages/npcActivity.ts"
+    },
+    {
+      "from": "apps/game/src/world/banner.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/banner.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/banner.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/banner.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/world/banner.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/villages/fortYard.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/castle/buildCastle.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/stripBreakables.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/dressing.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/edgeCap.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/foliage.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/groundPaint.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/softFoliage.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/buildStripChunk.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/rendering/pinpricks.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/rendering/timeOfDay.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/rendering/lanternLights.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/world/chimneySmoke.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/world/campfire.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/chaosBudget.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/chaosBudget.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/chipField.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/chunkCoordinator.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/feel/propRock.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/world/hitPresentation.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/world/seatBounds.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/world/supportGraph.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/rendering/lanternLights.ts"
+    },
+    {
+      "from": "apps/game/src/world/collapseWall.ts",
+      "to": "apps/game/src/rendering/nightLanterns.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/rendering/pinpricks.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/rendering/nightLanterns.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/chimneySmoke.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/chunkCoordinator.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/distanceMass.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/dressChunk.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/nearCover.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/softFoliage.ts"
+    },
+    {
+      "from": "apps/game/src/world/composeStrip.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/coverageMap.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/coverageMap.ts",
+      "to": "apps/game/src/castle/castleLayout.ts"
+    },
+    {
+      "from": "apps/game/src/world/cropField.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/cropField.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/debrisPool.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/debrisPool.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/world/debrisPool.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/debrisPool.ts",
+      "to": "apps/game/src/world/rubble.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "apps/game/src/world/hitPresentation.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "apps/game/src/world/seatBounds.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/world/destructibles.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/distanceMass.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/distanceMass.ts",
+      "to": "apps/game/src/world/chunkCoordinator.ts"
+    },
+    {
+      "from": "apps/game/src/world/distanceMass.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/rendering/pinpricks.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/world/buildStripChunk.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/world/chimneySmoke.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/villages/fortYard.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/world/riverWater.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/rendering/nightLanterns.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/world/softFoliage.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressChunk.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/rendering/contactShadows.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/world/generatedCover.ts"
+    },
+    {
+      "from": "apps/game/src/world/dressing.ts",
+      "to": "apps/game/src/world/batchByGeometry.ts"
+    },
+    {
+      "from": "apps/game/src/world/dummies.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/dummies.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/dummies.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/world/dummies.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/dummies.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/world/edgeCap.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/edgeCap.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/edgeCap.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/edgeCap.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/edgeCap.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/world/edgeCap.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/edgeCap.ts",
+      "to": "apps/game/src/world/mergeByMaterial.ts"
+    },
+    {
+      "from": "apps/game/src/world/edgeCap.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/farRing.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/world/hitPresentation.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/feel/propRock.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/world/seatBounds.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/world/fellTree.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/world/generatedCover.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/world/mergeByMaterial.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/world/seatBounds.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/assets/propTint.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/world/playCorridor.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/world/softFoliage.ts"
+    },
+    {
+      "from": "apps/game/src/world/foliage.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/generatedCover.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/generatedCover.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/generatedCover.ts",
+      "to": "apps/game/src/world/playCorridor.ts"
+    },
+    {
+      "from": "apps/game/src/world/groundPaint.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/groundPaint.ts",
+      "to": "apps/game/src/feel/dustPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/groundPaint.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/groundPaint.ts",
+      "to": "apps/game/src/world/playCorridor.ts"
+    },
+    {
+      "from": "apps/game/src/world/groundPaint.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/hitPresentation.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/hitPresentation.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/hitPresentation.ts",
+      "to": "apps/game/src/feel/springUtils.ts"
+    },
+    {
+      "from": "apps/game/src/world/hitPresentation.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/world/landform.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/landform.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/world/landform.ts",
+      "to": "apps/game/src/world/groundPaint.ts"
+    },
+    {
+      "from": "apps/game/src/world/landform.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/landform.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootChests.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootChests.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootChests.ts",
+      "to": "apps/game/src/feel/supportFx.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootChests.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootChests.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootChests.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootChests.ts",
+      "to": "apps/game/src/world/lootPickups.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootChests.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootPickups.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootPickups.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootPickups.ts",
+      "to": "apps/game/src/feel/supportFx.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootPickups.ts",
+      "to": "apps/game/src/units/weapon.ts"
+    },
+    {
+      "from": "apps/game/src/world/lootPickups.ts",
+      "to": "apps/game/src/world/landform.ts"
+    },
+    {
+      "from": "apps/game/src/world/missionGen.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/nearCover.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/nearCover.ts",
+      "to": "apps/game/src/world/groundPaint.ts"
+    },
+    {
+      "from": "apps/game/src/world/nearCover.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/nearCover.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/playCorridor.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/playCorridor.ts",
+      "to": "apps/game/src/castle/castleLayout.ts"
+    },
+    {
+      "from": "apps/game/src/world/playCorridor.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/riverWater.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/riverWater.ts",
+      "to": "apps/game/src/world/coverageMap.ts"
+    },
+    {
+      "from": "apps/game/src/world/riverWater.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/seatSolid.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/seatSolid.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/seatSolid.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/seatSolid.ts",
+      "to": "apps/game/src/world/seatBounds.ts"
+    },
+    {
+      "from": "apps/game/src/world/seatSolid.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/world/seatSolid.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/settlement.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/feel/propRock.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/world/destructibles.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/world/hitPresentation.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/world/seatSolid.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/world/seatBounds.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/world/staticColliders.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/world/shatterProp.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/lab/config.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterPlacement.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterProp.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterProp.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/shatterProp.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/softFoliage.ts",
+      "to": "apps/game/src/assets/loadGltf.ts"
+    },
+    {
+      "from": "apps/game/src/world/softFoliage.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/staticColliders.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/staticColliders.ts",
+      "to": "apps/game/src/physics/layers.ts"
+    },
+    {
+      "from": "apps/game/src/world/staticColliders.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/world/dummies.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/world/fellTree.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "packages/scenarios/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/lab/seats.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/world/collapseWall.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/world/debrisPool.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/world/shatterPlacement.ts"
+    },
+    {
+      "from": "apps/game/src/world/stripBreakables.ts",
+      "to": "apps/game/src/world/types.ts"
+    },
+    {
+      "from": "apps/game/src/world/supportGraph.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/toppleProp.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/toppleProp.ts",
+      "to": "apps/game/src/combat/melee.ts"
+    },
+    {
+      "from": "apps/game/src/world/toppleProp.ts",
+      "to": "apps/game/src/world/fellTree.ts"
+    },
+    {
+      "from": "apps/game/src/world/toppleProp.ts",
+      "to": "apps/game/src/world/hitPresentation.ts"
+    },
+    {
+      "from": "apps/game/src/world/types.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "apps/game/src/world/types.ts",
+      "to": "apps/game/src/physics/world.ts"
+    },
+    {
+      "from": "packages/contracts/src/coopActions.check.ts",
+      "to": "packages/contracts/src/coopActions.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/common.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/common.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/party.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/party.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/rank.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/rank.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/room.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/room.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/room.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/coopActions.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/coopActions.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/parse.ts"
+    },
+    {
+      "from": "packages/contracts/src/index.ts",
+      "to": "packages/contracts/src/parse.ts"
+    },
+    {
+      "from": "packages/contracts/src/room.ts",
+      "to": "packages/contracts/src/coopActions.ts"
+    },
+    {
+      "from": "packages/game-config/src/AudioConfig.ts",
+      "to": "packages/game-config/src/CombatConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/BrainSquadConfig.ts",
+      "to": "packages/game-config/src/config.ts"
+    },
+    {
+      "from": "packages/game-config/src/CombatConfig.ts",
+      "to": "packages/game-config/src/types.ts"
+    },
+    {
+      "from": "packages/game-config/src/config.ts",
+      "to": "packages/game-config/src/CombatConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/config.ts",
+      "to": "packages/game-config/src/types.ts"
+    },
+    {
+      "from": "packages/game-config/src/faunaPlacement.ts",
+      "to": "packages/game-config/src/types.ts"
+    },
+    {
+      "from": "packages/game-config/src/faunaProfile.ts",
+      "to": "packages/game-config/src/types.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/config.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/CombatConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/validate.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/config.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/CombatConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/OverworldConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/SkillWheelConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/EagleConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/BrainHostileConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/BrainSquadConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/BrainNpcConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/SkillWheelConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/CombatConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/AudioConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/AudioConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/ports.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/ports.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/layers.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/layers.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/validate.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/faunaPlacement.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/faunaPlacement.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/faunaProfile.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/faunaProfile.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/scaleTable.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/scaleTable.ts"
+    },
+    {
+      "from": "packages/game-config/src/index.ts",
+      "to": "packages/game-config/src/types.ts"
+    },
+    {
+      "from": "packages/game-config/src/ports.ts",
+      "to": "packages/game-config/dev-ports.json"
+    },
+    {
+      "from": "packages/game-config/src/scaleTable.ts",
+      "to": "packages/game-config/src/types.ts"
+    },
+    {
+      "from": "packages/game-config/src/scaleTable.ts",
+      "to": "packages/game-config/src/scale-table.json"
+    },
+    {
+      "from": "packages/game-config/src/types.ts",
+      "to": "packages/game-config/src/CombatConfig.ts"
+    },
+    {
+      "from": "packages/game-config/src/validate.ts",
+      "to": "packages/game-config/src/faunaPlacement.ts"
+    },
+    {
+      "from": "packages/game-config/src/validate.ts",
+      "to": "packages/game-config/src/faunaProfile.ts"
+    },
+    {
+      "from": "packages/game-config/src/validate.ts",
+      "to": "packages/game-config/src/scaleTable.ts"
+    },
+    {
+      "from": "packages/game-config/src/validate.ts",
+      "to": "packages/game-config/src/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/coop.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/coop.ts",
+      "to": "packages/contracts/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/coop.ts",
+      "to": "packages/scenarios/src/lab.ts"
+    },
+    {
+      "from": "packages/scenarios/src/index.ts",
+      "to": "packages/scenarios/src/lab.ts"
+    },
+    {
+      "from": "packages/scenarios/src/index.ts",
+      "to": "packages/scenarios/src/coop.ts"
+    },
+    {
+      "from": "packages/scenarios/src/index.ts",
+      "to": "packages/scenarios/src/mission/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/lab.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/farmland.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/farmland.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/farmland.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/farmland.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/forest.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/forest.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/forest.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/forest.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/features/landmarks.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/features/farmland.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/features/forest.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/features/meadow.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/features/travellers.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/features/wildlife.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/features/roads.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/index.ts",
+      "to": "packages/scenarios/src/mission/features/water.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/landmarks.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/landmarks.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/landmarks.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/landmarks.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/meadow.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/meadow.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/meadow.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/meadow.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/mood.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/roads.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/roads.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/roads.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/roads.ts",
+      "to": "packages/scenarios/src/mission/gen/constants.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/roads.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/routes.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/routes.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/routes.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/rules.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/rules.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/rules.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/travellers.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/travellers.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/travellers.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/travellers.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/travellers.ts",
+      "to": "packages/scenarios/src/mission/features/routes.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/water.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/water.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/water.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/water.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/wildlife.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/wildlife.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/wildlife.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/features/wildlife.ts",
+      "to": "packages/scenarios/src/mission/features/rules.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/constants.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/generate.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/generate.ts",
+      "to": "packages/scenarios/src/mission/registry.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/generate.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/generate.ts",
+      "to": "packages/scenarios/src/mission/gen/constants.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/generate.ts",
+      "to": "packages/scenarios/src/mission/gen/validate.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/generate.ts",
+      "to": "packages/scenarios/src/mission/pois/ford.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/validate.ts",
+      "to": "packages/game-config/src/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/validate.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/validate.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/gen/validate.ts",
+      "to": "packages/scenarios/src/mission/gen/constants.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/gen/generate.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/gen/validate.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/registry.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/features/index.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/features/roads.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/features/mood.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/features/travellers.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/features/routes.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/features/wildlife.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/index.ts",
+      "to": "packages/scenarios/src/mission/features/landmarks.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/math.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/camp.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/ford.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/fort.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/fort.ts",
+      "to": "packages/scenarios/src/mission/math.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/khutir.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/market.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/quarry.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/watchtower.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/pois/woodcut.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/regions/forest-steppe.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/regions/steppe.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/regions/steppe.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/regions/forest-steppe.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/templates/wild-field.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/templates/ford-ambush.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/pois/khutir.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/pois/fort.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/pois/camp.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/pois/ford.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/pois/woodcut.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/pois/quarry.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/pois/market.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/registry.ts",
+      "to": "packages/scenarios/src/mission/pois/watchtower.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/templates/ford-ambush.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/scenarios/src/mission/templates/wild-field.ts",
+      "to": "packages/scenarios/src/mission/types.ts"
+    },
+    {
+      "from": "packages/sim/src/ally/melee.ts",
+      "to": "packages/sim/src/combat/strikeClock.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/check.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/check.ts",
+      "to": "packages/sim/src/brain/hostile/mind.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/check.ts",
+      "to": "packages/sim/src/brain/hostile/states.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/check.ts",
+      "to": "packages/sim/src/brain/hostile/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/index.ts",
+      "to": "packages/sim/src/brain/hostile/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/index.ts",
+      "to": "packages/sim/src/brain/hostile/mind.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/index.ts",
+      "to": "packages/sim/src/brain/hostile/states.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/mind.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/mind.ts",
+      "to": "packages/sim/src/hostile/chase.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/mind.ts",
+      "to": "packages/sim/src/brain/hostile/states.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/mind.ts",
+      "to": "packages/sim/src/brain/hostile/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/states.ts",
+      "to": "packages/sim/src/hostile/chase.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/states.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/states.ts",
+      "to": "packages/sim/src/brain/hostile/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/types.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/hostile/types.ts",
+      "to": "packages/sim/src/hostile/chase.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/check.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/check.ts",
+      "to": "packages/sim/src/brain/npc/seats.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/check.ts",
+      "to": "packages/sim/src/brain/npc/villager.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/check.ts",
+      "to": "packages/sim/src/brain/npc/militia.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/check.ts",
+      "to": "packages/sim/src/brain/npc/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/check.ts",
+      "to": "packages/sim/src/brain/npc/wander.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/index.ts",
+      "to": "packages/sim/src/brain/npc/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/index.ts",
+      "to": "packages/sim/src/brain/npc/villager.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/index.ts",
+      "to": "packages/sim/src/brain/npc/militia.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/index.ts",
+      "to": "packages/sim/src/brain/npc/seats.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/index.ts",
+      "to": "packages/sim/src/brain/npc/wander.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/index.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/index.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/militia.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/militia.ts",
+      "to": "packages/sim/src/brain/npc/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/seats.ts",
+      "to": "packages/sim/src/brain/npc/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/villager.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/villager.ts",
+      "to": "packages/sim/src/brain/npc/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/wander.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/npc/wander.ts",
+      "to": "packages/sim/src/brain/npc/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/archer.ts",
+      "to": "packages/sim/src/brain/squad/stance.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/archer.ts",
+      "to": "packages/sim/src/brain/squad/states.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/archer.ts",
+      "to": "packages/sim/src/brain/squad/targets.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/archer.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/archer.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/check.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/check.ts",
+      "to": "packages/sim/src/brain/squad/index.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/check.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/charge.check.ts",
+      "to": "packages/sim/src/brain/squad/index.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/charge.check.ts",
+      "to": "packages/sim/src/brain/squad/commands/charge.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/charge.check.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/charge.ts",
+      "to": "packages/sim/src/brain/squad/stance.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/charge.ts",
+      "to": "packages/sim/src/brain/squad/targets.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/charge.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/follow.check.ts",
+      "to": "packages/sim/src/brain/squad/commands/follow.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/follow.check.ts",
+      "to": "packages/sim/src/brain/squad/index.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/follow.check.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/follow.ts",
+      "to": "packages/sim/src/brain/squad/stance.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/follow.ts",
+      "to": "packages/sim/src/brain/squad/targets.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/follow.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/hold.check.ts",
+      "to": "packages/sim/src/brain/squad/commands/hold.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/hold.check.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/hold.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/hold.ts",
+      "to": "packages/sim/src/brain/squad/stance.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/hold.ts",
+      "to": "packages/sim/src/brain/squad/targets.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/index.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/index.ts",
+      "to": "packages/sim/src/brain/squad/commands/follow.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/index.ts",
+      "to": "packages/sim/src/brain/squad/commands/hold.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/commands/index.ts",
+      "to": "packages/sim/src/brain/squad/commands/charge.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/fighter.ts",
+      "to": "packages/sim/src/brain/squad/states.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/fighter.ts",
+      "to": "packages/sim/src/brain/squad/targets.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/index.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/index.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/index.ts",
+      "to": "packages/sim/src/brain/squad/archer.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/index.ts",
+      "to": "packages/sim/src/brain/squad/fighter.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/index.ts",
+      "to": "packages/sim/src/brain/squad/mage.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/index.ts",
+      "to": "packages/sim/src/brain/squad/states.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/index.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/index.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/mage.ts",
+      "to": "packages/sim/src/brain/squad/stance.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/mage.ts",
+      "to": "packages/sim/src/brain/squad/states.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/mage.ts",
+      "to": "packages/sim/src/brain/squad/targets.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/stance.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/states.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/states.ts",
+      "to": "packages/sim/src/brain/squad/stance.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/states.ts",
+      "to": "packages/sim/src/brain/squad/targets.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/states.ts",
+      "to": "packages/sim/src/brain/squad/commands/index.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/states.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/targets.ts",
+      "to": "packages/sim/src/brain/squad/stance.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/targets.ts",
+      "to": "packages/sim/src/brain/squad/types.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/types.ts",
+      "to": "packages/sim/src/brain/squad/commands/charge.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/types.ts",
+      "to": "packages/sim/src/brain/squad/commands/follow.ts"
+    },
+    {
+      "from": "packages/sim/src/brain/squad/types.ts",
+      "to": "packages/sim/src/brain/squad/commands/hold.ts"
+    },
+    {
+      "from": "packages/sim/src/breakables/book.ts",
+      "to": "packages/sim/src/rng.ts"
+    },
+    {
+      "from": "packages/sim/src/breakables/book.ts",
+      "to": "packages/sim/src/breakables/catalog.ts"
+    },
+    {
+      "from": "packages/sim/src/breakables/book.ts",
+      "to": "packages/sim/src/breakables/supportGraph.ts"
+    },
+    {
+      "from": "packages/sim/src/breakables/catalog.ts",
+      "to": "packages/sim/src/breakables/supportGraph.ts"
+    },
+    {
+      "from": "packages/sim/src/breakables/check.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "packages/sim/src/cannon/check.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "packages/sim/src/hostile/check.ts",
+      "to": "packages/sim/src/index.ts"
+    },
+    {
+      "from": "packages/sim/src/hostile/world.ts",
+      "to": "packages/sim/src/combat/strikeClock.ts"
+    },
+    {
+      "from": "packages/sim/src/hostile/world.ts",
+      "to": "packages/sim/src/hostile/chase.ts"
+    },
+    {
+      "from": "packages/sim/src/hostile/world.ts",
+      "to": "packages/sim/src/hostile/tokens.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/rng.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/clock.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/clock.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/combat/strikeClock.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/hostile/tokens.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/hostile/chase.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/hostile/world.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/breakables/supportGraph.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/breakables/catalog.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/breakables/book.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/ally/follow.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/ally/melee.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/cannon/rules.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/brain/squad/index.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/brain/machine.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/brain/hostile/index.ts"
+    },
+    {
+      "from": "packages/sim/src/index.ts",
+      "to": "packages/sim/src/brain/npc/index.ts"
+    }
+  ]
+}
