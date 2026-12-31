@@ -26,7 +26,7 @@ const PUBLIC = join(GAME_DIR, 'public');
 const WIN_W = 1280;
 const WIN_H = 800;
 
-/** Kinds added in batch A and B, in layout order (the last 7 entries of the destruction shatterProps). */
+/** Kinds added in batch A and B, in layout order (after the Hexagon block; the castle yard is appended after them). */
 const NEW_KINDS = ['barrel', 'crateLongB', 'crateLongC', 'crateLongEmpty', 'campfireLogs', 'resourceLumber', 'resourceStone'];
 /** Kinds before the Hexagon block: their shatter ids (`shatter:N`) must not move. */
 const EXISTING_PREFIX = [
@@ -61,15 +61,14 @@ async function staticChecks() {
     const layout = LAB_SCENES.destruction;
     const shatter = layout.shatterProps;
     const kinds = shatter.map((p) => p.kind);
-    const newPts = shatter.slice(-NEW_KINDS.length);
-    const hexStart = EXISTING_PREFIX.length;
+    const batchStart = EXISTING_PREFIX.length + HEX_COUNT;
+    const newPts = shatter.slice(batchStart, batchStart + NEW_KINDS.length);
 
     check('existing shatter ids unchanged', () => {
       assert.deepEqual(kinds.slice(0, EXISTING_PREFIX.length), EXISTING_PREFIX);
     });
-    check('new kinds appended at the end', () => {
-      assert.deepEqual(kinds.slice(-NEW_KINDS.length), NEW_KINDS);
-      assert.equal(kinds.length, hexStart + HEX_COUNT + NEW_KINDS.length, 'shatter list length');
+    check('new kinds follow the Hexagon block', () => {
+      assert.deepEqual(kinds.slice(batchStart, batchStart + NEW_KINDS.length), NEW_KINDS);
     });
 
     for (const kind of NEW_KINDS) {
@@ -100,7 +99,7 @@ async function staticChecks() {
 
     check('placements clear', () => {
       const others = [
-        ...layout.oaks, ...layout.barrels, ...layout.kegs, ...shatter.slice(0, -NEW_KINDS.length),
+        ...layout.oaks, ...layout.barrels, ...layout.kegs, ...shatter.slice(0, batchStart), ...shatter.slice(batchStart + NEW_KINDS.length),
         ...layout.walls, ...layout.houses, ...layout.towers, ...layout.mills, ...layout.markets,
         ...layout.wells, ...layout.cannons, ...layout.dummies, ...layout.decor, ...layout.hostiles,
       ];

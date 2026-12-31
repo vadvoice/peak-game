@@ -1,4 +1,5 @@
 import type { HostileDutyPoi, HostileSpawn } from '@peak/game-config';
+import { CASTLE_YARD } from './labCastleYard';
 
 export type LabSceneId = 'destruction' | 'stress';
 
@@ -62,7 +63,8 @@ export type LabTopple = LabPoint & { kind: LabToppleKind; rotY?: number };
 
 /** Castle kit units (non-breakable solids, `placeLabCastle`). `rotY` turns a wall run to face its side. */
 export type LabCastleKind = 'straight' | 'corner' | 'gate' | 'tower';
-export type LabCastlePiece = LabPoint & { kind: LabCastleKind };
+/** `dark`: a black-stained gate (the back door). `lift`: metres the piece stands above the ground (the back wall's plinth). */
+export type LabCastlePiece = LabPoint & { kind: LabCastleKind; dark?: boolean; lift?: number };
 
 /** Passive dummy; `y` is the capsule-centre offset above the feet. */
 export type LabDummy = LabPoint & { y: number };
@@ -127,6 +129,8 @@ export type LabSceneConfig = {
   topples?: readonly LabTopple[];
   /** Palisade runs: one fence.support.json run per point, centred on it. Optional. */
   fences?: readonly LabPoint[];
+  /** Walk-in breakable tents (the lab's `tent_large` structure). Optional. */
+  tents?: readonly LabPoint[];
   /** Destructible lumbermills (the lab's sectioned mill; see `Lumbermill_Sections`). Optional. */
   mills?: readonly LabPoint[];
   /** Destructible wells (the lab's sectioned well; see `Well_Sections`). Optional. */
@@ -185,7 +189,7 @@ function grid(cols: number, rows: number, z: number, dx: number, dz: number): La
 export const LAB_SCENES = {
   destruction: {
     chromeTitle: 'Lab — destruction, cannon, combat & town',
-    groundHalfExtentM: 60,
+    groundHalfExtentM: 100,
     hero: { x: 0, z: -6, yaw: 0 },
     // Oaks: the west grove and the north-east line are fellable; the rest keep clear of the cannon lane.
     oaks: [
@@ -197,7 +201,7 @@ export const LAB_SCENES = {
       { x: 36, z: -15 },
       { x: 36, z: -2 },
       // Three more so every tree variant shows; clear of the cannon lane, the houses and the fence run.
-      { x: -14, z: -28 },
+      { x: -24, z: -24 },
       { x: 14, z: 24 },
       { x: -34, z: 26 },
     ],
@@ -246,21 +250,26 @@ export const LAB_SCENES = {
       { kind: 'campfireLogs', x: 0, z: 36 },
       { kind: 'resourceLumber', x: 6, z: 36 },
       { kind: 'resourceStone', x: 12, z: 36 },
+      // Castle yard (labCastleYard.ts), appended so every earlier shatter id keeps its index.
+      ...CASTLE_YARD.shatterProps,
     ],
     // West field, clear of the cannon lane (z≈0, x -15..0) and the hero start. Palisade run ~25 m north-south, its gate at the north end.
     fences: [{ x: -30, z: -12 }],
+    // Castle camp: a walk-in tent west of the campfire, opening facing the fire (labCastleYard.ts).
+    tents: CASTLE_YARD.tents,
     topples: [
       { kind: 'gate', x: -30, z: -28 },
       { kind: 'target', x: -34, z: 14 },
       { kind: 'flagBlue', x: -36, z: -2 },
       { kind: 'flagRed', x: 36, z: -26 },
+      ...CASTLE_YARD.topples,
     ],
     walls: [{ x: 0, z: 12 }],
     /** Destructible houses (the lab's own pieces): the walk-in cottage and the two town izbas. */
     houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }],
     towers: [{ x: 34, z: 8 }],
-    // Citadel at the centre of the castle ring (3, -35), inside its walls; the ring's south gate faces it. Built to size, so placement takes position only.
-    citadels: [{ x: 3, z: -35 }],
+    // Citadel at the centre of the castle ring (3, -50), inside its walls; the ring's south gate faces the hero. Built to size, so placement takes position only.
+    citadels: [{ x: 3, z: -50 }],
     // Baked to 5.5 m and quarter-turn yaw in the asset, so placement takes position only.
     mills: [{ x: 12, z: 14 }],
     // Floor weapons beside the hero start (the strip's loot weapons, lab-placed).
@@ -269,39 +278,56 @@ export const LAB_SCENES = {
       { kind: 'heavy', x: 3.2, z: -9.5 },
     ],
     // Baked to 2 m in the asset, so placement takes position only.
-    wells: [TOWN_WELL],
+    wells: [TOWN_WELL, ...CASTLE_YARD.wells],
     // Baked to 3.6 m in the asset, so placement takes position only.
-    markets: [{ x: 22, z: 13 }],
+    markets: [{ x: 22, z: 13 }, ...CASTLE_YARD.markets],
     // Baked to 4.5 m in the asset, so placement takes position only. Far south-east and north-east, clear of the hero start and every other point.
-    homesA: [{ x: 26, z: 28 }, { x: 20, z: -30 }],
-    // Castle ring: 32 m square centred (3, -35), between the cannon lane and homesA. Towers (8 m) sit on the corners,
+    homesA: [{ x: 26, z: 28 }, { x: 31, z: -24 }],
+    // Castle ring: 32 m square centred (3, -50), north of the house and east of the oaks. Towers (8 m) sit on the corners,
     // 24 m apart centre to centre; each side holds five 3.2 m pieces between the tower edges (the south side has the gate in
     // the middle, the others straight walls). Clear of the lab points by at least 1 m (see lab-layout.test.ts).
     castle: [
-      { kind: 'tower', x: -9, z: -47 },
-      { kind: 'tower', x: 15, z: -47 },
-      { kind: 'tower', x: 15, z: -23 },
-      { kind: 'tower', x: -9, z: -23 },
-      { kind: 'straight', x: -3.4, z: -23, rotY: Math.PI / 2 },
-      { kind: 'straight', x: -0.2, z: -23, rotY: Math.PI / 2 },
-      { kind: 'gate', x: 3, z: -23, rotY: Math.PI / 2 },
-      { kind: 'straight', x: 6.2, z: -23, rotY: Math.PI / 2 },
-      { kind: 'straight', x: 9.4, z: -23, rotY: Math.PI / 2 },
-      { kind: 'straight', x: -3.4, z: -47, rotY: -Math.PI / 2 },
-      { kind: 'straight', x: -0.2, z: -47, rotY: -Math.PI / 2 },
-      { kind: 'straight', x: 3, z: -47, rotY: -Math.PI / 2 },
-      { kind: 'straight', x: 6.2, z: -47, rotY: -Math.PI / 2 },
-      { kind: 'straight', x: 9.4, z: -47, rotY: -Math.PI / 2 },
-      { kind: 'straight', x: 15, z: -41.4, rotY: Math.PI },
-      { kind: 'straight', x: 15, z: -38.2, rotY: Math.PI },
-      { kind: 'straight', x: 15, z: -35, rotY: Math.PI },
-      { kind: 'straight', x: 15, z: -31.8, rotY: Math.PI },
-      { kind: 'straight', x: 15, z: -28.6, rotY: Math.PI },
-      { kind: 'straight', x: -9, z: -41.4, rotY: 0 },
-      { kind: 'straight', x: -9, z: -38.2, rotY: 0 },
-      { kind: 'straight', x: -9, z: -35, rotY: 0 },
-      { kind: 'straight', x: -9, z: -31.8, rotY: 0 },
-      { kind: 'straight', x: -9, z: -28.6, rotY: 0 },
+      { kind: 'tower', x: -15.4, z: -68.4 },
+      { kind: 'tower', x: 21.4, z: -68.4 },
+      { kind: 'tower', x: 21.4, z: -31.6 },
+      { kind: 'tower', x: -15.4, z: -31.6 },
+      // Back wall: raised on a plinth (lift), so the back door passage sits above the steps outside.
+      { kind: 'straight', x: -9.8, z: -68.4, rotY: -Math.PI / 2, lift: 0.8 },
+      { kind: 'straight', x: -6.6, z: -68.4, rotY: -Math.PI / 2, lift: 0.8 },
+      { kind: 'straight', x: -3.4, z: -68.4, rotY: -Math.PI / 2, lift: 0.8 },
+      { kind: 'straight', x: -0.2, z: -68.4, rotY: -Math.PI / 2, lift: 0.8 },
+      { kind: 'gate', x: 3, z: -68.4, rotY: -Math.PI / 2, dark: true, lift: 0.8 },
+      { kind: 'straight', x: 6.2, z: -68.4, rotY: -Math.PI / 2, lift: 0.8 },
+      { kind: 'straight', x: 9.4, z: -68.4, rotY: -Math.PI / 2, lift: 0.8 },
+      { kind: 'straight', x: 12.6, z: -68.4, rotY: -Math.PI / 2, lift: 0.8 },
+      { kind: 'straight', x: 15.8, z: -68.4, rotY: -Math.PI / 2, lift: 0.8 },
+      { kind: 'straight', x: -9.8, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'straight', x: -6.6, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'straight', x: -3.4, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'straight', x: -0.2, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'gate', x: 3, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'straight', x: 6.2, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'straight', x: 9.4, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'straight', x: 12.6, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'straight', x: 15.8, z: -31.6, rotY: Math.PI / 2 },
+      { kind: 'straight', x: 21.4, z: -62.8, rotY: Math.PI },
+      { kind: 'straight', x: 21.4, z: -59.6, rotY: Math.PI },
+      { kind: 'straight', x: 21.4, z: -56.4, rotY: Math.PI },
+      { kind: 'straight', x: 21.4, z: -53.2, rotY: Math.PI },
+      { kind: 'straight', x: 21.4, z: -50, rotY: Math.PI },
+      { kind: 'straight', x: 21.4, z: -46.8, rotY: Math.PI },
+      { kind: 'straight', x: 21.4, z: -43.6, rotY: Math.PI },
+      { kind: 'straight', x: 21.4, z: -40.4, rotY: Math.PI },
+      { kind: 'straight', x: 21.4, z: -37.2, rotY: Math.PI },
+      { kind: 'straight', x: -15.4, z: -62.8, rotY: 0 },
+      { kind: 'straight', x: -15.4, z: -59.6, rotY: 0 },
+      { kind: 'straight', x: -15.4, z: -56.4, rotY: 0 },
+      { kind: 'straight', x: -15.4, z: -53.2, rotY: 0 },
+      { kind: 'straight', x: -15.4, z: -50, rotY: 0 },
+      { kind: 'straight', x: -15.4, z: -46.8, rotY: 0 },
+      { kind: 'straight', x: -15.4, z: -43.6, rotY: 0 },
+      { kind: 'straight', x: -15.4, z: -40.4, rotY: 0 },
+      { kind: 'straight', x: -15.4, z: -37.2, rotY: 0 },
     ],
     town: TOWN,
     // 15 m west of the walk-in house (0, 0), muzzle pointing straight at it (+x). The ball pile sits on the same 15 m circle, beside the carriage and off the line of fire.
@@ -325,7 +351,10 @@ export const LAB_SCENES = {
       { kind: 'horse', x: 33, z: -4, rotY: -0.6 },
       { kind: 'donkey', x: 35, z: 2, rotY: 2.6 },
       { kind: 'alpaca', x: 13, z: -6, rotY: 0.3 },
+      ...CASTLE_YARD.decor,
     ],
+    /** Castle yard campfire and rock (non-solid). */
+    scenery: CASTLE_YARD.scenery,
     hostilesAggroOnSpawn: false,
   },
   /** Stage 4: everything sits in front of the spawn camera, inside the shadow frustum. No combatants, so the perf numbers stay comparable. */

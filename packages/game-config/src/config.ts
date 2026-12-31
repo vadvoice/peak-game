@@ -140,7 +140,7 @@ export const CONFIG = {
     /** Server clamp; must stay above the dash peak. */
     maxSpeedMps: 40,
     /** Server clamp on each position axis. */
-    boundM: 64,
+    boundM: 100,
     /** A jump larger than this between patches teleports instead of gliding. */
     snapM: 4,
     /** XZ offset from the pad's hero spawn, by seat. */

@@ -288,6 +288,16 @@ Applies to a citadel unit: a citadel (keep), or any walled structure of block pi
 - **Textures are shared.** A citadel reuses shipped destruction-kit textures by path; it does not copy them into its own folder.
 - **Proof.** A unit is accepted only when these pass: `check-support-graph` (graph shape), `check-batch-d` (the lab landmark, headless break and reset), and `check-castle-walk` (hero, ally and enemy climb to the deck at real speeds). A change to the recipe re-runs all three.
 
+## 10e. Castle yard (rules)
+
+Applies to the furnished ground around a castle ring (the lab's castle now; a generator later).
+
+- **Zones by role.** Market and stable by the front gate, stores at the back, the lord's table in the keep's courtyard. Each zone's contents come from one data list, not placed by hand in the scene.
+- **The gate lane stays clear.** From the citadel door out past the front gate, nothing stands in the lane's width.
+- **Walls close the ring.** A side's pieces butt end to end and run exactly from one tower edge to the other, so no gap is left at a tower or between pieces (`placeLabCastle.test`, the gapless check).
+- **Pieces clear the walls.** No yard piece overlaps a ring wall, gate, tower or the citadel, and no two yard pieces overlap (the yard test checks this with conservative per-kind radii).
+- **Breakables keep their index.** Yard entries append to the end of each scene list, so earlier breakable ids stay put.
+
 ## 11. Non-goals
 
 - REDengine / ZBrush / SpeedTree as Peak toolchain.

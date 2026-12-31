@@ -70,7 +70,7 @@ export type ResetScope = 'all' | 'local' | 'shared';
 export type PlacePilotPropsOptions = {
   layout: Pick<
     LabSceneConfig,
-    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'citadels' | 'mills' | 'wells' | 'markets' | 'homesA' | 'fences' | 'topples'
+    'oaks' | 'barrels' | 'kegs' | 'shatterProps' | 'walls' | 'houses' | 'towers' | 'citadels' | 'mills' | 'wells' | 'markets' | 'homesA' | 'fences' | 'topples' | 'tents'
   >;
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
@@ -215,6 +215,7 @@ export async function placePilotProps(
       ...(layout.wells ?? []).map((at, i) => placeStructure('well', at, breakableId('well', i))),
       ...(layout.markets ?? []).map((at, i) => placeStructure('market', at, breakableId('market', i))),
       ...(layout.homesA ?? []).map((at, i) => placeStructure('home_A', at, breakableId('homeA', i))),
+      ...(layout.tents ?? []).map((at, i) => placeStructure('tent_large', at, breakableId('tent', i))),
       ...layout.houses.map(async (at, i) => {
         const house = await placeStructure('house', at, breakableId('house', i));
         houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris, i)));

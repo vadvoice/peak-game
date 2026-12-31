@@ -18,7 +18,7 @@ const OUT = '/tmp/castle-camera';
 const WIN_W = 1280;
 const WIN_H = 800;
 // Citadel origin in the destruction lab (citadels point) and its outer half-size.
-const CITADEL = { x: 3, z: -35 };
+const CITADEL = { x: 3, z: -50 };
 const OUTER_M = 4.0;
 
 async function main() {
@@ -79,7 +79,7 @@ async function main() {
         const next = await evalJs('window.__labHero.cam()');
         const still = Math.hypot(next.x - cam.x, next.y - cam.y, next.z - cam.z) < 0.02;
         cam = next;
-        if ((still && Date.now() - t1 > 1500) || Date.now() - t1 > 25000) break;
+        if ((still && Date.now() - t1 > 6000) || Date.now() - t1 > 40000) break;
       }
       const pos = await evalJs('window.__labHero.pos()');
       // Horizontal distance: the 3D one also counts the feet-to-look-point height, which is not the camera setting.
@@ -92,7 +92,7 @@ async function main() {
 
     const inside = await measure('inside', { x: CITADEL.x, y: 1.6, z: CITADEL.z });
     // Far enough off the keep that its walls cannot pull the camera in.
-    const outside = await measure('outside', { x: CITADEL.x, y: 1.6, z: CITADEL.z + OUTER_M + 14 });
+    const outside = await measure('outside', { x: CITADEL.x, y: 1.6, z: CITADEL.z + OUTER_M + 20 });
 
     assert.ok(inside.d < outside.d - 3, `inside ${inside.d.toFixed(2)} m should be well closer than outside ${outside.d.toFixed(2)} m`);
     const dx = Math.abs(inside.cam.x - CITADEL.x);
