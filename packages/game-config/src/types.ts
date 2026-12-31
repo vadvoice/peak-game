@@ -1901,7 +1901,21 @@ export type HubCropPlacement = {
 };
 
 /** Ambient hub life activity kinds (cyclical, not hireable). */
-export type HubActivityKind = 'walk' | 'blacksmith' | 'horseCare' | 'relax';
+export type HubActivityKind =
+  | 'walk'
+  | 'blacksmith'
+  | 'horseCare'
+  | 'relax'
+  // Castle village jobs and panic spots (BRAIN_NPC.villager.professions).
+  | 'farm'
+  | 'chop'
+  | 'saw'
+  | 'water'
+  | 'store'
+  | 'sacks'
+  | 'bridge'
+  | 'home'
+  | 'hide';
 
 /** Authored activity POI on the hire clearing. */
 export type HubActivityPoi = {
@@ -2365,6 +2379,8 @@ export type CastleSiteConfig = {
   bridgeEndM: number;
   /** Peasant houses in the village beyond the moat. */
   villageHouses: number;
+  /** Solid radius (m) a village house takes for villager lanes. */
+  villageHouseRadiusM: number;
   /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
   villageCentre: { x: number; z: number };
   /**

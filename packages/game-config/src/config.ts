@@ -2291,6 +2291,8 @@ export const CONFIG = {
     bridgeEndM: 102,
     /** Peasant houses in the village beyond the moat. */
     villageHouses: 3,
+    /** Solid radius (m) a village house takes for villager lanes: villagers keep this far off the walls. */
+    villageHouseRadiusM: 2.4,
     /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
     villageCentre: { x: -6, z: -35 },
     /** Site outline wobble (see CastleSiteConfig.outlineAmp). Keeps the apron and the moat ring clear at every bearing. */

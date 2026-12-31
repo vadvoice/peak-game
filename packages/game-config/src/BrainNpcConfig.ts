@@ -1,3 +1,5 @@
+import { BRAIN_HOSTILE } from './BrainHostileConfig';
+import { CONFIG } from './config';
 /** Brain tunables for Npc units (villager, militia). Read by packages/sim/src/brain/npc and apps/game. Plan: .claude/plans. */
 export const BRAIN_NPC = {
   /** How fast a body turns to face its intent (1/s, eased per frame). */
@@ -16,8 +18,15 @@ export const BRAIN_NPC = {
     arriveR: 0.5,
     travelTimeoutSec: 12,
     retrySec: 0.9,
-    stuckAbortSec: 1.6,
-    stuckMoveEps: 0.04,
+    /**
+     * Stuck watch, the enemy's values (BRAIN_HOSTILE.stuck): desired speed above which a walk counts, real speed below
+     * which it is stuck, seconds stuck before the side-slide and before the goal is given up.
+     */
+    stuck: BRAIN_HOSTILE.stuck,
+    /** Notice beat before a threat is reacted to: the enemy's alert linger. */
+    alertLingerSec: CONFIG.enemy.duty.alertLingerSec,
+    /** A walk that gets no closer to its waypoint for this long is given up (sliding is not progress). */
+    noProgressSec: 3,
     /** A hostile body is a threat within this reach. */
     hostileReachM: 9,
     /** A noise blast (hero shout, cannon) is a threat within this reach, for noiseSec. */
@@ -28,6 +37,26 @@ export const BRAIN_NPC = {
     fleeMarginM: 3,
     /** Seconds with no threat near before a cowering villager resumes its cycle. */
     cowerClearSec: 4,
+    /** Comic panic (castle village): the screamer's zigzag run, the hider's peeks. Acts are picked in sim villager.ts. */
+    panic: {
+      runSpeed: 4.6,
+      zigzagHz: 1.6,
+      zigzagRad: 0.9,
+      peekEverySec: 2.4,
+      peekSec: 0.7,
+    },
+    /**
+     * Castle village jobs: one loop of post kinds per villager (kinds come from the village plan, see
+     * scenarios castleSite/village.ts). Each loop ends at a home door.
+     */
+    professions: {
+      farmer: ['farm', 'store', 'home'],
+      smith: ['blacksmith', 'store', 'home'],
+      woodcutter: ['chop', 'saw', 'store', 'home'],
+      carrier: ['water', 'home'],
+      trader: ['sacks', 'bridge', 'home'],
+      elder: ['relax', 'water', 'home'],
+    },
   },
   /** Wander brain (sim brain/npc/wander.ts) for mission travellers and wildlife: leash walk, idle, flee the hero. */
   wander: {
