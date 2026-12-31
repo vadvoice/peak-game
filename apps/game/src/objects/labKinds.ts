@@ -48,6 +48,20 @@ export const LAB_SHATTER_OBJECT = {
   resourceStone: 'resourceStone',
 } satisfies Record<LabShatterPropKind, ObjectId>;
 
+/** Fellable trees the lab places, one per oak spot in turn (oak first, then the nine kinds of the tree library). */
+export const LAB_TREE_OBJECTS = [
+  'oak',
+  'tree_thin',
+  'tree_cone',
+  'tree_fat',
+  'tree_tall',
+  'tree_simple',
+  'tree_detailed',
+  'tree_kaykit_a',
+  'tree_kaykit_b',
+  'tree_kaykit_c',
+] as const satisfies readonly ObjectId[];
+
 /** Keg: a shatter def with `onBreak: 'keg'`. */
 export const LAB_KEG_OBJECT = 'keg' satisfies ObjectId;
 

@@ -190,6 +190,10 @@ export const LAB_SCENES = {
       { x: 24, z: -19 },
       { x: 36, z: -15 },
       { x: 36, z: -2 },
+      // Three more so every tree variant shows; clear of the cannon lane, the houses and the fence run.
+      { x: -14, z: -28 },
+      { x: 14, z: 24 },
+      { x: -34, z: 26 },
     ],
     barrels: [{ x: 2.5, z: 1.5 }, { x: 14, z: 0 }, { x: 31.5, z: -6 }, { x: 31, z: 12 }],
     kegs: [{ x: 5, z: 3 }, { x: 5, z: 6.5 }, { x: 5, z: 10 }],

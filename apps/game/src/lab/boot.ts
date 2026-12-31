@@ -260,6 +260,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       playHeroClearAreaLine();
       cannonPrompt.complete();
     },
+    onTreeHit(x, z) {
+      lureHostiles(hostiles, x, z);
+    },
     onBlast(x, z) {
       juice.emitSmokePuff(x, 0.6, z);
       dust.burst({ force: 'slam', x, y: 0, z });
@@ -275,6 +278,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       juice,
       onLand: (info) => {
         follow.addTrauma(CONFIG.juice.traumaLand, info.dirX, info.dirZ);
+        lureHostiles(hostiles, info.x, info.z);
       },
     },
   });

@@ -17,6 +17,7 @@ import type { DebrisPool } from '../../world/debrisPool';
 import type { FellTreeJuiceDeps } from '../../world/fellTree';
 import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig } from '../config';
+import { LAB_TREE_OBJECTS } from '../../objects/labKinds';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 import type { SeatSource } from '../seats';
 import { breakableId } from '@peak/sim';
@@ -74,6 +75,8 @@ export type PlacePilotPropsOptions = {
   debris: DebrisPool;
   juice: FellTreeJuiceDeps;
   onBlast: (x: number, z: number) => void;
+  /** A tree was struck and did not fall (x, z at the trunk). */
+  onTreeHit?: (x: number, z: number) => void;
   /** Live hero and hostiles: a blast hits them with knockdown or launch, not the prop damage. */
   people?: () => Damageable[];
   /** A keg's fuse was lit at this point. */
@@ -99,7 +102,7 @@ export async function placePilotProps(
   scene: THREE.Scene,
   opts: PlacePilotPropsOptions,
 ): Promise<DestructionPilotHandles> {
-  const { layout, debris, juice, onBlast, people, onLit } = opts;
+  const { layout, debris, juice, onBlast, onTreeHit, people, onLit } = opts;
   const budget = createChaosBudget();
   const chips = createChipField(scene);
   const fuses: { x: number; z: number; sec: number }[] = [];
@@ -126,7 +129,10 @@ export async function placePilotProps(
   const stoneDebris = debrisWithChips('stone', 12);
   const oakJuice: FellTreeJuiceDeps = {
     ...juice,
-    onShake: playTreeShake,
+    onShake(x, z) {
+      playTreeShake();
+      onTreeHit?.(x, z);
+    },
     onLand(info) {
       juice.onLand?.(info);
       const { x, z, dirX, dirZ } = info;
@@ -179,7 +185,12 @@ export async function placePilotProps(
   const [oaks, barrels, shatters, kegs, structures] = await Promise.all([
     Promise.all(
       layout.oaks.map(({ x, z }, i) =>
-        placeObject({ ...deps, debris: { wood: debris, stone: stoneDebris }, juice: oakJuice }, 'oak', { x, z }, { key: breakableId('oak', i) }),
+        placeObject(
+          { ...deps, debris: { wood: debris, stone: stoneDebris }, juice: oakJuice },
+          LAB_TREE_OBJECTS[i % LAB_TREE_OBJECTS.length]!,
+          { x, z },
+          { key: breakableId('oak', i) },
+        ),
       ),
     ),
     Promise.all(layout.barrels.map((at, i) => placeObject(deps, 'barrel', at, { key: breakableId('barrel', i) }))),
