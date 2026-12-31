@@ -14,6 +14,7 @@ export function objectDefProblems(id: string, def: ObjectDef): string[] {
   if (def.breakage?.mode === 'shatter' && !def.breakage.chunks.startsWith('/data/destruction/')) bad('shatter chunks must live under /data/destruction/');
   if (def.breakage?.mode === 'shatter' && def.breakage.onBreak === 'keg' && !def.solid) bad('a keg must be solid');
   if (def.breakage && 'collider' in def.breakage && !def.breakage.collider) bad('empty collider id');
+  if (def.breakage?.mode === 'fell' && !def.breakage.fellModel) bad('fell needs a fellModel (the pre-cut model)');
   if (!def.solid && def.breakable) bad('walk-through object cannot be breakable');
   if (def.seat && !def.solid) bad('a seat must be solid');
   if (def.height && 'scaleOf' in def.height && def.breakable) bad('scaleOf is for non-breakable objects only');

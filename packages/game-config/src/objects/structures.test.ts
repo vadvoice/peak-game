@@ -180,8 +180,7 @@ test('a breakable def with no breakage spec fails the rule check', () => {
   assert.ok(objectDefProblems('bad', bad).some((p) => p.includes('breakable but no breakage spec')));
 });
 
-test('known gap: a fell def without fellModel is not rejected by the validator', () => {
-  // The type requires fellModel, but objectDefProblems does not check it at runtime. Pinned so a fix shows up here.
+test('a fell def without fellModel is rejected by the validator', () => {
   const noCut = { model: '/models/nature/tree_oak_fall.glb', height: { key: 'treeCanopyMin' }, solid: true, breakable: true, breakage: { mode: 'fell', collider: 'prop-destruction-oak' } } as unknown as ObjectDef;
-  assert.deepEqual(objectDefProblems('noCut', noCut), []);
+  assert.ok(objectDefProblems('noCut', noCut).some((p) => /fellModel/.test(p)));
 });
