@@ -189,3 +189,5 @@ export type {
   WorldHeightKey,
   WorldScaleConfig,
 } from './types';
+export { OBJECT_LIBRARY, OBJECT_FAMILIES, assertObjectLibrary, objectDefProblems } from './objects';
+export type { BreakageSpec, HeightSpec, ObjectDef, ObjectId } from './objects';

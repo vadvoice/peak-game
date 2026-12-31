@@ -1,0 +1,40 @@
+// Structures: collapse buildings and walls, topples, live trees. Owned by the structures data worker.
+import type { ObjectDef } from './types';
+
+const collapse = (graph: string, extra: Partial<ObjectDef> = {}): ObjectDef => ({
+  solid: true,
+  breakable: true,
+  breakage: { mode: 'collapse', graph },
+  ...extra,
+});
+
+const topple = (model: string, key: 'fenceHeight' | 'allyHeight' | 'bannerHeight'): ObjectDef => ({
+  model,
+  height: { key },
+  solid: true,
+  breakable: true,
+  breakage: { mode: 'topple' },
+});
+
+export const STRUCTURE_OBJECTS = {
+  wall: collapse('wall'),
+  fence: collapse('fence'),
+  watchtower: collapse('watchtower'),
+  castle: collapse('castle'),
+  lumbermill: collapse('lumbermill'),
+  well: collapse('well', { groundLayer: { model: '/models/destruction/well/Well_Sections.gltf', node: 'well_base' } }),
+  market: collapse('market', { groundLayer: { model: '/models/destruction/market/Market_Sections.gltf', node: 'market_base' } }),
+  home_A: collapse('home_A'),
+  house: collapse('house'),
+  gate: topple('/models/environment/fence_wood_straight_gate.gltf', 'fenceHeight'),
+  target: topple('/models/props/target.gltf', 'allyHeight'),
+  flagBlue: topple('/models/environment/flag_blue.gltf', 'bannerHeight'),
+  flagRed: topple('/models/environment/flag_red.gltf', 'bannerHeight'),
+  oak: {
+    model: '/models/nature/tree_oak_fall.glb',
+    height: { key: 'treeCanopyMin' },
+    solid: true,
+    breakable: true,
+    breakage: { mode: 'fell', collider: 'prop-destruction-oak' },
+  },
+} satisfies Record<string, ObjectDef>;
