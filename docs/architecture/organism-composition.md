@@ -28,7 +28,7 @@ Seats face their anchor: a chair or stool's front (local +z) points at the firep
 
 ## Yard check
 
-The lab castle yard (`packages/scenarios/src/labCastleYard.ts`, `CASTLE_ORGANISMS`) is built to these rules. `apps/game/src/lab/labCastleYard.test.ts` measures each part against `RELATION_M`. Shatter props have no height, so the market's barrel pyramid is a flat triangle, not a true stack.
+The lab castle yard (`packages/scenarios/src/castleSite/yard.ts`, `CASTLE_ORGANISMS`) is built to these rules. `apps/game/src/lab/labCastleYard.test.ts` measures each part against `RELATION_M`. Shatter props have no height, so the market's barrel pyramid is a flat triangle, not a true stack.
 
 ## Known gaps
 

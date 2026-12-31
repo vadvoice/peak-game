@@ -36,6 +36,6 @@ Atomic Design (Brad Frost) gives a shared vocabulary: small parts combine into l
 - Every new `ObjectDef` must declare `level`. The type makes a missing field a compile error, and `library.test.ts` checks it at test time.
 - Changing a level is a data change, and the dev view shows it at once.
 - Organism parts and the template grammar are deferred. Do not invent them before the generator exists.
-- The strip castle is not yet a library object: its parts are kit units (`castle_*`, molecules), and the keep is built by `buildCastle.ts`. Its migration to a `citadel` organism waits until its work is committed.
+- The strip castle was removed. The lab castle is planned by `planCastleSite` (`packages/scenarios/src/castleSite/`); its parts are kit units and molecules, not yet a `citadel` organism.
 
 Related: [ADR-006](ADR-006-module-boundaries.md) (layers: `game-config` stays pure, so levels are plain data), [placeable objects](../architecture/placeable-objects.md) (the duplication this addresses), [phase log](../log/phase-log.md) (status).
