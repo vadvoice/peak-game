@@ -19,6 +19,7 @@ import {
 import {
   addBodyCapsule,
   addBodyCuboid,
+  addBodyHull,
   addBodyTrimesh,
   createFixedBody,
   type TrackedCollider,
@@ -565,6 +566,37 @@ export function addSeatedCollider(
   }
   const box = cuboidFromBox(_box, pad);
   const collider = addBodyCuboid(physics, body, box.half, box.center, membership);
+  return { body, collider };
+}
+
+/** Fixed body at the root's world pose with one convex hull (flat xyz, root-local, metres). */
+export function addHullCollider(
+  physics: PhysicsWorld,
+  root: THREE.Object3D,
+  points: readonly number[],
+  membership: LayerId,
+): TrackedCollider {
+  root.getWorldPosition(_worldPos);
+  root.getWorldQuaternion(_worldQuat);
+  const body = createFixedBody(physics, _worldPos, _worldQuat, root.name || 'prop');
+  const collider = addBodyHull(physics, body, points, membership);
+  return { body, collider };
+}
+
+/**
+ * Fixed body at the root's world pose with one cuboid per box. Boxes are in the root's local frame
+ * (the piece's own coordinates, as the support graph writes them). Unlike `addSeatedCollider`, nothing moves.
+ */
+export function addBoxColliders(
+  physics: PhysicsWorld,
+  root: THREE.Object3D,
+  boxes: THREE.Box3[],
+  membership: LayerId,
+): TrackedCollider {
+  root.getWorldPosition(_worldPos);
+  root.getWorldQuaternion(_worldQuat);
+  const body = createFixedBody(physics, _worldPos, _worldQuat, root.name || 'prop');
+  const collider = addCuboidsFromBoxes(physics, body, boxes, 1, membership);
   return { body, collider };
 }
 

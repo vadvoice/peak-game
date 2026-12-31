@@ -55,6 +55,22 @@ export function addBodyTrimesh(
   );
 }
 
+/** Convex hull collider from flat xyz points in the body's local frame (sloped physics ramps). */
+export function addBodyHull(
+  physics: PhysicsWorld,
+  body: RAPIER.RigidBody,
+  points: readonly number[],
+  membership: LayerId,
+): RAPIER.Collider {
+  const { rapier: RAPIER, world } = physics;
+  const desc = RAPIER.ColliderDesc.convexHull(new Float32Array(points));
+  if (!desc) throw new Error('addBodyHull: degenerate hull');
+  return world.createCollider(
+    desc.setFriction(0.9).setCollisionGroups(collisionGroups(membership)),
+    body,
+  );
+}
+
 export function addBodyCuboid(
   physics: PhysicsWorld,
   body: RAPIER.RigidBody,

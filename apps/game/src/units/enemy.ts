@@ -117,6 +117,15 @@ const CADENCE_SEC = BRAIN_HOSTILE.common.retargetSec;
 /** Live hostiles' XZ and HP fraction, refreshed as each one updates. The brain reads packmates from here. */
 const packRegistry = new Map<number, { x: number; z: number; frac: number }>();
 
+/** Ramp follow: probe from just above the feet, down this far; walkable above this normal y; only for real walking. */
+const RAMP_PROBE_UP = 0.8;
+const RAMP_PROBE_LEN = 1.2;
+/** Probe this far ahead of the body (its radius plus a margin), so a slope is seen before the capsule reaches it. */
+const RAMP_PROBE_AHEAD = 0.2;
+const RAMP_MIN_NORMAL_Y = 0.5;
+const RAMP_MIN_SPEED = 0.3;
+const RAMP_MAX_VY = 4;
+
 const LIVE_GROUPS = groups(
   Layers.DUMMY,
   Layers.GROUND | Layers.PLAYER | Layers.DUMMY | Layers.PROP | Layers.ALLY,
@@ -437,9 +446,31 @@ export async function createEnemy(
     yaw += delta * Math.min(1, 10 * dt);
   };
 
+  const rampRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const setLinvelXZ = (vx: number, vz: number): void => {
     const v = body.linvel();
-    body.setLinvel({ x: vx, y: v.y, z: vz }, true);
+    let vy = v.y;
+    // On a ramp the walk follows the surface, so the body does not stall against each step.
+    if (!launched && Math.hypot(vx, vz) > RAMP_MIN_SPEED && Math.abs(v.y) < RAMP_MAX_VY) {
+      const p = body.translation();
+      const aheadM = cfg.capsuleRadius + RAMP_PROBE_AHEAD;
+      const spd = Math.hypot(vx, vz);
+      rampRay.origin.x = p.x + (vx / spd) * aheadM;
+      rampRay.origin.y = p.y - cfg.capsuleHalfHeight - cfg.capsuleRadius + RAMP_PROBE_UP;
+      rampRay.origin.z = p.z + (vz / spd) * aheadM;
+      const hit = world.castRayAndGetNormal(
+        rampRay,
+        RAMP_PROBE_LEN,
+        true,
+        undefined,
+        groups(Layers.DUMMY, Layers.GROUND | Layers.PROP),
+        collider,
+      );
+      if (hit && hit.normal.y > RAMP_MIN_NORMAL_Y) {
+        vy = -(hit.normal.x * vx + hit.normal.z * vz) / hit.normal.y;
+      }
+    }
+    body.setLinvel({ x: vx, y: vy, z: vz }, true);
   };
 
   const enemyCapsule = {
