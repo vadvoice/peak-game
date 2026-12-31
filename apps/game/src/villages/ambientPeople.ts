@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { CONFIG } from '@peak/game-config';
+import { CONFIG, type HubActivityPoi } from '@peak/game-config';
 import { cullFrustum, inFrustum, OFFSCREEN_STEP_SEC } from '../life/lod';
 import { hubActivityBook } from '../ai/activityCycle';
 import type { PhysicsWorld } from '../physics/world';
@@ -31,7 +31,7 @@ const OWNER_BASE = 100;
 
 /**
  * Ambient-only hub life NPCs on endless activity cycles (not hireable).
- * `foes` (optional) are the hostiles they run from.
+ * `foes` (optional) are the hostiles they run from. `pois` and `count` default to the hub's.
  */
 export async function createAmbientPeople(
   physics: PhysicsWorld,
@@ -39,10 +39,11 @@ export async function createAmbientPeople(
   clips: CharacterClips,
   hubCenter: { x: number; z: number },
   foes?: () => readonly Foe[],
+  opts: { pois?: readonly HubActivityPoi[]; count?: number } = {},
 ): Promise<AmbientPeople> {
   const npcs: ActivityNpc[] = [];
   const book = hubActivityBook();
-  const n = CONFIG.hub.ambientCount;
+  const n = opts.count ?? CONFIG.hub.ambientCount;
   const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
   const feetToCenter = capsuleHalfHeight + capsuleRadius;
   const threats = createThreatSource(foes);
@@ -68,7 +69,7 @@ export async function createAmbientPeople(
         hireable: false,
       },
     );
-    npcs.push(attachVillagerBrain(base, OWNER_BASE + i, hubCenter, book));
+    npcs.push(attachVillagerBrain(base, OWNER_BASE + i, hubCenter, book, opts.pois));
   }
 
   const update = (dt: number, camera?: THREE.Camera): void => {

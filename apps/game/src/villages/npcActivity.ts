@@ -3,6 +3,7 @@ import {
   CONFIG,
   Layers,
   type HubActivityKind,
+  type HubActivityPoi,
 } from '@peak/game-config';
 import {
   createCycleState,
@@ -62,6 +63,7 @@ export function attachVillagerBrain(
   owner: number,
   home: { x: number; z: number },
   seats: ActivitySlotBook,
+  pois: readonly HubActivityPoi[] = CONFIG.hub.activities,
 ): ActivityNpc {
   const ctx: VillagerCtx = {
     t: BRAIN_NPC.villager,
@@ -69,7 +71,7 @@ export function attachVillagerBrain(
     rand: Math.random,
     owner,
     seats,
-    pois: CONFIG.hub.activities,
+    pois,
     cycle: createCycleState(owner, home.x, home.z, BRAIN_NPC.villager),
     x: 0,
     z: 0,
