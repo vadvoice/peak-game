@@ -2,9 +2,12 @@
 import * as THREE from 'three';
 import {
   CONFIG,
+  OBJECT_FAMILIES,
+  OBJECT_LIBRARY,
   SCALE_TABLE,
   type WorldHeightKey,
 } from '@peak/game-config';
+import { shatterSpecOf } from '../objects/resolve';
 import { cloneGltfScene, enableShadows, loadGltf, placeProp } from '../assets/loadGltf';
 import { PropRock } from '../feel/propRock';
 import { groups, Layers } from '../physics/layers';
@@ -15,7 +18,7 @@ import type { DebrisPool } from './debrisPool';
 import { addSeatedCollider, solidify } from './seatSolid';
 import { supportContact, worldVisibleBounds } from './seatBounds';
 import { removePropBody, type TrackedCollider } from './staticColliders';
-import { createShatterProp, loadShatterAssets, BARREL_CHUNKS_JSON } from './shatterProp';
+import { createShatterProp, loadShatterAssets } from './shatterProp';
 import { NO_HIT, type Damageable, type HitResult, type MeleeHit, type SmashBounds } from '../combat/melee';
 import type { LabPoint, LabShatterPropKind } from '../lab/config';
 import type { HeightSampler } from './types';
@@ -48,221 +51,17 @@ export type ShatterPropSpec = {
   onBreak?: (x: number, z: number) => void;
 };
 
-export const BARREL_SPEC: ShatterPropSpec = {
-  intactUrl: '/models/props/Barrel.gltf',
-  chunksJsonUrl: BARREL_CHUNKS_JSON,
-  colliderId: 'prop-destruction-barrel',
-  targetKey: 'propHeight',
-};
+/**
+ * Shatter specs are views of the object library (`OBJECT_FAMILIES.shatter`): one definition per kind,
+ * shared by the lab, the strip and the castle keg. `keg` is the barrel with its blast callback, wired by the caller.
+ */
+export const BARREL_SPEC: ShatterPropSpec = shatterSpecOf(OBJECT_LIBRARY.barrel);
 
-export const SHATTER_PROP_SPECS: Record<LabShatterPropKind, ShatterPropSpec> = {
-  crate: {
-    intactUrl: '/models/props/Crate_Wooden.gltf',
-    chunksJsonUrl: '/data/destruction/crate.chunks.json',
-    colliderId: 'prop-destruction-crate',
-    targetKey: 'propHeight',
-  },
-  barrelApples: {
-    intactUrl: '/models/props/Barrel_Apples.gltf',
-    chunksJsonUrl: '/data/destruction/barrel_apples.chunks.json',
-    colliderId: 'prop-destruction-barrel-apples',
-    targetKey: 'propHeight',
-  },
-  stool: {
-    intactUrl: '/models/props/Stool.gltf',
-    chunksJsonUrl: '/data/destruction/stool.chunks.json',
-    colliderId: 'prop-destruction-stool',
-    targetKey: 'stoolHeight',
-  },
-  chair: {
-    intactUrl: '/models/props/Chair_1.gltf',
-    chunksJsonUrl: '/data/destruction/chair.chunks.json',
-    colliderId: 'prop-destruction-chair',
-    targetKey: 'chairHeight',
-  },
-  table: {
-    intactUrl: '/models/props/Table_Large.gltf',
-    chunksJsonUrl: '/data/destruction/table.chunks.json',
-    colliderId: 'prop-destruction-table',
-    targetKey: 'tableHeight',
-  },
-  stall: {
-    intactUrl: '/models/props/Stall_Empty.gltf',
-    chunksJsonUrl: '/data/destruction/stall.chunks.json',
-    colliderId: 'prop-destruction-stall',
-    targetKey: 'propHeight',
-    height: 2.4,
-  },
-  farmCrateApple: {
-    intactUrl: '/models/props/FarmCrate_Apple.gltf',
-    chunksJsonUrl: '/data/destruction/farm_crate_apple.chunks.json',
-    colliderId: 'prop-destruction-farm-crate-apple',
-    targetKey: 'propHeight',
-    // Low and wide: the hub's apple crate height, not the 1 m wooden crate.
-    height: 0.55,
-  },
-  stallCart: {
-    intactUrl: '/models/props/Stall_Cart_Empty.gltf',
-    chunksJsonUrl: '/data/destruction/stall_cart.chunks.json',
-    colliderId: 'prop-destruction-stall-cart',
-    targetKey: 'propHeight',
-    height: 1.5,
-  },
-  wagon: {
-    intactUrl: '/models/props/Prop_Wagon.gltf',
-    chunksJsonUrl: '/data/destruction/wagon.chunks.json',
-    colliderId: 'prop-destruction-wagon',
-    targetKey: 'propHeight',
-    height: 1.5,
-  },
-  bench: {
-    intactUrl: '/models/props/Bench.gltf',
-    chunksJsonUrl: '/data/destruction/bench.chunks.json',
-    colliderId: 'prop-destruction-bench',
-    targetKey: 'propHeight',
-    // Town bench height (the decor bench), not the 1 m crate height.
-    height: 0.6,
-  },
-  bucket: {
-    intactUrl: '/models/props/Bucket_Wooden_1.gltf',
-    chunksJsonUrl: '/data/destruction/bucket.chunks.json',
-    colliderId: 'prop-destruction-bucket',
-    targetKey: 'propHeight',
-    height: 0.45,
-  },
-  crateABig: {
-    intactUrl: '/models/props/crate_A_big.gltf',
-    chunksJsonUrl: '/data/destruction/crate_a_big.chunks.json',
-    colliderId: 'prop-destruction-crate-a-big',
-    targetKey: 'propHeight',
-  },
-  crateASmall: {
-    intactUrl: '/models/props/crate_A_small.gltf',
-    chunksJsonUrl: '/data/destruction/crate_a_small.chunks.json',
-    colliderId: 'prop-destruction-crate-a-small',
-    targetKey: 'propHeight',
-  },
-  crateBBig: {
-    intactUrl: '/models/props/crate_B_big.gltf',
-    chunksJsonUrl: '/data/destruction/crate_b_big.chunks.json',
-    colliderId: 'prop-destruction-crate-b-big',
-    targetKey: 'propHeight',
-  },
-  crateBSmall: {
-    intactUrl: '/models/props/crate_B_small.gltf',
-    chunksJsonUrl: '/data/destruction/crate_b_small.chunks.json',
-    colliderId: 'prop-destruction-crate-b-small',
-    targetKey: 'propHeight',
-  },
-  crateLongA: {
-    intactUrl: '/models/props/crate_long_A.gltf',
-    chunksJsonUrl: '/data/destruction/crate_long_a.chunks.json',
-    colliderId: 'prop-destruction-crate-long-a',
-    targetKey: 'propHeight',
-  },
-  crateOpen: {
-    intactUrl: '/models/props/crate_open.gltf',
-    chunksJsonUrl: '/data/destruction/crate_open.chunks.json',
-    colliderId: 'prop-destruction-crate-open',
-    targetKey: 'propHeight',
-  },
-  sack: {
-    intactUrl: '/models/props/sack.gltf',
-    chunksJsonUrl: '/data/destruction/sack.chunks.json',
-    colliderId: 'prop-destruction-sack',
-    targetKey: 'propHeight',
-  },
-  pallet: {
-    intactUrl: '/models/props/pallet.gltf',
-    chunksJsonUrl: '/data/destruction/pallet.chunks.json',
-    colliderId: 'prop-destruction-pallet',
-    targetKey: 'propHeight',
-  },
-  wheelbarrow: {
-    intactUrl: '/models/props/wheelbarrow.gltf',
-    chunksJsonUrl: '/data/destruction/wheelbarrow.chunks.json',
-    colliderId: 'prop-destruction-wheelbarrow',
-    targetKey: 'propHeight',
-  },
-  weaponRack: {
-    intactUrl: '/models/props/weaponrack.gltf',
-    chunksJsonUrl: '/data/destruction/weaponrack.chunks.json',
-    colliderId: 'prop-destruction-weaponrack',
-    targetKey: 'propHeight',
-  },
-  ladder: {
-    intactUrl: '/models/props/ladder.gltf',
-    chunksJsonUrl: '/data/destruction/ladder.chunks.json',
-    colliderId: 'prop-destruction-ladder',
-    targetKey: 'propHeight',
-  },
-  bucketEmpty: {
-    intactUrl: '/models/props/bucket_empty.gltf',
-    chunksJsonUrl: '/data/destruction/bucket_empty.chunks.json',
-    colliderId: 'prop-destruction-bucket-empty',
-    targetKey: 'propHeight',
-  },
-  bucketWater: {
-    intactUrl: '/models/props/bucket_water.gltf',
-    chunksJsonUrl: '/data/destruction/bucket_water.chunks.json',
-    colliderId: 'prop-destruction-bucket-water',
-    targetKey: 'propHeight',
-  },
-  bucketArrows: {
-    intactUrl: '/models/props/bucket_arrows.gltf',
-    chunksJsonUrl: '/data/destruction/bucket_arrows.chunks.json',
-    colliderId: 'prop-destruction-bucket-arrows',
-    targetKey: 'propHeight',
-  },
-  tent: {
-    intactUrl: '/models/props/tent.gltf',
-    chunksJsonUrl: '/data/destruction/tent.chunks.json',
-    colliderId: 'prop-destruction-tent',
-    targetKey: 'propHeight',
-  },
-  // Batch A and B. Long crates take propHeight like crate_long_A; the piles and logs take explicit heights (see notes in scale-table.json).
-  barrel: BARREL_SPEC,
-  crateLongB: {
-    intactUrl: '/models/props/crate_long_B.gltf',
-    chunksJsonUrl: '/data/destruction/crate_long_b.chunks.json',
-    colliderId: 'prop-destruction-crate-long-b',
-    targetKey: 'propHeight',
-  },
-  crateLongC: {
-    intactUrl: '/models/props/crate_long_C.gltf',
-    chunksJsonUrl: '/data/destruction/crate_long_c.chunks.json',
-    colliderId: 'prop-destruction-crate-long-c',
-    targetKey: 'propHeight',
-  },
-  crateLongEmpty: {
-    intactUrl: '/models/props/crate_long_empty.gltf',
-    chunksJsonUrl: '/data/destruction/crate_long_empty.chunks.json',
-    colliderId: 'prop-destruction-crate-long-empty',
-    targetKey: 'propHeight',
-  },
-  // Native Y 0.0626 m; 0.443 m is the scale the shipped campfire ring uses (shipped-campfire-logs).
-  campfireLogs: {
-    intactUrl: '/models/nature/campfire_logs.glb',
-    chunksJsonUrl: '/data/destruction/campfire_logs.chunks.json',
-    colliderId: 'prop-destruction-campfire-logs',
-    targetKey: 'propHeight',
-    height: 0.443,
-  },
-  resourceLumber: {
-    intactUrl: '/models/props/resource_lumber.gltf',
-    chunksJsonUrl: '/data/destruction/resource_lumber.chunks.json',
-    colliderId: 'prop-destruction-resource-lumber',
-    targetKey: 'propHeight',
-    height: 0.5,
-  },
-  resourceStone: {
-    intactUrl: '/models/props/resource_stone.gltf',
-    chunksJsonUrl: '/data/destruction/resource_stone.chunks.json',
-    colliderId: 'prop-destruction-resource-stone',
-    targetKey: 'propHeight',
-    height: 0.6,
-  },
-};
+export const SHATTER_PROP_SPECS = Object.fromEntries(
+  Object.entries(OBJECT_FAMILIES.shatter)
+    .filter(([, d]) => d.breakage?.mode === 'shatter' && d.breakage.onBreak !== 'keg')
+    .map(([kind, d]) => [kind, shatterSpecOf(d)]),
+) as Record<LabShatterPropKind, ShatterPropSpec>;
 
 
 export async function placeShatterProp(

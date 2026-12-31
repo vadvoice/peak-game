@@ -167,6 +167,15 @@ async function placeBreakable(
         takeSlot: deps.budget?.takeSlot,
         wrapTarget: wrap && key ? (pid, d) => wrap(pieceBreakableId(key, pid), d) : undefined,
       });
+      if (def.groundLayer) {
+        // A static base node (sand disc, plinth) that nothing else draws: cloned at the structure's point.
+        const { model, node } = def.groundLayer;
+        const base = (await loadGltf(model)).scene.getObjectByName(node);
+        if (!base) throw new Error(`${id}: ${model} has no ${node} node`);
+        const ground = base.clone(true);
+        ground.position.set(at.x, 0, at.z);
+        parent.add(ground);
+      }
       return placed(id, def, wall.root, null, wall, (dt) => wall.update(dt), () => wall.reset());
     }
 
@@ -176,7 +185,7 @@ async function placeBreakable(
       placeOnGround(model, parent, { x: at.x, z: at.z, rotY: at.rotY, targetHeight: heightMetres(def.height!) });
       // createDestructibleProp seats and blocks the model itself; its presentation ticks in updateDestructibles.
       const prop = createDestructibleProp(physics, deps.debris.wood, deps.breakBudget, breakage.collider, model, 1, sampler);
-      return placed(id, def, model, prop, null, noop, noop);
+      return placed(id, def, model, prop, null, noop, () => prop.reset());
     }
 
     case 'topple': {

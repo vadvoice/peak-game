@@ -31,6 +31,8 @@ export type DestructibleProp = Damageable & {
   hp: number;
   maxHp: number;
   presentation: HitPresentation;
+  /** Restores full hp, the visible mesh and the collider (after a break, or a hit that left hp down). */
+  reset: () => void;
 };
 
 const _smashBox = new THREE.Box3();
@@ -118,11 +120,13 @@ export function createDestructibleProp(
   const breakProfile: BreakProfile = entry.breakProfile === 'soft' ? 'soft' : 'wood';
 
   // Seat the base, then a meter cuboid from the visible mesh. HP stays on the scale-table row.
-  const tracked: TrackedCollider = solidify(physics, root, sampler, Layers.PROP, {
-    pad: CONFIG.destructibles.colliderScale,
-    mode,
-    colliderBounds: opts.colliderBounds,
-  });
+  const seatCollider = (): TrackedCollider =>
+    solidify(physics, root, sampler, Layers.PROP, {
+      pad: CONFIG.destructibles.colliderScale,
+      mode,
+      colliderBounds: opts.colliderBounds,
+    });
+  let tracked: TrackedCollider = seatCollider();
 
   // Smash query uses mesh AABB center (not feet) so long rails stay hittable.
   worldVisibleBounds(root, _smashBox);
@@ -203,6 +207,19 @@ export function createDestructibleProp(
     activeProps.add(prop);
   };
 
+  const reset = (): void => {
+    presentation.reset();
+    activeProps.delete(prop);
+    hp = maxHp;
+    alive = true;
+    breaking = false;
+    root.visible = true;
+    if (bodyRemoved) {
+      tracked = seatCollider();
+      bodyRemoved = false;
+    }
+  };
+
   const prop: DestructibleProp = {
     team: 'neutral',
     colliderId,
@@ -223,6 +240,7 @@ export function createDestructibleProp(
     },
     flashMaterials,
     presentation,
+    reset,
     position: () => smashCenter,
     smashBounds: () => smash,
     takeHit(hit: MeleeHit): HitResult {
