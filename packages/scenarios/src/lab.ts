@@ -282,8 +282,6 @@ export const LAB_SCENES = {
       { kind: 'tower', x: 15, z: -47 },
       { kind: 'tower', x: 15, z: -23 },
       { kind: 'tower', x: -9, z: -23 },
-      // Look test: one kit tower on the ring centre, inside the walls (not a corner).
-      { kind: 'tower', x: 3, z: -35 },
       { kind: 'straight', x: -3.4, z: -23, rotY: Math.PI / 2 },
       { kind: 'straight', x: -0.2, z: -23, rotY: Math.PI / 2 },
       { kind: 'gate', x: 3, z: -23, rotY: Math.PI / 2 },
