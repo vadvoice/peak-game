@@ -94,7 +94,9 @@ export function createDanceVisuals(opts: DanceVisualsOpts): DanceVisuals {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  sigil.add(new THREE.LineSegments(outlineGeo, outlineMat));
+  const outline = new THREE.LineSegments(outlineGeo, outlineMat);
+  outline.raycast = NO_RAYCAST;
+  sigil.add(outline);
 
   // Ghost: the fractured path, copied at a miss and faded out while its embers fall.
   const ghost = makeBars(ghostMat);
@@ -155,6 +157,7 @@ export function createDanceVisuals(opts: DanceVisualsOpts): DanceVisuals {
     depthWrite: false,
   });
   const ring = new THREE.LineLoop(ringGeo, ringMat);
+  ring.raycast = NO_RAYCAST;
   ring.visible = false;
   root.add(ring);
 
@@ -220,6 +223,7 @@ export function createDanceVisuals(opts: DanceVisualsOpts): DanceVisuals {
     depthWrite: false,
   });
   const sparks = new THREE.Points(spGeo, spMat);
+  sparks.raycast = NO_RAYCAST;
   sparks.frustumCulled = false;
   root.add(sparks);
   let spNext = 0;

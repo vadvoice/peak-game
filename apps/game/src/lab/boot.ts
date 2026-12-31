@@ -438,6 +438,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     { once: true },
   );
   // DEV read-out and hero controls for scripts/check-skill-dance-play.mjs.
+  // Research hook (read-only): camera and hero positions, to see whether the camera is pulled in.
+  (window as unknown as { __labCamera?: () => unknown }).__labCamera = () => {
+    const p = mainCharacter.position();
+    return { cam: [camera.position.x, camera.position.y, camera.position.z], hero: [p.x, p.y, p.z] };
+  };
   (window as unknown as { __labHero?: unknown }).__labHero = {
     pos: () => mainCharacter.position(),
     /** Teleport the hero (DEV camera checks): feet-centre position, no velocity. */

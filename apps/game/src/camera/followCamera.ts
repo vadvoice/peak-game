@@ -52,7 +52,9 @@ const BLOCKER_REFRESH_S = 0.25;
 
 function collectBlockers(scene: THREE.Scene, out: THREE.Object3D[]): void {
   out.length = 0;
-  scene.traverse((obj) => {
+  // traverseVisible: three.js raycasts ignore `visible`, so a hidden effect (the dance sigil, a
+  // finished eagle, a ritual column) would still pull the camera in. Hidden subtrees are not blockers.
+  scene.traverseVisible((obj) => {
     // Only objects with a raycast() can ever hit; same set three's recursive raycast would test.
     if (typeof (obj as THREE.Mesh).raycast === 'function' && !obj.userData?.skipCameraCollision) {
       out.push(obj);
