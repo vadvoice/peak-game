@@ -2,7 +2,7 @@ import type { WebGLRenderer } from 'three';
 import type { PhysicsWorld } from '../physics/world';
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { BRAIN_NPC, COMBAT_TUNING, CONFIG, EAGLE_TUNING, partyHireableMax } from '@peak/game-config';
+import { BRAIN_NPC, COMBAT_TUNING, CONFIG, EAGLE_TUNING } from '@peak/game-config';
 import { lureHostiles } from '../ai/enemyPeace';
 import { createEagleStrike } from '../feel/eagleStrike';
 import { createSkyBirds } from '../life/skyBirds';
@@ -13,14 +13,7 @@ import { preloadHitSfx } from '../audio/hitSfx';
 import { preloadMoveSfx } from '../audio/moveSfx';
 import { preloadFaunaSfx } from '../audio/faunaSfx';
 import { preloadWorldAudio } from '../audio/worldAudio';
-import {
-  playHireConfirm,
-  playHorn,
-  playOrderAck,
-  playOrderBark,
-  playWindupCue,
-  preloadSfx,
-} from '../audio/sfx';
+import { playHorn, playOrderAck, playOrderBark, playWindupCue, preloadSfx } from '../audio/sfx';
 import { createFollowCamera } from '../camera/followCamera';
 import { createContactBlobs } from '../rendering/contactShadows';
 import { createGroundDecals } from '../feel/groundDecals';
@@ -30,7 +23,7 @@ import { createHordeFx } from '../feel/hordeFx';
 import { attachMoveFx } from '../feel/moveFx';
 import { createHitSparks } from '../feel/slashArc';
 import { createOverlookDirector } from '../camera/overlookDirector';
-import { emitMeleeOutcome, type Damageable } from '../combat/melee';
+import { type Damageable } from '../combat/melee';
 import { createCombatEvents } from '../combat/events';
 import { createProjectilePool } from '../combat/projectilePool';
 import { createCommandFeel } from '../feel/commandFeel';
@@ -50,9 +43,8 @@ import { createComposer } from '../rendering/createComposer';
 import { createForestAir } from '../rendering/forestAir';
 import { createRenderer } from '../rendering/createRenderer';
 import { addLights, createShadowRefresher, syncSun } from '../rendering/lights';
-import { applyLighting, getTimeOfDay, toggleTimeOfDay, type TimeOfDayContext } from '../rendering/timeOfDay';
+import { type TimeOfDayContext } from '../rendering/timeOfDay';
 import { applyStoredTuning, mountDevTools } from '../devtools';
-import type { DevToolsSpec } from '../devtools/spec';
 import { createActionBar } from '../ui/actionBar';
 import { createSkillWheel } from '../ui/skillWheel';
 import { readiness, refuseText } from '../ui/commandSlots';
@@ -76,11 +68,10 @@ import { createHurtVignette } from '../ui/hurtVignette';
 import { createObjectiveHud } from '../ui/objectiveHud';
 import { createOrderToast } from '../ui/orderToast';
 import { loadCharacterClips } from '../units/characterAnimator';
-import { createEnemies, createEnemiesAt, createEnemy } from '../units/enemy';
+import { createEnemies, createEnemiesAt } from '../units/enemy';
 import { stripCastleLayout } from '../castle/castleLayout';
 import { setCastleKegPeople } from '../castle/keg';
-import { createSquad, type HireResult } from '../units/squad';
-import { playAllyJoin } from '../audio/allySfx';
+import { createSquad } from '../units/squad';
 import { createFauna } from '../life/fauna';
 import { createAmbientPeople } from '../villages/ambientPeople';
 import { createHireHub } from '../villages/hireHub';
@@ -112,9 +103,9 @@ import { createLootChests } from '../world/lootChests';
 import { createLootPickups } from '../world/lootPickups';
 import { createSoftFoliageSystem } from '../world/softFoliage';
 import type { MainCharacterWeaponKind } from '../units/weapon';
-
-/** Dev-tools spawn cap; the encounter already runs 10 hostiles. */
-const DEV_HOSTILE_CAP = 100;
+import { createHireFlow } from './hireFlow';
+import { createRespawn } from './respawn';
+import { buildStripDevSpec } from './devSpec';
 
 export interface StripRuntime {
   frame: Frame;
@@ -522,68 +513,7 @@ export async function bootStrip(): Promise<StripRuntime> {
   })();
 
 
-  /** Hire a villager once the E hold completes. */
-  const startHire = (candidate: NonNullable<ReturnType<typeof villagePeople.nearestHireable>>): void => {
-    st.hireBusy = true;
-    mainCharacter.playInteract();
-    const ht = mainCharacter.body.translation();
-    const vp = candidate.body.translation();
-    const dx = ht.x - vp.x;
-    const dz = ht.z - vp.z;
-    if (dx * dx + dz * dz > 0.04) {
-      candidate.yaw = Math.atan2(dx, dz);
-      candidate.syncMesh();
-    }
-    candidate.animator.playFull('interact', {
-      fadeIn: 0.05,
-      fadeOut: 0.12,
-    });
-    st.hirePendingAnim = candidate;
-    if (!villagePeople.take(candidate)) {
-      st.hireBusy = false;
-      st.hirePendingAnim = null;
-    } else {
-      const commitAfterMs = CONFIG.hub.hireCommitDelayMs;
-      void new Promise<HireResult>((resolve) => {
-        window.setTimeout(() => {
-          void squad.tryHire(candidate).then(resolve);
-        }, commitAfterMs);
-      }).then((result) => {
-        st.hireBusy = false;
-        st.hirePendingAnim = null;
-        if (result === 'hired') {
-          actionBar.setSquadVisible(true);
-          toast.show(`Hired! (${squad.allies.length} allies)`, undefined, 'plus');
-          playHireConfirm();
-          playAllyJoin();
-        } else {
-          // Party full — put them back; they resume activity cycles.
-          villagePeople.restore(candidate);
-          toast.show('Party full', undefined, 'locked');
-        }
-      });
-    }
-  };
-
-  /** Beacon skill: a random hireable villager steps out of the hire hub fire, no E hold. */
-  const beaconHire = (): void => {
-    if (st.hireBusy) return;
-    const pool = villagePeople.villagers;
-    if (pool.length === 0) {
-      toast.show('No one to call');
-      return;
-    }
-    if (squad.allies.length >= partyHireableMax()) {
-      toast.show('Party full', undefined, 'locked');
-      return;
-    }
-    const pick = pool[Math.floor(Math.random() * pool.length)]!;
-    const { x, z } = hireHub.center;
-    const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
-    pick.setTranslation(x, sampleHeight(x, z) + capsuleHalfHeight + capsuleRadius, z);
-    pick.syncMesh();
-    startHire(pick);
-  };
+  const { startHire, beaconHire } = createHireFlow({ st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast });
 
   const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
     const t = mainCharacter.body.translation();
@@ -638,32 +568,7 @@ export async function bootStrip(): Promise<StripRuntime> {
   const partyBlobs = createContactBlobs(scene, 'contactBlobsParty');
   const groundDecals = createGroundDecals(scene, getStripHeightSampler());
 
-  const doRespawn = (): void => {
-    deathOverlay.hide();
-    juice.clear();
-    combatJuice.clear();
-    dust.clear();
-    moveFxHandle.clear();
-    horde.clear();
-    rangedJuice.clear();
-    commandFeel.clear();
-    projectiles.clear();
-    debris.clear();
-    tokens.clear();
-    st.hornBuffRemaining = 0;
-    mainCharacter.respawn(spawn);
-    hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
-    commands.reset();
-    squad.reform({
-      x: spawn.x,
-      y: spawn.y,
-      z: spawn.z,
-      yaw: 0,
-    });
-    encounter.onMainCharacterDown();
-    st.campTableau = false;
-    st.campFollowOnce = false;
-  };
+  const { doRespawn, doRestart } = createRespawn({ st, mainCharacter, squad, encounter, deathOverlay, juice, combatJuice, dust, moveFxHandle, horde, rangedJuice, commandFeel, projectiles, debris, tokens, spawn, dashCdMax, hornCdMax, resetCommands: () => commands.reset() });
 
   const todCtx: TimeOfDayContext = {
     scene,
@@ -674,91 +579,9 @@ export async function bootStrip(): Promise<StripRuntime> {
     forestAir,
     sunTarget: target,
   };
-  const devSpec: DevToolsSpec = {
-    page: 'strip',
-    title: 'Volya — strip',
-    hero: {
-      reset: () => doRespawn(),
-      readyRevenge: () => mainCharacter.revenge.devReady(),
-      heal: () => {
-        mainCharacter.hp = mainCharacter.maxHp;
-        hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
-      },
-    },
-    enemies: {
-      spawn: (archetype, count) => {
-        const t = mainCharacter.body.translation();
-        const yaw = mainCharacter.yaw();
-        const x = t.x + Math.sin(yaw) * 3;
-        const z = t.z + Math.cos(yaw) * 3;
-        const n = Math.min(count, DEV_HOSTILE_CAP - hostiles.length);
-        void (async () => {
-          for (let i = 0; i < n; i++) {
-            hostiles.push(await createEnemy(physics, scene, { x, z, archetype }, clips));
-          }
-        })();
-      },
-      respawnAll: () => {
-        for (const e of hostiles) e.respawnHome();
-      },
-      defeatAll: () => {
-        for (const e of hostiles) {
-          if (!e.alive) continue;
-          const p = e.position();
-          const result = e.takeHit({ damage: e.hp, dirX: 0, dirZ: 0, impulse: 0, stagger: false });
-          emitMeleeOutcome(events, 'mainCharacter', e, p, 0, 0, result);
-        }
-      },
-    },
-    lighting: {
-      toggleDayNight: () => {
-        toggleTimeOfDay(todCtx);
-      },
-      applyLive: () => applyLighting(todCtx),
-      currentTod: () => getTimeOfDay(),
-    },
-    view: {
-      togglePerfReadout: () => {
-        statsHud.root.hidden = !statsHud.root.hidden;
-      },
-      togglePhysicsWire: () => {
-        physicsDebug.setVisible(!physicsDebug.visible());
-        heroAnimDebug.setVisible(physicsDebug.visible());
-      },
-      isPhysicsWire: () => physicsDebug.visible(),
-    },
-  };
+  const devSpec = buildStripDevSpec({ doRespawn, mainCharacter, physics, scene, clips, hostiles, events, todCtx, statsHud, physicsDebug, heroAnimDebug });
   void mountDevTools(app, devSpec);
 
-  const doRestart = (): void => {
-    deathOverlay.hide();
-    juice.clear();
-    combatJuice.clear();
-    dust.clear();
-    moveFxHandle.clear();
-    horde.clear();
-    rangedJuice.clear();
-    commandFeel.clear();
-    projectiles.clear();
-    debris.clear();
-    tokens.clear();
-    st.hornBuffRemaining = 0;
-    st.hornCooldown = 0;
-    mainCharacter.respawn(spawn);
-    hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
-    commands.reset();
-    hudState.cooldowns.dash.remaining = 0; hudState.cooldowns.dash.duration = dashCdMax;
-    hudState.cooldowns.horn.remaining = 0; hudState.cooldowns.horn.duration = hornCdMax;
-    squad.reform({
-      x: spawn.x,
-      y: spawn.y,
-      z: spawn.z,
-      yaw: 0,
-    });
-    encounter.restart();
-    st.campTableau = false;
-    st.campFollowOnce = false;
-  };
 
   /** Squad orders and horn: one pipeline shared with the lab (ai/heroCommands.ts). */
   const commands = createHeroCommands({
