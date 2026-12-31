@@ -15,6 +15,7 @@ import { playLayered, preloadLayeredSfx } from '../audio/layeredSfx';
 import { distanceFrom, hitEventOf, shouldPlayBlowSound } from './remoteFxRules';
 import { createRemoteSpirits } from './remoteSpirit';
 import { createCoopHud } from '../ui/coopHud';
+import { hudState } from '../ui/hudState';
 import type { PhysicsWorld } from '../physics/world';
 import type { DustPool } from '../feel/dustPool';
 import type { JuiceSystem } from '../feel/juice';
@@ -164,6 +165,12 @@ export async function startCoop(args: {
   const teammates = createCoopHud(args.app);
   let shown = '';
   let sinceStatus = Infinity;
+  /** Renders the status line from hudState.coop; writes the DOM only when the text moved. */
+  const syncStatus = (): void => {
+    const c = hudState.coop;
+    const text = `Co-op ${c.code} · ${c.status} · ${c.players}/${CONFIG.net.maxPlayers}: ${c.names}`;
+    if (text !== shown) status.textContent = shown = text;
+  };
 
   const sendEvery = 1 / CONFIG.net.tickHz;
   let sinceSend = sendEvery;
@@ -308,9 +315,13 @@ export async function startCoop(args: {
       sinceStatus += dt;
       if (sinceStatus < 0.25) return;
       sinceStatus = 0;
-      const names = [...session.players().values()].map((p) => p.name).join(', ');
-      const text = `Co-op ${session.code} · ${session.status()} · ${session.players().size}/${CONFIG.net.maxPlayers}: ${names}`;
-      if (text !== shown) status.textContent = shown = text;
+      Object.assign(hudState.coop, {
+        code: session.code,
+        status: session.status(),
+        players: session.players().size,
+        names: [...session.players().values()].map((p) => p.name).join(', '),
+      });
+      syncStatus();
     },
   };
 }
