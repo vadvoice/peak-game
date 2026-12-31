@@ -85,3 +85,18 @@ test('ring pieces do not overlap each other beyond the tolerance', () => {
     }
   }
 });
+
+// A wall piece's front is local -x (the south run at rotY PI/2 faces the hero, +z). So its facing is
+// (-cos rotY, sin rotY). Every straight piece must face away from the ring centre on its side.
+test('every straight wall faces outward from the ring centre on its side', () => {
+  const towers = kinds('tower');
+  const cx = (Math.min(...towers.map((t) => t.x)) + Math.max(...towers.map((t) => t.x))) / 2;
+  const cz = (Math.min(...towers.map((t) => t.z)) + Math.max(...towers.map((t) => t.z))) / 2;
+  for (const p of kinds('straight')) {
+    const rot = p.rotY ?? 0;
+    const facing = { x: -Math.cos(rot), z: Math.sin(rot) };
+    const outward = { x: Math.sign(p.x - cx) * (Math.abs(p.x - cx) > Math.abs(p.z - cz) ? 1 : 0), z: Math.sign(p.z - cz) * (Math.abs(p.z - cz) >= Math.abs(p.x - cx) ? 1 : 0) };
+    const dot = facing.x * outward.x + facing.z * outward.z;
+    assert.ok(dot > 0.99, `wall at (${p.x},${p.z}) faces (${facing.x.toFixed(2)},${facing.z.toFixed(2)}), outward (${outward.x},${outward.z})`);
+  }
+});
