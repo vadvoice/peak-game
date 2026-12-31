@@ -45,12 +45,11 @@ for (const item of layout.items) {
   assert.ok(entry, `${item.id}: unknown scaleId ${item.scaleId}`);
   const [sx, sy, sz] = nativeSize(item.asset).map((v) => v * entry.runtimeScale);
   assert.ok(sy > 0, `${item.id}: empty bounds`);
-  // Odd quarter turns swap the footprint axes.
-  const turns = item.yaw / (Math.PI / 2);
-  assert.ok(Math.abs(turns - Math.round(turns)) < 1e-3, `${item.id}: yaw is not a quarter turn`);
-  const quarter = Math.round(turns) % 2 !== 0;
-  const hx = (quarter ? sz : sx) / 2;
-  const hz = (quarter ? sx : sz) / 2;
+  // Any yaw (seats face their table, so not always a quarter turn): the footprint is the rotated box's extent.
+  const c = Math.abs(Math.cos(item.yaw));
+  const sn = Math.abs(Math.sin(item.yaw));
+  const hx = (sx * c + sz * sn) / 2;
+  const hz = (sx * sn + sz * c) / 2;
   boxes.push({ id: item.id, solid: item.solid, minX: item.x - hx, maxX: item.x + hx, minZ: item.z - hz, maxZ: item.z + hz });
 }
 
