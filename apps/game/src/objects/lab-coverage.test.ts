@@ -88,3 +88,12 @@ test('every lab object is breakable unless it is on the non-breakable list', () 
     assert.equal(def.breakable, false, id);
   }
 });
+
+test('topple defs carry the collider the sim topple table names', async () => {
+  const { TOPPLE_COLLIDER } = await import('@peak/sim');
+  for (const id of Object.values(LAB_TOPPLE_OBJECT)) {
+    const def = OBJECT_LIBRARY[id as keyof typeof OBJECT_LIBRARY] as { breakage?: { mode: string; collider?: string } };
+    assert.equal(def.breakage?.mode, 'topple', id);
+    assert.equal(def.breakage?.collider, TOPPLE_COLLIDER[id], id);
+  }
+});

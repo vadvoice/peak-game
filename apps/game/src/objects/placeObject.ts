@@ -2,7 +2,7 @@
 // every def; breakage routes to the existing mechanism named by `def.breakage.mode`.
 import * as THREE from 'three';
 import type { BreakageSpec, ObjectDef, ObjectId } from '@peak/game-config';
-import { TOPPLE_COLLIDER, pieceBreakableId } from '@peak/sim';
+import { pieceBreakableId } from '@peak/sim';
 import { cloneGltfScene, loadGltf } from '../assets/loadGltf';
 import type { Damageable } from '../combat/melee';
 import { Layers } from '../physics/layers';
@@ -189,9 +189,7 @@ async function placeBreakable(
     }
 
     case 'topple': {
-      // The topple spec carries no collider row yet: the row is keyed by the id (see TOPPLE_COLLIDER).
-      const row = TOPPLE_COLLIDER[id];
-      if (!row) throw new Error(`${id}: no topple collider row`);
+      const row = breakage.collider;
       const model = await loadModel(id, def);
       const seat = { x: at.x, z: at.z, rotY: at.rotY, targetHeight: heightMetres(def.height!), sampler, membership: Layers.PROP };
       let tracked: TrackedCollider | null = null;

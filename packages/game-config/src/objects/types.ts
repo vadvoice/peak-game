@@ -19,7 +19,7 @@ export type BreakageSpec =
   | { mode: 'shatter'; chunks: string; collider: string; onBreak?: 'keg' }
   | { mode: 'collapse'; graph: string }
   | { mode: 'single'; collider: string }
-  | { mode: 'topple' }
+  | { mode: 'topple'; collider: string }
   | { mode: 'fell'; collider: string };
 
 /**
