@@ -37,7 +37,16 @@ export type ColliderBoundsName = 'visible' | 'trunk' | 'footprint' | 'building' 
  */
 export type HeightSpec = { key: WorldHeightKey } | { m: number } | { asset: string } | { scaleOf: string };
 
+/**
+ * Object level (ADR-007). `molecule`: one placeable thing (a prop, a wall section, a tree, a kit unit).
+ * `organism`: a standing structure or assembly made of parts (a house, the citadel, a cannon).
+ * Atoms are not entries here: they are the referenced rows and files (collider, chunk set, support graph, fell model).
+ */
+export type ObjectLevel = 'molecule' | 'organism';
+
 export type ObjectDef = {
+  /** Atomic Design level (ADR-007). Every entry declares one; the dev label shows it. */
+  level: ObjectLevel;
   /** Public url of the intact model. Omitted only for collapse structures (their pieces come from the graph). */
   model?: string;
   /** Height the model is fitted to. Omitted only for collapse structures. */

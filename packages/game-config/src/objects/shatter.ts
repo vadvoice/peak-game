@@ -7,6 +7,7 @@ const prop = (h: HeightSpec = { key: 'propHeight' }): HeightSpec => h;
 /** One shatter prop: intact model, chunk set, scale-table collider, height. */
 function shatter(model: string, chunks: string, collider: string, height: HeightSpec = prop(), seat?: ObjectDef['seat']): ObjectDef {
   return {
+    level: 'molecule',
     model,
     height,
     solid: true,

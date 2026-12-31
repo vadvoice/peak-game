@@ -4,6 +4,7 @@ import type { ObjectDef } from './types';
 export function objectDefProblems(id: string, def: ObjectDef): string[] {
   const out: string[] = [];
   const bad = (msg: string) => out.push(`${id}: ${msg}`);
+  if (def.level !== 'molecule' && def.level !== 'organism') bad('level must be molecule or organism (ADR-007)');
   if (def.breakable && !def.breakage) bad('breakable but no breakage spec');
   if (!def.breakable && def.breakage) bad('has breakage but breakable is false');
   if (def.breakage && def.breakage.mode !== 'collapse' && def.breakage.mode !== 'dummy' && def.breakage.mode !== 'cannon' && (!def.model || !def.height)) bad('needs model and height');

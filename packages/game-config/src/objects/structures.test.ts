@@ -176,11 +176,11 @@ test('a fell def with its cut model passes the rule check', () => {
 });
 
 test('a breakable def with no breakage spec fails the rule check', () => {
-  const bad: ObjectDef = { model: '/models/nature/tree_oak_fall.glb', height: { key: 'treeCanopyMin' }, solid: true, breakable: true };
+  const bad: ObjectDef = { level: 'molecule', model: '/models/nature/tree_oak_fall.glb', height: { key: 'treeCanopyMin' }, solid: true, breakable: true };
   assert.ok(objectDefProblems('bad', bad).some((p) => p.includes('breakable but no breakage spec')));
 });
 
 test('a fell def without fellModel is rejected by the validator', () => {
-  const noCut = { model: '/models/nature/tree_oak_fall.glb', height: { key: 'treeCanopyMin' }, solid: true, breakable: true, breakage: { mode: 'fell', collider: 'prop-destruction-oak' } } as unknown as ObjectDef;
+  const noCut = { level: 'molecule', model: '/models/nature/tree_oak_fall.glb', height: { key: 'treeCanopyMin' }, solid: true, breakable: true, breakage: { mode: 'fell', collider: 'prop-destruction-oak' } } as unknown as ObjectDef;
   assert.ok(objectDefProblems('noCut', noCut).some((p) => /fellModel/.test(p)));
 });

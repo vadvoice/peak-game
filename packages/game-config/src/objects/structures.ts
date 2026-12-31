@@ -2,6 +2,7 @@
 import type { ObjectDef } from './types';
 
 const collapse = (graph: string, extra: Partial<ObjectDef> = {}): ObjectDef => ({
+  level: 'molecule',
   solid: true,
   breakable: true,
   breakage: { mode: 'collapse', graph },
@@ -9,6 +10,7 @@ const collapse = (graph: string, extra: Partial<ObjectDef> = {}): ObjectDef => (
 });
 
 const topple = (model: string, key: 'fenceHeight' | 'allyHeight' | 'bannerHeight', collider: string): ObjectDef => ({
+  level: 'molecule',
   model,
   height: { key },
   solid: true,
@@ -18,6 +20,7 @@ const topple = (model: string, key: 'fenceHeight' | 'allyHeight' | 'bannerHeight
 
 /** A live tree that fells on hit: the intact model, fitted to the canopy height, and its cut model. */
 const tree = (model: string, heightAsset: string, fellModel: string): ObjectDef => ({
+  level: 'molecule',
   model,
   height: { asset: heightAsset },
   solid: true,
@@ -26,7 +29,8 @@ const tree = (model: string, heightAsset: string, fellModel: string): ObjectDef 
 });
 
 /** Town buildings from the non-breakable environment kits: solid, blocks, never breaks. */
-const townBuilding = (model: string, height: ObjectDef['height']): ObjectDef => ({
+const townBuilding = (model: string, height: ObjectDef['height'], level: ObjectDef['level'] = 'molecule'): ObjectDef => ({
+  level,
   model,
   height,
   solid: true,
@@ -35,12 +39,12 @@ const townBuilding = (model: string, height: ObjectDef['height']): ObjectDef => 
 
 export const STRUCTURE_OBJECTS = {
   // Training dummy: a dynamic combat capsule (no model of its own); the lab and the strip place it through the library.
-  dummy: { solid: true, breakable: true, breakage: { mode: 'dummy' } },
-  // Greybox cannon: the cannon rig builds it (carriage, barrel, wheels, gun post) from its shipped assets.
-  cannon: { solid: true, breakable: true, breakage: { mode: 'cannon' } },
-  'town-watchtower': townBuilding('/models/environment/watchtower.glb', { asset: 'shipped-watchtower' }),
-  'town-well': townBuilding('/models/environment/well.glb', { m: 2 }),
-  'town-market': townBuilding('/models/environment/market.glb', { asset: 'shipped-market' }),
+  dummy: { level: 'molecule', solid: true, breakable: true, breakage: { mode: 'dummy' } },
+  // Greybox cannon: the cannon rig builds it (carriage, barrel, wheels, gun post) from its shipped assets. An assembly, so an organism.
+  cannon: { level: 'organism', solid: true, breakable: true, breakage: { mode: 'cannon' } },
+  'town-watchtower': townBuilding('/models/environment/watchtower.glb', { asset: 'shipped-watchtower' }, 'organism'),
+  'town-well': townBuilding('/models/environment/well.glb', { m: 2 }, 'organism'),
+  'town-market': townBuilding('/models/environment/market.glb', { asset: 'shipped-market' }, 'organism'),
   // Castle kit units (one family, Kenney Castle Kit): solid walls and towers, non-breakable, built by the castle placers.
   castle_wall_straight: townBuilding('/models/environment/castle/wall_straight.glb', { asset: 'shipped-castle-wall-straight' }),
   castle_wall_corner: townBuilding('/models/environment/castle/wall_corner.glb', { asset: 'shipped-castle-wall-corner' }),
@@ -48,18 +52,19 @@ export const STRUCTURE_OBJECTS = {
   castle_tower_square: townBuilding('/models/environment/castle/tower_square.glb', { asset: 'shipped-castle-tower-square' }),
   wall: collapse('wall'),
   fence: collapse('fence'),
-  watchtower: collapse('watchtower'),
-  citadel: { ...collapse('citadel'), breakage: { mode: 'collapse', graph: 'citadel', colliderBounds: 'building' } },
-  lumbermill: collapse('lumbermill'),
-  well: collapse('well', { groundLayer: { model: '/models/destruction/well/Well_Sections.gltf', node: 'well_base' } }),
-  market: collapse('market', { groundLayer: { model: '/models/destruction/market/Market_Sections.gltf', node: 'market_base' } }),
-  home_A: collapse('home_A'),
-  house: collapse('house'),
+  watchtower: collapse('watchtower', { level: 'organism' }),
+  citadel: { ...collapse('citadel', { level: 'organism' }), breakage: { mode: 'collapse', graph: 'citadel', colliderBounds: 'building' } },
+  lumbermill: collapse('lumbermill', { level: 'organism' }),
+  well: collapse('well', { level: 'organism', groundLayer: { model: '/models/destruction/well/Well_Sections.gltf', node: 'well_base' } }),
+  market: collapse('market', { level: 'organism', groundLayer: { model: '/models/destruction/market/Market_Sections.gltf', node: 'market_base' } }),
+  home_A: collapse('home_A', { level: 'organism' }),
+  house: collapse('house', { level: 'organism' }),
   gate: topple('/models/environment/fence_wood_straight_gate.gltf', 'fenceHeight', 'prop-destruction-palisade-gate'),
   target: topple('/models/props/target.gltf', 'allyHeight', 'prop-destruction-archery-target'),
   flagBlue: topple('/models/environment/flag_blue.gltf', 'bannerHeight', 'prop-destruction-flag'),
   flagRed: topple('/models/environment/flag_red.gltf', 'bannerHeight', 'prop-destruction-flag'),
   oak: {
+    level: 'molecule',
     model: '/models/nature/tree_oak_fall.glb',
     height: { key: 'treeCanopyMin' },
     solid: true,

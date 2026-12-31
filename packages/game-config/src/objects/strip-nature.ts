@@ -5,6 +5,7 @@ import type { ObjectDef } from './types';
 const vergeFence = (model: string, height: ObjectDef['height']): ObjectDef => ({
   model,
   height,
+  level: 'molecule',
   solid: true,
   breakable: true,
   breakage: { mode: 'single', collider: 'prop-fence-post' },

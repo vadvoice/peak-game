@@ -56,3 +56,16 @@ test('ids are unique across families', () => {
     assert.equal(owners.length, 1, `${id}: breakable id must live in exactly one family (found ${owners.join(', ')})`);
   }
 });
+
+test('every entry declares an Atomic Design level (ADR-007)', () => {
+  for (const [id, def] of entries) {
+    assert.ok(def.level === 'molecule' || def.level === 'organism', `${id}: level must be molecule or organism`);
+  }
+});
+
+test('the citadel, lumbermill and cannon are organisms; the wheelbarrow is a molecule', () => {
+  assert.equal((OBJECT_LIBRARY as Record<string, ObjectDef>).citadel!.level, 'organism');
+  assert.equal((OBJECT_LIBRARY as Record<string, ObjectDef>).lumbermill!.level, 'organism');
+  assert.equal((OBJECT_LIBRARY as Record<string, ObjectDef>).cannon!.level, 'organism');
+  assert.equal((OBJECT_LIBRARY as Record<string, ObjectDef>).wheelbarrow!.level, 'molecule');
+});
