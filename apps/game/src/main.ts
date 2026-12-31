@@ -31,7 +31,6 @@ import {
   playHorn,
   playOrderAck,
   playLootGold,
-  playLootOpen,
   playLootWeaponHeavy,
   playLootWeaponLight,
   playOrderBark,
@@ -112,27 +111,26 @@ import { stripCastleLayout } from './castle/castleLayout';
 import { setCastleKegPeople } from './castle/keg';
 import { createSquad, type HireResult } from './units/squad';
 import { playAllyJoin } from './audio/allySfx';
-import { createFauna, type FaunaSystem } from './life/fauna';
+import { createFauna } from './life/fauna';
 import {
   createAmbientPeople,
-  type AmbientPeople,
 } from './villages/ambientPeople';
 import { createHireHub } from './villages/hireHub';
 import { createVillagePeople } from './villages/villagePeople';
 import { createMilitiaPeople } from './units/militia';
 import { sampleDustGround } from './world/groundPaint';
-import { pushStripBreakableTargets, updateStripBreakables, stripSeats } from './world/stripBreakables';
+import { pushStripBreakableTargets, updateStripBreakables } from './world/stripBreakables';
 import { createSeatHold } from './lab/seatHold';
-import { seatCandidate } from './lab/seats';
-import type { SeatPose } from './player/mainCharacterController';
+import { createStripState, type Frame } from './strip/stripState';
+import { createHeroActions } from './input/heroActions';
 import { createRevengeFx } from './feel/revengeFx';
-import { createCannonRig } from './lab/destruction/cannon';
+import { createCannonRig } from './cannon/cannon';
 import { createHelpController } from './help/helpController';
 import { countAwakeDynamicBodies, createLabStatsHud } from './lab/destruction/statsHud';
 import { createShadowCull } from './lab/destruction/shadowCull';
-import { createCannonFx } from './lab/destruction/cannonFx';
-import { loadCannonAssets, loadCannonTextures } from './lab/destruction/cannonModel';
-import { loadGunPostAssets } from './lab/destruction/gunPost';
+import { createCannonFx } from './cannon/cannonFx';
+import { loadCannonAssets, loadCannonTextures } from './cannon/cannonModel';
+import { loadGunPostAssets } from './cannon/gunPost';
 import { playCannonEvent, preloadCannonAudio } from './audio/cannonAudio';
 import { createChaosBudget, shoveBlast } from './world/chaosBudget';
 import { createGateBanner } from './world/banner';
@@ -159,21 +157,6 @@ import { createLootPickups } from './world/lootPickups';
 import { createSoftFoliageSystem } from './world/softFoliage';
 import type { MainCharacterWeaponKind } from './units/weapon';
 
-const EMPTY_AMBIENT: AmbientPeople = {
-  npcs: [],
-  update() {},
-  updateAnim() {},
-  sync() {},
-  noise() {},
-};
-
-const EMPTY_FAUNA: FaunaSystem = {
-  animals: [],
-  update() {},
-  updateAnim() {},
-  sync() {},
-};
-
 /** Dev-tools spawn cap; the encounter already runs 10 hostiles. */
 const DEV_HOSTILE_CAP = 100;
 
@@ -187,8 +170,8 @@ async function boot(): Promise<void> {
   const shell = createBootLoader(app, missionName);
   // A distress mission (?mission=<id>) is won when its gate guards fall; then the signal is answered.
   const missionId = missionName ? mission : null;
-  let missionRecorded = false;
-  let missionReturnAt = 0;
+  const st = createStripState();
+  const frame: Frame = { dt: 0, hornPressed: false, move: { x: 0, z: 0 }, moving: false };
 
   preloadSfx();
   preloadHostileSfx();
@@ -320,9 +303,6 @@ async function boot(): Promise<void> {
   mainCharacter.animator.update(1 / 60, 0);
   squad.updateAnim(1 / 60);
 
-  let ambientPeople: AmbientPeople = EMPTY_AMBIENT;
-  let fauna: FaunaSystem = EMPTY_FAUNA;
-
   const dummies = createDummies(physics, scene);
   shell.setPhase('criticalActors', 1);
 
@@ -404,15 +384,12 @@ async function boot(): Promise<void> {
     allies: () => squad.allies,
     gesture: () => mainCharacter.beginCommandGesture('horn', () => {}),
   });
-  let helpClock = 0;
   // Lab stats readout (hidden until toggled from the dev tools) and the far-shadow cull (lab's rule).
   const statsHud = createLabStatsHud(app);
   const cullTarget = new THREE.Vector3();
   const shadowCull = createShadowCull(scene, cullTarget, CONFIG.generatedBudget.shadowCullM);
   let lastFrameMs = performance.now();
   installStripProbes({ cannons, mainCharacter, hostiles });
-  let aimingCamera = false;
-  let eagleLift = 0; // eased 0..1 look-up while the eagle strike is out
   const eagle = await createEagleStrike({
     scene,
     hero: () => {
@@ -503,7 +480,7 @@ async function boot(): Promise<void> {
     onOpen: () => skillDance.cancel(),
     readiness: (id) =>
       id === 'horn'
-        ? readiness(hornCooldown, hornCdMax)
+        ? readiness(st.hornCooldown, hornCdMax)
         : id === 'revenge'
           ? readiness(mainCharacter.revenge.cooldown, COMBAT_TUNING.revenge.cooldownSec)
           : 1,
@@ -544,8 +521,6 @@ async function boot(): Promise<void> {
   const interactPrompt = createInteractWorldPrompt(app);
   // Hold E beside a free chair or stool to sit (the lab's rule: lab/seatHold.ts).
   const seatHold = createSeatHold();
-  /** Where the hero sits: a seat that breaks or slides away stands the hero up. */
-  let seatedPose: SeatPose | null = null;
   const threatTips = createThreatTooltips(app);
   const heroAnimDebug = createHeroAnimDebug(app);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
@@ -583,29 +558,18 @@ async function boot(): Promise<void> {
         createAmbientPeople(physics, scene, clips, hireHub.center, () => hubFoes),
         createFauna(physics, scene),
       ]);
-      ambientPeople = ambient;
-      fauna = faunaSys;
+      st.ambientPeople = ambient;
+      st.fauna = faunaSys;
       shell.setPhase('background', 1);
     } catch (err) {
       console.warn('Background dress failed', err);
     }
   })();
 
-  let campTableau = false;
-  let campFollowOnce = false;
-  let hornCooldown = 0;
-  let hornBuffRemaining = 0;
-  let hireBusy = false;
-  /** Villager mid promote — still needs animator ticks until `tryHire` settles. */
-  let hirePendingAnim: { animator: { update: (d: number, s: number) => void } } | null =
-    null;
-  let interactAvailable = false;
-  /** Seconds E has been held on a villager (hire hold). */
-  let hireHold = 0;
 
   /** Hire a villager once the E hold completes. */
   const startHire = (candidate: NonNullable<ReturnType<typeof villagePeople.nearestHireable>>): void => {
-    hireBusy = true;
+    st.hireBusy = true;
     mainCharacter.playInteract();
     const ht = mainCharacter.body.translation();
     const vp = candidate.body.translation();
@@ -619,10 +583,10 @@ async function boot(): Promise<void> {
       fadeIn: 0.05,
       fadeOut: 0.12,
     });
-    hirePendingAnim = candidate;
+    st.hirePendingAnim = candidate;
     if (!villagePeople.take(candidate)) {
-      hireBusy = false;
-      hirePendingAnim = null;
+      st.hireBusy = false;
+      st.hirePendingAnim = null;
     } else {
       const commitAfterMs = CONFIG.hub.hireCommitDelayMs;
       void new Promise<HireResult>((resolve) => {
@@ -630,8 +594,8 @@ async function boot(): Promise<void> {
           void squad.tryHire(candidate).then(resolve);
         }, commitAfterMs);
       }).then((result) => {
-        hireBusy = false;
-        hirePendingAnim = null;
+        st.hireBusy = false;
+        st.hirePendingAnim = null;
         if (result === 'hired') {
           actionBar.setSquadVisible(true);
           toast.show(`Hired! (${squad.allies.length} allies)`, undefined, 'plus');
@@ -648,7 +612,7 @@ async function boot(): Promise<void> {
 
   /** Beacon skill: a random hireable villager steps out of the hire hub fire, no E hold. */
   const beaconHire = (): void => {
-    if (hireBusy) return;
+    if (st.hireBusy) return;
     const pool = villagePeople.villagers;
     if (pool.length === 0) {
       toast.show('No one to call');
@@ -686,7 +650,6 @@ async function boot(): Promise<void> {
 
   const target = new THREE.Vector3();
   const sunScreenUv = new THREE.Vector2(0.5, 0.7);
-  let accumulator = 0;
   const step = CONFIG.physics.timestep;
 
   const combatScratch: Damageable[] = [];
@@ -734,7 +697,7 @@ async function boot(): Promise<void> {
     projectiles.clear();
     debris.clear();
     tokens.clear();
-    hornBuffRemaining = 0;
+    st.hornBuffRemaining = 0;
     mainCharacter.respawn(spawn);
     hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
     commands.reset();
@@ -745,8 +708,8 @@ async function boot(): Promise<void> {
       yaw: 0,
     });
     encounter.onMainCharacterDown();
-    campTableau = false;
-    campFollowOnce = false;
+    st.campTableau = false;
+    st.campFollowOnce = false;
   };
 
   const todCtx: TimeOfDayContext = {
@@ -826,8 +789,8 @@ async function boot(): Promise<void> {
     projectiles.clear();
     debris.clear();
     tokens.clear();
-    hornBuffRemaining = 0;
-    hornCooldown = 0;
+    st.hornBuffRemaining = 0;
+    st.hornCooldown = 0;
     mainCharacter.respawn(spawn);
     hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
     commands.reset();
@@ -840,8 +803,8 @@ async function boot(): Promise<void> {
       yaw: 0,
     });
     encounter.restart();
-    campTableau = false;
-    campFollowOnce = false;
+    st.campTableau = false;
+    st.campFollowOnce = false;
   };
 
   /** Squad orders and horn: one pipeline shared with the lab (ai/heroCommands.ts). */
@@ -862,12 +825,12 @@ async function boot(): Promise<void> {
     sfx: { ack: playOrderAck, bark: playOrderBark, windup: playWindupCue },
     feelOrder: playOrderFeel,
     horn: {
-      ready: () => hornCooldown <= 0,
+      ready: () => st.hornCooldown <= 0,
       onPeak: () => {
-        hornCooldown = hornCdMax;
-        hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
+        st.hornCooldown = hornCdMax;
+        st.hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
         actionBar.flash('horn');
-        hudState.cooldowns.horn.remaining = hornCooldown; hudState.cooldowns.horn.duration = hornCdMax;
+        hudState.cooldowns.horn.remaining = st.hornCooldown; hudState.cooldowns.horn.duration = hornCdMax;
         toast.show('Horn!', undefined, 'signal');
         playHorn();
         emitOrderPulseAtMainCharacter('horn');
@@ -884,16 +847,39 @@ async function boot(): Promise<void> {
     },
   });
 
+  const heroActions = createHeroActions({
+    input,
+    mainCharacter,
+    squad,
+    clips,
+    cannons,
+    lootPickups,
+    lootChests,
+    villagePeople,
+    commands,
+    actionBar,
+    interactPrompt,
+    help,
+    seatHold,
+    deathOverlay,
+    follow,
+    toast,
+    st,
+    doRespawn,
+    beaconHire,
+    startHire,
+    dropWeaponAtFeet,
+  });
+
   renderer.setAnimationLoop(() => {
-    // Horn press of this frame (the cannon reads it in its fixed step).
-    let hornPressed = false;
+    frame.hornPressed = false;
     const cpuStart = performance.now();
     const frameIntervalMs = cpuStart - lastFrameMs;
     lastFrameMs = cpuStart;
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
-    hornCooldown = Math.max(0, hornCooldown - dt);
-    hornBuffRemaining = Math.max(0, hornBuffRemaining - dt);
+    st.hornCooldown = Math.max(0, st.hornCooldown - dt);
+    st.hornBuffRemaining = Math.max(0, st.hornBuffRemaining - dt);
     feedback.update(dt);
     skillWheel.update(dt);
     skillDance.update(dt);
@@ -905,188 +891,7 @@ async function boot(): Promise<void> {
       doRestart();
     }
 
-    if (mainCharacter.downed) {
-      interactAvailable = false;
-      interactPrompt.clearAnchor();
-      if (deathOverlay.canRespawn() && input.consumeJump()) {
-        doRespawn();
-      }
-    } else {
-      if (campTableau) {
-        if (
-          input.hasCampSitWake() &&
-          mainCharacter.campSitLocked() &&
-          squad.openingSitLocked()
-        ) {
-          mainCharacter.beginCampStandUp();
-          squad.beginCampStandUp(clips.sitFloorStandUp.duration);
-        }
-        mainCharacter.tickCampStandUp(dt);
-        squad.tickCampStandUp(dt);
-        if (
-          !mainCharacter.campSitLocked() &&
-          !squad.openingSitLocked()
-        ) {
-          campTableau = false;
-          campFollowOnce = true;
-        }
-      }
-      const sitLocked =
-        campTableau ||
-        mainCharacter.campSitLocked() ||
-        squad.openingSitLocked();
-      if (sitLocked) {
-        interactAvailable = false;
-        interactPrompt.clearAnchor();
-        actionBar.setInteractAvailable(false);
-      } else {
-      if (input.consumeOrderClear()) {
-        commands.clear();
-      } else {
-        if (input.consumeOrderFollow()) commands.order('follow');
-        if (input.consumeOrderHold()) commands.order('hold');
-        if (input.consumeOrderCharge()) commands.order('charge');
-      }
-
-      hornPressed = input.consumeHorn();
-      if (hornPressed) commands.horn();
-
-      const ht = mainCharacter.body.translation();
-      // A cannon in reach owns E (its hold); pickups, chests, villagers and seats wait.
-      const cannonHint = cannons.hint();
-      const nearPickup = cannonHint ? null : lootPickups.nearest(ht.x, ht.z);
-      const nearChest = cannonHint ? null : lootChests.nearestClosed(ht.x, ht.z);
-      const nearVillager = cannonHint ? null : villagePeople.nearestHireable(ht.x, ht.z);
-
-      interactAvailable = false;
-      if (nearPickup) {
-        interactAvailable = true;
-        const p = nearPickup.root.position;
-        interactPrompt.setAnchor(
-          p.x,
-          p.y + CONFIG.visualSupport.interactTooltip.pickupM,
-          p.z,
-        );
-      } else if (nearChest) {
-        interactAvailable = true;
-        const p = nearChest.root.position;
-        interactPrompt.setAnchor(
-          p.x,
-          p.y + CONFIG.visualSupport.interactTooltip.chestM,
-          p.z,
-        );
-      } else if (nearVillager) {
-        interactAvailable = true;
-        const p = nearVillager.body.translation();
-        // Tooltip above the head: ground + body height + gap (the body Y is the capsule centre).
-        interactPrompt.setAnchor(
-          p.x,
-          sampleHeight(p.x, p.z) +
-            CONFIG.world.humanHeight +
-            CONFIG.visualSupport.interactTooltip.villagerGapM,
-          p.z,
-        );
-      } else {
-        interactPrompt.clearAnchor();
-      }
-      actionBar.setInteractAvailable(interactAvailable);
-
-      // A cannon in reach reads the tap itself (pick, load, aim); the strip's pickups and chests wait.
-      if (!cannonHint && input.consumeInteract()) {
-        if (nearPickup || nearChest) {
-          actionBar.flash('interact');
-          interactPrompt.pulse();
-        }
-        if (nearPickup) {
-          const prevKind = mainCharacter.weaponKind();
-          const taken = lootPickups.take(nearPickup);
-          if (taken) mainCharacter.playPickup();
-          if (taken === 'gold') {
-            playLootGold();
-            toast.show('Gold!');
-          } else if (taken) {
-            dropWeaponAtFeet(prevKind);
-            void mainCharacter.equipWeapon(taken).then(() => {
-              if (taken === 'light') {
-                playLootWeaponLight();
-                toast.show(`${CONFIG.loot.weapons.light.displayName} (light)`);
-              } else if (taken === 'heavy') {
-                playLootWeaponHeavy();
-                toast.show(`${CONFIG.loot.weapons.heavy.displayName} (heavy)`);
-              } else {
-                toast.show('KayKit saber (default)');
-              }
-            });
-          }
-        } else if (nearChest) {
-          if (lootChests.tryOpen(nearChest)) {
-            mainCharacter.playInteract();
-            playLootOpen();
-            follow.addTrauma(0.12, 0, 1);
-          }
-        }
-      }
-      if (input.consumeHelpBeacon()) {
-        help.startBeacon(helpClock);
-        beaconHire();
-      }
-      // Hire is the hold action: E held for hireHoldSec while a villager is the nearest target.
-      const holdTarget =
-        !nearPickup && !nearChest && nearVillager && !hireBusy ? nearVillager : null;
-      interactPrompt.setHold(holdTarget !== null);
-      if (holdTarget && input.interactHeld()) {
-        hireHold += dt;
-        if (hireHold >= CONFIG.hub.hireHoldSec) {
-          hireHold = 0;
-          interactPrompt.complete();
-          startHire(holdTarget);
-        } else {
-          interactPrompt.setProgress(hireHold / CONFIG.hub.hireHoldSec);
-        }
-      } else {
-        hireHold = 0;
-        interactPrompt.setProgress(null);
-      }
-      // Seat hold: only when no pickup, chest or villager is in reach (E is theirs first).
-      const seatFrame = seatHold.update(
-        dt,
-        stripSeats().map(seatCandidate),
-        mainCharacter.position(),
-        input.interactHeld() && !mainCharacter.downed,
-        !cannonHint && !nearPickup && !nearChest && !nearVillager && !campTableau && mainCharacter.canSit(),
-        CONFIG.seat,
-      );
-      if (seatFrame.sit) {
-        mainCharacter.sit(seatFrame.sit);
-        seatedPose = seatFrame.sit;
-      }
-      if (seatedPose && mainCharacter.seated()) {
-        const at = seatedPose;
-        const still = stripSeats().some((seat) => {
-          if (!seat.alive) return false;
-          const p = seatCandidate(seat).pose;
-          return Math.hypot(p.x - at.x, p.z - at.z) < 0.05;
-        });
-        if (!still) mainCharacter.standUp();
-      } else if (!mainCharacter.seated()) {
-        seatedPose = null;
-      }
-      if (seatFrame.hint && !holdTarget && !nearPickup && !nearChest && !nearVillager) {
-        interactPrompt.setAnchor(seatFrame.hint.x, seatFrame.hint.y, seatFrame.hint.z);
-        interactPrompt.setHold(true);
-        // The hold fill animates while E is down (the lab's prompt does the same).
-        interactPrompt.setProgress(seatFrame.progress);
-        actionBar.setInteractAvailable(true);
-      }
-      if (cannonHint) {
-        interactPrompt.setAnchor(cannonHint.x, cannonHint.y, cannonHint.z);
-        interactPrompt.setHold(cannonHint.hold);
-        interactPrompt.setProgress(cannons.holdProgress());
-        actionBar.setInteractAvailable(true);
-      }
-      if (campFollowOnce && commands.followOnce()) campFollowOnce = false;
-      }
-    }
+    heroActions.tick(dt, frame);
 
     if (input.consumeDebugPhysics()) {
       physicsDebug.setVisible(!physicsDebug.visible());
@@ -1103,15 +908,15 @@ async function boot(): Promise<void> {
     juice.tickHitstop(dt);
     if (mainCharacter.downed) cannons.dropHand();
     if (!mainCharacter.downed) {
-      accumulator += dt;
-      while (accumulator >= step) {
+      st.accumulator += dt;
+      while (st.accumulator >= step) {
         const targets = buildCombatTargets();
-        cannons.update(step, mainCharacter, input, hornPressed, (out) => {
+        cannons.update(step, mainCharacter, input, frame.hornPressed, (out) => {
           for (const t of buildCombatTargets()) out.push(t);
         }, physics, chaosBudget);
         const aimYaw = cannons.aimCamYaw();
-        if (aimYaw !== null && !aimingCamera) follow.setYaw(aimYaw);
-        aimingCamera = aimYaw !== null;
+        if (aimYaw !== null && !st.aimingCamera) follow.setYaw(aimYaw);
+        st.aimingCamera = aimYaw !== null;
         mainCharacter.update(
           step,
           input,
@@ -1127,13 +932,13 @@ async function boot(): Promise<void> {
           { x: t.x, y: t.y, z: t.z, yaw: mainCharacter.yaw() },
           targets,
           events,
-          { hornBuffRemaining, heroDown: mainCharacter.downed },
+          { hornBuffRemaining: st.hornBuffRemaining, heroDown: mainCharacter.downed },
         );
         if (autoOrder) commands.setAuto(autoOrder);
         villagePeople.update(step, camera);
         militiaPeople.update(step, camera);
-        ambientPeople.update(step, camera);
-        fauna.update(step, t.x, t.z);
+        st.ambientPeople.update(step, camera);
+        st.fauna.update(step, t.x, t.z);
         const party = partyTargets();
         for (const enemy of hostiles) {
           if (enemy.recycled) continue;
@@ -1147,7 +952,7 @@ async function boot(): Promise<void> {
           dummy.body.setLinvel({ x: 0, y: v.y, z: 0 }, true);
         }
         stepPhysics(physics);
-        accumulator -= step;
+        st.accumulator -= step;
       }
       commands.flush();
     }
@@ -1155,18 +960,18 @@ async function boot(): Promise<void> {
     updateDummies(dummies, dt);
     updateDestructibles(destructibles, dt);
     updateStripBreakables(dt);
-    helpClock += dt;
-    help.tick(helpClock, dt);
+    st.helpClock += dt;
+    help.tick(st.helpClock, dt);
     softFoliage.update(dt);
     destructibleBudget.tickBudget(dt);
     debris.update(dt);
     encounter.update(dt);
-    if (missionId && encounter.won && !missionRecorded) {
-      missionRecorded = true;
+    if (missionId && encounter.won && !st.missionRecorded) {
+      st.missionRecorded = true;
       if (markLiberated(missionId)) toast.show('Signal answered. Back to the map…', undefined, 'star');
-      missionReturnAt = OVERWORLD_TUNING.missionReturnDelay;
+      st.missionReturnAt = OVERWORLD_TUNING.missionReturnDelay;
     }
-    if (missionReturnAt > 0 && (missionReturnAt -= dt) <= 0) window.location.assign('/');
+    if (st.missionReturnAt > 0 && (st.missionReturnAt -= dt) <= 0) window.location.assign('/');
     juice.update(dt);
     rangedJuice.update(dt);
     commandFeel.update(dt);
@@ -1228,16 +1033,16 @@ async function boot(): Promise<void> {
       );
     }
     squad.updateAnim(dt);
-    hirePendingAnim?.animator.update(dt, 0);
+    st.hirePendingAnim?.animator.update(dt, 0);
     villagePeople.updateAnim(dt, camera);
     militiaPeople.updateAnim(dt, camera);
-    ambientPeople.updateAnim(dt, camera);
-    fauna.updateAnim(dt, camera);
+    st.ambientPeople.updateAnim(dt, camera);
+    st.fauna.updateAnim(dt, camera);
     if (input.consumeEagle() && !mainCharacter.downed) eagle.cast();
     revengeFx.update(dt);
     eagle.update(dt);
-    eagleLift += ((eagle.busy() ? 1 : 0) - eagleLift) * (1 - Math.exp(-dt * EAGLE_TUNING.camera.easeHz));
-    follow.setEagleWeight(eagleLift);
+    st.eagleLift += ((eagle.busy() ? 1 : 0) - st.eagleLift) * (1 - Math.exp(-dt * EAGLE_TUNING.camera.easeHz));
+    follow.setEagleWeight(st.eagleLift);
     skyBirds.update(dt, performance.now() / 1000);
     const blobSampler = getStripHeightSampler();
     const blobParty = partyTargets();
@@ -1307,14 +1112,14 @@ async function boot(): Promise<void> {
     hpHud.update(dt, hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
     if (regenerating) { hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp; }
-    hud.sync(regenerating, hornCooldown);
+    hud.sync(regenerating, st.hornCooldown);
 
     mainCharacter.syncMesh();
     squad.sync();
     villagePeople.sync();
     militiaPeople.sync();
-    ambientPeople.sync();
-    fauna.sync();
+    st.ambientPeople.sync();
+    st.fauna.sync();
     syncDummies(dummies);
     debris.sync();
     for (const enemy of hostiles) enemy.syncMesh();
@@ -1334,12 +1139,12 @@ async function boot(): Promise<void> {
       t.z,
       hireHub.center.x,
       hireHub.center.z,
-      ambientPeople.npcs,
+      st.ambientPeople.npcs,
     );
     tickCampMurmur(dt, t.x, t.z);
     tickHireProximityVo(
       dt,
-      villagePeople.nearestHireable(t.x, t.z) != null && !hireBusy,
+      villagePeople.nearestHireable(t.x, t.z) != null && !st.hireBusy,
     );
     {
       let anyHostile = false;
