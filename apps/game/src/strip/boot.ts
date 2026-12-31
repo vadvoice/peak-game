@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { BRAIN_NPC, COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import { createWallet } from '@peak/sim';
+import { createCoinFx } from '../feel/coinFx';
 import { createEagleWorldStrike } from '../feel/eagleWorld';
 import { createSkyBirds } from '../life/skyBirds';
 import { createAttackTokens, type PartyTarget } from '../ai/enemyBrain';
@@ -477,6 +478,7 @@ export async function bootStrip(): Promise<StripRuntime> {
 
   // Coins for this run only: chests pay in, hires spend (see CONFIG.economy).
   const wallet = createWallet(CONFIG.economy.startCoins);
+  const coinFx = createCoinFx(scene);
   const { startHire, beaconHire } = createHireFlow({ st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast, wallet });
 
   const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
@@ -617,7 +619,7 @@ export async function bootStrip(): Promise<StripRuntime> {
     dust, commandMarkers, supportFx, horde, moveFxHandle, strip, campfire, vignette, eagle, revengeFx,
     skyBirds, partyBlobs, partyTargets, buildCombatTargets, hpHud, hud, combatJuice, target, hireHub,
     overlook, sun, atmosphere, forestAir, sunScreenUv, combatText, objective, actionBar, interactPrompt,
-    threatTips, cullTarget, shadowCull, shadowRefresh,
+    threatTips, cullTarget, shadowCull, shadowRefresh, wallet, coinFx,
   });
 
   return { frame, frameSystems, renderer, debris, physics, statsHud };

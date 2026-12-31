@@ -1,5 +1,7 @@
 import type { Damageable } from '../combat/melee';
 import type { Vector2, Vector3, WebGLRenderer } from 'three';
+import type { Wallet } from '@peak/sim';
+import type { CoinFx } from '../feel/coinFx';
 import type { PhysicsWorld } from '../physics/world';
 import { stepPhysics } from '../physics/world';
 import type { PartyTarget } from '../ai/enemyBrain';
@@ -149,6 +151,8 @@ export interface FrameContext {
   help: ReturnType<typeof createHelpController>;
   lootPickups: Awaited<ReturnType<typeof createLootPickups>>;
   lootChests: Awaited<ReturnType<typeof createLootChests>>;
+  wallet: Wallet;
+  coinFx: CoinFx;
   rangedJuice: ReturnType<typeof createRangedJuice>;
   projectiles: Awaited<ReturnType<typeof createProjectilePool>>;
   commandFeel: ReturnType<typeof createCommandFeel>;
@@ -422,6 +426,7 @@ function effectSystems(c: FrameContext): FrameSystem[] {
       name: 'loot',
       update: (dt) => {
         lootPickups.update(dt);
+        c.coinFx.update(dt);
         const ejects = lootChests.update(dt, {
           trauma: (amp) => follow.addTrauma(amp, 0, 1),
           ring: (x, z, heavy) => {
@@ -435,6 +440,23 @@ function effectSystems(c: FrameContext): FrameSystem[] {
           smoke: (x, y, z) => juice.emitSmokePuff(x, y, z, 0.8),
         });
         for (const ej of ejects) {
+          if (ej.kind === 'gold') {
+            // Gold chest: coins fly from the chest to the hero; each one credits the wallet on arrival.
+            const cy = ej.chest.root.position.y + 0.55;
+            c.coinFx.burst(
+              ej.chest.x,
+              cy,
+              ej.chest.z,
+              CONFIG.economy.chestCoins,
+              () => {
+                const t = mainCharacter.body.translation();
+                return { x: t.x, y: t.y, z: t.z };
+              },
+              () => c.wallet.add(1),
+            );
+            playLootGold();
+            continue;
+          }
           const fwdX = Math.sin(ej.chest.rotY);
           const fwdZ = Math.cos(ej.chest.rotY);
           const dist = CONFIG.loot.ejectDistanceM;
@@ -447,8 +469,7 @@ function effectSystems(c: FrameContext): FrameSystem[] {
             toX: ej.chest.x + fwdX * dist,
             toZ: ej.chest.z + fwdZ * dist,
           });
-          if (ej.kind === 'gold') playLootGold();
-          else if (ej.kind === 'light') playLootWeaponLight();
+          if (ej.kind === 'light') playLootWeaponLight();
           else if (ej.kind === 'heavy') playLootWeaponHeavy();
         }
       },
