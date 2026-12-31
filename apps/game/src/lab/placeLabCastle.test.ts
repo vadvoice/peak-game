@@ -17,16 +17,16 @@ const OVERLAP_TOL_M2 = 0.01;
 const kinds = (k: LabCastlePiece['kind']) => ring.filter((p) => p.kind === k);
 const footprint = (p: LabCastlePiece) => (p.kind === 'tower' ? TOWER_M : WALL_M);
 
-test('ring has 4 towers, 1 gate and 19 straight walls (5 pieces per side, 20 in all between towers)', () => {
-  assert.equal(kinds('tower').length, 4);
+test('ring has 4 corner towers and 1 centre tower, 1 gate and 19 straight walls', () => {
+  assert.equal(kinds('tower').length, 5);
   assert.equal(kinds('gate').length, 1);
   assert.equal(kinds('straight').length, 19);
   assert.equal(kinds('corner').length, 0, 'no corner kit pieces in the lab ring');
-  assert.equal(ring.length, 24);
+  assert.equal(ring.length, 25);
 });
 
-test('towers sit on the corners of a 24 m square centred (3, -35)', () => {
-  const corners = [[-9, -47], [15, -47], [15, -23], [-9, -23]].map(([x, z]) => `${x},${z}`).sort();
+test('towers sit on the corners of a 24 m square centred (3, -35), plus one tower on the centre', () => {
+  const corners = [[-9, -47], [15, -47], [15, -23], [-9, -23], [3, -35]].map(([x, z]) => `${x},${z}`).sort();
   const towers = kinds('tower').map((p) => `${p.x},${p.z}`).sort();
   assert.deepEqual(towers, corners);
 });
