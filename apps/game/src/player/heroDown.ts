@@ -64,7 +64,7 @@ export function stepDowned(
         events.push({ kind: 'mainCharacterGetUp' });
       }
     }
-  return true;
+    return true;
   }
   if (state.downed) {
     state.horizontalSpeed = 0;
@@ -80,7 +80,7 @@ export function stepDowned(
     loco.reset();
     clayRig.reset();
     visualLag.snap(0, 0, 0);
-  return true;
+    return true;
   }
   return false;
 }

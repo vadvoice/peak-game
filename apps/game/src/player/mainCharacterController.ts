@@ -62,6 +62,7 @@ import type {
 } from './mainCharacterTypes';
 import { createStamina } from './stamina';
 import { stepDowned, tickDownedBody } from './heroDown';
+import { canSeat, sitDown, startStandUp, stepSeat } from './heroSeat';
 import type { HeroRig } from './heroRig';
 import { createHeroState } from './heroState';
 import { createHeroCommandVerb } from './commandVerb';
@@ -256,13 +257,6 @@ export async function createMainCharacter(
   const combatCtx: CombatContext = { grounded: true, canStart: false };
   const heroBaseColor = flashMaterials[0]?.color.clone() ?? new THREE.Color();
   const _seatAt = new THREE.Vector3();
-  const startStandUp = (): void => {
-    if (!state.seat || state.seat.phase === 'up') return;
-    state.seat.phase = 'up';
-    state.seat.left = clips.sitChairStandUp.duration;
-    animator.setActivity(null);
-    animator.playFull('sitChairStandUp', { fadeIn: 0.06, fadeOut: 0.14 });
-  };
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const moveDir = new THREE.Vector3();
@@ -751,33 +745,7 @@ export async function createMainCharacter(
         state.horizontalSpeed = dashSeg / Math.max(dt, 1e-5);
       }
 
-      state.seatBlend = state.seat
-        ? Math.min(1, state.seatBlend + dt / CONFIG.seat.blendSec)
-        : Math.max(0, state.seatBlend - dt / CONFIG.seat.blendSec);
-      if (state.seat) {
-        // Any move, action or E stands up; presses during the sit-down are drained and ignored.
-        const exit = input.consumeSeatExit();
-        if (state.seat.phase === 'down') {
-          state.seat.left -= dt;
-          if (state.seat.left <= 0) {
-            state.seat.phase = 'idle';
-            animator.setActivity('sitIdle');
-          }
-        } else if (state.seat.phase === 'idle') {
-          if (exit) startStandUp();
-        } else {
-          state.seat.left -= dt;
-          if (state.seat.left <= 0) state.seat = null;
-        }
-        if (state.seat) {
-          state.horizontalSpeed = 0;
-          state.locoLocalX = 0;
-          state.locoLocalZ = 0;
-          mesh.rotation.y = state.yaw;
-          command.reset();
-          return;
-        }
-      }
+      if (stepSeat(state, rig, dt, input)) return;
 
       const stickNow = input.getMove();
       if (input.consumeShove() && !dash.active() && !revengePlanting) {
@@ -1610,32 +1578,14 @@ export async function createMainCharacter(
     setSpeedScale(next) {
       state.speedScale = next;
     },
-    canSit: () =>
-      state.alive &&
-      !state.downed &&
-      !state.knockedDown &&
-      state.seat === null &&
-      state.hitstun <= 0 &&
-      state.restActivity === null &&
-      state.campStandUpLeft <= 0 &&
-      state.revengeState.phase === 'armed' &&
-      !dash.active() &&
-      !jump.active() &&
-      !command.active() &&
-      !combat.active() &&
-      controller.computedGrounded(),
+    canSit: () => canSeat(state, rig),
     seated: () => state.seat !== null,
     sitting: () => state.seat !== null && state.seat.phase !== 'up',
     dashActive: () => dash.active(),
-    standUp: startStandUp,
+    standUp: () => startStandUp(state, rig),
     sit(pose) {
       if (!mainCharacter.canSit()) return;
-      state.seat = { phase: 'down', left: clips.sitChairDown.duration };
-      state.seatTarget = pose;
-      state.yaw = pose.yaw;
-      state.prevYaw = state.yaw;
-      animator.setActivity(null);
-      animator.playFull('sitChairDown', { fadeIn: 0.06, fadeOut: 0.14 });
+      sitDown(state, rig, pose);
     },
     campSitLocked: () => state.restActivity === 'sitFloorIdle' || state.campStandUpLeft > 0,
     beginCampStandUp() {
