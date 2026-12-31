@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG, Layers, SCALE_TABLE, targetHeightFor } from '@peak/game-config';
-import { cloneGltfScene, loadGltf } from '../assets/loadGltf';
+import { CONFIG, Layers } from '@peak/game-config';
 import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import { createOrangePinpricks } from '../rendering/pinpricks';
@@ -8,21 +7,14 @@ import { getTimeOfDay } from '../rendering/timeOfDay';
 import { registerLantern } from '../rendering/lanternLights';
 import { createChimneySmoke } from './chimneySmoke';
 import { sampleHeight } from './landform';
-import {
-  mountSolid,
-  placeOnGround,
-  seatOnHeightfield,
-} from './seatSolid';
-import { addBodyCuboid, createFixedBody } from './staticColliders';
 import type { HeightSampler } from './types';
 
 /** Contract fallbacks until `CONFIG.camp` lands in game-config. */
 const FALLBACK_FIRE = { x: -9, z: 68 };
-const CAMPFIRE_STONES_ID = 'shipped-campfire-stones';
-const STONES_URL = '/models/nature/campfire_stones.glb';
-const LOGS_URL = '/models/nature/campfire_logs.glb';
-/** Readable ring diameter when the scale-table row is not in yet (m). */
-const FALLBACK_RING_DIAMETER_M = 2.2;
+/** Half-span of the stone ring that used to stand here (m); keeps the seat layout where it was. */
+const RING_RADIUS_M = 1.9;
+/** Flame base lift above the ground (m). */
+const FLAME_LIFT_M = 0.19;
 const SIT_PAD_M = 0.7;
 const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 };
 const SIT_NUDGE_STEP_M = 0.28;
@@ -61,11 +53,6 @@ type FlameRig = {
   outer: THREE.MeshStandardMaterial;
   core: THREE.MeshStandardMaterial;
 };
-
-const _box = new THREE.Box3();
-const _size = new THREE.Vector3();
-const _pos = new THREE.Vector3();
-const _quat = new THREE.Quaternion();
 
 function readCampConfig(): CampConfigShape {
   return ((CONFIG as typeof CONFIG & { camp?: CampConfigShape }).camp ??
@@ -106,20 +93,6 @@ function slotWithYaw(
     z: slot.z,
     yaw: slotYaw(slot, fire),
   };
-}
-
-function stonesTargetHeight(nativeHeight: number, nativeSpan: number): number {
-  const entry = SCALE_TABLE.assets[CAMPFIRE_STONES_ID];
-  if (entry && entry.nativeHeight > 1e-6) {
-    try {
-      const h = targetHeightFor(CAMPFIRE_STONES_ID, CONFIG.world);
-      if (h > 1e-4) return h;
-    } catch {
-      /* scale-table row may land after this runtime */
-    }
-  }
-  const span = Math.max(nativeSpan, 1e-4);
-  return nativeHeight * (FALLBACK_RING_DIAMETER_M / span);
 }
 
 function deriveRingSlots(
@@ -369,22 +342,6 @@ function makeFlameCards(height: number): FlameRig {
   return { group, outer, core };
 }
 
-function warmLogMaterials(root: THREE.Object3D): void {
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const src = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const next = src.map((mat) => {
-      const cloned = mat.clone();
-      if (cloned instanceof THREE.MeshStandardMaterial) {
-        cloned.emissive = new THREE.Color(0xff5a18);
-        cloned.emissiveIntensity = 0.62;
-      }
-      return cloned;
-    });
-    obj.material = next.length === 1 ? next[0]! : next;
-  });
-}
-
 /** Flame and ember boost; night is stronger so the fire carries the dark. */
 function fireBoost(): number {
   const v = CONFIG.visualPass;
@@ -392,7 +349,8 @@ function fireBoost(): number {
 }
 
 /**
- * Hub camp: solid stone ring + logs, emissive flame cards, chimney-style smoke.
+ * Hub camp: emissive flame cards, glow and light pool, chimney-style smoke. The stone ring and logs
+ * are not placed (non-breakable solids, removed from the strip).
  * No runtime PointLight — day TOD still reads the fire from emissive + pinpricks.
  */
 export async function createCampfire(
@@ -406,65 +364,13 @@ export async function createCampfire(
   root.name = 'campfire';
   scene.add(root);
 
-  const [stonesGltf, logsGltf] = await Promise.all([
-    loadGltf(STONES_URL),
-    loadGltf(LOGS_URL),
-  ]);
-
-  const stones = cloneGltfScene(stonesGltf.scene);
-  _box.setFromObject(stones);
-  _box.getSize(_size);
-  const nativeHeight = Math.max(_size.y, 1e-4);
-  const nativeSpan = Math.max(_size.x, _size.z, 1e-4);
-  const targetHeight = stonesTargetHeight(nativeHeight, nativeSpan);
-
-  mountSolid(physics, stones, root, {
-    x: fire.x,
-    z: fire.z,
-    rotY: 0,
-    targetHeight,
-    sampler,
-    membership: Layers.PROP,
-    mode: 'upright',
-  });
-
-  _box.setFromObject(stones);
-  _box.getSize(_size);
-  const ringRadiusM = Math.max(_size.x, _size.z) * 0.5;
-  const feetY = sampleHeight(fire.x, fire.z);
-
-  // Kenney stones are a low ring; autostep would walk the party through it.
-  const blockH = CONFIG.physics.autostepMaxHeight + 0.12;
-  stones.getWorldPosition(_pos);
-  stones.getWorldQuaternion(_quat);
-  const blockBody = createFixedBody(physics, _pos, _quat);
-  addBodyCuboid(
-    physics,
-    blockBody,
-    new THREE.Vector3(
-      Math.max(_size.x * 0.5, 0.2),
-      blockH * 0.5,
-      Math.max(_size.z * 0.5, 0.2),
-    ),
-    new THREE.Vector3(0, blockH * 0.5, 0),
-    Layers.PROP,
-  );
-
-  const logs = cloneGltfScene(logsGltf.scene);
-  const stoneScale = stones.scale.x;
-  placeOnGround(logs, root, {
-    x: fire.x,
-    z: fire.z,
-    rotY: 0.35,
-    targetHeight: Math.max(0.08, 0.0626 * stoneScale),
-  });
-  seatOnHeightfield(logs, sampler, 'upright');
-  warmLogMaterials(logs);
+  const ringRadiusM = RING_RADIUS_M;
+  const feetY = sampler.sampleHeight(fire.x, fire.z);
 
   const flameH = Math.max(0.55, ringRadiusM * 0.48);
   const flameRig = makeFlameCards(flameH);
   const flame = flameRig.group;
-  flame.position.set(fire.x, feetY + Math.max(_size.y * 0.35, 0.08), fire.z);
+  flame.position.set(fire.x, feetY + FLAME_LIFT_M, fire.z);
   flame.userData.skipCameraCollision = true;
   root.add(flame);
   // Night screen-space light source at the flame's centre (no realtime light); see lanternLights.ts.
@@ -568,6 +474,28 @@ export async function createCampfire(
         CONFIG.lights.pinprickIntensity * 1.45 * boost * (0.92 + 0.08 * flicker);
       pinpricks.update(dt);
       smoke.update(dt);
+    },
+  };
+}
+
+/**
+ * Flame cards only, for the lab's campfire scenery: no pinpricks, smoke or light pool. The caller
+ * ticks `update` each frame. Same flame rig and flicker as the strip campfire.
+ */
+export function createFlameOnly(parent: THREE.Object3D, x: number, z: number, feetY = 0): { update(): void } {
+  const flameH = Math.max(0.55, RING_RADIUS_M * 0.48);
+  const rig = makeFlameCards(flameH);
+  rig.group.position.set(x, feetY + FLAME_LIFT_M, z);
+  rig.group.userData.skipCameraCollision = true;
+  parent.add(rig.group);
+  let age = 0;
+  return {
+    update() {
+      age += 1 / 60;
+      const flicker = 1 + 0.08 * Math.sin(age * 11.3) + 0.05 * Math.sin(age * 19.7);
+      rig.group.scale.set(flicker, 0.94 + 0.1 * Math.sin(age * 8.1), flicker);
+      rig.outer.emissiveIntensity = 2.8 * flicker;
+      rig.core.emissiveIntensity = 3.6 * flicker;
     },
   };
 }

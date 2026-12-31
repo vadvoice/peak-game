@@ -125,6 +125,8 @@ export const CONFIG = {
     dashLeadDecayMs: 150,
     /** Framing while the revenge giant is up (blended in over the transformation, out on return). */
     revenge: { distance: 16, height: 9, lookAtHeight: 2.4 },
+    /** Inside the citadel: the camera comes in to these (never out), and the wall pull-in may reach closer. Starting guesses. */
+    indoor: { distance: 4.5, height: 2.0, blockerMinM: 0.15 },
   },
   net: {
     /** Heroes per co-op room. */
@@ -138,7 +140,7 @@ export const CONFIG = {
     /** Server clamp; must stay above the dash peak. */
     maxSpeedMps: 40,
     /** Server clamp on each position axis. */
-    boundM: 64,
+    boundM: 100,
     /** A jump larger than this between patches teleports instead of gliding. */
     snapM: 4,
     /** XZ offset from the pad's hero spawn, by seat. */
@@ -1232,10 +1234,11 @@ export const CONFIG = {
   },
   /** Stream B — strip AABB + heightfield authoring. */
   landform: {
-    stripWidthM: 80,
+    /** Widened from 80 so the castle, its moat and its village fit on the west bench. */
+    stripWidthM: 200,
     stripLengthM: 160,
     stripCenterZ: 10,
-    cellsX: 48,
+    cellsX: 120,
     cellsZ: 96,
     /** Multi-meter soft noise so mid/approach undulates (was 0.55 — reads flat). */
     noiseAmpM: 2.8,
@@ -1680,6 +1683,18 @@ export const CONFIG = {
    * Row at x≈6 m: ~1.8 m east of dirt edge (path 4.5 m wide), outside verge fence (~3.7 m).
    * Spacing along Z: half-depth ~0.89 + rowGapM 0.35 → center pitch 2.13 m.
    */
+  /**
+   * Coin economy (per mission run, not saved). Coins come from gold chests; a villager hire and a beacon hire each cost hireCost.
+   */
+  economy: {
+    startCoins: 0,
+    startAllies: 0,
+    chestCoins: 3,
+    hireCost: 2,
+    /** Flight time of one coin from a chest to the hero, and from the hero to a villager (s). */
+    coinCollectSec: 0.45,
+    coinPaySec: 0.4,
+  },
   loot: {
     interactRadius: 2.4,
     pickupRadius: 2.0,
@@ -1690,6 +1705,8 @@ export const CONFIG = {
     /** Cumulative phase ends as fractions of openDurationSec. */
     phaseEnds: [0.167, 0.271, 0.375, 0.583, 0.708, 1],
     chests: [
+      { x: 6, z: 35.74, rotY: -Math.PI / 2, outcome: 'gold' },
+      { x: 6, z: 37.87, rotY: -Math.PI / 2, outcome: 'gold' },
       { x: 6, z: 40, rotY: -Math.PI / 2, outcome: 'gold' },
       { x: 6, z: 42.13, rotY: -Math.PI / 2, outcome: 'weapon_light' },
       { x: 6, z: 44.26, rotY: -Math.PI / 2, outcome: 'weapon_heavy' },
@@ -1949,6 +1966,8 @@ export const CONFIG = {
   },
   hub: {
     well: { x: 0.6, z: 53.2 },
+    // Placement to check on screen: east of the hub lane, clear of the well and the yard clutter.
+    cannon: { x: 9, z: 24, yaw: 0, pile: { x: 10.6, z: 24 } },
     houses: [
       /** Nudged west from −14.2 so the maidan market keeps a roof walk gap. */
       { x: -14.8, z: 46.8, rotY: 1.1626 },
@@ -2007,6 +2026,8 @@ export const CONFIG = {
       { kind: 'farmCrateApple', x: -23.2, z: 44.6, rotY: -0.3, height: 0.55 },
       { kind: 'farmCrateEmpty', x: -23.4, z: 58.6, rotY: 0.4, height: 0.5 },
       { kind: 'barrelApples', x: -20.7, z: 53.4, rotY: 0.25, height: 0.95 },
+      { kind: 'chair', x: 2.4, z: 58.9, rotY: 0.9 },
+      { kind: 'stool', x: 2.2, z: 56.4, rotY: 0.3 },
     ],
     crops: [
       // South west bed
@@ -2248,6 +2269,100 @@ export const CONFIG = {
    * Mid-strip forest wildlife (Quaternius UAA). Atmosphere only — see
    * docs/systems/fauna-behaviour-rules.md.
    */
+  /** Castle siting rule: elevated keep, moat and bridge, small village. See docs/architecture/settlement-build-rules.md. */
+  castleSite: {
+    /** Minimum flat apron past the castle walls before the hill starts to rise (m). */
+    apronMinM: 10,
+    /** Minimum height the hill rises above the flat ground at its foot (m). */
+    riseMinM: 5,
+    /** Maximum height the hill rises above the flat ground at its foot (m). */
+    riseMaxM: 10,
+    /** Chosen rise for the strip castle hill (m); must sit between riseMinM and riseMaxM. */
+    riseM: 9,
+    /** Radius of the flat top carrying the castle (m from castle centre). Wide enough that the apron clears the corner towers on the narrowest bearing, and the palisade ring sits inside it. */
+    flatTopM: 48,
+    /** Radius where the hill meets the flat ground (m from castle centre). Far enough out that the slope averages about 20% at riseM. */
+    hillFootM: 93,
+    /** Lumpy slope: bump amplitude (m) across the hill's foot band, zero at the flat top and at the foot. */
+    hillBumpM: 1.6,
+    /** Water moat at the foot of the hill: ring radius, half width and depth (m). */
+    moat: { radiusM: 98, halfWidthM: 3, depthM: 1.6 },
+    /** Two watch towers flank the road midway between the bridge start and the palisade gate; spacing between them (m). */
+    watchTowers: { spacingM: 16 },
+    /** Lab castle flora: counts per kind (castleSite/flora.ts). Visual only; no colliders. */
+    flora: { grass: 220, bushes: 22, flowerPatches: 12, flowersPerPatch: 6, mushroomGroups: 6, roadsideGrass: 60, roadsideFlowerPatches: 5 },
+    /** Breakable fell-trees (the lab's oaks) around the castle: a count per ring, from the castle centre (castleSite/trees.ts). */
+    trees: { rings: [{ radiusM: 58, count: 6 }, { radiusM: 72, count: 8 }, { radiusM: 106, count: 12 }, { radiusM: 116, count: 14 }], clearM: 6 },
+    /** Hill stones sink this fraction of their height into the slope, so no base hangs on the uphill side. */
+    rockSinkFraction: 0.35,
+    /** Natural dressing beside the castle road: a band from fromM to toM (m from the castle centre), offsetM to either side of the road. Trees, rocks, grass and flowers use it. */
+    roadside: { fromM: 46, toM: 88, offsetM: 10, treeStepM: 14, rockStepM: 11 },
+    /** Half width of the bridge deck across the moat (m). */
+    bridgeHalfWidthM: 2.2,
+    /** Bridge deck starts this far from the castle centre, on the +z side (m). */
+    bridgeStartM: 94,
+    /** Bridge deck ends this far from the castle centre, on the +z side (m). */
+    bridgeEndM: 102,
+    /** Peasant houses in the village beyond the moat. */
+    villageHouses: 3,
+    /** Solid radius (m) a village house takes for villager lanes: villagers keep this far off the walls. */
+    villageHouseRadiusM: 2.4,
+    villageHouseHalfM: { x: 2, z: 3 },
+    /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
+    villageCentre: { x: -6, z: -35 },
+    /** Site outline wobble (see CastleSiteConfig.outlineAmp). Keeps the apron and the moat ring clear at every bearing. */
+    outlineAmp: { h2: 0.035, h3: 0.02, h5: 0.01 },
+    /**
+     * Round palisade on the castle's flat top, on the castle side of the bridge: fence runs on a circle with one
+     * gate on the bridge bearing. The circle sits outside the castle walls and inside the flat-top edge (see castleSite/palisade.ts).
+     */
+    palisade: {
+      /** Ring radius from the castle centre (m). */
+      radiusM: 40,
+      /** One fence run's length along its own axis (m): Fence_Sections.gltf z span times the run scale. */
+      runLengthM: 25.2,
+      /** Gate opening on the bridge bearing (m): the wood gate's width at its runtime scale. */
+      gateWidthM: 5.2,
+    },
+    /** Frame the authored yard, village and garrison data is drawn in: the castle centre they were placed at. The planner shifts them to the real centre. */
+    reference: { x: 3, z: -150 },
+    /** Seed for the seeded layers (rocks, flora). The same seed gives the same site. */
+    seed: 0x9e37,
+    /** Castle ring: half-size to the tower centres (m), wall piece pitch (m), pieces per side, and the back wall's plinth lift (m). */
+    ring: { halfM: 18.4, pieceM: 3.2, sidePieces: 9, backLiftM: 0.8 },
+    /** The castle road, south of the castle: from outerM to innerM (m from the castle centre, toward the hero). Paint half width; keepClearM more stays free of trees, flora and stones. */
+    road: { outerM: 144, innerM: 20, halfWidthM: 2.2, keepClearM: 1.5 },
+    /** Keep-clear margins (m): plants keep this far from points, castle fence runs, the palisade band, the moat band, fields and the bridge. */
+    keepClear: { pointM: 3.5, fenceM: 4, palisadeBandM: 2.5, moatMarginM: 1, fieldMarginM: 1, bridgeM: 1.5 },
+    /** Hill stones (labHillRocks): count, the bearing gap at the bridge (rad), kit count, stretch and height ranges (m), clearance from watch towers (m), inset from the flat top and hill foot (m), roadside jitter (m). */
+    rocks: {
+      count: 34,
+      bridgeClearRad: 0.22,
+      kitCount: 9,
+      stretch: { min: 0.7, max: 1.5 },
+      heightM: { min: 2, max: 7 },
+      towerClearM: 6,
+      hillInsetM: 1,
+      roadsideJitterM: { x: 2, z: 3 },
+    },
+    /** Garrison routines: act durations by kind (s); firepit seat ring radius (m); corner lookout offset past the tower centre (m); watch lookout offset toward the castle (m). */
+    garrison: {
+      durationSec: {
+        post: [4, 8],
+        pace: [2, 4],
+        lookout: [6, 12],
+        patrol: [0.6, 1.4],
+        sit: [20, 40],
+        forge: [5, 10],
+        drill: [4, 8],
+        trade: [5, 9],
+        tend: [5, 9],
+      },
+      firepitSeatRadiusM: 2,
+      cornerLookoutM: 6,
+      watchLookoutM: 4,
+    },
+  },
   fauna: {
     maxCount: 14,
     minForestWildness: 0.45,
@@ -2369,6 +2484,8 @@ export const CONFIG = {
     doorClearance: 2.1,
     houseHeight: 4.5,
     watchtowerHeight: 7.0,
+    castleWallHeight: 4.2,
+    castleTowerHeight: 10.5,
     marketHeight: 3.6,
     lumbermillHeight: 5.5,
     farmPlotHeight: 1.6,

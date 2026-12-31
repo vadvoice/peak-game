@@ -44,6 +44,7 @@ export function createDummiesAt(
         .setAngularDamping(2.2)
         .setCanSleep(true),
     );
+    body.userData = { name: 'dummy' };
     const collider = world.createCollider(
       RAPIER.ColliderDesc.capsule(0.4, 0.32)
         .setMass(25)

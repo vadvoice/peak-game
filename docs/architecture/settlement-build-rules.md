@@ -148,6 +148,34 @@ Basement compose is the live instance, not a generator close. Checkable when a g
 - Mixing KayKit Builder + Quaternius Village + Hexagon as co-equal hero architecture in one view.
 - New downloads this pass. Reserve kits stay in `refs/assets/` until a ship.
 
+## Castle siting
+
+A castle always sits on an elevated position, never on the level ground of the strip. The keep stands on a flat top that reaches at least `CONFIG.castleSite.apronMinM` past the castle walls, so the walls never meet the slope. The hill rises between `CONFIG.castleSite.riseMinM` and `CONFIG.castleSite.riseMaxM` above the flat ground at its foot, with the chosen rise in `CONFIG.castleSite.riseM`. The flat top and the foot are set by `CONFIG.castleSite.flatTopM` and `CONFIG.castleSite.hillFootM`.
+
+The site is not a circle. Its outline is wobbled by bearing (`CONFIG.castleSite.outlineAmp`, read through `packages/scenarios/src/castleSite/siteShape.ts`), and the flat top, the hill foot, the moat and the bridge all follow that one outline, so the rings keep their order at every bearing.
+
+**Hill dressing.** The hill's foot band is lumpy (`CONFIG.castleSite.hillBumpM`, zero at the flat top and at the foot), and rocks and cliff pieces stand on that slope, kept clear of the bridge bearing (`packages/scenarios/src/castleSite/rocks.ts` (seated by `apps/game/src/lab/labHillRocks.ts`)). The flat top stays flat for the castle and the palisade.
+
+At the foot of the hill runs a water moat (`CONFIG.castleSite.moat`). A round palisade sits on the flat top (see below). A bridge deck (`CONFIG.castleSite.bridgeHalfWidthM`, spanning `bridgeStartM` to `bridgeEndM` on the +z side) crosses it. Beyond the moat sit the village houses and grain fields. Keep this light: one castle gets `CONFIG.castleSite.villageHouses` peasant houses, plus the resources and outbuildings a castle needs. The village centre is `CONFIG.castleSite.villageCentre`.
+
+**Palisade on the flat top.** A palisade of fence runs stands as a round circle on the castle's flat top, on the castle side of the bridge. It sits outside the castle walls and inside the flat-top edge, so every run stands on level ground and never on the hill slope. One gate, `CONFIG.castleSite.palisade.gateWidthM` wide, is cut on the bridge bearing, so the bridge leads over the moat, up the slope, to the gate. Runs are whole fence runs (`CONFIG.castleSite.palisade.runLengthM`) spaced on the chord, so run ends meet; the spacing is stretched to close the circle. Planner: `packages/scenarios/src/castleSite/palisade.ts`. Test: `apps/game/src/lab/labPalisade.test.ts`.
+
+**Watch towers on the road.** Two watch towers flank the castle road midway between the bridge start and the palisade gate, one either side, spaced as `CONFIG.castleSite.watchTowers.spacingM`. They keep clear of the road and of the palisade runs; rocks on the slope keep clear of them too. Planner: `packages/scenarios/src/castleSite/watchTowers.ts`, test `apps/game/src/lab/labWatchTowers.test.ts`.
+
+**Flora on the castle site.** Grass, bushes, flower patches and mushroom groups cover the flat top outside the palisade, the hill slope and the village ground. They stay off the road, the bridge, the castle pieces, the palisade ring, the watch towers, the props and the moat water. Counts are `CONFIG.castleSite.flora`; placement is `packages/scenarios/src/castleSite/flora.ts`, test `apps/game/src/lab/labFloraPlan.test.ts`.
+
+**Trees round the castle.** Breakable fell-trees (the lab's oaks, from the object library) stand on rings round the castle centre, a count per ring in `CONFIG.castleSite.trees`, clear of the village, the road and the yard. Placement is `packages/scenarios/src/castleSite/trees.ts`, test `apps/game/src/lab/labCastleTrees.test.ts`.
+
+**Natural dressing beside the castle road.** A band either side of the road, between the palisade gate and the bridge, holds breakable trees, stones, grass and flower patches. It keeps clear of the watch towers, the village and the castle pieces. Band and spacing are `CONFIG.castleSite.roadside`; placement is in `castleSite/trees.ts` (trees), `castleSite/rocks.ts` (stones) and `castleSite/flora.ts` (grass and flowers). No loose props on the road.
+
+The strip has no castle now. The lab castle is the only castle, and it follows this section.
+
+**One planner.** `planCastleSite(centre, seed, groundHalfM)` in `packages/scenarios/src/castleSite/castleSite.ts` returns the whole site as plain data: ring, citadel, yard, village, towers, palisade, trees, rocks, flora and the garrison. The lab builds from that plan. Authored pieces sit in one reference frame (`CONFIG.castleSite.reference`) and shift to the given centre. Random parts use one seed (`CONFIG.castleSite.seed`) with one salt per layer. Tunables live in `CONFIG.castleSite`.
+
+**Garrison.** The plan carries about 30 hostile guards with `castle_*` ids, one per post, each running a duty routine from the hostile duty branch ([hostile-duty-rules](../systems/hostile-duty-rules.md)).
+
+**Village people.** The village beyond the moat has six villagers on job loops, routed on lanes and panicking as a crowd when scared. Rules and data: [world-gen-contract](world-gen-contract.md) §10f.
+
 ## Related
 
 - [world-gen-contract.md](./world-gen-contract.md) — land, APs, path, stamps, L8 ecology

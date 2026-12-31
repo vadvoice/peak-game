@@ -3,6 +3,7 @@ import { COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import type { MainCharacter } from '../player/mainCharacterController';
 import { heroHidden } from '../player/revengeState';
 import { createRevengeMeter } from '../ui/revengeMeter';
+import { hudState } from '../ui/hudState';
 import { createRevengeAura } from './revengeAura';
 import { createRevengeRitual } from './revengeRitual';
 import { createRevengeSpirit } from './revengeSpirit';
@@ -39,6 +40,8 @@ export type RevengeFxDeps = {
   burstShove?: (x: number, z: number) => void;
   /** Bloom pulse 0..1 while the burst plays (composer.setBloomPulse). */
   bloomPulse?: (k: number) => void;
+  /** Ground height under (x, z): the planted saber and the summon seat on it. Optional: flat at y = 0 (lab pad). */
+  groundY?: (x: number, z: number) => number;
 };
 
 export type RevengeFx = {
@@ -62,7 +65,6 @@ export async function createRevengeFx(deps: RevengeFxDeps): Promise<RevengeFx> {
   /** Feet height of the hero mesh (its position is the capsule centre). */
   const feetY = (): number => hero.mesh.position.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);
 
-  // Flat pad at y = 0 (createFlatGround), so a constant sampler seats the planted saber.
   const blade = hero.weaponBlade();
   const socket = hero.mesh.getObjectByName('handslotr') ?? null;
   const weapon =
@@ -72,7 +74,7 @@ export async function createRevengeFx(deps: RevengeFxDeps): Promise<RevengeFx> {
           blade,
           socket,
           scene,
-          sampler: { sampleHeight: () => 0 },
+          sampler: { sampleHeight: deps.groundY ?? (() => 0) },
         })
       : null;
   const aura = createRevengeAura({ hero: hero.mesh, scene });
@@ -186,7 +188,9 @@ export async function createRevengeFx(deps: RevengeFxDeps): Promise<RevengeFx> {
       return camW;
     },
     renderHud() {
-      meter.render({ phase: hero.revenge.phase, cooldown: hero.revenge.cooldown });
+      hudState.revenge.phase = hero.revenge.phase;
+      hudState.revenge.cooldown = hero.revenge.cooldown;
+      meter.render();
     },
   };
 }

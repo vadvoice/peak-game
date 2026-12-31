@@ -15,3 +15,4 @@ export * from './brain/squad';
 export * from './brain/machine';
 export * from './brain/hostile';
 export * from './brain/npc';
+export { createWallet, type Wallet } from './economy';

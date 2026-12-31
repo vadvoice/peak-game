@@ -24,6 +24,7 @@ Player-facing **`E`** interact read: Helldivers-style **gold key chip** projecte
 - **LAW:** **No** proximity `"Press E to…"` order toast — outcome toasts only (e.g. gold, hired, party full).
 - **LAW:** On successful `E` press: `actionBar.flash('interact')` + `interactPrompt.pulse()` (brief scale flash).
 - **LAW:** Props and characters **do not** move, bob, or get outline geometry for interact hinting.
+- **LAW:** A hire shows its cost as pips under the chip (one per coin; `CONFIG.economy.hireCost`). The pips dim when the run cannot pay. Pips are not text, so the chip stays E-only.
 
 ## 2. Target priority & range
 
@@ -104,7 +105,7 @@ Styles: [`apps/game/src/styles/main.css`](../../apps/game/src/styles/main.css) (
 - **LAW:** The body stays on its spot; only the mesh eases onto the seat (`CONFIG.seat.blendSec`). Sit and stand-up use `Sit_Chair_Down`, `Sit_Chair_Idle`, `Sit_Chair_StandUp`.
 - **Not yet:** benches, the strip hub, co-op replication, NPCs sitting.
 
-Logic: [`apps/game/src/lab/seatHold.ts`](../../apps/game/src/lab/seatHold.ts) (`check-sit`). Seats and poses: [`apps/game/src/lab/seats.ts`](../../apps/game/src/lab/seats.ts).
+Logic: [`apps/game/src/seats/seatHold.ts`](../../apps/game/src/seats/seatHold.ts) (`check-sit`). Seats and poses: [`apps/game/src/seats/seats.ts`](../../apps/game/src/seats/seats.ts).
 
 ## Quick file map
 

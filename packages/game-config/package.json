@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@peak/typescript-config": "workspace:*",
+    "@types/node": "22.20.8",
     "typescript": "catalog:"
   }
 }

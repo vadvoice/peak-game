@@ -117,7 +117,8 @@ async function main() {
       const opened = await cast(id);
       const castPhase = await phase();
       // The skill fires after the lock-in (visual.fireCollapseSec) and the dance is already idle when cast() returns.
-      await sleep(T.visual.fireCollapseSec * 1000 + 200);
+      // Headless frames are slow and the fire counts down in frames: wait for the activation, bounded.
+      await waitUntil(async () => (await activations()).length > before, 8000);
       const fired = (await activations()).slice(before);
       const after = JSON.stringify(await state());
       results.push([`${id} dance fires`, fired.length === 1 && fired[0] === id, `${JSON.stringify(fired)} dance ${after}, cast ${opened}, wheel ${castPhase}, hero ${JSON.stringify(await evalJs('window.__labHero.revenge()'))}`]);

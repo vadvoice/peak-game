@@ -341,3 +341,19 @@ export function playLootWeaponHeavy(): void {
   playFromPool(IMPACT_POOL, { gain: 0.38, playbackRate: pitch() * 0.85 });
   playFromPool(WHOOSH_POOL, { gain: 0.22, playbackRate: pitch() * 0.8 });
 }
+
+/** One coin landing in the wallet: a bright click; pitch rises with the run's coin count (see the caller). */
+export function playCoinClink(step = 0): void {
+  playFromPool(UI_CLICK_POOL, { gain: 0.22, playbackRate: pitch() * (1 + Math.min(step, 8) * 0.04), bus: 'ui' });
+}
+
+/** Coins paid to a villager: a short impact under a confirm tick. */
+export function playCoinPay(): void {
+  playFromPool(UI_CONFIRM_POOL, { gain: 0.26, playbackRate: pitch() * 1.1, bus: 'ui' });
+  playFromPool(IMPACT_POOL, { gain: 0.14, playbackRate: pitch() * 1.3 });
+}
+
+/** A hire or refusal the wallet cannot pay for: a dull knock. */
+export function playCoinDeny(): void {
+  playFromPool(UI_CLICK_POOL, { gain: 0.3, playbackRate: pitch() * 0.7, bus: 'ui' });
+}

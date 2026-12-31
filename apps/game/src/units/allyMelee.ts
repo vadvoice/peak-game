@@ -5,6 +5,7 @@ import {
   type MeleeCycleStep,
   type RangedCycleStep,
 } from '@peak/game-config';
+import { seededRandom } from '@peak/sim';
 import type { CombatEvents, CombatRoleTag } from '../combat/events';
 import {
   contactPoint,
@@ -551,6 +552,11 @@ function tickMeleeClock(
   }
 }
 
+/** Hit-variant stream for one swing: same ally, same swing number, same clip on every client. */
+function swingRand(ally: Ally): () => number {
+  return seededRandom(`ally:${ally.slotIndex}:swing:${ally.swingSeq++}`);
+}
+
 export function tickAllyCombat(
   ally: Ally,
   combatTargets: readonly Damageable[],
@@ -632,6 +638,7 @@ export function tickAllyCombat(
     ally.meleePoolIndex = nextMeleePoolIndex(
       ally.meleePoolIndex,
       rangedSteps.length,
+      swingRand(ally),
     );
     const step = rangedSteps[ally.meleePoolIndex]!;
     const p = farFoe.position();
@@ -645,7 +652,7 @@ export function tickAllyCombat(
   if (rangedSteps) {
     ally.meleePoolIndex = -1;
   } else {
-    ally.meleePoolIndex = nextMeleePoolIndex(ally.meleePoolIndex, steps.length);
+    ally.meleePoolIndex = nextMeleePoolIndex(ally.meleePoolIndex, steps.length, swingRand(ally));
   }
   const step =
     steps[Math.min(Math.max(ally.meleePoolIndex, 0), steps.length - 1)]!;

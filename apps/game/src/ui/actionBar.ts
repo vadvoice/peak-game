@@ -2,6 +2,8 @@ import { SKILL_WHEEL_TUNING } from '@peak/game-config';
 import type { Order } from '../ai/orders';
 import { kenneyIcon, kenneyIconUrl } from './icons';
 import { ORDER_SLOTS } from './commandSlots';
+import { hudState } from './hudState';
+import { slot as kitSlot } from './kit';
 
 export type ActionSlotId =
   | 'follow'
@@ -15,12 +17,8 @@ export type ActionSlotId =
 export type ActionBar = {
   root: HTMLElement;
   setOrder: (order: Order) => void;
-  /** Liquid cooldown: remaining/duration in seconds. The liquid rises as it recharges; duration<=0 clears. */
-  setCooldown: (
-    id: 'dash' | 'horn',
-    remainingSec: number,
-    durationSec: number,
-  ) => void;
+  /** Writes the cooldown liquids from hudState.cooldowns and the DOM for changed slices. Call once per frame. */
+  sync: () => void;
   flash: (id: ActionSlotId) => void;
   setInteractAvailable: (available: boolean) => void;
   setPointerLockHint: (visible: boolean) => void;
@@ -90,8 +88,12 @@ export function createActionBar(parent: HTMLElement): ActionBar {
   const slots = new Map<ActionSlotId, HTMLElement>();
   const liquids = new Map<'dash' | 'horn', HTMLElement>();
   const cdText = new Map<'dash' | 'horn', HTMLElement>();
-  /** Last written cooldown values, so per-frame calls only touch the DOM on change. */
-  const cdLast = new Map<'dash' | 'horn', { ratio: number; label: string }>();
+  /** Last rendered cooldown slice, so sync() only touches the DOM on change. */
+  type CdLast = { state: 'unset' | 'ready' | 'cooling'; ratio: number; whole: boolean; key: number };
+  const cdLast: Record<'dash' | 'horn', CdLast> = {
+    dash: { state: 'unset', ratio: NaN, whole: false, key: NaN },
+    horn: { state: 'unset', ratio: NaN, whole: false, key: NaN },
+  };
 
   const orderSlots: HTMLElement[] = [];
   let ordersGap: HTMLElement | null = null;
@@ -107,8 +109,7 @@ export function createActionBar(parent: HTMLElement): ActionBar {
     }
     lastGroup = def.group;
 
-    const slot = document.createElement('div');
-    slot.className = 'action-slot';
+    const slot = kitSlot('action-slot');
     slot.dataset.id = def.id;
     slot.title = `${def.label} (${def.key})`;
     if (def.group === 'orders') orderSlots.push(slot);
@@ -167,37 +168,47 @@ export function createActionBar(parent: HTMLElement): ActionBar {
     activeOrder = order;
   };
 
-  const setCooldown = (
-    id: 'dash' | 'horn',
-    remainingSec: number,
-    durationSec: number,
-  ): void => {
+  const syncCooldown = (id: 'dash' | 'horn'): void => {
+    const cd = hudState.cooldowns[id];
     const liquid = liquids.get(id);
     const text = cdText.get(id);
-    if (!liquid || !text) return;
-    const ready = remainingSec <= 0 || durationSec <= 0;
-    if (ready) {
-      cdLast.delete(id);
+    const el = slots.get(id);
+    if (!liquid || !text || !el) return;
+    const last = cdLast[id];
+    if (cd.remaining <= 0 || cd.duration <= 0) {
+      if (last.state === 'ready') return;
+      last.state = 'ready';
+      last.ratio = NaN;
+      last.key = NaN;
       text.hidden = true;
       liquid.style.setProperty('--fill', '1');
-      slots.get(id)?.classList.remove('is-cooling');
+      el.classList.remove('is-cooling');
       return;
     }
+    if (last.state !== 'cooling') {
+      last.state = 'cooling';
+      text.hidden = false;
+      el.classList.add('is-cooling');
+    }
     // Quantise to 1/200: finer steps are invisible and this runs every frame.
-    const fill = Math.round((1 - Math.min(1, Math.max(0, remainingSec / durationSec))) * 200) / 200;
-    const label =
-      remainingSec >= 1
-        ? String(Math.ceil(remainingSec))
-        : remainingSec.toFixed(1);
-    text.hidden = false;
-    if (cdLast.get(id)?.ratio !== fill) {
+    const fill = Math.round((1 - Math.min(1, Math.max(0, cd.remaining / cd.duration))) * 200) / 200;
+    if (fill !== last.ratio) {
+      last.ratio = fill;
       liquid.style.setProperty('--fill', String(fill));
     }
-    if (cdLast.get(id)?.label !== label) {
-      text.textContent = label;
+    // Whole seconds count down; under a second shows one decimal. Numeric key, so no string per frame.
+    const whole = cd.remaining >= 1;
+    const key = whole ? Math.ceil(cd.remaining) : Math.round(cd.remaining * 10);
+    if (whole !== last.whole || key !== last.key) {
+      last.whole = whole;
+      last.key = key;
+      text.textContent = whole ? String(key) : cd.remaining.toFixed(1);
     }
-    cdLast.set(id, { ratio: fill, label });
-    slots.get(id)?.classList.add('is-cooling');
+  };
+
+  const sync = (): void => {
+    syncCooldown('dash');
+    syncCooldown('horn');
   };
 
   const flash = (id: ActionSlotId): void => {
@@ -214,7 +225,7 @@ export function createActionBar(parent: HTMLElement): ActionBar {
   return {
     root,
     setOrder,
-    setCooldown,
+    sync,
     flash,
     setInteractAvailable(available) {
       slots.get('interact')?.classList.toggle('is-disabled', !available);

@@ -238,10 +238,13 @@ Start with stage 0. Report the gate 0 numbers before launching any subagent.
 - Nothing shipped, so there is no batch C support graph, chunk set, lab layout key, scale-table row, catalog row, manifest row or check script. `check-batch-c.mjs` was not written because there is nothing to break. `check-support-graph` still passes on the existing seven graphs.
 - Revisit only with a hand-modelled wall (or a Blender pass that cuts the door and window holes as deliberate sub-panels with their own material), not with a blanket fill.
 
-## Batch D: castle tower landmark (lab)
+## Batch D: citadel landmark (lab)
 
-- Lab landmark: a 3-section collapse structure from the Kenney Castle Kit square tower (base, mid, top-roof), stacked to the lab tower height (`LAB_TOWER_HEIGHT_M`, the same as the lab watchtower). The base is grounded, the mid rests on the base and the roof rests on the mid (`castle.support.json`, `minSupports` 1). Base down takes the whole tower; mid down takes the roof; roof down takes nothing. Checked by `check-batch-d.mjs`.
-- No ground layer and no chunk set: the pieces fall whole, as the well and market do. The kit's modules are each one closed island, so none is cut.
-- Placement is in the lab scene (`castleTowers`), a new key so `towers` (the sectioned watchtower) is unchanged. Collider row `prop-destruction-castle-section`; its box is the largest section, and the live collider is the measured mesh.
-- Generator: `apps/game/scripts/blender-peak-chunk-castle-tower.py`. Height is baked into the export, not set at runtime. The intact stack is written beside the source modules as `castle_tower_stack.glb`.
+- Lab landmark: the citadel, a walkable keep built from boxes by `blender-peak-chunk-castle-tower.py`. It is one structure of about 200 block pieces (wall blocks, floor panels, stair treads, parapet, merlons, turret, roof slices), each a collapse piece with its own explicit collider box (`castle.support.json`, glTF space). Three storeys, a battlemented deck, a pointed roof.
+- Stairs: one wall-mounted flight per storey, 1.8 m wide, flush against the wall it runs along. Each tread is a thin slab one riser thick, fixed to that wall, so the space below is open. For physics each tread also carries a sloped hull, so the flight is one ramp (rule: [physics](../systems/physics-and-navigation-rules.md) "Stairs are ramps").
+- Support: the keep is a masonry bond. Wall, floor and tread pieces hold each other along a shared face (a lintel over an opening stands on its neighbours, a tread on its wall), and each piece rests only on supporters earlier in the order, so the graph has no cycles. The side-neighbour rule above is relaxed for this structure only, and the generator writes those links into `restsOn`; the load rule itself is unchanged.
+- Checked by `check-batch-d.mjs` (graph, sections, catalog, headless break and reset), `check-castle-walk.mjs` (hero at walk and sprint speed, ally, standing still on a flight, and enemy capsules at three body sizes and two speeds climb the three flights to the deck and back out) and `check-castle-camera.mjs` (headless: inside the keep the follow camera is closer than outside).
+- Camera: `CONFIG.camera.indoor`. The follow camera only comes in while the hero is inside the keep (`lab/citadelInterior.ts`); the wall pull-in may reach closer there. Outside and on the deck the camera is the normal follow camera.
+- Placement is in the lab scene (`citadels`). Collider row `prop-destruction-citadel-section`: every piece takes its HP (the 2 m wall row), and its box is the whole keep.
+- Textures are shared from the shipped destruction kit folders (wall and house), not copied.
 - Host playtest pending.

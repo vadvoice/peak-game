@@ -23,7 +23,7 @@ import type { PhysicsWorld } from '../physics/world';
 import type { AuthoredChunkSpawn, DebrisPool } from './debrisPool';
 import { collectFlashMaterials } from './hitPresentation';
 import { worldVisibleBounds } from './seatBounds';
-import { addSeatedCollider } from './seatSolid';
+import { addBoxColliders, addHullCollider, addSeatedCollider, type ColliderBounds } from './seatSolid';
 import { removePropBody, type TrackedCollider } from './staticColliders';
 import { PIECE_COLLIDER } from '@peak/sim';
 import { createSupportGraph, type SupportGraph } from './supportGraph';
@@ -61,6 +61,8 @@ type PieceRuntime = {
   center: THREE.Vector3;
   halfExtents: readonly [number, number, number];
   maxHp: number;
+  /** Builds the piece's collider: at creation and again after a reset (graph hull, box, or mesh). */
+  makeCollider: () => TrackedCollider;
   /** BreakPiece-shaped fields (decision 11). */
   hp: number;
   state: BreakPieceState;
@@ -90,6 +92,8 @@ export type CollapseWall = {
 export type CreateCollapseWallOptions = {
   physics: PhysicsWorld;
   parent: THREE.Object3D;
+  /** Object id that owns this wall (ADR-007): tags the root so its bodies read `owner › part`. */
+  owner?: string;
   graph: SupportGraphJson;
   debris: DebrisPool;
   /** World pose of the assembled structure. */
@@ -100,6 +104,8 @@ export type CreateCollapseWallOptions = {
   takeSlot?: () => boolean;
   /** Lets the caller hand out a wrapped target per piece (co-op routes hits through the server). */
   wrapTarget?: (pieceId: string, target: Damageable) => Damageable;
+  /** Piece collider shape. Omitted = one box per piece; `building` = one box per wall/slab mesh (walkable interiors). */
+  colliderBounds?: ColliderBounds;
 };
 
 function colliderIdForAsset(asset: string): string {
@@ -157,6 +163,11 @@ function clonePiece(src: THREE.Object3D): THREE.Object3D {
   return piece;
 }
 
+/** Graph collider box (piece space) as a three.js box. */
+function colliderBox(c: NonNullable<SupportGraphJson['pieces'][number]['collider']>): THREE.Box3 {
+  return new THREE.Box3(new THREE.Vector3(...c.min), new THREE.Vector3(...c.max));
+}
+
 /** Hidden "door" box that `addSeatedCollider` cuts out of the piece's collider. */
 function addOpening(
   piece: THREE.Object3D,
@@ -183,6 +194,13 @@ function addOpening(
   piece.add(box);
 }
 
+/** A support graph from `public/data/destruction/<name>.support.json`. */
+export async function loadSupportGraph(name: string): Promise<SupportGraphJson> {
+  const r = await fetch(`/data/destruction/${name}.support.json`);
+  if (!r.ok) throw new Error(`${name}.support.json ${r.status}`);
+  return r.json() as Promise<SupportGraphJson>;
+}
+
 /**
  * Wall or house: per-piece Damageable + support-graph collapse into debris pool.
  */
@@ -196,6 +214,7 @@ export async function createCollapseWall(
 
   const root = new THREE.Group();
   root.name = 'pilotWall';
+  if (opts.owner) root.userData.objectId = opts.owner;
   root.position.set(origin.x, origin.y, origin.z);
   root.rotation.y = opts.rotY ?? 0;
   parent.add(root);
@@ -396,6 +415,13 @@ export async function createCollapseWall(
       z: (smash.minZ + smash.maxZ) * 0.5,
     };
 
+    const makeCollider = (): TrackedCollider =>
+      def.hull
+        ? addHullCollider(physics, mesh, def.hull, Layers.PROP)
+        : def.collider
+          ? addBoxColliders(physics, mesh, [colliderBox(def.collider)], Layers.PROP)
+          : addSeatedCollider(physics, mesh, Layers.PROP, { colliderBounds: opts.colliderBounds });
+
     const runtime: PieceRuntime = {
       id: def.id,
       mesh,
@@ -409,7 +435,8 @@ export async function createCollapseWall(
       fallDir: [0, 0],
       seed: hashPieceSeed(def.id),
       alive: true,
-      tracked: addSeatedCollider(physics, mesh, Layers.PROP),
+      makeCollider,
+      tracked: makeCollider(),
       smash,
       smashCenter,
       flashMaterials:
@@ -488,7 +515,7 @@ export async function createCollapseWall(
         }
         piece.rock.settle();
         if (!piece.tracked) {
-          piece.tracked = addSeatedCollider(physics, piece.mesh, Layers.PROP);
+          piece.tracked = piece.makeCollider();
         }
       }
     },

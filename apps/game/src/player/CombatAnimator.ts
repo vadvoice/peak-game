@@ -7,6 +7,7 @@ import {
   type ComboMove,
   type ComboMoveId,
 } from '@peak/game-config';
+import { seededRandom } from '@peak/sim';
 import type { CharacterAnimator, OneShotName } from '../units/characterAnimator';
 import { pickSwingMove } from '../feel/revengeClipTiming';
 
@@ -92,7 +93,7 @@ export function comboTimeScale(move: ComboMove, u: number): number {
 }
 
 export type CombatAnimatorOpts = {
-  /** Source for the revenge swing roll. Math.random unless a check injects one. */
+  /** Overrides the seeded per-move roll (checks inject a stream). */
   random?: () => number;
 };
 
@@ -100,7 +101,10 @@ export function createCombatAnimator(
   animator: MixerSurface,
   opts: CombatAnimatorOpts = {},
 ): CombatAnimator {
-  const random = opts.random ?? Math.random;
+  /** Moves begun so far: the roll key, so the same hero input sequence picks the same variant. */
+  let moveSeq = 0;
+  const roll = (): (() => number) =>
+    opts.random ?? seededRandom(`hero:move:${moveSeq}`);
   let id: ComboMoveId | null = null;
   let move: ComboMove | null = null;
   let u = 0;
@@ -117,7 +121,7 @@ export function createCombatAnimator(
 
   /** Opener on the ground: a fresh F rolls kick or sword 50/50. A live string follows its `next` link. */
   const groundOpener = (): ComboMoveId => {
-    if (random() < 0.5) return 'hopakKick';
+    if (roll()() < 0.5) return 'hopakKick';
     return heavy ? 'axeSlice' : 'saberSlice';
   };
 
@@ -142,7 +146,7 @@ export function createCombatAnimator(
     if (revenge) {
       // Each F press rolls its own swing (50/50 by default); a live swing drops buffered presses.
       if (airborne) return null;
-      return pickSwingMove(random, COMBAT_TUNING.revengeSpirit.horizontalChance);
+      return pickSwingMove(roll(), COMBAT_TUNING.revengeSpirit.horizontalChance);
     }
     if (!airborne) return groundOpener();
     return airOpenerSpent ? 'airSlam' : 'airKick';
@@ -157,6 +161,7 @@ export function createCombatAnimator(
     airborne: boolean,
     vaultClip: OneShotName,
   ): void => {
+    moveSeq++;
     id = next;
     move = COMBO_MOVES[next];
     u = 0;

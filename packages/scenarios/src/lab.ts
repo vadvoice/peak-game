@@ -1,4 +1,11 @@
-import type { HostileDutyPoi, HostileSpawn } from '@peak/game-config';
+import type { HostileDutyPoi, HostileSpawn, HubActivityPoi } from '@peak/game-config';
+import { CONFIG } from '@peak/game-config';
+import { planCastleSite, type CastleSitePlan } from './castleSite/castleSite';
+
+/** The lab castle site: one planner call (castleSite/castleSite.ts) at the reference centre. */
+/** Lab ground half-size (m): castle trees outside it are dropped. Matches the destruction scene's groundHalfExtentM. */
+const LAB_GROUND_HALF_M = 240;
+export const CASTLE_SITE: CastleSitePlan = planCastleSite(CONFIG.castleSite.reference, CONFIG.castleSite.seed, LAB_GROUND_HALF_M);
 
 export type LabSceneId = 'destruction' | 'stress';
 
@@ -45,12 +52,25 @@ export type LabShatterPropKind =
   | 'campfireLogs'
   | 'resourceLumber'
   | 'resourceStone';
+/** Runtime list of every shatter kind (the coverage test walks it; the union above stays the type). */
+export const LAB_SHATTER_PROP_KINDS = [
+  'crate', 'barrelApples', 'stool', 'chair', 'table', 'stall', 'stallCart', 'wagon', 'farmCrateApple', 'bench', 'bucket',
+  'crateABig', 'crateASmall', 'crateBBig', 'crateBSmall', 'crateLongA', 'crateOpen', 'sack', 'pallet', 'wheelbarrow',
+  'weaponRack', 'ladder', 'bucketEmpty', 'bucketWater', 'bucketArrows', 'tent',
+  'barrel', 'crateLongB', 'crateLongC', 'crateLongEmpty', 'campfireLogs', 'resourceLumber', 'resourceStone',
+] as const satisfies readonly LabShatterPropKind[];
 /** `rotY`: heading in radians about +y. Defaults to 0. */
 export type LabShatterProp = LabPoint & { kind: LabShatterPropKind; rotY?: number };
 
 /** Props that topple (struck until HP is gone, then fall about a base hinge). */
 export type LabToppleKind = 'gate' | 'target' | 'flagBlue' | 'flagRed';
+export const LAB_TOPPLE_KINDS = ['gate', 'target', 'flagBlue', 'flagRed'] as const satisfies readonly LabToppleKind[];
 export type LabTopple = LabPoint & { kind: LabToppleKind; rotY?: number };
+
+/** Castle kit units (non-breakable solids, `placeLabCastle`). `rotY` turns a wall run to face its side. */
+export type LabCastleKind = 'straight' | 'corner' | 'gate' | 'tower';
+/** `dark`: a black-stained gate (the back door). `lift`: metres the piece stands above the ground (the back wall's plinth). */
+export type LabCastlePiece = LabPoint & { kind: LabCastleKind; dark?: boolean; lift?: number };
 
 /** Passive dummy; `y` is the capsule-centre offset above the feet. */
 export type LabDummy = LabPoint & { y: number };
@@ -59,6 +79,8 @@ export type LabDummy = LabPoint & { y: number };
 export type LabTownBuildingKind = 'watchtower' | 'well' | 'market';
 /** Non-destructible library props the town scatters as cover. */
 export type LabTownPropKind = 'crate' | 'barrelApples';
+export const LAB_TOWN_BUILDING_KINDS = ['watchtower', 'well', 'market'] as const satisfies readonly LabTownBuildingKind[];
+export const LAB_TOWN_PROP_KINDS = ['crate', 'barrelApples'] as const satisfies readonly LabTownPropKind[];
 
 export type LabTownPiece<K> = LabPoint & { kind: K; rotY?: number };
 
@@ -83,13 +105,31 @@ export type LabDecorKind =
   | 'horse'
   | 'donkey'
   | 'alpaca';
+export const LAB_DECOR_KINDS = ['barrel', 'crate', 'bench', 'cart', 'stall', 'anvil', 'cow', 'horse', 'donkey', 'alpaca'] as const satisfies readonly LabDecorKind[];
 
 /** `solid`: a prop with a collider (the hero bumps into it); animals stay walk-through decor. */
 export type LabDecor = LabPoint & { kind: LabDecorKind; rotY?: number };
 
 /** Non-solid scenery: no collider, the hero walks through it. `campfire` is Kenney stones and logs; `rock` is a shipped rock. */
 export type LabSceneryKind = 'campfire' | 'rock';
+export const LAB_SCENERY_KINDS = ['campfire', 'rock'] as const satisfies readonly LabSceneryKind[];
 export type LabScenery = LabPoint & { kind: LabSceneryKind; rotY?: number };
+
+/** The village data (castleSite/village.ts): a centre, its houses, well, shatter props and wheat fields. */
+export type LabVillage = {
+  centre: LabPoint;
+  houses: readonly LabPoint[];
+  wells: readonly LabPoint[];
+  shatterProps: readonly LabShatterProp[];
+  fields: readonly { x0: number; z0: number; x1: number; z1: number }[];
+  /** Activity posts: work, rest, homes and hide spots (inside the village rectangle). */
+  posts: readonly HubActivityPoi[];
+  /** Villagers: a job (a key of BRAIN_NPC.villager.professions) and the home post id they start from. */
+  villagers: readonly { job: string; homeId: string }[];
+  /** Lane clearance from solids (m) and lane grid spacing (m). */
+  laneClearM: number;
+  laneStepM: number;
+};
 
 export type LabSceneConfig = {
   chromeTitle: string;
@@ -105,22 +145,32 @@ export type LabSceneConfig = {
   houses: readonly LabPoint[];
   /** Destructible watchtowers (the lab's sectioned tower; see `Watchtower_Sections`). */
   towers: readonly LabPoint[];
-  /** Castle tower landmark: three Kenney sections stacked to the lab tower height (see `Castle_Tower_Sections`). Optional. */
-  castleTowers?: readonly LabPoint[];
+  /** Citadel: a walkable 8 m keep of block pieces (see `Castle_Tower_Sections`, citadel.support.json). Optional. */
+  citadels?: readonly LabPoint[];
   /** Toppling props: wood gate, archery target, flags. Optional. */
   topples?: readonly LabTopple[];
-  /** Palisade runs: one fence.support.json run per point, centred on it. Optional. */
-  fences?: readonly LabPoint[];
+  /** Palisade runs: one fence.support.json run per point, centred on it; `stretch` scales its length (castle ring). Optional. */
+  fences?: readonly (LabPoint & { stretch?: number })[];
+  /** Walk-in breakable tents (the lab's `tent_large` structure). Optional. */
+  tents?: readonly LabPoint[];
   /** Destructible lumbermills (the lab's sectioned mill; see `Lumbermill_Sections`). Optional. */
   mills?: readonly LabPoint[];
   /** Destructible wells (the lab's sectioned well; see `Well_Sections`). Optional. */
   wells?: readonly LabPoint[];
+  /** Floor weapons the hero can take (light or heavy, as the strip's loot). Optional. */
+  weapons?: readonly { kind: 'light' | 'heavy'; x: number; z: number }[];
   /** Destructible markets (the lab's sectioned market; see `Market_Sections`). Optional. */
   markets?: readonly LabPoint[];
   /** Destructible blue Hexagon homes (the lab's sectioned home_A; see `Home_A_Sections`). Optional. */
   homesA?: readonly LabPoint[];
+  /** Castle ring of kit units (gate, towers, walls), non-breakable solids. Optional. Appended after the other keys. */
+  castle?: readonly LabCastlePiece[];
   /** Library buildings and cover props around a well (optional). */
   town?: LabTown;
+  /** Village south of the castle ring: centre, wheat fields and peasant posts for the runtime (optional). Its houses, well and props are also listed above. */
+  village?: LabVillage;
+  /** The castle site plan this scene was built from (castleSite/castleSite.ts). The runtime reads hill stones, flora, road and bridge from it. Optional. */
+  site?: CastleSitePlan;
   /** Greybox cannons with their ball pile (optional; destruction scene only). */
   cannons?: readonly LabCannonPoint[];
   dummies: readonly LabDummy[];
@@ -165,7 +215,7 @@ function grid(cols: number, rows: number, z: number, dx: number, dz: number): La
 export const LAB_SCENES = {
   destruction: {
     chromeTitle: 'Lab — destruction, cannon, combat & town',
-    groundHalfExtentM: 40,
+    groundHalfExtentM: LAB_GROUND_HALF_M,
     hero: { x: 0, z: -6, yaw: 0 },
     // Oaks: the west grove and the north-east line are fellable; the rest keep clear of the cannon lane.
     oaks: [
@@ -176,6 +226,12 @@ export const LAB_SCENES = {
       { x: 24, z: -19 },
       { x: 36, z: -15 },
       { x: 36, z: -2 },
+      // Three more so every tree variant shows; clear of the cannon lane, the houses and the fence run.
+      { x: -24, z: -24 },
+      { x: 14, z: 24 },
+      { x: -34, z: 26 },
+      // Castle trees (castleSite/trees.ts): appended, so the earlier oak ids keep their index.
+      ...CASTLE_SITE.trees,
     ],
     barrels: [{ x: 2.5, z: 1.5 }, { x: 14, z: 0 }, { x: 31.5, z: -6 }, { x: 31, z: 12 }],
     kegs: [{ x: 5, z: 3 }, { x: 5, z: 6.5 }, { x: 5, z: 10 }],
@@ -222,29 +278,47 @@ export const LAB_SCENES = {
       { kind: 'campfireLogs', x: 0, z: 36 },
       { kind: 'resourceLumber', x: 6, z: 36 },
       { kind: 'resourceStone', x: 12, z: 36 },
+      // Castle yard (castleSite/yard.ts), appended so every earlier shatter id keeps its index.
+      ...CASTLE_SITE.yard.shatterProps,
+      // Village props (castleSite/village.ts), appended after the castle yard.
+      ...CASTLE_SITE.village.shatterProps,
     ],
     // West field, clear of the cannon lane (z≈0, x -15..0) and the hero start. Palisade run ~25 m north-south, its gate at the north end.
-    fences: [{ x: -30, z: -12 }],
+    fences: [{ x: -30, z: -12 }, ...CASTLE_SITE.palisade.runs],
+    // Castle camp: a walk-in tent west of the campfire, opening facing the fire (castleSite/yard.ts).
+    tents: CASTLE_SITE.yard.tents,
     topples: [
       { kind: 'gate', x: -30, z: -28 },
+      // Castle palisade gate on the bridge bearing, in the gap of the choppy ring (castleSite/palisade.ts).
+      { kind: 'gate', ...CASTLE_SITE.palisade.gate },
       { kind: 'target', x: -34, z: 14 },
       { kind: 'flagBlue', x: -36, z: -2 },
       { kind: 'flagRed', x: 36, z: -26 },
+      ...CASTLE_SITE.yard.topples,
     ],
+    // Village south of the castle ring (castleSite/village.ts): appended after the castle yard, so earlier shatter ids keep their index.
+    village: CASTLE_SITE.village,
     walls: [{ x: 0, z: 12 }],
     /** Destructible houses (the lab's own pieces): the walk-in cottage and the two town izbas. */
-    houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }],
-    towers: [{ x: 34, z: 8 }],
-    // Baked to 10.5 m in the asset, so placement takes position only. West of the cannon lane, clear of the fence run (x -30, z -24..0) and the hero start.
-    castleTowers: [{ x: -20, z: -18 }],
+    houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }, ...CASTLE_SITE.village.houses],
+    towers: [{ x: 34, z: 8 }, ...CASTLE_SITE.watchTowers],
+    // Citadel at the centre of the castle ring (3, -150), inside its walls; the ring's south gate faces the hero. Built to size, so placement takes position only.
+    citadels: [CASTLE_SITE.citadel],
     // Baked to 5.5 m and quarter-turn yaw in the asset, so placement takes position only.
     mills: [{ x: 12, z: 14 }],
+    // Floor weapons beside the hero start (the strip's loot weapons, lab-placed).
+    weapons: [
+      { kind: 'light', x: -3.2, z: -9.5 },
+      { kind: 'heavy', x: 3.2, z: -9.5 },
+    ],
     // Baked to 2 m in the asset, so placement takes position only.
-    wells: [TOWN_WELL],
+    wells: [TOWN_WELL, ...CASTLE_SITE.yard.wells, ...CASTLE_SITE.village.wells],
     // Baked to 3.6 m in the asset, so placement takes position only.
-    markets: [{ x: 22, z: 13 }],
+    markets: [{ x: 22, z: 13 }, ...CASTLE_SITE.yard.markets],
     // Baked to 4.5 m in the asset, so placement takes position only. Far south-east and north-east, clear of the hero start and every other point.
-    homesA: [{ x: 26, z: 28 }, { x: 20, z: -30 }],
+    homesA: [{ x: 26, z: 28 }, { x: 31, z: -24 }],
+    // Castle ring, citadel, yard, village and garrison: one planner call (CASTLE_SITE, castleSite/castleSite.ts).
+    castle: CASTLE_SITE.ring,
     town: TOWN,
     // 15 m west of the walk-in house (0, 0), muzzle pointing straight at it (+x). The ball pile sits on the same 15 m circle, beside the carriage and off the line of fire.
     cannons: [{ x: -15, z: 0, pile: { x: -14.926, z: 1.49 }, yaw: Math.PI / 2 }],
@@ -258,16 +332,23 @@ export const LAB_SCENES = {
       { x: 16, z: -3, archetype: 'shieldGuard', homePostId: 'town_nw', ...TOWN_GUARD },
       { x: 28, z: 7, archetype: 'lightRaider', homePostId: 'town_se', ...TOWN_GUARD },
       { x: 16, z: 7, archetype: 'twoHandBrute', homePostId: 'town_sw', ...TOWN_GUARD },
+      // Castle garrison (castleSite/garrison.ts): appended, so the earlier hostile indices stay.
+      ...CASTLE_SITE.garrison,
     ],
+    /** Lab castle site plan (the whole castle recipe, seeded layers included). */
+    site: CASTLE_SITE,
     /** Village life: shipped barrels, carts, stalls and grazing animals around the well and the town. */
     decor: [
       { kind: 'barrel', x: 19, z: -2 },
-      { kind: 'barrel', x: 19.8, z: -1.2 },
+      { kind: 'barrel', x: 20.5, z: -1.0 },
       { kind: 'cow', x: 14, z: 10, rotY: 2.2 },
       { kind: 'horse', x: 33, z: -4, rotY: -0.6 },
       { kind: 'donkey', x: 35, z: 2, rotY: 2.6 },
       { kind: 'alpaca', x: 13, z: -6, rotY: 0.3 },
+      ...CASTLE_SITE.yard.decor,
     ],
+    /** Castle yard campfire and rock (non-solid). */
+    scenery: CASTLE_SITE.yard.scenery,
     hostilesAggroOnSpawn: false,
   },
   /** Stage 4: everything sits in front of the spawn camera, inside the shadow frustum. No combatants, so the perf numbers stay comparable. */

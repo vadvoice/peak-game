@@ -1,0 +1,11 @@
+{
+  "note": "Known layering violations. Shrink this list; do not grow it.",
+  "violations": [
+    {
+      "rule": "pure-no-dom",
+      "from": "packages/sim/src/clock.ts",
+      "to": "(DOM global)",
+      "raw": "22: if (window.length > size) window.shift();"
+    }
+  ]
+}

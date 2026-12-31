@@ -144,9 +144,9 @@ try {
   const { LAB_SCENES } = await vite.ssrLoadModule('/src/lab/config.ts');
   const { placeLabTown } = await vite.ssrLoadModule('/src/lab/placeLabTown.ts');
   const { createCollapseWall } = await vite.ssrLoadModule('/src/world/collapseWall.ts');
-  const { createCannonRig } = await vite.ssrLoadModule('/src/lab/destruction/cannon.ts');
-  const { loadCannonAssets } = await vite.ssrLoadModule('/src/lab/destruction/cannonModel.ts');
-  const { loadGunPostAssets } = await vite.ssrLoadModule('/src/lab/destruction/gunPost.ts');
+  const { createCannonRig } = await vite.ssrLoadModule('/src/cannon/cannon.ts');
+  const { loadCannonAssets } = await vite.ssrLoadModule('/src/cannon/cannonModel.ts');
+  const { loadGunPostAssets } = await vite.ssrLoadModule('/src/cannon/gunPost.ts');
 
   const scene = LAB_SCENES.destruction;
   // Flat lab ground, as in the browser (placePilotProps and the cannon use a zero sampler).
@@ -187,6 +187,8 @@ try {
     await loadGunPostAssets(),
     await loadCannonAssets(),
     stubDebris,
+    undefined,
+    () => 0,
   );
   const cannonPoints = scene.cannons ?? [];
   const cannonBoxes = worldBoxes(cannon.bodies, (b) => {

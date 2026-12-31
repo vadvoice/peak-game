@@ -131,6 +131,9 @@ importers:
       '@peak/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
       typescript:
         specifier: 'catalog:'
         version: 5.9.3

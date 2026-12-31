@@ -2,6 +2,7 @@ import { CONFIG, SKILL_WHEEL_TUNING } from '@peak/game-config';
 import { changedCount, mountTuningEditor, overridesJson, resetAllTuning } from './tuning';
 import { KEY_HINTS, scenesLinks, type DevToolsSpec, type HostileArchetypeId } from './spec';
 import { kenneyIcon, type KenneyIconName } from '../ui/icons';
+import { hudState } from '../ui/hudState';
 import './devtools.css';
 
 const HERO_KEYS = ['player', 'camera', 'combat', 'hp'] as const;
@@ -127,10 +128,12 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
   let query = '';
   let flashTimer = 0;
   const flash = (msg: string): void => {
-    status.textContent = msg;
+    hudState.devtools.flash = msg;
+    syncChrome();
     window.clearTimeout(flashTimer);
     flashTimer = window.setTimeout(() => {
-      status.textContent = '';
+      hudState.devtools.flash = '';
+      syncChrome();
     }, 1500);
   };
 
@@ -141,10 +144,25 @@ export function openPanel(app: HTMLElement, spec: DevToolsSpec): void {
     editors.push(mountTuningEditor(host, keys));
   };
 
+  // Badge and footer flash render from hudState.devtools; the DOM is written only when a value moved.
+  let shownChanges = -1;
+  let shownFlash: string | null = null;
+  const syncChrome = (): void => {
+    const d = hudState.devtools;
+    if (d.changes !== shownChanges) {
+      shownChanges = d.changes;
+      badge.textContent = String(d.changes);
+      badge.hidden = d.changes === 0;
+    }
+    if (d.flash !== shownFlash) {
+      shownFlash = d.flash;
+      status.textContent = d.flash;
+    }
+  };
+
   const updateBadge = (): void => {
-    const n = changedCount();
-    badge.textContent = String(n);
-    badge.hidden = n === 0;
+    hudState.devtools.changes = changedCount();
+    syncChrome();
   };
 
   const refreshAll = (): void => {

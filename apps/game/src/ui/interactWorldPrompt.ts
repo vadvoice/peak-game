@@ -35,6 +35,8 @@ export type InteractWorldPrompt = {
   setProgress: (v: number | null) => void;
   /** Hold finished: the outline dissolves outward and fades. */
   complete: () => void;
+  /** Cost pips under the chip (coins); null hides them. Dim when the wallet cannot pay. */
+  setCost: (n: number | null, affordable: boolean) => void;
 };
 
 export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPrompt {
@@ -62,7 +64,11 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
   fill.setAttribute('stroke-dasharray', '100');
   fill.setAttribute('stroke-dashoffset', '100');
   bar.append(track, fill);
-  root.append(key, bar);
+  // Cost pips: one dot per coin, under the chip. Visual only, so the chip stays E-only.
+  const cost = document.createElement('div');
+  cost.className = 'interact-world-prompt-cost';
+  cost.hidden = true;
+  root.append(key, bar, cost);
   parent.appendChild(root);
 
   const world = new THREE.Vector3();
@@ -216,5 +222,24 @@ export function createInteractWorldPrompt(parent: HTMLElement): InteractWorldPro
     bar.addEventListener('animationend', onDissolved, { once: true });
   };
 
-  return { setAnchor, clearAnchor, layout, pulse, setHold, setProgress, complete };
+  let costN: number | null = null;
+  const setCost = (n: number | null, affordable: boolean): void => {
+    root.classList.toggle('is-unaffordable', n !== null && !affordable);
+    if (n === costN) return;
+    costN = n;
+    cost.hidden = n === null;
+    if (n === null) {
+      cost.replaceChildren();
+      return;
+    }
+    const pips: HTMLElement[] = [];
+    for (let i = 0; i < n; i++) {
+      const pip = document.createElement('i');
+      pip.className = 'interact-world-prompt-pip';
+      pips.push(pip);
+    }
+    cost.replaceChildren(...pips);
+  };
+
+  return { setAnchor, clearAnchor, layout, pulse, setHold, setProgress, complete, setCost };
 }

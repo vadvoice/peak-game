@@ -192,6 +192,7 @@ type LootBoxOutcome = 'gold' | 'weapon_light' | 'weapon_heavy';
 - [ASSUMPTION] Re-export `Chest_Legendary.gltf` when kit provides it.
 - [ASSUMPTION] One open at a time; gold has no economy ledger yet.
 - Equipment (shield/hat) deferred.
+- **Coins (strip):** gold chests pay `CONFIG.economy.chestCoins` coins, which fly to the hero and add on landing. A run starts at `startCoins` with `startAllies` allies. A villager hire, E-hold or beacon, costs `hireCost` on completion; with too few coins the hold doesn't start. Coins last one run; a dead ally is not refunded. Status: [phase log](../log/phase-log.md).
 
 ### 1.9 Title shell + critical-path preload
 

@@ -43,7 +43,7 @@
       "asset": "/models/props/Chair_1.gltf",
       "x": 0.45,
       "z": -0.5,
-      "yaw": 0,
+      "yaw": 1.0122,
       "solid": true
     },
     {
@@ -52,7 +52,7 @@
       "asset": "/models/props/Chair_1.gltf",
       "x": 0.45,
       "z": 0.5,
-      "yaw": 0,
+      "yaw": 2.1294,
       "solid": true
     },
     {
@@ -61,7 +61,7 @@
       "asset": "/models/props/Stool.gltf",
       "x": -0.1,
       "z": 0.9,
-      "yaw": 0,
+      "yaw": 2.1588,
       "solid": true
     },
     {

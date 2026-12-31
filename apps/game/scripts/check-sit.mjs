@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Hold E to sit (lab): timing, reach and one sit per press. Drives the pure `src/lab/seatHold.ts`
+ * Hold E to sit (lab): timing, reach and one sit per press. Drives the pure `src/seats/seatHold.ts`
  * (no renderer). Seat poses and the sit clips are checked by eye on lab.html.
  *
  * Usage: node scripts/check-sit.mjs
  */
 import assert from 'node:assert/strict';
-import { createSeatHold } from '../src/lab/seatHold.ts';
+import { createSeatHold } from '../src/seats/seatHold.ts';
 
 const TUNE = { holdSec: 0.6, reachM: 1.2 };
 const seats = [{ pose: { x: 0, y: 0.9, z: 0, yaw: 0 }, tipY: 1.1 }];

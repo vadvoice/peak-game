@@ -107,6 +107,71 @@ export function addRiverWater(
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
   geo.computeVertexNormals();
 
+  root.add(waterMesh(geo));
+
+  scene.add(root);
+  return root;
+}
+
+/**
+ * Moat ring water: one ribbon per `CoverageMap.moats` entry, open at the gate sector. Same bed
+ * rule as the river: the surface sits on the carved bed (`sampleHeight` at the ring) plus offset.
+ */
+export function addMoatWater(
+  scene: THREE.Scene,
+  sampler: HeightSampler,
+  map: CoverageMap = stripCoverageMap(),
+): THREE.Group {
+  const root = new THREE.Group();
+  root.name = 'moatWater';
+  root.userData.skipCameraCollision = true;
+  const yOff = CONFIG.landform.waterSurfaceOffsetM;
+  const tileM = CONFIG.landform.waterStreakTileM;
+  const segments = 96;
+  for (const m of map.moats) {
+    const a0 = m.gapRad;
+    const a1 = Math.PI * 2 - m.gapRad;
+    const vertCount = (segments + 1) * 2;
+    const positions = new Float32Array(vertCount * 3);
+    const uvs = new Float32Array(vertCount * 2);
+    const indices = new Uint32Array(segments * 6);
+    // A site outline scales the ring by bearing (see landform's warpToRound); unset means round.
+    const scaleAt = (th: number) => map.site?.scale(th) ?? 1;
+    const bedY = sampler.sampleHeight(m.x + m.radiusM * scaleAt(0), m.z) + yOff;
+    for (let i = 0; i <= segments; i++) {
+      const th = a0 + ((a1 - a0) * i) / segments;
+      const c = Math.cos(th);
+      const s = Math.sin(th);
+      const v = (m.radiusM * (th - a0)) / tileM;
+      const sc = scaleAt(th);
+      for (let k = 0; k < 2; k++) {
+        const r = (m.radiusM + (k === 0 ? -1 : 1) * m.halfWidthM * 0.92) * sc;
+        const vi = (i * 2 + k) * 3;
+        positions[vi] = m.x + r * c;
+        positions[vi + 1] = bedY;
+        positions[vi + 2] = m.z + r * s;
+        uvs[(i * 2 + k) * 2] = k;
+        uvs[(i * 2 + k) * 2 + 1] = v;
+      }
+    }
+    for (let i = 0; i < segments; i++) {
+      const a = i * 2;
+      const o = i * 6;
+      indices.set([a, a + 2, a + 1, a + 1, a + 2, a + 3], o);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(new THREE.BufferAttribute(indices, 1));
+    geo.computeVertexNormals();
+    root.add(waterMesh(geo));
+  }
+  scene.add(root);
+  return root;
+}
+
+/** Physical water surface with the flow scroll; shared by the river ribbon and the moat. */
+function waterMesh(geo: THREE.BufferGeometry): THREE.Mesh {
   // Physical + env Fresnel: sky/IBL pops at grazing angles; bed still reads through.
   const tex = getStreakTexture();
   const mat = new THREE.MeshPhysicalMaterial({
@@ -127,13 +192,10 @@ export function addRiverWater(
   mesh.userData.skipCameraCollision = true;
   // Reduced motion keeps the still water; the scroll is a uv offset, so no geometry changes.
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const speedTiles = CONFIG.landform.waterFlowMps / tileM;
+    const speedTiles = CONFIG.landform.waterFlowMps / CONFIG.landform.waterStreakTileM;
     mesh.onBeforeRender = () => {
-      tex.offset.y = (-performance.now() / 1000) * speedTiles % 1;
+      tex.offset.y = ((-performance.now() / 1000) * speedTiles) % 1;
     };
   }
-  root.add(mesh);
-
-  scene.add(root);
-  return root;
+  return mesh;
 }

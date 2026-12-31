@@ -4,7 +4,7 @@
  * Reuses the sfx pool helpers; no per-frame allocation.
  */
 
-import type { CannonEvent } from '../lab/destruction/cannonContract';
+import type { CannonEvent } from '../cannon/cannonContract';
 import { getAudioContext, resumeAudio } from './context';
 import { pitch, playFromPool, preloadExtraSfx } from './sfx';
 import { acquireNoiseChain } from './voices';

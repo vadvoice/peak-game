@@ -9,7 +9,7 @@ import { createHitScreen, type HitScreen } from './hitScreen';
 import { nearestLanternBulbs, syncLanternBulbs } from './lanternLights';
 
 /** Who lifts the bloom. Each source keeps its own level; the composer shows the strongest. */
-export type BloomPulseSource = 'dance' | 'revenge' | 'cannon';
+export type BloomPulseSource = 'dance' | 'revenge' | 'cannon' | 'eagle';
 
 export type GameComposer = {
   render: () => void;
@@ -279,10 +279,10 @@ export function createComposer(
   // Bloom base values from the lights grade; the revenge pulse lerps from these, never the other way.
   let bloomBaseStrength = reduced ? 0 : bloomStrength;
   let bloomBaseThreshold = bloomThreshold;
-  const pulseBySource: Record<BloomPulseSource, number> = { dance: 0, revenge: 0, cannon: 0 };
+  const pulseBySource: Record<BloomPulseSource, number> = { dance: 0, revenge: 0, cannon: 0, eagle: 0 };
   const applyBloom = (): void => {
     const cfg = CONFIG.visualRevenge;
-    const k = Math.max(pulseBySource.dance, pulseBySource.revenge, pulseBySource.cannon);
+    const k = Math.max(pulseBySource.dance, pulseBySource.revenge, pulseBySource.cannon, pulseBySource.eagle);
     bloom.strength = THREE.MathUtils.lerp(bloomBaseStrength, reduced ? 0 : cfg.burstBloomStrength, k);
     bloom.threshold = THREE.MathUtils.lerp(bloomBaseThreshold, cfg.burstBloomThreshold, k);
   };

@@ -51,12 +51,15 @@ export function knockReaction(metersPerSec: number): HitReaction {
   return { hitstunSec: 0.2, knockback: metersPerSec, launchVy: 0 };
 }
 
-/** Next melee pool index; skips `last` when the pool has more than one clip. */
-export function nextMeleePoolIndex(last: number, poolSize: number): number {
+/**
+ * Next melee pool index; skips `last` when the pool has more than one clip.
+ * Shared hit variants pass a seeded `rand` keyed by the swing; cosmetic callers keep Math.random.
+ */
+export function nextMeleePoolIndex(last: number, poolSize: number, rand: () => number = Math.random): number {
   const n = poolSize;
   if (n <= 1) return 0;
-  if (last < 0 || last >= n) return Math.floor(Math.random() * n);
-  let i = Math.floor(Math.random() * (n - 1));
+  if (last < 0 || last >= n) return Math.floor(rand() * n);
+  let i = Math.floor(rand() * (n - 1));
   if (i >= last) i += 1;
   return i;
 }

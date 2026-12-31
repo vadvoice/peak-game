@@ -55,6 +55,7 @@ Region IDs (`forest_steppe`, `dnipro`, `steppe`, `polissia`, `carpathians`, `pon
 6. **Scale** — `CONFIG.world.metersPerUnit === 1`.
 7. **Border honesty** — proxy ring may show ridges/trees; it must not advertise fake quest POIs the player cannot reach.
 8. **Hybrid control** — forced AP overrides always win placement; generator fills land/river/path/ecology between them.
+9. **Hits never write to the ground** — combat (strikes, stomps, hits, knockdowns) does not change the height grid, ground paint or paths. Dust and sparks are visual puffs only.
 
 ## 5. Hard vs soft constraints
 
@@ -259,6 +260,58 @@ Applies to generated mission maps (`mission/build/terrain.ts`, `dressGeneratedCo
 - Road verge fences and clutter (`planVerge`, `addGeneratedVerge`) sit by settlements, in a band just beyond the road feather. Never on the road or in the river channel. Pieces are static.
 - The far ring (`world/farRing.ts`, shared with the standalone world) sits past the map's corners, so it reads as horizon and never inside the play area.
 - Every plant position is finite. The cover check (`scripts/check-generated-terrain.mjs`) fails a grid cell that has no plant within the check's bare radius, unless the cell is on the road or just outside a yard.
+
+## 10c. Generated kit structures (rules)
+
+Applies to castle rings and other kit structures placed by a generator.
+
+- Place by library id through `placeObject`, with the placement's `rotY`; never by model URL. Ring units start non-breakable; breakable variants are separate library entries.
+- Size from footprints (native size × scale-table `runtimeScale`), not from points. Keep at least `CONFIG` clearance between objects and from the ground edge.
+- One ring uses one kit family. Corners are towers, never wall pieces. A tower span is filled whole: the centre distance minus one tower footprint, in whole wall-piece footprints. The gate takes the middle slot of its side.
+- Every wall faces outward from the structure's centre. The local front is −x: a piece with `rotY` 0 faces −x, and `rotY = atan2(dz, −dx)` for outward `(dx, dz)`. The gate follows the same rule as the walls on its side.
+- A gate uses the `doorway` collider, so its passage stays open. The passage must clear the widest body in the game (its capsule radius, from `CONFIG`) with clearance; check it on the real model, not by eye.
+- Nothing is placed in the cannon lane or outside the ground margin.
+- Centres come from free ground (search with clearance), not a fixed grid. Orientation is set when each piece is placed, never fixed afterwards.
+- Every castle is a ring plus its citadel, and the citadel sits at the ring centre (the centre of its corner towers). A ring without its citadel is not a castle.
+
+## 10d. Generated citadel units (rules)
+
+Applies to a citadel unit: a citadel (keep), or any walled structure of block pieces that a generator places as one unit. Placement of the unit follows §10c above.
+
+- **One recipe builds the unit.** The unit's geometry, its block pieces and its support graph come from one generator script (`apps/game/scripts/blender-peak-chunk-castle-tower.py`). Nothing is hand-placed or hand-edited in the model or the JSON. A change to the castle is a change to the recipe, then regenerated outputs.
+- **Outputs move together.** The generator writes the model (`.gltf` + `.bin`) and the support graph (`citadel.support.json`) in the same run. Every graph piece id exists as a node in the model, ids are unique, and each piece has an explicit collider box in glTF space.
+- **Support links come from the generator.** Each piece lists what it rests on (`restsOn`, `minSupports`), and a piece rests only on pieces earlier in the generator's fixed order, so the graph is acyclic. Side bonds are written as links, not inferred at runtime. The load rule itself does not change for castles.
+- **Walls, floors and openings.** Walls are split into pieces no longer than the generator's segment length. Windows and doors are cut from wall pieces. A flight's wall side has no window. Floor panels leave holes where a flight passes.
+- **Stairs are wall-mounted ramps.** Each storey has one flight per wall pair. A flight is as wide as its generator constant, flush against the wall it runs along, and its treads are thin slabs one riser thick, so the space below stays open. Each tread carries a sloped `hull` in the support graph; neighbouring treads form one ramp for physics. The visible steps are unchanged.
+- **Stairs clear the widest body.** A flight's width and its foot and headroom clearance must let the widest body in the game (its capsule radius, from `CONFIG`) climb, checked by the walk check on the real model, not by eye. The tread heights are fixed by the recipe, so a riser change re-runs the walk check.
+- **Break behaviour is per piece.** Each graph piece is a breakable with its own HP row from the scale table. Breaking a piece removes its collider and its support links; reset rebuilds the same collider the piece was created with.
+- **Textures are shared.** A citadel reuses shipped destruction-kit textures by path; it does not copy them into its own folder.
+- **Proof.** A unit is accepted only when these pass: `check-support-graph` (graph shape), `check-batch-d` (the lab landmark, headless break and reset), and `check-castle-walk` (hero, ally and enemy climb to the deck at real speeds). A change to the recipe re-runs all three.
+
+## 10e. Castle yard (rules)
+
+Applies to the furnished ground around a castle ring (the lab's castle now; a generator later).
+
+- **Zones by role.** Market and stable by the front gate, stores at the back, the lord's table in the keep's courtyard. Each zone's contents come from one data list, not placed by hand in the scene.
+- **The gate lane stays clear.** From the citadel door out past the front gate, nothing stands in the lane's width.
+- **Walls close the ring.** A side's pieces butt end to end and run exactly from one tower edge to the other, so no gap is left at a tower or between pieces (`placeLabCastle.test`, the gapless check).
+- **Pieces clear the walls.** No yard piece overlaps a ring wall, gate, tower or the citadel, and no two yard pieces overlap (the yard test checks this with conservative per-kind radii).
+- **Breakables keep their index.** Yard entries append to the end of each scene list, so earlier breakable ids stay put.
+
+## 10f. Village life (rules)
+
+Applies to a village's people: its villagers, their job loops, their routes and their panic. Data lives in one plan; the brain is shared.
+
+- **Jobs, not scripts.** A villager's job is a named loop of post kinds (`BRAIN_NPC.villager.professions`). The brain runs the loop; the plan says where the posts are. A job whose posts are missing fails at spawn, not silently.
+- **Every job has its posts.** Each post kind a job uses exists in the village plan, and each villager starts from a home post of its own.
+- **Lanes are built, not drawn.** Walkable lanes come from one grid over the village box, kept clear of solids by the lane clearance (`LAB_VILLAGE.laneClearM` for the castle village). Fields and the moat are blocked. A post and its straight leg to the lanes stay clear of solids. No route crosses the moat.
+- **Routes are graph routes.** A villager walks the lane route to its post; with no lanes it walks straight (the strip hub). A goal that the lanes do not connect keeps the straight walk.
+- **Walks use the enemy's routine.** A walk that stops moving is side-slid round the obstacle by the enemy's stuck watch, then given up. A walk that stops getting closer to its waypoint is given up too, even while sliding. Travel timeouts grow with route length.
+- **Notice before reacting.** A threat in reach is first noticed: the villager turns to it and holds still for the enemy's alert linger, and only then scares. A threat that leaves during the beat is not reacted to.
+- **Scares pick one act.** A scare picks the next act in a fixed cycle over the villager's scare count, so a crowd shows all acts at once. A village without hide spots or homes keeps the plain flee.
+- **Panic stays in the village.** A screamer's zigzag stays in the village box; a hider or home-runner runs to a free post and holds it until the threat is clear, then frees it.
+
+Code: `packages/sim/src/brain/npc/lanes.ts` (lanes, route), `villager.ts` (loops, panic), `packages/game-config/src/BrainNpcConfig.ts` (`BRAIN_NPC.villager`), `packages/scenarios/src/castleSite/village.ts` (plan data), `apps/game/src/lab/villageLanes.ts` (lane build), tests `villageLanes.test.ts` and `villageLife.test.ts`.
 
 ## 11. Non-goals
 

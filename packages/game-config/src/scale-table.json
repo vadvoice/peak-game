@@ -56,6 +56,55 @@
       "runtimeScale": 4.6154,
       "notes": "native Y=0.65m \u2192 fenceHeight=3m (scale 4.6154)"
     },
+    "shipped-kaykit-tree-a": {
+      "path": "apps/game/public/models/nature/kaykit_tree_a.glb",
+      "nativeHeight": 0.7803,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 6.4078,
+      "notes": "KayKit Builder detail_treeA native Y=0.7803m \u2192 treeCanopyMin=5m (scale 6.4078)"
+    },
+    "shipped-kaykit-tree-b": {
+      "path": "apps/game/public/models/nature/kaykit_tree_b.glb",
+      "nativeHeight": 0.7268,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 6.8795,
+      "notes": "KayKit Builder detail_treeB native Y=0.7268m \u2192 treeCanopyMin=5m (scale 6.8795)"
+    },
+    "shipped-kaykit-tree-c": {
+      "path": "apps/game/public/models/nature/kaykit_tree_c.glb",
+      "nativeHeight": 0.7565,
+      "targetKey": "treeCanopyMin",
+      "runtimeScale": 6.6094,
+      "notes": "KayKit Builder detail_treeC native Y=0.7565m \u2192 treeCanopyMin=5m (scale 6.6094)"
+    },
+    "shipped-castle-wall-straight": {
+      "path": "apps/game/public/models/environment/castle/wall_straight.glb",
+      "nativeHeight": 1.31,
+      "targetKey": "castleWallHeight",
+      "runtimeScale": 3.2061,
+      "notes": "Kenney Castle Kit wall-straight native Y=1.31m \u2192 castleWallHeight=4.2m (scale 3.2061)"
+    },
+    "shipped-castle-wall-corner": {
+      "path": "apps/game/public/models/environment/castle/wall_corner.glb",
+      "nativeHeight": 1.31,
+      "targetKey": "castleWallHeight",
+      "runtimeScale": 3.2061,
+      "notes": "Kenney Castle Kit wall-corner native Y=1.31m \u2192 castleWallHeight=4.2m (scale 3.2061)"
+    },
+    "shipped-castle-wall-gate": {
+      "path": "apps/game/public/models/environment/castle/wall_gate.glb",
+      "nativeHeight": 1.31,
+      "targetKey": "castleWallHeight",
+      "runtimeScale": 3.2061,
+      "notes": "Kenney Castle Kit wall-gate native Y=1.31m \u2192 castleWallHeight=4.2m (scale 3.2061)"
+    },
+    "shipped-castle-tower-square": {
+      "path": "apps/game/public/models/environment/castle/tower_square.glb",
+      "nativeHeight": 1.31,
+      "targetKey": "castleTowerHeight",
+      "runtimeScale": 8.0153,
+      "notes": "Kenney Castle Kit tower-square native Y=1.31m \u2192 castleTowerHeight=10.5m (scale 8.0153)"
+    },
     "shipped-tree-oak-fall": {
       "path": "apps/game/public/models/nature/tree_oak_fall.glb",
       "nativeHeight": 1.2262,
@@ -1491,23 +1540,23 @@
       "breakProfile": "wood",
       "notes": "Lab market sections (Market_Sections, blender-peak-chunk-market.py) at 3.6 m. Box is an approximate largest-piece estimate, not measured; tune after the host playtest"
     },
-    "prop-destruction-castle-section": {
+    "prop-destruction-citadel-section": {
       "shape": "box",
       "halfExtents": [
-        1.738,
-        1.756,
-        1.738
+        4.0,
+        7.1,
+        4.0
       ],
       "position": [
         0.0,
-        1.756,
+        7.1,
         0.0
       ],
       "rotationY": 0,
       "destructible": true,
       "hp": 168,
       "breakProfile": "wood",
-      "notes": "Lab castle tower sections (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py) at 10.5 m, the lab tower height. Box is the largest section (base or roof) measured at that scale; live collider is the measured mesh"
+      "notes": "Lab citadel (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py): every piece is one block with this HP (the 2 m wall row). Box is the whole keep: 8 m square, 14.2 m tall. Piece colliders come from the graph's explicit boxes, so the interior is walkable."
     },
     "prop-destruction-crate-a-big": {
       "shape": "box",

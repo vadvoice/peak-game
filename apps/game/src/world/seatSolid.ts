@@ -19,6 +19,8 @@ import {
 import {
   addBodyCapsule,
   addBodyCuboid,
+  addBodyHull,
+  addBodyTrimesh,
   createFixedBody,
   type TrackedCollider,
 } from './staticColliders';
@@ -44,7 +46,35 @@ export type ColliderBounds =
   | 'workshop'
   | 'rail'
   | 'shell'
-  | 'deck';
+  | 'deck'
+  | 'doorway';
+
+/**
+ * Triangles of a doorway piece in the body frame, merged over its meshes. Exact geometry, so the
+ * passage between the jambs stays open (a box per run would close it).
+ */
+export function doorwayTriangles(root: THREE.Object3D): { vertices: Float32Array; indices: Uint32Array } {
+  root.updateWorldMatrix(true, true);
+  root.getWorldPosition(_worldPos);
+  root.getWorldQuaternion(_worldQuat);
+  const inv = new THREE.Matrix4().compose(_worldPos, _worldQuat, new THREE.Vector3(1, 1, 1)).invert();
+  const verts: number[] = [];
+  const idx: number[] = [];
+  const v = new THREE.Vector3();
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const pos = obj.geometry.getAttribute('position');
+    const base = verts.length / 3;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).applyMatrix4(inv);
+      verts.push(v.x, v.y, v.z);
+    }
+    const index = obj.geometry.getIndex();
+    const count = index ? index.count : pos.count;
+    for (let i = 0; i < count; i++) idx.push(base + (index ? index.getX(i) : i));
+  });
+  return { vertices: new Float32Array(verts), indices: new Uint32Array(idx) };
+}
 
 /** Footprint slab half-height (m) — walk-under / near geometry stays freer. */
 const FOOTPRINT_HALF_Y = 0.22;
@@ -422,6 +452,22 @@ function addShellColliders(
  * `trunk` uses a support-band capsule so canopy airspace stays walkable.
  * New blocking kits must call this — a visual-only place leaves a hole units walk through.
  */
+const GENERIC_NODE_NAMES = new Set(['', 'Scene', 'prop']);
+
+/**
+ * Body name for a seated collider: `owner › part`, where owner is the nearest ancestor tagged with
+ * `userData.objectId` (set by `placeObject`). So a collapse block reads `citadel › Block_07`, not just its mesh name.
+ */
+export function seatBodyName(root: THREE.Object3D): string {
+  // glTF scene roots are named 'Scene' and carry no part name, so they read as the owner alone.
+  const part = GENERIC_NODE_NAMES.has(root.name) ? '' : root.name;
+  for (let o: THREE.Object3D | null = root; o; o = o.parent) {
+    const owner = o.userData.objectId as string | undefined;
+    if (owner) return !part || owner === part ? owner : `${owner} › ${part}`;
+  }
+  return part || 'prop';
+}
+
 export function addSeatedCollider(
   physics: PhysicsWorld,
   root: THREE.Object3D,
@@ -430,7 +476,7 @@ export function addSeatedCollider(
 ): TrackedCollider {
   root.getWorldPosition(_worldPos);
   root.getWorldQuaternion(_worldQuat);
-  const body = createFixedBody(physics, _worldPos, _worldQuat);
+  const body = createFixedBody(physics, _worldPos, _worldQuat, seatBodyName(root));
   const pad = options.pad ?? 1;
   const mode = options.colliderBounds ?? 'visible';
 
@@ -462,6 +508,13 @@ export function addSeatedCollider(
       _center,
       membership,
     );
+    return { body, collider };
+  }
+
+  if (mode === 'doorway') {
+    const { vertices, indices } = doorwayTriangles(root);
+    if (indices.length === 0) throw new Error('doorway collider has no triangles');
+    const collider = addBodyTrimesh(physics, body, vertices, indices, membership);
     return { body, collider };
   }
 
@@ -529,6 +582,37 @@ export function addSeatedCollider(
   }
   const box = cuboidFromBox(_box, pad);
   const collider = addBodyCuboid(physics, body, box.half, box.center, membership);
+  return { body, collider };
+}
+
+/** Fixed body at the root's world pose with one convex hull (flat xyz, root-local, metres). */
+export function addHullCollider(
+  physics: PhysicsWorld,
+  root: THREE.Object3D,
+  points: readonly number[],
+  membership: LayerId,
+): TrackedCollider {
+  root.getWorldPosition(_worldPos);
+  root.getWorldQuaternion(_worldQuat);
+  const body = createFixedBody(physics, _worldPos, _worldQuat, seatBodyName(root));
+  const collider = addBodyHull(physics, body, points, membership);
+  return { body, collider };
+}
+
+/**
+ * Fixed body at the root's world pose with one cuboid per box. Boxes are in the root's local frame
+ * (the piece's own coordinates, as the support graph writes them). Unlike `addSeatedCollider`, nothing moves.
+ */
+export function addBoxColliders(
+  physics: PhysicsWorld,
+  root: THREE.Object3D,
+  boxes: THREE.Box3[],
+  membership: LayerId,
+): TrackedCollider {
+  root.getWorldPosition(_worldPos);
+  root.getWorldQuaternion(_worldQuat);
+  const body = createFixedBody(physics, _worldPos, _worldQuat, seatBodyName(root));
+  const collider = addCuboidsFromBoxes(physics, body, boxes, 1, membership);
   return { body, collider };
 }
 

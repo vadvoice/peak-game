@@ -1,6 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG, Layers, SCALE_TABLE } from '@peak/game-config';
+import { seededRandom } from '@peak/sim';
 import {
   NO_HIT,
   type Damageable,
@@ -31,6 +32,8 @@ export type DestructibleProp = Damageable & {
   hp: number;
   maxHp: number;
   presentation: HitPresentation;
+  /** Restores full hp, the visible mesh and the collider (after a break, or a hit that left hp down). */
+  reset: () => void;
 };
 
 const _smashBox = new THREE.Box3();
@@ -74,10 +77,10 @@ function shardHalfExtents(colliderId: string, scale: number): THREE.Vector3 {
   return new THREE.Vector3(he[0]! * scale, he[1]! * scale, he[2]! * scale);
 }
 
-function randomShardCount(): number {
+function shardCount(rand: () => number): number {
   const { shardCountMin, shardCountMax } = CONFIG.destructibles;
   const span = shardCountMax - shardCountMin + 1;
-  return shardCountMin + Math.floor(Math.random() * span);
+  return shardCountMin + Math.floor(rand() * span);
 }
 
 /** Props with a live hit presentation or break squash; the rest are skipped each frame. */
@@ -118,11 +121,13 @@ export function createDestructibleProp(
   const breakProfile: BreakProfile = entry.breakProfile === 'soft' ? 'soft' : 'wood';
 
   // Seat the base, then a meter cuboid from the visible mesh. HP stays on the scale-table row.
-  const tracked: TrackedCollider = solidify(physics, root, sampler, Layers.PROP, {
-    pad: CONFIG.destructibles.colliderScale,
-    mode,
-    colliderBounds: opts.colliderBounds,
-  });
+  const seatCollider = (): TrackedCollider =>
+    solidify(physics, root, sampler, Layers.PROP, {
+      pad: CONFIG.destructibles.colliderScale,
+      mode,
+      colliderBounds: opts.colliderBounds,
+    });
+  let tracked: TrackedCollider = seatCollider();
 
   // Smash query uses mesh AABB center (not feet) so long rails stay hittable.
   worldVisibleBounds(root, _smashBox);
@@ -156,6 +161,7 @@ export function createDestructibleProp(
   let alive = true;
   let breaking = false;
   let hp = maxHp;
+  let shardBreaks = 0;
   let bodyRemoved = false;
   const flashMaterials = collectFlashMaterials(root);
   const presentation = createHitPresentation({ root, flashMaterials, wobble: true });
@@ -173,6 +179,10 @@ export function createDestructibleProp(
     }
     if (breakProfile === 'wood' && budget.tryConsumeBreak()) {
       const half = shardHalfExtents(colliderId, scale);
+      // Shared outcome: every client releases the same piece count for the same break.
+      const rand = seededRandom(
+        `shards:${colliderId}:${smashCenter.x}:${smashCenter.y}:${smashCenter.z}:${shardBreaks++}`,
+      );
       debris.spawnBurst(
         smashCenter.x,
         smashCenter.y,
@@ -181,7 +191,7 @@ export function createDestructibleProp(
         hit.dirZ,
         hit.impulse,
         half,
-        randomShardCount(),
+        shardCount(rand),
       );
     }
   };
@@ -201,6 +211,19 @@ export function createDestructibleProp(
     }
     presentation.breakSquash(squashSec, () => finishBreak(hit));
     activeProps.add(prop);
+  };
+
+  const reset = (): void => {
+    presentation.reset();
+    activeProps.delete(prop);
+    hp = maxHp;
+    alive = true;
+    breaking = false;
+    root.visible = true;
+    if (bodyRemoved) {
+      tracked = seatCollider();
+      bodyRemoved = false;
+    }
   };
 
   const prop: DestructibleProp = {
@@ -223,6 +246,7 @@ export function createDestructibleProp(
     },
     flashMaterials,
     presentation,
+    reset,
     position: () => smashCenter,
     smashBounds: () => smash,
     takeHit(hit: MeleeHit): HitResult {

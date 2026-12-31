@@ -2,15 +2,14 @@
 /**
  * Self-check for batch D, the castle tower landmark (`node scripts/check-batch-d.mjs` from apps/game).
  *
- * Landmark: one structure of three sections (tower_base grounded, tower_mid on the base, tower_roof on
- * the mid), from the Kenney Castle Kit, stacked to the lab tower height and cut by
- * blender-peak-chunk-castle-tower.py.
+ * Landmark: one keep of about 230 block pieces (walls, floor panels, stair treads, parapet, merlons,
+ * turret, roof slices), built from boxes by blender-peak-chunk-castle-tower.py. Each piece has an
+ * explicit collider box in citadel.support.json.
  *
  * Static: the castle layout point sits inside the chaos radius of the hero start and clear of every
  * other lab layout point; the support graph loads with the three pieces, each node exists in
- * Castle_Tower_Sections.gltf, and the load rule holds (base down takes mid and roof, mid down takes the
- * roof, roof down takes nothing); the catalog gives three piece breakables with the scale-table hp; the
- * asset and sections files exist.
+ * Castle_Tower_Sections.gltf, and the load rule holds at load (every piece stands); the catalog gives one piece breakable per graph piece at the
+ * scale-table hp; the asset and sections files exist.
  * Headless (one browser, after the static part): breaks the castle's first piece through the DEV hook
  * `__labProps.hitNearest`, sees the live count drop, then resets with Backspace (the lab's own keydown
  * path) and sees the live count return to baseline.
@@ -27,8 +26,8 @@ const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(GAME_DIR, 'public');
 const WIN_W = 1280;
 const WIN_H = 800;
-const PIECES = ['tower_base', 'tower_mid', 'tower_roof'];
-const COLLIDER = 'prop-destruction-castle-section';
+const COLLIDER = 'prop-destruction-citadel-section';
+const MIN_PIECES = 150;
 const MIN_CLEAR_M = 4;
 
 const failures = [];
@@ -55,7 +54,7 @@ async function staticChecks() {
     const { createSupportGraph } = await vite.ssrLoadModule('/src/world/supportGraph.ts');
 
     const layout = LAB_SCENES.destruction;
-    const castles = layout.castleTowers ?? [];
+    const castles = layout.citadels ?? [];
     check('one castle tower placed', () => assert.equal(castles.length, 1, `${castles.length} castle towers`));
     const at = castles[0];
     if (!at) return null;
@@ -85,12 +84,15 @@ async function staticChecks() {
 
     check('piece collider and graph map', () => {
       assert.equal(PIECE_COLLIDER['Castle_Tower_Sections.gltf'], COLLIDER);
-      assert.equal(STRUCTURE_GRAPH.castle, 'castle');
+      assert.equal(STRUCTURE_GRAPH.citadel, 'citadel');
     });
 
-    const graphJson = JSON.parse(readFileSync(join(PUBLIC, 'data/destruction/castle.support.json'), 'utf8'));
-    check('graph has the three sections', () => {
-      assert.deepEqual(graphJson.pieces.map((p) => p.id), PIECES);
+    const graphJson = JSON.parse(readFileSync(join(PUBLIC, 'data/destruction/citadel.support.json'), 'utf8'));
+    const ids = graphJson.pieces.map((p) => p.id);
+    check('graph has the keep pieces, unique ids, a collider box each', () => {
+      assert.ok(ids.length >= MIN_PIECES, `${ids.length} pieces`);
+      assert.equal(new Set(ids).size, ids.length, 'duplicate piece ids');
+      for (const p of graphJson.pieces) assert.ok(p.collider, `no collider on ${p.id}`);
     });
 
     const gltf = JSON.parse(readFileSync(join(PUBLIC, 'models/destruction/castle/Castle_Tower_Sections.gltf'), 'utf8'));
@@ -100,33 +102,29 @@ async function staticChecks() {
         assert.equal(piece.asset, '/models/destruction/castle/Castle_Tower_Sections.gltf');
       }
     });
-    check('colormap beside the sections', () => {
-      assert.ok(existsSync(join(PUBLIC, 'models/destruction/castle/colormap.png')), 'colormap.png missing');
+    check('textures point at the shipped kit files, bin beside the gltf', () => {
+      for (const img of gltf.images ?? []) {
+        assert.ok(img.uri.startsWith('../'), `texture copied instead of shared: ${img.uri}`);
+        assert.ok(existsSync(join(PUBLIC, 'models/destruction/castle', img.uri)), `missing ${img.uri}`);
+      }
       assert.ok(existsSync(join(PUBLIC, 'models/destruction/castle/Castle_Tower_Sections.bin')), 'bin missing');
     });
 
-    check('load rule: base takes mid and roof, mid takes roof, roof takes nothing', () => {
-      const graph = () => createSupportGraph(graphJson);
-      const lost = (g, id) => g.removePiece(id).sort();
-      const g = graph();
-      assert.deepEqual(lost(g, 'tower_base'), ['tower_mid', 'tower_roof']);
-      g.reset();
-      assert.deepEqual(lost(g, 'tower_mid'), ['tower_roof']);
-      g.reset();
-      assert.deepEqual(lost(g, 'tower_roof'), []);
-      assert.equal(g.isBroken('tower_base'), false);
+    check('load rule: every piece stands at load', () => {
+      const g = createSupportGraph(graphJson);
+      for (const id of ids) assert.equal(g.isBroken(id), false, `${id} starts broken`);
     });
 
-    check('catalog gives three piece breakables at the scale-table hp', () => {
-      const graph = (kind) => (kind === 'castle' ? graphJson : { id: kind, pieces: [] });
+    check('catalog gives one piece breakable per graph piece at the scale-table hp', () => {
+      const graph = (kind) => (kind === 'citadel' ? graphJson : { id: kind, pieces: [] });
       const graphs = Object.fromEntries(Object.keys(STRUCTURE_GRAPH).map((k) => [k, graph(k)]));
-      const { entries } = buildBreakableCatalog({ ...layout, castleTowers: [at] }, graphs, (id) => SCALE_TABLE.colliders[id].hp, {
+      const { entries } = buildBreakableCatalog({ ...layout, citadels: [at] }, graphs, (id) => SCALE_TABLE.colliders[id].hp, {
         furniture: [],
         furnitureHp: 1,
         postWallHp: 1,
       });
-      const pieces = entries.filter((e) => e.structure === 'castle:0');
-      assert.deepEqual(pieces.map((e) => e.piece).sort(), [...PIECES].sort());
+      const pieces = entries.filter((e) => e.structure === 'citadel:0');
+      assert.deepEqual(pieces.map((e) => e.piece).sort(), [...ids].sort());
       for (const e of pieces) assert.equal(e.hp, SCALE_TABLE.colliders[COLLIDER].hp);
     });
 
@@ -174,10 +172,10 @@ async function headlessChecks(at) {
     const ready = '!!window.__labProps && !!window.__scene';
     const t0 = Date.now();
     while (Date.now() - t0 < 60000 && !(await evalJs(ready))) await sleep(500);
-    if (!(await evalJs(ready))) throw new Error('lab did not boot (no __labProps or scene)');
+    if (!(await evalJs(ready))) throw new Error(`lab did not boot (no __labProps or scene)${problems.length ? `: ${problems.slice(0, 3).join(' | ')}` : ''}`);
     await sleep(2000);
 
-    // Castle sections are `castle:0/<piece>` breakables; the hit lands on the castle's own centre.
+    // Citadel pieces are `citadel:0/<piece>` breakables; the hit lands on the citadel's own centre.
     const baseline = await evalJs('window.__labProps.alive()');
     const before = await evalJs('window.__labProps.alive()');
     const hit = await evalJs(`window.__labProps.hitNearest(${at.x}, ${at.z}, 9999)`);

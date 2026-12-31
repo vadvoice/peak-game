@@ -68,7 +68,8 @@
 /* Ribbon: swallow-tail banner with gold trim and ornament. One recipe for order toast, death title and help toast. */
 #order-toast,
 .death-title,
-.help-toast {
+.help-toast,
+.ui-ribbon {
   --ribbon-top: var(--ui-secondary);
   --ribbon-bottom: #2c2846;
   background:
@@ -689,6 +690,25 @@ canvas {
   animation: interact-prompt-idle 1.6s ease-in-out infinite;
 }
 
+/* Physics view (Shift+`): one name tag per body. Dev only; never blocks the pointer. */
+.physics-debug-label {
+  position: fixed;
+  z-index: 14;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  padding: 0 var(--space-1h);
+  font: 600 11px/1.5 ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  white-space: nowrap;
+  color: #c8ffe2;
+  background: rgba(8, 16, 12, 0.8);
+  border: var(--size-hairline) solid #33ff99;
+  border-radius: var(--radius-sm);
+}
+
+.physics-debug-label[hidden] {
+  display: none;
+}
+
 .interact-world-prompt-key {
   position: relative;
   display: block;
@@ -1071,4 +1091,68 @@ canvas {
   height: 100%;
   width: 0;
   background: #e8c56a;
+}
+
+/* Coin count: centred above the action bar (run wallet, CONFIG.economy). */
+#coin-hud {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(var(--space-4h), env(safe-area-inset-bottom)) + 6.5rem);
+  transform: translateX(-50%);
+  z-index: 11;
+  pointer-events: none;
+  padding: var(--space-1) var(--space-3);
+  background: linear-gradient(180deg, var(--ui-slate) 0%, var(--ui-ink) 100%);
+  border: var(--size-stroke) solid var(--ui-accent);
+  border-radius: var(--radius-sm);
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-weight: 700;
+  color: var(--ui-gold);
+}
+
+#coin-hud.is-bump {
+  animation: coin-hud-bump 280ms ease-out 1;
+}
+
+#coin-hud.is-deny {
+  animation: coin-hud-deny 320ms ease-out 1;
+}
+
+@keyframes coin-hud-bump {
+  0% { transform: translateX(-50%) scale(1.12); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+
+@keyframes coin-hud-deny {
+  0%, 100% { transform: translateX(-50%); }
+  25% { transform: translateX(calc(-50% - 4px)); }
+  75% { transform: translateX(calc(-50% + 4px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #coin-hud.is-bump, #coin-hud.is-deny { animation: none; }
+}
+
+/* Hire cost under the E chip: one pip per coin; dim when the run cannot pay. */
+.interact-world-prompt-cost {
+  position: absolute;
+  top: calc(100% + var(--space-1h));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-half);
+}
+
+.interact-world-prompt-pip {
+  width: var(--space-1h);
+  height: var(--space-1h);
+  border-radius: 50%;
+  background: var(--ui-gold);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.interact-world-prompt.is-unaffordable .interact-world-prompt-pip {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ui-gold);
+  opacity: 0.5;
 }

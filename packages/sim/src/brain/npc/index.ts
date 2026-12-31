@@ -5,3 +5,4 @@ export * from './seats';
 export * from './wander';
 export { createBrain, stepBrain, switchState } from '../machine';
 export type { Brain, BrainDef, BrainState } from '../machine';
+export * from './lanes';

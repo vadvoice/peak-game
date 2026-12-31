@@ -67,6 +67,13 @@ stateDiagram-v2
 - **LAW:** Lost track: an engaged hostile with no target in pursuit range walks to where the hero was last seen, then stands and looks. It gives up only when the pursuit timer runs out.
 - **LAW:** A badly hurt hostile without an attack token hangs back at a wider ring (`enemy.hurtHpFrac`, `enemy.hurtRingMult`), so the healthy members press in and the wounded one must be chased.
 
+## 4c. Stationary acts
+
+- **LAW:** Kinds `sit`, `forge`, `trade`, `tend` are stationary acts: travel at `duty.postSpeed`. Map: `DUTY_ACTIVITY` in [`hostileDuty.ts`](../../apps/game/src/ai/hostileDuty.ts).
+- **LAW:** `sit` plays `sitFloorIdle`; `forge` plays `hammering`; `trade` and `tend` play `interact`. Patrol, post, pace, skirmish, lookout and drill set no clip.
+- **LAW:** The clip is set on act and cleared when the leg ends, when the guard leaves duty (alert, chase, stagger), and on death. A clip left set would block combat animation. Code: `dropDutyClip` in `units/enemy.ts`.
+- **LAW:** A kind with no POI for that guard falls back to patrol. Exclusive POIs reserve through the shared fort book; one owner per id.
+
 ## 5. Loadouts
 
 | Archetype | Loadout ids | Visual LAW |

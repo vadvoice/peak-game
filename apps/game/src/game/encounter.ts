@@ -1,7 +1,7 @@
 import type { CombatEvent } from '../combat/events';
 import type { Enemy } from '../units/enemy';
 import type { GateBanner } from '../world/banner';
-import type { ObjectiveHud } from '../ui/objectiveHud';
+import { hudState } from '../ui/hudState';
 import type { OrderToast } from '../ui/orderToast';
 import { playVictory } from '../audio/sfx';
 
@@ -26,10 +26,9 @@ export type Encounter = {
 export function createEncounter(opts: {
   hostiles: Enemy[];
   banner: GateBanner;
-  objective: ObjectiveHud;
   toast: OrderToast;
 }): Encounter {
-  const { hostiles, banner, objective, toast } = opts;
+  const { hostiles, banner, toast } = opts;
   const total = hostiles.length;
   let kills = 0;
   let falls = 0;
@@ -38,7 +37,8 @@ export function createEncounter(opts: {
   let winToastAt = 0;
 
   const refreshHud = (): void => {
-    objective.set(kills, total);
+    hudState.objective.killed = kills;
+    hudState.objective.total = total;
   };
 
   refreshHud();

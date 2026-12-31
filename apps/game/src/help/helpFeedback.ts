@@ -1,6 +1,8 @@
 import { CONFIG } from '@peak/game-config';
 import { playBeaconLit, playOrderAck, playOrderBark } from '../audio/sfx';
 import { kenneyIcon, type KenneyIconName } from '../ui/icons';
+import { hudState } from '../ui/hudState';
+import { ribbon } from '../ui/kit';
 import type { HelpKind } from './helpRequests';
 import './helpFeedback.css';
 
@@ -31,10 +33,26 @@ export type HelpFeedback = {
 
 /** Toast + audio for help requests. Event-driven; the caller decides when each event happens. */
 export function createHelpFeedback(app: HTMLElement): HelpFeedback {
-  const root = document.createElement('div');
-  root.className = 'help-toast';
+  const root = ribbon('', 'help-toast');
   root.setAttribute('aria-live', 'polite');
   app.appendChild(root);
+
+  // Render hudState.help: the content when `seq` moves, the classes when `phase` moves.
+  let lastSeq = -1;
+  let lastPhase: string | null = null;
+  const sync = (): void => {
+    const h = hudState.help;
+    if (h.seq !== lastSeq) {
+      lastSeq = h.seq;
+      root.replaceChildren(...(h.icon ? [kenneyIcon(h.icon)] : []), h.text);
+    }
+    if (h.phase !== lastPhase) {
+      lastPhase = h.phase;
+      root.classList.toggle('is-visible', h.phase !== 'hidden');
+      root.classList.toggle('is-fading', h.phase === 'fading');
+      if (h.phase === 'hidden') root.textContent = '';
+    }
+  };
 
   let hideTimer = 0;
   let fadeTimer = 0;
@@ -42,14 +60,14 @@ export function createHelpFeedback(app: HTMLElement): HelpFeedback {
   const show = (message: string, icon?: KenneyIconName): void => {
     window.clearTimeout(hideTimer);
     window.clearTimeout(fadeTimer);
-    root.replaceChildren(...(icon ? [kenneyIcon(icon)] : []), message);
-    root.classList.remove('is-fading');
-    root.classList.add('is-visible');
+    Object.assign(hudState.help, { text: message, icon: icon ?? '', phase: 'visible' as const, seq: hudState.help.seq + 1 });
+    sync();
     hideTimer = window.setTimeout(() => {
-      root.classList.add('is-fading');
+      hudState.help.phase = 'fading';
+      sync();
       fadeTimer = window.setTimeout(() => {
-        root.classList.remove('is-visible', 'is-fading');
-        root.textContent = '';
+        hudState.help.phase = 'hidden';
+        sync();
       }, FADE_MS);
     }, Math.max(0, CONFIG.orders.barkDurationMs - FADE_MS));
   };
@@ -82,6 +100,7 @@ export function createHelpFeedback(app: HTMLElement): HelpFeedback {
   const dispose = (): void => {
     window.clearTimeout(hideTimer);
     window.clearTimeout(fadeTimer);
+    hudState.help.phase = 'hidden';
     root.remove();
   };
 

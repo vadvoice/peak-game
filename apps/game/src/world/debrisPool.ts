@@ -158,6 +158,7 @@ export function createDebrisPool(
         .setAngularDamping(cfg.angularDamping)
         .setCanSleep(true),
     );
+    body.userData = { name: 'debris' };
     const collider = world.createCollider(
       RAPIER.ColliderDesc.cuboid(0.05, 0.05, 0.05)
         .setMass(cfg.shardMass)

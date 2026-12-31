@@ -42,6 +42,12 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 ---
 
+### Stairs are ramps for physics
+
+- A visible stair keeps its steps; its physics is a sloped hull per tread (`hull` in the support graph, `addHullCollider`). Neighbouring treads form one continuous ramp, so a controller or a body walks up it without stepping each riser.
+- Each tread keeps its own collider, so breaking one leaves a gap, and the reset path rebuilds the same hull (`makeCollider` in `collapseWall.ts`).
+- Enemies are dynamic bodies, so they follow a ramp by a downward probe ahead of the body (`RAMP_PROBE_*` in `units/enemy.ts`): when the surface normal is walkable, vertical speed follows the slope. Hero, allies and villagers need no change.
+
 ## 3. Collision Layers & Bitmask Matrix
 
 - **LAW:** Pack membership and filter with `groups(membership, filter)` → `(membership << 16) | filter`.
@@ -105,7 +111,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 ## 6. Debugging & Verification Standard
 
-- **LAW:** Toggleable Rapier debug wireframe — `apps/game/src/physics/debugRenderer.ts` via `world.debugRender()` → `THREE.LineSegments`; off by default; **Shift+Backquote**. The same toggle shows the hero KayKit clip chip (`apps/game/src/ui/heroAnimDebug.ts`).
+- **LAW:** Toggleable Rapier debug wireframe — `apps/game/src/physics/debugRenderer.ts` via `world.debugRender()` → `THREE.LineSegments`; off by default; **Shift+Backquote**. The same toggle shows the hero KayKit clip chip (`apps/game/src/ui/heroAnimDebug.ts`) and a name tag per body (`apps/game/src/physics/debugLabels.ts`). Names come from `body.userData = { name }`; a body with no name reads `unnamed`, so set one when you add a body.
 - **TARGET (after NavMesh exists):** NavMesh debug overlay so walkable polygons can be checked against solids.
 - **LAW:** Verify collider intent with the wireframe toggle plus playtest (Hetman blocked by PROP/GROUND; grass non-solid; debris does not stop KCC; izba stop at stone not sand/roof).
 

@@ -171,6 +171,8 @@ export type CameraConfig = {
   dashLeadDecayMs: number;
   /** Framing while the revenge giant is up (metres). */
   revenge: { distance: number; height: number; lookAtHeight: number };
+  /** Inside the citadel: the camera comes in to these (never out); the wall pull-in may reach closer. */
+  indoor: { distance: number; height: number; blockerMinM: number };
 };
 
 export type PhysicsConfig = {
@@ -611,6 +613,13 @@ export type SupportGraphJson = {
       min: readonly [number, number, number];
       max: readonly [number, number, number];
     };
+    /** Physics hull in piece space: flat [x,y,z, ...] points (m). Wins over `collider` (stairs are ramps). */
+    hull?: readonly number[];
+    /** Explicit collider box in piece space (m). When set, it replaces the mesh-derived collider. */
+    collider?: {
+      min: readonly [number, number, number];
+      max: readonly [number, number, number];
+    };
   }[];
 };
 
@@ -896,7 +905,11 @@ export type HostileDutyKind =
   | 'pace'
   | 'skirmish'
   | 'lookout'
-  | 'drill';
+  | 'drill'
+  | 'sit'
+  | 'forge'
+  | 'trade'
+  | 'tend';
 
 /** Authored fort-yard duty POI (Y from heightfield at runtime). */
 export type HostileDutyPoi = {
@@ -1854,7 +1867,9 @@ export type HubPropKind =
   | 'bench'
   | 'barrelApples'
   | 'wagon'
-  | 'anvil';
+  | 'anvil'
+  | 'chair'
+  | 'stool';
 
 export type HubPropPlacement = {
   kind: HubPropKind;
@@ -1886,7 +1901,21 @@ export type HubCropPlacement = {
 };
 
 /** Ambient hub life activity kinds (cyclical, not hireable). */
-export type HubActivityKind = 'walk' | 'blacksmith' | 'horseCare' | 'relax';
+export type HubActivityKind =
+  | 'walk'
+  | 'blacksmith'
+  | 'horseCare'
+  | 'relax'
+  // Castle village jobs and panic spots (BRAIN_NPC.villager.professions).
+  | 'farm'
+  | 'chop'
+  | 'saw'
+  | 'water'
+  | 'store'
+  | 'sacks'
+  | 'bridge'
+  | 'home'
+  | 'hide';
 
 /** Authored activity POI on the hire clearing. */
 export type HubActivityPoi = {
@@ -2003,6 +2032,8 @@ export type SeatConfig = {
 
 export type HubConfig = {
   well: { x: number; z: number };
+  /** The lab's cannon on the strip: rest point, yaw and the ball pile (the lab's `LabCannonPoint`). */
+  cannon: { x: number; z: number; yaw: number; pile: { x: number; z: number } };
   houses: readonly HubHousePlacement[];
   /** Market / lumbermill edge kits. */
   landmarks: readonly HubLandmarkPlacement[];
@@ -2057,6 +2088,10 @@ export type WorldScaleConfig = {
   houseHeight: number;
   /** KayKit Builder watchtower top height. */
   watchtowerHeight: number;
+  /** Castle kit wall piece top (lab castle ring). */
+  castleWallHeight: number;
+  /** Castle kit square tower top (lab castle ring). */
+  castleTowerHeight: number;
   /** KayKit Builder market stall canopy. */
   marketHeight: number;
   /** KayKit Builder lumbermill ridge. */
@@ -2108,6 +2143,8 @@ export type WorldHeightKey =
   | 'doorClearance'
   | 'houseHeight'
   | 'watchtowerHeight'
+  | 'castleWallHeight'
+  | 'castleTowerHeight'
   | 'marketHeight'
   | 'lumbermillHeight'
   | 'farmPlotHeight'
@@ -2147,6 +2184,16 @@ export type WeaponLoadoutConfig = {
   /** Multiplier on combo windup+active+recover duration (higher = slower). */
   durationScale: number;
   displayName: string;
+};
+
+/** Coin economy (per mission run). See config.ts `economy`. */
+export type EconomyConfig = {
+  startCoins: number;
+  startAllies: number;
+  chestCoins: number;
+  hireCost: number;
+  coinCollectSec: number;
+  coinPaySec: number;
 };
 
 export type LootConfig = {
@@ -2303,6 +2350,90 @@ export type VisualSupportConfig = {
   };
 };
 
+/**
+ * Castle siting rule (docs/architecture/settlement-build-rules.md "Castle siting"). Distances are
+ * metres from the castle `centre` in CONFIG.castle unless noted.
+ */
+export type CastleSiteConfig = {
+  /** Minimum flat apron past the castle walls (m). */
+  apronMinM: number;
+  /** Minimum hill rise above the flat foot ground (m). */
+  riseMinM: number;
+  /** Maximum hill rise above the flat foot ground (m). */
+  riseMaxM: number;
+  /** Chosen hill rise (m); between riseMinM and riseMaxM. */
+  riseM: number;
+  /** Radius of the flat top carrying the castle (m). */
+  flatTopM: number;
+  /** Radius where the hill meets the flat ground (m). */
+  hillFootM: number;
+  /** Lumpy slope: bump amplitude (m) across the hill's foot band. */
+  hillBumpM: number;
+  /** Water moat ring at the foot of the hill: radius, half width and depth (m). */
+  moat: { radiusM: number; halfWidthM: number; depthM: number };
+  /** Half width of the bridge deck across the moat (m). */
+  bridgeHalfWidthM: number;
+  /** Watch towers flanking the road midway between the bridge and the palisade gate: spacing (m). */
+  watchTowers: { spacingM: number };
+  /** Lab castle flora counts (castleSite/flora.ts). */
+  flora: { grass: number; bushes: number; flowerPatches: number; flowersPerPatch: number; mushroomGroups: number; roadsideGrass: number; roadsideFlowerPatches: number };
+  /** Breakable castle trees: a count per ring (radius from the castle centre, m) and the clear distance from any piece (m). */
+  trees: { rings: { radiusM: number; count: number }[]; clearM: number };
+  /** Hill stones sink this fraction of their height into the slope. */
+  rockSinkFraction: number;
+  /** Natural dressing beside the castle road (m from the castle centre; offsetM is the road-side offset). */
+  roadside: { fromM: number; toM: number; offsetM: number; treeStepM: number; rockStepM: number };
+  /** Bridge deck start radius on the +z side (m). */
+  bridgeStartM: number;
+  /** Bridge deck end radius on the +z side (m). */
+  bridgeEndM: number;
+  /** Peasant houses in the village beyond the moat. */
+  villageHouses: number;
+  /** Solid radius (m) a village house takes for villager lanes. */
+  villageHouseRadiusM: number;
+  /** Half-size (m) of a village house's physical footprint: the lanes keep off the box, not a circle. */
+  villageHouseHalfM: { x: number; z: number };
+  /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
+  villageCentre: { x: number; z: number };
+  /**
+   * Outline wobble: the hill, moat and bridge radii are scaled by 1 + sum of these sine terms of the bearing
+   * (2nd, 3rd and 5th harmonics, amplitudes in fractions of the round radius). Zero gives the round site.
+   */
+  outlineAmp: { h2: number; h3: number; h5: number };
+  /** Round palisade on the flat top, with one gate on the bridge bearing (castleSite/palisade.ts). */
+  palisade: {
+    radiusM: number;
+    runLengthM: number;
+    gateWidthM: number;
+  };
+  /** Frame the authored yard, village and garrison data is drawn in (the castle centre they were placed at). */
+  reference: { x: number; z: number };
+  /** Seed for the seeded layers (rocks, flora). */
+  seed: number;
+  ring: { halfM: number; pieceM: number; sidePieces: number; backLiftM: number };
+  road: { outerM: number; innerM: number; halfWidthM: number; keepClearM: number };
+  keepClear: { pointM: number; fenceM: number; palisadeBandM: number; moatMarginM: number; fieldMarginM: number; bridgeM: number };
+  rocks: {
+    count: number;
+    bridgeClearRad: number;
+    kitCount: number;
+    stretch: { min: number; max: number };
+    heightM: { min: number; max: number };
+    towerClearM: number;
+    hillInsetM: number;
+    roadsideJitterM: { x: number; z: number };
+  };
+  garrison: {
+    durationSec: Record<GarrisonActKind, readonly [number, number]>;
+    firepitSeatRadiusM: number;
+    cornerLookoutM: number;
+    watchLookoutM: number;
+  };
+};
+
+/** The duty kinds the castle garrison uses (each has a `durationSec` row). */
+export type GarrisonActKind = 'post' | 'pace' | 'lookout' | 'patrol' | 'sit' | 'forge' | 'drill' | 'trade' | 'tend';
+
 export type GameConfig = {
   visualSupport: VisualSupportConfig;
   help: HelpConfig;
@@ -2320,6 +2451,7 @@ export type GameConfig = {
   /** Lab-only destruction pilot budgets — not strip gameplay. */
   destructionPilot: DestructionPilotConfig;
   cannon: CannonConfig;
+  economy: EconomyConfig;
   loot: LootConfig;
   hp: HpConfig;
   fog: FogConfig;
@@ -2340,6 +2472,7 @@ export type GameConfig = {
   hub: HubConfig;
   seat: SeatConfig;
   fort: FortConfig;
+  castleSite: CastleSiteConfig;
   camp: CampConfig;
   groundPaint: GroundPaintConfig;
   nearCover: NearCoverConfig;

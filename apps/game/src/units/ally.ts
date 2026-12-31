@@ -76,6 +76,8 @@ export type Ally = Damageable & {
   meleeStep: number;
   /** Last random pool index, or −1 before the first swing. */
   meleePoolIndex: number;
+  /** Swings started by this ally; keys the seeded hit-variant pick. */
+  swingSeq: number;
   /** Idle time since last swing; resets cycle when past meleeCycle.resetSec. */
   meleeIdleLeft: number;
   /** Decaying pushback from enemy hits (m/s). */
@@ -161,6 +163,7 @@ export async function createAlly(
       spawn.z,
     ),
   );
+  body.userData = { name: 'ally' };
 
   const collider = world.createCollider(
     RAPIER.ColliderDesc.capsule(capsuleHalfHeight, capsuleRadius)
@@ -273,6 +276,7 @@ export async function createAlly(
     attackCd: 0.2 + Math.random() * 0.4,
     meleeStep: 0,
     meleePoolIndex: -1,
+    swingSeq: 0,
     meleeIdleLeft: 0,
     pushVx: 0,
     pushVz: 0,
