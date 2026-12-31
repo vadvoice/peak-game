@@ -60,6 +60,10 @@ export type LabToppleKind = 'gate' | 'target' | 'flagBlue' | 'flagRed';
 export const LAB_TOPPLE_KINDS = ['gate', 'target', 'flagBlue', 'flagRed'] as const satisfies readonly LabToppleKind[];
 export type LabTopple = LabPoint & { kind: LabToppleKind; rotY?: number };
 
+/** Castle kit units (non-breakable solids, `placeLabCastle`). `rotY` turns a wall run to face its side. */
+export type LabCastleKind = 'straight' | 'corner' | 'gate' | 'tower';
+export type LabCastlePiece = LabPoint & { kind: LabCastleKind };
+
 /** Passive dummy; `y` is the capsule-centre offset above the feet. */
 export type LabDummy = LabPoint & { y: number };
 
@@ -133,6 +137,8 @@ export type LabSceneConfig = {
   markets?: readonly LabPoint[];
   /** Destructible blue Hexagon homes (the lab's sectioned home_A; see `Home_A_Sections`). Optional. */
   homesA?: readonly LabPoint[];
+  /** Castle ring of kit units (gate, towers, walls), non-breakable solids. Optional. Appended after the other keys. */
+  castle?: readonly LabCastlePiece[];
   /** Library buildings and cover props around a well (optional). */
   town?: LabTown;
   /** Greybox cannons with their ball pile (optional; destruction scene only). */
@@ -268,6 +274,21 @@ export const LAB_SCENES = {
     markets: [{ x: 22, z: 13 }],
     // Baked to 4.5 m in the asset, so placement takes position only. Far south-east and north-east, clear of the hero start and every other point.
     homesA: [{ x: 26, z: 28 }, { x: 20, z: -30 }],
+    // Castle ring: 20 m square centred (4, -29), open ground north-east of the hero start, clear of the cannon lane, the table and homesA.
+    // Corners and the gate's side walls: corner towers at the four corners, gate on the south (hero) side.
+    castle: [
+      { kind: 'tower', x: -6, z: -39 },
+      { kind: 'tower', x: 14, z: -39 },
+      { kind: 'tower', x: 14, z: -19 },
+      { kind: 'tower', x: -6, z: -19 },
+      { kind: 'gate', x: 4, z: -19 },
+      { kind: 'straight', x: -1, z: -19 },
+      { kind: 'straight', x: 9, z: -19 },
+      { kind: 'straight', x: -1, z: -39 },
+      { kind: 'straight', x: 9, z: -39 },
+      { kind: 'straight', x: 14, z: -29, rotY: Math.PI / 2 },
+      { kind: 'straight', x: -6, z: -29, rotY: Math.PI / 2 },
+    ],
     town: TOWN,
     // 15 m west of the walk-in house (0, 0), muzzle pointing straight at it (+x). The ball pile sits on the same 15 m circle, beside the carriage and off the line of fire.
     cannons: [{ x: -15, z: 0, pile: { x: -14.926, z: 1.49 }, yaw: Math.PI / 2 }],

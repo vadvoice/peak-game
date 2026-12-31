@@ -92,6 +92,7 @@ import { placePilotProps } from './destruction/placePilotProps';
 import { placeLabTown } from './placeLabTown';
 import { placeDecor } from './placeDecor';
 import { placeScenery } from './scenery';
+import { placeLabCastle } from './placeLabCastle';
 import { placeObject, type PlaceObjectDeps, type PlacedObject } from '../objects/placeObject';
 import { countAwakeDynamicBodies, createLabStatsHud } from './destruction/statsHud';
 import { lifeHero } from '../mission/build/life';
@@ -318,6 +319,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   for (const at of layout.cannons ?? []) {
     await placeObject(objectDeps, 'cannon', { x: at.x, z: at.z, rotY: at.yaw }, { pile: at.pile });
   }
+  if (layout.castle) await placeLabCastle(objectDeps, layout.castle);
 
   /** Every live combatant the hero, the horn and the cannon can hit: props, hostiles, dummies. */
   // Co-op hostiles: each server target is wrapped once; the hit goes to the server, the local blow only reacts.
