@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type RAPIER from '@dimforge/rapier3d-compat';
 import {
   COMBAT_TUNING,
   CONFIG,
@@ -88,6 +87,7 @@ import {
 } from '../units/weapon';
 import { applyWarmRim } from '../rendering/warmRim';
 import { playFlipCue, playMoveCue, playMoveWindupCue } from '../audio/moveSfx';
+import { contactsOf, prefersReducedMotion, shortestYawDelta } from './heroHelpers';
 
 export type { DashCameraLead };
 export type {
@@ -98,17 +98,6 @@ export type {
   SeatPose,
 } from './mainCharacterTypes';
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia) return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function shortestYawDelta(from: number, to: number): number {
-  let delta = to - from;
-  while (delta > Math.PI) delta -= Math.PI * 2;
-  while (delta < -Math.PI) delta += Math.PI * 2;
-  return delta;
-}
 
 export type { HeroDrive };
 
@@ -119,25 +108,6 @@ const _handMid = new THREE.Vector3();
 
 /** Revenge view for the aura, weapon and HUD. Logic lives in `revengeState.ts`. */
 
-function contactsOf(c: RAPIER.KinematicCharacterController): HeroContact[] {
-  const out: HeroContact[] = [];
-  for (let i = 0; i < c.numComputedCollisions(); i++) {
-    const hit = c.computedCollision(i);
-    const col = hit?.collider;
-    if (!hit || !col) continue;
-    const t = col.translation();
-    out.push({
-      body: col.parent()?.bodyType() ?? -1,
-      shape: col.shape.type,
-      x: t.x,
-      y: t.y,
-      z: t.z,
-      nx: hit.normal1.x,
-      nz: hit.normal1.z,
-    });
-  }
-  return out;
-}
 
 export async function createMainCharacter(
   physics: PhysicsWorld,
