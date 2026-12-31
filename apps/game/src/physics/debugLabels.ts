@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OBJECT_LIBRARY, type ObjectDef } from '@peak/game-config';
 import type { PhysicsWorld } from './world';
 
 /**
@@ -62,7 +63,11 @@ export function createPhysicsDebugLabels(
         if (dist > RANGE_M) return;
         const name = (body?.userData as { name?: string } | undefined)?.name ?? 'unnamed';
         const shape = physics.rapier.ShapeType[c.shapeType()].toLowerCase();
-        candidates.push({ x: t.x, y: t.y, z: t.z, dist, text: `${name} · ${shape}` });
+        // A body named `owner › part` (or a bare library id) shows the owner's Atomic Design level (ADR-007).
+        const owner = name.split(' › ')[0]!;
+        const def = (OBJECT_LIBRARY as Record<string, ObjectDef | undefined>)[owner];
+        const label = def ? `${name} · ${def.level}` : name;
+        candidates.push({ x: t.x, y: t.y, z: t.z, dist, text: `${label} · ${shape}` });
       });
       candidates.sort((a, b) => a.dist - b.dist);
 
