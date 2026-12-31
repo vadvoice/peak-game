@@ -272,6 +272,7 @@ Applies to castle rings and other kit structures placed by a generator.
 - A gate uses the `doorway` collider, so its passage stays open. The passage must clear the widest body in the game (its capsule radius, from `CONFIG`) with clearance; check it on the real model, not by eye.
 - Nothing is placed in the cannon lane or outside the ground margin.
 - Centres come from free ground (search with clearance), not a fixed grid. Orientation is set when each piece is placed, never fixed afterwards.
+- Every castle is a ring plus its keep section, and the keep sits at the ring centre (the centre of its corner towers). A ring without its keep is not a castle.
 
 ## 10d. Generated castle units (rules)
 
