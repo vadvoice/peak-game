@@ -21,7 +21,7 @@ export type BreakageSpec =
   | { mode: 'collapse'; graph: string }
   | { mode: 'single'; collider: string; colliderBounds?: ColliderBoundsName }
   | { mode: 'topple'; collider: string }
-  | { mode: 'fell'; collider: string }
+  | { mode: 'fell'; collider: string; /** Public url of the cut model (stump, log, canopy nodes). */ fellModel: string }
   /** A training dummy: a dynamic combat capsule that respawns. Has no model or height of its own. */
   | { mode: 'dummy' }
   /** A cannon: built by the cannon rig (no model or height of its own). */

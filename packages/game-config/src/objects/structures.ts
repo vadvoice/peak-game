@@ -16,6 +16,15 @@ const topple = (model: string, key: 'fenceHeight' | 'allyHeight' | 'bannerHeight
   breakage: { mode: 'topple', collider },
 });
 
+/** A live tree that fells on hit: the intact model, fitted to the canopy height, and its cut model. */
+const tree = (model: string, heightAsset: string, fellModel: string): ObjectDef => ({
+  model,
+  height: { asset: heightAsset },
+  solid: true,
+  breakable: true,
+  breakage: { mode: 'fell', collider: 'prop-destruction-oak', fellModel },
+});
+
 /** Town buildings from the non-breakable environment kits: solid, blocks, never breaks. */
 const townBuilding = (model: string, height: ObjectDef['height']): ObjectDef => ({
   model,
@@ -50,6 +59,16 @@ export const STRUCTURE_OBJECTS = {
     height: { key: 'treeCanopyMin' },
     solid: true,
     breakable: true,
-    breakage: { mode: 'fell', collider: 'prop-destruction-oak' },
+    breakage: { mode: 'fell', collider: 'prop-destruction-oak', fellModel: '/models/destruction/oak_fell.glb' },
   },
+  // Lab tree variants: each intact model with its cut set (same canopy height as the intact model).
+  tree_thin: tree('/models/nature/tree_thin_fall.glb', 'shipped-tree-thin-fall', '/models/destruction/fell_thin.glb'),
+  tree_cone: tree('/models/nature/tree_cone_fall.glb', 'shipped-tree-cone-fall', '/models/destruction/fell_cone.glb'),
+  tree_fat: tree('/models/nature/tree_fat_fall.glb', 'shipped-tree-fat-fall', '/models/destruction/fell_fat.glb'),
+  tree_tall: tree('/models/nature/tree_tall_fall.glb', 'shipped-tree-tall-fall', '/models/destruction/fell_tall.glb'),
+  tree_simple: tree('/models/nature/tree_simple_fall.glb', 'shipped-tree-simple-fall', '/models/destruction/fell_simple.glb'),
+  tree_detailed: tree('/models/nature/tree_detailed_fall.glb', 'shipped-tree-detailed-fall', '/models/destruction/fell_detailed.glb'),
+  tree_kaykit_a: tree('/models/nature/kaykit_tree_a.glb', 'shipped-kaykit-tree-a', '/models/destruction/fell_kaykit_a.glb'),
+  tree_kaykit_b: tree('/models/nature/kaykit_tree_b.glb', 'shipped-kaykit-tree-b', '/models/destruction/fell_kaykit_b.glb'),
+  tree_kaykit_c: tree('/models/nature/kaykit_tree_c.glb', 'shipped-kaykit-tree-c', '/models/destruction/fell_kaykit_c.glb'),
 } satisfies Record<string, ObjectDef>;

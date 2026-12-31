@@ -43,6 +43,7 @@ const FALL_DURATION_SEC = 1.35;
 const CHIP_COUNT = 2;
 const CHIP_HALF = new THREE.Vector3(0.07, 0.035, 0.11);
 
+/** Oak defaults; other tree kinds pass their own urls and height. */
 const INTACT_URL = '/models/nature/tree_oak_fall.glb';
 const FELL_URL = '/models/destruction/oak_fell.glb';
 
@@ -71,8 +72,8 @@ export type FellTreeJuiceDeps = {
   dust?: { emit: (x: number, y: number, z: number, count: 1 | 2) => void };
   juice?: { emitSmokePuff: (x: number, y: number, z: number, scale?: number) => void };
   onLand?: (info: FellTreeLandInfo) => void;
-  /** A blow landed that did not fell the tree. */
-  onShake?: () => void;
+  /** A blow landed that did not fell the tree, at the trunk's centre. */
+  onShake?: (x: number, z: number) => void;
 };
 
 export type CreateFellTreeOptions = {
@@ -89,6 +90,11 @@ export type CreateFellTreeOptions = {
   /** Pre-cloned roots so orchestrator can swap lab's static oak. */
   intactRoot?: THREE.Object3D;
   fellRoot?: THREE.Object3D;
+  /** Intact and cut model urls (default: the oak). */
+  intactUrl?: string;
+  fellUrl?: string;
+  /** Metres the models are fitted to (default: the oak's canopy height). Each kind's cut matches its intact model. */
+  targetHeight?: number;
 };
 
 export type FellTree = Damageable & {
@@ -179,25 +185,23 @@ function loadTemplate(url: string): Promise<THREE.Object3D> {
   return pending;
 }
 
-async function loadIntactRoot(): Promise<THREE.Object3D> {
-  const root = cloneGltfScene(await loadTemplate(INTACT_URL));
+const OAK_TARGET_HEIGHT = targetHeightFor('shipped-tree-oak-fall', CONFIG.world);
+
+async function loadIntactRoot(url: string, targetHeight: number): Promise<THREE.Object3D> {
+  const root = cloneGltfScene(await loadTemplate(url));
   enableShadows(root);
-  placeProp(root, {
-    targetHeight: targetHeightFor('shipped-tree-oak-fall', CONFIG.world),
-  });
+  placeProp(root, { targetHeight });
   return root;
 }
 
-async function loadFellRoot(): Promise<{
+async function loadFellRoot(url: string, targetHeight: number): Promise<{
   root: THREE.Object3D;
   stump: THREE.Object3D;
   hinge: THREE.Group;
 }> {
-  const root = cloneGltfScene(await loadTemplate(FELL_URL));
+  const root = cloneGltfScene(await loadTemplate(url));
   enableShadows(root);
-  placeProp(root, {
-    targetHeight: targetHeightFor('shipped-oak-fell', CONFIG.world),
-  });
+  placeProp(root, { targetHeight });
   root.updateMatrixWorld(true);
 
   const stump = findNamed(root, 'stump');
@@ -241,8 +245,9 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
   root.rotation.y = yaw;
   parent.add(root);
 
+  const targetHeight = opts.targetHeight ?? OAK_TARGET_HEIGHT;
   const intact =
-    opts.intactRoot ?? (await loadIntactRoot());
+    opts.intactRoot ?? (await loadIntactRoot(opts.intactUrl ?? INTACT_URL, targetHeight));
   const fellParts =
     opts.fellRoot != null
       ? (() => {
@@ -263,7 +268,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
           }
           return { root: fellRoot, stump, hinge };
         })()
-      : await loadFellRoot();
+      : await loadFellRoot(opts.fellUrl ?? FELL_URL, targetHeight);
 
   intact.name = 'oakIntact';
   fellParts.root.name = 'oakFell';
@@ -416,7 +421,7 @@ export async function createFellTree(opts: CreateFellTreeOptions): Promise<FellT
         state = 'damaged';
         syncPiece();
         rock.kick(...normalizeFallDir(hit.dirX, hit.dirZ));
-        juiceDeps?.onShake?.();
+        juiceDeps?.onShake?.(smashCenter.x, smashCenter.z);
         if (debris) {
           debris.spawnBurst(
             smashCenter.x,

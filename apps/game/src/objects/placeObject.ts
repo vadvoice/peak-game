@@ -231,7 +231,6 @@ async function placeBreakable(
     }
 
     case 'fell': {
-      // Fell trees use their shipped oak models; def.model and def.height are not applied.
       const tree = await createFellTree({
         physics,
         parent,
@@ -242,6 +241,9 @@ async function placeBreakable(
         sampler,
         debris: deps.debris.wood,
         juice: deps.juice,
+        intactUrl: def.model,
+        fellUrl: breakage.fellModel,
+        targetHeight: heightMetres(def.height!),
       });
       return placed(id, def, tree.root, tree, null, (dt) => tree.update(dt), () => tree.reset());
     }
