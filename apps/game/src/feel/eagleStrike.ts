@@ -44,6 +44,8 @@ export type EagleStrikeDeps = {
   events: CombatEvents;
   /** Caller's extra juice at impact (dust, camera trauma, bloom, lure hostiles). */
   onImpact: (x: number, y: number, z: number) => void;
+  /** Bloom pulse 0..1 for the impact flash; fades to 0 with the shockwave, reset to 0 on dispose. */
+  bloomPulse: (k: number) => void;
 };
 
 export type EagleStrike = {
@@ -385,6 +387,7 @@ export async function createEagleStrike(deps: EagleStrikeDeps): Promise<EagleStr
         ringMat.opacity = (1 - t) ** 1.5;
         flash.scale.setScalar(S.headSizeM + (S.shockRadiusM * 0.6 - S.headSizeM) * grow);
         flashMat.opacity = 1 - t;
+        deps.bloomPulse((1 - t) * S.bloom);
         if (t >= 1) {
           shockT = -1;
           ring.visible = false;
@@ -455,6 +458,7 @@ export async function createEagleStrike(deps: EagleStrikeDeps): Promise<EagleStr
       if (disposed) return;
       disposed = true;
       gate.active = false;
+      deps.bloomPulse(0);
       rig.dispose();
       deps.scene.remove(rig.root);
       for (const pool of [trail, sparks]) {

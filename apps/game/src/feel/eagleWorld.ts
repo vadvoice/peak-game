@@ -38,7 +38,7 @@ export function createEagleWorldStrike(
       d.dust.burst({ force: 'slam', x, y: 0, z });
       lureHostiles(d.hostiles, x, z);
       d.follow.addTrauma(EAGLE_TUNING.strike.trauma, 0, 1);
-      d.composer.setBloomPulse('revenge', EAGLE_TUNING.strike.bloom);
     },
+    bloomPulse: (k) => d.composer.setBloomPulse('eagle', k),
   });
 }
