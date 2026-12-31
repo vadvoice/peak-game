@@ -362,7 +362,7 @@ export function createCannonRig(
     const muzzle = named(root, 'cannon_muzzle');
     const wheels = [named(root, 'cannon_wheel_l'), named(root, 'cannon_wheel_r')];
     // Solid boxes sized from each part's own bounds at rest (before the loaded ball joins the barrel).
-    const body = createFixedBody(physics, new THREE.Vector3(at.x, groundAt(at.x, at.z), at.z), new THREE.Quaternion());
+    const body = createFixedBody(physics, new THREE.Vector3(at.x, groundAt(at.x, at.z), at.z), new THREE.Quaternion(), 'cannon');
     const parts = SOLID_PARTS.map((name) => {
       const box = new THREE.Box3().setFromObject(named(root, name));
       return addBodyCuboid(physics, body, box.getSize(new THREE.Vector3()).multiplyScalar(0.5), box.getCenter(new THREE.Vector3()), Layers.PROP);
@@ -388,6 +388,7 @@ export function createCannonRig(
       physics,
       new THREE.Vector3(at.pile.x, groundAt(at.pile.x, at.pile.z), at.pile.z),
       new THREE.Quaternion(),
+      'cannonball pile',
     );
     addBodyCuboid(physics, pileBody, PILE_HALF, PILE_CENTER, Layers.PROP);
     // The gun post is fixed at the home spot, facing the cannon's rest yaw; its walls break together as one part.
@@ -395,7 +396,7 @@ export function createCannonRig(
     const post = buildGunPost(at, yaw, postAssets, groundAt(at.x, at.z));
     scene.add(post.group);
     markNoCollide(post.group);
-    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, groundAt(at.x, at.z), at.z), new THREE.Quaternion(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)));
+    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, groundAt(at.x, at.z), at.z), new THREE.Quaternion(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)), 'gun post');
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     const pieces = post.elements.map((e) => {

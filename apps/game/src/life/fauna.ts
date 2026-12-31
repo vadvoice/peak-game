@@ -116,6 +116,7 @@ async function createAnimal(
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, spawnY, z),
   );
+  body.userData = { name: 'fauna' };
   const collider = world.createCollider(
     RAPIER.ColliderDesc.capsule(
       species.capsuleHalfHeight,

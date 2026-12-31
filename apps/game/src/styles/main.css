@@ -690,6 +690,25 @@ canvas {
   animation: interact-prompt-idle 1.6s ease-in-out infinite;
 }
 
+/* Physics view (Shift+`): one name tag per body. Dev only; never blocks the pointer. */
+.physics-debug-label {
+  position: fixed;
+  z-index: 14;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  padding: 0 var(--space-1h);
+  font: 600 11px/1.5 ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  white-space: nowrap;
+  color: #c8ffe2;
+  background: rgba(8, 16, 12, 0.8);
+  border: var(--size-hairline) solid #33ff99;
+  border-radius: var(--radius-sm);
+}
+
+.physics-debug-label[hidden] {
+  display: none;
+}
+
 .interact-world-prompt-key {
   position: relative;
   display: block;

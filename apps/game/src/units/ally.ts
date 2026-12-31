@@ -163,6 +163,7 @@ export async function createAlly(
       spawn.z,
     ),
   );
+  body.userData = { name: 'ally' };
 
   const collider = world.createCollider(
     RAPIER.ColliderDesc.capsule(capsuleHalfHeight, capsuleRadius)

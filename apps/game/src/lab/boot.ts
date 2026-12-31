@@ -50,6 +50,7 @@ import { createDanceVisuals } from '../ui/skillDanceVisuals';
 import { createDanceSfx } from '../audio/danceSfx';
 import { createDeathOverlay } from '../ui/deathOverlay';
 import { createHeroAnimDebug } from '../ui/heroAnimDebug';
+import { createPhysicsDebugLabels } from '../physics/debugLabels';
 import { createCombatHud } from '../ui/CombatHud';
 import { hudState } from '../ui/hudState';
 import { CombatTextSystem } from '../ui/CombatTextSystem';
@@ -527,6 +528,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     combatText,
   });
   const heroAnimDebug = createHeroAnimDebug(app);
+  const physicsLabels = createPhysicsDebugLabels(app, physics);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
   let prevDashCd = 0;
 
@@ -1195,6 +1197,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
 
     cannonPrompt.layout(camera, renderer.domElement);
     threatTips.update(camera, renderer.domElement, hostiles, mainCharacter.body.translation());
+    physicsLabels.update(camera, renderer.domElement, physicsDebug.visible());
     if (!hostilesDownFired && opts.onAllHostilesDown && hostiles.length > 0 && hostiles.every((e) => !e.alive)) {
       hostilesDownFired = true;
       opts.onAllHostilesDown();

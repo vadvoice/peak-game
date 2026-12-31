@@ -91,6 +91,7 @@ import { createDanceSfx } from './audio/danceSfx';
 import { createInteractWorldPrompt } from './ui/interactWorldPrompt';
 import { createThreatTooltips } from './ui/threatTooltip';
 import { createHeroAnimDebug } from './ui/heroAnimDebug';
+import { createPhysicsDebugLabels } from './physics/debugLabels';
 import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
 import { createBootLoader } from './ui/bootLoader';
@@ -513,6 +514,7 @@ async function boot(): Promise<void> {
   const seatHold = createSeatHold();
   const threatTips = createThreatTooltips(app);
   const heroAnimDebug = createHeroAnimDebug(app);
+  const physicsLabels = createPhysicsDebugLabels(app, physics);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
   const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
   const hud = createHudBinding({
@@ -1310,6 +1312,7 @@ async function boot(): Promise<void> {
       const t = frame.hero;
       interactPrompt.layout(camera, renderer.domElement);
       threatTips.update(camera, renderer.domElement, hostiles, t);
+      physicsLabels.update(camera, renderer.domElement, physicsDebug.visible());
       if (heroAnimDebug.visible()) {
         const feetY =
           t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);

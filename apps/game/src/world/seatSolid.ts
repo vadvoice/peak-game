@@ -430,7 +430,7 @@ export function addSeatedCollider(
 ): TrackedCollider {
   root.getWorldPosition(_worldPos);
   root.getWorldQuaternion(_worldQuat);
-  const body = createFixedBody(physics, _worldPos, _worldQuat);
+  const body = createFixedBody(physics, _worldPos, _worldQuat, root.name || 'prop');
   const pad = options.pad ?? 1;
   const mode = options.colliderBounds ?? 'visible';
 

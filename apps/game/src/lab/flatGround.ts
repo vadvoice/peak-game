@@ -15,6 +15,7 @@ export function createFlatGround(
 ): FlatGround {
   const { rapier: RAPIER, world } = physics;
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  body.userData = { name: 'lab ground' };
   const thickness = 0.2;
   world.createCollider(
     RAPIER.ColliderDesc.cuboid(halfExtentM, thickness, halfExtentM)

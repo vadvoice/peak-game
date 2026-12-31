@@ -86,7 +86,7 @@ function addContainmentWalls(
     const y = sampler.sampleHeight(s.x, s.z) + wallH * 0.35;
     _pos.set(s.x, y, s.z);
     _quat.identity();
-    const body = createFixedBody(physics, _pos, _quat);
+    const body = createFixedBody(physics, _pos, _quat, 'strip edge');
     _half.set(s.hx, wallH * 0.5, s.hz);
     _local.set(0, 0, 0);
     addBodyCuboid(physics, body, _half, _local, Layers.GROUND);

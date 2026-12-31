@@ -257,6 +257,7 @@ export async function createEnemy(
       .setAngularDamping(4)
       .setCanSleep(true),
   );
+  body.userData = { name: 'hostile' };
   const collider = world.createCollider(
     RAPIER.ColliderDesc.capsule(cfg.capsuleHalfHeight, cfg.capsuleRadius)
       .setMass(cfg.mass)

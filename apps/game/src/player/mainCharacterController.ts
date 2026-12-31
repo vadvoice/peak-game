@@ -122,6 +122,7 @@ export async function createMainCharacter(
       spawn.z,
     ),
   );
+  body.userData = { name: 'hero' };
 
   const collider = world.createCollider(
     RAPIER.ColliderDesc.capsule(capsuleHalfHeight, capsuleRadius)

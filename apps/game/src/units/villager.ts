@@ -92,6 +92,7 @@ export async function createVillager(
       spawn.z,
     ),
   );
+  body.userData = { name: 'villager' };
 
   const collider = world.createCollider(
     RAPIER.ColliderDesc.capsule(capsuleHalfHeight, capsuleRadius)

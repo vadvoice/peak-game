@@ -420,6 +420,7 @@ export function buildLandformChunk(
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.fixed().setTranslation(centerX, 0, centerZ),
   );
+  body.userData = { name: 'landform' };
   const scale = { x: width, y: 1, z: length };
   world.createCollider(
     RAPIER.ColliderDesc.heightfield(nrows, ncols, heights, scale)
