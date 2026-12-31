@@ -99,6 +99,7 @@ import { DISTRESS_SIGNALS } from './overworld/geo';
 import { markLiberated } from './overworld/liberation';
 import { createCombatHud } from './ui/CombatHud';
 import { hudState } from './ui/hudState';
+import { createHudBinding } from './ui/hudBinding';
 import { CombatTextSystem } from './ui/CombatTextSystem';
 import { createHurtVignette } from './ui/hurtVignette';
 import { createObjectiveHud } from './ui/objectiveHud';
@@ -584,7 +585,15 @@ async function boot(): Promise<void> {
   const heroAnimDebug = createHeroAnimDebug(app);
   const dashCdMax = CONFIG.player.dash.cooldownSec;
   const hornCdMax = CONFIG.orders.hornCooldownMs / 1000;
-  let prevDashCd = 0;
+  const hud = createHudBinding({
+    hpHud,
+    actionBar,
+    input,
+    downed: () => mainCharacter.downed,
+    dashCooldownRemaining: () => mainCharacter.dashCooldownRemaining(),
+    dashCdMax,
+    hornCdMax,
+  });
 
   const encounter = createEncounter({
     hostiles,
@@ -1333,17 +1342,7 @@ async function boot(): Promise<void> {
     hpHud.update(dt, hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
     if (regenerating) { hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp; }
-    hpHud.setRegenVisible(regenerating);
-
-    const dashCd = mainCharacter.dashCooldownRemaining();
-    if (dashCd > prevDashCd + 0.05) actionBar.flash('dash');
-    prevDashCd = dashCd;
-    hudState.cooldowns.dash.remaining = dashCd; hudState.cooldowns.dash.duration = dashCdMax;
-    hudState.cooldowns.horn.remaining = hornCooldown; hudState.cooldowns.horn.duration = hornCdMax;
-    actionBar.setPointerLockHint(!input.pointerLockedActive);
-    if (mainCharacter.downed) {
-      actionBar.setInteractAvailable(false);
-    }
+    hud.sync(regenerating, hornCooldown);
 
     mainCharacter.syncMesh();
     squad.sync();
