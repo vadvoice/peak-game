@@ -16,6 +16,8 @@ export function objectDefProblems(id: string, def: ObjectDef): string[] {
   if (def.breakage && 'collider' in def.breakage && !def.breakage.collider) bad('empty collider id');
   if (!def.solid && def.breakable) bad('walk-through object cannot be breakable');
   if (def.seat && !def.solid) bad('a seat must be solid');
+  if (def.height && 'scaleOf' in def.height && def.breakable) bad('scaleOf is for non-breakable objects only');
+  if (def.height && 'asset' in def.height && !def.height.asset) bad('empty scale-table asset id');
   if (def.groundLayer && def.breakage?.mode !== 'collapse') bad('groundLayer is only valid on collapse');
   if (def.model && !def.model.startsWith('/')) bad('model must be a public path starting with /');
   return out;

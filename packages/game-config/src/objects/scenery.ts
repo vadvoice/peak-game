@@ -3,6 +3,13 @@
 import type { ObjectDef } from './types';
 
 export const SCENERY_OBJECTS = {
+  // Logs follow the campfire ring's scale; the shatter `campfireLogs` is the solid, breakable one.
+  'campfire-logs-scenery': {
+    model: '/models/nature/campfire_logs.glb',
+    height: { scaleOf: 'campfire' },
+    solid: false,
+    breakable: false,
+  },
   // Kenney stones are the model. The logs (`campfire_logs.glb`) are placed by the scenery code at the stones' scale factor, so they match; the definition carries only the stones.
   campfire: {
     model: '/models/nature/campfire_stones.glb',

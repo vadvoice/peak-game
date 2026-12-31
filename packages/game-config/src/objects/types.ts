@@ -22,8 +22,12 @@ export type BreakageSpec =
   | { mode: 'topple' }
   | { mode: 'fell'; collider: string };
 
-/** Target height: a `CONFIG.world` key, or an explicit height in metres. */
-export type HeightSpec = { key: WorldHeightKey } | { m: number };
+/**
+ * Target height: a `CONFIG.world` key, an explicit height in metres, a scale-table asset (its
+ * `targetKey`), or `scaleOf`: the same uniform scale as the named object's placed model (used by
+ * the campfire logs, which follow the stones' scale). `scaleOf` is for non-breakable objects only.
+ */
+export type HeightSpec = { key: WorldHeightKey } | { m: number } | { asset: string } | { scaleOf: string };
 
 export type ObjectDef = {
   /** Public url of the intact model. Omitted only for collapse structures (their pieces come from the graph). */

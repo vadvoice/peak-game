@@ -16,7 +16,18 @@ const topple = (model: string, key: 'fenceHeight' | 'allyHeight' | 'bannerHeight
   breakage: { mode: 'topple' },
 });
 
+/** Town buildings from the non-breakable environment kits: solid, blocks, never breaks. */
+const townBuilding = (model: string, height: ObjectDef['height']): ObjectDef => ({
+  model,
+  height,
+  solid: true,
+  breakable: false,
+});
+
 export const STRUCTURE_OBJECTS = {
+  'town-watchtower': townBuilding('/models/environment/watchtower.glb', { asset: 'shipped-watchtower' }),
+  'town-well': townBuilding('/models/environment/well.glb', { m: 2 }),
+  'town-market': townBuilding('/models/environment/market.glb', { asset: 'shipped-market' }),
   wall: collapse('wall'),
   fence: collapse('fence'),
   watchtower: collapse('watchtower'),
