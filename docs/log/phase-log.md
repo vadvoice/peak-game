@@ -4,6 +4,13 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## Snapshot notes (moved from the old GDD header and AGENTS.md)
 
+## 2026-12-31 — Object levels (ADR-007)
+
+- Every `ObjectDef` declares `level`: `molecule` (one placeable thing) or `organism` (a structure or assembly). Organisms: the collapse buildings (`watchtower`, `citadel`, `lumbermill`, `well`, `market`, `home_A`, `house`), the town buildings, `cannon`. Everything else is a molecule. Atoms are the referenced colliders, chunk sets and support graphs, checked by the library test.
+- `objectDefProblems` rejects a missing level; `library.test.ts` checks every entry and pins the citadel, lumbermill, cannon and wheelbarrow levels.
+- Shift+Backquote labels show `owner › part · level · shape`. Seated bodies under a placed object are named by their owner (`seatBodyName`), so a collapse block reads `citadel › Block_07`. `owner-name.test.ts` covers the naming. Headless `check-object-labels` passes: 48 owner-named tags in the lab, e.g. `citadel › f1_15 · organism · cuboid`. Castle kit walls (`castle_*`) still have no owner, because the castle is not a library object yet. Host playtest pending.
+- Not done: organism part lists, the template level, and the castle as a `citadel` organism (waits for its work to be committed). Host playtest of the dev label pending.
+
 ## 2026-12-31 — Keep stairs climbable (sloped tread hulls)
 
 - Hero, allies and enemies stalled on the keep stairs: each riser was a step the controller had to climb. Each tread now also has a sloped hull, so a flight is one ramp for physics; the visible steps are unchanged.
