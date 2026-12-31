@@ -5,9 +5,6 @@ import {
   type HitReaction,
 } from '@peak/game-config';
 import {
-  loadGltf,
-} from '../../assets/loadGltf';
-import {
   type Damageable,
   type MeleeHit,
 } from '../../combat/melee';
@@ -17,11 +14,7 @@ import { blast, createChaosBudget, type ChaosBudget } from '../../world/chaosBud
 import { createChipField, type ChipKind } from '../../world/chipField';
 import type { CollapseWall } from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
-import {
-  createFellTree,
-  updateFellTrees,
-  type FellTreeJuiceDeps,
-} from '../../world/fellTree';
+import type { FellTreeJuiceDeps } from '../../world/fellTree';
 import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig } from '../config';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
@@ -156,16 +149,6 @@ export async function placePilotProps(
       fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
     },
   };
-  // The ground layer (sand disc, plinth) is the static `<kind>_base` node: nothing else draws it.
-  // Not part of ObjectDef, so the well and market keep it here.
-  const addGroundLayer = async (kind: 'well' | 'market', { x, z }: LabPoint) => {
-    const url = `/models/destruction/${kind}/${kind === 'well' ? 'Well' : 'Market'}_Sections.gltf`;
-    const base = (await loadGltf(url)).scene.getObjectByName(`${kind}_base`);
-    if (!base) throw new Error(`placePilotProps: ${url} has no ${kind}_base node`);
-    const ground = base.clone(true);
-    ground.position.set(x, 0, z);
-    root.add(ground);
-  };
   const structureById = new Map<string, CollapseWall>();
   const placeStructure = async (
     name: LabStructureKind,
@@ -195,8 +178,8 @@ export async function placePilotProps(
   const seats: SeatSource[] = [];
   const [oaks, barrels, shatters, kegs, structures] = await Promise.all([
     Promise.all(
-      layout.oaks.map(({ x, z }) =>
-        createFellTree({ physics, parent: root, x, z, debris, juice: oakJuice }),
+      layout.oaks.map(({ x, z }, i) =>
+        placeObject({ ...deps, debris: { wood: debris, stone: stoneDebris }, juice: oakJuice }, 'oak', { x, z }, { key: breakableId('oak', i) }),
       ),
     ),
     Promise.all(layout.barrels.map((at, i) => placeObject(deps, 'barrel', at, { key: breakableId('barrel', i) }))),
@@ -218,14 +201,8 @@ export async function placePilotProps(
       ...layout.towers.map((at, i) => placeStructure('watchtower', at, breakableId('tower', i))),
       ...(layout.castleTowers ?? []).map((at, i) => placeStructure('castle', at, breakableId('castle', i))),
       ...(layout.mills ?? []).map((at, i) => placeStructure('lumbermill', at, breakableId('mill', i))),
-      ...(layout.wells ?? []).map(async (at, i) => {
-        await addGroundLayer('well', at);
-        return placeStructure('well', at, breakableId('well', i));
-      }),
-      ...(layout.markets ?? []).map(async (at, i) => {
-        await addGroundLayer('market', at);
-        return placeStructure('market', at, breakableId('market', i));
-      }),
+      ...(layout.wells ?? []).map((at, i) => placeStructure('well', at, breakableId('well', i))),
+      ...(layout.markets ?? []).map((at, i) => placeStructure('market', at, breakableId('market', i))),
       ...(layout.homesA ?? []).map((at, i) => placeStructure('home_A', at, breakableId('homeA', i))),
       ...layout.houses.map(async (at, i) => {
         const house = await placeStructure('house', at, breakableId('house', i));
@@ -261,7 +238,7 @@ export async function placePilotProps(
   };
   // Oaks, barrels, shatter props and topples by breakable id.
   const direct = new Map<string, Damageable>();
-  oaks.forEach((d, i) => direct.set(breakableId('oak', i), d));
+  oaks.forEach((o, i) => direct.set(breakableId('oak', i), o.target!));
   barrels.forEach((b, i) => direct.set(breakableId('barrel', i), b.target!));
   shatters.forEach((s, i) => direct.set(breakableId('shatter', i), s.target!));
   topples.forEach((t, i) => direct.set(breakableId('topple', i), t.target!));
@@ -313,7 +290,7 @@ export async function placePilotProps(
         } else lit.set(keg, sec - dt);
       }
       budget.update(dt, viewerX, viewerZ);
-      updateFellTrees(oaks, dt);
+      for (const o of oaks) o.update(dt);
       for (const barrel of barrels) barrel.update(dt);
       for (const s of shatters) s.update(dt);
       for (const t of topples) t.update(dt);

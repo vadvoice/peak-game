@@ -49,3 +49,42 @@ test('every lab kind maps to a library id', () => {
   }
   assert.deepEqual(missing, []);
 });
+
+/** Lab objects that stay non-breakable on purpose: walk-through scenery and animals, and the town's standing buildings. */
+const LAB_NON_BREAKABLE = new Set<string>([
+  'campfire',
+  'campfire-logs-scenery',
+  'rock',
+  'cow',
+  'horse',
+  'donkey',
+  'alpaca',
+  'town-watchtower',
+  'town-well',
+  'town-market',
+]);
+
+test('every lab object is breakable unless it is on the non-breakable list', () => {
+  const placed = [
+    ...Object.values(LAB_DECOR_OBJECT),
+    ...Object.values(LAB_SCENERY_OBJECT),
+    LAB_CAMPFIRE_LOGS_OBJECT,
+    ...Object.values(LAB_SHATTER_OBJECT),
+    ...Object.values(LAB_TOPPLE_OBJECT),
+    ...Object.values(LAB_TOWN_BUILDING_OBJECT),
+    ...Object.values(LAB_TOWN_PROP_OBJECT),
+    ...Object.values(LAB_STRUCTURE_OBJECT),
+    LAB_KEG_OBJECT,
+    'oak',
+  ];
+  const notBreakable = [...new Set(placed)].filter((id) => {
+    const def = OBJECT_LIBRARY[id as keyof typeof OBJECT_LIBRARY] as { breakable: boolean } | undefined;
+    return def !== undefined && !def.breakable && !LAB_NON_BREAKABLE.has(id);
+  });
+  assert.deepEqual(notBreakable, []);
+  // The exceptions are really non-breakable in the library (a stale list would hide a breakable change).
+  for (const id of LAB_NON_BREAKABLE) {
+    const def = OBJECT_LIBRARY[id as keyof typeof OBJECT_LIBRARY] as { breakable: boolean };
+    assert.equal(def.breakable, false, id);
+  }
+});
