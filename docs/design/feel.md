@@ -111,7 +111,7 @@ Hero strikes draw the warm trail on the striking limb or blade (`feel/CombatJuic
 **Host playtest — “I feel every strike”**
 
 1. Wind-up visible (lean / enemy glint) before active hurt frames; mash cannot overlap swings.
-2. Each F / LMB starts or continues a string (kick or sword, rolled 50/50). Kick strings and sword strings each run their own chain. Heavy blows stomp when grounded. Connect = one frozen instant (stop + flash + sound + knockback together). Hero trail and hit sparks only on the strike window; no gold ground sector.
+2. Each F / LMB starts or continues a string (kick or sword, rolled 50/50). Kick strings and sword strings each run their own chain. Heavy blows do not touch the floor (no stomp). Connect = one frozen instant (stop + flash + sound + knockback together). Hero trail and hit sparks only on the strike window; no gold ground sector.
 3. Connect = one frozen instant (stop + flash + sound + knockback together).
 4. Recovery beat before the next meaningful swing (phase lock).
 5. VFX ramps after core (ring/sparks), not all at t=0.
@@ -304,7 +304,7 @@ Ground travel ramps to walk/sprint in **0.08 s** and brakes to a stop in **0.10 
 | `sprint` | Once per sprint, at speed-up | Narrow fan backward |
 | `dash`, `wake` | Ground dash start / during it | Fan backward / off both sides, crimson accent |
 | `skid` | Stopping from a sprint, pivot, dash end | Fan ahead of the feet |
-| `stomp` | Heavy saber strike opens on the ground | Half ring from the front foot |
+| `stomp` | Removed: heavy hits no longer throw a floor burst | — |
 | `drag`, `thud` | Launched enemy slides / lands | Trail by distance / ring by fall speed (`juice.body`) |
 
 On the strip, puffs take the painted ground colour; tall cover also throws leaves and the river throws droplets (`sampleDustGround`). Flat pads use `juice.dust.color`. Footsteps stay small on purpose. `prefers-reduced-motion` turns all of it off.

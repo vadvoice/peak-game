@@ -36,7 +36,7 @@ export function stepStrikes(
   const { revengeOn, dashing, airDashing } = f;
   const {
     body, controller, combat, combatPhysics, combatSystem, combatCtx, heroBlend, loco,
-    visualLag, facing, feetY, pushGroundBurst, capsuleRadius, command, jump,
+    visualLag, feetY, pushGroundBurst, command, jump,
   } = rig;
 
   if (
@@ -151,19 +151,6 @@ export function stepStrikes(
     // Sword strikes part soft foliage (main.ts), as the saber always did.
     if (isSwordMove(combat.moveId())) {
       events.push({ kind: 'slashActive', source: 'mainCharacter' });
-    }
-    if (hopak.hit?.weight === 'heavy' && controller.computedGrounded()) {
-      const t = body.translation();
-      const f = facing();
-      events.push({
-        kind: 'groundBurst',
-        force: 'stomp',
-        x: t.x + f.x * capsuleRadius,
-        y: feetY(t.y),
-        z: t.z + f.z * capsuleRadius,
-        dirX: f.x,
-        dirZ: f.z,
-      });
     }
   }
   if (hopak) {
