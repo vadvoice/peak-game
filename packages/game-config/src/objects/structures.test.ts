@@ -41,6 +41,17 @@ test('every breakage collider is a destructible prop-destruction-* with hp > 0',
   }
 });
 
+test('each castle kit unit is a solid, non-breakable model that exists', () => {
+  const units = ['castle_wall_straight', 'castle_wall_corner', 'castle_wall_gate', 'castle_tower_square'];
+  for (const id of units) {
+    const def = STRUCTURES[id];
+    assert.ok(def, `${id}: missing from STRUCTURE_OBJECTS`);
+    assert.ok(def.model && publicExists(def.model), `${id}: missing model ${def.model}`);
+    assert.equal(def.solid, true, `${id}: must be solid`);
+    assert.equal(def.breakable, false, `${id}: must not be breakable`);
+  }
+});
+
 test('the object library passes its rules', () => {
   assert.doesNotThrow(() => assertObjectLibrary(OBJECT_LIBRARY));
 });

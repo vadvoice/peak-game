@@ -77,6 +77,34 @@
       "runtimeScale": 6.6094,
       "notes": "KayKit Builder detail_treeC native Y=0.7565m \u2192 treeCanopyMin=5m (scale 6.6094)"
     },
+    "shipped-castle-wall-straight": {
+      "path": "apps/game/public/models/environment/castle/wall_straight.glb",
+      "nativeHeight": 1.31,
+      "targetKey": "castleWallHeight",
+      "runtimeScale": 3.2061,
+      "notes": "Kenney Castle Kit wall-straight native Y=1.31m \u2192 castleWallHeight=4.2m (scale 3.2061)"
+    },
+    "shipped-castle-wall-corner": {
+      "path": "apps/game/public/models/environment/castle/wall_corner.glb",
+      "nativeHeight": 1.31,
+      "targetKey": "castleWallHeight",
+      "runtimeScale": 3.2061,
+      "notes": "Kenney Castle Kit wall-corner native Y=1.31m \u2192 castleWallHeight=4.2m (scale 3.2061)"
+    },
+    "shipped-castle-wall-gate": {
+      "path": "apps/game/public/models/environment/castle/wall_gate.glb",
+      "nativeHeight": 1.31,
+      "targetKey": "castleWallHeight",
+      "runtimeScale": 3.2061,
+      "notes": "Kenney Castle Kit wall-gate native Y=1.31m \u2192 castleWallHeight=4.2m (scale 3.2061)"
+    },
+    "shipped-castle-tower-square": {
+      "path": "apps/game/public/models/environment/castle/tower_square.glb",
+      "nativeHeight": 1.31,
+      "targetKey": "castleTowerHeight",
+      "runtimeScale": 8.0153,
+      "notes": "Kenney Castle Kit tower-square native Y=1.31m \u2192 castleTowerHeight=10.5m (scale 8.0153)"
+    },
     "shipped-tree-oak-fall": {
       "path": "apps/game/public/models/nature/tree_oak_fall.glb",
       "nativeHeight": 1.2262,
@@ -1515,20 +1543,20 @@
     "prop-destruction-castle-section": {
       "shape": "box",
       "halfExtents": [
-        1.738,
-        1.756,
-        1.738
+        2.6,
+        2.4,
+        2.6
       ],
       "position": [
         0.0,
-        1.756,
+        2.4,
         0.0
       ],
       "rotationY": 0,
       "destructible": true,
       "hp": 168,
       "breakProfile": "wood",
-      "notes": "Lab castle tower sections (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py) at 10.5 m, the lab tower height. Box is the largest section (base or roof) measured at that scale; live collider is the measured mesh"
+      "notes": "Lab castle tower sections (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py): 10.5 m tall, 5.2 m square; the base is the largest section (4.8 m tall). Live collider is one cuboid per wall, stair and slab mesh (colliderBounds 'building'), so the interior is walkable."
     },
     "prop-destruction-crate-a-big": {
       "shape": "box",

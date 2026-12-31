@@ -18,7 +18,7 @@ import type { WorldHeightKey } from '../types';
  */
 export type BreakageSpec =
   | { mode: 'shatter'; chunks: string; collider: string; onBreak?: 'keg' }
-  | { mode: 'collapse'; graph: string }
+  | { mode: 'collapse'; graph: string; colliderBounds?: ColliderBoundsName }
   | { mode: 'single'; collider: string; colliderBounds?: ColliderBoundsName }
   | { mode: 'topple'; collider: string }
   | { mode: 'fell'; collider: string; /** Public url of the cut model (stump, log, canopy nodes). */ fellModel: string }

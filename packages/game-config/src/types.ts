@@ -2061,6 +2061,10 @@ export type WorldScaleConfig = {
   houseHeight: number;
   /** KayKit Builder watchtower top height. */
   watchtowerHeight: number;
+  /** Castle kit wall piece top (lab castle ring). */
+  castleWallHeight: number;
+  /** Castle kit square tower top (lab castle ring). */
+  castleTowerHeight: number;
   /** KayKit Builder market stall canopy. */
   marketHeight: number;
   /** KayKit Builder lumbermill ridge. */
@@ -2112,6 +2116,8 @@ export type WorldHeightKey =
   | 'doorClearance'
   | 'houseHeight'
   | 'watchtowerHeight'
+  | 'castleWallHeight'
+  | 'castleTowerHeight'
   | 'marketHeight'
   | 'lumbermillHeight'
   | 'farmPlotHeight'

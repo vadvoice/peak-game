@@ -2392,6 +2392,8 @@ export const CONFIG = {
     doorClearance: 2.1,
     houseHeight: 4.5,
     watchtowerHeight: 7.0,
+    castleWallHeight: 4.2,
+    castleTowerHeight: 10.5,
     marketHeight: 3.6,
     lumbermillHeight: 5.5,
     farmPlotHeight: 1.6,
