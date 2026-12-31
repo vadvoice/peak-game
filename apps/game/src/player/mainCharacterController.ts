@@ -58,6 +58,7 @@ import { createStamina } from './stamina';
 import { stepDowned, tickDownedBody } from './heroDown';
 import { makeRevenge } from './heroRevenge';
 import { applyCarryPose } from './heroCarryPose';
+import { stepJumpVertical } from './heroJumpStep';
 import { canSeat, sitDown, startStandUp, stepSeat } from './heroSeat';
 import type { HeroRig } from './heroRig';
 import { createHeroState } from './heroState';
@@ -1063,133 +1064,10 @@ export async function createMainCharacter(
       } else if (revengeOn || command.blocksMove()) {
         input.consumeJump();
       }
-      loco.tickBuffer(dt, jump.phase() === 'land');
-
-      const grounded = controller.computedGrounded();
-      const prevVy = state.verticalVelocity;
-      motion.setJumpPlant(jump.phase() === 'plant');
-      const canGroundJump =
-        !dashing &&
-        !airDashing &&
-        !command.active() &&
-        !hopak &&
-        loco.jumpBuffer() > 0;
-      if (canGroundJump && jump.phase() === 'idle' && grounded) {
-        const began = jump.tryBegin(clips.jumpStart.duration);
-        if (began) {
-          loco.consumeJumpBuffer();
-          animator.playFull('jumpStart', {
-            timeScale: began.timeScale,
-            fadeIn: 0.04,
-            fadeOut: 0.1,
-            hold: true,
-          });
-        }
-      } else if (
-        canGroundJump &&
-        !grounded &&
-        loco.coyoteRemaining() > 0 &&
-        loco.airHops() === 0
-      ) {
-        const began = jump.beginAirLaunch(clips.jumpStart.duration);
-        if (began) {
-          loco.consumeJumpBuffer();
-          loco.markJumped();
-          state.jumpCutArmed = true;
-          state.verticalVelocity = CONFIG.player.jumpVelocity;
-          motion.impulseJump();
-          loco.emitJump(false, events);
-          pushFootDust(events, 2);
-          animator.playFull('jumpStart', {
-            timeScale: began.timeScale,
-            fadeIn: 0.04,
-            fadeOut: 0.1,
-            hold: true,
-          });
-        }
-      } else if (
-        canGroundJump &&
-        !grounded &&
-        loco.airHops() === 1 &&
-        jump.phase() === 'air'
-      ) {
-        const began = jump.beginAirLaunch(clips.jumpStart.duration);
-        if (began) {
-          loco.consumeJumpBuffer();
-          loco.markJumped();
-          state.jumpCutArmed = true;
-          state.verticalVelocity = CONFIG.player.tactile.doubleJumpVelocity;
-          loco.emitJump(true, events);
-          pushGroundBurst(events, 'airHop');
-          animator.playFull('jumpStart', {
-            timeScale: began.timeScale,
-            fadeIn: 0.04,
-            fadeOut: 0.1,
-            hold: true,
-          });
-        }
-      }
-
-      const jumpTick = jump.tick(dt, grounded, state.verticalVelocity);
-      if (jumpTick.launch) {
-        state.verticalVelocity = CONFIG.player.jumpVelocity;
-        loco.markJumped();
-        state.jumpCutArmed = true;
-        motion.impulseJump();
-        loco.emitJump(false, events);
-        pushGroundBurst(events, 'jump');
-        pushFootDust(events, 2);
-      }
-      if (hopakLaunch) {
-        jump.enterAir();
-        loco.markJumped();
-        state.jumpCutArmed = false;
-        state.verticalVelocity = COMBAT_TUNING.launchVelocity;
-        motion.impulseJump();
-        pushGroundBurst(events, 'launch');
-      }
-      if (state.jumpCutArmed && state.verticalVelocity > 0 && !input.jumpHeld) {
-        state.verticalVelocity *= CONFIG.player.tactile.jumpCutMul;
-        state.jumpCutArmed = false;
-      }
-      if (jumpTick.enteredAir && !hopak) {
-        animator.setActivity('jumpIdle');
-      }
-      if (jumpTick.enteredLand) {
-        animator.playFull('jumpLand', {
-          fadeIn: 0.05,
-          fadeOut: 0.12,
-        });
-      }
-      if (jumpTick.endedLand) {
-        animator.releaseFullBodyOneShot(0.12);
-      }
-
-      // A physical vault hop drives vertical speed directly; gravity waits.
-      const vaultLift = hopak ? combatPhysics.lift(hopak, combat.prevProgress(), hopakU, dt) : null;
-      if (vaultLift !== null) {
-        state.verticalVelocity = vaultLift;
-      } else if (airDashing && !airDashTick.braking) {
-        // Suspend vertical gravity for the air-dodge burst.
-      } else if (grounded && !jump.airborne()) {
-        state.verticalVelocity = Math.min(state.verticalVelocity, 0);
-      } else if (
-        (!grounded || jump.airborne()) &&
-        !jumpTick.launch &&
-        !hopakLaunch
-      ) {
-        const rise = CONFIG.player.jump.airGravity;
-        const g = combatPhysics.hovering(hopak, hopakU)
-          ? rise * COMBAT_TUNING.hoverGravityMul
-          : state.verticalVelocity < 0
-            ? rise *
-              (state.comboFlight
-                ? COMBAT_TUNING.landing.comboFallMul
-                : CONFIG.player.tactile.fallGravityMul)
-            : rise;
-        state.verticalVelocity += g * dt;
-      }
-
+      const jumpStep = stepJumpVertical(state, rig, dt, input, events, {
+        dashing, airDashing, airDashBraking: airDashTick.braking, hopak, hopakU, hopakLaunch,
+      });
+      const prevVy = jumpStep.prevVy;
       if (dashing) {
         desired.x = dashDir.x * dashSeg + state.knockVx * dt;
         desired.y = state.verticalVelocity * dt;
@@ -1350,7 +1228,7 @@ export async function createMainCharacter(
         moveDirZ: moveDir.z,
         grounded: groundedNow,
         accel: state.forwardAccel,
-        launched: jumpTick.launch,
+        launched: jumpStep.launch,
         landed: landedNow,
         impactSpeed,
       });
