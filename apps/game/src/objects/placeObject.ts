@@ -175,6 +175,7 @@ async function placeBreakable(
         rotY: at.rotY,
         takeSlot: deps.budget?.takeSlot,
         wrapTarget: wrap && key ? (pid, d) => wrap(pieceBreakableId(key, pid), d) : undefined,
+        colliderBounds: breakage.colliderBounds,
       });
       if (def.groundLayer) {
         // A static base node (sand disc, plinth) that nothing else draws: cloned at the structure's point.
