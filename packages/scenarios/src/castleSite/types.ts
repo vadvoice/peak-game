@@ -39,9 +39,14 @@ export type CastleSitePlan = {
     wells: readonly SitePoint[];
     shatterProps: readonly LabShatterProp[];
     fields: readonly { x0: number; z0: number; x1: number; z1: number }[];
-    /** Peasant posts, inside `rect`. */
+    /** Activity posts (work, rest, homes, hide spots), inside `rect`. */
     posts: readonly HubActivityPoi[];
-    /** Village rectangle: the bounds of its houses, wells, props and fields. */
+    /** Villagers: job (a BRAIN_NPC.villager.professions key) and the home post id they start from. */
+    villagers: readonly { job: string; homeId: string }[];
+    /** Lane clearance from solids (m) and lane grid spacing (m). */
+    laneClearM: number;
+    laneStepM: number;
+    /** Village rectangle: the bounds of its houses, wells, props, fields and posts. */
     rect: { x0: number; z0: number; x1: number; z1: number };
   };
   watchTowers: readonly SitePoint[];

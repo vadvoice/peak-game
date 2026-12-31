@@ -122,8 +122,13 @@ export type LabVillage = {
   wells: readonly LabPoint[];
   shatterProps: readonly LabShatterProp[];
   fields: readonly { x0: number; z0: number; x1: number; z1: number }[];
-  /** Peasant posts (inside the village rectangle). */
+  /** Activity posts: work, rest, homes and hide spots (inside the village rectangle). */
   posts: readonly HubActivityPoi[];
+  /** Villagers: a job (a key of BRAIN_NPC.villager.professions) and the home post id they start from. */
+  villagers: readonly { job: string; homeId: string }[];
+  /** Lane clearance from solids (m) and lane grid spacing (m). */
+  laneClearM: number;
+  laneStepM: number;
 };
 
 export type LabSceneConfig = {

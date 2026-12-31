@@ -92,7 +92,10 @@ export function planCastleSite(centre: SitePoint, seed: number = CONFIG.castleSi
   const villageHouses = LAB_VILLAGE.houses.map((p) => shift(p, s));
   const villageWells = LAB_VILLAGE.wells.map((p) => shift(p, s));
   const villageProps = LAB_VILLAGE.shatterProps.map((p) => shift(p, s)) as LabShatterProp[];
-  const extent: SitePoint[] = [...villageHouses, ...villageWells, ...villageProps, ...fields.flatMap((f) => [{ x: f.x0, z: f.z0 }, { x: f.x1, z: f.z1 }])];
+  const extent: SitePoint[] = [
+    ...villageHouses, ...villageWells, ...villageProps, ...posts,
+    ...fields.flatMap((f) => [{ x: f.x0, z: f.z0 }, { x: f.x1, z: f.z1 }]),
+  ];
   const village = {
     centre: shift(LAB_VILLAGE.centre, s),
     houses: villageHouses,
@@ -100,6 +103,9 @@ export function planCastleSite(centre: SitePoint, seed: number = CONFIG.castleSi
     shatterProps: villageProps,
     fields,
     posts,
+    villagers: LAB_VILLAGE.villagers,
+    laneClearM: LAB_VILLAGE.laneClearM,
+    laneStepM: LAB_VILLAGE.laneStepM,
     rect: {
       x0: Math.min(...extent.map((p) => p.x)),
       z0: Math.min(...extent.map((p) => p.z)),
