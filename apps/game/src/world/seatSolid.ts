@@ -19,6 +19,7 @@ import {
 import {
   addBodyCapsule,
   addBodyCuboid,
+  addBodyTrimesh,
   createFixedBody,
   type TrackedCollider,
 } from './staticColliders';
@@ -44,7 +45,35 @@ export type ColliderBounds =
   | 'workshop'
   | 'rail'
   | 'shell'
-  | 'deck';
+  | 'deck'
+  | 'doorway';
+
+/**
+ * Triangles of a doorway piece in the body frame, merged over its meshes. Exact geometry, so the
+ * passage between the jambs stays open (a box per run would close it).
+ */
+export function doorwayTriangles(root: THREE.Object3D): { vertices: Float32Array; indices: Uint32Array } {
+  root.updateWorldMatrix(true, true);
+  root.getWorldPosition(_worldPos);
+  root.getWorldQuaternion(_worldQuat);
+  const inv = new THREE.Matrix4().compose(_worldPos, _worldQuat, new THREE.Vector3(1, 1, 1)).invert();
+  const verts: number[] = [];
+  const idx: number[] = [];
+  const v = new THREE.Vector3();
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const pos = obj.geometry.getAttribute('position');
+    const base = verts.length / 3;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).applyMatrix4(inv);
+      verts.push(v.x, v.y, v.z);
+    }
+    const index = obj.geometry.getIndex();
+    const count = index ? index.count : pos.count;
+    for (let i = 0; i < count; i++) idx.push(base + (index ? index.getX(i) : i));
+  });
+  return { vertices: new Float32Array(verts), indices: new Uint32Array(idx) };
+}
 
 /** Footprint slab half-height (m) — walk-under / near geometry stays freer. */
 const FOOTPRINT_HALF_Y = 0.22;
@@ -462,6 +491,13 @@ export function addSeatedCollider(
       _center,
       membership,
     );
+    return { body, collider };
+  }
+
+  if (mode === 'doorway') {
+    const { vertices, indices } = doorwayTriangles(root);
+    if (indices.length === 0) throw new Error('doorway collider has no triangles');
+    const collider = addBodyTrimesh(physics, body, vertices, indices, membership);
     return { body, collider };
   }
 

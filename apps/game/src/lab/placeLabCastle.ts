@@ -14,7 +14,8 @@ const CASTLE_OBJECT = {
 export async function placeLabCastle(deps: PlaceObjectDeps, pieces: readonly LabCastlePiece[]): Promise<PlacedObject[]> {
   const out: PlacedObject[] = [];
   for (const p of pieces) {
-    out.push(await placeObject(deps, CASTLE_OBJECT[p.kind], p, { breakable: false }));
+    // A gate's jambs block; the passage between them stays open for the hero.
+    out.push(await placeObject(deps, CASTLE_OBJECT[p.kind], p, { breakable: false, colliderBounds: p.kind === 'gate' ? 'doorway' : undefined }));
   }
   return out;
 }

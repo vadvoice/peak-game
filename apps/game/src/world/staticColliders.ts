@@ -38,6 +38,23 @@ export function createFixedBody(
 }
 
 /** Cuboid on an existing fixed body. `halfExtents` and `localCenter` are body-local meters. */
+/** Exact triangle collider on a fixed body, in the body frame (for doorways: the passage stays open). */
+export function addBodyTrimesh(
+  physics: PhysicsWorld,
+  body: RAPIER.RigidBody,
+  vertices: Float32Array,
+  indices: Uint32Array,
+  membership: LayerId,
+): RAPIER.Collider {
+  const { rapier: RAPIER, world } = physics;
+  return world.createCollider(
+    RAPIER.ColliderDesc.trimesh(vertices, indices)
+      .setFriction(0.9)
+      .setCollisionGroups(collisionGroups(membership)),
+    body,
+  );
+}
+
 export function addBodyCuboid(
   physics: PhysicsWorld,
   body: RAPIER.RigidBody,
