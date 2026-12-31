@@ -84,6 +84,8 @@ import { applyStoredTuning, mountDevTools } from '../devtools';
 import type { DevToolsSpec } from '../devtools/spec';
 import { createHelpController } from '../help/helpController';
 import { createFlatGround } from './flatGround';
+import { buildLabSiteTerrain, type LabSiteTerrain } from './labTerrain';
+import { placeLabVillage } from './placeLabVillage';
 import { primeHostiles, respawnHostiles } from './hostiles';
 import { resolveLabSceneId, unitsParam, type LabSceneConfig } from './config';
 import { createCannonRuntime } from '../cannon/runtime';
@@ -151,10 +153,12 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   });
   const breaks: LabBreaks = { debris, budget: createDestructibleBreakBudget(), crops: null };
   let missionProps: DestructibleProp[] = [];
+  let siteTerrain: LabSiteTerrain | null = null;
   if (opts.ground) {
     const placed = await opts.ground(physics, scene, breaks);
     if (placed) missionProps = placed;
-  } else createFlatGround(physics, scene, layout.groundHalfExtentM);
+  } else if (layout.castle) siteTerrain = buildLabSiteTerrain(physics, scene, layout);
+  else createFlatGround(physics, scene, layout.groundHalfExtentM);
 
   const clips = await loadCharacterClips();
   // Built before co-op starts: remote heroes and their hit effects use the same juice and dust.
@@ -241,7 +245,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   const supportFx = createSupportFx(scene);
   const moveFxHandle = attachMoveFx(scene, dust);
   const follow = createFollowCamera(camera);
-  const citadelOrigins = layout.citadels ?? [];
+  // Ground under each citadel: the hill's height on the castle site, 0 on the flat floor.
+  const citadelOrigins = (layout.citadels ?? []).map((c) => ({ x: c.x, z: c.z, baseY: sampleHeight(c.x, c.z) }));
 
   /** Lab decor and town cover: placed after the pilot, then hit, blasted and ticked with it. */
   const looseBreakables: PlacedObject[] = [];
@@ -250,6 +255,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     debris,
     extraBreakables: looseBreakables,
     wrapTarget: sharedBreaks ? coop?.breakables.wrap : undefined,
+    breakBudget: breaks.budget,
     people() {
       const out: Damageable[] = [mainCharacter];
       for (const enemy of hostiles) if (enemy.alive) out.push(enemy);
@@ -289,7 +295,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     scene,
     physics,
     debris,
-    groundAt: () => 0,
+    groundAt: (x, z) => sampleHeight(x, z),
     wrapTarget: sharedBreaks ? coop?.breakables.wrap : undefined,
     fx: {
       dust,
@@ -311,6 +317,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     budget: pilot.budget,
     breakBudget: breaks.budget,
     cannons,
+    sampler: { sampleHeight },
   };
   const placedDecor = await Promise.all([
     layout.town ? placeLabTown(objectDeps, layout.town) : null,
@@ -322,6 +329,13 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     await placeObject(objectDeps, 'cannon', { x: at.x, z: at.z, rotY: at.yaw }, { pile: at.pile });
   }
   if (layout.castle) await placeLabCastle(objectDeps, layout.castle);
+  // The village's people and bridge: needs the castle site's map (destruction scene only).
+  const village = layout.village && siteTerrain
+    ? await placeLabVillage(
+        { physics, scene, clips, sampler: { sampleHeight }, map: siteTerrain.map },
+        layout.village,
+      )
+    : null;
 
   /** Every live combatant the hero, the horn and the cannon can hit: props, hostiles, dummies. */
   // Co-op hostiles: each server target is wrapped once; the hit goes to the server, the local blow only reacts.
@@ -957,6 +971,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
         squadPose.z = hp.z;
         squadPose.yaw = mainCharacter.yaw();
         const autoOrder = squad.update(step, commands.current(), squadPose, combatScratch, events, squadOpts);
+        village?.update(step, camera);
         if (autoOrder) commands.setAuto(autoOrder);
         party.length = 0;
         party.push(mainCharacter);
@@ -1123,6 +1138,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     }
 
     squad.updateAnim(dt);
+    village?.updateAnim(dt, camera);
     commandFeel.update(dt);
     commandMarkers.update(dt, squad.allies, commands.current());
     revengeFx.update(dt);
@@ -1134,6 +1150,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     const alpha = accumulator / step;
     mainCharacter.syncMesh(alpha);
     squad.sync();
+    village?.sync();
     // After syncMesh: the ritual lean and the spirit sample the hero's final pose.
     revengeFx.updateAfterSync(dt);
     syncDummies(dummies);

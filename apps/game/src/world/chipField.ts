@@ -92,7 +92,7 @@ function prefersReducedMotion(): boolean {
 }
 
 /** Cosmetic break splinters: no physics bodies, one instanced draw per kind. */
-export function createChipField(scene: THREE.Scene): ChipField {
+export function createChipField(scene: THREE.Scene, ground: (x: number, z: number) => number = () => 0): ChipField {
   const { capacity, lifeSec } = CONFIG.destructionPilot.chips;
   const reduced = prefersReducedMotion();
 
@@ -165,8 +165,8 @@ export function createChipField(scene: THREE.Scene): ChipField {
 
     const size = c.size * Math.min(1, (1 - c.age / lifeSec) / SHRINK);
     _scale.fromArray(k.sizeM).multiplyScalar(size);
-    // shortcut: flat ground at y = 0, sample the heightfield before strip use
     const floor =
+      ground(c.x, c.z) +
       (Math.abs(Math.cos(c.tumble)) * _scale.y +
         Math.abs(Math.sin(c.tumble)) * _scale.z) /
       2;

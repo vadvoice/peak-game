@@ -14,10 +14,12 @@ import { blast, createChaosBudget, type ChaosBudget } from '../../world/chaosBud
 import { createChipField, type ChipKind } from '../../world/chipField';
 import type { CollapseWall } from '../../world/collapseWall';
 import type { DebrisPool } from '../../world/debrisPool';
+import type { DestructibleBreakBudget } from '../../world/destructibles';
 import type { FellTreeJuiceDeps } from '../../world/fellTree';
 import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig } from '../config';
 import { labTreeKind } from '../../objects/labKinds';
+import { sampleHeight } from '../../world/landform';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 import type { SeatSource } from '../../seats/seats';
 import { breakableId } from '@peak/sim';
@@ -83,6 +85,8 @@ export type PlacePilotPropsOptions = {
   onLit?: (x: number, z: number) => void;
   /** Co-op: wraps each shared breakable's target (by id) so hits go through the server. */
   wrapTarget?: (id: string, target: Damageable) => Damageable;
+  /** Shared single-break budget (a walk-in tent is a single breakable). */
+  breakBudget: DestructibleBreakBudget;
   /** Placed breakables outside the pilot's layout (lab decor, town cover): hit, blasted, ticked and reset with the pilot. The array may fill after the call. */
   extraBreakables?: readonly PlacedObject[];
 };
@@ -104,7 +108,7 @@ export async function placePilotProps(
 ): Promise<DestructionPilotHandles> {
   const { layout, debris, juice, onBlast, onTreeHit, people, onLit } = opts;
   const budget = createChaosBudget();
-  const chips = createChipField(scene);
+  const chips = createChipField(scene, sampleHeight);
   const fuses: { x: number; z: number; sec: number }[] = [];
   /** Lit kegs and their seconds left to burn. */
   const lit = new Map<PlacedObject, number>();
@@ -149,13 +153,17 @@ export async function placePilotProps(
     parent: root,
     debris: { wood: woodDebris, stone: stoneDebris },
     budget,
+    sampler: { sampleHeight },
     wrapTarget,
+    breakBudget: opts.breakBudget,
     onKegBreak(x, z) {
       onBlast(x, z);
       fuses.push({ x, z, sec: CONFIG.destructionPilot.keg.fuseSec });
     },
   };
   const structureById = new Map<string, CollapseWall>();
+  /** Single-body structures (the walk-in tent): no wall, one combat target. */
+  const singleTargets = new Map<string, Damageable>();
   const placeStructure = async (
     name: LabStructureKind,
     at: LabPoint,
@@ -177,7 +185,8 @@ export async function placePilotProps(
         { key: sid, debris: 'wood' },
       );
     }
-    structureById.set(sid, placedAt.wall!);
+    if (placedAt.wall) structureById.set(sid, placedAt.wall);
+    else if (placedAt.target) singleTargets.set(sid, placedAt.target);
     return placedAt;
   };
   const houseFurniture: HouseFurnitureBreak[] = [];
@@ -218,12 +227,12 @@ export async function placePilotProps(
       ...(layout.tents ?? []).map((at, i) => placeStructure('tent_large', at, breakableId('tent', i))),
       ...layout.houses.map(async (at, i) => {
         const house = await placeStructure('house', at, breakableId('house', i));
-        houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris, i)));
+        houseFurniture.push(...(await placeHouseFurniture(physics, root, at, woodDebris, i, { sampleHeight })));
         return house;
       }),
     ]),
   ]);
-  const walls = structures.map((s) => s.wall!);
+  const walls = structures.flatMap((s) => (s.wall ? [s.wall] : []));
 
   const topples = await Promise.all(
     (layout.topples ?? []).map((at, i) => placeObject(deps, LAB_TOPPLE_OBJECT[at.kind], at, { key: breakableId('topple', i) })),
@@ -257,6 +266,8 @@ export async function placePilotProps(
   const targetOf = (id: string): Damageable | undefined => {
     const furniture = furnitureById.get(id);
     if (furniture) return furniture;
+    const single = singleTargets.get(id);
+    if (single) return single;
     const slash = id.indexOf('/');
     if (slash >= 0) return structureById.get(id.slice(0, slash))?.damageableOf(id.slice(slash + 1));
     return direct.get(id);
@@ -268,6 +279,7 @@ export async function placePilotProps(
     }
     for (const keg of kegs) if (keg.target!.alive) out.push(keg.target!);
     for (const wall of walls) wall.pushCombatTargets(out);
+    for (const [id, d] of singleTargets) if (d.alive) out.push(wrapTarget ? wrapTarget(id, d) : d);
     for (const piece of houseFurniture) if (piece.alive) out.push(wrapTarget ? wrapTarget(piece.breakId, piece) : piece);
     for (const p of extra) if (p.target?.alive) out.push(p.target);
   };

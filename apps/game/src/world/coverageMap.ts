@@ -52,6 +52,11 @@ export type CoverageMap = {
   moats: Array<{ x: number; z: number; radiusM: number; halfWidthM: number; depthM: number; gapRad: number }>;
   /** Flat causeways (segment, half width, feather): flattened to the play height like the road. */
   causeways: Array<{ a: Point; b: Point; halfWidthM: number; featherM: number }>;
+  /**
+   * Optional outline for the stamps and moats: their radii are scaled by `scale(bearing)` about `centre`.
+   * Unset (the strip) means round. Roads, rivers and the rim are not warped.
+   */
+  site?: { centre: Point; scale: (theta: number) => number };
   /** Flat slabs along z: halfWidthM around x, from minZ to maxZ. `paintZ`/`paintEdgeM` drive paint only. */
   slabs: Array<{
     x: number;

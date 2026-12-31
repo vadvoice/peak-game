@@ -23,8 +23,8 @@ import { removePropBody, type TrackedCollider } from '../../world/staticCollider
 import { breakableId, pieceBreakableId } from '@peak/sim';
 import type { LabPoint } from '../config';
 import type { SeatKind } from '../../seats/seats';
-
-const FLAT = { sampleHeight: () => 0 };
+import type { HeightSampler } from '../../world/types';
+import { sampleHeight } from '../../world/landform';
 const _box = new THREE.Box3();
 const _size = new THREE.Vector3();
 
@@ -78,12 +78,13 @@ function makeBreakable(
   debris: DebrisPool,
   seat: SeatKind | null,
   breakId: string,
+  sampler: HeightSampler,
 ): HouseFurnitureBreak {
   const tune = CONFIG.destructionPilot.furniture;
   const maxHp = tune.hp;
   let hp = maxHp;
   let alive = true;
-  let tracked: TrackedCollider | null = solidify(physics, root, FLAT, Layers.PROP);
+  let tracked: TrackedCollider | null = solidify(physics, root, sampler, Layers.PROP);
 
   // Static piece: bounds and centre are taken once at placement.
   worldVisibleBounds(root, _box);
@@ -223,6 +224,7 @@ export async function placeHouseFurniture(
   origin: LabPoint,
   debris: DebrisPool,
   houseIndex: number,
+  sampler: HeightSampler,
 ): Promise<HouseFurnitureBreak[]> {
   const layout = await loadLayout();
 
@@ -235,13 +237,13 @@ export async function placeHouseFurniture(
       root.rotation.y = item.yaw;
       placeProp(root, {
         targetHeight: targetHeightFor(item.scaleId, CONFIG.world),
-        feetY: item.y ?? 0,
+        feetY: sampleHeight(origin.x + item.x, origin.z + item.z) + (item.y ?? 0),
       });
       root.position.x += origin.x + item.x;
       root.position.z += origin.z + item.z;
       parent.add(root);
       const breakId = pieceBreakableId(breakableId('house', houseIndex), `furn:${item.id}`);
-      return item.solid ? makeBreakable(physics, root, debris, SEAT_BY_SCALE[item.scaleId] ?? null, breakId) : null;
+      return item.solid ? makeBreakable(physics, root, debris, SEAT_BY_SCALE[item.scaleId] ?? null, breakId, sampler) : null;
     }),
   );
   return placed.filter((b): b is HouseFurnitureBreak => b !== null);

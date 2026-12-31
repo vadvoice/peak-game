@@ -3,10 +3,14 @@
 const INNER_HALF_M = 3.4;
 const DECK_TOP_M = 10.8;
 
-export type CitadelOrigin = { x: number; z: number };
+/** `baseY`: the ground under the citadel (the hill sampler); 0 on the flat floor. */
+export type CitadelOrigin = { x: number; z: number; baseY?: number };
 
 /** True while the hero stands inside any citadel's walls and below its deck. */
 export function heroInsideCitadel(x: number, y: number, z: number, origins: readonly CitadelOrigin[]): boolean {
-  if (y < 0 || y >= DECK_TOP_M) return false;
-  return origins.some((o) => Math.abs(x - o.x) < INNER_HALF_M && Math.abs(z - o.z) < INNER_HALF_M);
+  return origins.some((o) => {
+    const base = o.baseY ?? 0;
+    if (y < base || y >= base + DECK_TOP_M) return false;
+    return Math.abs(x - o.x) < INNER_HALF_M && Math.abs(z - o.z) < INNER_HALF_M;
+  });
 }

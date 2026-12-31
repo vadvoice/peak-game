@@ -190,7 +190,8 @@ function moatCarve(x: number, z: number, moats: CoverageMap['moats']): number {
     const dd = Math.abs(Math.hypot(dx, dz) - m.radiusM);
     if (dd >= m.halfWidthM * 1.35) continue;
     const bank = 1 - smoothstep(m.halfWidthM * 0.35, m.halfWidthM * 1.35, dd);
-    const toGate = smoothstep(m.gapRad * 0.6, m.gapRad, Math.abs(Math.atan2(dz, dx)));
+    // gapRad <= 0 is a closed ring: no gate sector to ease toward (also avoids a zero-width smoothstep).
+    const toGate = m.gapRad <= 0 ? 1 : smoothstep(m.gapRad * 0.6, m.gapRad, Math.abs(Math.atan2(dz, dx)));
     carve -= m.depthM * bank * toGate;
   }
   return carve;
@@ -244,6 +245,17 @@ function knollSum(x: number, z: number, knolls: CoverageMap['relief']['knolls'])
 }
 
 /**
+ * The point seen through a site outline: each bearing is scaled so an outline at radius R·scale maps to R.
+ * Bearings are unchanged, so the moat's gate sector still reads the same angle.
+ */
+function warpToRound(x: number, z: number, site: NonNullable<CoverageMap['site']>): { x: number; z: number } {
+  const dx = x - site.centre.x;
+  const dz = z - site.centre.z;
+  const s = site.scale(Math.atan2(dz, dx));
+  return { x: site.centre.x + dx / s, z: site.centre.z + dz / s };
+}
+
+/**
  * Authored strip height — WORLD-GEN pass order on one chunk:
  * L1 macro rolls → L2 detail fBm + knolls/overlook → L3 river carve → L7 play stamps last.
  */
@@ -264,8 +276,10 @@ function authorHeight(x: number, z: number, map: CoverageMap, bounds: LandformBo
 
   // L7 — play stamps last: road polyline, then settlement discs and slabs
   h += (0 - h) * roadWeight(map, x, z);
+  // A site outline: stamps and the moat measure in the round design, so their rings follow the outline.
+  const w = map.site ? warpToRound(x, z, map.site) : { x, z };
   for (const s of map.stamps) {
-    h = stampFlat(h, x, z, s.x, s.z, s.innerM, s.outerM, s.height);
+    h = stampFlat(h, w.x, w.z, s.x, s.z, s.innerM, s.outerM, s.height);
   }
   for (const s of map.slabs) {
     h = stampCorridor(h, x, z, s.x, s.halfWidthM, s.minZ, s.maxZ, s.featherM, s.height);
@@ -274,7 +288,7 @@ function authorHeight(x: number, z: number, map: CoverageMap, bounds: LandformBo
     h += (0 - h) * causewayWeight(c, x, z);
   }
   // Moat ring after the stamps, so the castle's flat platform does not fill it back in.
-  h += moatCarve(x, z, map.moats);
+  h += moatCarve(w.x, w.z, map.moats);
 
   // Hub / fort stamps flatten toward Y=0 and would fill the river channel.
   // Re-carve so the river bed survives play flats (same dual-sine as L3).
@@ -338,6 +352,7 @@ export function buildLandformChunk(
   ctx: WorldContext,
   bounds: LandformBounds,
   map: CoverageMap = stripCoverageMap(),
+  opts?: { cells?: number; debris?: boolean },
 ): void {
   const lf = CONFIG.landform;
   const width = bounds.maxX - bounds.minX;
@@ -345,8 +360,8 @@ export function buildLandformChunk(
   const centerX = (bounds.minX + bounds.maxX) * 0.5;
   const centerZ = (bounds.minZ + bounds.maxZ) * 0.5;
 
-  const ncols = lf.cellsX;
-  const nrows = lf.cellsZ;
+  const ncols = opts?.cells ?? lf.cellsX;
+  const nrows = opts?.cells ?? lf.cellsZ;
   const nx = ncols + 1;
   const nz = nrows + 1;
   const heights = new Float32Array(nx * nz);
@@ -428,7 +443,7 @@ export function buildLandformChunk(
       .setCollisionGroups(
         groups(
           Layers.GROUND,
-          Layers.PLAYER | Layers.DUMMY | Layers.PROP | Layers.ALLY,
+          Layers.PLAYER | Layers.DUMMY | Layers.PROP | Layers.ALLY | (opts?.debris ? Layers.DEBRIS : 0),
         ),
       ),
     body,

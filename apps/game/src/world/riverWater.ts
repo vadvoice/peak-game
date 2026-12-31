@@ -135,14 +135,17 @@ export function addMoatWater(
     const positions = new Float32Array(vertCount * 3);
     const uvs = new Float32Array(vertCount * 2);
     const indices = new Uint32Array(segments * 6);
-    const bedY = sampler.sampleHeight(m.x + m.radiusM, m.z) + yOff;
+    // A site outline scales the ring by bearing (see landform's warpToRound); unset means round.
+    const scaleAt = (th: number) => map.site?.scale(th) ?? 1;
+    const bedY = sampler.sampleHeight(m.x + m.radiusM * scaleAt(0), m.z) + yOff;
     for (let i = 0; i <= segments; i++) {
       const th = a0 + ((a1 - a0) * i) / segments;
       const c = Math.cos(th);
       const s = Math.sin(th);
       const v = (m.radiusM * (th - a0)) / tileM;
+      const sc = scaleAt(th);
       for (let k = 0; k < 2; k++) {
-        const r = m.radiusM + (k === 0 ? -1 : 1) * m.halfWidthM * 0.92;
+        const r = (m.radiusM + (k === 0 ? -1 : 1) * m.halfWidthM * 0.92) * sc;
         const vi = (i * 2 + k) * 3;
         positions[vi] = m.x + r * c;
         positions[vi + 1] = bedY;

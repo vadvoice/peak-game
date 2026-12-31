@@ -35,9 +35,10 @@ const STEP_COUNT = 3;
 /** Lab castle ring: non-breakable solids placed through the library (no debris, no breakage). */
 export async function placeLabCastle(deps: PlaceObjectDeps, pieces: readonly LabCastlePiece[]): Promise<PlacedObject[]> {
   const out: PlacedObject[] = [];
+  const ground = deps.sampler ?? { sampleHeight: () => 0 };
   for (const p of pieces) {
-    // A lifted piece seats on its plinth: the sampler returns the lift instead of the ground.
-    const seat = p.lift ? { ...deps, sampler: { sampleHeight: () => p.lift! } } : deps;
+    // A lifted piece stands on the ground under it plus its plinth lift.
+    const seat = p.lift ? { ...deps, sampler: { sampleHeight: (x: number, z: number) => ground.sampleHeight(x, z) + p.lift! } } : deps;
     // A gate's jambs block; the passage between them stays open for the hero.
     out.push(
       await placeObject(seat, CASTLE_OBJECT[p.kind], p, {
@@ -61,17 +62,19 @@ function placeBackTerrace(deps: PlaceObjectDeps, pieces: readonly LabCastlePiece
   if (!lifted.length || !gate) return;
   const lift = lifted[0]!.lift!;
   const z = lifted[0]!.z;
+  // The terrace stands on the ground under the gate, so the plinth and steps follow the hill's base there.
+  const base = (deps.sampler ?? { sampleHeight: () => 0 }).sampleHeight(gate.x, z);
   const xs = lifted.map((p) => p.x);
   const x0 = Math.min(...xs) - WALL_HALF_M;
   const x1 = Math.max(...xs) + WALL_HALF_M;
 
   // The plinth runs under the wall run, between the towers, and its top is the passage floor.
-  addStoneBox(deps, (x0 + x1) / 2, lift / 2, z, (x1 - x0) / 2, lift / 2, WALL_HALF_M);
+  addStoneBox(deps, (x0 + x1) / 2, base + lift / 2, z, (x1 - x0) / 2, lift / 2, WALL_HALF_M);
   // Steps outside the back wall, lowest furthest out, each the width of the gate.
   for (let k = 0; k < STEP_COUNT; k++) {
     const top = lift - STEP_RISE_M * (k + 1);
     const stepZ = z - WALL_HALF_M - STEP_DEPTH_M / 2 - STEP_DEPTH_M * k;
-    addStoneBox(deps, gate.x, top / 2, stepZ, WALL_HALF_M, top / 2, STEP_DEPTH_M / 2);
+    addStoneBox(deps, gate.x, base + top / 2, stepZ, WALL_HALF_M, top / 2, STEP_DEPTH_M / 2);
   }
 }
 
