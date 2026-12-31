@@ -18,7 +18,7 @@ const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = '/tmp/lab-check';
 const WIN_W = 1280;
 const WIN_H = 800;
-const EXPECT_FOES = 6; // default lab: three pad guards and three town guards
+const EXPECT_FOES = 37; // default lab: three pad guards, three town guards and the castle garrison (31)
 
 const exceptions = [];
 /** @type {Cdp} */

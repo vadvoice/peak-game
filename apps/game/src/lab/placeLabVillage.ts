@@ -1,12 +1,14 @@
-// Lab village beyond the castle moat: a bridge deck over the moat, the peasants, and the wheat fields.
-import { CONFIG, Layers } from '@peak/game-config';
-import type { LabVillage } from '@peak/scenarios';
+// Lab village beyond the castle moat: a bridge deck over the moat, the villagers on their lanes, and the wheat fields.
+import { BRAIN_NPC, CONFIG, Layers, type HubActivityPoi } from '@peak/game-config';
+import type { CastleSitePlan } from '@peak/scenarios';
+import type { PanicAct } from '@peak/sim';
 import * as THREE from 'three';
 import { loadGltf, placeProp } from '../assets/loadGltf';
 import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { CharacterClips } from '../units/characterAnimator';
-import { createAmbientPeople } from '../villages/ambientPeople';
+import { createAmbientPeople, type VillagerProbe } from '../villages/ambientPeople';
+import { villageLanes } from './villageLanes';
 import { batchByGeometry } from '../world/batchByGeometry';
 import { createCropField, type CropField } from '../world/cropField';
 import type { CoverageMap } from '../world/coverageMap';
@@ -39,24 +41,50 @@ export type LabVillageDeps = {
 };
 
 export type LabBridge = { x: number; z0: number; z1: number; halfW: number };
+type Village = CastleSitePlan['village'];
+
+export type LabVillageOpts = {
+  /** A villager panicked: the shout and the yelp are the caller's (HUD text, audio). */
+  onScare?: (act: PanicAct, owner: number, at: { x: number; z: number }) => void;
+};
+
+/** Spawns the village's villagers on their job loops, over the village lanes. Throws on an unknown job. */
+function villagerSpots(village: Village): { x: number; z: number; schedule: readonly string[] }[] {
+  return village.villagers.map((vil, i) => {
+    const home = village.posts.find((p) => p.id === vil.homeId);
+    const schedule = (BRAIN_NPC.villager.professions as Record<string, readonly string[] | undefined>)[vil.job];
+    if (!home || !schedule) throw new Error(`castle village: villager ${vil.job} needs home ${vil.homeId} and a profession`);
+    // Two villagers share a home: start them a stride apart.
+    return { x: home.x + (i % 2) * 1.0, z: home.z, schedule };
+  });
+}
 
 export async function placeLabVillage(
   deps: LabVillageDeps,
-  village: LabVillage,
-  bridge: LabBridge,
+  site: CastleSitePlan,
+  opts: LabVillageOpts = {},
 ): Promise<{
   update: (dt: number, camera?: THREE.Camera) => void;
   updateAnim: (dt: number, camera?: THREE.Camera) => void;
   sync: () => void;
+  /** A loud blast within reach sends the villagers running. */
+  noise: (x: number, z: number) => void;
+  /** DEV probe of the villagers (see VillagerProbe). */
+  villagers: () => VillagerProbe[];
   crops: CropField;
 }> {
-  placeBridge(deps, bridge);
+  const village = site.village;
+  placeBridge(deps, site.bridge);
+  const lanes = villageLanes(village, site.trees, site.centre);
   const people = await createAmbientPeople(deps.physics, deps.scene, deps.clips, village.centre, undefined, {
-    pois: village.posts,
-    count: CONFIG.castleSite.villageHouses,
+    pois: village.posts as readonly HubActivityPoi[],
+    villagers: villagerSpots(village),
+    lanes,
+    bounds: village.rect,
+    onScare: opts.onScare,
   });
   const crops = await placeFields(deps, village);
-  return { update: people.update, updateAnim: people.updateAnim, sync: people.sync, crops };
+  return { update: people.update, updateAnim: people.updateAnim, sync: people.sync, noise: people.noise, villagers: people.probe, crops };
 }
 
 /** Stone deck over the moat with two low rails. Fixed colliders, the same filter as the castle stones. */
@@ -94,7 +122,7 @@ function addBox(deps: LabVillageDeps, name: string, cx: number, cy: number, cz: 
 }
 
 /** Wheat on a 1.5 m grid over each field, batched per geometry, then attached to a crop field. */
-async function placeFields(deps: LabVillageDeps, village: LabVillage): Promise<CropField> {
+async function placeFields(deps: LabVillageDeps, village: Village): Promise<CropField> {
   const crops = createCropField();
   const root = new THREE.Group();
   root.name = 'labVillageFields';

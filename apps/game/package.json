@@ -48,6 +48,7 @@
     "check-lantern-house": "node scripts/check-lantern-house.mjs",
     "check-cannon-break": "node scripts/check-cannon-break.mjs",
     "check-lab": "node scripts/check-lab.mjs",
+    "check-castle-village": "node scripts/check-castle-village.mjs",
     "check-object-labels": "node scripts/check-object-labels.mjs",
     "shot-night": "node scripts/shot-night.mjs",
     "check-devtools": "node scripts/check-devtools.mjs",

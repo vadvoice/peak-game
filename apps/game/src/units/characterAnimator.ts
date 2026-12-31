@@ -70,6 +70,10 @@ export type CharacterClips = {
   sitFloorStandUp: THREE.AnimationClip;
   /** Hub ambient — Hammering (blacksmith). */
   hammering: THREE.AnimationClip;
+  /** Castle village work — Tools Digging (farm), Chopping (wood), Sawing (saw). */
+  digging: THREE.AnimationClip;
+  chopping: THREE.AnimationClip;
+  sawing: THREE.AnimationClip;
   /** Lab cannon grip on the breech — Holding_A. */
   holding: THREE.AnimationClip;
   /** Lab cannon ball carry — Holding_C (ball held low in both hands). */
@@ -179,6 +183,11 @@ export type ActivityAnimName =
   | 'sitIdle'
   | 'sitFloorIdle'
   | 'hammering'
+  | 'digging'
+  | 'chopping'
+  | 'sawing'
+  | 'pickup'
+  | 'waving'
   | 'interact'
   | 'lieIdle'
   | 'jumpIdle'
@@ -429,6 +438,9 @@ export async function loadCharacterClips(): Promise<CharacterClips> {
     sitFloorIdle: find(simulation.animations, 'Sit_Floor_Idle'),
     sitFloorStandUp: find(simulation.animations, 'Sit_Floor_StandUp'),
     hammering: find(tools.animations, 'Hammering'),
+    digging: find(tools.animations, 'Digging'),
+    chopping: find(tools.animations, 'Chopping'),
+    sawing: find(tools.animations, 'Sawing'),
     holding: find(tools.animations, 'Holding_A'),
     holdingC: find(tools.animations, 'Holding_C'),
     interact: find(general.animations, 'Interact'),

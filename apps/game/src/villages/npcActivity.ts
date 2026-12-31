@@ -19,6 +19,8 @@ import type { PhysicsWorld } from '../physics/world';
 import type { ActivitySlotBook } from '../ai/activityCycle';
 import { steerVelocityAroundObstacles } from '../ai/obstacleSteer';
 import type { ActivityAnimName } from '../units/characterAnimator';
+import type { CarryKind } from './carryRules';
+import type * as THREE from 'three';
 import { maybeHopAfterBlockedMove, moveAlly } from '../units/allyMove';
 import type { Villager } from '../units/villager';
 
@@ -42,20 +44,43 @@ export type ActivityNpc = Villager & {
   /** Sim / anim time not yet applied while off-screen (see life/lod.ts). */
   simAcc: number;
   animAcc: number;
+  /** The last `ctx.scares` count the app has reacted to (a new scare triggers a shout). */
+  scareSeen: number;
+  /** What the villager holds and the prop on its hand (see carry.ts). */
+  carried: CarryKind | null;
+  carriedObj: THREE.Object3D | null;
 };
 
+/** Work, rest and panic posts by kind: the clip a villager plays there. */
 export function animForActivity(kind: string): ActivityAnimName | null {
   switch (kind) {
     case 'relax':
+    case 'home':
       return 'sitIdle';
     case 'blacksmith':
       return 'hammering';
     case 'horseCare':
+    case 'water':
       return 'interact';
+    case 'farm':
+      return 'digging';
+    case 'chop':
+      return 'chopping';
+    case 'saw':
+      return 'sawing';
+    case 'store':
+    case 'sacks':
+    case 'bridge':
+      return 'pickup';
+    case 'hide':
+      return 'crouching';
     default:
       return null;
   }
 }
+
+/** Route for a villager: its schedule, lanes and the box its panic runs stay in. All optional (strip hub: none). */
+export type VillagerRoute = { schedule?: readonly string[]; lanes?: VillagerCtx['lanes']; bounds?: VillagerCtx['bounds'] };
 
 /** Give a villager body its civilian brain (hub cycle + danger reactions). */
 export function attachVillagerBrain(
@@ -64,6 +89,7 @@ export function attachVillagerBrain(
   home: { x: number; z: number },
   seats: ActivitySlotBook,
   pois: readonly HubActivityPoi[] = CONFIG.hub.activities,
+  route: VillagerRoute = {},
 ): ActivityNpc {
   const ctx: VillagerCtx = {
     t: BRAIN_NPC.villager,
@@ -72,11 +98,19 @@ export function attachVillagerBrain(
     owner,
     seats,
     pois,
-    cycle: createCycleState(owner, home.x, home.z, BRAIN_NPC.villager),
+    cycle: createCycleState(owner, home.x, home.z, BRAIN_NPC.villager, route.schedule),
+    lanes: route.lanes,
+    bounds: route.bounds,
     x: 0,
     z: 0,
     threats: [],
     clearSec: 0,
+    scares: 0,
+    panicAct: 'plain',
+    panicking: false,
+    noticed: false,
+    alertSec: 0,
+    panicSec: 0,
     vx: 0,
     vz: 0,
     faceX: 0,
@@ -84,10 +118,11 @@ export function attachVillagerBrain(
   };
   // The visual is the villager's CharacterAnimator (a state machine, not a mixer). The model component wraps it:
   // play(activity) sets the activity. The body (base.mesh) is placed by its physics body, so the component does not pose it.
+  // Waving is an upper-body wave: the legs keep running (the screamer's zigzag).
   const model: NpcModel = {
     inst: base.visual,
     play(name) {
-      base.animator.setActivity(name as ActivityAnimName | null);
+      base.animator.setActivity(name as ActivityAnimName | null, { legsLive: name === 'waving' });
       return null;
     },
   };
@@ -117,6 +152,9 @@ export function attachVillagerBrain(
     activityOwner: owner,
     simAcc: 0,
     animAcc: 0,
+    scareSeen: 0,
+    carried: null,
+    carriedObj: null,
   });
 }
 
@@ -228,9 +266,11 @@ export function stepActivityNpc(
   const want: ActivityAnimName | null =
     s === 'act'
       ? animForActivity(npc.ctx.cycle.actKind)
-      : s === 'cower'
+      : s === 'cower' || s === 'hide'
         ? 'crouching'
-        : null;
+        : s === 'flee' && npc.ctx.panicAct === 'screamer'
+          ? 'waving'
+          : null;
   if (want !== npc.activityAnim) {
     npc.activityAnim = want;
     npc.component.model?.play(want);

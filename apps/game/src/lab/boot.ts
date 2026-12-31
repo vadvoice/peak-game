@@ -88,6 +88,7 @@ import { buildLabSiteTerrain, type LabSiteTerrain } from './labTerrain';
 import { addCastleHillRocks } from './labHillRocks';
 import { addLabFlora } from './labFlora';
 import { placeLabVillage } from './placeLabVillage';
+import { villagerShout } from '../villages/villagerShout';
 import { primeHostiles, respawnHostiles } from './hostiles';
 import { resolveLabSceneId, unitsParam, type LabSceneConfig } from './config';
 import { createCannonRuntime } from '../cannon/runtime';
@@ -282,6 +283,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       dust.burst({ force: 'slam', x, y: 0, z });
       playKegBlast();
       lureHostiles(hostiles, x, z);
+      village?.noise(x, z);
       const hero = mainCharacter.body.translation();
       const dx = x - hero.x;
       const dz = z - hero.z;
@@ -336,11 +338,15 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   }
   if (layout.castle) await placeLabCastle(objectDeps, layout.castle);
   // The village's people and bridge: needs the castle site's map (destruction scene only).
+  /** Scares so far in the village: picks each shout line. */
+  let villageScares = 0;
   const village = layout.village && layout.site && siteTerrain
     ? await placeLabVillage(
         { physics, scene, clips, sampler: { sampleHeight }, map: siteTerrain.map },
-        layout.village,
-        layout.site.bridge,
+        layout.site,
+        {
+          onScare: (act, owner, at) => villagerShout(combatText, act, owner, at, villageScares++),
+        },
       )
     : null;
 
@@ -703,6 +709,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
         mainCharacter.body.setTranslation({ x, y: t.y, z }, true);
         if (yaw !== undefined) mainCharacter.setYaw(yaw);
       },
+      /** DEV: the castle village's villagers (brain state, act, panic, hand item) and a noise blast at (x, z). */
+      villagers: () => village?.villagers() ?? [],
+      noise: (x: number, z: number) => village?.noise(x, z),
       foes: () =>
         hostiles
           .filter((e) => e.alive)

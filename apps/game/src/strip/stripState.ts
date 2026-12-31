@@ -47,6 +47,7 @@ const EMPTY_AMBIENT: AmbientPeople = {
   updateAnim() {},
   sync() {},
   noise() {},
+  probe: () => [],
 };
 
 const EMPTY_FAUNA: FaunaSystem = {
