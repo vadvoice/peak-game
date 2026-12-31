@@ -14,7 +14,7 @@ export type CatalogLayout = {
   shatterProps: readonly (Point & { kind: string })[];
   walls: readonly Point[];
   towers: readonly Point[];
-  /** Castle tower landmark (castle.support.json, three stacked sections). Optional. */
+  /** Castle keep landmark (castle.support.json, one piece per block). Optional. */
   castleTowers?: readonly Point[];
   /** Palisade runs (fence.support.json, centred on the point). */
   fences?: readonly Point[];
@@ -222,7 +222,8 @@ export function buildBreakableCatalog(
           hp: colliderHp(colliderId),
           x: p.x,
           z: p.z,
-          radiusM: 5,
+          // Castle keep is 8 m square: its corners sit about 5.7 m from the centre.
+          radiusM: kind === 'castle' ? 6 : 5,
           structure: sid,
           piece: piece.id,
         });

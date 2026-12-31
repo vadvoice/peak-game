@@ -121,7 +121,7 @@ export type LabSceneConfig = {
   houses: readonly LabPoint[];
   /** Destructible watchtowers (the lab's sectioned tower; see `Watchtower_Sections`). */
   towers: readonly LabPoint[];
-  /** Castle tower landmark: three Kenney sections stacked to the lab tower height (see `Castle_Tower_Sections`). Optional. */
+  /** Castle keep landmark: a walkable 8 m keep of block pieces (see `Castle_Tower_Sections`, castle.support.json). Optional. */
   castleTowers?: readonly LabPoint[];
   /** Toppling props: wood gate, archery target, flags. Optional. */
   topples?: readonly LabTopple[];

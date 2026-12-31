@@ -1543,20 +1543,20 @@
     "prop-destruction-castle-section": {
       "shape": "box",
       "halfExtents": [
-        2.6,
-        2.4,
-        2.6
+        4.0,
+        7.1,
+        4.0
       ],
       "position": [
         0.0,
-        2.4,
+        7.1,
         0.0
       ],
       "rotationY": 0,
       "destructible": true,
       "hp": 168,
       "breakProfile": "wood",
-      "notes": "Lab castle tower sections (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py): 10.5 m tall, 5.2 m square; the base is the largest section (4.8 m tall). Live collider is one cuboid per wall, stair and slab mesh (colliderBounds 'building'), so the interior is walkable."
+      "notes": "Lab castle keep (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py): every piece is one block with this HP (the 2 m wall row). Box is the whole keep: 8 m square, 14.2 m tall. Piece colliders come from the graph's explicit boxes, so the interior is walkable."
     },
     "prop-destruction-crate-a-big": {
       "shape": "box",

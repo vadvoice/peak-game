@@ -1,44 +1,6799 @@
 {
-  "id": "castle_pilot",
+  "id": "castle_keep",
   "pieces": [
     {
-      "id": "tower_base",
+      "id": "s0wall_S0_0",
       "grounded": true,
       "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
-      "node": "tower_base",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": "tower_mid",
-      "grounded": false,
-      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
-      "node": "tower_mid",
+      "node": "s0wall_S0_0",
       "position": [
         0.0,
         0.0,
         0.0
       ],
+      "collider": {
+        "min": [
+          -4.0,
+          0.0,
+          3.4
+        ],
+        "max": [
+          -2.3,
+          3.4,
+          4.0
+        ]
+      }
+    },
+    {
+      "id": "s0wall_S0_1",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_S0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -2.3,
+          0.0,
+          3.4
+        ],
+        "max": [
+          -0.6,
+          3.4,
+          4.0
+        ]
+      }
+    },
+    {
+      "id": "s0wall_S1_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_S1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.6,
+          2.6,
+          3.4
+        ],
+        "max": [
+          0.6,
+          3.4,
+          4.0
+        ]
+      },
       "restsOn": [
-        "tower_base"
+        "s0wall_S0_1",
+        "s0wall_S2_0"
       ],
       "minSupports": 1
     },
     {
-      "id": "tower_roof",
-      "grounded": false,
+      "id": "s0wall_S2_0",
+      "grounded": true,
       "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
-      "node": "tower_roof",
+      "node": "s0wall_S2_0",
       "position": [
         0.0,
         0.0,
         0.0
       ],
+      "collider": {
+        "min": [
+          0.6,
+          0.0,
+          3.4
+        ],
+        "max": [
+          2.3,
+          3.4,
+          4.0
+        ]
+      }
+    },
+    {
+      "id": "s0wall_S2_1",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_S2_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.3,
+          0.0,
+          3.4
+        ],
+        "max": [
+          4.0,
+          3.4,
+          4.0
+        ]
+      }
+    },
+    {
+      "id": "s0wall_N0_0",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_N0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          0.0,
+          -4.0
+        ],
+        "max": [
+          -2.15,
+          3.4,
+          -3.4
+        ]
+      }
+    },
+    {
+      "id": "s0wall_N0_1",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_N0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -2.15,
+          0.0,
+          -4.0
+        ],
+        "max": [
+          -0.3,
+          3.4,
+          -3.4
+        ]
+      }
+    },
+    {
+      "id": "s0wall_N1_0",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_N1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          0.0,
+          -4.0
+        ],
+        "max": [
+          0.3,
+          1.2,
+          -3.4
+        ]
+      }
+    },
+    {
+      "id": "s0wall_N2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_N2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          2.2,
+          -4.0
+        ],
+        "max": [
+          0.3,
+          3.4,
+          -3.4
+        ]
+      },
       "restsOn": [
-        "tower_mid"
+        "s0wall_N0_1",
+        "s0wall_N3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s0wall_N3_0",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_N3_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.3,
+          0.0,
+          -4.0
+        ],
+        "max": [
+          2.15,
+          3.4,
+          -3.4
+        ]
+      }
+    },
+    {
+      "id": "s0wall_N3_1",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_N3_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.15,
+          0.0,
+          -4.0
+        ],
+        "max": [
+          4.0,
+          3.4,
+          -3.4
+        ]
+      }
+    },
+    {
+      "id": "s0wall_W0_0",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_W0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          0.0,
+          1.7
+        ],
+        "max": [
+          -3.4,
+          3.4,
+          3.4
+        ]
+      }
+    },
+    {
+      "id": "s0wall_W0_1",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_W0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          0.0,
+          -0.0
+        ],
+        "max": [
+          -3.4,
+          3.4,
+          1.7
+        ]
+      }
+    },
+    {
+      "id": "s0wall_W0_2",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_W0_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          0.0,
+          -1.7
+        ],
+        "max": [
+          -3.4,
+          3.4,
+          -0.0
+        ]
+      }
+    },
+    {
+      "id": "s0wall_W0_3",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_W0_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          0.0,
+          -3.4
+        ],
+        "max": [
+          -3.4,
+          3.4,
+          -1.7
+        ]
+      }
+    },
+    {
+      "id": "s0wall_E0_0",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_E0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          0.0,
+          1.85
+        ],
+        "max": [
+          4.0,
+          3.4,
+          3.4
+        ]
+      }
+    },
+    {
+      "id": "s0wall_E0_1",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_E0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          0.0,
+          0.3
+        ],
+        "max": [
+          4.0,
+          3.4,
+          1.85
+        ]
+      }
+    },
+    {
+      "id": "s0wall_E1_0",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_E1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          0.0,
+          -0.3
+        ],
+        "max": [
+          4.0,
+          1.2,
+          0.3
+        ]
+      }
+    },
+    {
+      "id": "s0wall_E2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_E2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          2.2,
+          -0.3
+        ],
+        "max": [
+          4.0,
+          3.4,
+          0.3
+        ]
+      },
+      "restsOn": [
+        "s0wall_E0_1",
+        "s0wall_E3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s0wall_E3_0",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_E3_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          0.0,
+          -1.85
+        ],
+        "max": [
+          4.0,
+          3.4,
+          -0.3
+        ]
+      }
+    },
+    {
+      "id": "s0wall_E3_1",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s0wall_E3_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          0.0,
+          -3.4
+        ],
+        "max": [
+          4.0,
+          3.4,
+          -1.85
+        ]
+      }
+    },
+    {
+      "id": "stair0_00",
+      "grounded": true,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_00",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        0.0,
+        2.6,
+        -3.4,
+        -0.24,
+        2.6,
+        -3.4,
+        0.24,
+        2.32,
+        -3.4,
+        0.0,
+        2.32,
+        -1.6,
+        0.0,
+        2.6,
+        -1.6,
+        -0.24,
+        2.6,
+        -1.6,
+        0.24,
+        2.32,
+        -1.6,
+        0.0,
+        2.32
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          0.0,
+          2.32
+        ],
+        "max": [
+          -1.6,
+          0.24,
+          2.6
+        ]
+      }
+    },
+    {
+      "id": "stair0_01",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_01",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        0.24,
+        2.32,
+        -3.4,
+        0.0,
+        2.32,
+        -3.4,
+        0.48,
+        2.04,
+        -3.4,
+        0.24,
+        2.04,
+        -1.6,
+        0.24,
+        2.32,
+        -1.6,
+        0.0,
+        2.32,
+        -1.6,
+        0.48,
+        2.04,
+        -1.6,
+        0.24,
+        2.04
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          0.24,
+          2.04
+        ],
+        "max": [
+          -1.6,
+          0.48,
+          2.32
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_02",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_02",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        0.48,
+        2.04,
+        -3.4,
+        0.24,
+        2.04,
+        -3.4,
+        0.72,
+        1.76,
+        -3.4,
+        0.48,
+        1.76,
+        -1.6,
+        0.48,
+        2.04,
+        -1.6,
+        0.24,
+        2.04,
+        -1.6,
+        0.72,
+        1.76,
+        -1.6,
+        0.48,
+        1.76
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          0.48,
+          1.76
+        ],
+        "max": [
+          -1.6,
+          0.72,
+          2.04
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_03",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_03",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        0.72,
+        1.76,
+        -3.4,
+        0.48,
+        1.76,
+        -3.4,
+        0.96,
+        1.48,
+        -3.4,
+        0.72,
+        1.48,
+        -1.6,
+        0.72,
+        1.76,
+        -1.6,
+        0.48,
+        1.76,
+        -1.6,
+        0.96,
+        1.48,
+        -1.6,
+        0.72,
+        1.48
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          0.72,
+          1.48
+        ],
+        "max": [
+          -1.6,
+          0.96,
+          1.76
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_0",
+        "s0wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_04",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_04",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        0.96,
+        1.48,
+        -3.4,
+        0.72,
+        1.48,
+        -3.4,
+        1.2,
+        1.2,
+        -3.4,
+        0.96,
+        1.2,
+        -1.6,
+        0.96,
+        1.48,
+        -1.6,
+        0.72,
+        1.48,
+        -1.6,
+        1.2,
+        1.2,
+        -1.6,
+        0.96,
+        1.2
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          0.96,
+          1.2
+        ],
+        "max": [
+          -1.6,
+          1.2,
+          1.48
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_05",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_05",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        1.2,
+        1.2,
+        -3.4,
+        0.96,
+        1.2,
+        -3.4,
+        1.44,
+        0.92,
+        -3.4,
+        1.2,
+        0.92,
+        -1.6,
+        1.2,
+        1.2,
+        -1.6,
+        0.96,
+        1.2,
+        -1.6,
+        1.44,
+        0.92,
+        -1.6,
+        1.2,
+        0.92
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          1.2,
+          0.92
+        ],
+        "max": [
+          -1.6,
+          1.44,
+          1.2
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_06",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_06",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        1.44,
+        0.92,
+        -3.4,
+        1.2,
+        0.92,
+        -3.4,
+        1.68,
+        0.64,
+        -3.4,
+        1.44,
+        0.64,
+        -1.6,
+        1.44,
+        0.92,
+        -1.6,
+        1.2,
+        0.92,
+        -1.6,
+        1.68,
+        0.64,
+        -1.6,
+        1.44,
+        0.64
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          1.44,
+          0.64
+        ],
+        "max": [
+          -1.6,
+          1.68,
+          0.92
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_07",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_07",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        1.68,
+        0.64,
+        -3.4,
+        1.44,
+        0.64,
+        -3.4,
+        1.92,
+        0.36,
+        -3.4,
+        1.68,
+        0.36,
+        -1.6,
+        1.68,
+        0.64,
+        -1.6,
+        1.44,
+        0.64,
+        -1.6,
+        1.92,
+        0.36,
+        -1.6,
+        1.68,
+        0.36
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          1.68,
+          0.36
+        ],
+        "max": [
+          -1.6,
+          1.92,
+          0.64
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_08",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_08",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        1.92,
+        0.36,
+        -3.4,
+        1.68,
+        0.36,
+        -3.4,
+        2.16,
+        0.08,
+        -3.4,
+        1.92,
+        0.08,
+        -1.6,
+        1.92,
+        0.36,
+        -1.6,
+        1.68,
+        0.36,
+        -1.6,
+        2.16,
+        0.08,
+        -1.6,
+        1.92,
+        0.08
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          1.92,
+          0.08
+        ],
+        "max": [
+          -1.6,
+          2.16,
+          0.36
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_09",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_09",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        2.16,
+        0.08,
+        -3.4,
+        1.92,
+        0.08,
+        -3.4,
+        2.4,
+        -0.2,
+        -3.4,
+        2.16,
+        -0.2,
+        -1.6,
+        2.16,
+        0.08,
+        -1.6,
+        1.92,
+        0.08,
+        -1.6,
+        2.4,
+        -0.2,
+        -1.6,
+        2.16,
+        -0.2
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          2.16,
+          -0.2
+        ],
+        "max": [
+          -1.6,
+          2.4,
+          0.08
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_1",
+        "s0wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_10",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_10",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        2.4,
+        -0.2,
+        -3.4,
+        2.16,
+        -0.2,
+        -3.4,
+        2.64,
+        -0.48,
+        -3.4,
+        2.4,
+        -0.48,
+        -1.6,
+        2.4,
+        -0.2,
+        -1.6,
+        2.16,
+        -0.2,
+        -1.6,
+        2.64,
+        -0.48,
+        -1.6,
+        2.4,
+        -0.48
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          2.4,
+          -0.48
+        ],
+        "max": [
+          -1.6,
+          2.64,
+          -0.2
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_11",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_11",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        2.64,
+        -0.48,
+        -3.4,
+        2.4,
+        -0.48,
+        -3.4,
+        2.88,
+        -0.76,
+        -3.4,
+        2.64,
+        -0.76,
+        -1.6,
+        2.64,
+        -0.48,
+        -1.6,
+        2.4,
+        -0.48,
+        -1.6,
+        2.88,
+        -0.76,
+        -1.6,
+        2.64,
+        -0.76
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          2.64,
+          -0.76
+        ],
+        "max": [
+          -1.6,
+          2.88,
+          -0.48
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_12",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_12",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        2.88,
+        -0.76,
+        -3.4,
+        2.64,
+        -0.76,
+        -3.4,
+        3.12,
+        -1.04,
+        -3.4,
+        2.88,
+        -1.04,
+        -1.6,
+        2.88,
+        -0.76,
+        -1.6,
+        2.64,
+        -0.76,
+        -1.6,
+        3.12,
+        -1.04,
+        -1.6,
+        2.88,
+        -1.04
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          2.88,
+          -1.04
+        ],
+        "max": [
+          -1.6,
+          3.12,
+          -0.76
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_13",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_13",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        3.12,
+        -1.04,
+        -3.4,
+        2.88,
+        -1.04,
+        -3.4,
+        3.36,
+        -1.32,
+        -3.4,
+        3.12,
+        -1.32,
+        -1.6,
+        3.12,
+        -1.04,
+        -1.6,
+        2.88,
+        -1.04,
+        -1.6,
+        3.36,
+        -1.32,
+        -1.6,
+        3.12,
+        -1.32
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          3.12,
+          -1.32
+        ],
+        "max": [
+          -1.6,
+          3.36,
+          -1.04
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair0_14",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair0_14",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        3.36,
+        -1.32,
+        -3.4,
+        3.12,
+        -1.32,
+        -3.4,
+        3.6,
+        -1.6,
+        -3.4,
+        3.36,
+        -1.6,
+        -1.6,
+        3.36,
+        -1.32,
+        -1.6,
+        3.12,
+        -1.32,
+        -1.6,
+        3.6,
+        -1.6,
+        -1.6,
+        3.36,
+        -1.6
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          3.36,
+          -1.6
+        ],
+        "max": [
+          -1.6,
+          3.6,
+          -1.32
+        ]
+      },
+      "restsOn": [
+        "s0wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_S0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_S0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.6,
+          3.4
+        ],
+        "max": [
+          -2.15,
+          7.0,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_0",
+        "f1_4"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_S0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_S0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -2.15,
+          3.6,
+          3.4
+        ],
+        "max": [
+          -0.3,
+          7.0,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_4",
+        "f1_6",
+        "s1wall_S0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_S1_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_S1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          3.6,
+          3.4
+        ],
+        "max": [
+          0.3,
+          4.8,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_6",
+        "s1wall_S0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_S2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_S2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          5.8,
+          3.4
+        ],
+        "max": [
+          0.3,
+          7.0,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "s1wall_S0_1",
+        "s1wall_S3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_S3_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_S3_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.3,
+          3.6,
+          3.4
+        ],
+        "max": [
+          2.15,
+          7.0,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_10",
+        "f1_6",
+        "s1wall_S1_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_S3_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_S3_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.15,
+          3.6,
+          3.4
+        ],
+        "max": [
+          4.0,
+          7.0,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_10",
+        "f1_14",
+        "s1wall_S3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_N0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_N0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.6,
+          -4.0
+        ],
+        "max": [
+          -2.15,
+          7.0,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f1_3",
+        "f1_5"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_N0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_N0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -2.15,
+          3.6,
+          -4.0
+        ],
+        "max": [
+          -0.3,
+          7.0,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f1_5",
+        "f1_9",
+        "s1wall_N0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_N1_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_N1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          3.6,
+          -4.0
+        ],
+        "max": [
+          0.3,
+          4.8,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f1_9",
+        "s1wall_N0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_N2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_N2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          5.8,
+          -4.0
+        ],
+        "max": [
+          0.3,
+          7.0,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "s1wall_N0_1",
+        "s1wall_N3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_N3_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_N3_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.3,
+          3.6,
+          -4.0
+        ],
+        "max": [
+          2.15,
+          7.0,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f1_13",
+        "f1_9",
+        "s1wall_N1_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_N3_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_N3_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.15,
+          3.6,
+          -4.0
+        ],
+        "max": [
+          4.0,
+          7.0,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f1_13",
+        "f1_17",
+        "s1wall_N3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_W0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_W0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.6,
+          1.85
+        ],
+        "max": [
+          -3.4,
+          7.0,
+          3.4
+        ]
+      },
+      "restsOn": [
+        "f1_0",
+        "f1_1",
+        "s1wall_S0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_W0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_W0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.6,
+          0.3
+        ],
+        "max": [
+          -3.4,
+          7.0,
+          1.85
+        ]
+      },
+      "restsOn": [
+        "f1_1",
+        "s1wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_W1_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_W1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.6,
+          -0.3
+        ],
+        "max": [
+          -3.4,
+          4.8,
+          0.3
+        ]
+      },
+      "restsOn": [
+        "f1_1",
+        "f1_2",
+        "s1wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_W2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_W2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          5.8,
+          -0.3
+        ],
+        "max": [
+          -3.4,
+          7.0,
+          0.3
+        ]
+      },
+      "restsOn": [
+        "s1wall_W0_1",
+        "s1wall_W3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_W3_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_W3_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.6,
+          -1.85
+        ],
+        "max": [
+          -3.4,
+          7.0,
+          -0.3
+        ]
+      },
+      "restsOn": [
+        "f1_2",
+        "s1wall_W1_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_W3_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_W3_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.6,
+          -3.4
+        ],
+        "max": [
+          -3.4,
+          7.0,
+          -1.85
+        ]
+      },
+      "restsOn": [
+        "f1_2",
+        "f1_3",
+        "s1wall_N0_0",
+        "s1wall_W3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_E0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_E0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          3.6,
+          1.7
+        ],
+        "max": [
+          4.0,
+          7.0,
+          3.4
+        ]
+      },
+      "restsOn": [
+        "f1_14",
+        "f1_15",
+        "s1wall_S3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_E0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_E0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          3.6,
+          -0.0
+        ],
+        "max": [
+          4.0,
+          7.0,
+          1.7
+        ]
+      },
+      "restsOn": [
+        "f1_15",
+        "s1wall_E0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_E0_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_E0_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          3.6,
+          -1.7
+        ],
+        "max": [
+          4.0,
+          7.0,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f1_16",
+        "s1wall_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s1wall_E0_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s1wall_E0_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          3.6,
+          -3.4
+        ],
+        "max": [
+          4.0,
+          7.0,
+          -1.7
+        ]
+      },
+      "restsOn": [
+        "f1_16",
+        "f1_17",
+        "s1wall_E0_2",
+        "s1wall_N3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_00",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_00",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        3.6,
+        -2.6,
+        1.6,
+        3.36,
+        -2.6,
+        1.6,
+        3.84,
+        -2.32,
+        1.6,
+        3.6,
+        -2.32,
+        3.4,
+        3.6,
+        -2.6,
+        3.4,
+        3.36,
+        -2.6,
+        3.4,
+        3.84,
+        -2.32,
+        3.4,
+        3.6,
+        -2.32
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          3.6,
+          -2.6
+        ],
+        "max": [
+          3.4,
+          3.84,
+          -2.32
+        ]
+      },
+      "restsOn": [
+        "f1_13",
+        "s1wall_E0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_01",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_01",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        3.84,
+        -2.32,
+        1.6,
+        3.6,
+        -2.32,
+        1.6,
+        4.08,
+        -2.04,
+        1.6,
+        3.84,
+        -2.04,
+        3.4,
+        3.84,
+        -2.32,
+        3.4,
+        3.6,
+        -2.32,
+        3.4,
+        4.08,
+        -2.04,
+        3.4,
+        3.84,
+        -2.04
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          3.84,
+          -2.32
+        ],
+        "max": [
+          3.4,
+          4.08,
+          -2.04
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_02",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_02",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        4.08,
+        -2.04,
+        1.6,
+        3.84,
+        -2.04,
+        1.6,
+        4.32,
+        -1.76,
+        1.6,
+        4.08,
+        -1.76,
+        3.4,
+        4.08,
+        -2.04,
+        3.4,
+        3.84,
+        -2.04,
+        3.4,
+        4.32,
+        -1.76,
+        3.4,
+        4.08,
+        -1.76
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          4.08,
+          -2.04
+        ],
+        "max": [
+          3.4,
+          4.32,
+          -1.76
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_03",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_03",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        4.32,
+        -1.76,
+        1.6,
+        4.08,
+        -1.76,
+        1.6,
+        4.56,
+        -1.48,
+        1.6,
+        4.32,
+        -1.48,
+        3.4,
+        4.32,
+        -1.76,
+        3.4,
+        4.08,
+        -1.76,
+        3.4,
+        4.56,
+        -1.48,
+        3.4,
+        4.32,
+        -1.48
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          4.32,
+          -1.76
+        ],
+        "max": [
+          3.4,
+          4.56,
+          -1.48
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_2",
+        "s1wall_E0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_04",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_04",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        4.56,
+        -1.48,
+        1.6,
+        4.32,
+        -1.48,
+        1.6,
+        4.8,
+        -1.2,
+        1.6,
+        4.56,
+        -1.2,
+        3.4,
+        4.56,
+        -1.48,
+        3.4,
+        4.32,
+        -1.48,
+        3.4,
+        4.8,
+        -1.2,
+        3.4,
+        4.56,
+        -1.2
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          4.56,
+          -1.48
+        ],
+        "max": [
+          3.4,
+          4.8,
+          -1.2
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_05",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_05",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        4.8,
+        -1.2,
+        1.6,
+        4.56,
+        -1.2,
+        1.6,
+        5.04,
+        -0.92,
+        1.6,
+        4.8,
+        -0.92,
+        3.4,
+        4.8,
+        -1.2,
+        3.4,
+        4.56,
+        -1.2,
+        3.4,
+        5.04,
+        -0.92,
+        3.4,
+        4.8,
+        -0.92
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          4.8,
+          -1.2
+        ],
+        "max": [
+          3.4,
+          5.04,
+          -0.92
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_06",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_06",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        5.04,
+        -0.92,
+        1.6,
+        4.8,
+        -0.92,
+        1.6,
+        5.28,
+        -0.64,
+        1.6,
+        5.04,
+        -0.64,
+        3.4,
+        5.04,
+        -0.92,
+        3.4,
+        4.8,
+        -0.92,
+        3.4,
+        5.28,
+        -0.64,
+        3.4,
+        5.04,
+        -0.64
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          5.04,
+          -0.92
+        ],
+        "max": [
+          3.4,
+          5.28,
+          -0.64
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_07",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_07",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        5.28,
+        -0.64,
+        1.6,
+        5.04,
+        -0.64,
+        1.6,
+        5.52,
+        -0.36,
+        1.6,
+        5.28,
+        -0.36,
+        3.4,
+        5.28,
+        -0.64,
+        3.4,
+        5.04,
+        -0.64,
+        3.4,
+        5.52,
+        -0.36,
+        3.4,
+        5.28,
+        -0.36
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          5.28,
+          -0.64
+        ],
+        "max": [
+          3.4,
+          5.52,
+          -0.36
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_08",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_08",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        5.52,
+        -0.36,
+        1.6,
+        5.28,
+        -0.36,
+        1.6,
+        5.76,
+        -0.08,
+        1.6,
+        5.52,
+        -0.08,
+        3.4,
+        5.52,
+        -0.36,
+        3.4,
+        5.28,
+        -0.36,
+        3.4,
+        5.76,
+        -0.08,
+        3.4,
+        5.52,
+        -0.08
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          5.52,
+          -0.36
+        ],
+        "max": [
+          3.4,
+          5.76,
+          -0.08
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_09",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_09",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        5.76,
+        -0.08,
+        1.6,
+        5.52,
+        -0.08,
+        1.6,
+        6.0,
+        0.2,
+        1.6,
+        5.76,
+        0.2,
+        3.4,
+        5.76,
+        -0.08,
+        3.4,
+        5.52,
+        -0.08,
+        3.4,
+        6.0,
+        0.2,
+        3.4,
+        5.76,
+        0.2
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          5.76,
+          -0.08
+        ],
+        "max": [
+          3.4,
+          6.0,
+          0.2
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_1",
+        "s1wall_E0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_10",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_10",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        6.0,
+        0.2,
+        1.6,
+        5.76,
+        0.2,
+        1.6,
+        6.24,
+        0.48,
+        1.6,
+        6.0,
+        0.48,
+        3.4,
+        6.0,
+        0.2,
+        3.4,
+        5.76,
+        0.2,
+        3.4,
+        6.24,
+        0.48,
+        3.4,
+        6.0,
+        0.48
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          6.0,
+          0.2
+        ],
+        "max": [
+          3.4,
+          6.24,
+          0.48
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_11",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_11",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        6.24,
+        0.48,
+        1.6,
+        6.0,
+        0.48,
+        1.6,
+        6.48,
+        0.76,
+        1.6,
+        6.24,
+        0.76,
+        3.4,
+        6.24,
+        0.48,
+        3.4,
+        6.0,
+        0.48,
+        3.4,
+        6.48,
+        0.76,
+        3.4,
+        6.24,
+        0.76
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          6.24,
+          0.48
+        ],
+        "max": [
+          3.4,
+          6.48,
+          0.76
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_12",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_12",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        6.48,
+        0.76,
+        1.6,
+        6.24,
+        0.76,
+        1.6,
+        6.72,
+        1.04,
+        1.6,
+        6.48,
+        1.04,
+        3.4,
+        6.48,
+        0.76,
+        3.4,
+        6.24,
+        0.76,
+        3.4,
+        6.72,
+        1.04,
+        3.4,
+        6.48,
+        1.04
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          6.48,
+          0.76
+        ],
+        "max": [
+          3.4,
+          6.72,
+          1.04
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_13",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_13",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        6.72,
+        1.04,
+        1.6,
+        6.48,
+        1.04,
+        1.6,
+        6.96,
+        1.32,
+        1.6,
+        6.72,
+        1.32,
+        3.4,
+        6.72,
+        1.04,
+        3.4,
+        6.48,
+        1.04,
+        3.4,
+        6.96,
+        1.32,
+        3.4,
+        6.72,
+        1.32
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          6.72,
+          1.04
+        ],
+        "max": [
+          3.4,
+          6.96,
+          1.32
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair1_14",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair1_14",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        1.6,
+        6.96,
+        1.32,
+        1.6,
+        6.72,
+        1.32,
+        1.6,
+        7.2,
+        1.6,
+        1.6,
+        6.96,
+        1.6,
+        3.4,
+        6.96,
+        1.32,
+        3.4,
+        6.72,
+        1.32,
+        3.4,
+        7.2,
+        1.6,
+        3.4,
+        6.96,
+        1.6
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          6.96,
+          1.32
+        ],
+        "max": [
+          3.4,
+          7.2,
+          1.6
+        ]
+      },
+      "restsOn": [
+        "s1wall_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_S0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_S0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.2,
+          3.4
+        ],
+        "max": [
+          -2.15,
+          10.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_0",
+        "f2_4"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_S0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_S0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -2.15,
+          7.2,
+          3.4
+        ],
+        "max": [
+          -0.3,
+          10.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_4",
+        "f2_8",
+        "s2wall_S0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_S1_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_S1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          7.2,
+          3.4
+        ],
+        "max": [
+          0.3,
+          8.4,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_8",
+        "s2wall_S0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_S2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_S2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          9.4,
+          3.4
+        ],
+        "max": [
+          0.3,
+          10.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "s2wall_S0_1",
+        "s2wall_S3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_S3_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_S3_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.3,
+          7.2,
+          3.4
+        ],
+        "max": [
+          2.15,
+          10.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_12",
+        "f2_8",
+        "s2wall_S1_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_S3_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_S3_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.15,
+          7.2,
+          3.4
+        ],
+        "max": [
+          4.0,
+          10.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_12",
+        "f2_14",
+        "s2wall_S3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_N0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_N0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.2,
+          -4.0
+        ],
+        "max": [
+          -2.15,
+          10.6,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f2_3",
+        "f2_7"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_N0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_N0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -2.15,
+          7.2,
+          -4.0
+        ],
+        "max": [
+          -0.3,
+          10.6,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f2_11",
+        "f2_7",
+        "s2wall_N0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_N1_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_N1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          7.2,
+          -4.0
+        ],
+        "max": [
+          0.3,
+          8.4,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f2_11",
+        "s2wall_N0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_N2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_N2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -0.3,
+          9.4,
+          -4.0
+        ],
+        "max": [
+          0.3,
+          10.6,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "s2wall_N0_1",
+        "s2wall_N3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_N3_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_N3_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.3,
+          7.2,
+          -4.0
+        ],
+        "max": [
+          2.15,
+          10.6,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f2_11",
+        "f2_13",
+        "s2wall_N1_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_N3_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_N3_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.15,
+          7.2,
+          -4.0
+        ],
+        "max": [
+          4.0,
+          10.6,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "f2_13",
+        "f2_17",
+        "s2wall_N3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_W0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_W0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.2,
+          1.7
+        ],
+        "max": [
+          -3.4,
+          10.6,
+          3.4
+        ]
+      },
+      "restsOn": [
+        "f2_0",
+        "f2_1",
+        "s2wall_S0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_W0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_W0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.2,
+          -0.0
+        ],
+        "max": [
+          -3.4,
+          10.6,
+          1.7
+        ]
+      },
+      "restsOn": [
+        "f2_1",
+        "s2wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_W0_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_W0_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.2,
+          -1.7
+        ],
+        "max": [
+          -3.4,
+          10.6,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f2_2",
+        "s2wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_W0_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_W0_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.2,
+          -3.4
+        ],
+        "max": [
+          -3.4,
+          10.6,
+          -1.7
+        ]
+      },
+      "restsOn": [
+        "f2_2",
+        "f2_3",
+        "s2wall_N0_0",
+        "s2wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_E0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_E0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.2,
+          1.85
+        ],
+        "max": [
+          4.0,
+          10.6,
+          3.4
+        ]
+      },
+      "restsOn": [
+        "f2_14",
+        "f2_15",
+        "s2wall_S3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_E0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_E0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.2,
+          0.3
+        ],
+        "max": [
+          4.0,
+          10.6,
+          1.85
+        ]
+      },
+      "restsOn": [
+        "f2_15",
+        "s2wall_E0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_E1_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_E1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.2,
+          -0.3
+        ],
+        "max": [
+          4.0,
+          8.4,
+          0.3
+        ]
+      },
+      "restsOn": [
+        "f2_15",
+        "f2_16",
+        "s2wall_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_E2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_E2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          9.4,
+          -0.3
+        ],
+        "max": [
+          4.0,
+          10.6,
+          0.3
+        ]
+      },
+      "restsOn": [
+        "s2wall_E0_1",
+        "s2wall_E3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_E3_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_E3_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.2,
+          -1.85
+        ],
+        "max": [
+          4.0,
+          10.6,
+          -0.3
+        ]
+      },
+      "restsOn": [
+        "f2_16",
+        "s2wall_E1_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "s2wall_E3_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "s2wall_E3_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.2,
+          -3.4
+        ],
+        "max": [
+          4.0,
+          10.6,
+          -1.85
+        ]
+      },
+      "restsOn": [
+        "f2_16",
+        "f2_17",
+        "s2wall_E3_0",
+        "s2wall_N3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_00",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_00",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        7.2,
+        2.6,
+        -3.4,
+        6.96,
+        2.6,
+        -3.4,
+        7.44,
+        2.32,
+        -3.4,
+        7.2,
+        2.32,
+        -1.6,
+        7.2,
+        2.6,
+        -1.6,
+        6.96,
+        2.6,
+        -1.6,
+        7.44,
+        2.32,
+        -1.6,
+        7.2,
+        2.32
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          7.2,
+          2.32
+        ],
+        "max": [
+          -1.6,
+          7.44,
+          2.6
+        ]
+      },
+      "restsOn": [
+        "f2_4",
+        "s2wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_01",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_01",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        7.44,
+        2.32,
+        -3.4,
+        7.2,
+        2.32,
+        -3.4,
+        7.68,
+        2.04,
+        -3.4,
+        7.44,
+        2.04,
+        -1.6,
+        7.44,
+        2.32,
+        -1.6,
+        7.2,
+        2.32,
+        -1.6,
+        7.68,
+        2.04,
+        -1.6,
+        7.44,
+        2.04
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          7.44,
+          2.04
+        ],
+        "max": [
+          -1.6,
+          7.68,
+          2.32
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_02",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_02",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        7.68,
+        2.04,
+        -3.4,
+        7.44,
+        2.04,
+        -3.4,
+        7.92,
+        1.76,
+        -3.4,
+        7.68,
+        1.76,
+        -1.6,
+        7.68,
+        2.04,
+        -1.6,
+        7.44,
+        2.04,
+        -1.6,
+        7.92,
+        1.76,
+        -1.6,
+        7.68,
+        1.76
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          7.68,
+          1.76
+        ],
+        "max": [
+          -1.6,
+          7.92,
+          2.04
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_03",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_03",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        7.92,
+        1.76,
+        -3.4,
+        7.68,
+        1.76,
+        -3.4,
+        8.16,
+        1.48,
+        -3.4,
+        7.92,
+        1.48,
+        -1.6,
+        7.92,
+        1.76,
+        -1.6,
+        7.68,
+        1.76,
+        -1.6,
+        8.16,
+        1.48,
+        -1.6,
+        7.92,
+        1.48
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          7.92,
+          1.48
+        ],
+        "max": [
+          -1.6,
+          8.16,
+          1.76
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_0",
+        "s2wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_04",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_04",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        8.16,
+        1.48,
+        -3.4,
+        7.92,
+        1.48,
+        -3.4,
+        8.4,
+        1.2,
+        -3.4,
+        8.16,
+        1.2,
+        -1.6,
+        8.16,
+        1.48,
+        -1.6,
+        7.92,
+        1.48,
+        -1.6,
+        8.4,
+        1.2,
+        -1.6,
+        8.16,
+        1.2
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          8.16,
+          1.2
+        ],
+        "max": [
+          -1.6,
+          8.4,
+          1.48
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_05",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_05",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        8.4,
+        1.2,
+        -3.4,
+        8.16,
+        1.2,
+        -3.4,
+        8.64,
+        0.92,
+        -3.4,
+        8.4,
+        0.92,
+        -1.6,
+        8.4,
+        1.2,
+        -1.6,
+        8.16,
+        1.2,
+        -1.6,
+        8.64,
+        0.92,
+        -1.6,
+        8.4,
+        0.92
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          8.4,
+          0.92
+        ],
+        "max": [
+          -1.6,
+          8.64,
+          1.2
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_06",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_06",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        8.64,
+        0.92,
+        -3.4,
+        8.4,
+        0.92,
+        -3.4,
+        8.88,
+        0.64,
+        -3.4,
+        8.64,
+        0.64,
+        -1.6,
+        8.64,
+        0.92,
+        -1.6,
+        8.4,
+        0.92,
+        -1.6,
+        8.88,
+        0.64,
+        -1.6,
+        8.64,
+        0.64
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          8.64,
+          0.64
+        ],
+        "max": [
+          -1.6,
+          8.88,
+          0.92
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_07",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_07",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        8.88,
+        0.64,
+        -3.4,
+        8.64,
+        0.64,
+        -3.4,
+        9.12,
+        0.36,
+        -3.4,
+        8.88,
+        0.36,
+        -1.6,
+        8.88,
+        0.64,
+        -1.6,
+        8.64,
+        0.64,
+        -1.6,
+        9.12,
+        0.36,
+        -1.6,
+        8.88,
+        0.36
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          8.88,
+          0.36
+        ],
+        "max": [
+          -1.6,
+          9.12,
+          0.64
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_08",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_08",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        9.12,
+        0.36,
+        -3.4,
+        8.88,
+        0.36,
+        -3.4,
+        9.36,
+        0.08,
+        -3.4,
+        9.12,
+        0.08,
+        -1.6,
+        9.12,
+        0.36,
+        -1.6,
+        8.88,
+        0.36,
+        -1.6,
+        9.36,
+        0.08,
+        -1.6,
+        9.12,
+        0.08
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          9.12,
+          0.08
+        ],
+        "max": [
+          -1.6,
+          9.36,
+          0.36
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_09",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_09",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        9.36,
+        0.08,
+        -3.4,
+        9.12,
+        0.08,
+        -3.4,
+        9.6,
+        -0.2,
+        -3.4,
+        9.36,
+        -0.2,
+        -1.6,
+        9.36,
+        0.08,
+        -1.6,
+        9.12,
+        0.08,
+        -1.6,
+        9.6,
+        -0.2,
+        -1.6,
+        9.36,
+        -0.2
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          9.36,
+          -0.2
+        ],
+        "max": [
+          -1.6,
+          9.6,
+          0.08
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_1",
+        "s2wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_10",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_10",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        9.6,
+        -0.2,
+        -3.4,
+        9.36,
+        -0.2,
+        -3.4,
+        9.84,
+        -0.48,
+        -3.4,
+        9.6,
+        -0.48,
+        -1.6,
+        9.6,
+        -0.2,
+        -1.6,
+        9.36,
+        -0.2,
+        -1.6,
+        9.84,
+        -0.48,
+        -1.6,
+        9.6,
+        -0.48
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          9.6,
+          -0.48
+        ],
+        "max": [
+          -1.6,
+          9.84,
+          -0.2
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_11",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_11",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        9.84,
+        -0.48,
+        -3.4,
+        9.6,
+        -0.48,
+        -3.4,
+        10.08,
+        -0.76,
+        -3.4,
+        9.84,
+        -0.76,
+        -1.6,
+        9.84,
+        -0.48,
+        -1.6,
+        9.6,
+        -0.48,
+        -1.6,
+        10.08,
+        -0.76,
+        -1.6,
+        9.84,
+        -0.76
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          9.84,
+          -0.76
+        ],
+        "max": [
+          -1.6,
+          10.08,
+          -0.48
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_12",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_12",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        10.08,
+        -0.76,
+        -3.4,
+        9.84,
+        -0.76,
+        -3.4,
+        10.32,
+        -1.04,
+        -3.4,
+        10.08,
+        -1.04,
+        -1.6,
+        10.08,
+        -0.76,
+        -1.6,
+        9.84,
+        -0.76,
+        -1.6,
+        10.32,
+        -1.04,
+        -1.6,
+        10.08,
+        -1.04
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          10.08,
+          -1.04
+        ],
+        "max": [
+          -1.6,
+          10.32,
+          -0.76
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_13",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_13",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        10.32,
+        -1.04,
+        -3.4,
+        10.08,
+        -1.04,
+        -3.4,
+        10.56,
+        -1.32,
+        -3.4,
+        10.32,
+        -1.32,
+        -1.6,
+        10.32,
+        -1.04,
+        -1.6,
+        10.08,
+        -1.04,
+        -1.6,
+        10.56,
+        -1.32,
+        -1.6,
+        10.32,
+        -1.32
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          10.32,
+          -1.32
+        ],
+        "max": [
+          -1.6,
+          10.56,
+          -1.04
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "stair2_14",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "stair2_14",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hull": [
+        -3.4,
+        10.56,
+        -1.32,
+        -3.4,
+        10.32,
+        -1.32,
+        -3.4,
+        10.8,
+        -1.6,
+        -3.4,
+        10.56,
+        -1.6,
+        -1.6,
+        10.56,
+        -1.32,
+        -1.6,
+        10.32,
+        -1.32,
+        -1.6,
+        10.8,
+        -1.6,
+        -1.6,
+        10.56,
+        -1.6
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          10.56,
+          -1.6
+        ],
+        "max": [
+          -1.6,
+          10.8,
+          -1.32
+        ]
+      },
+      "restsOn": [
+        "s2wall_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.4,
+          2.0
+        ],
+        "max": [
+          -3.4,
+          3.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "s0wall_S0_0",
+        "s0wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.4,
+          -0.0
+        ],
+        "max": [
+          -3.4,
+          3.6,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "f1_0",
+        "s0wall_W0_0",
+        "s0wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.4,
+          -2.0
+        ],
+        "max": [
+          -3.4,
+          3.6,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f1_1",
+        "s0wall_W0_2",
+        "s0wall_W0_3",
+        "stair0_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          3.4,
+          -4.0
+        ],
+        "max": [
+          -3.4,
+          3.6,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "f1_2",
+        "s0wall_N0_0",
+        "s0wall_W0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_4",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_4",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          3.4,
+          2.6
+        ],
+        "max": [
+          -1.6,
+          3.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_0",
+        "s0wall_S0_0",
+        "s0wall_S0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_5",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_5",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          3.4,
+          -4.0
+        ],
+        "max": [
+          -1.6,
+          3.6,
+          -1.6
+        ]
+      },
+      "restsOn": [
+        "f1_2",
+        "f1_3",
+        "s0wall_N0_0",
+        "s0wall_N0_1",
+        "stair0_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_6",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_6",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          3.4,
+          2.0
+        ],
+        "max": [
+          1.6,
+          3.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_4",
+        "s0wall_S0_1",
+        "s0wall_S1_0",
+        "s0wall_S2_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_7",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_7",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          3.4,
+          -0.0
+        ],
+        "max": [
+          1.6,
+          3.6,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "f1_6"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_8",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_8",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          3.4,
+          -2.0
+        ],
+        "max": [
+          1.6,
+          3.6,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f1_5",
+        "f1_7",
+        "stair0_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_9",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_9",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          3.4,
+          -4.0
+        ],
+        "max": [
+          1.6,
+          3.6,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "f1_5",
+        "f1_8",
+        "s0wall_N0_1",
+        "s0wall_N2_0",
+        "s0wall_N3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_10",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_10",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          3.4,
+          2.0
+        ],
+        "max": [
+          3.4,
+          3.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_6",
+        "s0wall_S2_0",
+        "s0wall_S2_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_11",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_11",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          3.4,
+          -0.0
+        ],
+        "max": [
+          3.4,
+          3.6,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "f1_10",
+        "f1_7"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_12",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_12",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          3.4,
+          -2.0
+        ],
+        "max": [
+          3.4,
+          3.6,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f1_11",
+        "f1_8"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_13",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_13",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          3.4,
+          -4.0
+        ],
+        "max": [
+          3.4,
+          3.6,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "f1_12",
+        "f1_9",
+        "s0wall_N3_0",
+        "s0wall_N3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_14",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_14",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          3.4,
+          2.0
+        ],
+        "max": [
+          4.0,
+          3.6,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f1_10",
+        "s0wall_E0_0",
+        "s0wall_S2_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_15",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_15",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          3.4,
+          -0.0
+        ],
+        "max": [
+          4.0,
+          3.6,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "f1_11",
+        "f1_14",
+        "s0wall_E0_0",
+        "s0wall_E0_1",
+        "s0wall_E2_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_16",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_16",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          3.4,
+          -2.0
+        ],
+        "max": [
+          4.0,
+          3.6,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f1_12",
+        "f1_15",
+        "s0wall_E2_0",
+        "s0wall_E3_0",
+        "s0wall_E3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f1_17",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f1_17",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          3.4,
+          -4.0
+        ],
+        "max": [
+          4.0,
+          3.6,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "f1_13",
+        "f1_16",
+        "s0wall_E3_1",
+        "s0wall_N3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.0,
+          2.0
+        ],
+        "max": [
+          -3.4,
+          7.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "s1wall_S0_0",
+        "s1wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.0,
+          -0.0
+        ],
+        "max": [
+          -3.4,
+          7.2,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "f2_0",
+        "s1wall_W0_0",
+        "s1wall_W0_1",
+        "s1wall_W2_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.0,
+          -2.0
+        ],
+        "max": [
+          -3.4,
+          7.2,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f2_1",
+        "s1wall_W2_0",
+        "s1wall_W3_0",
+        "s1wall_W3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          7.0,
+          -4.0
+        ],
+        "max": [
+          -3.4,
+          7.2,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "f2_2",
+        "s1wall_N0_0",
+        "s1wall_W3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_4",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_4",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          7.0,
+          2.0
+        ],
+        "max": [
+          -1.6,
+          7.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_0",
+        "s1wall_S0_0",
+        "s1wall_S0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_5",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_5",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          7.0,
+          -0.0
+        ],
+        "max": [
+          -1.6,
+          7.2,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "f2_1",
+        "f2_4"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_6",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_6",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          7.0,
+          -2.0
+        ],
+        "max": [
+          -1.6,
+          7.2,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f2_2",
+        "f2_5"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_7",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_7",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          7.0,
+          -4.0
+        ],
+        "max": [
+          -1.6,
+          7.2,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "f2_3",
+        "f2_6",
+        "s1wall_N0_0",
+        "s1wall_N0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_8",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_8",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          7.0,
+          2.0
+        ],
+        "max": [
+          1.6,
+          7.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_4",
+        "s1wall_S0_1",
+        "s1wall_S2_0",
+        "s1wall_S3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_9",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_9",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          7.0,
+          -0.0
+        ],
+        "max": [
+          1.6,
+          7.2,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "f2_5",
+        "f2_8",
+        "stair1_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_10",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_10",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          7.0,
+          -2.0
+        ],
+        "max": [
+          1.6,
+          7.2,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f2_6",
+        "f2_9"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_11",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_11",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          7.0,
+          -4.0
+        ],
+        "max": [
+          1.6,
+          7.2,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "f2_10",
+        "f2_7",
+        "s1wall_N0_1",
+        "s1wall_N2_0",
+        "s1wall_N3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_12",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_12",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          7.0,
+          1.6
+        ],
+        "max": [
+          3.4,
+          7.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_8",
+        "f2_9",
+        "s1wall_S3_0",
+        "s1wall_S3_1",
+        "stair1_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_13",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_13",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          7.0,
+          -4.0
+        ],
+        "max": [
+          3.4,
+          7.2,
+          -2.6
+        ]
+      },
+      "restsOn": [
+        "f2_11",
+        "s1wall_N3_0",
+        "s1wall_N3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_14",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_14",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.0,
+          2.0
+        ],
+        "max": [
+          4.0,
+          7.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "f2_12",
+        "s1wall_E0_0",
+        "s1wall_S3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_15",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_15",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.0,
+          -0.0
+        ],
+        "max": [
+          4.0,
+          7.2,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "f2_12",
+        "f2_14",
+        "s1wall_E0_0",
+        "s1wall_E0_1",
+        "stair1_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_16",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_16",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.0,
+          -2.0
+        ],
+        "max": [
+          4.0,
+          7.2,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "f2_15",
+        "s1wall_E0_2",
+        "s1wall_E0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "f2_17",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "f2_17",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          7.0,
+          -4.0
+        ],
+        "max": [
+          4.0,
+          7.2,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "f2_13",
+        "f2_16",
+        "s1wall_E0_3",
+        "s1wall_N3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.6,
+          2.0
+        ],
+        "max": [
+          -3.4,
+          10.8,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "s2wall_S0_0",
+        "s2wall_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.6,
+          -0.0
+        ],
+        "max": [
+          -3.4,
+          10.8,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "deck_0",
+        "s2wall_W0_0",
+        "s2wall_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.6,
+          -2.0
+        ],
+        "max": [
+          -3.4,
+          10.8,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "deck_1",
+        "s2wall_W0_2",
+        "s2wall_W0_3",
+        "stair2_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.6,
+          -4.0
+        ],
+        "max": [
+          -3.4,
+          10.8,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "deck_2",
+        "s2wall_N0_0",
+        "s2wall_W0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_4",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_4",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          10.6,
+          2.6
+        ],
+        "max": [
+          -1.6,
+          10.8,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "deck_0",
+        "s2wall_S0_0",
+        "s2wall_S0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_5",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_5",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.4,
+          10.6,
+          -4.0
+        ],
+        "max": [
+          -1.6,
+          10.8,
+          -1.6
+        ]
+      },
+      "restsOn": [
+        "deck_2",
+        "deck_3",
+        "s2wall_N0_0",
+        "s2wall_N0_1",
+        "stair2_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_6",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_6",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          10.6,
+          2.0
+        ],
+        "max": [
+          1.6,
+          10.8,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "deck_4",
+        "s2wall_S0_1",
+        "s2wall_S2_0",
+        "s2wall_S3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_7",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_7",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          10.6,
+          -0.0
+        ],
+        "max": [
+          1.6,
+          10.8,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "deck_6"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_8",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_8",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          10.6,
+          -2.0
+        ],
+        "max": [
+          1.6,
+          10.8,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "deck_5",
+        "deck_7",
+        "stair2_14"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_9",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_9",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.6,
+          10.6,
+          -4.0
+        ],
+        "max": [
+          1.6,
+          10.8,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "deck_5",
+        "deck_8",
+        "s2wall_N0_1",
+        "s2wall_N2_0",
+        "s2wall_N3_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_10",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_10",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          10.6,
+          2.0
+        ],
+        "max": [
+          3.4,
+          10.8,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "deck_6",
+        "s2wall_S3_0",
+        "s2wall_S3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_11",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_11",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          10.6,
+          -0.0
+        ],
+        "max": [
+          3.4,
+          10.8,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "deck_10",
+        "deck_7"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_12",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_12",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          10.6,
+          -2.0
+        ],
+        "max": [
+          3.4,
+          10.8,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "deck_11",
+        "deck_8"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_13",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_13",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.6,
+          10.6,
+          -4.0
+        ],
+        "max": [
+          3.4,
+          10.8,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "deck_12",
+        "deck_9",
+        "s2wall_N3_0",
+        "s2wall_N3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_14",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_14",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          10.6,
+          2.0
+        ],
+        "max": [
+          4.0,
+          10.8,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "deck_10",
+        "s2wall_E0_0",
+        "s2wall_S3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_15",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_15",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          10.6,
+          -0.0
+        ],
+        "max": [
+          4.0,
+          10.8,
+          2.0
+        ]
+      },
+      "restsOn": [
+        "deck_11",
+        "deck_14",
+        "s2wall_E0_0",
+        "s2wall_E0_1",
+        "s2wall_E2_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_16",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_16",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          10.6,
+          -2.0
+        ],
+        "max": [
+          4.0,
+          10.8,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "deck_12",
+        "deck_15",
+        "s2wall_E2_0",
+        "s2wall_E3_0",
+        "s2wall_E3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "deck_17",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "deck_17",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          10.6,
+          -4.0
+        ],
+        "max": [
+          4.0,
+          10.8,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "deck_13",
+        "deck_16",
+        "s2wall_E3_1",
+        "s2wall_N3_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_S0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_S0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.8,
+          3.4
+        ],
+        "max": [
+          -2.0,
+          11.4,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "deck_0",
+        "deck_4"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_S0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_S0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -2.0,
+          10.8,
+          3.4
+        ],
+        "max": [
+          0.0,
+          11.4,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "deck_4",
+        "deck_6",
+        "parapet_S0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_S0_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_S0_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.0,
+          10.8,
+          3.4
+        ],
+        "max": [
+          2.0,
+          11.4,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "deck_10",
+        "deck_6",
+        "parapet_S0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_S0_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_S0_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.0,
+          10.8,
+          3.4
+        ],
+        "max": [
+          4.0,
+          11.4,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "deck_10",
+        "deck_14",
+        "parapet_S0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_N0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_N0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.8,
+          -4.0
+        ],
+        "max": [
+          -2.0,
+          11.4,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "deck_3",
+        "deck_5"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_N0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_N0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -2.0,
+          10.8,
+          -4.0
+        ],
+        "max": [
+          0.0,
+          11.4,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "deck_5",
+        "deck_9",
+        "parapet_N0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_N0_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_N0_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.0,
+          10.8,
+          -4.0
+        ],
+        "max": [
+          2.0,
+          11.4,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "deck_13",
+        "deck_9",
+        "parapet_N0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_N0_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_N0_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.0,
+          10.8,
+          -4.0
+        ],
+        "max": [
+          4.0,
+          11.4,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "deck_13",
+        "deck_17",
+        "parapet_N0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_W0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_W0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.8,
+          1.7
+        ],
+        "max": [
+          -3.4,
+          11.4,
+          3.4
+        ]
+      },
+      "restsOn": [
+        "deck_0",
+        "deck_1",
+        "parapet_S0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_W0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_W0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.8,
+          -0.0
+        ],
+        "max": [
+          -3.4,
+          11.4,
+          1.7
+        ]
+      },
+      "restsOn": [
+        "deck_1",
+        "parapet_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_W0_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_W0_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.8,
+          -1.7
+        ],
+        "max": [
+          -3.4,
+          11.4,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "deck_2",
+        "parapet_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_W0_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_W0_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          10.8,
+          -3.4
+        ],
+        "max": [
+          -3.4,
+          11.4,
+          -1.7
+        ]
+      },
+      "restsOn": [
+        "deck_2",
+        "deck_3",
+        "parapet_N0_0",
+        "parapet_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_E0_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_E0_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          10.8,
+          1.7
+        ],
+        "max": [
+          4.0,
+          11.4,
+          3.4
+        ]
+      },
+      "restsOn": [
+        "deck_14",
+        "deck_15",
+        "parapet_S0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_E0_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_E0_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          10.8,
+          -0.0
+        ],
+        "max": [
+          4.0,
+          11.4,
+          1.7
+        ]
+      },
+      "restsOn": [
+        "deck_15",
+        "parapet_E0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_E0_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_E0_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          10.8,
+          -1.7
+        ],
+        "max": [
+          4.0,
+          11.4,
+          -0.0
+        ]
+      },
+      "restsOn": [
+        "deck_16",
+        "parapet_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "parapet_E0_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "parapet_E0_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          10.8,
+          -3.4
+        ],
+        "max": [
+          4.0,
+          11.4,
+          -1.7
+        ]
+      },
+      "restsOn": [
+        "deck_16",
+        "deck_17",
+        "parapet_E0_2",
+        "parapet_N0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_S-3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_S-3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.5,
+          11.4,
+          3.4
+        ],
+        "max": [
+          -2.5,
+          12.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "parapet_S0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_N-3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_N-3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -3.5,
+          11.4,
+          -4.0
+        ],
+        "max": [
+          -2.5,
+          12.2,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "parapet_N0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_W-3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_W-3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          11.4,
+          2.5
+        ],
+        "max": [
+          -3.4,
+          12.2,
+          3.5
+        ]
+      },
+      "restsOn": [
+        "parapet_S0_0",
+        "parapet_W0_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_E-3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_E-3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          11.4,
+          2.5
+        ],
+        "max": [
+          4.0,
+          12.2,
+          3.5
+        ]
+      },
+      "restsOn": [
+        "parapet_E0_0",
+        "parapet_S0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_S-1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_S-1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.5,
+          11.4,
+          3.4
+        ],
+        "max": [
+          -0.5,
+          12.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "parapet_S0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_N-1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_N-1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -1.5,
+          11.4,
+          -4.0
+        ],
+        "max": [
+          -0.5,
+          12.2,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "parapet_N0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_W-1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_W-1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          11.4,
+          0.5
+        ],
+        "max": [
+          -3.4,
+          12.2,
+          1.5
+        ]
+      },
+      "restsOn": [
+        "parapet_W0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_E-1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_E-1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          11.4,
+          0.5
+        ],
+        "max": [
+          4.0,
+          12.2,
+          1.5
+        ]
+      },
+      "restsOn": [
+        "parapet_E0_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_S+1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_S+1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.5,
+          11.4,
+          3.4
+        ],
+        "max": [
+          1.5,
+          12.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "parapet_S0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_N+1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_N+1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          0.5,
+          11.4,
+          -4.0
+        ],
+        "max": [
+          1.5,
+          12.2,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "parapet_N0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_W+1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_W+1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          11.4,
+          -1.5
+        ],
+        "max": [
+          -3.4,
+          12.2,
+          -0.5
+        ]
+      },
+      "restsOn": [
+        "parapet_W0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_E+1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_E+1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          11.4,
+          -1.5
+        ],
+        "max": [
+          4.0,
+          12.2,
+          -0.5
+        ]
+      },
+      "restsOn": [
+        "parapet_E0_2"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_S+3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_S+3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.5,
+          11.4,
+          3.4
+        ],
+        "max": [
+          3.5,
+          12.2,
+          4.0
+        ]
+      },
+      "restsOn": [
+        "parapet_S0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_N+3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_N+3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.5,
+          11.4,
+          -4.0
+        ],
+        "max": [
+          3.5,
+          12.2,
+          -3.4
+        ]
+      },
+      "restsOn": [
+        "parapet_N0_3",
+        "turret_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_W+3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_W+3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          -4.0,
+          11.4,
+          -3.5
+        ],
+        "max": [
+          -3.4,
+          12.2,
+          -2.5
+        ]
+      },
+      "restsOn": [
+        "parapet_N0_0",
+        "parapet_W0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "merlon_E+3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "merlon_E+3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          3.4,
+          11.4,
+          -3.5
+        ],
+        "max": [
+          4.0,
+          12.2,
+          -2.5
+        ]
+      },
+      "restsOn": [
+        "parapet_E0_3",
+        "parapet_N0_3",
+        "turret_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "turret_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "turret_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.0,
+          10.8,
+          -3.4
+        ],
+        "max": [
+          3.4,
+          11.9,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "deck_13",
+        "parapet_E0_3",
+        "parapet_N0_3"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "turret_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "turret_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.0,
+          11.9,
+          -3.4
+        ],
+        "max": [
+          3.4,
+          13.0,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "merlon_E+3",
+        "merlon_N+3",
+        "turret_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "roof_0",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "roof_0",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          1.8,
+          13.0,
+          -3.6
+        ],
+        "max": [
+          3.6,
+          13.3,
+          -1.8
+        ]
+      },
+      "restsOn": [
+        "turret_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "roof_1",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "roof_1",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.0,
+          13.3,
+          -3.4
+        ],
+        "max": [
+          3.4,
+          13.6,
+          -2.0
+        ]
+      },
+      "restsOn": [
+        "roof_0"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "roof_2",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "roof_2",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.2,
+          13.6,
+          -3.2
+        ],
+        "max": [
+          3.2,
+          13.9,
+          -2.2
+        ]
+      },
+      "restsOn": [
+        "roof_1"
+      ],
+      "minSupports": 1
+    },
+    {
+      "id": "roof_3",
+      "grounded": false,
+      "asset": "/models/destruction/castle/Castle_Tower_Sections.gltf",
+      "node": "roof_3",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "collider": {
+        "min": [
+          2.4,
+          13.9,
+          -3.0
+        ],
+        "max": [
+          3.0,
+          14.2,
+          -2.4
+        ]
+      },
+      "restsOn": [
+        "roof_2"
       ],
       "minSupports": 1
     }
