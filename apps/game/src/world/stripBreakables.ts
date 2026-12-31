@@ -1,19 +1,21 @@
-// Breakable strip objects: houses (collapse, the lab's house) and chairs and stools (shatter, the lab's props).
+// Breakable strip objects: houses (collapse, the lab's house), chairs and stools (shatter, the lab's props),
+// shatter props, and live oaks (fell). Shatter, fell and seat pieces are placed through the object library.
 import * as THREE from 'three';
 import { SCALE_TABLE } from '@peak/game-config';
 import { createDummiesAt, updateDummies, type Dummy } from './dummies';
-import { createFellTree, updateFellTrees, type FellTree } from './fellTree';
 import type { LabShatterPropKind } from '@peak/scenarios';
 import type { Damageable } from '../combat/melee';
 import type { PhysicsWorld } from '../physics/world';
 import type { SeatKind, SeatSource } from '../lab/seats';
 import { createCollapseWall, loadSupportGraph, type CollapseWall } from './collapseWall';
 import type { DebrisPool } from './debrisPool';
-import { placeShatterProp, SHATTER_PROP_SPECS, type ShatterBarrel } from './shatterPlacement';
+import { placeObject, type PlacedObject, type PlaceObjectDeps } from '../objects/placeObject';
+import { LAB_SHATTER_OBJECT } from '../objects/labKinds';
 import type { HeightSampler } from './types';
 
 const houses: CollapseWall[] = [];
-const shatters: ShatterBarrel[] = [];
+/** Shatter props (and seats): library objects with a target. */
+const shatters: PlacedObject[] = [];
 const seats: SeatSource[] = [];
 // DEV read-out for scripts/check-strip-houses.mjs.
 if (import.meta.env.DEV) (window as unknown as { __breakableHouses?: unknown }).__breakableHouses = houses;
@@ -27,7 +29,11 @@ const FENCE_SCALE = SCALE_TABLE.assets['shipped-fence-wood-straight']!.runtimeSc
 const FENCE_RUN_CENTRE_X = 1;
 
 const dummyList: Dummy[] = [];
-const trees: FellTree[] = [];
+const trees: PlacedObject[] = [];
+
+function stripDeps(physics: PhysicsWorld, parent: THREE.Object3D, debris: DebrisPool, sampler?: HeightSampler): PlaceObjectDeps {
+  return { physics, parent, debris: { wood: debris, stone: debris }, juice: {}, sampler };
+}
 
 /** Places one breakable lab structure at a strip point, its base on the heightfield. */
 export async function addBreakableStructure(
@@ -74,7 +80,7 @@ export function addBreakableHouse(
   return addBreakableStructure('house', physics, parent, debris, takeSlot, sampler, at);
 }
 
-/** Places one chair or stool (the lab's shatter prop), and registers it as a seat. */
+/** Places one chair or stool (the library's shatter prop), and registers it as a seat. */
 export async function addSeatProp(
   physics: PhysicsWorld,
   parent: THREE.Object3D,
@@ -82,17 +88,17 @@ export async function addSeatProp(
   kind: SeatKind,
   at: { x: number; z: number; rotY: number },
 ): Promise<void> {
-  const prop = await placeShatterProp(physics, parent, debris, at, SHATTER_PROP_SPECS[kind]);
+  const prop = await placeObject(stripDeps(physics, parent, debris), kind, at);
   shatters.push(prop);
-  seats.push({ kind, root: prop.root, get alive() { return prop.alive; } });
+  seats.push({ kind, root: prop.root, get alive() { return prop.target?.alive ?? false; } });
 }
 
 /** Combat targets of every live strip breakable (houses' pieces, chairs and stools). */
 export function pushStripBreakableTargets(out: Damageable[]): void {
   for (const house of houses) house.pushCombatTargets(out);
   for (const d of dummyList) out.push(d);
-  for (const t of trees) out.push(t);
-  for (const prop of shatters) if (prop.alive) out.push(prop);
+  for (const t of trees) if (t.target) out.push(t.target);
+  for (const prop of shatters) if (prop.target?.alive) out.push(prop.target);
 }
 
 /** Per-frame update of the strip breakables. */
@@ -100,12 +106,17 @@ export function updateStripBreakables(dt: number): void {
   for (const house of houses) house.update(dt);
   for (const prop of shatters) prop.update(dt);
   updateDummies(dummyList, dt);
-  updateFellTrees(trees, dt);
+  for (const t of trees) t.update(dt);
 }
 
 /** Seats the hero can sit on in the strip (live chairs and stools). */
 export function stripSeats(): readonly SeatSource[] {
   return seats;
+}
+
+/** Registers a library shatter prop placed elsewhere (verge clutter) as a strip target, updated per frame. */
+export function registerStripShatter(prop: PlacedObject): void {
+  shatters.push(prop);
 }
 
 /** Places one shatter prop (crate, barrel, stool, bucket, ...) and registers it as a combat target. */
@@ -116,7 +127,7 @@ export async function addShatterProp(
   kind: LabShatterPropKind,
   at: { x: number; z: number; rotY: number },
 ): Promise<void> {
-  shatters.push(await placeShatterProp(physics, parent, debris, at, SHATTER_PROP_SPECS[kind]));
+  shatters.push(await placeObject(stripDeps(physics, parent, debris), LAB_SHATTER_OBJECT[kind], at));
 }
 
 /** Training dummies on the strip (combat targets, updated per frame like the breakables). */
@@ -124,7 +135,7 @@ export function addStripDummies(physics: PhysicsWorld, scene: THREE.Scene, at: {
   dummyList.push(...createDummiesAt(physics, scene, at.map((p) => ({ x: p.x, y: 1, z: p.z }))));
 }
 
-/** A live oak that fells on hit (lab fell-tree), a combat target and updated per frame. */
+/** A live oak that fells on hit (library `oak`), a combat target and updated per frame. */
 export async function addStripOak(
   physics: PhysicsWorld,
   parent: THREE.Object3D,
@@ -132,5 +143,5 @@ export async function addStripOak(
   sampler: HeightSampler,
   at: { x: number; z: number; yaw: number },
 ): Promise<void> {
-  trees.push(await createFellTree({ physics, parent, x: at.x, z: at.z, yaw: at.yaw, debris, sampler, juice: {} }));
+  trees.push(await placeObject(stripDeps(physics, parent, debris, sampler), 'oak', { x: at.x, z: at.z, rotY: at.yaw }));
 }

@@ -47,6 +47,7 @@ function makeRand(seed0: number): () => number {
 /**
  * Continuous fixed cuboid ring just inside the strip AABB.
  * Belt-and-suspenders with the heightfield rim — hero cannot step off into void.
+ * Invisible on purpose: colliders only, no mesh is added (the visible cliffs were removed).
  */
 function addContainmentWalls(
   physics: PhysicsWorld,
@@ -197,8 +198,8 @@ function buildEdgePlacements(rand: () => number, b: CoverageMap['bounds']): Edge
 }
 
 /**
- * Finish the strip edge: solid mountain cliffs + tall rocks + containment walls
- * so the hero cannot fall into the white void past the heightfield.
+ * Strip edge: invisible containment walls so the hero cannot fall into the void past the heightfield.
+ * Generated maps also get the visible cliff ring (mission path).
  */
 export async function addStripEdgeCap(
   physics: PhysicsWorld,
@@ -211,6 +212,11 @@ export async function addStripEdgeCap(
   root.userData.skipCameraCollision = true;
 
   addContainmentWalls(physics, sampler, map.bounds);
+  // The strip keeps only the invisible walls. The visible cliff ring stays on generated maps (mission path).
+  if (!map.densities) {
+    scene.add(root);
+    return root;
+  }
 
   const [
     largeGltf,

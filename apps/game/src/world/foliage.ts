@@ -435,31 +435,10 @@ type TreeKind =
 
 type RockKind = 'smallA' | 'smallB' | 'largeA';
 
-/** Dense Kenney tree masses + rocks — verge frames + slope/ridge/bank cover. */
-/** Hub bank landing rocks, inland of the walk (only with a river). */
-function landingRocks(
-  map: CoverageMap,
-): Array<{ kind: RockKind; x: number; z: number; h: number; rotY: number }> {
-  const { rockHeight } = CONFIG.world;
-  const landing = bankLaneEnd(map);
-  return [
-    {
-      kind: 'smallB',
-      x: landing.x - 1.1,
-      z: CONFIG.hub.well.z + 4.4,
-      h: rockHeight * 0.95,
-      rotY: 0.7,
-    },
-    {
-      kind: 'smallA',
-      x: landing.x - 2.6,
-      z: CONFIG.hub.well.z - 6.4,
-      h: rockHeight,
-      rotY: 1.9,
-    },
-  ];
-}
-
+/**
+ * Generated maps only (mission path): density-planned solid trees and rocks. The strip places none;
+ * its non-breakable solids were removed, its breakable oaks come from the object library.
+ */
 export async function addNatureKitProps(
   physics: PhysicsWorld,
   scene: THREE.Scene,
@@ -519,8 +498,6 @@ export async function addNatureKitProps(
     'detailed',
   ];
   const rand = makeRand(91);
-  const P = map.placement;
-  const roadX = map.road.points[0].x;
 
   const trees: Array<{
     kind: TreeKind;
@@ -528,73 +505,7 @@ export async function addNatureKitProps(
     z: number;
     canopyT: number;
     rotY: number;
-  }> = map.densities ? [] : [
-    // Dark foreground frames (behind camera / near spawn)
-    { kind: 'tall', x: -9.5, z: 16, canopyT: 0.95, rotY: 0.3 },
-    { kind: 'fat', x: 10.2, z: 15, canopyT: 0.8, rotY: 1.4 },
-    { kind: 'oak', x: -11.5, z: 12, canopyT: 0.7, rotY: 2.1 },
-    { kind: 'detailed', x: 12.0, z: 11, canopyT: 0.85, rotY: 0.6 },
-    { kind: 'cone', x: -8.0, z: 18, canopyT: 0.55, rotY: 1.0 },
-    { kind: 'thin', x: 8.5, z: 17.5, canopyT: 0.6, rotY: 2.5 },
-    // Mid path verge masses
-    { kind: 'oak', x: -7.2, z: 4, canopyT: 0.4, rotY: 0.5 },
-    { kind: 'simple', x: 7.8, z: 3, canopyT: 0.5, rotY: 1.2 },
-    { kind: 'fat', x: -9.0, z: -1, canopyT: 0.65, rotY: 2.0 },
-    { kind: 'tall', x: 9.5, z: -3, canopyT: 0.75, rotY: 0.2 },
-    { kind: 'cone', x: -8.5, z: -7, canopyT: 0.35, rotY: 1.7 },
-    { kind: 'detailed', x: 8.8, z: -8, canopyT: 0.45, rotY: 2.8 },
-    { kind: 'oak', x: -10.5, z: -11, canopyT: 0.55, rotY: 0.9 },
-    { kind: 'thin', x: 10.0, z: -13, canopyT: 0.4, rotY: 1.5 },
-    { kind: 'fat', x: -9.2, z: -16, canopyT: 0.7, rotY: 2.3 },
-    { kind: 'simple', x: 9.8, z: -17, canopyT: 0.5, rotY: 0.4 },
-    { kind: 'tall', x: -11.0, z: -20, canopyT: 0.85, rotY: 1.1 },
-    { kind: 'cone', x: 11.2, z: -21, canopyT: 0.6, rotY: 2.6 },
-    // Gate / fort framing + fogged rear mass
-    { kind: 'oak', x: -16.8, z: -24, canopyT: 0.5, rotY: 0.7 },
-    { kind: 'detailed', x: 16.8, z: -25, canopyT: 0.55, rotY: 1.9 },
-    { kind: 'fat', x: -16.6, z: -29, canopyT: 0.45, rotY: 0.3 },
-    { kind: 'tall', x: 16.8, z: -30, canopyT: 0.9, rotY: 2.2 },
-    { kind: 'simple', x: -17.0, z: -32, canopyT: 0.35, rotY: 1.4 },
-    { kind: 'cone', x: 17.2, z: -33, canopyT: 0.4, rotY: 0.8 },
-    { kind: 'thin', x: -16.4, z: -37.2, canopyT: 0.3, rotY: 2.0 },
-    { kind: 'oak', x: 16.6, z: -37.4, canopyT: 0.25, rotY: 1.0 },
-    // North strip end-cap — forest on rising mountain rim past fort
-    { kind: 'tall', x: -18.0, z: -42, canopyT: 0.95, rotY: 0.4 },
-    { kind: 'fat', x: 17.5, z: -43, canopyT: 0.9, rotY: 1.8 },
-    { kind: 'oak', x: -12.0, z: -44, canopyT: 0.85, rotY: 2.3 },
-    { kind: 'tall', x: 11.5, z: -45, canopyT: 0.92, rotY: 0.7 },
-    { kind: 'fat', x: -22.0, z: -47, canopyT: 0.8, rotY: 1.2 },
-    { kind: 'oak', x: 21.0, z: -48, canopyT: 0.88, rotY: 2.6 },
-    { kind: 'detailed', x: -9.5, z: -49, canopyT: 0.75, rotY: 0.3 },
-    { kind: 'tall', x: 9.0, z: -50, canopyT: 0.98, rotY: 1.5 },
-    { kind: 'fat', x: -15.5, z: -52, canopyT: 0.82, rotY: 2.0 },
-    { kind: 'oak', x: 16.0, z: -53, canopyT: 0.9, rotY: 0.9 },
-    { kind: 'tall', x: -24.5, z: -55, canopyT: 0.95, rotY: 1.7 },
-    { kind: 'fat', x: 23.5, z: -56, canopyT: 0.85, rotY: 0.2 },
-    { kind: 'oak', x: -11.0, z: -57, canopyT: 0.88, rotY: 2.4 },
-    { kind: 'tall', x: 12.5, z: -58, canopyT: 0.96, rotY: 1.1 },
-    { kind: 'fat', x: -19.0, z: -60, canopyT: 0.78, rotY: 0.6 },
-    { kind: 'oak', x: 18.5, z: -61, canopyT: 0.86, rotY: 2.1 },
-    { kind: 'tall', x: -14.0, z: -63, canopyT: 0.94, rotY: 1.4 },
-    { kind: 'fat', x: 14.5, z: -64, canopyT: 0.9, rotY: 0.5 },
-    { kind: 'oak', x: -26.0, z: -62, canopyT: 0.8, rotY: 2.8 },
-    { kind: 'tall', x: 25.5, z: -65, canopyT: 0.92, rotY: 1.9 },
-    // South rim behind hub + east/west flank mountain dress
-    { kind: 'tall', x: -20.0, z: 78, canopyT: 0.9, rotY: 0.5 },
-    { kind: 'fat', x: 18.0, z: 80, canopyT: 0.85, rotY: 1.6 },
-    { kind: 'oak', x: -12.0, z: 82, canopyT: 0.88, rotY: 2.2 },
-    { kind: 'tall', x: 14.0, z: 84, canopyT: 0.95, rotY: 0.8 },
-    { kind: 'fat', x: -28.0, z: 76, canopyT: 0.8, rotY: 1.1 },
-    { kind: 'oak', x: 27.0, z: 77, canopyT: 0.82, rotY: 2.7 },
-    { kind: 'tall', x: -32.0, z: 20, canopyT: 0.9, rotY: 0.3 },
-    { kind: 'fat', x: -33.0, z: 0, canopyT: 0.85, rotY: 1.4 },
-    { kind: 'oak', x: -31.5, z: -20, canopyT: 0.88, rotY: 2.0 },
-    { kind: 'tall', x: -32.5, z: -40, canopyT: 0.92, rotY: 0.7 },
-    { kind: 'fat', x: 32.0, z: 25, canopyT: 0.86, rotY: 1.9 },
-    { kind: 'oak', x: 33.0, z: 5, canopyT: 0.84, rotY: 0.4 },
-    { kind: 'tall', x: 31.5, z: -15, canopyT: 0.9, rotY: 2.3 },
-    { kind: 'fat', x: 32.5, z: -35, canopyT: 0.88, rotY: 1.2 },
-  ];
+  }> = [];
 
   // Generated map: density-driven trees (no hand list; the strip's hand list is off here).
   if (map.densities) {
@@ -609,110 +520,15 @@ export async function addNatureKitProps(
     }
   }
 
-  // Procedural slope / ridge / bank trees — every trunk blocks.
-  const slopeTreeN = map.densities ? 0 : CONFIG.landform.slopeTreeCount;
-  const handTreeN = trees.length;
-  let treeAttempts = 0;
-  while (trees.length < handTreeN + slopeTreeN && treeAttempts < slopeTreeN * 20) {
-    treeAttempts++;
-    const roll = rand();
-    let x: number;
-    let z: number;
-    if (roll < 0.32) {
-      // West overlook ridge flanks
-      x = P.treeRidgeX.from + rand() * P.treeRidgeX.by;
-      z = P.treeRidgeZ.from + rand() * P.treeRidgeZ.by;
-    } else if (roll < 0.7 && map.river) {
-      // River banks — denser man→wild mass along the meander
-      z = P.treeBankZ.from + rand() * P.treeBankZ.by;
-      const cx = map.river.centreline(z);
-      const side = rand() > 0.5 ? 1 : -1;
-      x = cx + side * (map.river.halfWidthM * P.treeBankOffset.from + rand() * P.treeBankOffset.by);
-    } else {
-      // Mid flanks / knolls
-      x = (rand() > 0.5 ? 1 : -1) * (P.treeFlankX.from + rand() * P.treeFlankX.by);
-      z = P.treeFlankZ.from + rand() * P.treeFlankZ.by;
-    }
-    if (blocksPlayCorridorFor(map, x, z)) continue;
-    if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
-    const mill = millLandmark();
-    if (mill && Math.hypot(x - mill.x, z - mill.z) < 7.5) continue;
-    if (Math.abs(x - roadX) > P.treeMaxAbsX) continue;
-    if (rand() > 0.16 + 0.84 * wildnessOn(map, x, z)) continue;
-    // Avoid stacking on hand-placed verge trees
-    let tooClose = false;
-    for (const t of trees) {
-      if (Math.hypot(t.x - x, t.z - z) < 3.2) {
-        tooClose = true;
-        break;
-      }
-    }
-    if (tooClose) continue;
-    trees.push({
-      kind: treeKinds[Math.floor(rand() * treeKinds.length)]!,
-      x,
-      z,
-      canopyT: 0.25 + rand() * 0.7,
-      rotY: rand() * Math.PI * 2,
-    });
-  }
-
-  // Hand rocks: framing + fort/bank only — no mid-path wilderness scatter.
-  // Kenney rock_largeA is a flat pancake: height scale explodes XZ span, so
-  // keep large multipliers modest (embed samples a ~0.85 m disk, not full AABB).
   const rocks: Array<{
     kind: RockKind;
     x: number;
     z: number;
     h: number;
     rotY: number;
-  }> = map.densities ? [] : [
-    { kind: 'largeA', x: -5.5, z: 14, h: rockHeight * 1.15, rotY: 0.4 },
-    { kind: 'largeA', x: 6.2, z: 13.5, h: rockHeight * 1.1, rotY: 1.7 },
-    { kind: 'smallA', x: -4.0, z: 11, h: rockHeight, rotY: 0.2 },
-    { kind: 'smallB', x: -4.5, z: -14, h: rockHeight * 1.1, rotY: 2.0 },
-    { kind: 'largeA', x: 5.5, z: -19, h: rockHeight * 1.2, rotY: 0.6 },
-    { kind: 'smallA', x: -5.2, z: -23, h: rockHeight, rotY: 1.5 },
-    // Hub bank landing — inland of the walk, embed-seated
-    ...(map.river && !map.densities ? landingRocks(map) : []),
-    // North end-cap ground fill (flanks only — keep gate throat clear)
-    { kind: 'largeA', x: -10.5, z: -46, h: rockHeight * 1.15, rotY: 0.8 },
-    { kind: 'largeA', x: 11.0, z: -51, h: rockHeight * 1.1, rotY: 2.1 },
-    { kind: 'smallB', x: -16.5, z: -54, h: rockHeight * 1.05, rotY: 1.3 },
-    { kind: 'smallA', x: 15.0, z: -59, h: rockHeight, rotY: 0.4 },
-    { kind: 'largeA', x: -8.5, z: -62, h: rockHeight * 1.2, rotY: 2.5 },
-    { kind: 'smallB', x: 9.5, z: -64, h: rockHeight * 1.1, rotY: 1.0 },
-  ];
+  }> = [];
 
   const rockKinds: RockKind[] = ['smallA', 'smallB', 'largeA'];
-  const slopeRockN = map.densities ? 0 : CONFIG.landform.slopeRockCount;
-  const handRockN = rocks.length;
-  let rockAttempts = 0;
-  while (rocks.length < handRockN + slopeRockN && rockAttempts < slopeRockN * 16) {
-    rockAttempts++;
-    const z = P.rockZ.from + rand() * P.rockZ.by;
-    let x: number;
-    if (map.river && rand() < 0.62) {
-      // Prefer river banks over path-adjacent flanks
-      const cx = map.river.centreline(z);
-      x = cx + (rand() > 0.5 ? 1 : -1) * (map.river.halfWidthM + P.rockBankOffset.from + rand() * P.rockBankOffset.by);
-    } else {
-      x = (rand() > 0.5 ? 1 : -1) * (P.rockFlankX.from + rand() * P.rockFlankX.by);
-    }
-    if (blocksPlayCorridorFor(map, x, z)) continue;
-    if (inRiverChannel(x, z, map) || onLivedWalk(x, z, map)) continue;
-    if (rand() > 0.14 + 0.86 * wildnessOn(map, x, z)) continue;
-    // Keep procedural rocks off the immediate path verge
-    if (Math.abs(x - roadX) < 6.5) continue;
-    const kind = rockKinds[Math.floor(rand() * rockKinds.length)]!;
-    rocks.push({
-      kind,
-      x,
-      z,
-      h: rockHeight * (kind === 'largeA' ? 1.0 + rand() * 0.25 : 0.75 + rand() * 0.45),
-      rotY: rand() * Math.PI * 2,
-    });
-  }
 
   if (map.densities) {
     for (const p of planCover(map, 'rock', coverTarget(map, 'rock'), rand)) {

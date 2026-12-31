@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { PhysicsWorld } from '../physics/world';
-import { createFortYard } from '../villages/fortYard';
 import { buildCastle } from '../castle/buildCastle';
 import { addBreakableHouse } from './stripBreakables';
 import { addPathVerge } from './dressing';
@@ -11,7 +10,7 @@ import type {
   DestructibleProp,
 } from './destructibles';
 import { addStripEdgeCap } from './edgeCap';
-import { addGrassClumps, addNatureKitProps } from './foliage';
+import { addGrassClumps } from './foliage';
 import { createPathPaintMaterial } from './groundPaint';
 import type { SoftFoliageSystem } from './softFoliage';
 import { stripCoverageMap, type CoverageMap } from './coverageMap';
@@ -21,7 +20,7 @@ export type BuildStripChunkOptions = {
   softFoliage?: SoftFoliageSystem;
   /**
    * Critical boot: path, palisade, fort, verge, grass.
-   * Nature kit + edge cliffs load later via `dressStripBackground`.
+   * Edge walls load later via `dressStripBackground`.
    */
   criticalOnly?: boolean;
   /** Coverage map; default is the strip. */
@@ -58,9 +57,6 @@ export async function buildStripChunk(
   path.userData.skipCameraCollision = true;
   scene.add(path);
 
-  // Palisade / gate colliders are created with each seated segment (no absolute boxes).
-  // No gate-floor slab — heightfield + path stamp own the threshold (P1-02).
-  await createFortYard(physics, scene, sampler);
   await Promise.all(
     CONFIG.fort.buildings
       .filter((b) => b.kind === 'house')
@@ -80,20 +76,18 @@ export async function buildStripChunk(
   );
   await addGrassClumps(scene, sampler, softFoliage, map);
   if (!criticalOnly) {
-    await addNatureKitProps(physics, scene, sampler, map);
-    // Perimeter mountains + containment walls — finish strip edge, no void fall-off
+    // Invisible containment walls — strip edge, no void fall-off
     await addStripEdgeCap(physics, scene, sampler, map);
   }
   return destructibles;
 }
 
-/** Post-Play background dress: trees/rocks + perimeter edge. */
+/** Post-Play background dress: the perimeter containment walls. */
 export async function dressStripBackground(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   sampler: HeightSampler,
   map: CoverageMap = stripCoverageMap(),
 ): Promise<void> {
-  await addNatureKitProps(physics, scene, sampler, map);
   await addStripEdgeCap(physics, scene, sampler, map);
 }
