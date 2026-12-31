@@ -68,7 +68,8 @@
 /* Ribbon: swallow-tail banner with gold trim and ornament. One recipe for order toast, death title and help toast. */
 #order-toast,
 .death-title,
-.help-toast {
+.help-toast,
+.ui-ribbon {
   --ribbon-top: var(--ui-secondary);
   --ribbon-bottom: #2c2846;
   background:
