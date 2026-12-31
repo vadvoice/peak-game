@@ -477,3 +477,25 @@ export async function createCampfire(
     },
   };
 }
+
+/**
+ * Flame cards only, for the lab's campfire scenery: no pinpricks, smoke or light pool. The caller
+ * ticks `update` each frame. Same flame rig and flicker as the strip campfire.
+ */
+export function createFlameOnly(parent: THREE.Object3D, x: number, z: number, feetY = 0): { update(): void } {
+  const flameH = Math.max(0.55, RING_RADIUS_M * 0.48);
+  const rig = makeFlameCards(flameH);
+  rig.group.position.set(x, feetY + FLAME_LIFT_M, z);
+  rig.group.userData.skipCameraCollision = true;
+  parent.add(rig.group);
+  let age = 0;
+  return {
+    update() {
+      age += 1 / 60;
+      const flicker = 1 + 0.08 * Math.sin(age * 11.3) + 0.05 * Math.sin(age * 19.7);
+      rig.group.scale.set(flicker, 0.94 + 0.1 * Math.sin(age * 8.1), flicker);
+      rig.outer.emissiveIntensity = 2.8 * flicker;
+      rig.core.emissiveIntensity = 3.6 * flicker;
+    },
+  };
+}

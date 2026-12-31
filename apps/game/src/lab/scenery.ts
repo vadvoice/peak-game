@@ -3,6 +3,7 @@
 import type { LabScenery } from '@peak/scenarios';
 import { placeObject, type PlaceObjectDeps, type PlacedObject } from '../objects/placeObject';
 import { LAB_CAMPFIRE_LOGS_OBJECT, LAB_SCENERY_OBJECT } from '../objects/labKinds';
+import { createFlameOnly } from '../world/campfire';
 
 /** Adds the scenery through the library. A campfire is two library objects: the ring and its logs. */
 export async function placeScenery(deps: PlaceObjectDeps, list: readonly LabScenery[]): Promise<PlacedObject[]> {
@@ -12,7 +13,9 @@ export async function placeScenery(deps: PlaceObjectDeps, list: readonly LabScen
       out.push(await placeObject(deps, LAB_SCENERY_OBJECT.rock, s, {}));
     } else {
       const ring = await placeObject(deps, LAB_SCENERY_OBJECT.campfire, s, {});
-      out.push(ring);
+      // The flame ticks with the ring, so the lab's frame loop keeps it flickering.
+      const fire = createFlameOnly(deps.parent, s.x, s.z);
+      out.push({ ...ring, update: (dt: number) => { ring.update(dt); fire.update(); } });
       out.push(await placeObject(deps, LAB_CAMPFIRE_LOGS_OBJECT, s, { scaleRef: ring }));
     }
   }

@@ -44,3 +44,7 @@ The check goes both ways. A planned part that gains a molecule fails until its `
 1. Give the molecules their tag in `OBJECT_TAGS`.
 2. Add the organism to `COMPOSITIONS` with its anchor (an organism id, or `null`).
 3. Run `pnpm check-objects`. A rule with no molecule for a tag fails unless it is `planned`.
+
+## House (world-gen rule)
+
+Every house is one shared shell plus one interior layout, `house.furniture.json` (`house_interior`). Reused houses must look the same: no per-house furniture, rotation or offset. Seats (chairs, stool) face the table; the yaw is computed from positions. Enforced by `apps/game/src/lab/houseLayout.test.ts`.
