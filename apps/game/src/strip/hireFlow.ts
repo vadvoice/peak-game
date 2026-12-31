@@ -1,5 +1,5 @@
 import { CONFIG, partyHireableMax } from '@peak/game-config';
-import { seededRandom } from '@peak/sim';
+import { seededRandom, type Wallet } from '@peak/sim';
 import { playHireConfirm } from '../audio/sfx';
 import { createMainCharacter } from '../player/mainCharacterController';
 import { createActionBar } from '../ui/actionBar';
@@ -19,15 +19,21 @@ export interface HireFlowDeps {
   hireHub: Awaited<ReturnType<typeof createHireHub>>;
   actionBar: ReturnType<typeof createActionBar>;
   toast: ReturnType<typeof createOrderToast>;
+  wallet: Wallet;
 }
 
 /** The E-hold hire and the beacon hire (strip). Callers: the hero actions. */
 export function createHireFlow(d: HireFlowDeps) {
-  const { st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast } = d;
+  const { st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast, wallet } = d;
   /** Shared beacon-hire event counter: same order of beacon calls gives the same pick on every client. */
   let hireSeq = 0;
   /** Hire a villager once the E hold completes. */
   const startHire = (candidate: NonNullable<ReturnType<typeof villagePeople.nearestHireable>>): void => {
+    // The hire costs coins; a short wallet stops it before the villager leaves the pool.
+    if (!wallet.spend(CONFIG.economy.hireCost)) {
+      toast.show('Need 2 coins', undefined, 'locked');
+      return;
+    }
     st.hireBusy = true;
     mainCharacter.playInteract();
     const ht = mainCharacter.body.translation();
@@ -44,6 +50,7 @@ export function createHireFlow(d: HireFlowDeps) {
     });
     st.hirePendingAnim = candidate;
     if (!villagePeople.take(candidate)) {
+      wallet.add(CONFIG.economy.hireCost);
       st.hireBusy = false;
       st.hirePendingAnim = null;
     } else {
@@ -61,7 +68,8 @@ export function createHireFlow(d: HireFlowDeps) {
           playHireConfirm();
           playAllyJoin();
         } else {
-          // Party full — put them back; they resume activity cycles.
+          // Party full — refund the coins, put them back; they resume activity cycles.
+          wallet.add(CONFIG.economy.hireCost);
           villagePeople.restore(candidate);
           toast.show('Party full', undefined, 'locked');
         }

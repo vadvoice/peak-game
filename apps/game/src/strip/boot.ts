@@ -3,6 +3,7 @@ import type { PhysicsWorld } from '../physics/world';
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { BRAIN_NPC, COMBAT_TUNING, CONFIG } from '@peak/game-config';
+import { createWallet } from '@peak/sim';
 import { createEagleWorldStrike } from '../feel/eagleWorld';
 import { createSkyBirds } from '../life/skyBirds';
 import { createAttackTokens, type PartyTarget } from '../ai/enemyBrain';
@@ -219,7 +220,7 @@ export async function bootStrip(): Promise<StripRuntime> {
         clips,
         resolveHeroBodyOptions(),
       ),
-      createSquad(physics, scene, openSpawn, clips, projectiles, rangedJuice),
+      createSquad(physics, scene, openSpawn, clips, projectiles, rangedJuice, CONFIG.economy.startAllies),
       createEnemies(physics, scene, clips),
       createGateBanner(scene),
     ]);
@@ -474,7 +475,9 @@ export async function bootStrip(): Promise<StripRuntime> {
   })();
 
 
-  const { startHire, beaconHire } = createHireFlow({ st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast });
+  // Coins for this run only: chests pay in, hires spend (see CONFIG.economy).
+  const wallet = createWallet(CONFIG.economy.startCoins);
+  const { startHire, beaconHire } = createHireFlow({ st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast, wallet });
 
   const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
     const t = mainCharacter.body.translation();
