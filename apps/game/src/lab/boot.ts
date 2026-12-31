@@ -56,6 +56,9 @@ import { CombatTextSystem } from '../ui/CombatTextSystem';
 import { createHurtVignette } from '../ui/hurtVignette';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
 import { createSeatHold } from './seatHold';
+import { createLootPickups } from '../world/lootPickups';
+import type { MainCharacterWeaponKind } from '../units/weapon';
+import { playLootWeaponHeavy, playLootWeaponLight } from '../audio/sfx';
 import { seatCandidate } from './seats';
 import type { SeatPose } from '../player/mainCharacterController';
 import { createThreatTooltips } from '../ui/threatTooltip';
@@ -92,23 +95,12 @@ import { placePilotProps } from './destruction/placePilotProps';
 import { placeLabTown } from './placeLabTown';
 import { placeDecor } from './placeDecor';
 import { placeScenery } from './scenery';
-import { createLabStatsHud } from './destruction/statsHud';
+import { countAwakeDynamicBodies, createLabStatsHud } from './destruction/statsHud';
 import { lifeHero } from '../mission/build/life';
 
 /** Dev-tools spawn cap; matches the strip. */
 const DEV_HOSTILE_CAP = 100;
 
-function countAwakeDynamicBodies(world: {
-  forEachRigidBody: (
-    f: (body: { isDynamic(): boolean; isEnabled(): boolean; isSleeping(): boolean }) => void,
-  ) => void;
-}): number {
-  let n = 0;
-  world.forEachRigidBody((b) => {
-    if (b.isDynamic() && b.isEnabled() && !b.isSleeping()) n += 1;
-  });
-  return n;
-}
 
 /** The lab pad: hero, combat, destruction, cannon and dev tools in one scene. */
 /** Optional hooks; without them the lab runs as before. */
@@ -228,6 +220,23 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     Math.max(0, Math.floor(Number(alliesRaw) || 0)),
   );
   const squad = await createSquad(physics, scene, heroSpawn, clips, projectiles, rangedJuice, labAllies);
+  // Floor weapons (the strip's loot rule): tap E beside one to take it; the held weapon drops at the feet.
+  const lootPickups = await createLootPickups(scene);
+  for (const w of layout.weapons ?? []) {
+    lootPickups.spawn({ kind: w.kind, fromX: w.x, fromY: 0, fromZ: w.z, toX: w.x, toZ: w.z });
+  }
+  const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
+    const t = mainCharacter.body.translation();
+    const yaw = mainCharacter.yaw();
+    lootPickups.spawn({
+      kind,
+      fromX: t.x,
+      fromY: t.y,
+      fromZ: t.z,
+      toX: t.x + Math.sin(yaw) * 0.65,
+      toZ: t.z + Math.cos(yaw) * 0.65,
+    });
+  };
 
   const horde = createHordeFx(scene);
   const supportFx = createSupportFx(scene);
@@ -322,6 +331,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     cannonAssets,
     debris,
     sharedBreaks ? coop?.breakables.wrap : undefined,
+    () => 0,
   );
   // Shared breaks: the cannon posts too, so bind after the cannon exists.
   if (sharedBreaks) {
@@ -463,6 +473,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       coop?.burst();
     },
     bloomPulse: (k) => composer.setBloomPulse('revenge', k),
+    groundY: sampleHeight,
   });
   const events = createCombatEvents();
   let eagleLift = 0; // eased 0..1 look-up while the eagle strike is out
@@ -658,6 +669,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
           knockedDown: mainCharacter.knockedDown,
           knockAge: mainCharacter.knockAge,
           openToStrike: mainCharacter.openToStrike,
+          move: mainCharacter.combatMoveId(),
         };
       },
       heal: () => {
@@ -680,7 +692,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
           .filter((e) => e.alive)
           .map((e) => {
             const p = e.position();
-            return { archetype: e.archetype, phase: e.brain.phase, x: p.x, z: p.z };
+            return { archetype: e.archetype, phase: e.brain.phase, x: p.x, z: p.z, hp: e.hp, alive: e.alive };
           }),
       /** Seats the hero can sit on: kind, alive, prompt anchor (x, z) and whether the hero is seated. */
       seats: () =>
@@ -1031,13 +1043,36 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       mainCharacter.position(),
       input.interactHeld() && !mainCharacter.downed && !mainCharacter.seated(),
     );
-    // Hold E beside a free chair or stool to sit; the cannon and the keg keep E when in reach.
+    // A floor weapon in reach: a tap on E takes it. A cannon or keg hold keeps E.
+    const hp = mainCharacter.body.translation();
+    const pickup = !cannonHint && !kegHint && !mainCharacter.downed ? lootPickups.nearest(hp.x, hp.z) : null;
+    if (pickup && input.consumeInteract()) {
+      const prevKind = mainCharacter.weaponKind();
+      const taken = lootPickups.take(pickup);
+      if (taken && taken !== 'gold') {
+        mainCharacter.playPickup();
+        dropWeaponAtFeet(prevKind);
+        void mainCharacter.equipWeapon(taken).then(() => {
+          if (taken === 'light') {
+            playLootWeaponLight();
+            toast.show(`${CONFIG.loot.weapons.light.displayName} (light)`);
+          } else {
+            playLootWeaponHeavy();
+            toast.show(`${CONFIG.loot.weapons.heavy.displayName} (heavy)`);
+          }
+        });
+      }
+    }
+    const pickupHint = pickup
+      ? { x: pickup.root.position.x, y: pickup.root.position.y + CONFIG.visualSupport.interactTooltip.pickupM, z: pickup.root.position.z }
+      : null;
+    // Hold E beside a free chair or stool to sit; the cannon, the keg and a floor weapon keep E when in reach.
     const seatFrame = seatHold.update(
       dt,
       pilot.seats().map(seatCandidate),
       mainCharacter.position(),
       input.interactHeld() && !mainCharacter.downed,
-      !cannonHint && !kegHint && mainCharacter.canSit(),
+      !cannonHint && !kegHint && !pickup && mainCharacter.canSit(),
       CONFIG.seat,
     );
     if (seatFrame.sit) {
@@ -1060,9 +1095,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       cannonHint ??
       (kegHint
         ? { x: kegHint.x, y: CONFIG.visualSupport.interactTooltip.cannonM, z: kegHint.z, hold: true }
-        : seatFrame.hint
-          ? { ...seatFrame.hint, hold: true }
-          : null);
+        : pickupHint
+          ? { ...pickupHint, hold: false }
+          : seatFrame.hint
+            ? { ...seatFrame.hint, hold: true }
+            : null);
     actionBar.setInteractAvailable(hint !== null);
     if (hint) {
       cannonPrompt.setAnchor(hint.x, hint.y, hint.z);
@@ -1099,6 +1136,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     commandFeel.update(dt);
     commandMarkers.update(dt, squad.allies, commands.current());
     revengeFx.update(dt);
+    lootPickups.update(dt);
     if (input.consumeEagle() && !mainCharacter.downed) eagle.cast();
     eagle.update(dt);
     skyBirds.update(dt, now / 1000);

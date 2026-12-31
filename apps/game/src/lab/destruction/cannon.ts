@@ -50,8 +50,6 @@ const HERO_Y = 0.9;
 const GRIP_SLACK_M = 1.0;
 const PILE_HALF = new THREE.Vector3(0.5, 0.3, 0.5);
 const PILE_CENTER = new THREE.Vector3(0, 0.3, 0);
-/** Flat lab ground (placePilotProps uses a zero height sampler). */
-const GROUND_Y = 0;
 /** Wheel radius (m), for spinning the wheels from the distance rolled. */
 const WHEEL_R = 0.45;
 /** Loaded ball sits in the bore this far down the barrel from the trunnion (m). */
@@ -322,7 +320,9 @@ export function createCannonRig(
   postAssets: GunPostAssets,
   cannonAssets: CannonAssets,
   debris: DebrisPool,
-  wrapTarget?: (id: string, target: Damageable) => Damageable,
+  wrapTarget: ((id: string, target: Damageable) => Damageable) | undefined,
+  /** Ground height under (x, z): the lab pad is flat (0); the strip passes its heightfield. */
+  groundAt: (x: number, z: number) => number,
 ): CannonRig {
   const tune = CONFIG.cannon;
   const reach = tune.reachM;
@@ -355,12 +355,12 @@ export function createCannonRig(
     const muzzle = named(root, 'cannon_muzzle');
     const wheels = [named(root, 'cannon_wheel_l'), named(root, 'cannon_wheel_r')];
     // Solid boxes sized from each part's own bounds at rest (before the loaded ball joins the barrel).
-    const body = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion());
+    const body = createFixedBody(physics, new THREE.Vector3(at.x, groundAt(at.x, at.z), at.z), new THREE.Quaternion());
     const parts = SOLID_PARTS.map((name) => {
       const box = new THREE.Box3().setFromObject(named(root, name));
       return addBodyCuboid(physics, body, box.getSize(new THREE.Vector3()).multiplyScalar(0.5), box.getCenter(new THREE.Vector3()), Layers.PROP);
     });
-    root.position.set(at.x, GROUND_Y, at.z);
+    root.position.set(at.x, groundAt(at.x, at.z), at.z);
     // The parts sit in a wobble group under the root: the root takes position and yaw, the wobble takes the tilt.
     const wobble = new THREE.Group();
     wobble.name = 'cannonWobble';
@@ -374,28 +374,28 @@ export function createCannonRig(
     barrel.add(loadedBall);
     markNoCollide(root);
     const pileGroup = buildPile();
-    pileGroup.position.set(at.pile.x, GROUND_Y, at.pile.z);
+    pileGroup.position.set(at.pile.x, groundAt(at.pile.x, at.pile.z), at.pile.z);
     scene.add(pileGroup);
     markNoCollide(pileGroup);
     const pileBody = createFixedBody(
       physics,
-      new THREE.Vector3(at.pile.x, GROUND_Y, at.pile.z),
+      new THREE.Vector3(at.pile.x, groundAt(at.pile.x, at.pile.z), at.pile.z),
       new THREE.Quaternion(),
     );
     addBodyCuboid(physics, pileBody, PILE_HALF, PILE_CENTER, Layers.PROP);
     // The gun post is fixed at the home spot, facing the cannon's rest yaw; its walls break together as one part.
     const yaw = at.yaw ?? 0;
-    const post = buildGunPost(at, yaw, postAssets);
+    const post = buildGunPost(at, yaw, postAssets, groundAt(at.x, at.z));
     scene.add(post.group);
     markNoCollide(post.group);
-    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, GROUND_Y, at.z), new THREE.Quaternion(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)));
+    const postBody = createFixedBody(physics, new THREE.Vector3(at.x, groundAt(at.x, at.z), at.z), new THREE.Quaternion(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)));
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     const pieces = post.elements.map((e) => {
       const col = addBodyCuboid(physics, postBody, e.halfExtents, e.center, Layers.PROP);
       const centre = () => ({
         x: at.x + e.center.x * c + e.center.z * s,
-        y: GROUND_Y + e.center.y,
+        y: groundAt(at.x, at.z) + e.center.y,
         z: at.z - e.center.x * s + e.center.z * c,
       });
       const pieceShatter = createShatterProp({
@@ -460,10 +460,10 @@ export function createCannonRig(
 
   // Fixed body follows x/z/yaw (wakeUp=false, the hero is the only mover). The barrel turns about its own origin (the trunnion).
   const syncUnit = (u: Unit): void => {
-    u.body.setTranslation({ x: u.x, y: GROUND_Y, z: u.z }, false);
+    u.body.setTranslation({ x: u.x, y: groundAt(u.x, u.z), z: u.z }, false);
     u.body.setRotation(yawQuat(u.yaw), false);
     physics.world.propagateModifiedBodyPositionsToColliders();
-    u.root.position.set(u.x, GROUND_Y, u.z);
+    u.root.position.set(u.x, groundAt(u.x, u.z), u.z);
     u.root.rotation.y = u.yaw;
     u.barrel.rotation.x = -u.elevDeg * DEG;
     const spin = u.wheelRollM / WHEEL_R;
@@ -666,14 +666,14 @@ export function createCannonRig(
         const dirX = Math.sin(u.yaw);
         const dirZ = Math.cos(u.yaw);
         if (prevMode !== 'loading' && hand.mode === 'loading') {
-          sink({ kind: 'ram', x: u.x, y: GROUND_Y + TRUNNION_Y, z: u.z, dirX, dirZ });
+          sink({ kind: 'ram', x: u.x, y: groundAt(u.x, u.z) + TRUNNION_Y, z: u.z, dirX, dirZ });
         }
         if (out.loaded) {
           u.loaded = true;
-          sink({ kind: 'loaded', x: u.x, y: GROUND_Y + TRUNNION_Y, z: u.z, dirX, dirZ });
+          sink({ kind: 'loaded', x: u.x, y: groundAt(u.x, u.z) + TRUNNION_Y, z: u.z, dirX, dirZ });
         }
         if (prevMode === 'aim' && hand.mode === 'fuse') {
-          sink({ kind: 'fuseLit', x: u.x, y: GROUND_Y + TRUNNION_Y, z: u.z, dirX, dirZ });
+          sink({ kind: 'fuseLit', x: u.x, y: groundAt(u.x, u.z) + TRUNNION_Y, z: u.z, dirX, dirZ });
         }
         if (out.fired) {
           u.loaded = false;
@@ -709,7 +709,7 @@ export function createCannonRig(
           if (moved > 0) {
             // Signed along the barrel: a pull (S) rolls the wheels backwards.
             u.wheelRollM += d.x * dirX + d.z * dirZ;
-            sink({ kind: 'roll', x: u.x, y: GROUND_Y, z: u.z, dirX, dirZ, distM: moved });
+            sink({ kind: 'roll', x: u.x, y: groundAt(u.x, u.z), z: u.z, dirX, dirZ, distM: moved });
           }
         }
       }
@@ -728,7 +728,7 @@ export function createCannonRig(
           sink({
             kind: 'roll',
             x: c.x,
-            y: GROUND_Y,
+            y: groundAt(c.x, c.z),
             z: c.z,
             dirX: Math.sin(c.yaw),
             dirZ: Math.cos(c.yaw),
@@ -748,7 +748,7 @@ export function createCannonRig(
           c.elevVel = band === e.pos ? e.vel : 0;
           c.elevDeg = band;
           for (let n = detentCrossings(prev, band, tune.detentDeg); n > 0; n -= 1) {
-            sink({ kind: 'detent', x: c.x, y: GROUND_Y + TRUNNION_Y, z: c.z, axis: 'elev' });
+            sink({ kind: 'detent', x: c.x, y: groundAt(c.x, c.z) + TRUNNION_Y, z: c.z, axis: 'elev' });
           }
         }
         if (aimed || c.yawVel !== 0) {
@@ -759,7 +759,7 @@ export function createCannonRig(
             c.yawVel = y.vel;
           } else c.yawVel = 0;
           for (let n = detentCrossings(prev, c.yaw, detentRad); n > 0; n -= 1) {
-            sink({ kind: 'detent', x: c.x, y: GROUND_Y + TRUNNION_Y, z: c.z, axis: 'turn' });
+            sink({ kind: 'detent', x: c.x, y: groundAt(c.x, c.z) + TRUNNION_Y, z: c.z, axis: 'turn' });
           }
         }
       }
@@ -798,7 +798,7 @@ export function createCannonRig(
         if (hp) carryMesh.position.set(hp.x, hp.y, hp.z);
         else {
           const hy = hero.yaw();
-          carryMesh.position.set(at.x + Math.sin(hy) * CARRY_FWD, GROUND_Y + CARRY_Y, at.z + Math.cos(hy) * CARRY_FWD);
+          carryMesh.position.set(at.x + Math.sin(hy) * CARRY_FWD, groundAt(at.x, at.z) + CARRY_Y, at.z + Math.cos(hy) * CARRY_FWD);
         }
       }
       for (const c of units) c.loadedBall.visible = c.loaded;
@@ -842,7 +842,7 @@ export function createCannonRig(
           f.mesh.position.set(f.x, f.y, f.z);
         } else if (hit || f.age >= tune.maxAirSec) {
           const p = hit ?? f;
-          const onGround = p.y <= GROUND_Y + GROUND_TOUCH_M;
+          const onGround = p.y <= groundAt(p.x, p.z) + GROUND_TOUCH_M;
           blast(budget, scratch, p.x, p.z, {
             radiusM: tune.impactRadiusM,
             damage: tune.impactDamage,
@@ -851,7 +851,7 @@ export function createCannonRig(
           sink({
             kind: 'burst',
             x: p.x,
-            y: onGround ? GROUND_Y : p.y,
+            y: onGround ? groundAt(p.x, p.z) : p.y,
             z: p.z,
             dirX,
             dirZ,
@@ -889,7 +889,7 @@ export function createCannonRig(
         }
       }
       hintOut = anchor
-        ? { x: anchor.x, y: GROUND_Y + CONFIG.visualSupport.interactTooltip.cannonM, z: anchor.z, hold }
+        ? { x: anchor.x, y: groundAt(anchor.x, anchor.z) + CONFIG.visualSupport.interactTooltip.cannonM, z: anchor.z, hold }
         : null;
     },
     driving: () => hand.mode === 'grip' || hand.mode === 'aim' || hand.mode === 'fuse',

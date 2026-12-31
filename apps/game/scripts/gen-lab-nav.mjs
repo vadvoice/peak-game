@@ -187,6 +187,8 @@ try {
     await loadGunPostAssets(),
     await loadCannonAssets(),
     stubDebris,
+    undefined,
+    () => 0,
   );
   const cannonPoints = scene.cannons ?? [];
   const cannonBoxes = worldBoxes(cannon.bodies, (b) => {

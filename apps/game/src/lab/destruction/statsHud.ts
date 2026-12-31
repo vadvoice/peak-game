@@ -86,3 +86,16 @@ export function createLabStatsHud(app: HTMLElement): LabStatsHud {
 
   return { root, pushFrameMs, set, dispose };
 }
+
+/** Awake dynamic rigid bodies (the stats readout). */
+export function countAwakeDynamicBodies(world: {
+  forEachRigidBody: (
+    f: (body: { isDynamic(): boolean; isEnabled(): boolean; isSleeping(): boolean }) => void,
+  ) => void;
+}): number {
+  let n = 0;
+  world.forEachRigidBody((b) => {
+    if (b.isDynamic() && b.isEnabled() && !b.isSleeping()) n += 1;
+  });
+  return n;
+}

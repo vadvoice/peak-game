@@ -85,10 +85,11 @@ export function buildGunPost(
   at: { x: number; z: number },
   yaw: number,
   assets: GunPostAssets,
+  groundY: number,
 ): { group: THREE.Group; elements: GunPostElement[] } {
   const group = new THREE.Group();
   group.name = 'lab-gun-post';
-  group.position.set(at.x, 0, at.z);
+  group.position.set(at.x, groundY, at.z);
   group.rotation.y = yaw;
 
   const elements: GunPostElement[] = [];

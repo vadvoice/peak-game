@@ -115,6 +115,8 @@ export type LabSceneConfig = {
   mills?: readonly LabPoint[];
   /** Destructible wells (the lab's sectioned well; see `Well_Sections`). Optional. */
   wells?: readonly LabPoint[];
+  /** Floor weapons the hero can take (light or heavy, as the strip's loot). Optional. */
+  weapons?: readonly { kind: 'light' | 'heavy'; x: number; z: number }[];
   /** Destructible markets (the lab's sectioned market; see `Market_Sections`). Optional. */
   markets?: readonly LabPoint[];
   /** Destructible blue Hexagon homes (the lab's sectioned home_A; see `Home_A_Sections`). Optional. */
@@ -239,6 +241,11 @@ export const LAB_SCENES = {
     castleTowers: [{ x: -20, z: -18 }],
     // Baked to 5.5 m and quarter-turn yaw in the asset, so placement takes position only.
     mills: [{ x: 12, z: 14 }],
+    // Floor weapons beside the hero start (the strip's loot weapons, lab-placed).
+    weapons: [
+      { kind: 'light', x: -3.2, z: -9.5 },
+      { kind: 'heavy', x: 3.2, z: -9.5 },
+    ],
     // Baked to 2 m in the asset, so placement takes position only.
     wells: [TOWN_WELL],
     // Baked to 3.6 m in the asset, so placement takes position only.
