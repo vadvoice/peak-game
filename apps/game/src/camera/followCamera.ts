@@ -30,6 +30,8 @@ export type FollowCamera = {
   setOverlookWeight: (weight: number) => void;
   /** 0 = hero framing, 1 = revenge giant framing (CONFIG.camera.revenge). Additive like overlook; zoom and orbit stay live. */
   setRevengeWeight: (weight: number) => void;
+  /** Inside the castle keep: pull the camera in toward the hero (eased). Only brings it closer. */
+  setIndoor: (on: boolean) => void;
   /** 0 = hero framing, 1 = look up for the Diving Eagle (EAGLE_TUNING.camera). Blends the look-at height only. */
   setEagleWeight: (weight: number) => void;
   /** Exhausted: a slow vertical breath on the framing (CONFIG.player.staminaBreath*), eased in and out. */
@@ -145,6 +147,12 @@ export function createFollowCamera(
     overlookWeight = THREE.MathUtils.clamp(weight, 0, 1);
   };
 
+  let indoorWeight = 0;
+  let indoorTarget = 0;
+  const setIndoor = (on: boolean): void => {
+    indoorTarget = on ? 1 : 0;
+  };
+
   const setRevengeWeight = (weight: number): void => {
     revengeWeight = THREE.MathUtils.clamp(weight, 0, 1);
   };
@@ -232,6 +240,12 @@ export function createFollowCamera(
       camera.updateProjectionMatrix();
     }
 
+    indoorWeight += (indoorTarget - indoorWeight) * (1 - Math.exp(-cfg.followLerp * dt));
+    if (indoorWeight > 1e-4) {
+      useDistance = THREE.MathUtils.lerp(useDistance, Math.min(useDistance, cfg.indoor.distance), indoorWeight);
+      useHeight = THREE.MathUtils.lerp(useHeight, Math.min(useHeight, cfg.indoor.height), indoorWeight);
+    }
+
     const cosPitch = Math.cos(usePitch);
     const offsetX = Math.sin(yaw) * cosPitch * useDistance;
     const offsetY = Math.sin(usePitch) * useDistance + useHeight * 0.15;
@@ -277,7 +291,7 @@ export function createFollowCamera(
       const hits = raycaster.intersectObjects(blockers, false);
       let blocked = maxDist;
       for (const hit of hits) {
-        if (hit.distance < 0.4) continue;
+        if (hit.distance < (indoorWeight > 0.5 ? cfg.indoor.blockerMinM : 0.4)) continue;
         if (hit.object.userData?.skipCameraCollision) continue;
         blocked = Math.min(blocked, hit.distance - cfg.collisionPadding);
         break;
@@ -321,6 +335,7 @@ export function createFollowCamera(
     punchFov,
     setOverlookWeight,
     setRevengeWeight,
+    setIndoor,
     setEagleWeight,
     setBreathing,
     update,

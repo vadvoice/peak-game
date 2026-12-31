@@ -171,6 +171,8 @@ export type CameraConfig = {
   dashLeadDecayMs: number;
   /** Framing while the revenge giant is up (metres). */
   revenge: { distance: number; height: number; lookAtHeight: number };
+  /** Inside the castle keep: the camera comes in to these (never out); the wall pull-in may reach closer. */
+  indoor: { distance: number; height: number; blockerMinM: number };
 };
 
 export type PhysicsConfig = {
@@ -608,6 +610,13 @@ export type SupportGraphJson = {
     rotation?: readonly [number, number, number, number];
     /** Walkable hole in piece space (m), cut out of the collider. */
     opening?: {
+      min: readonly [number, number, number];
+      max: readonly [number, number, number];
+    };
+    /** Physics hull in piece space: flat [x,y,z, ...] points (m). Wins over `collider` (stairs are ramps). */
+    hull?: readonly number[];
+    /** Explicit collider box in piece space (m). When set, it replaces the mesh-derived collider. */
+    collider?: {
       min: readonly [number, number, number];
       max: readonly [number, number, number];
     };

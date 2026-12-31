@@ -93,6 +93,7 @@ import { placeLabTown } from './placeLabTown';
 import { placeDecor } from './placeDecor';
 import { placeScenery } from './scenery';
 import { placeLabCastle } from './placeLabCastle';
+import { heroInsideKeep } from './castleInterior';
 import { placeObject, type PlaceObjectDeps, type PlacedObject } from '../objects/placeObject';
 import { countAwakeDynamicBodies, createLabStatsHud } from './destruction/statsHud';
 import { lifeHero } from '../mission/build/life';
@@ -240,6 +241,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   const supportFx = createSupportFx(scene);
   const moveFxHandle = attachMoveFx(scene, dust);
   const follow = createFollowCamera(camera);
+  const keepOrigins = layout.castleTowers ?? [];
 
   /** Lab decor and town cover: placed after the pilot, then hit, blasted and ticked with it. */
   const looseBreakables: PlacedObject[] = [];
@@ -417,6 +419,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   // DEV read-out and hero controls for scripts/check-skill-dance-play.mjs.
   (window as unknown as { __labHero?: unknown }).__labHero = {
     pos: () => mainCharacter.position(),
+    /** Teleport the hero (DEV camera checks): feet-centre position, no velocity. */
+    place: (x: number, y: number, z: number) => {
+      mainCharacter.body.setTranslation({ x, y, z }, true);
+      mainCharacter.body.setNextKinematicTranslation({ x, y, z });
+    },
     /** Revenge summon state for scripts: phase, cooldown (s) and whether a summon would start now. */
     revenge: () => ({ phase: mainCharacter.revenge.phase, cooldown: mainCharacter.revenge.cooldown, canPlant: mainCharacter.revenge.canPlant(), busy: mainCharacter.revenge.busy(), grounded: mainCharacter.locoFeel().grounded }),
     /** Hero down (knockdown or death): a down hero cancels a dance. */
@@ -1139,6 +1146,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     target.set(t.x, t.y, t.z);
     const dashLead = mainCharacter.dashCameraLead();
     follow.setRevengeWeight(revengeFx.cameraWeight(dt));
+    follow.setIndoor(heroInsideKeep(viewer.x, viewer.y, viewer.z, keepOrigins));
     eagleLift += ((eagle.busy() ? 1 : 0) - eagleLift) * (1 - Math.exp(-dt * EAGLE_TUNING.camera.easeHz));
     follow.setEagleWeight(eagleLift);
     follow.update(dt, input, target, scene, {
