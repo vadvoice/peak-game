@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
-import { CONFIG, type HubActivityPoi } from '@peak/game-config';
-import type { LaneBox, LaneGraph, PanicAct } from '@peak/sim';
+import { BRAIN_NPC, CONFIG, type HubActivityPoi } from '@peak/game-config';
+import { releaseVillagerSeat, type LaneBox, type LaneGraph, type PanicAct } from '@peak/sim';
 import { cullFrustum, inFrustum, OFFSCREEN_STEP_SEC } from '../life/lod';
 import { hubActivityBook } from '../ai/activityCycle';
 import type { PhysicsWorld } from '../physics/world';
@@ -27,6 +27,14 @@ export type AmbientPeople = {
   noise: (x: number, z: number) => void;
   /** DEV probe: each villager's brain state, act, scares, panic act, hand item and position. */
   probe: () => VillagerProbe[];
+  /** The lanes, once built: villagers held by `lanesPending` start walking. */
+  setLanes: (lanes: LaneGraph) => void;
+  /** Hire pool (castle village, `hireable`): the nearest villager in reach, or null. */
+  nearestHireable: (x: number, z: number) => ActivityNpc | null;
+  /** Remove from the pool (the caller promotes it). */
+  take: (v: ActivityNpc) => boolean;
+  /** Back into the pool after a refused hire; resumes its own routes. */
+  restore: (v: ActivityNpc) => void;
 };
 
 /** One villager as the DEV probe reports it (check-castle-village.mjs reads these). */
@@ -59,9 +67,13 @@ export type AmbientOpts = {
   villagers?: readonly VillagerSpot[];
   /** Lane graph and panic box for the villagers (castle village). Absent: straight walks (the hub). */
   lanes?: LaneGraph;
+  /** The lanes come later through setLanes; villagers wait until then. */
+  lanesPending?: boolean;
   bounds?: LaneBox;
   /** Called once per scare, with the act the villager picked and its position. */
   onScare?: (act: PanicAct, owner: number, at: { x: number; z: number }) => void;
+  /** Villagers can be hired (castle village). Off for the hub's ambient life. */
+  hireable?: boolean;
 };
 
 const KINDS: readonly VillagerKind[] = ['rogue', 'rogueHooded'];
@@ -86,10 +98,12 @@ export async function createAmbientPeople(
   const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
   const feetToCenter = capsuleHalfHeight + capsuleRadius;
   const threats = createThreatSource(foes);
-  const route = { lanes: opts.lanes, bounds: opts.bounds };
+  const route = { lanes: opts.lanes, lanesPending: opts.lanesPending, bounds: opts.bounds };
   // Goods in hand only for the castle village's job villagers; the hub's activities carry nothing.
   const carry = opts.villagers ? await loadCarryTemplates() : null;
 
+  /** Re-attaches a hireable villager's brain with its original spot and routes (see restore). */
+  const reattach = new Map<ActivityNpc, () => void>();
   const spots: { x: number; z: number; schedule?: readonly string[] }[] = [];
   if (opts.villagers) {
     spots.push(...opts.villagers);
@@ -125,16 +139,12 @@ export async function createAmbientPeople(
       },
     );
     const owner = OWNER_BASE + i;
-    npcs.push(
-      attachVillagerBrain(
-        base,
-        owner,
-        opts.villagers ? { x, z } : hubCenter,
-        book,
-        opts.pois,
-        { ...route, schedule: spot.schedule },
-      ),
-    );
+    const home = opts.villagers ? { x, z } : hubCenter;
+    const attach = (): ActivityNpc =>
+      attachVillagerBrain(base, owner, home, book, opts.pois, { ...route, schedule: spot.schedule });
+    const npc = attach();
+    npcs.push(npc);
+    if (opts.hireable) reattach.set(npc, () => void attach());
   }
 
   const update = (dt: number, camera?: THREE.Camera): void => {
@@ -198,5 +208,45 @@ export async function createAmbientPeople(
       };
     });
 
-  return { npcs, update, updateAnim, sync, noise: threats.noise, probe };
+  const setLanes = (lanes: LaneGraph): void => {
+    for (const npc of npcs) {
+      npc.ctx.lanes = lanes;
+      npc.ctx.lanesPending = false;
+    }
+  };
+
+  const nearestHireable = (x: number, z: number): ActivityNpc | null => {
+    if (!opts.hireable) return null;
+    const r = CONFIG.hub.interactRadius;
+    let best: ActivityNpc | null = null;
+    let bestD: number = r;
+    for (const n of npcs) {
+      const p = n.body.translation();
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d <= bestD) {
+        bestD = d;
+        best = n;
+      }
+    }
+    return best;
+  };
+
+  const take = (v: ActivityNpc): boolean => {
+    const i = npcs.indexOf(v);
+    if (i < 0) return false;
+    releaseVillagerSeat(v.ctx.cycle, v.activityOwner, book, BRAIN_NPC.villager.retrySec);
+    v.animator.setActivity(null);
+    if (carry) setCarried(v, null, carry);
+    npcs.splice(i, 1);
+    return true;
+  };
+
+  const restore = (v: ActivityNpc): void => {
+    if (npcs.includes(v)) return;
+    reattach.get(v)?.();
+    v.activityAnim = null;
+    npcs.push(v);
+  };
+
+  return { npcs, update, updateAnim, sync, noise: threats.noise, probe, setLanes, nearestHireable, take, restore };
 }

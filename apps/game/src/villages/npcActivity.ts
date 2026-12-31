@@ -80,7 +80,12 @@ export function animForActivity(kind: string): ActivityAnimName | null {
 }
 
 /** Route for a villager: its schedule, lanes and the box its panic runs stay in. All optional (strip hub: none). */
-export type VillagerRoute = { schedule?: readonly string[]; lanes?: VillagerCtx['lanes']; bounds?: VillagerCtx['bounds'] };
+export type VillagerRoute = {
+  schedule?: readonly string[];
+  lanes?: VillagerCtx['lanes'];
+  lanesPending?: boolean;
+  bounds?: VillagerCtx['bounds'];
+};
 
 /** Give a villager body its civilian brain (hub cycle + danger reactions). */
 export function attachVillagerBrain(
@@ -100,6 +105,7 @@ export function attachVillagerBrain(
     pois,
     cycle: createCycleState(owner, home.x, home.z, BRAIN_NPC.villager, route.schedule),
     lanes: route.lanes,
+    lanesPending: route.lanesPending,
     bounds: route.bounds,
     x: 0,
     z: 0,

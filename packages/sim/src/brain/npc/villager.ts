@@ -39,6 +39,8 @@ export type VillagerCtx = {
   cycle: CycleState;
   /** Lane graph for routed walks. Absent: straight walks (the strip hub). */
   lanes?: LaneGraph;
+  /** Lanes not built yet: the villager waits at its spot instead of walking straight. */
+  lanesPending?: boolean;
   /** Walkable box a screamer zigzags inside. Absent: no edge. */
   bounds?: LaneBox;
   /** Percepts, set by the app before each step. */
@@ -151,6 +153,10 @@ function setGoal(c: VillagerCtx, x: number, z: number, path: LanePoint[]): void 
 
 function tryAssignNext(c: VillagerCtx, kind: string): void {
   const cy = c.cycle;
+  if (c.lanesPending) {
+    cy.timer = c.t.retrySec;
+    return;
+  }
   const poi = pickPoi(c, kind);
   if (poi) {
     const path = routeTo(c, poi.x, poi.z);

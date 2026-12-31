@@ -9,16 +9,26 @@
  *   3. No uncaught exception was thrown, and no villager ever stood still on a walk for longer than the watch allows.
  * Last line: CHECK-CASTLE-VILLAGE ok | FAIL. Every process it starts is stopped in `finally`.
  */
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Cdp, connectPage, freePort, launchChrome, sleep, startVite, waitHttp } from './lib/cdp.mjs';
 
 const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const WIN_W = 1280;
-const WIN_H = 800;
+/**
+ * CHECK_RENDERED=1 runs the real frame loop (screenshots included) instead of the sim-time hook. The headless
+ * lab only renders at a few fps with focus emulation on, and the frame loop moves villagers at about 0.3x real time.
+ */
+const RENDERED = process.env.CHECK_RENDERED === '1';
+const SHOTS_DIR = '/tmp/castle-village-check';
+const WIN_W = RENDERED ? 640 : 1280;
+const WIN_H = RENDERED ? 400 : 800;
+const IDLE_WALL_MS = 15 * 60 * 1000;
+const BLAST_WALL_MS = 10 * 60 * 1000;
+const BLAST_EVERY_MS = 8000;
 const VILLAGERS = 6;
-const IDLE_SEC = 60;
+/** Sim seconds of idle before the blasts: the first work trip from home takes about two minutes. */
+const IDLE_SEC = 240;
 const BLAST_SEC = 30;
 /** Blasts round the village: the plaza, the east crib, the west lumber pile (reach ~12 m each). */
 const BLASTS = [
@@ -35,7 +45,10 @@ let cdp;
 
 async function evalJs(expression, awaitPromise = false) {
   const r = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
-  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text ?? 'eval failed');
+  if (r.exceptionDetails) {
+    const ex = r.exceptionDetails.exception;
+    throw new Error(ex?.description ?? r.exceptionDetails.text ?? 'eval failed');
+  }
   return r.result.value;
 }
 
@@ -59,6 +72,12 @@ async function main() {
     await cdp.send('Runtime.enable');
     await cdp.send('Page.enable');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: WIN_W, height: WIN_H, deviceScaleFactor: 1, mobile: false });
+    if (RENDERED) {
+      // Without focus emulation a headless page's frame loop runs at about 0.2 fps.
+      await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      await cdp.send('Page.bringToFront');
+      mkdirSync(SHOTS_DIR, { recursive: true });
+    }
     await cdp.send('Page.navigate', { url: `http://localhost:${viteHttp}/lab.html` });
 
     const t0 = Date.now();
@@ -92,11 +111,30 @@ async function main() {
       return list;
     };
 
+    const allActed = () => seen.size === VILLAGERS && [...seen.values()].every((r) => r.acts.size > 0);
+    const shot = async (name) => {
+      if (!RENDERED) return;
+      const r = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(join(SHOTS_DIR, `${name}.png`), Buffer.from(r.data, 'base64'));
+      console.log(`  screenshot ${join(SHOTS_DIR, `${name}.png`)}`);
+    };
+
     // 1. Idle: each villager runs its job loop.
-    // Sim time: the headless frame rate is far too low to wait on, so the DEV hook steps village and physics.
-    for (let s = 0; s < IDLE_SEC; s++) {
-      await evalJs('window.__labPack.fastForward(1)');
+    if (RENDERED) {
+      // Real frames: wait on the villagers (wall clock), sampling every quarter second.
+      const end = Date.now() + IDLE_WALL_MS;
+      while (Date.now() < end && !allActed()) {
+        await sample('idle');
+        await sleep(250);
+      }
       await sample('idle');
+      await shot('idle-end');
+    } else {
+      // Sim time: the DEV hook steps village and physics without rendering.
+      for (let s = 0; s < IDLE_SEC; s++) {
+        await evalJs('window.__labPack.fastForward(1)');
+        await sample('idle');
+      }
     }
     const count = (await evalJs('window.__labPack.villagers().length'));
     if (count !== VILLAGERS) throw new Error(`expected ${VILLAGERS} villagers, got ${count}`);
@@ -110,14 +148,39 @@ async function main() {
     }
 
     // 2. Blasts: three in turn, sampling in between.
-    let next = 0;
-    for (let s = 0; s < BLAST_SEC; s++) {
-      if (next < BLASTS.length && s >= next * 3) {
-        const b = BLASTS[next++];
-        await evalJs(`window.__labPack.noise(${b.x}, ${b.z})`);
+    const panicSeen = () => new Set([...seen.values()].flatMap((r) => [...r.panicActs]));
+    if (RENDERED) {
+      // Real frames: blasts every BLAST_EVERY_MS until all three panic acts have been seen (or the wall budget ends).
+      const end = Date.now() + BLAST_WALL_MS;
+      let fired = 0;
+      let lastBlast = -Infinity;
+      let shotAfterFirstScare = false;
+      while (Date.now() < end && panicSeen().size < 3) {
+        if (Date.now() - lastBlast >= BLAST_EVERY_MS) {
+          const b = BLASTS[fired++ % BLASTS.length];
+          await evalJs(`window.__labPack.noise(${b.x}, ${b.z})`);
+          lastBlast = Date.now();
+        }
+        await sample('blast');
+        if (!shotAfterFirstScare && panicSeen().size > 0) {
+          shotAfterFirstScare = true;
+          await shot('first-scare');
+        }
+        await sleep(250);
       }
-      await evalJs('window.__labPack.fastForward(1)');
-      await sample('blast');
+      await shot('blasts-end');
+    } else {
+      // Sim time: quarter-second steps, since an alert lasts about half a second.
+      let next = 0;
+      const STEPS_PER_SEC = 4;
+      for (let s = 0; s < BLAST_SEC * STEPS_PER_SEC; s++) {
+        if (next < BLASTS.length && s >= next * 3 * STEPS_PER_SEC) {
+          const b = BLASTS[next++];
+          await evalJs(`window.__labPack.noise(${b.x}, ${b.z})`);
+        }
+        await evalJs('window.__labPack.fastForward(0.25)');
+        await sample('blast');
+      }
     }
 
     const scared = [...seen.values()].filter((r) => r.scares > 0);

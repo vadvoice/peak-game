@@ -7,15 +7,21 @@ import { createOrderToast } from '../ui/orderToast';
 import { createSquad, type HireResult } from '../units/squad';
 import { playAllyJoin } from '../audio/allySfx';
 import { createHireHub } from '../villages/hireHub';
-import { createVillagePeople } from '../villages/villagePeople';
 import type { CoinHud } from '../ui/coinHud';
+import type { ActivityNpc } from '../villages/npcActivity';
 import { createStripState } from './stripState';
 import { sampleHeight } from '../world/landform';
 
 export interface HireFlowDeps {
   st: ReturnType<typeof createStripState>;
   mainCharacter: Awaited<ReturnType<typeof createMainCharacter>>;
-  villagePeople: Awaited<ReturnType<typeof createVillagePeople>>;
+  /** The hire pool: the strip's village people or the lab castle's. Only these members are used. */
+  villagePeople: {
+    readonly villagers: readonly ActivityNpc[];
+    nearestHireable: (x: number, z: number) => ActivityNpc | null;
+    take: (v: ActivityNpc) => boolean;
+    restore: (v: ActivityNpc) => void;
+  };
   squad: Awaited<ReturnType<typeof createSquad>>;
   hireHub: Awaited<ReturnType<typeof createHireHub>>;
   actionBar: ReturnType<typeof createActionBar>;

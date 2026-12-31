@@ -8,6 +8,7 @@ import { groups } from '../physics/layers';
 import type { PhysicsWorld } from '../physics/world';
 import type { CharacterClips } from '../units/characterAnimator';
 import { createAmbientPeople, type VillagerProbe } from '../villages/ambientPeople';
+import type { ActivityNpc } from '../villages/npcActivity';
 import { villageLanes, type FenceSeg } from './villageLanes';
 import { batchByGeometry } from '../world/batchByGeometry';
 import { createCropField, type CropField } from '../world/cropField';
@@ -50,19 +51,19 @@ export type LabVillageOpts = {
   fences?: readonly FenceSeg[];
 };
 
-/** Spawns the village's villagers on their job loops, over the village lanes. Throws on an unknown job. */
 /** Body height (m) above the ground at which the lanes ask the physics world what is solid. */
 const BODY_PROBE_Y_M = 0.8;
 /** Room (m) the lanes keep from a physical solid: about a villager's body radius. */
 const BODY_CLEAR_M = 0.9;
 
-/**
- * The physics world as a blocked test: a point is blocked when a solid (sensors excluded) sits at body height at
- * it or within BODY_CLEAR_M of it. The lanes then follow the real colliders, not the authored data alone.
- */
-function physicalBlocked(deps: LabVillageDeps): (x: number, z: number) => boolean {
+/** Longest the lanes wait (sim s) for the lab's breakable walls to get their colliders, then build anyway. */
+// shortcut: wall colliders appear a few seconds after boot (not yet traced), so a fixed cap; upgrade to an event when placeObject signals ready.
+const LANE_WAIT_MAX_SEC = 8;
+
+/** The physics world at body height: is there a solid (sensors excluded) at (x, z)? */
+function physicalSolid(deps: LabVillageDeps): (x: number, z: number) => boolean {
   const { physics, sampler } = deps;
-  const hitAt = (x: number, z: number): boolean => {
+  return (x, z) => {
     let hit = false;
     physics.world.intersectionsWithPoint(
       { x, y: sampler.sampleHeight(x, z) + BODY_PROBE_Y_M, z },
@@ -74,11 +75,20 @@ function physicalBlocked(deps: LabVillageDeps): (x: number, z: number) => boolea
     );
     return hit;
   };
+}
+
+/**
+ * The physics world as a blocked test: a point is blocked when a solid sits at body height at it or within
+ * BODY_CLEAR_M of it. The lanes then follow the real colliders, not the authored data alone.
+ */
+function physicalBlocked(deps: LabVillageDeps): (x: number, z: number) => boolean {
+  const hitAt = physicalSolid(deps);
   const m = BODY_CLEAR_M;
   const ring: [number, number][] = [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]];
   return (x, z) => ring.some(([dx, dz]) => hitAt(x + dx, z + dz));
 }
 
+/** Spawns the village's villagers on their job loops, over the village lanes. Throws on an unknown job. */
 function villagerSpots(village: Village): { x: number; z: number; schedule: readonly string[] }[] {
   return village.villagers.map((vil, i) => {
     const home = village.posts.find((p) => p.id === vil.homeId);
@@ -102,26 +112,52 @@ export async function placeLabVillage(
   /** DEV probe of the villagers (see VillagerProbe). */
   villagers: () => VillagerProbe[];
   crops: CropField;
+  /** Hire pool: the castle villagers the hero can hire (see createAmbientPeople). */
+  nearestHireable: (x: number, z: number) => ActivityNpc | null;
+  take: (v: ActivityNpc) => boolean;
+  restore: (v: ActivityNpc) => void;
 }> {
   const village = site.village;
   placeBridge(deps, site.bridge);
-  const lanes = villageLanes(
-    village,
-    site.trees,
-    site.centre,
-    [...site.palisade.runs, ...(opts.fences ?? [])],
-    physicalBlocked(deps),
-  );
-  /* TEMPDIAG */ for (const ms of [3000, 10000, 30000]) setTimeout(() => { let nf = 0; const y = deps.sampler.sampleHeight(-30, -28) + 0.8; deps.physics.world.intersectionsWithPoint({ x: -30, y, z: -28 }, () => { nf++; return true; }); console.log('TEMPDIAG after ' + ms + 'ms hits=' + nf); }, ms);
+  const fenceRuns = [...site.palisade.runs, ...(opts.fences ?? [])];
+  // The lanes read the physics world, and the lab's breakable walls only get their colliders a few seconds in.
+  // So the villagers wait until the fences and houses are solid, or LANE_WAIT_MAX_SEC has passed.
+  const solidAt = physicalSolid(deps);
+  const solidsReady = () => fenceRuns.every((f) => solidAt(f.x, f.z)) && village.houses.every((h) => solidAt(h.x, h.z));
   const people = await createAmbientPeople(deps.physics, deps.scene, deps.clips, village.centre, undefined, {
     pois: village.posts as readonly HubActivityPoi[],
     villagers: villagerSpots(village),
-    lanes,
+    lanesPending: true,
     bounds: village.rect,
     onScare: opts.onScare,
+    hireable: true,
   });
   const crops = await placeFields(deps, village);
-  return { update: people.update, updateAnim: people.updateAnim, sync: people.sync, noise: people.noise, villagers: people.probe, crops };
+  let lanesBuilt = false;
+  let waitedSec = 0;
+  const update = (dt: number, camera?: THREE.Camera): void => {
+    if (!lanesBuilt) {
+      waitedSec += dt;
+      if (solidsReady() || waitedSec >= LANE_WAIT_MAX_SEC) {
+        people.setLanes(
+          villageLanes(village, site.trees, site.centre, fenceRuns, physicalBlocked(deps)),
+        );
+        lanesBuilt = true;
+      }
+    }
+    people.update(dt, camera);
+  };
+  return {
+    update,
+    updateAnim: people.updateAnim,
+    sync: people.sync,
+    noise: people.noise,
+    villagers: people.probe,
+    crops,
+    nearestHireable: people.nearestHireable,
+    take: people.take,
+    restore: people.restore,
+  };
 }
 
 /** Stone deck over the moat with two low rails. Fixed colliders, the same filter as the castle stones. */

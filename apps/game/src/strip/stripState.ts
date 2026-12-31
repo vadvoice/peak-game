@@ -48,6 +48,10 @@ const EMPTY_AMBIENT: AmbientPeople = {
   sync() {},
   noise() {},
   probe: () => [],
+  setLanes: () => {},
+  nearestHireable: () => null,
+  take: () => false,
+  restore() {},
 };
 
 const EMPTY_FAUNA: FaunaSystem = {
