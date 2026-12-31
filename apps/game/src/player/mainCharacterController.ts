@@ -28,15 +28,10 @@ import { createHeroBlend } from './heroBlend';
 import { Spring3D } from '../feel/springUtils';
 import {
   revengeMove,
-  canPlant,
-  canRecall,
   createRevengeState,
-  damageMul,
   interruptPlant,
   isRevenge,
   speedMul,
-  startPlant,
-  startReturn,
   tickRevenge,
 } from './revengeState';
 import { createCombatPhysics } from './CombatPhysics';
@@ -58,10 +53,10 @@ import { createClaySpringRig } from './ClaySpringRig';
 import type {
   MainCharacter,
   MainCharacterOptions,
-  RevengeView,
 } from './mainCharacterTypes';
 import { createStamina } from './stamina';
 import { stepDowned, tickDownedBody } from './heroDown';
+import { makeRevenge } from './heroRevenge';
 import { canSeat, sitDown, startStandUp, stepSeat } from './heroSeat';
 import type { HeroRig } from './heroRig';
 import { createHeroState } from './heroState';
@@ -341,57 +336,7 @@ export async function createMainCharacter(
     facing, easeYawToward, feetY, pushGroundBurst, pushDashSkid, pushFootDust,
     cancelCombat, resetCombat,
   };
-  /** Summon guard shared by the wheel edge and `revenge.requestPlant`. */
-  const busyForPlant = (): boolean =>
-    dash.active() ||
-    jump.blocksMove() ||
-    command.active() ||
-    combat.active() ||
-    state.hitstun > 0;
-  const distToPlanted = (): number | null => {
-    if (!state.plantedAt) return null;
-    const t = body.translation();
-    return Math.hypot(t.x - state.plantedAt.x, t.z - state.plantedAt.z);
-  };
-  const requestPlant = (): boolean => {
-    if (!canPlant(state.revengeState, controller.computedGrounded(), busyForPlant())) {
-      return false;
-    }
-    state.revengeState = startPlant(state.revengeState);
-    heroBlend.enterTaunt();
-    const t = body.translation();
-    const f = facing();
-    const d = COMBAT_TUNING.revenge.plantForwardM;
-    state.plantedAt = { x: t.x + f.x * d, z: t.z + f.z * d };
-    return true;
-  };
-  const requestRecall = (): boolean => {
-    if (!canRecall(state.revengeState, distToPlanted())) return false;
-    state.revengeState = startReturn(state.revengeState);
-    return true;
-  };
-  const revengeView: RevengeView = {
-    get phase() {
-      return state.revengeState.phase;
-    },
-    get cooldown() {
-      return state.revengeState.cooldown;
-    },
-    active: () => isRevenge(state.revengeState),
-    damageMul: () => damageMul(state.revengeState),
-    speedMul: () => speedMul(state.revengeState),
-    plantedAt: () => state.plantedAt,
-    setPlantedAt(p) {
-      state.plantedAt = p ? { x: p.x, z: p.z } : null;
-    },
-    canPlant: () => canPlant(state.revengeState, controller.computedGrounded(), busyForPlant()),
-    busy: () => busyForPlant(),
-    requestPlant,
-    requestRecall,
-    devReady() {
-      state.revengeState = { ...state.revengeState, cooldown: 0 };
-    },
-  };
+  const revenge = makeRevenge(state, rig);
 
   /** alpha 1 returns the body translation exactly (no float drift from prevPos). */
   function interpPosition(alpha: number): THREE.Vector3 {
@@ -466,7 +411,7 @@ export async function createMainCharacter(
     locoFeel: () => loco.sample(),
     flashMaterials,
     position: () => body.translation(),
-    revenge: revengeView,
+    revenge: revenge.view,
     takeHit(hit: MeleeHit): HitResult {
       const dashIFrames =
         dash.phase() === 'windup' || dash.phase() === 'burst';
@@ -603,8 +548,8 @@ export async function createMainCharacter(
         });
       }
       if (revengeEdge) {
-        if (state.revengeState.phase === 'unarmed') requestRecall();
-        else requestPlant();
+        if (state.revengeState.phase === 'unarmed') revenge.requestRecall();
+        else revenge.requestPlant();
       }
       if (revengeBefore !== 'returning' && state.revengeState.phase === 'returning') {
         // The return: the reverse taunt starts, and the visual shoves away from the spirit (it sits ahead).
