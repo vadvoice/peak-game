@@ -1,4 +1,5 @@
 import { CONFIG } from '@peak/game-config';
+import type { KenneyIconName } from './icons';
 
 /**
  * Shared HUD state. Gameplay writes these fields; HUD modules read them in their `sync()` and write the DOM
@@ -24,8 +25,12 @@ export type HudState = {
   cooldowns: { dash: HudCooldown; horn: HudCooldown };
   objective: { killed: number; total: number; visible: boolean };
   revenge: { phase: string; cooldown: number };
-  /** Co-op session status for the teammate strip. Not yet written by the game (co-op panel migration). */
-  coop: { status: string; players: number };
+  /** Co-op session status line. Written by net/coop.ts; the status line renders it. */
+  coop: { code: string; status: string; players: number; names: string };
+  /** Help toast. Written by helpFeedback; `seq` bumps on every new message so a repeat still redraws. */
+  help: { text: string; icon: KenneyIconName | ''; phase: 'hidden' | 'visible' | 'fading'; seq: number };
+  /** Developer tools: unsaved tunable count and the footer flash message. */
+  devtools: { changes: number; flash: string };
 };
 
 export const hudState: HudState = {
@@ -37,5 +42,7 @@ export const hudState: HudState = {
   },
   objective: { killed: 0, total: 0, visible: true },
   revenge: { phase: 'armed', cooldown: 0 },
-  coop: { status: 'off', players: 0 },
+  coop: { code: '', status: 'off', players: 0, names: '' },
+  help: { text: '', icon: '', phase: 'hidden', seq: 0 },
+  devtools: { changes: 0, flash: '' },
 };
