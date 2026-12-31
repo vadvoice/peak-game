@@ -36,6 +36,8 @@
     "check-castle": "node scripts/check-castle.mjs",
     "check-castle-strip": "node scripts/check-castle-strip.mjs",
     "check-castle-keg": "node scripts/check-castle-keg.mjs",
+    "check-castle-walk": "node scripts/check-castle-walk.mjs",
+    "check-castle-camera": "node scripts/check-castle-camera.mjs",
     "check-pack-tactics": "node scripts/check-pack-tactics.mjs",
     "check-pack-lab": "node scripts/check-pack-lab.mjs",
     "check-coop-two-client": "node scripts/check-coop-two-client.mjs",
