@@ -2353,6 +2353,42 @@ export type CastleConfig = {
   clearRadiusM: number;
 };
 
+/**
+ * Castle siting rule (docs/architecture/settlement-build-rules.md "Castle siting"). Distances are
+ * metres from the castle `centre` in CONFIG.castle unless noted.
+ */
+export type CastleSiteConfig = {
+  /** Minimum flat apron past the castle walls (m). */
+  apronMinM: number;
+  /** Minimum hill rise above the flat foot ground (m). */
+  riseMinM: number;
+  /** Maximum hill rise above the flat foot ground (m). */
+  riseMaxM: number;
+  /** Chosen hill rise (m); between riseMinM and riseMaxM. */
+  riseM: number;
+  /** Radius of the flat top carrying the castle (m). */
+  flatTopM: number;
+  /** Radius where the hill meets the flat ground (m). */
+  hillFootM: number;
+  /** Water moat ring at the foot of the hill: radius, half width and depth (m). */
+  moat: { radiusM: number; halfWidthM: number; depthM: number };
+  /** Half width of the bridge deck across the moat (m). */
+  bridgeHalfWidthM: number;
+  /** Bridge deck start radius on the +z side (m). */
+  bridgeStartM: number;
+  /** Bridge deck end radius on the +z side (m). */
+  bridgeEndM: number;
+  /** Peasant houses in the village beyond the moat. */
+  villageHouses: number;
+  /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
+  villageCentre: { x: number; z: number };
+  /**
+   * Outline wobble: the hill, moat and bridge radii are scaled by 1 + sum of these sine terms of the bearing
+   * (2nd, 3rd and 5th harmonics, amplitudes in fractions of the round radius). Zero gives the round site.
+   */
+  outlineAmp: { h2: number; h3: number; h5: number };
+};
+
 export type GameConfig = {
   visualSupport: VisualSupportConfig;
   help: HelpConfig;
@@ -2391,6 +2427,7 @@ export type GameConfig = {
   seat: SeatConfig;
   fort: FortConfig;
   castle: CastleConfig;
+  castleSite: CastleSiteConfig;
   camp: CampConfig;
   groundPaint: GroundPaintConfig;
   nearCover: NearCoverConfig;

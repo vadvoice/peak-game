@@ -39,6 +39,8 @@ All numbers live in `CONFIG.castle` and `CONFIG.landform` (`stripWidthM`, `cells
 
 Built, with the shipped kits. Host playtest pending: how the castle reads from the hero's camera, the moat depth, and the boot cost of the extra wall pieces.
 
+Siting rule: the castle must sit on an elevated hill with a moat and bridge ([Castle siting](./settlement-build-rules.md#castle-siting)). The strip castle does not conform yet; it stands on a flat platform.
+
 ## Open questions
 
 - Walkable ramparts and a keep stair (the levels are the stacked towers and the raised keep terrace for now).

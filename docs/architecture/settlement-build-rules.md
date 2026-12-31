@@ -148,6 +148,16 @@ Basement compose is the live instance, not a generator close. Checkable when a g
 - Mixing KayKit Builder + Quaternius Village + Hexagon as co-equal hero architecture in one view.
 - New downloads this pass. Reserve kits stay in `refs/assets/` until a ship.
 
+## Castle siting
+
+A castle always sits on an elevated position, never on the level ground of the strip. The keep stands on a flat top that reaches at least `CONFIG.castleSite.apronMinM` past the castle walls, so the walls never meet the slope. The hill rises between `CONFIG.castleSite.riseMinM` and `CONFIG.castleSite.riseMaxM` above the flat ground at its foot, with the chosen rise in `CONFIG.castleSite.riseM`. The flat top and the foot are set by `CONFIG.castleSite.flatTopM` and `CONFIG.castleSite.hillFootM`.
+
+The site is not a circle. Its outline is wobbled by bearing (`CONFIG.castleSite.outlineAmp`, read through `apps/game/src/lab/siteShape.ts`), and the flat top, the hill foot, the moat and the bridge all follow that one outline, so the rings keep their order at every bearing.
+
+At the foot of the hill runs a water moat (`CONFIG.castleSite.moat`). A bridge deck (`CONFIG.castleSite.bridgeHalfWidthM`, spanning `bridgeStartM` to `bridgeEndM` on the +z side) crosses it. Beyond the moat sit the village houses and grain fields. Keep this light: one castle gets `CONFIG.castleSite.villageHouses` peasant houses, plus the resources and outbuildings a castle needs. The village centre is `CONFIG.castleSite.villageCentre`.
+
+Status: the strip castle (see [strip-castle.md](./strip-castle.md)) sits on a flat platform today, so it does not yet conform to this section.
+
 ## Related
 
 - [world-gen-contract.md](./world-gen-contract.md) — land, APs, path, stamps, L8 ecology

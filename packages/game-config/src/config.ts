@@ -2273,6 +2273,35 @@ export const CONFIG = {
     houses: { count: 10, ringM: 35, gateSkipRad: 0.45 },
     clearRadiusM: 48,
   },
+  /** Castle siting rule: elevated keep, moat and bridge, small village. See docs/architecture/settlement-build-rules.md. */
+  castleSite: {
+    /** Minimum flat apron past the castle walls before the hill starts to rise (m). */
+    apronMinM: 10,
+    /** Minimum height the hill rises above the flat ground at its foot (m). */
+    riseMinM: 5,
+    /** Maximum height the hill rises above the flat ground at its foot (m). */
+    riseMaxM: 10,
+    /** Chosen rise for the strip castle hill (m); must sit between riseMinM and riseMaxM. */
+    riseM: 7,
+    /** Radius of the flat top carrying the castle (m from castle centre). Wide enough that the apron clears the corner towers on the narrowest bearing. */
+    flatTopM: 46,
+    /** Radius where the hill meets the flat ground (m from castle centre). */
+    hillFootM: 64,
+    /** Water moat at the foot of the hill: ring radius, half width and depth (m). */
+    moat: { radiusM: 70, halfWidthM: 3, depthM: 1.6 },
+    /** Half width of the bridge deck across the moat (m). */
+    bridgeHalfWidthM: 2.2,
+    /** Bridge deck starts this far from the castle centre, on the +z side (m). */
+    bridgeStartM: 66,
+    /** Bridge deck ends this far from the castle centre, on the +z side (m). */
+    bridgeEndM: 74,
+    /** Peasant houses in the village beyond the moat. */
+    villageHouses: 3,
+    /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
+    villageCentre: { x: -6, z: -70 },
+    /** Site outline wobble (see CastleSiteConfig.outlineAmp). Keeps the apron and the moat ring clear at every bearing. */
+    outlineAmp: { h2: 0.035, h3: 0.02, h5: 0.01 },
+  },
   fauna: {
     maxCount: 14,
     minForestWildness: 0.45,
