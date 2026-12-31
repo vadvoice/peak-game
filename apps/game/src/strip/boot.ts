@@ -23,6 +23,7 @@ import { attachMoveFx } from '../feel/moveFx';
 import { createHitSparks } from '../feel/slashArc';
 import { createOverlookDirector } from '../camera/overlookDirector';
 import { type Damageable } from '../combat/melee';
+import { collectTargets, type TargetSource } from '../combat/targetSources';
 import { createCombatEvents } from '../combat/events';
 import { createProjectilePool } from '../combat/projectilePool';
 import { createCommandFeel } from '../feel/commandFeel';
@@ -514,19 +515,15 @@ export async function bootStrip(): Promise<StripRuntime> {
 
   const combatScratch: Damageable[] = [];
   /** Hostiles, dummies, and breakable verge props — reused array, no per-step alloc. */
+  const combatSources: TargetSource[] = [
+    { name: 'cannons', collect: (out) => cannons.pushTargets(out) },
+    { name: 'hostiles', collect: (out) => { for (const h of hostiles) if (h.alive) out.push(h); } },
+    { name: 'dummies', collect: (out) => { for (const d of dummies) if (d.alive) out.push(d); } },
+    { name: 'destructibles', collect: (out) => { for (const p of destructibles) if (p.alive) out.push(p); } },
+    { name: 'breakables', collect: (out) => pushStripBreakableTargets(out) },
+  ];
   const buildCombatTargets = () => {
-    combatScratch.length = 0;
-    cannons.pushTargets(combatScratch);
-    for (const h of hostiles) {
-      if (h.alive) combatScratch.push(h);
-    }
-    for (const d of dummies) {
-      if (d.alive) combatScratch.push(d);
-    }
-    for (const p of destructibles) {
-      if (p.alive) combatScratch.push(p);
-    }
-    pushStripBreakableTargets(combatScratch);
+    collectTargets(combatSources, combatScratch);
     return combatScratch;
   };
 
