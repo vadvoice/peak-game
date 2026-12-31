@@ -1,4 +1,6 @@
 import { CONFIG } from '@peak/game-config';
+import type { Wallet } from '@peak/sim';
+import type { CoinHud } from '../ui/coinHud';
 import type { InputActions } from './actions';
 import type { StripState, Frame } from '../strip/stripState';
 import type { createMainCharacter } from '../player/mainCharacterController';
@@ -28,6 +30,8 @@ import { stripSeats as listStripSeats } from '../world/stripBreakables';
  */
 export interface HeroActionDeps {
   input: InputActions;
+  wallet: Wallet;
+  coinHud: CoinHud;
   mainCharacter: Awaited<ReturnType<typeof createMainCharacter>>;
   squad: Awaited<ReturnType<typeof createSquad>>;
   clips: { sitFloorStandUp: { duration: number } };
@@ -53,6 +57,8 @@ export interface HeroActionDeps {
 export function createHeroActions(d: HeroActionDeps) {
   const {
     input,
+    wallet,
+    coinHud,
     mainCharacter,
     squad,
     clips,
@@ -131,6 +137,8 @@ export function createHeroActions(d: HeroActionDeps) {
       const nearPickup = cannonHint ? null : lootPickups.nearest(ht.x, ht.z);
       const nearChest = cannonHint ? null : lootChests.nearestClosed(ht.x, ht.z);
       const nearVillager = cannonHint ? null : villagePeople.nearestHireable(ht.x, ht.z);
+      // A hire costs coins: without them the hold does not start and a press shakes the counter.
+      const canAfford = wallet.coins >= CONFIG.economy.hireCost;
 
       st.interactAvailable = false;
       if (nearPickup) {
@@ -198,6 +206,9 @@ export function createHeroActions(d: HeroActionDeps) {
             playLootOpen();
             follow.addTrauma(0.12, 0, 1);
           }
+        } else if (nearVillager && !canAfford) {
+          coinHud.deny();
+          toast.show('Need 2 coins', undefined, 'locked');
         }
       }
       if (input.consumeHelpBeacon()) {
@@ -205,8 +216,9 @@ export function createHeroActions(d: HeroActionDeps) {
         beaconHire();
       }
       // Hire is the hold action: E held for hireHoldSec while a villager is the nearest target.
-      const holdTarget =
-        !nearPickup && !nearChest && nearVillager && !st.hireBusy ? nearVillager : null;
+      const villagerHire = !nearPickup && !nearChest && nearVillager && !st.hireBusy ? nearVillager : null;
+      const holdTarget = villagerHire && canAfford ? villagerHire : null;
+      interactPrompt.setCost(nearVillager && !nearPickup && !nearChest ? CONFIG.economy.hireCost : null, canAfford);
       interactPrompt.setHold(holdTarget !== null);
       if (holdTarget && input.interactHeld()) {
         st.hireHold += dt;

@@ -589,6 +589,8 @@ export async function bootStrip(): Promise<StripRuntime> {
 
   const heroActions = createHeroActions({
     input,
+    wallet,
+    coinHud,
     mainCharacter,
     squad,
     clips,
