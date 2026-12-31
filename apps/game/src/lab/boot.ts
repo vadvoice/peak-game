@@ -52,6 +52,7 @@ import { createDanceSfx } from '../audio/danceSfx';
 import { createDeathOverlay } from '../ui/deathOverlay';
 import { createHeroAnimDebug } from '../ui/heroAnimDebug';
 import { createCombatHud } from '../ui/CombatHud';
+import { hudState } from '../ui/hudState';
 import { CombatTextSystem } from '../ui/CombatTextSystem';
 import { createHurtVignette } from '../ui/hurtVignette';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
@@ -581,7 +582,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       onPeak: () => {
         hornCooldown = hornCdMax;
         actionBar.flash('horn');
-        actionBar.setCooldown('horn', hornCooldown, hornCdMax);
+        hudState.cooldowns.horn.remaining = hornCooldown; hudState.cooldowns.horn.duration = hornCdMax;
         toast.show('Horn!', undefined, 'signal');
         playHorn();
         // Same horn visuals as the strip (main.ts): order pulse, blast, aura, buff burst.
@@ -620,14 +621,14 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     cannonFx.clear();
     tokens.clear();
     mainCharacter.respawn(heroSpawn);
-    hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+    hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
     respawnHostiles(hostiles, layout.hostilesAggroOnSpawn);
     for (const d of dummies) {
       if (!d.alive) d.respawnIn = 0;
     }
     hornCooldown = 0;
     commands.reset();
-    actionBar.setCooldown('horn', 0, hornCdMax);
+    hudState.cooldowns.horn.remaining = 0; hudState.cooldowns.horn.duration = hornCdMax;
   };
 
   const onKeydown = (ev: KeyboardEvent): void => {
@@ -735,7 +736,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       hp: () => mainCharacter.hp,
       heal: () => {
         mainCharacter.hp = mainCharacter.maxHp;
-        hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+        hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
       },
       drawCalls: () => renderer.info.render.calls,
       move: () => mainCharacter.combatMoveId(),
@@ -829,7 +830,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       readyRevenge: () => mainCharacter.revenge.devReady(),
       heal: () => {
         mainCharacter.hp = mainCharacter.maxHp;
-        hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+        hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
       },
     },
     enemies: {
@@ -1028,13 +1029,13 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     mainCharacter.tickDowned(dt);
     hpHud.update(dt, hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
-    if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+    if (regenerating) { hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp; }
 
     const dashCd = mainCharacter.dashCooldownRemaining();
     if (dashCd > prevDashCd + 0.05) actionBar.flash('dash');
     prevDashCd = dashCd;
-    actionBar.setCooldown('dash', dashCd, dashCdMax);
-    actionBar.setCooldown('horn', hornCooldown, hornCdMax);
+    hudState.cooldowns.dash.remaining = dashCd; hudState.cooldowns.dash.duration = dashCdMax;
+    hudState.cooldowns.horn.remaining = hornCooldown; hudState.cooldowns.horn.duration = hornCdMax;
     actionBar.setPointerLockHint(!input.pointerLockedActive);
     const cannonHint = cannons.hint();
     // Hold E beside an intact keg lights it; the cannon's prompt wins when both are in reach.
@@ -1166,6 +1167,8 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
     combatText.update(dt, camera);
+    hpHud.sync();
+    actionBar.sync();
     hpHud.render(camera);
     revengeFx.renderHud();
     syncSun(sun, target);

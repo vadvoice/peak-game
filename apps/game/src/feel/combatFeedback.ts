@@ -39,6 +39,7 @@ import type { CombatHud } from '../ui/CombatHud';
 import type { CombatTextSystem } from '../ui/CombatTextSystem';
 import type { DeathOverlay } from '../ui/deathOverlay';
 import type { HpHud } from '../ui/hpHud';
+import { hudState } from '../ui/hudState';
 import type { HurtVignette } from '../ui/hurtVignette';
 import type { CombatJuice } from './CombatJuice';
 import type { DustPool } from './dustPool';
@@ -262,7 +263,8 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
       footCooldown = Math.max(0, footCooldown - dt);
       deps.hitSparks?.update(dt);
       kickedThisFrame = false;
-      hpHud.setStamina(hero.stamina.value / CONFIG.player.staminaMax, hero.stamina.exhausted);
+      hudState.stamina.fraction = hero.stamina.value / CONFIG.player.staminaMax;
+      hudState.stamina.exhausted = hero.stamina.exhausted;
       follow.setBreathing(hero.stamina.exhausted);
     },
     handle(ev) {
@@ -329,7 +331,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
           playStaminaExhale();
           break;
         case 'mainCharacterHurt':
-          hpHud.setHp(hero.hp, hero.maxHp);
+          hudState.hp.max = hero.maxHp; hudState.hp.current = hero.hp;
           deps.vignette.pulse();
           playHurt();
           juice.emitImpact({
@@ -350,7 +352,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
           kickCamera(ev, COMBAT_TUNING.juice.camKickM.hurt);
           break;
         case 'mainCharacterDown':
-          hpHud.setHp(0, hero.maxHp);
+          hudState.hp.max = hero.maxHp; hudState.hp.current = 0;
           deps.deathOverlay.show();
           playDeath();
           break;
@@ -376,7 +378,7 @@ export function createCombatFeedback(deps: CombatFeedbackDeps): CombatFeedback {
           break;
         case 'staminaRecovered':
           playSecondWind();
-          hpHud.pulseStamina();
+          hudState.stamina.pulse++;
           follow.addTrauma(CONFIG.player.staminaRecoverTrauma);
           break;
         case 'jump':

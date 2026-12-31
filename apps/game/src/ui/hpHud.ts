@@ -4,17 +4,16 @@ import {
   COSSACK_RANK_LABELS,
   DEFAULT_COSSACK_RANK,
 } from '@peak/contracts';
+import { hudState } from './hudState';
+import { bar } from './kit';
 
 export type HpHud = {
-  setHp: (current: number, max: number) => void;
+  /** Writes the DOM for the HP and stamina slices that changed since the last call. Call once per frame. */
+  sync: () => void;
   /** Rank title above the bar (Kozak → Hetman). */
   setRankLabel: (label: string) => void;
   /** Show the regen tick only while actually regenerating. */
   setRegenVisible: (visible: boolean) => void;
-  /** Stamina 0..1 under the HP bar; `exhausted` turns it red. Edge-driven, safe per frame. */
-  setStamina: (fraction: number, exhausted: boolean) => void;
-  /** Second-wind flash on the stamina bar. */
-  pulseStamina: () => void;
   root: HTMLElement;
 };
 
@@ -29,11 +28,7 @@ export function createHpHud(parent: HTMLElement): HpHud {
   const row = document.createElement('div');
   row.className = 'hp-row';
 
-  const track = document.createElement('div');
-  track.className = 'hp-bar-track';
-  const fill = document.createElement('div');
-  fill.className = 'hp-bar-fill';
-  track.appendChild(fill);
+  const { root: track, fill } = bar('hp-bar-track', 'hp-bar-fill');
 
   const text = document.createElement('div');
   text.className = 'hp-text';
@@ -52,16 +47,12 @@ export function createHpHud(parent: HTMLElement): HpHud {
   regen.textContent = `+${CONFIG.hp.regenPerSec.toFixed(0)}/s`;
   regen.hidden = true;
 
-  // Stamina sits in the middle above the skill tray (mounted lazily in setStamina), not in this panel.
+  // Stamina sits in the middle above the skill tray (mounted on the first sync), not in this panel.
   const stamina = document.createElement('div');
   stamina.className = 'hp-stamina';
   stamina.innerHTML =
     '<span class="hp-stamina-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></svg></span>';
-  const staminaTrack = document.createElement('div');
-  staminaTrack.className = 'hp-stamina-track';
-  const staminaFill = document.createElement('div');
-  staminaFill.className = 'hp-stamina-fill';
-  staminaTrack.appendChild(staminaFill);
+  const { root: staminaTrack, fill: staminaFill } = bar('hp-stamina-track', 'hp-stamina-fill');
   stamina.appendChild(staminaTrack);
 
   root.append(accent, row, regen);
@@ -86,70 +77,68 @@ export function createHpHud(parent: HTMLElement): HpHud {
     }, CONFIG.hp.hudHideDelaySec * 1000);
   };
 
+  // NaN sentinels: the first sync always writes, so the DOM matches the state.
+  let lastHp = NaN;
+  let lastMax = NaN;
+  const syncHp = (): void => {
+    const max = hudState.hp.max;
+    const c = Math.max(0, Math.min(max, hudState.hp.current));
+    if (c === lastHp && max === lastMax) return;
+    const pct = max > 0 ? (c / max) * 100 : 0;
+    setHeartbeat(c > 0 && max > 0 && c / max < HEARTBEAT.lowHpFrac);
+    fill.style.width = `${pct.toFixed(2)}%`;
+    currentEl.textContent = String(Math.round(c));
+    maxEl.textContent = String(Math.round(max));
+    // Only damage wakes the bar; regen is covered by setRegenVisible.
+    if (c < prevHp) wake();
+    prevHp = c;
+    lastHp = c;
+    lastMax = max;
+  };
+
+  let staminaMounted = false;
   let lastStamW = '';
   let stamExhausted = false;
-  const setStamina = (fraction: number, exhausted: boolean): void => {
-    if (stamina.parentElement === null) {
-      const bar = document.getElementById('action-bar');
-      bar?.insertBefore(stamina, bar.querySelector('.action-bar-tray'));
+  let lastPulse = hudState.stamina.pulse;
+  const syncStamina = (): void => {
+    if (!staminaMounted) {
+      staminaMounted = true;
+      const actionBarEl = document.getElementById('action-bar');
+      actionBarEl?.insertBefore(stamina, actionBarEl.querySelector('.action-bar-tray'));
     }
-    const f = Math.max(0, Math.min(1, fraction));
+    const s = hudState.stamina;
+    const f = Math.max(0, Math.min(1, s.fraction));
     const w = `${(f * 100).toFixed(1)}%`;
     if (w !== lastStamW) {
       lastStamW = w;
       staminaFill.style.width = w;
     }
-    if (exhausted !== stamExhausted) {
-      stamExhausted = exhausted;
-      stamina.classList.toggle('is-exhausted', exhausted);
+    if (s.exhausted !== stamExhausted) {
+      stamExhausted = s.exhausted;
+      stamina.classList.toggle('is-exhausted', s.exhausted);
     }
     // Edge-only: the bar shows while stamina is below full.
-    const partial = exhausted || f < 1;
+    const partial = s.exhausted || f < 1;
     if (partial !== staminaPartial) {
       staminaPartial = partial;
       stamina.classList.toggle('is-shown', partial);
     }
+    if (s.pulse !== lastPulse) {
+      lastPulse = s.pulse;
+      // Second-wind flash: restart the CSS animation.
+      stamina.classList.remove('is-pulse');
+      void stamina.offsetWidth;
+      stamina.classList.add('is-pulse');
+    }
   };
 
-  const pulseStamina = (): void => {
-    stamina.classList.remove('is-pulse');
-    void stamina.offsetWidth;
-    stamina.classList.add('is-pulse');
+  const sync = (): void => {
+    syncHp();
+    syncStamina();
   };
 
-  // Regen calls setHp every frame; write the DOM only when the rounded value moves.
-  let lastWidth = '';
-  let lastCur = '';
-  let lastMax = '';
-  const setHp = (current: number, max: number): void => {
-    const c = Math.max(0, Math.min(max, current));
-    const pct = max > 0 ? (c / max) * 100 : 0;
-    setHeartbeat(c > 0 && max > 0 && c / max < HEARTBEAT.lowHpFrac);
-    const width = `${pct.toFixed(2)}%`;
-    if (width !== lastWidth) {
-      lastWidth = width;
-      fill.style.width = width;
-    }
-    const cur = String(Math.round(c));
-    const mx = String(Math.round(max));
-    if (cur !== lastCur) {
-      lastCur = cur;
-      currentEl.textContent = cur;
-    }
-    if (mx !== lastMax) {
-      lastMax = mx;
-      maxEl.textContent = mx;
-    }
-    // Only damage wakes the bar; regen is covered by setRegenVisible.
-    if (c < prevHp) wake();
-    prevHp = c;
-  };
-
-  setHp(CONFIG.hp.max, CONFIG.hp.max);
   return {
-    setHp,
-    setStamina,
-    pulseStamina,
+    sync,
     setRankLabel(label) {
       accent.textContent = label;
     },

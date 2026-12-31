@@ -98,6 +98,7 @@ import { createBootLoader } from './ui/bootLoader';
 import { DISTRESS_SIGNALS } from './overworld/geo';
 import { markLiberated } from './overworld/liberation';
 import { createCombatHud } from './ui/CombatHud';
+import { hudState } from './ui/hudState';
 import { CombatTextSystem } from './ui/CombatTextSystem';
 import { createHurtVignette } from './ui/hurtVignette';
 import { createObjectiveHud } from './ui/objectiveHud';
@@ -768,7 +769,7 @@ async function boot(): Promise<void> {
     tokens.clear();
     hornBuffRemaining = 0;
     mainCharacter.respawn(spawn);
-    hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+    hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
     commands.reset();
     squad.reform({
       x: spawn.x,
@@ -798,7 +799,7 @@ async function boot(): Promise<void> {
       readyRevenge: () => mainCharacter.revenge.devReady(),
       heal: () => {
         mainCharacter.hp = mainCharacter.maxHp;
-        hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+        hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
       },
     },
     enemies: {
@@ -861,10 +862,10 @@ async function boot(): Promise<void> {
     hornBuffRemaining = 0;
     hornCooldown = 0;
     mainCharacter.respawn(spawn);
-    hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+    hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
     commands.reset();
-    actionBar.setCooldown('dash', 0, dashCdMax);
-    actionBar.setCooldown('horn', 0, hornCdMax);
+    hudState.cooldowns.dash.remaining = 0; hudState.cooldowns.dash.duration = dashCdMax;
+    hudState.cooldowns.horn.remaining = 0; hudState.cooldowns.horn.duration = hornCdMax;
     squad.reform({
       x: spawn.x,
       y: spawn.y,
@@ -899,7 +900,7 @@ async function boot(): Promise<void> {
         hornCooldown = hornCdMax;
         hornBuffRemaining = CONFIG.orders.hornBuffMs / 1000;
         actionBar.flash('horn');
-        actionBar.setCooldown('horn', hornCooldown, hornCdMax);
+        hudState.cooldowns.horn.remaining = hornCooldown; hudState.cooldowns.horn.duration = hornCdMax;
         toast.show('Horn!', undefined, 'signal');
         playHorn();
         emitOrderPulseAtMainCharacter('horn');
@@ -1338,14 +1339,14 @@ async function boot(): Promise<void> {
     mainCharacter.tickDowned(dt);
     hpHud.update(dt, hostiles);
     const regenerating = mainCharacter.tickRegen(dt);
-    if (regenerating) hpHud.setHp(mainCharacter.hp, mainCharacter.maxHp);
+    if (regenerating) { hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp; }
     hpHud.setRegenVisible(regenerating);
 
     const dashCd = mainCharacter.dashCooldownRemaining();
     if (dashCd > prevDashCd + 0.05) actionBar.flash('dash');
     prevDashCd = dashCd;
-    actionBar.setCooldown('dash', dashCd, dashCdMax);
-    actionBar.setCooldown('horn', hornCooldown, hornCdMax);
+    hudState.cooldowns.dash.remaining = dashCd; hudState.cooldowns.dash.duration = dashCdMax;
+    hudState.cooldowns.horn.remaining = hornCooldown; hudState.cooldowns.horn.duration = hornCdMax;
     actionBar.setPointerLockHint(!input.pointerLockedActive);
     if (mainCharacter.downed) {
       actionBar.setInteractAvailable(false);
@@ -1411,6 +1412,8 @@ async function boot(): Promise<void> {
       dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
     });
     combatText.update(dt, camera);
+    hpHud.sync();
+    actionBar.sync();
     hpHud.render(camera);
     // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.
     syncSun(sun, target);
