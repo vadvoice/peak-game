@@ -431,7 +431,10 @@ type TreeKind =
   | 'fat'
   | 'tall'
   | 'simple'
-  | 'detailed';
+  | 'detailed'
+  | 'kaykitA'
+  | 'kaykitB'
+  | 'kaykitC';
 
 type RockKind = 'smallA' | 'smallB' | 'largeA';
 
@@ -457,6 +460,9 @@ export async function addNatureKitProps(
     tallGltf,
     simpleGltf,
     detailedGltf,
+    kaykitAGltf,
+    kaykitBGltf,
+    kaykitCGltf,
     rockAGltf,
     rockBGltf,
     rockLargeGltf,
@@ -468,6 +474,9 @@ export async function addNatureKitProps(
     loadGltf('/models/nature/tree_tall_fall.glb'),
     loadGltf('/models/nature/tree_simple_fall.glb'),
     loadGltf('/models/nature/tree_detailed_fall.glb'),
+    loadGltf('/models/nature/kaykit_tree_a.glb'),
+    loadGltf('/models/nature/kaykit_tree_b.glb'),
+    loadGltf('/models/nature/kaykit_tree_c.glb'),
     loadGltf('/models/nature/rock_smallA.glb'),
     loadGltf('/models/nature/rock_smallB.glb'),
     loadGltf('/models/nature/rock_largeA.glb'),
@@ -481,6 +490,9 @@ export async function addNatureKitProps(
     tall: tallGltf.scene,
     simple: simpleGltf.scene,
     detailed: detailedGltf.scene,
+    kaykitA: kaykitAGltf.scene,
+    kaykitB: kaykitBGltf.scene,
+    kaykitC: kaykitCGltf.scene,
     smallA: rockAGltf.scene,
     smallB: rockBGltf.scene,
     largeA: rockLargeGltf.scene,
@@ -496,6 +508,9 @@ export async function addNatureKitProps(
     'tall',
     'simple',
     'detailed',
+    'kaykitA',
+    'kaykitB',
+    'kaykitC',
   ];
   const rand = makeRand(91);
 
