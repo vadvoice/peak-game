@@ -61,6 +61,8 @@ import type {
   RevengeView,
 } from './mainCharacterTypes';
 import { createStamina } from './stamina';
+import { stepDowned, tickDownedBody } from './heroDown';
+import type { HeroRig } from './heroRig';
 import { createHeroState } from './heroState';
 import { createHeroCommandVerb } from './commandVerb';
 import {
@@ -336,6 +338,15 @@ export async function createMainCharacter(
   };
 
 
+  /** Closure handles the hero modules share (see heroRig.ts). */
+  const rig: HeroRig = {
+    body, collider, controller, world, RAPIER, mesh, visualRoot, prevPos, handL, handR,
+    clips, animator, motion, loco, jump, command, dash, combat, combatPhysics, combatSystem,
+    combatCtx, heroBlend, clayRig, visualLag, vaultGhosts, stamina, heavy, airTuck,
+    capsuleHalfHeight, capsuleRadius, capsuleHeight, maxHp, reducedMotion,
+    facing, easeYawToward, feetY, pushGroundBurst, pushDashSkid, pushFootDust,
+    cancelCombat, resetCombat,
+  };
   /** Summon guard shared by the wheel edge and `revenge.requestPlant`. */
   const busyForPlant = (): boolean =>
     dash.active() ||
@@ -550,72 +561,7 @@ export async function createMainCharacter(
       // Body is still at the previous step's translation here; the step below moves it.
       const stepStart = body.translation();
       prevPos.set(stepStart.x, stepStart.y, stepStart.z);
-      if (state.knockedDown) {
-        // Knocked down: no input, no attacks. The body flies on the blow's slide until it lands,
-        // squashes on touchdown, lies for a short beat, then gets up fast.
-        state.horizontalSpeed = 0;
-        state.locoLocalX = 0;
-        state.locoLocalZ = 0;
-        jump.reset();
-        command.reset();
-        resetCombat();
-        loco.reset();
-        clayRig.reset();
-        visualLag.snap(0, 0, 0);
-        if (!frozen) {
-          state.knockAge += dt;
-          const decay = Math.exp(-8 * dt);
-          state.knockVx *= decay;
-          state.knockVz *= decay;
-          // A fall that never grounds (void, ledge) still ends: force the touchdown after a cap.
-          if (!state.knockLanded && state.knockAge > COMBAT_TUNING.heroKnockdown.maxFallSec) state.knockLanded = true;
-          if (!state.knockLanded) {
-            state.verticalVelocity += CONFIG.physics.gravity * COMBAT_TUNING.heroKnockdown.fallGravityMul * dt;
-            state.fallPeak = Math.max(state.fallPeak, -state.verticalVelocity);
-          }
-          const fallStep = { x: state.knockVx * dt, y: state.verticalVelocity * dt, z: state.knockVz * dt };
-          controller.computeColliderMovement(collider, fallStep);
-          const mv = controller.computedMovement();
-          const p = body.translation();
-          body.setNextKinematicTranslation({ x: p.x + mv.x, y: p.y + mv.y, z: p.z + mv.z });
-          if (!state.knockLanded && controller.computedGrounded()) {
-            state.knockLanded = true;
-            state.verticalVelocity = 0;
-            // Touchdown stops the slide dead: no ice skate, and the get-up happens where the hero landed.
-            state.knockVx = 0;
-            state.knockVz = 0;
-            motion.impulseLand(state.fallPeak);
-            events.push({ kind: 'land', impactSpeed: state.fallPeak });
-          }
-          if (state.knockLanded) state.knockLeft -= dt;
-          if (state.knockLanded && state.knockLeft <= 0) {
-            state.knockedDown = false;
-            animator.playFull('lieStandUp', {
-              fadeIn: 0.04,
-              fadeOut: 0.14,
-              timeScale: COMBAT_TUNING.heroKnockdown.getUpTimeScale,
-            });
-            events.push({ kind: 'mainCharacterGetUp' });
-          }
-        }
-        return;
-      }
-      if (state.downed) {
-        state.horizontalSpeed = 0;
-        state.locoLocalX = 0;
-        state.locoLocalZ = 0;
-        if (dash.active()) {
-          dash.reset();
-          motion.setDashOverlay('idle');
-        }
-        jump.reset();
-        command.reset();
-        resetCombat();
-        loco.reset();
-        clayRig.reset();
-        visualLag.snap(0, 0, 0);
-        return;
-      }
+      if (stepDowned(state, rig, dt, frozen, events)) return;
 
       if (frozen) {
         if (input.consumeShove() && !dash.active()) combat.press('attack');
@@ -1529,27 +1475,7 @@ export async function createMainCharacter(
       if (turnDust !== 0) pushFootDust(events, turnDust);
     },
     tickDowned(dt) {
-      if (!state.downed) return;
-      visualLag.snap(0, 0, 0);
-      const t = body.translation();
-      const half =
-        capsuleHalfHeight + capsuleRadius + CONFIG.physics.controllerOffset;
-      const floor = world.castRay(
-        new RAPIER.Ray(t, { x: 0, y: -1, z: 0 }),
-        20,
-        true,
-        undefined,
-        groups(Layers.PLAYER, Layers.GROUND | Layers.PROP),
-        undefined,
-        body,
-      );
-      const drop = floor ? floor.timeOfImpact - half : 0;
-      if (drop <= 0.02) return;
-      state.verticalVelocity =
-        Math.min(state.verticalVelocity, 0) + CONFIG.physics.gravity * dt;
-      const y = t.y - Math.min(drop, -state.verticalVelocity * dt);
-      body.setTranslation({ x: t.x, y, z: t.z }, true);
-      body.setNextKinematicTranslation({ x: t.x, y, z: t.z });
+      tickDownedBody(state, rig, dt);
     },
     tickRegen(dt) {
       if (state.downed || !state.alive || state.hp >= maxHp) return false;
