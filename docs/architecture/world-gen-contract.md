@@ -263,14 +263,13 @@ Applies to generated mission maps (`mission/build/terrain.ts`, `dressGeneratedCo
 
 ## 10c. Generated kit structures (rules)
 
-Applies to castle rings and other kit structures placed by a generator. Full detail: [kit-placement-rules](./kit-placement-rules.md).
+Applies to castle rings and other kit structures placed by a generator.
 
-- Place by library id through `placeObject`; never by model URL.
+- Place by library id through `placeObject`, with the placement's `rotY`; never by model URL. Ring units start non-breakable; breakable variants are separate library entries.
 - Size from footprints (native size × scale-table `runtimeScale`), not from points. Keep at least `CONFIG` clearance between objects and from the ground edge.
-- A tower span is filled whole: the centre distance minus one tower footprint, in whole wall-piece footprints.
-- Every wall faces outward from the structure's centre. The local front is −x; `rotY = atan2(dz, −dx)` for outward `(dx, dz)`.
-- A gate is in the middle of its side and uses the `doorway` collider, so its passage stays open.
-- The passage must clear the widest body in the game (its capsule radius, from `CONFIG`) with clearance; check it on the real model, not by eye.
+- One ring uses one kit family. Corners are towers, never wall pieces. A tower span is filled whole: the centre distance minus one tower footprint, in whole wall-piece footprints. The gate takes the middle slot of its side.
+- Every wall faces outward from the structure's centre. The local front is −x: a piece with `rotY` 0 faces −x, and `rotY = atan2(dz, −dx)` for outward `(dx, dz)`. The gate follows the same rule as the walls on its side.
+- A gate uses the `doorway` collider, so its passage stays open. The passage must clear the widest body in the game (its capsule radius, from `CONFIG`) with clearance; check it on the real model, not by eye.
 - Nothing is placed in the cannon lane or outside the ground margin.
 - Centres come from free ground (search with clearance), not a fixed grid. Orientation is set when each piece is placed, never fixed afterwards.
 
