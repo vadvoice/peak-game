@@ -5,8 +5,9 @@ import type { Damageable } from '../combat/melee';
 import type { PhysicsWorld } from '../physics/world';
 import { blast, type ChaosBudget } from '../world/chaosBudget';
 import type { DebrisPool } from '../world/debrisPool';
-import { BARREL_SPEC, placeShatterProp, type ShatterBarrel } from '../world/shatterPlacement';
+import type { ShatterBarrel } from '../world/shatterPlacement';
 import type { HeightSampler } from '../world/types';
+import { placeObject, type PlaceObjectDeps } from '../objects/placeObject';
 
 const kegCfg = CONFIG.destructionPilot.keg;
 const PERSON_REACTION: HitReaction = {
@@ -86,15 +87,17 @@ export async function placeCastleKegs(
     chain(x, z);
   };
 
-  const placed = await Promise.all(
-    kegs.map((at) =>
-      placeShatterProp(physics, root, debris, at, {
-        ...BARREL_SPEC,
-        onBreak: blastAt,
-      }, sampler),
-    ),
-  );
-  kegs.forEach((at, i) => handles.push({ x: at.x, z: at.z, barrel: placed[i]! }));
+  // The library's `keg` (a shatter barrel that blasts): its break calls `blastAt`.
+  const kegDeps: PlaceObjectDeps = {
+    physics,
+    parent: root,
+    debris: { wood: debris, stone: debris },
+    sampler,
+    onKegBreak: blastAt,
+  };
+  const placed = await Promise.all(kegs.map((at) => placeObject(kegDeps, 'keg', at)));
+  // shortcut: a keg's `target` is its ShatterBarrel (placeObject's shatter case), read for `alive` and `takeHit`.
+  kegs.forEach((at, i) => handles.push({ x: at.x, z: at.z, barrel: placed[i]!.target as ShatterBarrel }));
 
   // DEV read-out for scripts/check-castle-keg.mjs: keg state, seating height, and a break on one keg.
   if (import.meta.env.DEV) {

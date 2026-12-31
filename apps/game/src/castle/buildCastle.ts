@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type { LabTown } from '@peak/scenarios';
 import { CONFIG } from '@peak/game-config';
 import type { PhysicsWorld } from '../physics/world';
 import type { DebrisPool } from '../world/debrisPool';
@@ -7,24 +6,14 @@ import { createPathPaintMaterial } from '../world/groundPaint';
 import type { HeightSampler } from '../world/types';
 import type { KitDeps } from '../kit/types';
 import { placeBreakable, placeDummies, placeKegs, placeOak, placeShatter } from '../kit/breakables';
-import {
-  placeCannon,
-  placeDecorKit,
-  placeFlag,
-  placeGate,
-  placeLibraryKit,
-  placeSceneryKit,
-  placeTarget,
-  placeTowerStack,
-  placeWallSegment,
-} from '../kit/structures';
 import { stripCastleLayout, type CastleLayout } from './castleLayout';
 
 /**
- * Builds the strip castle from the shared kit: wall rings, towers and a breakable keep, the lab's
- * decor, scenery, shatter props, flags, gate, target and cannons, breakable barracks, gatehouses,
- * lumbermill and houses, oaks and dummies, kegs, and a causeway to the road. Terrain (platform,
- * keep terrace, moat, causeway) is in the coverage map; the layout is `castleLayout.ts`.
+ * Builds the strip castle's breakables: the keep, breakable barracks, gatehouses, lumbermill,
+ * wall section and fence run, peasant houses, shatter props, kegs, oaks and dummies, and a causeway
+ * to the road. The static walls, towers, flags, gate, target, cannons, decor, scenery and library
+ * town are removed (non-breakable solids are not in the strip). Terrain (platform, keep terrace,
+ * moat, causeway) is in the coverage map; the layout is `castleLayout.ts`.
  */
 export async function buildCastle(
   physics: PhysicsWorld,
@@ -39,50 +28,9 @@ export async function buildCastle(
   scene.add(root);
   const deps: KitDeps = { physics, scene, parent: root, debris, takeSlot, sampler };
 
-  // Walls: the ring pieces, each stretched to its segment length.
-  await Promise.all(
-    layout.walls.map((seg) =>
-      placeWallSegment(deps, { x: seg.x, z: seg.z, rotY: seg.rotY }, seg.lengthM, CONFIG.castle.wallHeightM),
-    ),
-  );
-
-  // Towers: the keep is breakable; corners and mid-wall towers are static stacks.
-  await Promise.all(
-    layout.towers.map((t) =>
-      t.kind === 'keep'
-        ? placeBreakable(deps, 'castle', { x: t.x, z: t.z, rotY: t.rotY })
-        : placeTowerStack(deps, { x: t.x, z: t.z, rotY: t.rotY }, t.heightM),
-    ),
-  );
-  await Promise.all(
-    layout.flags.map((f) =>
-      placeFlag(deps, f.kind, { x: f.x, z: f.z, rotY: f.rotY }, sampler.sampleHeight(f.x, f.z) + f.heightM),
-    ),
-  );
-
-  // The open wood gate, and the archery target in the bailey.
-  await placeGate(deps, { x: layout.gateDoor.x, z: layout.gateDoor.z, rotY: layout.gateDoor.rotY }, CONFIG.world.fenceHeight);
-  await placeTarget(deps, { x: layout.target.x, z: layout.target.z, rotY: layout.target.rotY }, CONFIG.world.allyHeight);
-
-  // Greybox cannons, parked inside the inner wall.
-  await Promise.all(
-    layout.cannons.map((c) => placeCannon(deps, { x: c.x, z: c.z, rotY: c.rotY }, CONFIG.castle.cannonHeightM)),
-  );
-
-  // Lab library kit: the courtyard well and market, crates and barrels.
-  const town: LabTown = {
-    buildings: layout.lab
-      .filter((p) => p.kind === 'well' || p.kind === 'market')
-      .map((p) => ({ kind: p.kind as 'well' | 'market', x: p.x, z: p.z, rotY: p.rotY })),
-    props: layout.lab
-      .filter((p) => p.kind === 'crate' || p.kind === 'barrelApples')
-      .map((p) => ({ kind: p.kind as 'crate' | 'barrelApples', x: p.x, z: p.z, rotY: p.rotY })),
-    posts: [],
-    patrolRoute: [],
-  };
-  await placeLibraryKit(deps, town);
-  await placeDecorKit(deps, layout.decor.map((d) => ({ kind: d.kind, x: d.x, z: d.z, rotY: d.rotY })));
-  await placeSceneryKit(deps, layout.scenery.map((s) => ({ kind: s.kind, x: s.x, z: s.z, rotY: s.rotY })));
+  // The keep is breakable; its walls, towers and flags are removed.
+  const keep = layout.towers.find((t) => t.kind === 'keep');
+  if (keep) await placeBreakable(deps, 'castle', { x: keep.x, z: keep.z, rotY: keep.rotY });
 
   // Shatter props (chairs and stools register as seats); kegs blast the strip's breakables.
   await Promise.all(layout.shatter.map((s) => placeShatter(deps, s.kind, { x: s.x, z: s.z, rotY: s.rotY })));
