@@ -1,4 +1,5 @@
 import { CONFIG, partyHireableMax } from '@peak/game-config';
+import { seededRandom } from '@peak/sim';
 import { playHireConfirm } from '../audio/sfx';
 import { createMainCharacter } from '../player/mainCharacterController';
 import { createActionBar } from '../ui/actionBar';
@@ -23,6 +24,8 @@ export interface HireFlowDeps {
 /** The E-hold hire and the beacon hire (strip). Callers: the hero actions. */
 export function createHireFlow(d: HireFlowDeps) {
   const { st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast } = d;
+  /** Shared beacon-hire event counter: same order of beacon calls gives the same pick on every client. */
+  let hireSeq = 0;
   /** Hire a villager once the E hold completes. */
   const startHire = (candidate: NonNullable<ReturnType<typeof villagePeople.nearestHireable>>): void => {
     st.hireBusy = true;
@@ -78,7 +81,7 @@ export function createHireFlow(d: HireFlowDeps) {
       toast.show('Party full', undefined, 'locked');
       return;
     }
-    const pick = pool[Math.floor(Math.random() * pool.length)]!;
+    const pick = pool[Math.floor(seededRandom(`beacon:hire:${++hireSeq}`)() * pool.length)]!;
     const { x, z } = hireHub.center;
     const { capsuleHalfHeight, capsuleRadius } = CONFIG.party;
     pick.setTranslation(x, sampleHeight(x, z) + capsuleHalfHeight + capsuleRadius, z);
