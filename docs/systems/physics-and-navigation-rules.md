@@ -105,7 +105,7 @@ Binding engineering contract for Peak Game collision, rigid bodies, layers, move
 
 ## 6. Debugging & Verification Standard
 
-- **LAW:** Toggleable Rapier debug wireframe — `apps/game/src/physics/debugRenderer.ts` via `world.debugRender()` → `THREE.LineSegments`; off by default; **Shift+Backquote**. The same toggle shows the hero KayKit clip chip (`apps/game/src/ui/heroAnimDebug.ts`).
+- **LAW:** Toggleable Rapier debug wireframe — `apps/game/src/physics/debugRenderer.ts` via `world.debugRender()` → `THREE.LineSegments`; off by default; **Shift+Backquote**. The same toggle shows the hero KayKit clip chip (`apps/game/src/ui/heroAnimDebug.ts`) and a name tag per body (`apps/game/src/physics/debugLabels.ts`). Names come from `body.userData = { name }`; a body with no name reads `unnamed`, so set one when you add a body.
 - **TARGET (after NavMesh exists):** NavMesh debug overlay so walkable polygons can be checked against solids.
 - **LAW:** Verify collider intent with the wireframe toggle plus playtest (Hetman blocked by PROP/GROUND; grass non-solid; debris does not stop KCC; izba stop at stone not sand/roof).
 

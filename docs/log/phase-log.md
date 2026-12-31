@@ -4,6 +4,12 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## Snapshot notes (moved from the old GDD header and AGENTS.md)
 
+## 2026-12-31 — Physics name tags
+
+- **Name tags (2026-12-31):** Shift+`` ` `` (physics wireframe) now puts a name tag on each body within 40 m of the camera, nearest first, capped at 60. Names come from `body.userData = { name }` at the body creation sites (hero, hostile, ally, villager, fauna, dummy, debris, landform, lab ground, cannon, gun post, strip edge); solid props take their root object's name (`prop` if none); unnamed bodies read `unnamed`. Code: `physics/debugLabels.ts`.
+- **Checks (2026-12-31):** `check-types` and `check-layers` (no new violations) are green. No browser run of the tags yet.
+- **Not done:** remote hostile colliders (`net/remoteHostiles.ts`) are still unnamed; host look-check of tag placement and clutter pending.
+
 ## 2026-12-31 — Strip castle
 
 - **Castle built (2026-12-31):** a walled castle on the strip's west bench: two wall rings with one gate each, four corner towers, two mid-wall towers and a keep tower, gatehouses, a well, a market, crates and barrels, and ten breakable peasant houses beyond the moat. Rules: [strip-castle](../architecture/strip-castle.md). Code: `apps/game/src/castle/`.
