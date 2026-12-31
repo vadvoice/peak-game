@@ -1705,6 +1705,8 @@ export const CONFIG = {
     /** Cumulative phase ends as fractions of openDurationSec. */
     phaseEnds: [0.167, 0.271, 0.375, 0.583, 0.708, 1],
     chests: [
+      { x: 6, z: 35.74, rotY: -Math.PI / 2, outcome: 'gold' },
+      { x: 6, z: 37.87, rotY: -Math.PI / 2, outcome: 'gold' },
       { x: 6, z: 40, rotY: -Math.PI / 2, outcome: 'gold' },
       { x: 6, z: 42.13, rotY: -Math.PI / 2, outcome: 'weapon_light' },
       { x: 6, z: 44.26, rotY: -Math.PI / 2, outcome: 'weapon_heavy' },
@@ -2305,6 +2307,7 @@ export const CONFIG = {
     villageHouses: 3,
     /** Solid radius (m) a village house takes for villager lanes: villagers keep this far off the walls. */
     villageHouseRadiusM: 2.4,
+    villageHouseHalfM: { x: 2, z: 3 },
     /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
     villageCentre: { x: -6, z: -35 },
     /** Site outline wobble (see CastleSiteConfig.outlineAmp). Keeps the apron and the moat ring clear at every bearing. */
