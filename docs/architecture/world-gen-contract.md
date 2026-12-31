@@ -260,6 +260,19 @@ Applies to generated mission maps (`mission/build/terrain.ts`, `dressGeneratedCo
 - The far ring (`world/farRing.ts`, shared with the standalone world) sits past the map's corners, so it reads as horizon and never inside the play area.
 - Every plant position is finite. The cover check (`scripts/check-generated-terrain.mjs`) fails a grid cell that has no plant within the check's bare radius, unless the cell is on the road or just outside a yard.
 
+## 10c. Generated kit structures (rules)
+
+Applies to castle rings and other kit structures placed by a generator. Full detail: [kit-placement-rules](./kit-placement-rules.md).
+
+- Place by library id through `placeObject`; never by model URL.
+- Size from footprints (native size × scale-table `runtimeScale`), not from points. Keep at least `CONFIG` clearance between objects and from the ground edge.
+- A tower span is filled whole: the centre distance minus one tower footprint, in whole wall-piece footprints.
+- Every wall faces outward from the structure's centre. The local front is −x; `rotY = atan2(dz, −dx)` for outward `(dx, dz)`.
+- A gate is in the middle of its side and uses the `doorway` collider, so its passage stays open.
+- The passage must clear the widest body in the game (its capsule radius, from `CONFIG`) with clearance; check it on the real model, not by eye.
+- Nothing is placed in the cannon lane or outside the ground margin.
+- Centres come from free ground (search with clearance), not a fixed grid. Orientation is set when each piece is placed, never fixed afterwards.
+
 ## 11. Non-goals
 
 - REDengine / ZBrush / SpeedTree as Peak toolchain.
