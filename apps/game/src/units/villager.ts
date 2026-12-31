@@ -218,6 +218,7 @@ export async function promoteVillagerToAlly(
     attackCd: 0.2 + Math.random() * 0.4,
     meleeStep: 0,
     meleePoolIndex: -1,
+    swingSeq: 0,
     meleeIdleLeft: 0,
     pushVx: 0,
     pushVz: 0,
