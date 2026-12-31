@@ -16,7 +16,7 @@ import { createProjectilePool } from '../combat/projectilePool';
 import { createCombatEvents } from '../combat/events';
 import { emitMeleeOutcome, type Damageable } from '../combat/melee';
 import { createRangedJuice } from '../feel/rangedJuice';
-import { createRevengeFx } from '../feel/revengeFx';
+import { createRevengeWorldFx } from '../feel/revengeWorld';
 import { createCombatFeedback } from '../feel/combatFeedback';
 import { createHitSparks } from '../feel/slashArc';
 import { createHordeFx } from '../feel/hordeFx';
@@ -76,7 +76,6 @@ import {
   type DestructibleProp,
 } from '../world/destructibles';
 import type { CropField } from '../world/cropField';
-import { shoveBlast } from '../world/chaosBudget';
 import { createDummiesAt, syncDummies, updateDummies } from '../world/dummies';
 import { capsuleCenterYFromHeightfield, sampleHeight } from '../world/landform';
 import { createEagleStrike } from '../feel/eagleStrike';
@@ -464,22 +463,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   const toast = createOrderToast(app);
   const combatJuice = createCombatJuice(scene, camera, juice, follow);
   const statsHud = createLabStatsHud(app);
-  const revengeFx = await createRevengeFx({
-    scene,
-    app,
-    hero: mainCharacter,
-    dust,
-    addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
-    screenKick: (s) => composer.hitScreen.kick(s),
-    burstShove: (x, z) => {
-      const targets: Damageable[] = [];
-      pushAllTargets(targets);
-      shoveBlast(targets, x, z, COMBAT_TUNING.revenge.burstRadiusM, COMBAT_TUNING.revenge.burstImpulse);
-      coop?.burst();
-    },
-    bloomPulse: (k) => composer.setBloomPulse('revenge', k),
-    groundY: sampleHeight,
-  });
+  const revengeFx = await createRevengeWorldFx(
+    { scene, app, hero: mainCharacter, dust, follow, composer },
+    pushAllTargets,
+    () => coop?.burst(),
+  );
   const events = createCombatEvents();
   let eagleLift = 0; // eased 0..1 look-up while the eagle strike is out
   const eagle = await createEagleStrike({

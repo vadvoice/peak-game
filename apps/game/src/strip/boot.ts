@@ -83,13 +83,13 @@ import { createSeatHold } from '../lab/seatHold';
 import { createStripState, type Frame, type FrameSystem } from './stripState';
 import { buildFrameSystems } from './frameSystems';
 import { createHeroActions } from '../input/heroActions';
-import { createRevengeFx } from '../feel/revengeFx';
+import { createRevengeWorldFx } from '../feel/revengeWorld';
 import { createCannonRuntime } from '../cannon/runtime';
 import { placeObject } from '../objects/placeObject';
 import { createHelpController } from '../help/helpController';
 import { createLabStatsHud } from '../lab/destruction/statsHud';
 import { createShadowCull } from '../lab/destruction/shadowCull';
-import { createChaosBudget, shoveBlast } from '../world/chaosBudget';
+import { createChaosBudget } from '../world/chaosBudget';
 import { createGateBanner } from '../world/banner';
 import { dressStripBackground } from '../world/buildStripChunk';
 import { composeStrip } from '../world/composeStrip';
@@ -279,21 +279,12 @@ export async function bootStrip(): Promise<StripRuntime> {
   renderer.compile(scene, camera);
   const events = createCombatEvents();
   // Spirit of Revenge FX: the same as the lab (wind burst shoves the live targets, no damage).
-  const revengeFx = await createRevengeFx({
-    scene,
-    app,
-    hero: mainCharacter,
-    dust,
-    addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
-    screenKick: (s) => composer.hitScreen.kick(s),
-    burstShove: (x, z) => {
-      const targets: Damageable[] = [];
-      for (const target of buildCombatTargets()) targets.push(target);
-      shoveBlast(targets, x, z, COMBAT_TUNING.revenge.burstRadiusM, COMBAT_TUNING.revenge.burstImpulse);
+  const revengeFx = await createRevengeWorldFx(
+    { scene, app, hero: mainCharacter, dust, follow, composer },
+    (out) => {
+      for (const target of buildCombatTargets()) out.push(target);
     },
-    bloomPulse: (k) => composer.setBloomPulse('revenge', k),
-    groundY: sampleHeight,
-  });
+  );
   // The lab's cannon on the strip: the same rig, FX and sounds; its ground is the strip heightfield.
   const cannons = await createCannonRuntime({
     scene,
