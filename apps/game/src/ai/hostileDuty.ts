@@ -4,6 +4,7 @@ import {
   type HostileDutyPoi,
   type HostileSpawn,
 } from '@peak/game-config';
+import { seededRandom } from '@peak/sim';
 import {
   createActivitySlotBook,
   type ActivitySlotBook,
@@ -31,6 +32,8 @@ export type HostileDutyState = {
   /** This guard's duty POIs (strip `CONFIG` list unless the spawn sets its own). */
   pois: readonly HostileDutyPoi[];
   route: readonly string[];
+  /** Pick count: keys each duty roll so the same hostile makes the same picks on every client. */
+  picks: number;
 };
 
 const ARRIVE_R = 0.55;
@@ -50,9 +53,13 @@ function poisOf(pois: readonly HostileDutyPoi[], kind: HostileDutyKind): Hostile
   return pois.filter((p) => p.kind === kind);
 }
 
-function pickDuration(poi: HostileDutyPoi): number {
+function dutyRoll(state: HostileDutyState, owner: number): () => number {
+  return seededRandom(`duty:${owner}:${state.picks++}`);
+}
+
+function pickDuration(poi: HostileDutyPoi, rand: () => number): number {
   const [lo, hi] = poi.durationSec;
-  return lo + Math.random() * (hi - lo);
+  return lo + rand() * (hi - lo);
 }
 
 function pickPoi(
@@ -72,8 +79,9 @@ function pickPoi(
   const list = poisOf(state.pois, kind);
   if (list.length === 0) return null;
   const order = list.slice();
+  const rand = dutyRoll(state, owner);
   for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     const tmp = order[i]!;
     order[i] = order[j]!;
     order[j] = tmp;
@@ -159,6 +167,7 @@ export function createHostileDutyState(
     homePostId,
     followPatrolRoute,
     patrolRouteIndex: followPatrolRoute ? nextRouteIndex(route, homePostId) : 0,
+    picks: 0,
   };
 }
 
@@ -218,7 +227,7 @@ function tryAssignNext(
     abandonCurrent(state, owner, book);
     const patrol = poisOf(state.pois, 'patrol');
     if (patrol.length > 0) {
-      const w = patrol[Math.floor(Math.random() * patrol.length)]!;
+      const w = patrol[Math.floor(dutyRoll(state, owner)() * patrol.length)]!;
       state.goalX = w.x;
       state.goalZ = w.z;
       state.actKind = 'patrol';
@@ -326,7 +335,7 @@ export function stepHostileDuty(
       const poi = state.pois.find((p) => p.id === state.activityId);
       if (poi) {
         state.phase = 'act';
-        state.timer = pickDuration(poi);
+        state.timer = pickDuration(poi, dutyRoll(state, owner));
         state.faceYaw = poi.faceYaw;
         state.stuckSec = 0;
         faceX = Math.sin(poi.faceYaw);
