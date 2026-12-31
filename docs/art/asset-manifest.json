@@ -98,6 +98,76 @@
     "notes": "Extra fortification pieces. Kit payload gitignored."
   },
   {
+    "id": "shipped-castle-wall-straight",
+    "path": "apps/game/public/models/environment/castle/wall_straight.glb",
+    "role": "environment-castle",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit (wall-half.glb)",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab castle unit. One kit family, lab castle units. Native 1.0 x 1.31 x 1.0 m, node wall-half, material colormap. Textures/colormap.png beside it."
+  },
+  {
+    "id": "shipped-castle-wall-corner",
+    "path": "apps/game/public/models/environment/castle/wall_corner.glb",
+    "role": "environment-castle",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit (wall-corner.glb)",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab castle unit. One kit family, lab castle units. Native 1.0 x 1.31 x 1.0 m, node wall-corner, material colormap. Textures/colormap.png beside it."
+  },
+  {
+    "id": "shipped-castle-wall-gate",
+    "path": "apps/game/public/models/environment/castle/wall_gate.glb",
+    "role": "environment-castle",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit (wall-doorway.glb)",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab castle unit. One kit family, lab castle units. Native 0.5 x 1.31 x 1.0 m (x from -0.5 to 0), node wall-doorway, material colormap. Textures/colormap.png beside it."
+  },
+  {
+    "id": "shipped-castle-tower-square",
+    "path": "apps/game/public/models/environment/castle/tower_square.glb",
+    "role": "environment-castle",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit (tower-square.glb)",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab castle unit. One kit family, lab castle units. Native 1.0 x 1.31 x 1.0 m, node tower-square, material colormap. Single closed piece (base plus top, no mid section). Textures/colormap.png beside it."
+  },
+  {
+    "id": "shipped-castle-colormap",
+    "path": "apps/game/public/models/environment/castle/Textures/colormap.png",
+    "role": "environment-castle",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Castle Kit (Textures/colormap.png)",
+      "url": "https://kenney.nl/assets/castle-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Palette texture for the four castle unit GLBs; they reference it by relative URI. 512 x 512 px. One kit family, lab castle units."
+  },
+  {
     "id": "quaternius-medieval-village-megakit-gltf",
     "path": "refs/assets/environment/Quaternius_Medieval_Village_MegaKit_glTF/",
     "role": "environment-sich-modular",
@@ -4252,7 +4322,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Source module for the castle tower landmark. Native 1.0 x 1.0 x 1.01 m, one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+    "notes": "Source module for the castle tower landmark. Native 1.0 x 1.0 x 1.01 m, one closed island after merging doubles. Kit: kenney-castle-kit. No longer used: the castle tower is built from boxes by blender-peak-chunk-castle-tower.py. Kept as kit reference; not loaded at runtime."
   },
   {
     "id": "kenney-castle-tower-mid",
@@ -4266,7 +4336,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Source module for the castle tower landmark. Native 0.93 x 0.93 x 1.01 m (narrower than the base), one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+    "notes": "Source module for the castle tower landmark. Native 0.93 x 0.93 x 1.01 m (narrower than the base), one closed island after merging doubles. Kit: kenney-castle-kit. No longer used: the castle tower is built from boxes by blender-peak-chunk-castle-tower.py. Kept as kit reference; not loaded at runtime."
   },
   {
     "id": "kenney-castle-tower-top-roof",
@@ -4280,7 +4350,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Source module for the castle tower landmark. Native 1.0 x 1.0 x 1.0 m, one closed island after merging doubles. Kit: kenney-castle-kit. Used by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+    "notes": "Source module for the castle tower landmark. Native 1.0 x 1.0 x 1.0 m, one closed island after merging doubles. Kit: kenney-castle-kit. No longer used: the castle tower is built from boxes by blender-peak-chunk-castle-tower.py. Kept as kit reference; not loaded at runtime."
   },
   {
     "id": "kenney-castle-tower-colormap",
@@ -4294,7 +4364,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Palette texture the three castle tower modules use. Copied from the kit's Textures folder beside the source GLBs; also written beside the sections (destruction/castle/colormap.png)."
+    "notes": "No longer used. The castle tower sections are flat-coloured and need no palette texture; the old destruction/castle/colormap.png was removed."
   },
   {
     "id": "kenney-castle-tower-stack",
@@ -4302,13 +4372,13 @@
     "role": "environment-destruction",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Castle Kit \u2014 tower stack (base, mid, top-roof)",
-      "url": "https://kenney.nl/assets/castle-kit",
-      "author": "Kenney"
+      "name": "Castle tower stack (generated by blender-peak-chunk-castle-tower.py)",
+      "url": "",
+      "author": "Peak Game"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Intact reference: the three modules stacked and scaled to 10.5 m (native 3.02 m, scale about 3.4768), one glTF file. Written by blender-peak-chunk-castle-tower.py; not loaded at runtime."
+    "notes": "Intact reference: the three sections (base, mid, roof) as one glTF file, 10.5 m tall, built from boxes by blender-peak-chunk-castle-tower.py. Not loaded at runtime."
   },
   {
     "id": "shipped-castle-tower-sections",
@@ -4316,13 +4386,13 @@
     "role": "environment-destruction",
     "source": {
       "kind": "third_party",
-      "name": "Kenney Castle Kit \u2014 tower stack, cut into sections",
-      "url": "https://kenney.nl/assets/castle-kit",
-      "author": "Kenney"
+      "name": "Castle tower sections (generated by blender-peak-chunk-castle-tower.py)",
+      "url": "",
+      "author": "Peak Game"
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Lab destruction castle tower (landmark). Offline cut of the three kit modules by blender-peak-chunk-castle-tower.py into tower_base, tower_mid and tower_roof, baked to 10.5 m; with Castle_Tower_Sections.bin, colormap.png and castle.support.json. Kit: kenney-castle-kit."
+    "notes": "Lab destruction castle tower (landmark). Built from boxes by blender-peak-chunk-castle-tower.py as tower_base (ground floor, stair hall, upper slab), tower_mid and tower_roof, 10.5 m tall; with Castle_Tower_Sections.bin and castle.support.json. Flat materials, no textures. No third-party source."
   },
   {
     "id": "shipped-market-sections",
