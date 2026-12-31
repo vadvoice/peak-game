@@ -4378,7 +4378,7 @@
     },
     "license": "CC0-1.0",
     "ai_generated": false,
-    "notes": "Lab destruction castle keep (landmark): 8 m square, 14.2 m tall, about 230 block pieces built from boxes by blender-peak-chunk-castle-tower.py. Textures are shared, not copied: wall/T_UnevenBrick, wall/T_WoodTrim, wall/T_RockTrim (Quaternius Medieval Village MegaKit) and house/T_RoundTiles. With Castle_Tower_Sections.bin and castle.support.json. Generated geometry, no third-party mesh."
+    "notes": "Lab destruction citadel (landmark, the castle keep): 8 m square, 14.2 m tall, about 230 block pieces built from boxes by blender-peak-chunk-castle-tower.py. Textures are shared, not copied: wall/T_UnevenBrick, wall/T_WoodTrim, wall/T_RockTrim (Quaternius Medieval Village MegaKit) and house/T_RoundTiles. With Castle_Tower_Sections.bin and castle.support.json. Generated geometry, no third-party mesh."
   },
   {
     "id": "shipped-market-sections",

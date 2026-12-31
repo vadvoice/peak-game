@@ -272,20 +272,20 @@ Applies to castle rings and other kit structures placed by a generator.
 - A gate uses the `doorway` collider, so its passage stays open. The passage must clear the widest body in the game (its capsule radius, from `CONFIG`) with clearance; check it on the real model, not by eye.
 - Nothing is placed in the cannon lane or outside the ground margin.
 - Centres come from free ground (search with clearance), not a fixed grid. Orientation is set when each piece is placed, never fixed afterwards.
-- Every castle is a ring plus its keep section, and the keep sits at the ring centre (the centre of its corner towers). A ring without its keep is not a castle.
+- Every castle is a ring plus its citadel, and the citadel sits at the ring centre (the centre of its corner towers). A ring without its citadel is not a castle.
 
-## 10d. Generated castle units (rules)
+## 10d. Generated citadel units (rules)
 
-Applies to a castle unit: a keep, or any walled structure of block pieces that a generator places as one unit. Placement of the unit follows §10c above.
+Applies to a citadel unit: a citadel (keep), or any walled structure of block pieces that a generator places as one unit. Placement of the unit follows §10c above.
 
 - **One recipe builds the unit.** The unit's geometry, its block pieces and its support graph come from one generator script (`apps/game/scripts/blender-peak-chunk-castle-tower.py`). Nothing is hand-placed or hand-edited in the model or the JSON. A change to the castle is a change to the recipe, then regenerated outputs.
-- **Outputs move together.** The generator writes the model (`.gltf` + `.bin`) and the support graph (`castle.support.json`) in the same run. Every graph piece id exists as a node in the model, ids are unique, and each piece has an explicit collider box in glTF space.
+- **Outputs move together.** The generator writes the model (`.gltf` + `.bin`) and the support graph (`citadel.support.json`) in the same run. Every graph piece id exists as a node in the model, ids are unique, and each piece has an explicit collider box in glTF space.
 - **Support links come from the generator.** Each piece lists what it rests on (`restsOn`, `minSupports`), and a piece rests only on pieces earlier in the generator's fixed order, so the graph is acyclic. Side bonds are written as links, not inferred at runtime. The load rule itself does not change for castles.
 - **Walls, floors and openings.** Walls are split into pieces no longer than the generator's segment length. Windows and doors are cut from wall pieces. A flight's wall side has no window. Floor panels leave holes where a flight passes.
 - **Stairs are wall-mounted ramps.** Each storey has one flight per wall pair. A flight is as wide as its generator constant, flush against the wall it runs along, and its treads are thin slabs one riser thick, so the space below stays open. Each tread carries a sloped `hull` in the support graph; neighbouring treads form one ramp for physics. The visible steps are unchanged.
 - **Stairs clear the widest body.** A flight's width and its foot and headroom clearance must let the widest body in the game (its capsule radius, from `CONFIG`) climb, checked by the walk check on the real model, not by eye. The tread heights are fixed by the recipe, so a riser change re-runs the walk check.
 - **Break behaviour is per piece.** Each graph piece is a breakable with its own HP row from the scale table. Breaking a piece removes its collider and its support links; reset rebuilds the same collider the piece was created with.
-- **Textures are shared.** A castle reuses shipped destruction-kit textures by path; it does not copy them into its own folder.
+- **Textures are shared.** A citadel reuses shipped destruction-kit textures by path; it does not copy them into its own folder.
 - **Proof.** A unit is accepted only when these pass: `check-support-graph` (graph shape), `check-batch-d` (the lab landmark, headless break and reset), and `check-castle-walk` (hero, ally and enemy climb to the deck at real speeds). A change to the recipe re-runs all three.
 
 ## 11. Non-goals

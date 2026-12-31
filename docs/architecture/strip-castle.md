@@ -6,7 +6,7 @@
 
 ## Purpose
 
-A walled stronghold for the strip, built from the lab's own kits. Placed: the castle-kit tower stacks and the breakable lab castle keep, the stone wall piece, the lab watchtowers (breakable gatehouses), home_A (breakable barracks), lumbermill, well, market, crates, barrels, stools, buckets, all ten decor kinds, campfire and rock scenery, flags on the tower tops, the open wood gate, the archery target, two cannons (parked, not fired), and the breakable house. The keep and courtyard hold the important buildings. The peasants' houses sit beyond the second wall, outside the moat.
+A walled stronghold for the strip, built from the lab's own kits. Placed: the castle-kit tower stacks and the breakable lab citadel, the stone wall piece, the lab watchtowers (breakable gatehouses), home_A (breakable barracks), lumbermill, well, market, crates, barrels, stools, buckets, all ten decor kinds, campfire and rock scenery, flags on the tower tops, the open wood gate, the archery target, two cannons (parked, not fired), and the breakable house. The keep and courtyard hold the important buildings. The peasants' houses sit beyond the second wall, outside the moat.
 
 Also placed: live oaks (lab fell-tree, combat targets), training dummies, one breakable wall section and one breakable palisade run (both lab graphs, with the lab fence scale).
 
