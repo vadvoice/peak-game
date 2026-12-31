@@ -4,7 +4,7 @@
  *
  * Landmark: one keep of about 230 block pieces (walls, floor panels, stair treads, parapet, merlons,
  * turret, roof slices), built from boxes by blender-peak-chunk-castle-tower.py. Each piece has an
- * explicit collider box in castle.support.json.
+ * explicit collider box in citadel.support.json.
  *
  * Static: the castle layout point sits inside the chaos radius of the hero start and clear of every
  * other lab layout point; the support graph loads with the three pieces, each node exists in
@@ -26,7 +26,7 @@ const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(GAME_DIR, 'public');
 const WIN_W = 1280;
 const WIN_H = 800;
-const COLLIDER = 'prop-destruction-castle-section';
+const COLLIDER = 'prop-destruction-citadel-section';
 const MIN_PIECES = 150;
 const MIN_CLEAR_M = 4;
 
@@ -54,7 +54,7 @@ async function staticChecks() {
     const { createSupportGraph } = await vite.ssrLoadModule('/src/world/supportGraph.ts');
 
     const layout = LAB_SCENES.destruction;
-    const castles = layout.castleTowers ?? [];
+    const castles = layout.citadels ?? [];
     check('one castle tower placed', () => assert.equal(castles.length, 1, `${castles.length} castle towers`));
     const at = castles[0];
     if (!at) return null;
@@ -84,10 +84,10 @@ async function staticChecks() {
 
     check('piece collider and graph map', () => {
       assert.equal(PIECE_COLLIDER['Castle_Tower_Sections.gltf'], COLLIDER);
-      assert.equal(STRUCTURE_GRAPH.castle, 'castle');
+      assert.equal(STRUCTURE_GRAPH.citadel, 'citadel');
     });
 
-    const graphJson = JSON.parse(readFileSync(join(PUBLIC, 'data/destruction/castle.support.json'), 'utf8'));
+    const graphJson = JSON.parse(readFileSync(join(PUBLIC, 'data/destruction/citadel.support.json'), 'utf8'));
     const ids = graphJson.pieces.map((p) => p.id);
     check('graph has the keep pieces, unique ids, a collider box each', () => {
       assert.ok(ids.length >= MIN_PIECES, `${ids.length} pieces`);
@@ -116,14 +116,14 @@ async function staticChecks() {
     });
 
     check('catalog gives one piece breakable per graph piece at the scale-table hp', () => {
-      const graph = (kind) => (kind === 'castle' ? graphJson : { id: kind, pieces: [] });
+      const graph = (kind) => (kind === 'citadel' ? graphJson : { id: kind, pieces: [] });
       const graphs = Object.fromEntries(Object.keys(STRUCTURE_GRAPH).map((k) => [k, graph(k)]));
-      const { entries } = buildBreakableCatalog({ ...layout, castleTowers: [at] }, graphs, (id) => SCALE_TABLE.colliders[id].hp, {
+      const { entries } = buildBreakableCatalog({ ...layout, citadels: [at] }, graphs, (id) => SCALE_TABLE.colliders[id].hp, {
         furniture: [],
         furnitureHp: 1,
         postWallHp: 1,
       });
-      const pieces = entries.filter((e) => e.structure === 'castle:0');
+      const pieces = entries.filter((e) => e.structure === 'citadel:0');
       assert.deepEqual(pieces.map((e) => e.piece).sort(), [...ids].sort());
       for (const e of pieces) assert.equal(e.hp, SCALE_TABLE.colliders[COLLIDER].hp);
     });
@@ -175,7 +175,7 @@ async function headlessChecks(at) {
     if (!(await evalJs(ready))) throw new Error(`lab did not boot (no __labProps or scene)${problems.length ? `: ${problems.slice(0, 3).join(' | ')}` : ''}`);
     await sleep(2000);
 
-    // Castle sections are `castle:0/<piece>` breakables; the hit lands on the castle's own centre.
+    // Citadel pieces are `citadel:0/<piece>` breakables; the hit lands on the citadel's own centre.
     const baseline = await evalJs('window.__labProps.alive()');
     const before = await evalJs('window.__labProps.alive()');
     const hit = await evalJs(`window.__labProps.hitNearest(${at.x}, ${at.z}, 9999)`);

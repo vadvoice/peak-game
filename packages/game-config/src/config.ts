@@ -125,7 +125,7 @@ export const CONFIG = {
     dashLeadDecayMs: 150,
     /** Framing while the revenge giant is up (blended in over the transformation, out on return). */
     revenge: { distance: 16, height: 9, lookAtHeight: 2.4 },
-    /** Inside the castle keep: the camera comes in to these (never out), and the wall pull-in may reach closer. Starting guesses. */
+    /** Inside the citadel: the camera comes in to these (never out), and the wall pull-in may reach closer. Starting guesses. */
     indoor: { distance: 4.5, height: 2.0, blockerMinM: 0.15 },
   },
   net: {

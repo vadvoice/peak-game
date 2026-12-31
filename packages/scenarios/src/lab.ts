@@ -121,8 +121,8 @@ export type LabSceneConfig = {
   houses: readonly LabPoint[];
   /** Destructible watchtowers (the lab's sectioned tower; see `Watchtower_Sections`). */
   towers: readonly LabPoint[];
-  /** Castle keep landmark: a walkable 8 m keep of block pieces (see `Castle_Tower_Sections`, castle.support.json). Optional. */
-  castleTowers?: readonly LabPoint[];
+  /** Citadel: a walkable 8 m keep of block pieces (see `Castle_Tower_Sections`, citadel.support.json). Optional. */
+  citadels?: readonly LabPoint[];
   /** Toppling props: wood gate, archery target, flags. Optional. */
   topples?: readonly LabTopple[];
   /** Palisade runs: one fence.support.json run per point, centred on it. Optional. */
@@ -259,8 +259,8 @@ export const LAB_SCENES = {
     /** Destructible houses (the lab's own pieces): the walk-in cottage and the two town izbas. */
     houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }],
     towers: [{ x: 34, z: 8 }],
-    // Keep landmark at the centre of the castle ring (3, -35), inside its walls; its gate is the ring's south gate. Built to size, so placement takes position only.
-    castleTowers: [{ x: 3, z: -35 }],
+    // Citadel at the centre of the castle ring (3, -35), inside its walls; the ring's south gate faces it. Built to size, so placement takes position only.
+    citadels: [{ x: 3, z: -35 }],
     // Baked to 5.5 m and quarter-turn yaw in the asset, so placement takes position only.
     mills: [{ x: 12, z: 14 }],
     // Floor weapons beside the hero start (the strip's loot weapons, lab-placed).

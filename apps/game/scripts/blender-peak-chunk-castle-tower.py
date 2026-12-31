@@ -1,5 +1,5 @@
 """
-Peak destruction castle keep, built from boxes. Every solid is one piece: a closed box mesh named
+Peak destruction citadel (castle keep), built from boxes. Every solid is one piece: a closed box mesh named
 after its piece id, at identity transform, with world-space vertices (tower centre at x/y 0, ground z 0).
 
 Layout (metres, Blender z up):
@@ -14,7 +14,7 @@ block drops what sits on it. Textures come from the shipped destruction kits (wa
 
 Usage:
   PEAK_CASTLE_OUT_DIR=apps/game/public/models/destruction/castle \\
-  PEAK_CASTLE_SUPPORT=apps/game/public/data/destruction/castle.support.json \\
+  PEAK_CASTLE_SUPPORT=apps/game/public/data/destruction/citadel.support.json \\
   apps/game/scripts/blender-cli.sh -b --python-exit-code 1 -P apps/game/scripts/blender-peak-chunk-castle-tower.py
 
 Env:
@@ -371,7 +371,7 @@ def build_support() -> dict:
             e["minSupports"] = 1
         entries.append(e)
     SUPPORT.parent.mkdir(parents=True, exist_ok=True)
-    SUPPORT.write_text(json.dumps({"id": "castle_keep", "pieces": entries}, indent=2) + "\n")
+    SUPPORT.write_text(json.dumps({"id": "citadel", "pieces": entries}, indent=2) + "\n")
     return {"pieces": len(pieces), "grounded": len(grounded)}
 
 

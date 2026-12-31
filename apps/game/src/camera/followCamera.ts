@@ -30,7 +30,7 @@ export type FollowCamera = {
   setOverlookWeight: (weight: number) => void;
   /** 0 = hero framing, 1 = revenge giant framing (CONFIG.camera.revenge). Additive like overlook; zoom and orbit stay live. */
   setRevengeWeight: (weight: number) => void;
-  /** Inside the castle keep: pull the camera in toward the hero (eased). Only brings it closer. */
+  /** Inside the citadel: pull the camera in toward the hero (eased). Only brings it closer. */
   setIndoor: (on: boolean) => void;
   /** 0 = hero framing, 1 = look up for the Diving Eagle (EAGLE_TUNING.camera). Blends the look-at height only. */
   setEagleWeight: (weight: number) => void;

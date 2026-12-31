@@ -171,7 +171,7 @@ export type CameraConfig = {
   dashLeadDecayMs: number;
   /** Framing while the revenge giant is up (metres). */
   revenge: { distance: number; height: number; lookAtHeight: number };
-  /** Inside the castle keep: the camera comes in to these (never out); the wall pull-in may reach closer. */
+  /** Inside the citadel: the camera comes in to these (never out); the wall pull-in may reach closer. */
   indoor: { distance: number; height: number; blockerMinM: number };
 };
 

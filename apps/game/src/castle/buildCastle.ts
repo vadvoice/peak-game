@@ -30,7 +30,7 @@ export async function buildCastle(
 
   // The keep is breakable; its walls, towers and flags are removed.
   const keep = layout.towers.find((t) => t.kind === 'keep');
-  if (keep) await placeBreakable(deps, 'castle', { x: keep.x, z: keep.z, rotY: keep.rotY });
+  if (keep) await placeBreakable(deps, 'citadel', { x: keep.x, z: keep.z, rotY: keep.rotY });
 
   // Shatter props (chairs and stools register as seats); kegs blast the strip's breakables.
   await Promise.all(layout.shatter.map((s) => placeShatter(deps, s.kind, { x: s.x, z: s.z, rotY: s.rotY })));

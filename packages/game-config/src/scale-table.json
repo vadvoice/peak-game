@@ -1540,7 +1540,7 @@
       "breakProfile": "wood",
       "notes": "Lab market sections (Market_Sections, blender-peak-chunk-market.py) at 3.6 m. Box is an approximate largest-piece estimate, not measured; tune after the host playtest"
     },
-    "prop-destruction-castle-section": {
+    "prop-destruction-citadel-section": {
       "shape": "box",
       "halfExtents": [
         4.0,
@@ -1556,7 +1556,7 @@
       "destructible": true,
       "hp": 168,
       "breakProfile": "wood",
-      "notes": "Lab castle keep (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py): every piece is one block with this HP (the 2 m wall row). Box is the whole keep: 8 m square, 14.2 m tall. Piece colliders come from the graph's explicit boxes, so the interior is walkable."
+      "notes": "Lab citadel (Castle_Tower_Sections, blender-peak-chunk-castle-tower.py): every piece is one block with this HP (the 2 m wall row). Box is the whole keep: 8 m square, 14.2 m tall. Piece colliders come from the graph's explicit boxes, so the interior is walkable."
     },
     "prop-destruction-crate-a-big": {
       "shape": "box",

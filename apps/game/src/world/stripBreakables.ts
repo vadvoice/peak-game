@@ -21,7 +21,7 @@ const seats: SeatSource[] = [];
 if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __breakableHouses?: unknown }).__breakableHouses = houses;
 
 /** Lab structures that collapse on the strip, by library id. */
-export type BreakableStructureKind = 'house' | 'home_A' | 'lumbermill' | 'watchtower' | 'castle' | 'wall' | 'fence';
+export type BreakableStructureKind = 'house' | 'home_A' | 'lumbermill' | 'watchtower' | 'citadel' | 'wall' | 'fence';
 
 /** Palisade runs are built at native size and scaled by the lab fence scale (its shipped row). */
 const FENCE_SCALE = SCALE_TABLE.assets['shipped-fence-wood-straight']!.runtimeScale!;

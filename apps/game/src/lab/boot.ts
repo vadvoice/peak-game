@@ -93,7 +93,7 @@ import { placeLabTown } from './placeLabTown';
 import { placeDecor } from './placeDecor';
 import { placeScenery } from './scenery';
 import { placeLabCastle } from './placeLabCastle';
-import { heroInsideKeep } from './castleInterior';
+import { heroInsideCitadel } from './citadelInterior';
 import { placeObject, type PlaceObjectDeps, type PlacedObject } from '../objects/placeObject';
 import { countAwakeDynamicBodies, createLabStatsHud } from './destruction/statsHud';
 import { lifeHero } from '../mission/build/life';
@@ -241,7 +241,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   const supportFx = createSupportFx(scene);
   const moveFxHandle = attachMoveFx(scene, dust);
   const follow = createFollowCamera(camera);
-  const keepOrigins = layout.castleTowers ?? [];
+  const citadelOrigins = layout.citadels ?? [];
 
   /** Lab decor and town cover: placed after the pilot, then hit, blasted and ticked with it. */
   const looseBreakables: PlacedObject[] = [];
@@ -1146,7 +1146,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     target.set(t.x, t.y, t.z);
     const dashLead = mainCharacter.dashCameraLead();
     follow.setRevengeWeight(revengeFx.cameraWeight(dt));
-    follow.setIndoor(heroInsideKeep(viewer.x, viewer.y, viewer.z, keepOrigins));
+    follow.setIndoor(heroInsideCitadel(viewer.x, viewer.y, viewer.z, citadelOrigins));
     eagleLift += ((eagle.busy() ? 1 : 0) - eagleLift) * (1 - Math.exp(-dt * EAGLE_TUNING.camera.easeHz));
     follow.setEagleWeight(eagleLift);
     follow.update(dt, input, target, scene, {

@@ -101,11 +101,11 @@ test('every straight wall faces outward from the ring centre on its side', () =>
   }
 });
 
-// Every castle is a ring with its keep section at the ring centre (the centre of its tower corners).
-test('each castle ring has its keep section at its centre', () => {
+// Every castle is a ring with its citadel at the ring centre (the centre of its tower corners).
+test('each castle ring has its citadel at its centre', () => {
   const towers = kinds('tower');
   const cx = (Math.min(...towers.map((t) => t.x)) + Math.max(...towers.map((t) => t.x))) / 2;
   const cz = (Math.min(...towers.map((t) => t.z)) + Math.max(...towers.map((t) => t.z))) / 2;
-  const keeps = lab.castleTowers ?? [];
-  assert.ok(keeps.some((k) => k.x === cx && k.z === cz), `keep section at ring centre (${cx}, ${cz})`);
+  const citadels = lab.citadels ?? [];
+  assert.ok(citadels.some((k) => k.x === cx && k.z === cz), `citadel at ring centre (${cx}, ${cz})`);
 });

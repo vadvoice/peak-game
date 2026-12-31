@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Headless check of the lab camera around the castle keep (`node scripts/check-castle-camera.mjs` from apps/game).
+ * Headless check of the lab camera around the citadel (`node scripts/check-castle-camera.mjs` from apps/game).
  *
  * Places the hero inside the keep and outside it, lets the follow camera settle, and compares the camera's
  * distance from the hero. Inside, the camera must come in closer than outside, and must not end up past
@@ -17,8 +17,8 @@ const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = '/tmp/castle-camera';
 const WIN_W = 1280;
 const WIN_H = 800;
-// Keep origin in the destruction lab (castleTowers point) and its outer half-size.
-const KEEP = { x: 3, z: -35 };
+// Citadel origin in the destruction lab (citadels point) and its outer half-size.
+const CITADEL = { x: 3, z: -35 };
 const OUTER_M = 4.0;
 
 async function main() {
@@ -90,13 +90,13 @@ async function main() {
       return { d, cam };
     };
 
-    const inside = await measure('inside', { x: KEEP.x, y: 1.6, z: KEEP.z });
+    const inside = await measure('inside', { x: CITADEL.x, y: 1.6, z: CITADEL.z });
     // Far enough off the keep that its walls cannot pull the camera in.
-    const outside = await measure('outside', { x: KEEP.x, y: 1.6, z: KEEP.z + OUTER_M + 14 });
+    const outside = await measure('outside', { x: CITADEL.x, y: 1.6, z: CITADEL.z + OUTER_M + 14 });
 
     assert.ok(inside.d < outside.d - 3, `inside ${inside.d.toFixed(2)} m should be well closer than outside ${outside.d.toFixed(2)} m`);
-    const dx = Math.abs(inside.cam.x - KEEP.x);
-    const dz = Math.abs(inside.cam.z - KEEP.z);
+    const dx = Math.abs(inside.cam.x - CITADEL.x);
+    const dz = Math.abs(inside.cam.z - CITADEL.z);
     assert.ok(dx <= OUTER_M + 0.2 && dz <= OUTER_M + 0.2, `inside camera past the outer wall at (${inside.cam.x.toFixed(2)}, ${inside.cam.z.toFixed(2)})`);
     assert.equal(problems.length, 0, `exceptions: ${problems.slice(0, 3).join(' | ')}`);
     writeFileSync(join(OUT, 'results.json'), JSON.stringify(results, null, 2));

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Static walk check for the castle keep (`node scripts/check-castle-walk.mjs` from apps/game).
+ * Static walk check for the citadel (`node scripts/check-castle-walk.mjs` from apps/game).
  *
- * Builds colliders from public/data/destruction/castle.support.json the way the runtime does (a convex hull
+ * Builds colliders from public/data/destruction/citadel.support.json the way the runtime does (a convex hull
  * for stair treads, one cuboid per other piece's `collider` box), then drives kinematic capsules with the
  * controller settings from config:
  *   - hero: gravity-based vertical term, walk and sprint speeds, three lateral positions on each flight;
@@ -20,7 +20,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 
 const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = join(GAME_DIR, '..', '..');
-const SUPPORT = join(GAME_DIR, 'public/data/destruction/castle.support.json');
+const SUPPORT = join(GAME_DIR, 'public/data/destruction/citadel.support.json');
 const CONFIG_TS = join(REPO, 'packages/game-config/src/config.ts');
 
 const cfg = readFileSync(CONFIG_TS, 'utf8');

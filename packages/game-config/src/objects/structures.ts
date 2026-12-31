@@ -49,7 +49,7 @@ export const STRUCTURE_OBJECTS = {
   wall: collapse('wall'),
   fence: collapse('fence'),
   watchtower: collapse('watchtower'),
-  castle: { ...collapse('castle'), breakage: { mode: 'collapse', graph: 'castle', colliderBounds: 'building' } },
+  citadel: { ...collapse('citadel'), breakage: { mode: 'collapse', graph: 'citadel', colliderBounds: 'building' } },
   lumbermill: collapse('lumbermill'),
   well: collapse('well', { groundLayer: { model: '/models/destruction/well/Well_Sections.gltf', node: 'well_base' } }),
   market: collapse('market', { groundLayer: { model: '/models/destruction/market/Market_Sections.gltf', node: 'market_base' } }),
