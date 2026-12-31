@@ -123,6 +123,8 @@ export function createHeroCommandVerb(): HeroCommandVerb {
         if (!peaked && elapsed >= peakSec) {
           firePeak();
           out.peaked = true;
+          // The peak may have dropped the gesture (interrupt): do not revive it into recover.
+          if (phase !== 'gesture') return out;
         }
         if (elapsed >= gestureSec) {
           if (!peaked) {

@@ -3,12 +3,12 @@
  * a buzz on a wrong step and a close tick on leaving. The skill wheel's own sounds (open, hover tick,
  * pick chime) are exported as plain functions. Procedural WebAudio on the ui bus.
  * Tunables: SKILL_WHEEL_TUNING.audio.
- * Existing skill sounds are not repeated here: horn plays playHorn when its gesture lands,
- * beacon's kindling already plays playOrderAck (help/helpFeedback.ts), and revenge's summon swell
- * plays from feel/revengeFx.ts.
+ * Every spell shares the same cast sound (playSpellCast) on completion. Each spell's own sounds stay
+ * where they are: horn plays playHorn when its gesture lands, beacon's kindling plays playOrderAck
+ * (help/helpFeedback.ts), revenge's summon swell plays from feel/revengeFx.ts, eagle stages from eagleSfx.
  */
 
-import { SKILL_WHEEL_TUNING, type SkillWheelId } from '@peak/game-config';
+import { SKILL_WHEEL_TUNING } from '@peak/game-config';
 import type { DanceEvents } from '../ui/skillDance';
 import { getAudioContext, getBus, resumeAudio } from './context';
 import { playFromPool, playSpellCast } from './sfx';
@@ -100,11 +100,6 @@ function playFanfare(): void {
   });
 }
 
-/** Per-skill addition on top of the fanfare. Horn and beacon already sound on their own. */
-function fireCue(id: SkillWheelId): void {
-  if (id === 'revenge') playSpellCast();
-}
-
 export function createDanceSfx(): { events: DanceEvents; dispose(): void } {
   let live = true;
 
@@ -119,12 +114,12 @@ export function createDanceSfx(): { events: DanceEvents; dispose(): void } {
       const hz = A.tickHz[Math.min(index, A.tickHz.length - 1)] * A.tickStepMul[step];
       tone('sine', hz, hz, A.tickSec, A.tickGain);
     },
-    onComplete: (id) => {
+    onComplete: () => {
       if (!live) return;
       stopHum();
       playFanfare();
       playFromPool(['sfx_spell_success_slowmo_01'], { gain: A.completeClipGain, bus: 'ui' }, 'spell-success');
-      fireCue(id);
+      playSpellCast();
     },
     onMiss: (progress) => {
       if (!live) return;

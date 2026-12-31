@@ -28,6 +28,32 @@ export type SkillDance = {
   state(): Readonly<{ id: SkillWheelId | null; done: number }>;
 };
 
+/** The hero's command-gesture calls that a cast needs (structural, so this file stays free of the player module). */
+export type SpellHero = {
+  beginCommandGesture: (kind: 'horn', onPeak: () => void) => boolean;
+  cancelCommandGesture: (firePeak?: boolean) => void;
+};
+
+/**
+ * The cast moment, the same for every spell: the horn gesture plays, then the spell fires. Horn and
+ * beacon already start their own gesture (the horn key, the kindling ritual), so they fire at once.
+ * Eagle plays the gesture beside its flight. Revenge waits for the gesture's peak, since its summon is
+ * refused while a gesture is live: the peak drops the gesture, then fires.
+ */
+export function castSpell(hero: SpellHero, id: SkillWheelId, activate: (id: SkillWheelId) => void): void {
+  if (id === 'horn' || id === 'beacon') return activate(id);
+  if (id === 'eagle') {
+    hero.beginCommandGesture('horn', () => {});
+    return activate(id);
+  }
+  if (hero.beginCommandGesture('horn', () => {
+    hero.cancelCommandGesture(false);
+    activate(id);
+  })) return;
+  // No gesture (airborne, in combat, down): fire at once, the summon guard decides.
+  activate(id);
+}
+
 export function createSkillDance(opts: {
   input: Pick<InputActions, 'setDancing' | 'takeDanceStep'>;
   isDown: () => boolean;

@@ -142,6 +142,38 @@ try {
   assert.equal(refuseText('horn', 'cooling'), 'HORN IS ON COOLDOWN.');
   assert.equal(refuseText('follow', 'unavailable'), 'NO SQUAD TO COMMAND.');
 
+  // Cast moment: every spell plays a gesture (or the horn's own), and revenge fires from the gesture's peak.
+  const { castSpell } = await vite.ssrLoadModule('/src/ui/skillDance.ts');
+  const { createHeroCommandVerb } = await vite.ssrLoadModule('/src/player/commandVerb.ts');
+  const calls = [];
+  const fakeHero = {
+    beginCommandGesture: (kind, onPeak) => { calls.push(['begin', kind]); fakeHero.peak = onPeak; return true; },
+    cancelCommandGesture: (firePeak) => calls.push(['cancel', firePeak]),
+  };
+  castSpell(fakeHero, 'horn', (id) => calls.push(['fire', id]));
+  assert.deepEqual(calls, [['fire', 'horn']], 'horn fires at once (its own gesture)');
+  calls.length = 0;
+  castSpell(fakeHero, 'eagle', (id) => calls.push(['fire', id]));
+  assert.deepEqual(calls, [['begin', 'horn'], ['fire', 'eagle']], 'eagle plays the gesture and fires at once');
+  calls.length = 0;
+  castSpell(fakeHero, 'revenge', (id) => calls.push(['fire', id]));
+  assert.deepEqual(calls, [['begin', 'horn']], 'revenge waits for the gesture peak');
+  fakeHero.peak();
+  assert.deepEqual(calls, [['begin', 'horn'], ['cancel', false], ['fire', 'revenge']], 'revenge: peak drops the gesture, then fires');
+  calls.length = 0;
+  const refusing = { beginCommandGesture: () => false, cancelCommandGesture: () => {} };
+  castSpell(refusing, 'revenge', (id) => calls.push(['fire', id]));
+  assert.deepEqual(calls, [['fire', 'revenge']], 'no gesture: revenge fires at once and the summon guard decides');
+
+  // A peak that drops the gesture must not revive it into recover.
+  const verb = createHeroCommandVerb();
+  let peaked = 0;
+  verb.tryBegin('horn', () => { peaked++; verb.interrupt(false); }, false);
+  verb.tick(1); // plant ends
+  verb.tick(5); // one long frame: past both the peak and the gesture end
+  assert.equal(peaked, 1, 'peak fires once');
+  assert.equal(verb.active(), false, 'interrupted at the peak: the verb stays idle');
+
   console.log('check-skill-wheel: ok');
 } finally {
   await vite.close();

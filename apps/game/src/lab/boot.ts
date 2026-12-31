@@ -45,7 +45,7 @@ import {
 import { createActionBar } from '../ui/actionBar';
 import { createSkillWheel } from '../ui/skillWheel';
 import { readiness, refuseText } from '../ui/commandSlots';
-import { createSkillDance } from '../ui/skillDance';
+import { castSpell, createSkillDance } from '../ui/skillDance';
 import { createDanceVisuals } from '../ui/skillDanceVisuals';
 import { createDanceSfx } from '../audio/danceSfx';
 import { createDeathOverlay } from '../ui/deathOverlay';
@@ -402,7 +402,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
         return;
       }
       wheelActivations.push(id);
-      input.activateSkill(id);
+      castSpell(mainCharacter, id, (s) => input.activateSkill(s));
     },
     listeners: [danceVisuals.events, danceSfx.events],
   });

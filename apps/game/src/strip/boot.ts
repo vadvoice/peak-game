@@ -48,7 +48,7 @@ import { applyStoredTuning, mountDevTools } from '../devtools';
 import { createActionBar } from '../ui/actionBar';
 import { createSkillWheel } from '../ui/skillWheel';
 import { readiness, refuseText } from '../ui/commandSlots';
-import { createSkillDance } from '../ui/skillDance';
+import { castSpell, createSkillDance } from '../ui/skillDance';
 import { createDanceVisuals } from '../ui/skillDanceVisuals';
 import { createDanceSfx } from '../audio/danceSfx';
 import { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
@@ -375,7 +375,7 @@ export async function bootStrip(): Promise<StripRuntime> {
         toast.show(refuseText(id, 'unavailable'), undefined, 'warning');
         return;
       }
-      input.activateSkill(id);
+      castSpell(mainCharacter, id, (s) => input.activateSkill(s));
     },
     listeners: [danceVisuals.events, danceSfx.events],
   });
