@@ -121,17 +121,14 @@ import { createMilitiaPeople } from './units/militia';
 import { sampleDustGround } from './world/groundPaint';
 import { pushStripBreakableTargets, updateStripBreakables } from './world/stripBreakables';
 import { createSeatHold } from './lab/seatHold';
-import { createStripState, type Frame } from './strip/stripState';
+import { createStripState, type Frame, type FrameSystem } from './strip/stripState';
 import { createHeroActions } from './input/heroActions';
 import { createRevengeFx } from './feel/revengeFx';
-import { createCannonRig } from './cannon/cannon';
+import { createCannonRuntime } from './cannon/runtime';
+import { placeObject } from './objects/placeObject';
 import { createHelpController } from './help/helpController';
 import { countAwakeDynamicBodies, createLabStatsHud } from './lab/destruction/statsHud';
 import { createShadowCull } from './lab/destruction/shadowCull';
-import { createCannonFx } from './cannon/cannonFx';
-import { loadCannonAssets, loadCannonTextures } from './cannon/cannonModel';
-import { loadGunPostAssets } from './cannon/gunPost';
-import { playCannonEvent, preloadCannonAudio } from './audio/cannonAudio';
 import { createChaosBudget, shoveBlast } from './world/chaosBudget';
 import { createGateBanner } from './world/banner';
 import { dressStripBackground } from './world/buildStripChunk';
@@ -171,7 +168,7 @@ async function boot(): Promise<void> {
   // A distress mission (?mission=<id>) is won when its gate guards fall; then the signal is answered.
   const missionId = missionName ? mission : null;
   const st = createStripState();
-  const frame: Frame = { dt: 0, hornPressed: false, move: { x: 0, z: 0 }, moving: false };
+  const frame: Frame = { hornPressed: false, moving: false, hero: { x: 0, y: 0, z: 0 } };
 
   preloadSfx();
   preloadHostileSfx();
@@ -342,35 +339,28 @@ async function boot(): Promise<void> {
     groundY: sampleHeight,
   });
   // The lab's cannon on the strip: the same rig, FX and sounds; its ground is the strip heightfield.
-  const cannonFx = createCannonFx(
+  const cannons = await createCannonRuntime({
     scene,
-    {
+    physics,
+    debris,
+    groundAt: (x, z) => sampleHeight(x, z),
+    fx: {
       dust,
       juice,
       addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
       bloomPulse: (k) => composer.setBloomPulse('cannon', k),
     },
-    CONFIG.cannon,
-  );
-  preloadCannonAudio();
-  await loadCannonTextures();
-  const cannons = createCannonRig(
-    scene,
-    physics,
-    [CONFIG.hub.cannon],
-    (ev) => {
-      cannonFx.handle(ev);
-      playCannonEvent(ev);
-      // Muzzle and impact are both loud: peaceful guards turn toward the shot.
-      if (ev.kind === 'fire' || ev.kind === 'burst') lureHostiles(hostiles, ev.x, ev.z);
+    hostiles,
+    onEvent: (ev) => {
       // A finished hold (load done, fuse lit) dissolves the prompt ring.
       if (ev.kind === 'loaded' || ev.kind === 'fuseLit') interactPrompt.complete();
     },
-    await loadGunPostAssets(),
-    await loadCannonAssets(),
-    debris,
-    undefined,
-    (x, z) => sampleHeight(x, z),
+  });
+  await placeObject(
+    { physics, parent: scene, debris: { wood: debris, stone: debris }, cannons },
+    'cannon',
+    { x: CONFIG.hub.cannon.x, z: CONFIG.hub.cannon.z, rotY: CONFIG.hub.cannon.yaw },
+    { pile: CONFIG.hub.cannon.pile },
   );
   const chaosBudget = createChaosBudget();
   // Help board (the lab's): the beacon key starts a kindling ritual at the hero; the strip's hire still runs on the same press.
@@ -871,6 +861,486 @@ async function boot(): Promise<void> {
     dropWeaponAtFeet,
   });
 
+  // Ordered per-frame systems: the order here is the frame order (see ADR-006, frame notes in the phase log).
+  const frameSystems: FrameSystem[] = [
+    {
+      name: 'cooldowns',
+      update: (dt) => {
+      st.hornCooldown = Math.max(0, st.hornCooldown - dt);
+      st.hornBuffRemaining = Math.max(0, st.hornBuffRemaining - dt);
+      },
+    },
+    {
+      name: 'feedback',
+      update: (dt) => {
+      feedback.update(dt);
+      },
+    },
+    {
+      name: 'skillWheel',
+      update: (dt) => {
+      skillWheel.update(dt);
+      },
+    },
+    {
+      name: 'skillDance',
+      update: (dt) => {
+      skillDance.update(dt);
+      },
+    },
+    {
+      name: 'danceVisuals',
+      update: (dt) => {
+      danceVisuals.update(dt);
+      },
+    },
+    {
+      name: 'hitScreen',
+      update: (dt) => {
+      composer.hitScreen.update(dt);
+      },
+    },
+    {
+      name: 'groundDecals',
+      update: (dt) => {
+      groundDecals.update(dt);
+      },
+    },
+    {
+      name: 'restart',
+      update: () => {
+      if (input.consumeRestart()) {
+        doRestart();
+      }
+      },
+    },
+    {
+      name: 'heroActions',
+      update: (dt) => {
+      heroActions.tick(dt, frame);
+      },
+    },
+    {
+      name: 'debugToggles',
+      update: () => {
+      if (input.consumeDebugPhysics()) {
+        physicsDebug.setVisible(!physicsDebug.visible());
+        heroAnimDebug.setVisible(physicsDebug.visible());
+      }
+      if (input.consumeDebugTimeOfDay()) {
+        const id = toggleTimeOfDay(todCtx);
+        toast.show(id === 'night' ? 'Night' : 'Day');
+      }
+      },
+    },
+    {
+      name: 'moveIntent',
+      update: () => {
+      const move = input.getMove();
+      frame.moving = !mainCharacter.downed && move.x * move.x + move.z * move.z > 1e-6;
+      },
+    },
+    {
+      name: 'physics',
+      update: (dt) => {
+      juice.tickHitstop(dt);
+      if (mainCharacter.downed) cannons.dropHand();
+      if (!mainCharacter.downed) {
+        st.accumulator += dt;
+        while (st.accumulator >= step) {
+          const targets = buildCombatTargets();
+          cannons.update(step, mainCharacter, input, frame.hornPressed, (out) => {
+            for (const t of buildCombatTargets()) out.push(t);
+          }, physics, chaosBudget);
+          const aimYaw = cannons.aimCamYaw();
+          if (aimYaw !== null && !st.aimingCamera) follow.setYaw(aimYaw);
+          st.aimingCamera = aimYaw !== null;
+          mainCharacter.update(
+            step,
+            input,
+            follow.yaw(),
+            targets,
+            events,
+            juice.isFrozen(mainCharacter),
+          );
+          const t = mainCharacter.body.translation();
+          const autoOrder = squad.update(
+            step,
+            commands.current(),
+            { x: t.x, y: t.y, z: t.z, yaw: mainCharacter.yaw() },
+            targets,
+            events,
+            { hornBuffRemaining: st.hornBuffRemaining, heroDown: mainCharacter.downed },
+          );
+          if (autoOrder) commands.setAuto(autoOrder);
+          villagePeople.update(step, camera);
+          militiaPeople.update(step, camera);
+          st.ambientPeople.update(step, camera);
+          st.fauna.update(step, t.x, t.z);
+          const party = partyTargets();
+          for (const enemy of hostiles) {
+            if (enemy.recycled) continue;
+            enemy.update(step, party, tokens, events, juice.isFrozen(enemy));
+          }
+          for (const dummy of dummies) {
+            if (!dummy.alive || !juice.isFrozen(dummy) || !dummy.body.isDynamic()) {
+              continue;
+            }
+            const v = dummy.body.linvel();
+            dummy.body.setLinvel({ x: 0, y: v.y, z: 0 }, true);
+          }
+          stepPhysics(physics);
+          st.accumulator -= step;
+        }
+        commands.flush();
+      }
+      },
+    },
+    {
+      name: 'dummiesDestructibles',
+      update: (dt) => {
+      updateDummies(dummies, dt);
+      updateDestructibles(destructibles, dt);
+      // Drains the cannon's queued breaks; without it a ball hit never lands.
+      const heroAt = mainCharacter.body.translation();
+      chaosBudget.update(dt, heroAt.x, heroAt.z);
+      updateStripBreakables(dt);
+      },
+    },
+    {
+      name: 'help',
+      update: (dt) => {
+      st.helpClock += dt;
+      help.tick(st.helpClock, dt);
+      },
+    },
+    {
+      name: 'world',
+      update: (dt) => {
+      softFoliage.update(dt);
+      destructibleBudget.tickBudget(dt);
+      debris.update(dt);
+      encounter.update(dt);
+      if (missionId && encounter.won && !st.missionRecorded) {
+        st.missionRecorded = true;
+        if (markLiberated(missionId)) toast.show('Signal answered. Back to the map…', undefined, 'star');
+        st.missionReturnAt = OVERWORLD_TUNING.missionReturnDelay;
+      }
+      },
+    },
+    {
+      name: 'juiceFx',
+      update: (dt) => {
+      juice.update(dt);
+      rangedJuice.update(dt);
+      commandFeel.update(dt);
+      dust.update(dt);
+      cannons.updateFx(dt);
+      commandMarkers.update(dt, squad.allies, commands.current());
+      supportFx.update(dt);
+      horde.update(dt, camera.quaternion);
+      moveFxHandle.update(dt, mainCharacter.position(), mainCharacter.locoFeel().grounded);
+      chimneySmoke.update(dt);
+      pinpricks.update(dt);
+      lanterns.update();
+      campfire.update(dt);
+      projectiles.update(dt, hostiles);
+      vignette.update(dt);
+      },
+    },
+    {
+      name: 'loot',
+      update: (dt) => {
+      lootPickups.update(dt);
+      const ejects = lootChests.update(dt, {
+        trauma: (amp) => follow.addTrauma(amp, 0, 1),
+        ring: (x, z, heavy) => {
+          juice.emitOrderPulse(
+            x,
+            sampleHeight(x, z),
+            z,
+            heavy ? 'charge' : 'follow',
+          );
+        },
+        smoke: (x, y, z) => juice.emitSmokePuff(x, y, z, 0.8),
+      });
+      for (const ej of ejects) {
+        const fwdX = Math.sin(ej.chest.rotY);
+        const fwdZ = Math.cos(ej.chest.rotY);
+        const dist = CONFIG.loot.ejectDistanceM;
+        const chestY = ej.chest.root.position.y;
+        lootPickups.spawn({
+          kind: ej.kind,
+          fromX: ej.chest.x,
+          fromY: chestY + 0.55,
+          fromZ: ej.chest.z,
+          toX: ej.chest.x + fwdX * dist,
+          toZ: ej.chest.z + fwdZ * dist,
+        });
+        if (ej.kind === 'gold') playLootGold();
+        else if (ej.kind === 'light') playLootWeaponLight();
+        else if (ej.kind === 'heavy') playLootWeaponHeavy();
+      }
+      },
+    },
+    {
+      name: 'heroAnim',
+      update: (dt) => {
+      {
+        const frozen = juice.isFrozen(mainCharacter);
+        mainCharacter.clayRig.undo();
+        mainCharacter.animator.update(
+          frozen ? 0 : dt,
+          frozen || mainCharacter.downed ? 0 : mainCharacter.horizontalSpeed(),
+          frozen || mainCharacter.downed ? null : mainCharacter.locoRelative(),
+        );
+        mainCharacter.clayRig.lateUpdate(
+          frozen || mainCharacter.downed ? 0 : dt,
+          mainCharacter.locoFeel(),
+          mainCharacter.combatMoveId() !== null,
+        );
+      }
+      },
+    },
+    {
+      name: 'squadAnim',
+      update: (dt) => {
+      squad.updateAnim(dt);
+      st.hirePendingAnim?.animator.update(dt, 0);
+      villagePeople.updateAnim(dt, camera);
+      militiaPeople.updateAnim(dt, camera);
+      st.ambientPeople.updateAnim(dt, camera);
+      st.fauna.updateAnim(dt, camera);
+      },
+    },
+    {
+      name: 'eagleBirds',
+      update: (dt) => {
+      if (input.consumeEagle() && !mainCharacter.downed) eagle.cast();
+      revengeFx.update(dt);
+      eagle.update(dt);
+      st.eagleLift += ((eagle.busy() ? 1 : 0) - st.eagleLift) * (1 - Math.exp(-dt * EAGLE_TUNING.camera.easeHz));
+      follow.setEagleWeight(st.eagleLift);
+      skyBirds.update(dt, performance.now() / 1000);
+      },
+    },
+    {
+      name: 'blobsAnim',
+      update: (dt) => {
+      const blobSampler = getStripHeightSampler();
+      const blobParty = partyTargets();
+      partyBlobs.setCount(blobParty.length);
+      for (let i = 0; i < blobParty.length; i++) {
+        const p = blobParty[i]!.position();
+        partyBlobs.setAt(i, p.x, blobSampler.sampleHeight(p.x, p.z), p.z, CONFIG.visualPass.contactShadowRadiusM);
+      }
+      partyBlobs.flush();
+      for (const enemy of hostiles) {
+        if (enemy.recycled) continue;
+        const froze = juice.isFrozen(enemy);
+        enemy.animator.update(froze ? 0 : dt, froze ? 0 : enemy.horizontalSpeed);
+      }
+      },
+    },
+    {
+      name: 'events',
+      update: () => {
+      // Drain combat events → juice / SFX / HUD / objective.
+      events.drain((ev) => {
+        encounter.handleCombatEvent(ev);
+        feedback.handle(ev);
+        switch (ev.kind) {
+          case 'bowDraw':
+            playBowDraw();
+            break;
+          case 'bowRelease':
+            playBowString();
+            playArrowWhoosh();
+            break;
+          case 'staffRaise':
+            playStaffRaise();
+            break;
+          case 'spellCast':
+            playSpellCast();
+            playBoltTravel();
+            break;
+          case 'slashActive':
+            if (ev.source === 'mainCharacter') {
+              const t = mainCharacter.body.translation();
+              const yaw = mainCharacter.yaw();
+              const parted = softFoliage.partInCone({
+                x: t.x,
+                y: t.y,
+                z: t.z,
+                facingX: Math.sin(yaw),
+                facingZ: Math.cos(yaw),
+                range: CONFIG.combat.saberRange,
+                coneDot: CONFIG.combat.saberConeDot,
+                maxDy: CONFIG.combat.meleeMaxDy,
+              });
+              if (parted > 0) playSoftFoliagePart();
+            }
+            break;
+          case 'hostileAlert': {
+            playHostileAlertStub();
+            const h = mainCharacter.position();
+            playHostileAlertCry(ev.hostileArchetype, Math.hypot(ev.x - h.x, ev.z - h.z));
+            break;
+          }
+          case 'dashStart':
+            if (softFoliage.partNear(ev.x, ev.z, 1.4) > 0) playSoftFoliagePart();
+            break;
+          default:
+            break;
+        }
+      });
+      },
+    },
+    {
+      name: 'hud',
+      update: (dt) => {
+      mainCharacter.tickDowned(dt);
+      hpHud.update(dt, hostiles);
+      const regenerating = mainCharacter.tickRegen(dt);
+      if (regenerating) { hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp; }
+      hud.sync(regenerating, st.hornCooldown);
+      },
+    },
+    {
+      name: 'sync',
+      update: (dt) => {
+      mainCharacter.syncMesh();
+      squad.sync();
+      villagePeople.sync();
+      militiaPeople.sync();
+      st.ambientPeople.sync();
+      st.fauna.sync();
+      syncDummies(dummies);
+      debris.sync();
+      for (const enemy of hostiles) enemy.syncMesh();
+      combatJuice.update(dt, mainCharacter.strikeBlade());
+      physicsDebug.sync();
+      },
+    },
+    {
+      name: 'heroPos',
+      update: () => {
+      // Hero translation is read once per frame (after the physics steps) and reused below.
+      const t = mainCharacter.body.translation();
+      frame.hero = t;
+      target.set(t.x, t.y, t.z);
+      strip.nearCover.update(t.x, t.z, getStripHeightSampler());
+      },
+    },
+    {
+      name: 'ambience',
+      update: (dt) => {
+      const t = frame.hero;
+      // Region beds + music: south hub calm vs fort approach / skirmish.
+      updateStripAmbience(t.x, t.z);
+      tickHubPoiAudio(
+        dt,
+        t.x,
+        t.z,
+        hireHub.center.x,
+        hireHub.center.z,
+        st.ambientPeople.npcs,
+      );
+      tickCampMurmur(dt, t.x, t.z);
+      tickHireProximityVo(
+        dt,
+        villagePeople.nearestHireable(t.x, t.z) != null && !st.hireBusy,
+      );
+      {
+        let anyHostile = false;
+        for (const h of hostiles) {
+          if (h.alive) {
+            anyHostile = true;
+            break;
+          }
+        }
+        if (encounter.won) {
+          setMusic('hub');
+        } else if (anyHostile && t.z <= AMB_Z_FOREST) {
+          setMusic('skirmish');
+        } else {
+          setMusic('hub');
+        }
+      }
+      },
+    },
+    {
+      name: 'camera',
+      update: (dt) => {
+      const t = frame.hero;
+      const dashLead = mainCharacter.dashCameraLead();
+      // Overlook bias before follow so this frame’s framing includes ridge mix.
+      overlook.update(dt, { x: t.x, z: t.z });
+      follow.update(dt, input, target, scene, {
+        characterYaw: mainCharacter.yaw(),
+        // A live swing or kick aims the hero's yaw; a driven cannon holds the camera (the lab's rule).
+        moving: frame.moving && !cannons.driving() && mainCharacter.combatMoveId() === null,
+        death: mainCharacter.downed,
+        dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
+      });
+      combatText.update(dt, camera);
+      hpHud.sync();
+      objective.sync();
+      actionBar.sync();
+      hpHud.render(camera);
+      },
+    },
+    {
+      name: 'sun',
+      update: (dt) => {
+      const t = frame.hero;
+      // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.
+      syncSun(sun, target);
+      atmosphere.update(dt);
+      forestAir.update(dt, t.z, sun, camera);
+      composer.setSunScreenRays(
+        sunScreenUv,
+        projectSunScreenUv(camera, sun, sunScreenUv),
+      );
+      },
+    },
+    {
+      name: 'layout',
+      update: () => {
+      const t = frame.hero;
+      interactPrompt.layout(camera, renderer.domElement);
+      threatTips.update(camera, renderer.domElement, hostiles, t);
+      if (heroAnimDebug.visible()) {
+        const feetY =
+          t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);
+        heroAnimDebug.setAnchor(
+          t.x,
+          feetY + CONFIG.world.humanHeight + 0.28,
+          t.z,
+        );
+        heroAnimDebug.setState(mainCharacter.animator.debugClipState());
+        heroAnimDebug.layout(camera, renderer.domElement);
+      }
+      },
+    },
+    {
+      name: 'shadows',
+      update: (dt) => {
+      shadowRefresh.tick(dt);
+      input.endFrame();
+      const cullAt = mainCharacter.body.translation();
+      cullTarget.set(cullAt.x, cullAt.y, cullAt.z);
+      shadowCull();
+      },
+    },
+    {
+      name: 'render',
+      update: () => {
+      composer.render();
+      },
+    },
+  ];
+
   renderer.setAnimationLoop(() => {
     frame.hornPressed = false;
     const cpuStart = performance.now();
@@ -878,335 +1348,7 @@ async function boot(): Promise<void> {
     lastFrameMs = cpuStart;
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
-    st.hornCooldown = Math.max(0, st.hornCooldown - dt);
-    st.hornBuffRemaining = Math.max(0, st.hornBuffRemaining - dt);
-    feedback.update(dt);
-    skillWheel.update(dt);
-    skillDance.update(dt);
-    danceVisuals.update(dt);
-    composer.hitScreen.update(dt);
-    groundDecals.update(dt);
-
-    if (input.consumeRestart()) {
-      doRestart();
-    }
-
-    heroActions.tick(dt, frame);
-
-    if (input.consumeDebugPhysics()) {
-      physicsDebug.setVisible(!physicsDebug.visible());
-      heroAnimDebug.setVisible(physicsDebug.visible());
-    }
-    if (input.consumeDebugTimeOfDay()) {
-      const id = toggleTimeOfDay(todCtx);
-      toast.show(id === 'night' ? 'Night' : 'Day');
-    }
-
-    const move = input.getMove();
-    const moving = !mainCharacter.downed && move.x * move.x + move.z * move.z > 1e-6;
-
-    juice.tickHitstop(dt);
-    if (mainCharacter.downed) cannons.dropHand();
-    if (!mainCharacter.downed) {
-      st.accumulator += dt;
-      while (st.accumulator >= step) {
-        const targets = buildCombatTargets();
-        cannons.update(step, mainCharacter, input, frame.hornPressed, (out) => {
-          for (const t of buildCombatTargets()) out.push(t);
-        }, physics, chaosBudget);
-        const aimYaw = cannons.aimCamYaw();
-        if (aimYaw !== null && !st.aimingCamera) follow.setYaw(aimYaw);
-        st.aimingCamera = aimYaw !== null;
-        mainCharacter.update(
-          step,
-          input,
-          follow.yaw(),
-          targets,
-          events,
-          juice.isFrozen(mainCharacter),
-        );
-        const t = mainCharacter.body.translation();
-        const autoOrder = squad.update(
-          step,
-          commands.current(),
-          { x: t.x, y: t.y, z: t.z, yaw: mainCharacter.yaw() },
-          targets,
-          events,
-          { hornBuffRemaining: st.hornBuffRemaining, heroDown: mainCharacter.downed },
-        );
-        if (autoOrder) commands.setAuto(autoOrder);
-        villagePeople.update(step, camera);
-        militiaPeople.update(step, camera);
-        st.ambientPeople.update(step, camera);
-        st.fauna.update(step, t.x, t.z);
-        const party = partyTargets();
-        for (const enemy of hostiles) {
-          if (enemy.recycled) continue;
-          enemy.update(step, party, tokens, events, juice.isFrozen(enemy));
-        }
-        for (const dummy of dummies) {
-          if (!dummy.alive || !juice.isFrozen(dummy) || !dummy.body.isDynamic()) {
-            continue;
-          }
-          const v = dummy.body.linvel();
-          dummy.body.setLinvel({ x: 0, y: v.y, z: 0 }, true);
-        }
-        stepPhysics(physics);
-        st.accumulator -= step;
-      }
-      commands.flush();
-    }
-
-    updateDummies(dummies, dt);
-    updateDestructibles(destructibles, dt);
-    updateStripBreakables(dt);
-    st.helpClock += dt;
-    help.tick(st.helpClock, dt);
-    softFoliage.update(dt);
-    destructibleBudget.tickBudget(dt);
-    debris.update(dt);
-    encounter.update(dt);
-    if (missionId && encounter.won && !st.missionRecorded) {
-      st.missionRecorded = true;
-      if (markLiberated(missionId)) toast.show('Signal answered. Back to the map…', undefined, 'star');
-      st.missionReturnAt = OVERWORLD_TUNING.missionReturnDelay;
-    }
-    if (st.missionReturnAt > 0 && (st.missionReturnAt -= dt) <= 0) window.location.assign('/');
-    juice.update(dt);
-    rangedJuice.update(dt);
-    commandFeel.update(dt);
-    dust.update(dt);
-    commandMarkers.update(dt, squad.allies, commands.current());
-    supportFx.update(dt);
-    horde.update(dt, camera.quaternion);
-    moveFxHandle.update(dt, mainCharacter.position(), mainCharacter.locoFeel().grounded);
-    chimneySmoke.update(dt);
-    pinpricks.update(dt);
-    lanterns.update();
-    campfire.update(dt);
-    projectiles.update(dt, hostiles);
-    vignette.update(dt);
-
-    lootPickups.update(dt);
-    const ejects = lootChests.update(dt, {
-      trauma: (amp) => follow.addTrauma(amp, 0, 1),
-      ring: (x, z, heavy) => {
-        juice.emitOrderPulse(
-          x,
-          sampleHeight(x, z),
-          z,
-          heavy ? 'charge' : 'follow',
-        );
-      },
-      smoke: (x, y, z) => juice.emitSmokePuff(x, y, z, 0.8),
-    });
-    for (const ej of ejects) {
-      const fwdX = Math.sin(ej.chest.rotY);
-      const fwdZ = Math.cos(ej.chest.rotY);
-      const dist = CONFIG.loot.ejectDistanceM;
-      const chestY = ej.chest.root.position.y;
-      lootPickups.spawn({
-        kind: ej.kind,
-        fromX: ej.chest.x,
-        fromY: chestY + 0.55,
-        fromZ: ej.chest.z,
-        toX: ej.chest.x + fwdX * dist,
-        toZ: ej.chest.z + fwdZ * dist,
-      });
-      if (ej.kind === 'gold') playLootGold();
-      else if (ej.kind === 'light') playLootWeaponLight();
-      else if (ej.kind === 'heavy') playLootWeaponHeavy();
-    }
-
-    {
-      const frozen = juice.isFrozen(mainCharacter);
-      mainCharacter.clayRig.undo();
-      mainCharacter.animator.update(
-        frozen ? 0 : dt,
-        frozen || mainCharacter.downed ? 0 : mainCharacter.horizontalSpeed(),
-        frozen || mainCharacter.downed ? null : mainCharacter.locoRelative(),
-      );
-      mainCharacter.clayRig.lateUpdate(
-        frozen || mainCharacter.downed ? 0 : dt,
-        mainCharacter.locoFeel(),
-        mainCharacter.combatMoveId() !== null,
-      );
-    }
-    squad.updateAnim(dt);
-    st.hirePendingAnim?.animator.update(dt, 0);
-    villagePeople.updateAnim(dt, camera);
-    militiaPeople.updateAnim(dt, camera);
-    st.ambientPeople.updateAnim(dt, camera);
-    st.fauna.updateAnim(dt, camera);
-    if (input.consumeEagle() && !mainCharacter.downed) eagle.cast();
-    revengeFx.update(dt);
-    eagle.update(dt);
-    st.eagleLift += ((eagle.busy() ? 1 : 0) - st.eagleLift) * (1 - Math.exp(-dt * EAGLE_TUNING.camera.easeHz));
-    follow.setEagleWeight(st.eagleLift);
-    skyBirds.update(dt, performance.now() / 1000);
-    const blobSampler = getStripHeightSampler();
-    const blobParty = partyTargets();
-    partyBlobs.setCount(blobParty.length);
-    for (let i = 0; i < blobParty.length; i++) {
-      const p = blobParty[i]!.position();
-      partyBlobs.setAt(i, p.x, blobSampler.sampleHeight(p.x, p.z), p.z, CONFIG.visualPass.contactShadowRadiusM);
-    }
-    partyBlobs.flush();
-    for (const enemy of hostiles) {
-      if (enemy.recycled) continue;
-      const froze = juice.isFrozen(enemy);
-      enemy.animator.update(froze ? 0 : dt, froze ? 0 : enemy.horizontalSpeed);
-    }
-
-    // Drain combat events → juice / SFX / HUD / objective.
-    events.drain((ev) => {
-      encounter.handleCombatEvent(ev);
-      feedback.handle(ev);
-      switch (ev.kind) {
-        case 'bowDraw':
-          playBowDraw();
-          break;
-        case 'bowRelease':
-          playBowString();
-          playArrowWhoosh();
-          break;
-        case 'staffRaise':
-          playStaffRaise();
-          break;
-        case 'spellCast':
-          playSpellCast();
-          playBoltTravel();
-          break;
-        case 'slashActive':
-          if (ev.source === 'mainCharacter') {
-            const t = mainCharacter.body.translation();
-            const yaw = mainCharacter.yaw();
-            const parted = softFoliage.partInCone({
-              x: t.x,
-              y: t.y,
-              z: t.z,
-              facingX: Math.sin(yaw),
-              facingZ: Math.cos(yaw),
-              range: CONFIG.combat.saberRange,
-              coneDot: CONFIG.combat.saberConeDot,
-              maxDy: CONFIG.combat.meleeMaxDy,
-            });
-            if (parted > 0) playSoftFoliagePart();
-          }
-          break;
-        case 'hostileAlert': {
-          playHostileAlertStub();
-          const h = mainCharacter.position();
-          playHostileAlertCry(ev.hostileArchetype, Math.hypot(ev.x - h.x, ev.z - h.z));
-          break;
-        }
-        case 'dashStart':
-          if (softFoliage.partNear(ev.x, ev.z, 1.4) > 0) playSoftFoliagePart();
-          break;
-        default:
-          break;
-      }
-    });
-
-    mainCharacter.tickDowned(dt);
-    hpHud.update(dt, hostiles);
-    const regenerating = mainCharacter.tickRegen(dt);
-    if (regenerating) { hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp; }
-    hud.sync(regenerating, st.hornCooldown);
-
-    mainCharacter.syncMesh();
-    squad.sync();
-    villagePeople.sync();
-    militiaPeople.sync();
-    st.ambientPeople.sync();
-    st.fauna.sync();
-    syncDummies(dummies);
-    debris.sync();
-    for (const enemy of hostiles) enemy.syncMesh();
-    combatJuice.update(dt, mainCharacter.strikeBlade());
-    physicsDebug.sync();
-
-    // Hero translation is read once per frame (after the physics steps) and reused below.
-    const t = mainCharacter.body.translation();
-    target.set(t.x, t.y, t.z);
-    strip.nearCover.update(t.x, t.z, getStripHeightSampler());
-
-    // Region beds + music: south hub calm vs fort approach / skirmish.
-    updateStripAmbience(t.x, t.z);
-    tickHubPoiAudio(
-      dt,
-      t.x,
-      t.z,
-      hireHub.center.x,
-      hireHub.center.z,
-      st.ambientPeople.npcs,
-    );
-    tickCampMurmur(dt, t.x, t.z);
-    tickHireProximityVo(
-      dt,
-      villagePeople.nearestHireable(t.x, t.z) != null && !st.hireBusy,
-    );
-    {
-      let anyHostile = false;
-      for (const h of hostiles) {
-        if (h.alive) {
-          anyHostile = true;
-          break;
-        }
-      }
-      if (encounter.won) {
-        setMusic('hub');
-      } else if (anyHostile && t.z <= AMB_Z_FOREST) {
-        setMusic('skirmish');
-      } else {
-        setMusic('hub');
-      }
-    }
-
-    const dashLead = mainCharacter.dashCameraLead();
-    // Overlook bias before follow so this frame’s framing includes ridge mix.
-    overlook.update(dt, { x: t.x, z: t.z });
-    follow.update(dt, input, target, scene, {
-      characterYaw: mainCharacter.yaw(),
-      // A live swing or kick aims the hero's yaw; a driven cannon holds the camera (the lab's rule).
-      moving: moving && !cannons.driving() && mainCharacter.combatMoveId() === null,
-      death: mainCharacter.downed,
-      dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
-    });
-    combatText.update(dt, camera);
-    hpHud.sync();
-    objective.sync();
-    actionBar.sync();
-    hpHud.render(camera);
-    // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.
-    syncSun(sun, target);
-    atmosphere.update(dt);
-    forestAir.update(dt, t.z, sun, camera);
-    composer.setSunScreenRays(
-      sunScreenUv,
-      projectSunScreenUv(camera, sun, sunScreenUv),
-    );
-
-    interactPrompt.layout(camera, renderer.domElement);
-    threatTips.update(camera, renderer.domElement, hostiles, t);
-    if (heroAnimDebug.visible()) {
-      const feetY =
-        t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);
-      heroAnimDebug.setAnchor(
-        t.x,
-        feetY + CONFIG.world.humanHeight + 0.28,
-        t.z,
-      );
-      heroAnimDebug.setState(mainCharacter.animator.debugClipState());
-      heroAnimDebug.layout(camera, renderer.domElement);
-    }
-
-    shadowRefresh.tick(dt);
-    input.endFrame();
-    const cullAt = mainCharacter.body.translation();
-    cullTarget.set(cullAt.x, cullAt.y, cullAt.z);
-    shadowCull();
-    composer.render();
+    for (const system of frameSystems) system.update(dt);
     const info = renderer.info.render;
     statsHud.set({
       drawCalls: info.calls,

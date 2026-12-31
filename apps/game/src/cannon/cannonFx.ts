@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { CannonEvent } from './cannonContract';
-import { createImpactFx, type ImpactFxDeps } from './impactFx';
+import { createImpactFx, type ImpactFxDeps } from '../lab/destruction/impactFx';
 
 export type CannonFx = {
   handle: (ev: CannonEvent) => void;

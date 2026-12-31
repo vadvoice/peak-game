@@ -5,7 +5,7 @@
  */
 
 // The pose and drive types live with the hero carry (player/heroCarry.ts); re-exported here for the lab.
-export type { CannonPose, HeroDrive } from '../../player/heroCarry';
+export type { CannonPose, HeroDrive } from '../player/heroCarry';
 
 /**
  * Discrete things that happen to a cannon. Emitted once, by cannon.ts, at the step they occur.

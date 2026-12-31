@@ -1,20 +1,20 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
-import type { InputActions } from '../../input/actions';
-import type { MainCharacter } from '../../player/mainCharacterController';
-import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../../combat/melee';
-import { groups, Layers } from '../../physics/layers';
-import type { PhysicsWorld } from '../../physics/world';
-import { blast, type ChaosBudget } from '../../world/chaosBudget';
-import { addBodyCuboid, createFixedBody } from '../../world/staticColliders';
-import type { LabCannonPoint } from '../config';
+import type { InputActions } from '../input/actions';
+import type { MainCharacter } from '../player/mainCharacterController';
+import { NO_HIT, type Damageable, type HitResult, type MeleeHit } from '../combat/melee';
+import { groups, Layers } from '../physics/layers';
+import type { PhysicsWorld } from '../physics/world';
+import { blast, type ChaosBudget } from '../world/chaosBudget';
+import { addBodyCuboid, createFixedBody } from '../world/staticColliders';
+import type { LabCannonPoint } from '../lab/config';
 import type { CannonEventSink, CannonPose } from './cannonContract';
 import { BALL_GEOM, BALL_MAT, TRUNNION_Y, cloneCannonRoot, createBallMesh, markNoCollide, type CannonAssets } from './cannonModel';
-import { enableShadows } from '../../assets/loadGltf';
-import { PropRock } from '../../feel/propRock';
-import type { DebrisPool } from '../../world/debrisPool';
-import { createShatterProp, type ShatterProp } from '../../world/shatterProp';
+import { enableShadows } from '../assets/loadGltf';
+import { PropRock } from '../feel/propRock';
+import type { DebrisPool } from '../world/debrisPool';
+import { createShatterProp, type ShatterProp } from '../world/shatterProp';
 import { buildGunPost, type GunPostAssets } from './gunPost';
 import {
   GUN_POST_PIECES,
@@ -36,7 +36,7 @@ import {
   type Ball,
   type HandState,
 } from '@peak/sim';
-import { collectFlashMaterials } from '../../world/hitPresentation';
+import { collectFlashMaterials } from '../world/hitPresentation';
 
 /** Solid body-local box covering carriage and wheels (wheel bottoms at y=0, top at 0.9). */
 const BODY_HALF = new THREE.Vector3(0.6, 0.45, 0.8);
@@ -306,6 +306,9 @@ export type CannonRig = {
   };
   /** 'shared' restores only the gun posts (server-tracked); 'local' everything else (body, aim, load); 'all' both. */
   reset(scope?: 'all' | 'local' | 'shared'): void;
+  /** Adds one more cannon (with its pile and gun post) to the running system. `index` is its breakable index. */
+  /** Adds one cannon. `pile` is its ball pile's ground point (placement data, not derived). */
+  add(at: { x: number; z: number; rotY?: number; pile: { x: number; z: number } }): { root: THREE.Object3D; index: number };
 };
 
 /** Break id of gun post piece `k` of cannon `i`: `post:0/flank-left-rear`. */
@@ -347,7 +350,11 @@ export function createCannonRig(
     u.recoilLeft = 0;
   };
 
-  const units: Unit[] = layout.map((at) => {
+  const units: Unit[] = [];
+
+  /** Builds one cannon with its pile and gun post, and appends it. `index` must be the next slot: breakable ids use it. */
+  const addUnit = (at: LabCannonPoint, index: number): Unit => {
+    if (index !== units.length) throw new Error(`cannon ${index} added out of order (have ${units.length})`);
     const root = cloneCannonRoot(cannonAssets);
     const bodyFlash = collectFlashMaterials(root, { distinct: true });
     root.updateMatrixWorld(true);
@@ -450,8 +457,10 @@ export function createCannonRig(
       (dx, dz) => u.rock.kick(dx, dz),
       bodyFlash,
     );
+    units.push(u);
     return u;
-  });
+  };
+  for (const [i, at] of layout.entries()) addUnit(at, i);
 
   const carryMesh = new THREE.Mesh(BALL_GEOM, BALL_MAT);
   carryMesh.visible = false;
@@ -966,6 +975,12 @@ export function createCannonRig(
       preview.visible = false;
       carryMesh.visible = false;
       hintOut = null;
+    },
+    add(at) {
+      const yaw = at.rotY ?? 0;
+      const index = units.length;
+      const u = addUnit({ x: at.x, z: at.z, yaw, pile: at.pile }, index);
+      return { root: u.root, index };
     },
   };
 }

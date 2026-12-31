@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { COMBAT_TUNING, CONFIG, EAGLE_TUNING } from '@peak/game-config';
 import { resumeAudio } from '../audio/context';
-import { playCannonEvent, preloadCannonAudio } from '../audio/cannonAudio';
 import { preloadHostileSfx } from '../audio/hostileSfx';
 import { preloadHitSfx } from '../audio/hitSfx';
 import { preloadMoveSfx } from '../audio/moveSfx';
@@ -87,16 +86,13 @@ import { createHelpController } from '../help/helpController';
 import { createFlatGround } from './flatGround';
 import { primeHostiles, respawnHostiles } from './hostiles';
 import { resolveLabSceneId, unitsParam, type LabSceneConfig } from './config';
-import { createCannonRig } from './destruction/cannon';
+import { createCannonRuntime } from '../cannon/runtime';
 import { createShadowCull } from './destruction/shadowCull';
-import { loadGunPostAssets } from './destruction/gunPost';
-import { loadCannonAssets, loadCannonTextures } from './destruction/cannonModel';
-import { createCannonFx } from './destruction/cannonFx';
 import { placePilotProps } from './destruction/placePilotProps';
 import { placeLabTown } from './placeLabTown';
 import { placeDecor } from './placeDecor';
 import { placeScenery } from './scenery';
-import type { PlaceObjectDeps, PlacedObject } from '../objects/placeObject';
+import { placeObject, type PlaceObjectDeps, type PlacedObject } from '../objects/placeObject';
 import { countAwakeDynamicBodies, createLabStatsHud } from './destruction/statsHud';
 import { lifeHero } from '../mission/build/life';
 
@@ -133,7 +129,6 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   preloadHostileSfx();
   preloadHitSfx();
   preloadMoveSfx();
-  preloadCannonAudio();
 
   const { renderer, scene, camera } = createRenderer(app);
   const { sun } = addLights(scene);
@@ -283,12 +278,32 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     },
   });
 
+  const cannons = await createCannonRuntime({
+    scene,
+    physics,
+    debris,
+    groundAt: () => 0,
+    wrapTarget: sharedBreaks ? coop?.breakables.wrap : undefined,
+    fx: {
+      dust,
+      juice,
+      addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
+      bloomPulse: (k) => composer.setBloomPulse('cannon', k),
+    },
+    hostiles,
+    onEvent: (ev) => {
+      // A finished hold (load done, fuse lit) dissolves the prompt ring.
+      if (ev.kind === 'loaded' || ev.kind === 'fuseLit') cannonPrompt.complete();
+    },
+  });
+
   const objectDeps: PlaceObjectDeps = {
     physics,
     parent: scene,
     debris: { wood: debris, stone: debris },
     budget: pilot.budget,
     breakBudget: breaks.budget,
+    cannons,
   };
   const placedDecor = await Promise.all([
     layout.town ? placeLabTown(objectDeps, layout.town) : null,
@@ -296,17 +311,9 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     layout.scenery ? placeScenery(objectDeps, layout.scenery) : null,
   ]);
   for (const list of placedDecor) if (list) looseBreakables.push(...list);
-
-  const cannonFx = createCannonFx(
-    scene,
-    {
-      dust,
-      juice,
-      addTrauma: (amount, dirX, dirZ) => follow.addTrauma(amount, dirX, dirZ),
-      bloomPulse: (k) => composer.setBloomPulse('cannon', k),
-    },
-    CONFIG.cannon,
-  );
+  for (const at of layout.cannons ?? []) {
+    await placeObject(objectDeps, 'cannon', { x: at.x, z: at.z, rotY: at.yaw }, { pile: at.pile });
+  }
 
   /** Every live combatant the hero, the horn and the cannon can hit: props, hostiles, dummies. */
   // Co-op hostiles: each server target is wrapped once; the hit goes to the server, the local blow only reacts.
@@ -326,26 +333,6 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     for (const d of dummies) if (d.alive) out.push(d);
   };
 
-  await loadCannonTextures();
-  const cannonAssets = await loadCannonAssets();
-  const cannons = createCannonRig(
-    scene,
-    physics,
-    layout.cannons ?? [],
-    (ev) => {
-      cannonFx.handle(ev);
-      playCannonEvent(ev);
-      // Muzzle and impact are both loud: peaceful guards turn toward the shot.
-      if (ev.kind === 'fire' || ev.kind === 'burst') lureHostiles(hostiles, ev.x, ev.z);
-      // A finished hold (load done, fuse lit) dissolves the prompt ring.
-      if (ev.kind === 'loaded' || ev.kind === 'fuseLit') cannonPrompt.complete();
-    },
-    await loadGunPostAssets(),
-    cannonAssets,
-    debris,
-    sharedBreaks ? coop?.breakables.wrap : undefined,
-    () => 0,
-  );
   // Shared breaks: the cannon posts too, so bind after the cannon exists.
   if (sharedBreaks) {
     coop?.breakables.bind((id) => pilot.targetOf(id) ?? cannons.targetOf(id));
@@ -630,7 +617,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
       pilot.reset();
       cannons.reset();
     }
-    cannonFx.clear();
+    cannons.clear();
     tokens.clear();
     mainCharacter.respawn(heroSpawn);
     hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp;
@@ -1005,7 +992,7 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
     dust.update(dt);
     horde.update(dt, camera.quaternion);
     moveFxHandle.update(dt, mainCharacter.position(), mainCharacter.locoFeel().grounded);
-    cannonFx.update(dt);
+    cannons.updateFx(dt);
     debris.update(dt);
     breaks.budget.tickBudget(dt);
     updateDestructibles(missionProps, dt);

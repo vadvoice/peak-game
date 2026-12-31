@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { DestructionChunkSet } from '@peak/game-config';
-import { cloneGltfScene, loadGltf } from '../../assets/loadGltf';
-import { loadShatterAssets } from '../../world/shatterProp';
+import { cloneGltfScene, loadGltf } from '../assets/loadGltf';
+import { loadShatterAssets } from '../world/shatterProp';
 
 /** Trunnion height (m): the barrel's origin in the glTF (cannon_barrel and cannon_pivot sit here). */
 export const TRUNNION_Y = 0.9;

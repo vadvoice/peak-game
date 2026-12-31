@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from '@peak/game-config';
 import type { DustPool } from '../../feel/dustPool';
 import type { JuiceSystem } from '../../feel/juice';
-import type { CannonEvent } from './cannonContract';
+import type { CannonEvent } from '../../cannon/cannonContract';
 
 export type ImpactFx = {
   handle: (ev: CannonEvent) => void;

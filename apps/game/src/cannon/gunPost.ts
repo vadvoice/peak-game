@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { DestructionChunkSet } from '@peak/game-config';
-import { cloneGltfScene, enableShadows, loadGltf } from '../../assets/loadGltf';
-import { loadShatterAssets } from '../../world/shatterProp';
-import { collectFlashMaterials } from '../../world/hitPresentation';
+import { cloneGltfScene, enableShadows, loadGltf } from '../assets/loadGltf';
+import { loadShatterAssets } from '../world/shatterProp';
+import { collectFlashMaterials } from '../world/hitPresentation';
 import { GUN_POST_PIECES } from '@peak/sim';
 import { markNoCollide } from './cannonModel';
 

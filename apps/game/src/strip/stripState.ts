@@ -1,15 +1,21 @@
 import type { SeatPose } from '../player/mainCharacterController';
 import type { AmbientPeople } from '../villages/ambientPeople';
 import type { FaunaSystem } from '../life/fauna';
-import type { MoveAxes } from '../input/actions';
 
-/** Per-frame values the frame systems share (reset by the loop, filled in order). */
+/** Per-frame values the frame systems share (set by the systems in order, read by later ones). */
 export interface Frame {
-  dt: number;
   /** Horn press of this frame (the cannon reads it in its fixed step). */
   hornPressed: boolean;
-  move: MoveAxes;
+  /** Hero is moving on the stick this frame (camera follow). */
   moving: boolean;
+  /** Hero translation, read once after the physics steps. */
+  hero: { x: number; y: number; z: number };
+}
+
+/** One named step of the frame; `dt` is the clamped frame delta in seconds. */
+export interface FrameSystem {
+  name: string;
+  update(dt: number): void;
 }
 
 /** Mutable strip run state, one object instead of loose closure lets. */

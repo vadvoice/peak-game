@@ -1,11 +1,11 @@
 import { CONFIG } from '@peak/game-config';
-import type { createCannonRig } from '../lab/destruction/cannon';
+import type { CannonRuntime } from '../cannon/runtime';
 import type { createMainCharacter } from '../player/mainCharacterController';
 import type { createEnemies } from '../units/enemy';
 import { sampleHeight } from '../world/landform';
 
 export interface StripProbeDeps {
-  cannons: ReturnType<typeof createCannonRig>;
+  cannons: CannonRuntime;
   mainCharacter: Awaited<ReturnType<typeof createMainCharacter>>;
   hostiles: Awaited<ReturnType<typeof createEnemies>>;
 }
