@@ -18,7 +18,7 @@ const OUT = '/tmp/castle-camera';
 const WIN_W = 1280;
 const WIN_H = 800;
 // Keep origin in the destruction lab (castleTowers point) and its outer half-size.
-const KEEP = { x: -20, z: -18 };
+const KEEP = { x: 3, z: -35 };
 const OUTER_M = 4.0;
 
 async function main() {

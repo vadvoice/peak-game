@@ -259,8 +259,8 @@ export const LAB_SCENES = {
     /** Destructible houses (the lab's own pieces): the walk-in cottage and the two town izbas. */
     houses: [{ x: 0, z: 0 }, { x: 17, z: -7 }, { x: 27, z: -7 }],
     towers: [{ x: 34, z: 8 }],
-    // Baked to 10.5 m in the asset, so placement takes position only. West of the cannon lane, clear of the fence run (x -30, z -24..0) and the hero start.
-    castleTowers: [{ x: -20, z: -18 }],
+    // Keep landmark at the centre of the castle ring (3, -35), inside its walls; its gate is the ring's south gate. Built to size, so placement takes position only.
+    castleTowers: [{ x: 3, z: -35 }],
     // Baked to 5.5 m and quarter-turn yaw in the asset, so placement takes position only.
     mills: [{ x: 12, z: 14 }],
     // Floor weapons beside the hero start (the strip's loot weapons, lab-placed).
