@@ -3,6 +3,7 @@ import {
   CONFIG,
   Layers,
   type LootBoxOutcome,
+  type LootChestPlace,
   targetHeightFor,
 } from '@peak/game-config';
 import {
@@ -16,6 +17,7 @@ import { createSparkBurst } from '../feel/supportFx';
 import type { PhysicsWorld } from '../physics/world';
 import type { MainCharacterWeaponKind } from '../units/weapon';
 import { sampleHeight } from './landform';
+import type { HeightSampler } from './types';
 import type { LootPickupSystem } from './lootPickups';
 import { solidify } from './seatSolid';
 
@@ -90,6 +92,10 @@ export async function createLootChests(
   physics: PhysicsWorld,
   scene: THREE.Scene,
   _pickups: LootPickupSystem,
+  /** Chests to place; the strip's verge row by default. The lab castle passes its own coin chests. */
+  places: readonly LootChestPlace[] = CONFIG.loot.chests,
+  /** Ground under the chests: the strip's landform by default, the castle hill in the lab. */
+  sampler: HeightSampler = { sampleHeight },
 ): Promise<LootChestSystem> {
   const chestGltf = await loadGltf('/models/props/Chest_Iron.gltf');
   const openClip =
@@ -106,8 +112,8 @@ export async function createLootChests(
   const sparkCfg = CONFIG.visualSupport.sparkle;
   const sparks = createSparkBurst(scene, sparkCfg.chestCount * CONFIG.loot.chests.length, 0xfff0b0, 0.14);
 
-  for (const place of CONFIG.loot.chests) {
-    const feetY = sampleHeight(place.x, place.z);
+  for (const place of places) {
+    const feetY = sampler.sampleHeight(place.x, place.z);
     const root = new THREE.Group();
     root.name = `lootChest_${place.outcome}`;
     root.position.set(place.x, feetY, place.z);
@@ -144,7 +150,7 @@ export async function createLootChests(
     visualRoot.add(model);
     root.add(visualRoot);
     scene.add(root);
-    solidify(physics, root, { sampleHeight }, Layers.PROP);
+    solidify(physics, root, sampler, Layers.PROP);
 
     chests.push({
       root,
