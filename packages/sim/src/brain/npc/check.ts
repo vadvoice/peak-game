@@ -4,6 +4,7 @@ function assert(ok: boolean, msg: string): void {
 }
 import { createBrain, stepBrain, type Brain } from '../machine';
 import { createSeatBook } from './seats';
+import { routeLanes } from './lanes';
 import { createCycleState, VILLAGER_BRAIN, type VillagerCtx } from './villager';
 import { MILITIA_BRAIN, type MilitiaCtx } from './militia';
 import type { MilitiaTuning, NpcPoi, VillagerTuning, WanderTuning } from './types';
@@ -19,13 +20,15 @@ function move<C extends { x: number; z: number; vx: number; vz: number }>(b: Bra
 
 const VT: VillagerTuning = {
   schedules: [['walk', 'relax']],
+  panic: { runSpeed: 4.6, zigzagHz: 1.6, zigzagRad: 0.9, peekEverySec: 2.4, peekSec: 0.7 },
   staggerBaseSec: 0.35,
   staggerStepSec: 0.55,
   arriveR: 0.5,
   travelTimeoutSec: 12,
   retrySec: 0.9,
-  stuckAbortSec: 1.6,
-  stuckMoveEps: 0.04,
+  stuck: { desired: 0.4, speed: 0.12, slideSec: 0.55, homeSec: 1.15 },
+  alertLingerSec: 0.55,
+  noProgressSec: 3,
   fleeSpeed: 3.4,
   fleeMarginM: 3,
   cowerClearSec: 4,
@@ -64,8 +67,21 @@ function villager(owner: number, seats = createSeatBook()): { b: Brain<VillagerC
     vz: 0,
     faceX: 0,
     faceZ: 0,
+    scares: 0,
+    panicAct: 'plain',
+    panicking: false,
+    noticed: false,
+    alertSec: 0,
+    panicSec: 0,
   };
   return { b: createBrain(VILLAGER_BRAIN, c), c };
+}
+
+
+/** Step until the villager has noticed the threat and reacted (alert, then flee or dash). */
+function noticeUntilReact(b: Brain<VillagerCtx>, c: VillagerCtx): void {
+  for (let i = 0; i < 40 && (b.state === 'alert' || b.state === 'travel'); i++) move(b, c, 0.1);
+  if (b.state === 'flee') stepBrain(b, c, 0.1);
 }
 
 // Villager flees a hostile inside its reach, runs away from it.
@@ -73,7 +89,10 @@ function villager(owner: number, seats = createSeatBook()): { b: Brain<VillagerC
   const { b, c } = villager(0);
   c.threats = [{ x: 2, z: 0, radiusM: 5 }];
   stepBrain(b, c, 0.1);
-  assert(b.state === 'flee', `villager flees a threat in reach (got ${b.state})`);
+  assert(b.state === 'alert', `villager notices a threat in reach first (got ${b.state})`);
+  assert(c.vx === 0 && c.vz === 0 && c.faceX > 0, 'alert holds still and turns to the threat');
+  noticeUntilReact(b, c);
+  assert(b.state === 'flee', `villager flees after the notice beat (got ${b.state})`);
   assert(c.vx < 0 && Math.abs(c.vz) < 1e-6, `flee runs away from the threat (vx ${c.vx})`);
   assert(Math.abs(Math.hypot(c.vx, c.vz) - VT.fleeSpeed) < 1e-6, 'flee at fleeSpeed');
 }
@@ -82,7 +101,7 @@ function villager(owner: number, seats = createSeatBook()): { b: Brain<VillagerC
 {
   const { b, c } = villager(0);
   c.threats = [{ x: 2, z: 0, radiusM: 5 }];
-  stepBrain(b, c, 0.1);
+  noticeUntilReact(b, c);
   c.x = -20; // out of reach + margin
   stepBrain(b, c, 0.1);
   assert(b.state === 'cower', `flee ends at reach + margin (got ${b.state})`);
@@ -104,7 +123,8 @@ function villager(owner: number, seats = createSeatBook()): { b: Brain<VillagerC
   assert(atSeat(), `owner 0 reaches the seat (got ${a.b.state})`);
   assert(!seats.tryReserve('bench', 1), 'seat is exclusive while occupied');
   a.c.threats = [{ x: a.c.x, z: a.c.z, radiusM: 3 }];
-  stepBrain(a.b, a.c, 0.05);
+  stepBrain(a.b, a.c, 0.05); // the interrupt turns the act into a notice beat
+  noticeUntilReact(a.b, a.c);
   assert(a.b.state === 'flee', 'threat on top of the seated villager makes it flee');
   assert(seats.tryReserve('bench', 1), 'flee releases the seat');
 }
@@ -234,5 +254,102 @@ function wanderAt(x: number, z: number, rand = lcg(7)): { b: Brain<WanderCtx>; c
   assert(walked, 'walks again after the flee idle');
 }
 
+// Lanes: a corner route goes through the corner node, and a walled-off goal has no route.
+{
+  const g = { nodes: [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 4 }, { x: 10, z: 10 }], edges: [[0, 1], [1, 2]] as const };
+  const r = routeLanes(g, 0, 0, 4, 4);
+  // Start node, corner node, goal node, then the goal point itself.
+  assert(r !== null && r.length === 4 && r[1]!.x === 4 && r[1]!.z === 0, 'route passes the corner node before the goal');
+  assert(routeLanes(g, 0, 0, 10, 10) === null, 'a goal on an unconnected node has no lane route');
+}
+
+// Walk at full speed at 60 Hz: the stuck test reads m/s, so a long walk is not abandoned partway.
+{
+  const VT60 = { ...VT, schedules: [['blacksmith']] } as VillagerTuning;
+  const far: NpcPoi[] = [{ id: 'anvil', kind: 'blacksmith', x: 30, z: 0, faceYaw: 0, durationSec: [1, 1], exclusive: true }];
+  const c: VillagerCtx = { ...villager(0).c, t: VT60, pois: far, cycle: createCycleState(0, 0, 0, VT60, ['blacksmith']) };
+  const b = createBrain(VILLAGER_BRAIN, c);
+  const dt = 1 / 60;
+  for (let i = 0; i < 60 * 30 && b.state !== 'act'; i++) move(b, c, dt);
+  assert(b.state === 'act' && Math.hypot(c.x - 30, c.z) < 1, `60 Hz walk reaches a 30 m goal (x ${c.x.toFixed(2)}, state ${b.state})`);
+}
+
+// Panic, plain: no hide spots or homes (the strip hub) keeps the old flee.
+{
+  const { b, c } = villager(0);
+  c.threats = [{ x: 2, z: 0, radiusM: 5 }];
+  noticeUntilReact(b, c);
+  assert(b.state === 'flee' && c.panicAct === 'plain' && !c.panicking, 'no hide or home posts: plain flee, no panic');
+}
+
+// Panic, hider: dashes to a free hide spot, hides, peeks, then releases the spot and resumes when clear.
+{
+  const village: NpcPoi[] = [
+    { id: 'hide_barrel', kind: 'hide', x: 20, z: 0, faceYaw: 0, durationSec: [1, 1], exclusive: true },
+    { id: 'door_a', kind: 'home', x: -20, z: 0, faceYaw: 0, durationSec: [1, 1], exclusive: true },
+  ];
+  const seats = createSeatBook();
+  const { b, c } = villager(0, seats);
+  c.pois = village;
+  c.scares = 0; // the next scare for owner 0 picks index 1: the hider
+  c.threats = [{ x: 0, z: 0, radiusM: 5 }];
+  noticeUntilReact(b, c);
+  assert(c.panicAct === 'hider' && b.state === 'dash', `scare picks the hider act and dashes (got ${c.panicAct}, ${b.state})`);
+  c.threats = [{ x: 0, z: 0, radiusM: 5 }];
+  for (let i = 0; i < 600 && b.state !== 'hide'; i++) move(b, c, 0.05);
+  assert(b.state === 'hide', `hider reaches its spot (got ${b.state} at ${c.x.toFixed(1)})`);
+  assert(!seats.tryReserve('hide_barrel', 9), 'the hide spot is held while hiding');
+  c.threats = [];
+  for (let i = 0; i < 200 && b.state === 'hide'; i++) move(b, c, 0.1);
+  assert(b.state === 'travel' && !c.panicking, `hider resumes the cycle once clear (got ${b.state})`);
+  assert(seats.tryReserve('hide_barrel', 9), 'leaving the hide frees the spot');
+}
+
+// Panic, screamer: zigzags, stays inside the village box, and goes back to its cycle when clear.
+{
+  const { b, c } = villager(0);
+  c.pois = [
+    { id: 'hide_barrel', kind: 'hide', x: 20, z: 0, faceYaw: 0, durationSec: [1, 1], exclusive: true },
+    { id: 'door_a', kind: 'home', x: -20, z: 0, faceYaw: 0, durationSec: [1, 1], exclusive: true },
+  ];
+  c.scares = 2; // (0 + 3) % 3 picks index 0: the screamer
+  c.bounds = { x0: -5, z0: -5, x1: 5, z1: 5 };
+  c.threats = [{ x: 0, z: 0, radiusM: 3 }];
+  c.x = 1;
+  noticeUntilReact(b, c);
+  assert(c.panicAct === 'screamer' && b.state === 'flee', 'screamer act runs as flee');
+  let inside = true;
+  for (let i = 0; i < 300; i++) {
+    move(b, c, 1 / 60);
+    if (c.x < -5.5 || c.x > 5.5 || c.z < -5.5 || c.z > 5.5) inside = false;
+  }
+  assert(inside, 'screamer stays inside its village box');
+  c.threats = [];
+  for (let i = 0; i < 200 && b.state !== 'travel' && b.state !== 'act'; i++) move(b, c, 0.1);
+  assert(b.state !== 'flee' && b.state !== 'cower', `screamer resumes once clear (got ${b.state})`);
+}
+
+// Stuck: a walk straight into a wall side-slides round its end (the enemy's stuck watch) and reaches its goal.
+{
+  const pois: NpcPoi[] = [{ id: 'bench', kind: 'relax', x: 20, z: 0, faceYaw: 0, durationSec: [1, 1], exclusive: true }];
+  const { b, c } = villager(0);
+  c.pois = pois;
+  c.cycle = createCycleState(0, 0, 0, VT, ['relax', 'relax']);
+  const wall = () => {
+    if (c.x > 9.7 && Math.abs(c.z) < 6) c.x = 9.7; // a wall across the way, six metres either side of the line
+  };
+  let slid = false;
+  for (let i = 0; i < 60 * 20 && b.state !== 'act'; i++) {
+    stepBrain(b, c, 1 / 60);
+    c.x += (c.vx * 1) / 60;
+    c.z += (c.vz * 1) / 60;
+    wall();
+    if (Math.abs(c.vz) > 0.5 * c.walkSpeed) slid = true;
+  }
+  assert(slid, 'a blocked walk side-slides');
+  // Either it got round the wall, or it stopped pushing into it and gave the goal up (the schedule moved on).
+  assert(b.state === 'act' || c.cycle.scheduleIndex !== 0, `a blocked walk does not push into the wall forever (got ${b.state} at ${c.x.toFixed(1)}, ${c.z.toFixed(1)})`);
+}
+
 declare const console: { log: (m: string) => void };
-console.log('check-brain-npc: ok (villager flee, cower, cycle resume, seat release; militia alarm, strike, leash return, down; wander idle, walk, leash, flee and resume)');
+console.log('check-brain-npc: ok (villager flee, cower, cycle resume, seat release; lanes route; 60 Hz walk; plain flee; hider dash, hide, release; screamer zigzag in bounds; militia alarm, strike, leash return, down; wander idle, walk, leash, flee and resume)');

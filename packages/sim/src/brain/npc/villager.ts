@@ -1,5 +1,13 @@
 import type { BrainDef } from '../machine';
-import type { NpcPoi, NpcThreat, SeatBook, VillagerTuning } from './types';
+import { createChaseWatch, stepChaseWatch, type ChaseWatch } from '../../hostile/chase';
+import { routeLanes, routeLength, type LaneBox, type LaneGraph, type LanePoint } from './lanes';
+import type { NpcPoi, NpcThreat, PanicAct, SeatBook, VillagerTuning } from './types';
+
+/**
+ * Village routine, built on the enemy brain's pieces: the stuck watch from hostile/chase (side-slide round an obstacle,
+ * then give the goal up), and the alert beat (a threat is noticed, the villager turns to it and holds for a moment,
+ * then reacts). Job loops, lanes and panic acts are the villager's own.
+ */
 
 /** Hub activity cycle: one schedule per villager, POIs taken from the exclusive seat book. */
 export type CycleState = {
@@ -10,10 +18,14 @@ export type CycleState = {
   timer: number;
   goalX: number;
   goalZ: number;
+  /** Waypoints still to walk before the goal (empty: straight to the goal). */
+  path: LanePoint[];
   faceYaw: number;
-  stuckSec: number;
-  lastX: number;
-  lastZ: number;
+  /** Stuck watch on the walk (enemy stuck tuning): side-slide, then give up the goal. */
+  watch: ChaseWatch;
+  /** Progress watch: the closest the walk has got to its current waypoint, and seconds without getting closer. */
+  bestDist: number;
+  noProgressSec: number;
 };
 
 export type VillagerCtx = {
@@ -25,12 +37,27 @@ export type VillagerCtx = {
   seats: SeatBook;
   pois: readonly NpcPoi[];
   cycle: CycleState;
+  /** Lane graph for routed walks. Absent: straight walks (the strip hub). */
+  lanes?: LaneGraph;
+  /** Walkable box a screamer zigzags inside. Absent: no edge. */
+  bounds?: LaneBox;
   /** Percepts, set by the app before each step. */
   x: number;
   z: number;
   threats: readonly NpcThreat[];
-  /** Seconds spent clear of threats while cowering. */
+  /** Seconds spent clear of threats while cowering or hiding. */
   clearSec: number;
+  /** Scares so far. Each scare picks the next panic act. */
+  scares: number;
+  panicAct: PanicAct;
+  /** True from a scare until the villager is back on its cycle (no re-flee from the same threat). */
+  panicking: boolean;
+  /** True once the alert beat has ended: the threat is noticed and the villager reacts. Reset on return to travel. */
+  noticed: boolean;
+  /** Seconds left in the alert beat. */
+  alertSec: number;
+  /** Seconds since the scare (drives the zigzag and peeks). */
+  panicSec: number;
   /** Intents, read by the app after each step. */
   vx: number;
   vz: number;
@@ -38,25 +65,30 @@ export type VillagerCtx = {
   faceZ: number;
 };
 
+/** The three acts a village scare picks from, in order. */
+const PANIC_ACTS: readonly PanicAct[] = ['screamer', 'hider', 'homeRunner'];
+
 export function createCycleState(
   ownerIndex: number,
   homeX: number,
   homeZ: number,
   t: VillagerTuning,
+  schedule?: readonly string[],
 ): CycleState {
-  const schedule = t.schedules[ownerIndex % t.schedules.length]!.slice();
+  const sched = (schedule ?? t.schedules[ownerIndex % t.schedules.length]!).slice();
   return {
-    schedule,
+    schedule: sched,
     scheduleIndex: 0,
     activityId: null,
-    actKind: schedule[0]!,
+    actKind: sched[0]!,
     timer: t.staggerBaseSec + ownerIndex * t.staggerStepSec,
     goalX: homeX,
     goalZ: homeZ,
+    path: [],
     faceYaw: 0,
-    stuckSec: 0,
-    lastX: homeX,
-    lastZ: homeZ,
+    watch: createChaseWatch(homeX, homeZ),
+    bestDist: Infinity,
+    noProgressSec: 0,
   };
 }
 
@@ -69,12 +101,21 @@ export function releaseVillagerSeat(
 ): void {
   if (cycle.activityId) seats.release(cycle.activityId, owner);
   cycle.activityId = null;
-  cycle.stuckSec = 0;
+  cycle.path = [];
+  cycle.watch.stuckSec = 0;
   cycle.timer = retrySec;
 }
 
 function abandon(c: VillagerCtx): void {
   releaseVillagerSeat(c.cycle, c.owner, c.seats, c.t.retrySec);
+}
+
+/** Waypoints from the villager to (x, z), or straight (empty) when there are no lanes or no lane connects them. */
+function routeTo(c: VillagerCtx, x: number, z: number): LanePoint[] {
+  if (!c.lanes) return [];
+  const r = routeLanes(c.lanes, c.x, c.z, x, z);
+  // A goal the lanes do not reach keeps the straight walk, as before lanes existed.
+  return r && r.length > 0 ? r : [];
 }
 
 function pickPoi(c: VillagerCtx, kind: string): NpcPoi | null {
@@ -93,25 +134,34 @@ function pickPoi(c: VillagerCtx, kind: string): NpcPoi | null {
   return null;
 }
 
+/** Sets the walk goal and its lane route, and grows the travel timeout with the route length. */
+function setGoal(c: VillagerCtx, x: number, z: number): void {
+  const cy = c.cycle;
+  cy.goalX = x;
+  cy.goalZ = z;
+  cy.path = routeTo(c, x, z);
+  const len = cy.path.length > 0 ? routeLength(c.x, c.z, cy.path) : Math.hypot(x - c.x, z - c.z);
+  cy.timer = c.t.travelTimeoutSec + len / Math.max(0.1, c.walkSpeed);
+  cy.watch.stuckSec = 0;
+  cy.bestDist = Infinity;
+  cy.noProgressSec = 0;
+}
+
 function tryAssignNext(c: VillagerCtx, kind: string): void {
   const cy = c.cycle;
   const poi = pickPoi(c, kind);
   if (poi) {
     cy.activityId = poi.id;
     cy.actKind = poi.kind;
-    cy.goalX = poi.x;
-    cy.goalZ = poi.z;
     cy.faceYaw = poi.faceYaw;
-    cy.timer = c.t.travelTimeoutSec;
-    cy.stuckSec = 0;
+    setGoal(c, poi.x, poi.z);
     return;
   }
   abandon(c);
   const walks = c.pois.filter((p) => p.kind === 'walk');
   if (walks.length > 0) {
     const w = walks[Math.floor(c.rand() * walks.length)]!;
-    cy.goalX = w.x;
-    cy.goalZ = w.z;
+    setGoal(c, w.x, w.z);
     cy.actKind = 'walk';
   }
 }
@@ -129,6 +179,19 @@ function dangerAt(c: VillagerCtx, margin: number): NpcThreat | null {
   return null;
 }
 
+function nearestThreat(c: VillagerCtx): NpcThreat | null {
+  let best: NpcThreat | null = null;
+  let bestD = Infinity;
+  for (const th of c.threats) {
+    const d = Math.hypot(th.x - c.x, th.z - c.z);
+    if (d < bestD) {
+      bestD = d;
+      best = th;
+    }
+  }
+  return best;
+}
+
 function travelTick(c: VillagerCtx, dt: number): string | void {
   const cy = c.cycle;
   const t = c.t;
@@ -136,46 +199,74 @@ function travelTick(c: VillagerCtx, dt: number): string | void {
   if (cy.activityId === null && cy.timer <= 0) {
     tryAssignNext(c, cy.schedule[cy.scheduleIndex]!);
   }
-  const moved = Math.hypot(c.x - cy.lastX, c.z - cy.lastZ);
   const wantMove = cy.activityId !== null;
-  cy.stuckSec = wantMove && moved < t.stuckMoveEps ? cy.stuckSec + dt : 0;
-  cy.lastX = c.x;
-  cy.lastZ = c.z;
-  if (wantMove && cy.stuckSec >= t.stuckAbortSec) {
+  // The enemy's stuck watch: no progress while walking → side-slide round the obstacle, then give the goal up.
+  const stuck = stepChaseWatch(cy.watch, c.x, c.z, dt, wantMove ? c.walkSpeed : 0, t.stuck);
+  if (wantMove && stuck === 'home') {
     abandon(c);
     const next = advanceSchedule(cy);
     tryAssignNext(c, next === cy.actKind ? 'walk' : next);
   }
 
+  // Waypoints inside arrive radius are done; the goal itself is judged by straight distance.
+  while (cy.path.length > 0 && Math.hypot(cy.path[0]!.x - c.x, cy.path[0]!.z - c.z) <= t.arriveR) {
+    cy.path.shift();
+    cy.bestDist = Infinity; // a new waypoint starts a new progress count
+    cy.noProgressSec = 0;
+  }
+  const aim = cy.path[0] ?? { x: cy.goalX, z: cy.goalZ };
+  const ax = aim.x - c.x;
+  const az = aim.z - c.z;
+  const aimDist = Math.hypot(ax, az);
   const dx = cy.goalX - c.x;
   const dz = cy.goalZ - c.z;
   const dist = Math.hypot(dx, dz);
-  c.faceX = dx;
-  c.faceZ = dz;
+  c.faceX = ax;
+  c.faceZ = az;
   c.vx = 0;
   c.vz = 0;
+  // Progress watch: a walk that stops getting closer to its waypoint is given up, even while it side-slides.
+  if (wantMove && dist > t.arriveR) {
+    if (aimDist < cy.bestDist - 0.3) {
+      cy.bestDist = aimDist;
+      cy.noProgressSec = 0;
+    } else {
+      cy.noProgressSec += dt;
+    }
+    if (cy.noProgressSec >= t.noProgressSec) {
+      cy.noProgressSec = 0;
+      abandon(c);
+      const next = advanceSchedule(cy);
+      tryAssignNext(c, next === cy.actKind ? 'walk' : next);
+      return;
+    }
+  }
   if (cy.activityId && (dist <= t.arriveR || cy.timer <= 0)) {
     const poi = c.pois.find((p) => p.id === cy.activityId);
     if (poi) {
+      cy.path = [];
       cy.timer = poi.durationSec[0] + c.rand() * (poi.durationSec[1] - poi.durationSec[0]);
       cy.faceYaw = poi.faceYaw;
-      cy.stuckSec = 0;
+      cy.watch.stuckSec = 0;
       c.faceX = Math.sin(poi.faceYaw);
       c.faceZ = Math.cos(poi.faceYaw);
       return 'act';
     }
     abandon(c);
-  } else if (dist > 1e-4) {
-    c.vx = (dx / dist) * c.walkSpeed;
-    c.vz = (dz / dist) * c.walkSpeed;
+  } else if (stuck === 'slide' && aimDist > 1e-4) {
+    // Side-slide round the obstacle, on the side the watch last chose.
+    const v = c.walkSpeed * cy.watch.slideSide;
+    c.vx = (-az / aimDist) * v;
+    c.vz = (ax / aimDist) * v;
+  } else if (aimDist > 1e-4) {
+    c.vx = (ax / aimDist) * c.walkSpeed;
+    c.vz = (az / aimDist) * c.walkSpeed;
   }
 }
 
 function actTick(c: VillagerCtx, dt: number): string | void {
   const cy = c.cycle;
   cy.timer -= dt;
-  cy.lastX = c.x;
-  cy.lastZ = c.z;
   c.vx = 0;
   c.vz = 0;
   c.faceX = Math.sin(cy.faceYaw);
@@ -188,12 +279,26 @@ function actTick(c: VillagerCtx, dt: number): string | void {
   }
 }
 
-function fleeTick(c: VillagerCtx): string | void {
-  const { fleeMarginM, fleeSpeed } = c.t;
-  // Run directly away from every threat still inside its reach plus margin.
+/** Notice beat: the villager turns to the threat and holds still, then reacts. A threat that leaves is not noticed. */
+function alertTick(c: VillagerCtx, dt: number): string | void {
+  c.vx = 0;
+  c.vz = 0;
+  const near = nearestThreat(c);
+  if (!near || !dangerAt(c, 0)) return 'travel';
+  c.faceX = near.x - c.x;
+  c.faceZ = near.z - c.z;
+  c.alertSec -= dt;
+  if (c.alertSec <= 0) {
+    c.noticed = true;
+    return 'flee';
+  }
+}
+
+/** Run directly away from every threat still inside its reach plus margin. Null when none is. */
+function awayFromThreats(c: VillagerCtx): { x: number; z: number } | null {
+  const { fleeMarginM } = c.t;
   let ax = 0;
   let az = 0;
-  let any = false;
   for (const th of c.threats) {
     let dx = c.x - th.x;
     let dz = c.z - th.z;
@@ -207,15 +312,113 @@ function fleeTick(c: VillagerCtx): string | void {
     }
     ax += dx / d;
     az += dz / d;
-    any = true;
   }
-  if (!any) return 'cower';
   const len = Math.hypot(ax, az);
-  if (len < 1e-4) return 'cower';
-  c.vx = (ax / len) * fleeSpeed;
-  c.vz = (az / len) * fleeSpeed;
+  return len < 1e-4 ? null : { x: ax / len, z: az / len };
+}
+
+/** Panic act for the next scare: plain flee in a village with no hide spots or homes (the strip hub). */
+function pickPanicAct(c: VillagerCtx): PanicAct {
+  if (!c.pois.some((p) => p.kind === 'hide') || !c.pois.some((p) => p.kind === 'home')) return 'plain';
+  return PANIC_ACTS[(c.owner + c.scares) % PANIC_ACTS.length]!;
+}
+
+function fleeEnter(c: VillagerCtx): void {
+  abandon(c);
+  c.scares += 1;
+  c.panicAct = pickPanicAct(c);
+  c.panicking = c.panicAct !== 'plain';
+  c.panicSec = 0;
+}
+
+function fleeTick(c: VillagerCtx, dt: number): string | void {
+  if (c.panicAct === 'hider' || c.panicAct === 'homeRunner') return 'dash';
+  const away = awayFromThreats(c);
+  if (!away) return 'cower';
+  const { fleeSpeed } = c.t;
+  c.panicSec += dt;
+  let vx = away.x;
+  let vz = away.z;
+  let speed = fleeSpeed;
+  if (c.panicAct === 'screamer') {
+    // Zigzag: the heading swings side to side, the stride is faster than the plain run.
+    const swing = Math.sin(c.panicSec * Math.PI * 2 * c.t.panic.zigzagHz) * c.t.panic.zigzagRad;
+    const cs = Math.cos(swing);
+    const sn = Math.sin(swing);
+    vx = away.x * cs - away.z * sn;
+    vz = away.x * sn + away.z * cs;
+    speed = c.t.panic.runSpeed;
+    const b = c.bounds;
+    if (b) {
+      // Stay inside the village: a heading into an edge turns back.
+      if ((c.x < b.x0 && vx < 0) || (c.x > b.x1 && vx > 0)) vx = -vx;
+      if ((c.z < b.z0 && vz < 0) || (c.z > b.z1 && vz > 0)) vz = -vz;
+    }
+  }
+  c.vx = vx * speed;
+  c.vz = vz * speed;
   c.faceX = c.vx;
   c.faceZ = c.vz;
+}
+
+/** Dash to a free hide spot or home door (picked by act), then hide there. No free spot: plain flee. */
+function dashEnter(c: VillagerCtx): void {
+  const kind = c.panicAct === 'hider' ? 'hide' : 'home';
+  const poi = pickPoi(c, kind);
+  const cy = c.cycle;
+  cy.activityId = poi?.id ?? null;
+  cy.actKind = kind;
+  if (poi) setGoal(c, poi.x, poi.z);
+}
+
+function dashTick(c: VillagerCtx, dt: number): string | void {
+  const cy = c.cycle;
+  if (cy.activityId === null) {
+    c.panicAct = 'plain';
+    return 'flee';
+  }
+  c.panicSec += dt;
+  while (cy.path.length > 0 && Math.hypot(cy.path[0]!.x - c.x, cy.path[0]!.z - c.z) <= c.t.arriveR) cy.path.shift();
+  const aim = cy.path[0] ?? { x: cy.goalX, z: cy.goalZ };
+  const ax = aim.x - c.x;
+  const az = aim.z - c.z;
+  const d = Math.hypot(ax, az);
+  c.faceX = ax;
+  c.faceZ = az;
+  if (Math.hypot(cy.goalX - c.x, cy.goalZ - c.z) <= c.t.arriveR) {
+    cy.path = [];
+    cy.watch.stuckSec = 0;
+    return 'hide';
+  }
+  c.vx = d > 1e-4 ? (ax / d) * c.t.panic.runSpeed : 0;
+  c.vz = d > 1e-4 ? (az / d) * c.t.panic.runSpeed : 0;
+}
+
+/** Crouched at the spot: peeks at the nearest threat now and then, and stays until the threats are clear. */
+function hideTick(c: VillagerCtx, dt: number): string | void {
+  c.vx = 0;
+  c.vz = 0;
+  c.panicSec += dt;
+  const near = dangerAt(c, c.t.fleeMarginM);
+  if (near) {
+    c.clearSec = 0;
+  } else {
+    c.clearSec += dt;
+    if (c.clearSec >= c.t.cowerClearSec) {
+      abandon(c); // free the hide spot or door before walking the cycle again
+      return 'travel';
+    }
+  }
+  const threat = nearestThreat(c);
+  const { peekEverySec, peekSec } = c.t.panic;
+  const peeking = threat !== null && c.panicSec % peekEverySec < peekSec;
+  if (peeking && threat) {
+    c.faceX = threat.x - c.x;
+    c.faceZ = threat.z - c.z;
+  } else {
+    c.faceX = Math.sin(c.cycle.faceYaw);
+    c.faceZ = Math.cos(c.cycle.faceYaw);
+  }
 }
 
 function cowerTick(c: VillagerCtx, dt: number): string | void {
@@ -233,16 +436,40 @@ function cowerTick(c: VillagerCtx, dt: number): string | void {
 }
 
 /**
- * Villager (ambient and hireable): the hub activity cycle as travel / act. A threat inside
- * its reach interrupts into flee, then cower until clear, then back to travel.
+ * Villager (ambient and hireable): the village cycle as travel / act. A threat inside its reach is first noticed
+ * (alert: turn and hold), then starts a scare: a plain flee in the strip hub; in the castle village one of three
+ * comic acts (screamer, hider, home-runner). Panic acts run until the threats are clear, then back to the cycle.
  */
 export const VILLAGER_BRAIN: BrainDef<VillagerCtx> = {
   initial: 'travel',
-  interrupt: (c) => (dangerAt(c, 0) ? 'flee' : null),
+  interrupt: (c) => {
+    if (c.panicking) return null;
+    if (!dangerAt(c, 0)) return null;
+    return c.noticed ? 'flee' : 'alert';
+  },
   states: {
-    travel: { tick: travelTick },
+    travel: {
+      enter: (c) => {
+        c.panicking = false;
+        c.noticed = false;
+      },
+      tick: travelTick,
+    },
     act: { tick: actTick },
-    flee: { enter: (c) => abandon(c), tick: fleeTick },
-    cower: { enter: (c) => { c.clearSec = 0; }, tick: cowerTick },
+    alert: {
+      enter: (c) => {
+        c.alertSec = c.t.alertLingerSec;
+      },
+      tick: alertTick,
+    },
+    flee: { enter: fleeEnter, tick: fleeTick },
+    dash: { enter: dashEnter, tick: dashTick },
+    hide: { tick: hideTick },
+    cower: {
+      enter: (c) => {
+        c.clearSec = 0;
+      },
+      tick: cowerTick,
+    },
   },
 };
