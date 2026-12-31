@@ -36,10 +36,10 @@ import {
 } from './revengeState';
 import { createCombatPhysics } from './CombatPhysics';
 import { pickHeroSpeed } from './heroSpeed';
-import { CANNON_BLEND_SEC, CANNON_LEAD_IN_SEC, cannonGait, createHeavyPose } from './heavyPose';
+import { createHeavyPose } from './heavyPose';
 import { createAirTuck } from './airTuck';
 import { createVaultGhosts } from '../feel/vaultGhosts';
-import type { CannonPose, HeroDrive } from './heroCarry';
+import type { HeroDrive } from './heroCarry';
 import {
   createHeroDash,
   dodgeClipForDash,
@@ -57,6 +57,7 @@ import type {
 import { createStamina } from './stamina';
 import { stepDowned, tickDownedBody } from './heroDown';
 import { makeRevenge } from './heroRevenge';
+import { applyCarryPose } from './heroCarryPose';
 import { canSeat, sitDown, startStandUp, stepSeat } from './heroSeat';
 import type { HeroRig } from './heroRig';
 import { createHeroState } from './heroState';
@@ -1489,30 +1490,7 @@ export async function createMainCharacter(
       if (state.weaponBlade) state.weaponBlade.weapon.visible = on && state.weaponHoldSec <= 0;
     },
     setCarryPose(pose, progress, dir = 0) {
-      if (pose !== state.carryPose) {
-        const wasOneShot = state.carryPose === 'pickup' || state.carryPose === 'load';
-        if (pose === 'pickup' || pose === 'load') {
-          // Stretch the PickUp clip over the phase: pickupSec for the pile, loadSec for seating.
-          const sec = pose === 'pickup' ? CONFIG.cannon.pickupSec : CONFIG.cannon.loadSec;
-          animator.playFull('pickup', {
-            fadeIn: 0.05,
-            fadeOut: CANNON_BLEND_SEC,
-            timeScale: clips.pickup.duration / sec,
-          });
-        } else if (wasOneShot) {
-          animator.releaseFullBodyOneShot(CANNON_BLEND_SEC);
-          if (state.carryPose === 'load') state.weaponHoldSec = CANNON_BLEND_SEC;
-        }
-        // Aim lead-in: after load the grip holds briefly before the aim (no-pose) state.
-        state.leadInSec = state.carryPose === 'load' && pose === 'none' ? CANNON_LEAD_IN_SEC : 0;
-        state.carryPose = pose;
-      }
-      const shown: CannonPose = state.leadInSec > 0 && pose === 'none' ? 'grip' : pose;
-      animator.setGait(cannonGait(shown));
-      if (shown === 'carry') animator.setBrace(true, 'holdingC');
-      else if (shown === 'push' || shown === 'pull' || shown === 'grip') animator.setBrace(true, 'holding');
-      else animator.setBrace(false);
-      heavy.set(shown, progress, dir);
+      applyCarryPose(state, rig, pose, progress, dir);
     },
     handsPoint() {
       if (!handL || !handR) return null;
