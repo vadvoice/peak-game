@@ -23,6 +23,7 @@ import type { createSkyBirds } from '../life/skyBirds';
 import type { createHeroActions } from '../input/heroActions';
 import type { InputActions } from '../input/actions';
 import type { createPhysicsDebugRenderer } from '../physics/debugRenderer';
+import type { createPhysicsDebugLabels } from '../physics/debugLabels';
 import type { createMainCharacter } from '../player/mainCharacterController';
 import type { createAtmosphere } from '../rendering/atmosphere';
 import type { createComposer } from '../rendering/createComposer';
@@ -118,6 +119,7 @@ export interface FrameContext {
   doRestart: () => void;
   heroActions: ReturnType<typeof createHeroActions>;
   physicsDebug: ReturnType<typeof createPhysicsDebugRenderer>;
+  physicsLabels: ReturnType<typeof createPhysicsDebugLabels>;
   heroAnimDebug: ReturnType<typeof createHeroAnimDebug>;
   todCtx: TimeOfDayContext;
   juice: ReturnType<typeof createJuiceSystem>;
@@ -613,7 +615,7 @@ function hudSystems(c: FrameContext): FrameSystem[] {
 
 /** Hero position, ambience and music, camera, sun, HUD layout, shadows and the render. */
 function cameraRenderSystems(c: FrameContext): FrameSystem[] {
-  const { st, frame, mainCharacter, cannons, target, strip, hireHub, villagePeople, hostiles, encounter, overlook, follow, input, scene, camera, combatText, hpHud, objective, actionBar, sun, atmosphere, forestAir, sunScreenUv, composer, interactPrompt, renderer, threatTips, heroAnimDebug, shadowRefresh, cullTarget, shadowCull } = c;
+  const { st, frame, mainCharacter, cannons, target, strip, hireHub, villagePeople, hostiles, encounter, overlook, follow, input, scene, camera, combatText, hpHud, objective, actionBar, sun, atmosphere, forestAir, sunScreenUv, composer, interactPrompt, renderer, threatTips, physicsDebug, physicsLabels, heroAnimDebug, shadowRefresh, cullTarget, shadowCull } = c;
   return [
     {
       name: 'heroPos',
@@ -703,6 +705,7 @@ function cameraRenderSystems(c: FrameContext): FrameSystem[] {
         const t = frame.hero;
         interactPrompt.layout(camera, renderer.domElement);
         threatTips.update(camera, renderer.domElement, hostiles, t);
+        physicsLabels.update(camera, renderer.domElement, physicsDebug.visible());
         if (heroAnimDebug.visible()) {
           const feetY =
             t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);

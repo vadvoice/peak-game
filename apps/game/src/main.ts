@@ -1,46 +1,22 @@
 import './styles/main.css';
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { BRAIN_NPC, COMBAT_TUNING, CONFIG, EAGLE_TUNING, OVERWORLD_TUNING, partyHireableMax } from '@peak/game-config';
+import { BRAIN_NPC, COMBAT_TUNING, CONFIG, EAGLE_TUNING, partyHireableMax } from '@peak/game-config';
 import { lureHostiles } from './ai/enemyPeace';
 import { createEagleStrike } from './feel/eagleStrike';
 import { createSkyBirds } from './life/skyBirds';
 import { createAttackTokens, type PartyTarget } from './ai/enemyBrain';
 import { createHeroCommands } from './ai/heroCommands';
-import {
-  AMB_Z_FOREST,
-  updateStripAmbience,
-} from './audio/ambience';
-import {
-  playHostileAlertCry,
-  playHostileAlertStub,
-  preloadHostileSfx,
-} from './audio/hostileSfx';
+import { preloadHostileSfx } from './audio/hostileSfx';
 import { preloadHitSfx } from './audio/hitSfx';
 import { preloadMoveSfx } from './audio/moveSfx';
 import { preloadFaunaSfx } from './audio/faunaSfx';
-import {
-  preloadWorldAudio,
-  tickCampMurmur,
-  tickHireProximityVo,
-  tickHubPoiAudio,
-} from './audio/worldAudio';
-import { setMusic } from './audio/music';
+import { preloadWorldAudio } from './audio/worldAudio';
 import {
   playHireConfirm,
   playHorn,
   playOrderAck,
-  playLootGold,
-  playLootWeaponHeavy,
-  playLootWeaponLight,
   playOrderBark,
-  playSoftFoliagePart,
-  playBowDraw,
-  playBowString,
-  playArrowWhoosh,
-  playStaffRaise,
-  playSpellCast,
-  playBoltTravel,
   playWindupCue,
   preloadSfx,
 } from './audio/sfx';
@@ -65,7 +41,7 @@ import { createRangedJuice } from './feel/rangedJuice';
 import { createEncounter } from './game/encounter';
 import { InputActions } from './input/actions';
 import { createPhysicsDebugRenderer } from './physics/debugRenderer';
-import { createPhysicsWorld, stepPhysics } from './physics/world';
+import { createPhysicsWorld } from './physics/world';
 import { createMainCharacter } from './player/mainCharacterController';
 import { resolveHeroBodyOptions } from './player/resolveBodyGlb';
 import { createAtmosphere } from './rendering/atmosphere';
@@ -73,7 +49,6 @@ import { createComposer } from './rendering/createComposer';
 import { createForestAir } from './rendering/forestAir';
 import { createRenderer } from './rendering/createRenderer';
 import { addLights, createShadowRefresher, syncSun } from './rendering/lights';
-import { projectSunScreenUv } from './rendering/sunScreenRays';
 import {
   applyLighting,
   getTimeOfDay,
@@ -96,7 +71,6 @@ import { resumeAudio } from './audio/context';
 import { createDeathOverlay } from './ui/deathOverlay';
 import { createBootLoader } from './ui/bootLoader';
 import { DISTRESS_SIGNALS } from './overworld/geo';
-import { markLiberated } from './overworld/liberation';
 import { createCombatHud } from './ui/CombatHud';
 import { hudState } from './ui/hudState';
 import { createHudBinding } from './ui/hudBinding';
@@ -120,9 +94,10 @@ import { createHireHub } from './villages/hireHub';
 import { createVillagePeople } from './villages/villagePeople';
 import { createMilitiaPeople } from './units/militia';
 import { sampleDustGround } from './world/groundPaint';
-import { pushStripBreakableTargets, updateStripBreakables } from './world/stripBreakables';
+import { pushStripBreakableTargets } from './world/stripBreakables';
 import { createSeatHold } from './lab/seatHold';
-import { createStripState, type Frame, type FrameSystem } from './strip/stripState';
+import { createStripState, type Frame } from './strip/stripState';
+import { buildFrameSystems } from './strip/frameSystems';
 import { createHeroActions } from './input/heroActions';
 import { createRevengeFx } from './feel/revengeFx';
 import { createCannonRuntime } from './cannon/runtime';
@@ -135,15 +110,8 @@ import { createGateBanner } from './world/banner';
 import { dressStripBackground } from './world/buildStripChunk';
 import { composeStrip } from './world/composeStrip';
 import { createDebrisPool } from './world/debrisPool';
-import {
-  createDestructibleBreakBudget,
-  updateDestructibles,
-} from './world/destructibles';
-import {
-  createDummies,
-  syncDummies,
-  updateDummies,
-} from './world/dummies';
+import { createDestructibleBreakBudget } from './world/destructibles';
+import { createDummies } from './world/dummies';
 import type { DestructibleProp } from './world/destructibles';
 import { createCampfire } from './world/campfire';
 import {
@@ -208,9 +176,6 @@ async function boot(): Promise<void> {
     criticalOnly: true,
   });
   const destructibles: DestructibleProp[] = strip.destructibles;
-  const chimneySmoke = strip.smoke;
-  const pinpricks = strip.pinpricks;
-  const lanterns = strip.lanterns;
   shell.setPhase('criticalWorld', 0.45);
 
   const hireHub = await createHireHub(physics, scene, debris, destructibleBudget);
@@ -863,486 +828,18 @@ async function boot(): Promise<void> {
     dropWeaponAtFeet,
   });
 
-  // Ordered per-frame systems: the order here is the frame order (see ADR-006, frame notes in the phase log).
-  const frameSystems: FrameSystem[] = [
-    {
-      name: 'cooldowns',
-      update: (dt) => {
-      st.hornCooldown = Math.max(0, st.hornCooldown - dt);
-      st.hornBuffRemaining = Math.max(0, st.hornBuffRemaining - dt);
-      },
-    },
-    {
-      name: 'feedback',
-      update: (dt) => {
-      feedback.update(dt);
-      },
-    },
-    {
-      name: 'skillWheel',
-      update: (dt) => {
-      skillWheel.update(dt);
-      },
-    },
-    {
-      name: 'skillDance',
-      update: (dt) => {
-      skillDance.update(dt);
-      },
-    },
-    {
-      name: 'danceVisuals',
-      update: (dt) => {
-      danceVisuals.update(dt);
-      },
-    },
-    {
-      name: 'hitScreen',
-      update: (dt) => {
-      composer.hitScreen.update(dt);
-      },
-    },
-    {
-      name: 'groundDecals',
-      update: (dt) => {
-      groundDecals.update(dt);
-      },
-    },
-    {
-      name: 'restart',
-      update: () => {
-      if (input.consumeRestart()) {
-        doRestart();
-      }
-      },
-    },
-    {
-      name: 'heroActions',
-      update: (dt) => {
-      heroActions.tick(dt, frame);
-      },
-    },
-    {
-      name: 'debugToggles',
-      update: () => {
-      if (input.consumeDebugPhysics()) {
-        physicsDebug.setVisible(!physicsDebug.visible());
-        heroAnimDebug.setVisible(physicsDebug.visible());
-      }
-      if (input.consumeDebugTimeOfDay()) {
-        const id = toggleTimeOfDay(todCtx);
-        toast.show(id === 'night' ? 'Night' : 'Day');
-      }
-      },
-    },
-    {
-      name: 'moveIntent',
-      update: () => {
-      const move = input.getMove();
-      frame.moving = !mainCharacter.downed && move.x * move.x + move.z * move.z > 1e-6;
-      },
-    },
-    {
-      name: 'physics',
-      update: (dt) => {
-      juice.tickHitstop(dt);
-      if (mainCharacter.downed) cannons.dropHand();
-      if (!mainCharacter.downed) {
-        st.accumulator += dt;
-        while (st.accumulator >= step) {
-          const targets = buildCombatTargets();
-          cannons.update(step, mainCharacter, input, frame.hornPressed, (out) => {
-            for (const t of buildCombatTargets()) out.push(t);
-          }, physics, chaosBudget);
-          const aimYaw = cannons.aimCamYaw();
-          if (aimYaw !== null && !st.aimingCamera) follow.setYaw(aimYaw);
-          st.aimingCamera = aimYaw !== null;
-          mainCharacter.update(
-            step,
-            input,
-            follow.yaw(),
-            targets,
-            events,
-            juice.isFrozen(mainCharacter),
-          );
-          const t = mainCharacter.body.translation();
-          const autoOrder = squad.update(
-            step,
-            commands.current(),
-            { x: t.x, y: t.y, z: t.z, yaw: mainCharacter.yaw() },
-            targets,
-            events,
-            { hornBuffRemaining: st.hornBuffRemaining, heroDown: mainCharacter.downed },
-          );
-          if (autoOrder) commands.setAuto(autoOrder);
-          villagePeople.update(step, camera);
-          militiaPeople.update(step, camera);
-          st.ambientPeople.update(step, camera);
-          st.fauna.update(step, t.x, t.z);
-          const party = partyTargets();
-          for (const enemy of hostiles) {
-            if (enemy.recycled) continue;
-            enemy.update(step, party, tokens, events, juice.isFrozen(enemy));
-          }
-          for (const dummy of dummies) {
-            if (!dummy.alive || !juice.isFrozen(dummy) || !dummy.body.isDynamic()) {
-              continue;
-            }
-            const v = dummy.body.linvel();
-            dummy.body.setLinvel({ x: 0, y: v.y, z: 0 }, true);
-          }
-          stepPhysics(physics);
-          st.accumulator -= step;
-        }
-        commands.flush();
-      }
-      },
-    },
-    {
-      name: 'dummiesDestructibles',
-      update: (dt) => {
-      updateDummies(dummies, dt);
-      updateDestructibles(destructibles, dt);
-      // Drains the cannon's queued breaks; without it a ball hit never lands.
-      const heroAt = mainCharacter.body.translation();
-      chaosBudget.update(dt, heroAt.x, heroAt.z);
-      updateStripBreakables(dt);
-      },
-    },
-    {
-      name: 'help',
-      update: (dt) => {
-      st.helpClock += dt;
-      help.tick(st.helpClock, dt);
-      },
-    },
-    {
-      name: 'world',
-      update: (dt) => {
-      softFoliage.update(dt);
-      destructibleBudget.tickBudget(dt);
-      debris.update(dt);
-      encounter.update(dt);
-      if (missionId && encounter.won && !st.missionRecorded) {
-        st.missionRecorded = true;
-        if (markLiberated(missionId)) toast.show('Signal answered. Back to the map…', undefined, 'star');
-        st.missionReturnAt = OVERWORLD_TUNING.missionReturnDelay;
-      }
-      },
-    },
-    {
-      name: 'juiceFx',
-      update: (dt) => {
-      juice.update(dt);
-      rangedJuice.update(dt);
-      commandFeel.update(dt);
-      dust.update(dt);
-      cannons.updateFx(dt);
-      commandMarkers.update(dt, squad.allies, commands.current());
-      supportFx.update(dt);
-      horde.update(dt, camera.quaternion);
-      moveFxHandle.update(dt, mainCharacter.position(), mainCharacter.locoFeel().grounded);
-      chimneySmoke.update(dt);
-      pinpricks.update(dt);
-      lanterns.update();
-      campfire.update(dt);
-      projectiles.update(dt, hostiles);
-      vignette.update(dt);
-      },
-    },
-    {
-      name: 'loot',
-      update: (dt) => {
-      lootPickups.update(dt);
-      const ejects = lootChests.update(dt, {
-        trauma: (amp) => follow.addTrauma(amp, 0, 1),
-        ring: (x, z, heavy) => {
-          juice.emitOrderPulse(
-            x,
-            sampleHeight(x, z),
-            z,
-            heavy ? 'charge' : 'follow',
-          );
-        },
-        smoke: (x, y, z) => juice.emitSmokePuff(x, y, z, 0.8),
-      });
-      for (const ej of ejects) {
-        const fwdX = Math.sin(ej.chest.rotY);
-        const fwdZ = Math.cos(ej.chest.rotY);
-        const dist = CONFIG.loot.ejectDistanceM;
-        const chestY = ej.chest.root.position.y;
-        lootPickups.spawn({
-          kind: ej.kind,
-          fromX: ej.chest.x,
-          fromY: chestY + 0.55,
-          fromZ: ej.chest.z,
-          toX: ej.chest.x + fwdX * dist,
-          toZ: ej.chest.z + fwdZ * dist,
-        });
-        if (ej.kind === 'gold') playLootGold();
-        else if (ej.kind === 'light') playLootWeaponLight();
-        else if (ej.kind === 'heavy') playLootWeaponHeavy();
-      }
-      },
-    },
-    {
-      name: 'heroAnim',
-      update: (dt) => {
-      {
-        const frozen = juice.isFrozen(mainCharacter);
-        mainCharacter.clayRig.undo();
-        mainCharacter.animator.update(
-          frozen ? 0 : dt,
-          frozen || mainCharacter.downed ? 0 : mainCharacter.horizontalSpeed(),
-          frozen || mainCharacter.downed ? null : mainCharacter.locoRelative(),
-        );
-        mainCharacter.clayRig.lateUpdate(
-          frozen || mainCharacter.downed ? 0 : dt,
-          mainCharacter.locoFeel(),
-          mainCharacter.combatMoveId() !== null,
-        );
-      }
-      },
-    },
-    {
-      name: 'squadAnim',
-      update: (dt) => {
-      squad.updateAnim(dt);
-      st.hirePendingAnim?.animator.update(dt, 0);
-      villagePeople.updateAnim(dt, camera);
-      militiaPeople.updateAnim(dt, camera);
-      st.ambientPeople.updateAnim(dt, camera);
-      st.fauna.updateAnim(dt, camera);
-      },
-    },
-    {
-      name: 'eagleBirds',
-      update: (dt) => {
-      if (input.consumeEagle() && !mainCharacter.downed) eagle.cast();
-      revengeFx.update(dt);
-      eagle.update(dt);
-      st.eagleLift += ((eagle.busy() ? 1 : 0) - st.eagleLift) * (1 - Math.exp(-dt * EAGLE_TUNING.camera.easeHz));
-      follow.setEagleWeight(st.eagleLift);
-      skyBirds.update(dt, performance.now() / 1000);
-      },
-    },
-    {
-      name: 'blobsAnim',
-      update: (dt) => {
-      const blobSampler = getStripHeightSampler();
-      const blobParty = partyTargets();
-      partyBlobs.setCount(blobParty.length);
-      for (let i = 0; i < blobParty.length; i++) {
-        const p = blobParty[i]!.position();
-        partyBlobs.setAt(i, p.x, blobSampler.sampleHeight(p.x, p.z), p.z, CONFIG.visualPass.contactShadowRadiusM);
-      }
-      partyBlobs.flush();
-      for (const enemy of hostiles) {
-        if (enemy.recycled) continue;
-        const froze = juice.isFrozen(enemy);
-        enemy.animator.update(froze ? 0 : dt, froze ? 0 : enemy.horizontalSpeed);
-      }
-      },
-    },
-    {
-      name: 'events',
-      update: () => {
-      // Drain combat events → juice / SFX / HUD / objective.
-      events.drain((ev) => {
-        encounter.handleCombatEvent(ev);
-        feedback.handle(ev);
-        switch (ev.kind) {
-          case 'bowDraw':
-            playBowDraw();
-            break;
-          case 'bowRelease':
-            playBowString();
-            playArrowWhoosh();
-            break;
-          case 'staffRaise':
-            playStaffRaise();
-            break;
-          case 'spellCast':
-            playSpellCast();
-            playBoltTravel();
-            break;
-          case 'slashActive':
-            if (ev.source === 'mainCharacter') {
-              const t = mainCharacter.body.translation();
-              const yaw = mainCharacter.yaw();
-              const parted = softFoliage.partInCone({
-                x: t.x,
-                y: t.y,
-                z: t.z,
-                facingX: Math.sin(yaw),
-                facingZ: Math.cos(yaw),
-                range: CONFIG.combat.saberRange,
-                coneDot: CONFIG.combat.saberConeDot,
-                maxDy: CONFIG.combat.meleeMaxDy,
-              });
-              if (parted > 0) playSoftFoliagePart();
-            }
-            break;
-          case 'hostileAlert': {
-            playHostileAlertStub();
-            const h = mainCharacter.position();
-            playHostileAlertCry(ev.hostileArchetype, Math.hypot(ev.x - h.x, ev.z - h.z));
-            break;
-          }
-          case 'dashStart':
-            if (softFoliage.partNear(ev.x, ev.z, 1.4) > 0) playSoftFoliagePart();
-            break;
-          default:
-            break;
-        }
-      });
-      },
-    },
-    {
-      name: 'hud',
-      update: (dt) => {
-      mainCharacter.tickDowned(dt);
-      hpHud.update(dt, hostiles);
-      const regenerating = mainCharacter.tickRegen(dt);
-      if (regenerating) { hudState.hp.max = mainCharacter.maxHp; hudState.hp.current = mainCharacter.hp; }
-      hud.sync(regenerating, st.hornCooldown);
-      },
-    },
-    {
-      name: 'sync',
-      update: (dt) => {
-      mainCharacter.syncMesh();
-      squad.sync();
-      villagePeople.sync();
-      militiaPeople.sync();
-      st.ambientPeople.sync();
-      st.fauna.sync();
-      syncDummies(dummies);
-      debris.sync();
-      for (const enemy of hostiles) enemy.syncMesh();
-      combatJuice.update(dt, mainCharacter.strikeBlade());
-      physicsDebug.sync();
-      },
-    },
-    {
-      name: 'heroPos',
-      update: () => {
-      // Hero translation is read once per frame (after the physics steps) and reused below.
-      const t = mainCharacter.body.translation();
-      frame.hero = t;
-      target.set(t.x, t.y, t.z);
-      strip.nearCover.update(t.x, t.z, getStripHeightSampler());
-      },
-    },
-    {
-      name: 'ambience',
-      update: (dt) => {
-      const t = frame.hero;
-      // Region beds + music: south hub calm vs fort approach / skirmish.
-      updateStripAmbience(t.x, t.z);
-      tickHubPoiAudio(
-        dt,
-        t.x,
-        t.z,
-        hireHub.center.x,
-        hireHub.center.z,
-        st.ambientPeople.npcs,
-      );
-      tickCampMurmur(dt, t.x, t.z);
-      tickHireProximityVo(
-        dt,
-        villagePeople.nearestHireable(t.x, t.z) != null && !st.hireBusy,
-      );
-      {
-        let anyHostile = false;
-        for (const h of hostiles) {
-          if (h.alive) {
-            anyHostile = true;
-            break;
-          }
-        }
-        if (encounter.won) {
-          setMusic('hub');
-        } else if (anyHostile && t.z <= AMB_Z_FOREST) {
-          setMusic('skirmish');
-        } else {
-          setMusic('hub');
-        }
-      }
-      },
-    },
-    {
-      name: 'camera',
-      update: (dt) => {
-      const t = frame.hero;
-      const dashLead = mainCharacter.dashCameraLead();
-      // Overlook bias before follow so this frame’s framing includes ridge mix.
-      overlook.update(dt, { x: t.x, z: t.z });
-      follow.update(dt, input, target, scene, {
-        characterYaw: mainCharacter.yaw(),
-        // A live swing or kick aims the hero's yaw; a driven cannon holds the camera (the lab's rule).
-        moving: frame.moving && !cannons.driving() && mainCharacter.combatMoveId() === null,
-        death: mainCharacter.downed,
-        dashLead: dashLead.strength > 1e-3 ? dashLead : undefined,
-      });
-      combatText.update(dt, camera);
-      hpHud.sync();
-      objective.sync();
-      actionBar.sync();
-      hpHud.render(camera);
-      },
-    },
-    {
-      name: 'sun',
-      update: (dt) => {
-      const t = frame.hero;
-      // Sole DirectionalLight — world-fixed golden hour; shadow frustum follows player.
-      syncSun(sun, target);
-      atmosphere.update(dt);
-      forestAir.update(dt, t.z, sun, camera);
-      composer.setSunScreenRays(
-        sunScreenUv,
-        projectSunScreenUv(camera, sun, sunScreenUv),
-      );
-      },
-    },
-    {
-      name: 'layout',
-      update: () => {
-      const t = frame.hero;
-      interactPrompt.layout(camera, renderer.domElement);
-      threatTips.update(camera, renderer.domElement, hostiles, t);
-      physicsLabels.update(camera, renderer.domElement, physicsDebug.visible());
-      if (heroAnimDebug.visible()) {
-        const feetY =
-          t.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius);
-        heroAnimDebug.setAnchor(
-          t.x,
-          feetY + CONFIG.world.humanHeight + 0.28,
-          t.z,
-        );
-        heroAnimDebug.setState(mainCharacter.animator.debugClipState());
-        heroAnimDebug.layout(camera, renderer.domElement);
-      }
-      },
-    },
-    {
-      name: 'shadows',
-      update: (dt) => {
-      shadowRefresh.tick(dt);
-      input.endFrame();
-      const cullAt = mainCharacter.body.translation();
-      cullTarget.set(cullAt.x, cullAt.y, cullAt.z);
-      shadowCull();
-      },
-    },
-    {
-      name: 'render',
-      update: () => {
-      composer.render();
-      },
-    },
-  ];
+  // Ordered per-frame systems: strip/frameSystems.ts owns the order (see ADR-006).
+  const frameSystems = buildFrameSystems({
+    st, frame, input, toast, feedback, skillWheel, skillDance, danceVisuals, composer, groundDecals,
+    doRestart, heroActions, physicsDebug, heroAnimDebug, physicsLabels, todCtx, juice, physics, step,
+    mainCharacter, cannons, chaosBudget, follow, events, commands, squad, villagePeople, militiaPeople,
+    camera, renderer, scene, hostiles, dummies, tokens, destructibles, destructibleBudget, softFoliage,
+    debris, encounter, missionId, help, lootPickups, lootChests, rangedJuice, projectiles, commandFeel,
+    dust, commandMarkers, supportFx, horde, moveFxHandle, strip, campfire, vignette, eagle, revengeFx,
+    skyBirds, partyBlobs, partyTargets, buildCombatTargets, hpHud, hud, combatJuice, target, hireHub,
+    overlook, sun, atmosphere, forestAir, sunScreenUv, combatText, objective, actionBar, interactPrompt,
+    threatTips, cullTarget, shadowCull, shadowRefresh,
+  });
 
   renderer.setAnimationLoop(() => {
     frame.hornPressed = false;
