@@ -1,5 +1,5 @@
 // Lab village beyond the castle moat: a bridge deck over the moat, the peasants, and the wheat fields.
-import { CONFIG, Layers, type HubActivityPoi } from '@peak/game-config';
+import { CONFIG, Layers } from '@peak/game-config';
 import type { LabVillage } from '@peak/scenarios';
 import * as THREE from 'three';
 import { loadGltf, placeProp } from '../assets/loadGltf';
@@ -11,31 +11,13 @@ import { batchByGeometry } from '../world/batchByGeometry';
 import { createCropField, type CropField } from '../world/cropField';
 import type { CoverageMap } from '../world/coverageMap';
 import type { HeightSampler } from '../world/types';
-import { BRIDGE_BEARING, siteScale } from './siteShape';
 
-/** Lab castle centre (the bridge and moat are measured from it). */
-const CASTLE = { x: 3, z: -150 };
 const WHEAT_URL = '/models/nature/crops_wheatStageB.glb';
 const CROP_SPACING_M = 1.5;
 const RAIL_HALF_W_M = 0.1;
 const RAIL_HEIGHT_M = 0.9;
 const RAIL_TOP_Y_M = 0.2;
 const DECK_HALF_T_M = 0.1;
-
-/** Peasant posts inside the village rectangle (x -22..24, z -66..-52). */
-const VILLAGE_POIS: readonly HubActivityPoi[] = [
-  { id: 'village_bench', kind: 'relax', x: -18, z: -60, faceYaw: 0, durationSec: [6, 12], exclusive: true },
-  { id: 'village_anvil', kind: 'blacksmith', x: 8, z: -56, faceYaw: Math.PI, durationSec: [5, 10], exclusive: true },
-  { id: 'village_hitch', kind: 'horseCare', x: 20, z: -63, faceYaw: 0.5, durationSec: [5, 9], exclusive: true },
-  { id: 'village_path', kind: 'walk', x: 0, z: -62, faceYaw: 0, durationSec: [1.4, 2.8] },
-];
-
-/** Bridge deck: x centre, and z span on the +z side of the castle, scaled to the site outline at the bridge bearing. */
-export function labBridgeSpan(): { x: number; z0: number; z1: number; halfW: number } {
-  const s = CONFIG.castleSite;
-  const k = siteScale(BRIDGE_BEARING);
-  return { x: CASTLE.x, z0: CASTLE.z + s.bridgeStartM * k, z1: CASTLE.z + s.bridgeEndM * k, halfW: s.bridgeHalfWidthM };
-}
 
 /** Grid points at CROP_SPACING_M over one field rectangle (both edges included). */
 export function fieldGridPoints(f: { x0: number; z0: number; x1: number; z1: number }): { x: number; z: number }[] {
@@ -56,18 +38,21 @@ export type LabVillageDeps = {
   map: CoverageMap;
 };
 
+export type LabBridge = { x: number; z0: number; z1: number; halfW: number };
+
 export async function placeLabVillage(
   deps: LabVillageDeps,
   village: LabVillage,
+  bridge: LabBridge,
 ): Promise<{
   update: (dt: number, camera?: THREE.Camera) => void;
   updateAnim: (dt: number, camera?: THREE.Camera) => void;
   sync: () => void;
   crops: CropField;
 }> {
-  placeBridge(deps);
+  placeBridge(deps, bridge);
   const people = await createAmbientPeople(deps.physics, deps.scene, deps.clips, village.centre, undefined, {
-    pois: VILLAGE_POIS,
+    pois: village.posts,
     count: CONFIG.castleSite.villageHouses,
   });
   const crops = await placeFields(deps, village);
@@ -75,8 +60,8 @@ export async function placeLabVillage(
 }
 
 /** Stone deck over the moat with two low rails. Fixed colliders, the same filter as the castle stones. */
-function placeBridge(deps: LabVillageDeps): void {
-  const { x, z0, z1, halfW } = labBridgeSpan();
+function placeBridge(deps: LabVillageDeps, bridge: LabBridge): void {
+  const { x, z0, z1, halfW } = bridge;
   const cz = (z0 + z1) / 2;
   const hz = (z1 - z0) / 2;
   const deckY = DECK_HALF_T_M;

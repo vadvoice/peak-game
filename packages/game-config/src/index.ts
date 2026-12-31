@@ -181,6 +181,7 @@ export type {
   HostileDutyConfig,
   HostileDutyKind,
   HostileDutyPoi,
+  GarrisonActKind,
   HostileLoadoutId,
   HostileSpawn,
   Vec2XZ,

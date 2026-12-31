@@ -2255,24 +2255,6 @@ export const CONFIG = {
    * Mid-strip forest wildlife (Quaternius UAA). Atmosphere only — see
    * docs/systems/fauna-behaviour-rules.md.
    */
-  /** Strip castle: walled keep, moat river, gatehouses, breakable peasant houses (apps/game/src/castle). */
-  castle: {
-    centre: { x: -36, z: -4 },
-    innerWallR: 12,
-    outerWallR: 22,
-    wallHeightM: 4.2,
-    gateHalfM: 2,
-    wallSegM: 3.2,
-    moat: { radiusM: 27, halfWidthM: 2.2, depthM: 1.6 },
-    platform: { innerM: 38, outerM: 44 },
-    keepTerrace: { heightM: 1.6, innerM: 5, outerM: 8 },
-    causeway: { halfWidthM: 2.2, featherM: 2 },
-    towerHeightM: 10.5,
-    keepHeightM: 10.5,
-    cannonHeightM: 1.4,
-    houses: { count: 10, ringM: 35, gateSkipRad: 0.45 },
-    clearRadiusM: 48,
-  },
   /** Castle siting rule: elevated keep, moat and bridge, small village. See docs/architecture/settlement-build-rules.md. */
   castleSite: {
     /** Minimum flat apron past the castle walls before the hill starts to rise (m). */
@@ -2282,25 +2264,87 @@ export const CONFIG = {
     /** Maximum height the hill rises above the flat ground at its foot (m). */
     riseMaxM: 10,
     /** Chosen rise for the strip castle hill (m); must sit between riseMinM and riseMaxM. */
-    riseM: 7,
-    /** Radius of the flat top carrying the castle (m from castle centre). Wide enough that the apron clears the corner towers on the narrowest bearing. */
-    flatTopM: 46,
-    /** Radius where the hill meets the flat ground (m from castle centre). */
-    hillFootM: 64,
+    riseM: 9,
+    /** Radius of the flat top carrying the castle (m from castle centre). Wide enough that the apron clears the corner towers on the narrowest bearing, and the palisade ring sits inside it. */
+    flatTopM: 48,
+    /** Radius where the hill meets the flat ground (m from castle centre). Far enough out that the slope averages about 20% at riseM. */
+    hillFootM: 93,
+    /** Lumpy slope: bump amplitude (m) across the hill's foot band, zero at the flat top and at the foot. */
+    hillBumpM: 1.6,
     /** Water moat at the foot of the hill: ring radius, half width and depth (m). */
-    moat: { radiusM: 70, halfWidthM: 3, depthM: 1.6 },
+    moat: { radiusM: 98, halfWidthM: 3, depthM: 1.6 },
+    /** Two watch towers flank the road midway between the bridge start and the palisade gate; spacing between them (m). */
+    watchTowers: { spacingM: 16 },
+    /** Lab castle flora: counts per kind (castleSite/flora.ts). Visual only; no colliders. */
+    flora: { grass: 220, bushes: 22, flowerPatches: 12, flowersPerPatch: 6, mushroomGroups: 6, roadsideGrass: 60, roadsideFlowerPatches: 5 },
+    /** Breakable fell-trees (the lab's oaks) around the castle: a count per ring, from the castle centre (castleSite/trees.ts). */
+    trees: { rings: [{ radiusM: 58, count: 6 }, { radiusM: 72, count: 8 }, { radiusM: 106, count: 12 }, { radiusM: 116, count: 14 }], clearM: 6 },
+    /** Hill stones sink this fraction of their height into the slope, so no base hangs on the uphill side. */
+    rockSinkFraction: 0.35,
+    /** Natural dressing beside the castle road: a band from fromM to toM (m from the castle centre), offsetM to either side of the road. Trees, rocks, grass and flowers use it. */
+    roadside: { fromM: 46, toM: 88, offsetM: 10, treeStepM: 14, rockStepM: 11 },
     /** Half width of the bridge deck across the moat (m). */
     bridgeHalfWidthM: 2.2,
     /** Bridge deck starts this far from the castle centre, on the +z side (m). */
-    bridgeStartM: 66,
+    bridgeStartM: 94,
     /** Bridge deck ends this far from the castle centre, on the +z side (m). */
-    bridgeEndM: 74,
+    bridgeEndM: 102,
     /** Peasant houses in the village beyond the moat. */
     villageHouses: 3,
     /** Village centre in absolute lab coordinates (m): the peasants' spawn point. */
-    villageCentre: { x: -6, z: -70 },
+    villageCentre: { x: -6, z: -35 },
     /** Site outline wobble (see CastleSiteConfig.outlineAmp). Keeps the apron and the moat ring clear at every bearing. */
     outlineAmp: { h2: 0.035, h3: 0.02, h5: 0.01 },
+    /**
+     * Round palisade on the castle's flat top, on the castle side of the bridge: fence runs on a circle with one
+     * gate on the bridge bearing. The circle sits outside the castle walls and inside the flat-top edge (see castleSite/palisade.ts).
+     */
+    palisade: {
+      /** Ring radius from the castle centre (m). */
+      radiusM: 40,
+      /** One fence run's length along its own axis (m): Fence_Sections.gltf z span times the run scale. */
+      runLengthM: 25.2,
+      /** Gate opening on the bridge bearing (m): the wood gate's width at its runtime scale. */
+      gateWidthM: 5.2,
+    },
+    /** Frame the authored yard, village and garrison data is drawn in: the castle centre they were placed at. The planner shifts them to the real centre. */
+    reference: { x: 3, z: -150 },
+    /** Seed for the seeded layers (rocks, flora). The same seed gives the same site. */
+    seed: 0x9e37,
+    /** Castle ring: half-size to the tower centres (m), wall piece pitch (m), pieces per side, and the back wall's plinth lift (m). */
+    ring: { halfM: 18.4, pieceM: 3.2, sidePieces: 9, backLiftM: 0.8 },
+    /** The castle road, south of the castle: from outerM to innerM (m from the castle centre, toward the hero). Paint half width; keepClearM more stays free of trees, flora and stones. */
+    road: { outerM: 144, innerM: 20, halfWidthM: 2.2, keepClearM: 1.5 },
+    /** Keep-clear margins (m): plants keep this far from points, castle fence runs, the palisade band, the moat band, fields and the bridge. */
+    keepClear: { pointM: 3.5, fenceM: 4, palisadeBandM: 2.5, moatMarginM: 1, fieldMarginM: 1, bridgeM: 1.5 },
+    /** Hill stones (labHillRocks): count, the bearing gap at the bridge (rad), kit count, stretch and height ranges (m), clearance from watch towers (m), inset from the flat top and hill foot (m), roadside jitter (m). */
+    rocks: {
+      count: 34,
+      bridgeClearRad: 0.22,
+      kitCount: 9,
+      stretch: { min: 0.7, max: 1.5 },
+      heightM: { min: 2, max: 7 },
+      towerClearM: 6,
+      hillInsetM: 1,
+      roadsideJitterM: { x: 2, z: 3 },
+    },
+    /** Garrison routines: act durations by kind (s); firepit seat ring radius (m); corner lookout offset past the tower centre (m); watch lookout offset toward the castle (m). */
+    garrison: {
+      durationSec: {
+        post: [4, 8],
+        pace: [2, 4],
+        lookout: [6, 12],
+        patrol: [0.6, 1.4],
+        sit: [20, 40],
+        forge: [5, 10],
+        drill: [4, 8],
+        trade: [5, 9],
+        tend: [5, 9],
+      },
+      firepitSeatRadiusM: 2,
+      cornerLookoutM: 6,
+      watchLookoutM: 4,
+    },
   },
   fauna: {
     maxCount: 14,

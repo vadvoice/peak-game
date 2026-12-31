@@ -905,7 +905,11 @@ export type HostileDutyKind =
   | 'pace'
   | 'skirmish'
   | 'lookout'
-  | 'drill';
+  | 'drill'
+  | 'sit'
+  | 'forge'
+  | 'trade'
+  | 'tend';
 
 /** Authored fort-yard duty POI (Y from heightfield at runtime). */
 export type HostileDutyPoi = {
@@ -2323,37 +2327,6 @@ export type VisualSupportConfig = {
 };
 
 /**
- * Walled castle on the strip's west bench (apps/game/src/castle). Rings are radii from `centre`;
- * the gate faces east, down a causeway to the main road.
- */
-export type CastleConfig = {
-  centre: { x: number; z: number };
-  /** Keep wall ring and outer curtain wall ring (m). */
-  innerWallR: number;
-  outerWallR: number;
-  wallHeightM: number;
-  /** Half width of the gate opening in each wall ring (m). */
-  gateHalfM: number;
-  /** Target length of one wall segment; the ring rounds to whole segments (m). */
-  wallSegM: number;
-  moat: { radiusM: number; halfWidthM: number; depthM: number };
-  /** Flat platform under the castle and its village; feathers out to `outerM`. */
-  platform: { innerM: number; outerM: number };
-  /** Raised keep terrace inside the inner wall (second level). */
-  keepTerrace: { heightM: number; innerM: number; outerM: number };
-  causeway: { halfWidthM: number; featherM: number };
-  /** Castle-kit tower stacks: corner towers, mid-wall towers, keep (m). */
-  towerHeightM: number;
-  /** The breakable keep is the lab castle kit, native 10.5 m. */
-  keepHeightM: number;
-  cannonHeightM: number;
-  /** Peasant dwellings (breakable houses) on a ring beyond the moat. */
-  houses: { count: number; ringM: number; gateSkipRad: number };
-  /** Trees, rocks and grass stay out of this radius (m). */
-  clearRadiusM: number;
-};
-
-/**
  * Castle siting rule (docs/architecture/settlement-build-rules.md "Castle siting"). Distances are
  * metres from the castle `centre` in CONFIG.castle unless noted.
  */
@@ -2370,10 +2343,22 @@ export type CastleSiteConfig = {
   flatTopM: number;
   /** Radius where the hill meets the flat ground (m). */
   hillFootM: number;
+  /** Lumpy slope: bump amplitude (m) across the hill's foot band. */
+  hillBumpM: number;
   /** Water moat ring at the foot of the hill: radius, half width and depth (m). */
   moat: { radiusM: number; halfWidthM: number; depthM: number };
   /** Half width of the bridge deck across the moat (m). */
   bridgeHalfWidthM: number;
+  /** Watch towers flanking the road midway between the bridge and the palisade gate: spacing (m). */
+  watchTowers: { spacingM: number };
+  /** Lab castle flora counts (castleSite/flora.ts). */
+  flora: { grass: number; bushes: number; flowerPatches: number; flowersPerPatch: number; mushroomGroups: number; roadsideGrass: number; roadsideFlowerPatches: number };
+  /** Breakable castle trees: a count per ring (radius from the castle centre, m) and the clear distance from any piece (m). */
+  trees: { rings: { radiusM: number; count: number }[]; clearM: number };
+  /** Hill stones sink this fraction of their height into the slope. */
+  rockSinkFraction: number;
+  /** Natural dressing beside the castle road (m from the castle centre; offsetM is the road-side offset). */
+  roadside: { fromM: number; toM: number; offsetM: number; treeStepM: number; rockStepM: number };
   /** Bridge deck start radius on the +z side (m). */
   bridgeStartM: number;
   /** Bridge deck end radius on the +z side (m). */
@@ -2387,7 +2372,39 @@ export type CastleSiteConfig = {
    * (2nd, 3rd and 5th harmonics, amplitudes in fractions of the round radius). Zero gives the round site.
    */
   outlineAmp: { h2: number; h3: number; h5: number };
+  /** Round palisade on the flat top, with one gate on the bridge bearing (castleSite/palisade.ts). */
+  palisade: {
+    radiusM: number;
+    runLengthM: number;
+    gateWidthM: number;
+  };
+  /** Frame the authored yard, village and garrison data is drawn in (the castle centre they were placed at). */
+  reference: { x: number; z: number };
+  /** Seed for the seeded layers (rocks, flora). */
+  seed: number;
+  ring: { halfM: number; pieceM: number; sidePieces: number; backLiftM: number };
+  road: { outerM: number; innerM: number; halfWidthM: number; keepClearM: number };
+  keepClear: { pointM: number; fenceM: number; palisadeBandM: number; moatMarginM: number; fieldMarginM: number; bridgeM: number };
+  rocks: {
+    count: number;
+    bridgeClearRad: number;
+    kitCount: number;
+    stretch: { min: number; max: number };
+    heightM: { min: number; max: number };
+    towerClearM: number;
+    hillInsetM: number;
+    roadsideJitterM: { x: number; z: number };
+  };
+  garrison: {
+    durationSec: Record<GarrisonActKind, readonly [number, number]>;
+    firepitSeatRadiusM: number;
+    cornerLookoutM: number;
+    watchLookoutM: number;
+  };
 };
+
+/** The duty kinds the castle garrison uses (each has a `durationSec` row). */
+export type GarrisonActKind = 'post' | 'pace' | 'lookout' | 'patrol' | 'sit' | 'forge' | 'drill' | 'trade' | 'tend';
 
 export type GameConfig = {
   visualSupport: VisualSupportConfig;
@@ -2426,7 +2443,6 @@ export type GameConfig = {
   hub: HubConfig;
   seat: SeatConfig;
   fort: FortConfig;
-  castle: CastleConfig;
   castleSite: CastleSiteConfig;
   camp: CampConfig;
   groundPaint: GroundPaintConfig;

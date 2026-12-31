@@ -8,8 +8,8 @@ import { stripCoverageMap, type CoverageMap } from '../world/coverageMap';
 import { buildLandformChunk, getStripHeightSampler } from '../world/landform';
 import { addMoatWater } from '../world/riverWater';
 import type { HeightSampler, WorldContext } from '../world/types';
+import { siteScale } from '@peak/scenarios';
 import type { LabSceneConfig } from './config';
-import { siteScale } from './siteShape';
 
 /** Heightfield resolution: 288 cells over the 480 m lab ground is about 1.67 m a cell. */
 const LAB_TERRAIN_CELLS = 288;
@@ -18,22 +18,20 @@ export type LabSiteTerrain = { map: CoverageMap; sampler: HeightSampler };
 
 /**
  * Builds the castle hill, moat and flat ground for `layout`. Sets the module-level strip sampler (one terrain per page).
- * The castle centre is the layout's citadel: the lab castle's citadel sits at the ring centre.
+ * The castle centre and road come from the layout's site plan (castleSite/castleSite.ts).
  */
 export function buildLabSiteTerrain(physics: PhysicsWorld, scene: THREE.Scene, layout: LabSceneConfig): LabSiteTerrain {
-  const centre = layout.citadels?.[0];
-  if (!centre) throw new Error('buildLabSiteTerrain: the castle layout needs a citadel at the ring centre');
+  const plan = layout.site;
+  if (!plan) throw new Error('buildLabSiteTerrain: the castle layout needs a site plan');
+  const centre = plan.centre;
   const H = layout.groundHalfExtentM;
   const site = CONFIG.castleSite;
   const base = stripCoverageMap();
   const map: CoverageMap = {
     river: null,
     road: {
-      points: [
-        { x: 3, z: -6 },
-        { x: 3, z: centre.z + 20 },
-      ],
-      halfWidthM: 2.2,
+      points: plan.road.points.map((p) => ({ x: p.x, z: p.z })),
+      halfWidthM: plan.road.halfWidthM,
       featherM: 2,
     },
     relief: {
@@ -54,6 +52,7 @@ export function buildLabSiteTerrain(physics: PhysicsWorld, scene: THREE.Scene, l
         innerM: site.flatTopM,
         outerM: site.hillFootM,
         height: site.riseM,
+        bumpM: site.hillBumpM,
       },
     ],
     moats: [
@@ -67,7 +66,7 @@ export function buildLabSiteTerrain(physics: PhysicsWorld, scene: THREE.Scene, l
       },
     ],
     causeways: [],
-    // The hill and moat follow the site outline (siteShape.ts), not a circle.
+    // The hill and moat follow the site outline (castleSite/siteShape.ts), not a circle.
     site: { centre: { x: centre.x, z: centre.z }, scale: siteScale },
     slabs: [],
     settlements: [],

@@ -828,6 +828,10 @@ export function assertGameConfig(config: GameConfig): void {
     'skirmish',
     'lookout',
     'drill',
+    'sit',
+    'forge',
+    'trade',
+    'tend',
   ] as const;
   const dutyCfg = enemy.duty;
   if (!dutyCfg) fail('enemy.duty missing');

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONFIG } from '@peak/game-config';
 import { LAB_VILLAGE } from '@peak/scenarios';
-import { BRIDGE_BEARING, siteScale } from './siteShape';
+import { BRIDGE_BEARING, siteScale } from '@peak/scenarios';
 
 const site = CONFIG.castleSite;
 const CASTLE = { x: 3, z: -150 };

@@ -17,7 +17,7 @@ function placedPoints(node: unknown, where: string, out: P[] = []): P[] {
   } else if (node && typeof node === 'object') {
     const o = node as Record<string, unknown>;
     if (typeof o.x === 'number' && typeof o.z === 'number') out.push({ x: o.x, z: o.z, where });
-    for (const [k, v] of Object.entries(o)) if (k !== 'pile' && k !== 'posts' && k !== 'village') placedPoints(v, `${where}.${k}`, out);
+    for (const [k, v] of Object.entries(o)) if (k !== 'pile' && k !== 'posts' && k !== 'village' && k !== 'site') placedPoints(v, `${where}.${k}`, out);
   }
   return out;
 }

@@ -4,6 +4,31 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 
 ## Snapshot notes (moved from the old GDD header and AGENTS.md)
 
+## 2026-12-31 — Strip castle removed
+
+- The strip's own walled castle is removed (`apps/game/src/castle/`, its checks and `docs/architecture/strip-castle.md`). The lab castle is the only castle; the rule is in [settlement-build-rules](../architecture/settlement-build-rules.md).
+
+## 2026-12-31 — Castle flora
+
+- Rule in [settlement-build-rules](../architecture/settlement-build-rules.md) (Castle siting): grass, bushes, flower patches and mushroom groups over the castle site, off the road, bridge, castle, palisade, towers, props and water.
+- Lab: `labFloraPlan.ts` (pure placement, seeded) and `labFlora.ts` (one instanced mesh per model, seated on the ground). New shipped models: red, yellow and purple Kenney flowers and a tan mushroom group (CC0, manifest rows added). Lilies on the moat were left out: the water level is not exposed to the flora code.
+- Tests: `apps/game/src/lab/labFloraPlan.test.ts`. Host playtest pending.
+- Roadside dressing: breakable oaks and stones, grass and flower patches beside the castle road (band `CONFIG.castleSite.roadside`). A road of loose barrels and crates was tried and removed.
+- Castle trees: breakable oaks from the object library on rings round the castle (`labCastleTrees.ts`, appended to the lab `oaks`). Test: `apps/game/src/lab/labCastleTrees.test.ts`. A visual-only kaykit tree was tried and removed in favour of these.
+
+## 2026-12-31 — Castle watch towers and hill rocks
+
+- Rule in [settlement-build-rules](../architecture/settlement-build-rules.md) (Castle siting): two watch towers flank the road midway between the bridge start and the palisade gate.
+- Lab: `labWatchTowers.ts` gives the two points; they join the destruction scene's `towers` (breakable watchtowers). Hill rocks keep clear of them. Test: `apps/game/src/lab/labWatchTowers.test.ts`.
+- Hill rocks: nine existing stone shapes, stretched and tilted, scattered at random, seated with `embed` on the slope. Not seen clearly in a browser yet. Host playtest pending.
+
+## 2026-12-31 — Castle palisade on the flat top
+
+- Rule in [settlement-build-rules](../architecture/settlement-build-rules.md) (Castle siting): a round palisade of fence runs on the flat top, on the castle side of the bridge, one gate on the bridge bearing.
+- Lab: `packages/scenarios/src/labPalisade.ts` builds the circle (runs spaced on the chord, gate in the gap); the destruction scene adds the runs to `fences` and the gate to `topples`. Keys in `CONFIG.castleSite.palisade`.
+- Test: `apps/game/src/lab/labPalisade.test.ts` (circle, on the flat top, no layout piece on the circle band, gate on the bridge bearing, runs close the circle, village beyond the moat).
+- The landscape platform is being reshaped in a separate pass; the palisade depends on the flat-top edge. Not seen in a browser since the change. Host playtest pending.
+
 ## 2026-12-31 — Organism composition rules
 
 - Rules for firepit, forge and market as data in `compositions.ts`: parts are tags (`tags.ts`) with count ranges and relations (`around`, `near`, `stacked`, pyramid shape). Rules: [organism composition](../architecture/organism-composition.md).
@@ -338,3 +363,4 @@ Dated history of what changed and what is still waiting on a host playtest. Newe
 - Back door: the north gate is black-stained (`dark` flag on the castle piece, `blackStain` in `placeLabCastle.ts`). Bailey reshuffled (stores west, lord's table east, well and market moved); checks as above, yard test 17/17 with the layout.
 - Back stairs built: the back wall (`lift` on its castle pieces) stands on a stone plinth, its top at the gate's passage floor. Three box steps climb to it outside, centred on the back gate, each rising less than the autostep height. Colliders match the meshes. Test: `placeLabCastle.test` (back wall only, steps climbable). Not walked in a browser yet. Host playtest pending.
 - Wall size: the side is 30.4 m (+6.4 m from 24 m). Seven whole 3.2 m pieces fill it with no gap, which is the largest gapless size; 32 m would need pieces stretched to fit.
+- **Eagle impact bloom fix (2026-12-31):** The impact bloom pulse was set once and never reset (source `revenge`), so the world stayed bright after each Diving Eagle blast. It now has its own bloom source (`eagle`) that fades with the shockwave (`strike.shockSec`) and resets on dispose. `check-eagle-strike` ok; type errors in the touched files: none. Browser brightness check not run. Host playtest pending.

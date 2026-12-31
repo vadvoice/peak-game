@@ -9,8 +9,23 @@ import {
   createActivitySlotBook,
   type ActivitySlotBook,
 } from './activityCycle';
+import type { ActivityAnimName } from '../units/characterAnimator';
 
 export type HostileDutyPhase = 'travel' | 'act';
+
+/** Clip a guard plays while acting at each duty kind; null = stand (or Idle_B). Keys are exhaustive. */
+export const DUTY_ACTIVITY: Record<HostileDutyKind, ActivityAnimName | null> = {
+  patrol: null,
+  post: null,
+  pace: null,
+  skirmish: null,
+  lookout: null,
+  drill: null,
+  sit: 'sitFloorIdle',
+  forge: 'hammering',
+  trade: 'interact',
+  tend: 'interact',
+};
 
 export type HostileDutyState = {
   phase: HostileDutyPhase;
@@ -34,6 +49,8 @@ export type HostileDutyState = {
   route: readonly string[];
   /** Pick count: keys each duty roll so the same hostile makes the same picks on every client. */
   picks: number;
+  /** Activity clip currently set on the body; cleared when the leg, duty or life ends. */
+  clip: ActivityAnimName | null;
 };
 
 const ARRIVE_R = 0.55;
@@ -168,12 +185,13 @@ export function createHostileDutyState(
     followPatrolRoute,
     patrolRouteIndex: followPatrolRoute ? nextRouteIndex(route, homePostId) : 0,
     picks: 0,
+    clip: null,
   };
 }
 
 function travelSpeed(kind: HostileDutyKind): number {
   const cfg = CONFIG.enemy.duty;
-  const slow: HostileDutyKind[] = ['post', 'lookout', 'drill'];
+  const slow: HostileDutyKind[] = ['post', 'lookout', 'drill', 'sit', 'forge', 'trade', 'tend'];
   return slow.includes(kind) ? cfg.postSpeed : cfg.patrolSpeed;
 }
 

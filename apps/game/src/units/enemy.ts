@@ -587,6 +587,7 @@ export async function createEnemy(
       if (duty.activityId) book.release(duty.activityId, id);
       duty.activityId = null;
       duty.phase = 'travel';
+      dropDutyClip();
     },
     alarmed: () => {
       const p = body.translation();
@@ -656,6 +657,13 @@ export async function createEnemy(
     curTokens?.release(id);
   };
 
+  /** Duty act clip off: a combat or dead body must not keep a sit/forge/trade pose. */
+  const dropDutyClip = (): void => {
+    if (duty.clip === null) return;
+    duty.clip = null;
+    animator.setActivity(null);
+  };
+
   const killEnemy = (hit: MeleeHit): void => {
     alive = false;
     recycled = false;
@@ -665,6 +673,7 @@ export async function createEnemy(
     meleeHost.focus = null;
     corpseTimer = cfg.corpseDespawnSec;
     hostileGo(brain, 'dead');
+    dropDutyClip();
     tell = 0;
     setBlocking(false);
     collider.setCollisionGroups(CORPSE_GROUPS);
@@ -1033,6 +1042,7 @@ export async function createEnemy(
           break;
       }
       if (out.loco !== 'duty') {
+        dropDutyClip();
         if (out.face) faceToward(out.face.x, out.face.z, dt);
         setBlocking(out.brace);
       }

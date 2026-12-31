@@ -85,6 +85,8 @@ import type { DevToolsSpec } from '../devtools/spec';
 import { createHelpController } from '../help/helpController';
 import { createFlatGround } from './flatGround';
 import { buildLabSiteTerrain, type LabSiteTerrain } from './labTerrain';
+import { addCastleHillRocks } from './labHillRocks';
+import { addLabFlora } from './labFlora';
 import { placeLabVillage } from './placeLabVillage';
 import { primeHostiles, respawnHostiles } from './hostiles';
 import { resolveLabSceneId, unitsParam, type LabSceneConfig } from './config';
@@ -157,7 +159,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   if (opts.ground) {
     const placed = await opts.ground(physics, scene, breaks);
     if (placed) missionProps = placed;
-  } else if (layout.castle) siteTerrain = buildLabSiteTerrain(physics, scene, layout);
+  } else if (layout.castle && layout.site) {
+    siteTerrain = buildLabSiteTerrain(physics, scene, layout);
+    await addCastleHillRocks(physics, scene, siteTerrain.sampler, layout.site.rocks);
+    await addLabFlora(scene, siteTerrain.sampler, layout.site.flora);
+  }
   else createFlatGround(physics, scene, layout.groundHalfExtentM);
 
   const clips = await loadCharacterClips();
@@ -330,10 +336,11 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   }
   if (layout.castle) await placeLabCastle(objectDeps, layout.castle);
   // The village's people and bridge: needs the castle site's map (destruction scene only).
-  const village = layout.village && siteTerrain
+  const village = layout.village && layout.site && siteTerrain
     ? await placeLabVillage(
         { physics, scene, clips, sampler: { sampleHeight }, map: siteTerrain.map },
         layout.village,
+        layout.site.bridge,
       )
     : null;
 

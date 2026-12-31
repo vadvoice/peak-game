@@ -2,6 +2,7 @@ import { CONFIG, type HostileDutyKind } from '@peak/game-config';
 import type { CharacterAnimator } from '../units/characterAnimator';
 import type { EnemyBrainState, PartyTarget } from './enemyBrain';
 import {
+  DUTY_ACTIVITY,
   fortDutyBook,
   resumeHostileDutyHome,
   stepHostileDuty,
@@ -82,6 +83,12 @@ function syncDutyPresentation(
     deps.setBlocking(actTimer > 1.2);
   } else {
     deps.setBlocking(false);
+  }
+  // Set the act clip once per change; leg end (travel or stand) clears it. Brace duty never sees a null clip, so it keeps its brace.
+  const want = acting ? DUTY_ACTIVITY[actKind] : null;
+  if (want !== deps.duty.clip) {
+    deps.duty.clip = want;
+    deps.animator.setActivity(want);
   }
 }
 

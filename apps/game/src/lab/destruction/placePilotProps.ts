@@ -20,6 +20,7 @@ import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig } from '../config';
 import { labTreeKind } from '../../objects/labKinds';
 import { sampleHeight } from '../../world/landform';
+import type { HeightSampler } from '../../world/types';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
 import type { SeatSource } from '../../seats/seats';
 import { breakableId } from '@peak/sim';
@@ -166,7 +167,7 @@ export async function placePilotProps(
   const singleTargets = new Map<string, Damageable>();
   const placeStructure = async (
     name: LabStructureKind,
-    at: LabPoint,
+    at: LabPoint & { stretch?: number },
     sid: string,
   ): Promise<PlacedObject> => {
     // A palisade run is one scaled group, so its pieces, colliders and fall keep one scale.
@@ -174,14 +175,25 @@ export async function placePilotProps(
     if (name !== 'fence') {
       placedAt = await placeObject(deps, LAB_STRUCTURE_OBJECT[name], at, { key: sid });
     } else {
+      // Heading turns the host so the run's long axis (local z) follows it; stretch lengthens that axis only.
       const host = new THREE.Group();
       host.position.set(at.x, 0, at.z);
-      host.scale.setScalar(FENCE_SCALE);
+      host.rotation.y = at.rotY ?? 0;
+      host.scale.set(FENCE_SCALE, FENCE_SCALE, FENCE_SCALE * (at.stretch ?? 1));
       root.add(host);
+      host.updateMatrixWorld(true);
+      // Collapse pieces sample ground at their local origin. The host scales that origin, so the sampler maps
+      // local to world ground and divides out the run scale: a run on a slope seats at the ground under it.
+      const runGround: HeightSampler = {
+        sampleHeight: (lx, lz) => {
+          const w = new THREE.Vector3(lx, 0, lz).applyMatrix4(host.matrixWorld);
+          return sampleHeight(w.x, w.z) / FENCE_SCALE;
+        },
+      };
       placedAt = await placeObject(
-        { ...deps, parent: host },
+        { ...deps, parent: host, sampler: runGround },
         LAB_STRUCTURE_OBJECT.fence,
-        { x: FENCE_RUN_CENTRE_X, z: 0, rotY: at.rotY },
+        { x: FENCE_RUN_CENTRE_X, z: 0 },
         { key: sid, debris: 'wood' },
       );
     }

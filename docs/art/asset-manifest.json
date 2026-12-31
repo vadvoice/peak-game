@@ -6619,5 +6619,61 @@
     "license": "CC0-1.0",
     "ai_generated": false,
     "notes": "Open-front tent, scaled to 3.2 m for the walk-in breakable (lab tent_large). Kit: kenney-nature-kit. Scale: packages/game-config/src/objects/structures.ts (height m: 3.2)."
+  },
+  {
+    "id": "shipped-flower-reda",
+    "path": "apps/game/public/models/nature/flower_redA.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab castle flora: red meadow flower. Copied from refs/assets/nature Kenney_Nature_Kit."
+  },
+  {
+    "id": "shipped-flower-yellowa",
+    "path": "apps/game/public/models/nature/flower_yellowA.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab castle flora: yellow meadow flower. Copied from refs/assets/nature Kenney_Nature_Kit."
+  },
+  {
+    "id": "shipped-flower-purplea",
+    "path": "apps/game/public/models/nature/flower_purpleA.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab castle flora: purple meadow flower. Copied from refs/assets/nature Kenney_Nature_Kit."
+  },
+  {
+    "id": "shipped-mushroom-tangroup",
+    "path": "apps/game/public/models/nature/mushroom_tanGroup.glb",
+    "role": "environment-foliage",
+    "source": {
+      "kind": "third_party",
+      "name": "Kenney Nature Kit",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "author": "Kenney"
+    },
+    "license": "CC0-1.0",
+    "ai_generated": false,
+    "notes": "Lab castle flora: tan mushroom group. Copied from refs/assets/nature Kenney_Nature_Kit."
   }
 ]

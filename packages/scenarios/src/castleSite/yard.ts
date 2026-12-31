@@ -5,7 +5,7 @@
 // The gate lane (x 1.5..4.5) runs from the front gate (z -134) to the citadel door (z -146) and out south; it stays clear.
 // Organisms (market, forge, firepit) are built from parts per objects/compositions.ts (ADR-007); their groups are
 // listed after the loose pieces in CASTLE_YARD. Checked by apps/game/src/lab/labCastleYard.test.ts.
-import type { LabDecor, LabPoint, LabScenery, LabShatterProp, LabTopple } from './lab';
+import type { LabDecor, LabPoint, LabScenery, LabShatterProp, LabTopple } from '../lab';
 
 /** One organism's pieces. `anchor` is the point the organism's relations are measured from. */
 export type YardGroup = { anchor: LabPoint; shatter: LabShatterProp[]; decor: LabDecor[]; scenery: LabScenery[] };
