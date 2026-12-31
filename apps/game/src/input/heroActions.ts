@@ -11,14 +11,14 @@ import type { createHeroCommands } from '../ai/heroCommands';
 import type { createActionBar } from '../ui/actionBar';
 import type { createInteractWorldPrompt } from '../ui/interactWorldPrompt';
 import type { createHelpController } from '../help/helpController';
-import type { createSeatHold } from '../lab/seatHold';
+import type { createSeatHold } from '../seats/seatHold';
 import type { createDeathOverlay } from '../ui/deathOverlay';
 import type { createFollowCamera } from '../camera/followCamera';
 import type { createOrderToast } from '../ui/orderToast';
 import type { MainCharacterWeaponKind } from '../units/weapon';
 import { playLootGold, playLootOpen, playLootWeaponHeavy, playLootWeaponLight } from '../audio/sfx';
 import { sampleHeight } from '../world/landform';
-import { seatCandidate as toSeatCandidate } from '../lab/seats';
+import { seatCandidate as toSeatCandidate } from '../seats/seats';
 import { stripSeats as listStripSeats } from '../world/stripBreakables';
 
 /**

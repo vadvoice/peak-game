@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SCALE_TABLE, type ObjectId } from '@peak/game-config';
 import type { Damageable } from '../combat/melee';
 import type { PhysicsWorld } from '../physics/world';
-import type { SeatKind, SeatSource } from '../lab/seats';
+import type { SeatKind, SeatSource } from '../seats/seats';
 import type { CollapseWall } from './collapseWall';
 import type { DebrisPool } from './debrisPool';
 import { placeObject, type PlacedObject, type PlaceObjectDeps } from '../objects/placeObject';

@@ -104,7 +104,7 @@ Styles: [`apps/game/src/styles/main.css`](../../apps/game/src/styles/main.css) (
 - **LAW:** The body stays on its spot; only the mesh eases onto the seat (`CONFIG.seat.blendSec`). Sit and stand-up use `Sit_Chair_Down`, `Sit_Chair_Idle`, `Sit_Chair_StandUp`.
 - **Not yet:** benches, the strip hub, co-op replication, NPCs sitting.
 
-Logic: [`apps/game/src/lab/seatHold.ts`](../../apps/game/src/lab/seatHold.ts) (`check-sit`). Seats and poses: [`apps/game/src/lab/seats.ts`](../../apps/game/src/lab/seats.ts).
+Logic: [`apps/game/src/seats/seatHold.ts`](../../apps/game/src/seats/seatHold.ts) (`check-sit`). Seats and poses: [`apps/game/src/seats/seats.ts`](../../apps/game/src/seats/seats.ts).
 
 ## Quick file map
 

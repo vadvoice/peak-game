@@ -79,7 +79,7 @@ import { createVillagePeople } from '../villages/villagePeople';
 import { createMilitiaPeople } from '../units/militia';
 import { sampleDustGround } from '../world/groundPaint';
 import { pushStripBreakableTargets } from '../world/stripBreakables';
-import { createSeatHold } from '../lab/seatHold';
+import { createSeatHold } from '../seats/seatHold';
 import { createStripState, type Frame, type FrameSystem } from './stripState';
 import { buildFrameSystems } from './frameSystems';
 import { createHeroActions } from '../input/heroActions';
@@ -455,7 +455,7 @@ export async function bootStrip(): Promise<StripRuntime> {
     combatText,
   });
   const interactPrompt = createInteractWorldPrompt(app);
-  // Hold E beside a free chair or stool to sit (the lab's rule: lab/seatHold.ts).
+  // Hold E beside a free chair or stool to sit (the lab's rule: seats/seatHold.ts).
   const seatHold = createSeatHold();
   const threatTips = createThreatTooltips(app);
   const heroAnimDebug = createHeroAnimDebug(app);

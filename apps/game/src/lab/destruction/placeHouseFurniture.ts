@@ -22,7 +22,7 @@ import { addSeatedCollider, solidify } from '../../world/seatSolid';
 import { removePropBody, type TrackedCollider } from '../../world/staticColliders';
 import { breakableId, pieceBreakableId } from '@peak/sim';
 import type { LabPoint } from '../config';
-import type { SeatKind } from '../seats';
+import type { SeatKind } from '../../seats/seats';
 
 const FLAT = { sampleHeight: () => 0 };
 const _box = new THREE.Box3();

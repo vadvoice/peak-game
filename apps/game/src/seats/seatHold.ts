@@ -1,6 +1,6 @@
 /**
  * Hold E beside a free chair or stool to sit. Pure timing and reach: the caller reads the seat poses
- * (`lab/seats.ts`), so `check-sit` can drive this without the renderer.
+ * (`seats/seats.ts`), so `check-sit` can drive this without the renderer.
  */
 import type { SeatPose } from '../player/mainCharacterController';
 

@@ -3,7 +3,7 @@ import type { LabShatterPropKind } from '@peak/scenarios';
 import type { Damageable } from '../combat/melee';
 import { placeCastleKegs } from '../castle/keg';
 import { addBreakableStructure, addSeatProp, addShatterProp, addStripDummies, addStripOak, pushStripBreakableTargets, type BreakableStructureKind } from '../world/stripBreakables';
-import type { SeatKind } from '../lab/seats';
+import type { SeatKind } from '../seats/seats';
 import type { KitAt, KitDeps } from './types';
 
 /** A breakable structure kind (collapses on hit), as the strip breakables name them. */

@@ -19,7 +19,7 @@ import { playTreeShake } from '../../audio/sfx';
 import type { LabPoint, LabSceneConfig } from '../config';
 import { LAB_TREE_OBJECTS } from '../../objects/labKinds';
 import { placeHouseFurniture, type HouseFurnitureBreak } from './placeHouseFurniture';
-import type { SeatSource } from '../seats';
+import type { SeatSource } from '../../seats/seats';
 import { breakableId } from '@peak/sim';
 import { placeObject, type PlaceObjectDeps, type PlacedObject } from '../../objects/placeObject';
 import {
