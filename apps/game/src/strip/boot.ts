@@ -2,9 +2,8 @@ import type { WebGLRenderer } from 'three';
 import type { PhysicsWorld } from '../physics/world';
 import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
-import { BRAIN_NPC, COMBAT_TUNING, CONFIG, EAGLE_TUNING } from '@peak/game-config';
-import { lureHostiles } from '../ai/enemyPeace';
-import { createEagleStrike } from '../feel/eagleStrike';
+import { BRAIN_NPC, COMBAT_TUNING, CONFIG } from '@peak/game-config';
+import { createEagleWorldStrike } from '../feel/eagleWorld';
 import { createSkyBirds } from '../life/skyBirds';
 import { createAttackTokens, type PartyTarget } from '../ai/enemyBrain';
 import { createHeroCommands } from '../ai/heroCommands';
@@ -326,25 +325,12 @@ export async function bootStrip(): Promise<StripRuntime> {
   const cullTarget = new THREE.Vector3();
   const shadowCull = createShadowCull(scene, cullTarget, CONFIG.generatedBudget.shadowCullM);
   installStripProbes({ cannons, mainCharacter, hostiles });
-  const eagle = await createEagleStrike({
-    scene,
-    hero: () => {
-      const p = mainCharacter.body.translation();
-      return { x: p.x, y: p.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius), z: p.z };
-    },
-    heroFacing: () => ({ x: Math.sin(mainCharacter.yaw()), z: Math.cos(mainCharacter.yaw()) }),
-    groundY: sampleHeight,
-    targets: (out) => {
+  const eagle = await createEagleWorldStrike(
+    { scene, mainCharacter, dust, follow, composer, hostiles, events },
+    (out) => {
       for (const target of buildCombatTargets()) out.push(target);
     },
-    events,
-    onImpact: (x, _y, z) => {
-      dust.burst({ force: 'slam', x, y: 0, z });
-      lureHostiles(hostiles, x, z);
-      follow.addTrauma(EAGLE_TUNING.strike.trauma, 0, 1);
-      composer.setBloomPulse('revenge', EAGLE_TUNING.strike.bloom);
-    },
-  });
+  );
   const skyBirds = await createSkyBirds(
     scene,
     () => {

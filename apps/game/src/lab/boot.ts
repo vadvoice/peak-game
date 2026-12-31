@@ -78,7 +78,7 @@ import {
 import type { CropField } from '../world/cropField';
 import { createDummiesAt, syncDummies, updateDummies } from '../world/dummies';
 import { capsuleCenterYFromHeightfield, sampleHeight } from '../world/landform';
-import { createEagleStrike } from '../feel/eagleStrike';
+import { createEagleWorldStrike } from '../feel/eagleWorld';
 import { createSkyBirds } from '../life/skyBirds';
 import { applyStoredTuning, mountDevTools } from '../devtools';
 import type { DevToolsSpec } from '../devtools/spec';
@@ -470,23 +470,10 @@ export async function bootLab(app: HTMLElement, layout: LabSceneConfig, opts: Bo
   );
   const events = createCombatEvents();
   let eagleLift = 0; // eased 0..1 look-up while the eagle strike is out
-  const eagle = await createEagleStrike({
-    scene,
-    hero: () => {
-      const p = mainCharacter.body.translation();
-      return { x: p.x, y: p.y - (CONFIG.player.capsuleHalfHeight + CONFIG.player.capsuleRadius), z: p.z };
-    },
-    heroFacing: () => ({ x: Math.sin(mainCharacter.yaw()), z: Math.cos(mainCharacter.yaw()) }),
-    groundY: sampleHeight,
-    targets: pushAllTargets,
-    events,
-    onImpact: (x, _y, z) => {
-      dust.burst({ force: 'slam', x, y: 0, z });
-      lureHostiles(hostiles, x, z);
-      follow.addTrauma(EAGLE_TUNING.strike.trauma, 0, 1);
-      composer.setBloomPulse('revenge', EAGLE_TUNING.strike.bloom);
-    },
-  });
+  const eagle = await createEagleWorldStrike(
+    { scene, mainCharacter, dust, follow, composer, hostiles, events },
+    pushAllTargets,
+  );
   const skyBirds = await createSkyBirds(
     scene,
     () => {
