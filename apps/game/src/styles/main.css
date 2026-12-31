@@ -1092,3 +1092,43 @@ canvas {
   width: 0;
   background: #e8c56a;
 }
+
+/* Coin count: centred above the action bar (run wallet, CONFIG.economy). */
+#coin-hud {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(var(--space-4h), env(safe-area-inset-bottom)) + 6.5rem);
+  transform: translateX(-50%);
+  z-index: 11;
+  pointer-events: none;
+  padding: var(--space-1) var(--space-3);
+  background: linear-gradient(180deg, var(--ui-slate) 0%, var(--ui-ink) 100%);
+  border: var(--size-stroke) solid var(--ui-accent);
+  border-radius: var(--radius-sm);
+  font-family: 'Arsenal SC', 'Georgia', serif;
+  font-weight: 700;
+  color: var(--ui-gold);
+}
+
+#coin-hud.is-bump {
+  animation: coin-hud-bump 280ms ease-out 1;
+}
+
+#coin-hud.is-deny {
+  animation: coin-hud-deny 320ms ease-out 1;
+}
+
+@keyframes coin-hud-bump {
+  0% { transform: translateX(-50%) scale(1.12); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+
+@keyframes coin-hud-deny {
+  0%, 100% { transform: translateX(-50%); }
+  25% { transform: translateX(calc(-50% - 4px)); }
+  75% { transform: translateX(calc(-50% + 4px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #coin-hud.is-bump, #coin-hud.is-deny { animation: none; }
+}

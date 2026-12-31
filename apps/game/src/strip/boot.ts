@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { COSSACK_RANK_LABELS } from '@peak/contracts';
 import { BRAIN_NPC, COMBAT_TUNING, CONFIG } from '@peak/game-config';
 import { createWallet } from '@peak/sim';
+import { createCoinHud } from '../ui/coinHud';
 import { createCoinFx } from '../feel/coinFx';
 import { createEagleWorldStrike } from '../feel/eagleWorld';
 import { createSkyBirds } from '../life/skyBirds';
@@ -352,6 +353,7 @@ export async function bootStrip(): Promise<StripRuntime> {
   const hpHud = createCombatHud(app);
   hpHud.setRankLabel(COSSACK_RANK_LABELS[mainCharacter.rank]);
   const objective = createObjectiveHud(app);
+  const coinHud = createCoinHud(app);
   const deathOverlay = createDeathOverlay(app);
   const vignette = createHurtVignette(app);
   const actionBar = createActionBar(app);
@@ -479,7 +481,7 @@ export async function bootStrip(): Promise<StripRuntime> {
   // Coins for this run only: chests pay in, hires spend (see CONFIG.economy).
   const wallet = createWallet(CONFIG.economy.startCoins);
   const coinFx = createCoinFx(scene);
-  const { startHire, beaconHire } = createHireFlow({ st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast, wallet });
+  const { startHire, beaconHire } = createHireFlow({ st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast, wallet, coinHud });
 
   const dropWeaponAtFeet = (kind: MainCharacterWeaponKind): void => {
     const t = mainCharacter.body.translation();
@@ -619,7 +621,7 @@ export async function bootStrip(): Promise<StripRuntime> {
     dust, commandMarkers, supportFx, horde, moveFxHandle, strip, campfire, vignette, eagle, revengeFx,
     skyBirds, partyBlobs, partyTargets, buildCombatTargets, hpHud, hud, combatJuice, target, hireHub,
     overlook, sun, atmosphere, forestAir, sunScreenUv, combatText, objective, actionBar, interactPrompt,
-    threatTips, cullTarget, shadowCull, shadowRefresh, wallet, coinFx,
+    threatTips, cullTarget, shadowCull, shadowRefresh, wallet, coinFx, coinHud,
   });
 
   return { frame, frameSystems, renderer, debris, physics, statsHud };

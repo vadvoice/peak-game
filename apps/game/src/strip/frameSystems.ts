@@ -2,6 +2,7 @@ import type { Damageable } from '../combat/melee';
 import type { Vector2, Vector3, WebGLRenderer } from 'three';
 import type { Wallet } from '@peak/sim';
 import type { CoinFx } from '../feel/coinFx';
+import type { CoinHud } from '../ui/coinHud';
 import type { PhysicsWorld } from '../physics/world';
 import { stepPhysics } from '../physics/world';
 import type { PartyTarget } from '../ai/enemyBrain';
@@ -153,6 +154,7 @@ export interface FrameContext {
   lootChests: Awaited<ReturnType<typeof createLootChests>>;
   wallet: Wallet;
   coinFx: CoinFx;
+  coinHud: CoinHud;
   rangedJuice: ReturnType<typeof createRangedJuice>;
   projectiles: Awaited<ReturnType<typeof createProjectilePool>>;
   commandFeel: ReturnType<typeof createCommandFeel>;
@@ -702,6 +704,7 @@ function cameraRenderSystems(c: FrameContext): FrameSystem[] {
         combatText.update(dt, camera);
         hpHud.sync();
         objective.sync();
+        c.coinHud.sync(c.wallet.coins);
         actionBar.sync();
         hpHud.render(camera);
       },

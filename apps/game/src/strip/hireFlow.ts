@@ -8,6 +8,7 @@ import { createSquad, type HireResult } from '../units/squad';
 import { playAllyJoin } from '../audio/allySfx';
 import { createHireHub } from '../villages/hireHub';
 import { createVillagePeople } from '../villages/villagePeople';
+import type { CoinHud } from '../ui/coinHud';
 import { createStripState } from './stripState';
 import { sampleHeight } from '../world/landform';
 
@@ -20,17 +21,19 @@ export interface HireFlowDeps {
   actionBar: ReturnType<typeof createActionBar>;
   toast: ReturnType<typeof createOrderToast>;
   wallet: Wallet;
+  coinHud: CoinHud;
 }
 
 /** The E-hold hire and the beacon hire (strip). Callers: the hero actions. */
 export function createHireFlow(d: HireFlowDeps) {
-  const { st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast, wallet } = d;
+  const { st, mainCharacter, villagePeople, squad, hireHub, actionBar, toast, wallet, coinHud } = d;
   /** Shared beacon-hire event counter: same order of beacon calls gives the same pick on every client. */
   let hireSeq = 0;
   /** Hire a villager once the E hold completes. */
   const startHire = (candidate: NonNullable<ReturnType<typeof villagePeople.nearestHireable>>): void => {
     // The hire costs coins; a short wallet stops it before the villager leaves the pool.
     if (!wallet.spend(CONFIG.economy.hireCost)) {
+      coinHud.deny();
       toast.show('Need 2 coins', undefined, 'locked');
       return;
     }
